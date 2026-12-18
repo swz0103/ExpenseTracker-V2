@@ -409,10 +409,9 @@ void main() {
       'nowhere': jsonEncode({...entry('nowhere'), 'type': 'transfer'}),
     };
 
-    for (final (how, journal, pad) in [
-      ('on the screen\'s isolate', false, 0),
-      ('with the journal kept', true, 0),
-      ('on a worker, past 2,000 rows', false, 2001),
+    for (final (how, pad) in [
+      ('on the screen\'s isolate', 0),
+      ('on a worker, past 2,000 rows', 2001),
     ]) {
       test(how, () async {
         await load();
@@ -425,7 +424,6 @@ void main() {
         });
         source = SqlLedgerDataSource(
           open(),
-          keepsJournal: journal,
           clock: FixedClock(UtcInstant(now)),
         );
         final ledger = await source.load();
@@ -438,8 +436,7 @@ void main() {
         expect(source.quarantined.map((q) => q.reason).toSet(), {
           QuarantineReason.invalid,
         });
-        // Each is still kept exactly as it was, once the journal is posted.
-        await source.journal.settled;
+        // Each is still kept exactly as it was.
         for (final MapEntry(key: id, value: body) in rows.entries) {
           expect(store!.row('entry', id)!.body, body);
         }

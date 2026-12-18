@@ -5,14 +5,19 @@ import 'package:test/test.dart';
 /// D93: four digits are a Gregorian year, three a Republic of China one,
 /// one or two refused with why; nothing before 1950.
 void main() {
-  BusinessDate? read(String text) => switch (readImportDay(text)) {
-    DayRead(:final date) => date,
-    DayRefused() => null,
-  };
-  DayProblem? problem(String text) => switch (readImportDay(text)) {
-    DayRead() => null,
-    DayRefused(:final problem) => problem,
-  };
+  // The book is kept in Taipei, eight hours ahead of UTC, whatever zone
+  // the machine running the tests is in.
+  DateTime taipei(DateTime moment) => moment.add(const Duration(hours: 8));
+  BusinessDate? read(String text) =>
+      switch (readImportDay(text, local: taipei)) {
+        DayRead(:final date) => date,
+        DayRefused() => null,
+      };
+  DayProblem? problem(String text) =>
+      switch (readImportDay(text, local: taipei)) {
+        DayRead() => null,
+        DayRefused(:final problem) => problem,
+      };
 
   test('a four-digit year is Gregorian, in every form', () {
     for (final text in ['2026-03-05', '2026/3/5', '2026.3.5', '20260305']) {
@@ -38,8 +43,32 @@ void main() {
     expect(problem('2026年2月30日 10:00'), DayProblem.unreadable);
   });
 
-  test('review 66 6: an ISO tail is read past, the day kept as written; '
-      'a time that is no time of day is refused', () {
+  test('a time in UTC or another zone is on the day it is in Taipei; one '
+      'with no zone is on the day written', () {
+    // 16:30 UTC is 00:30 the next morning in Taipei.
+    expect(read('2026-03-05T16:30:00Z'), BusinessDate(2026, 3, 6));
+    expect(read('2026-03-05T23:30:00Z'), BusinessDate(2026, 3, 6));
+    expect(read('2026-03-05T15:59:59Z'), BusinessDate(2026, 3, 5));
+    // Taipei's own offset keeps the day; 20:00 in New York is 09:00
+    // the next morning in Taipei.
+    expect(read('2026-03-06T00:30:00+08:00'), BusinessDate(2026, 3, 6));
+    expect(read('2026-03-05T20:00-05:00'), BusinessDate(2026, 3, 6));
+    expect(read('2026-03-05 23:30'), BusinessDate(2026, 3, 5));
+    // A year's last evening in UTC is the next year's first day.
+    expect(read('2026-12-31T18:00Z'), BusinessDate(2027, 1, 1));
+    // Past the last day an entry may have once moved there.
+    expect(
+      readImportDay(
+        '2026-10-01T20:00Z',
+        latest: BusinessDate(2026, 10, 1),
+        local: taipei,
+      ),
+      isA<DayRefused>().having((d) => d.problem, 'problem', DayProblem.tooLate),
+    );
+  });
+
+  test('review 66 6: an ISO tail is read past; a time that is no time of '
+      'day is refused', () {
     for (final text in [
       '2026-03-05T14:22:01Z',
       '2026-03-05T14:22:01.250Z',

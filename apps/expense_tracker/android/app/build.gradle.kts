@@ -37,7 +37,11 @@ android {
     namespace = "io.github.swz0103.expensetracker"
     // Written out rather than taken from Flutter's defaults, so a Flutter
     // upgrade cannot move them unseen (Flutter 3.47.5 gives 36, 24, 36).
-    compileSdk = 36
+    // Compiled against 36.1, the minor release androidx.biometric 1.4.0
+    // asks for (its AAR metadata); the target stays 36.
+    compileSdk {
+        version = release(36) { minorApiLevel = 1 }
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -96,6 +100,28 @@ android {
         }
     }
 
+    // Android Lint, run by CI (.github/workflows/android.yml): an error
+    // fails the build. The warnings found when it was added are kept in
+    // lint-baseline.xml (each judged not worth a change: preview texts in
+    // the widgets' layouts, attributes newer Android reads and older
+    // ignores, library versions only the lockfiles' workflow can move);
+    // a new warning is reported.
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+    }
+
+    testOptions {
+        unitTests.all {
+            // The app's shared test fixtures (test/fixtures), by an absolute
+            // path, so a Kotlin test reads them from any working directory.
+            it.systemProperty(
+                "expensetracker.fixtures",
+                file("../../test/fixtures").absolutePath,
+            )
+        }
+    }
+
     buildTypes {
         release {
             // Phones in use are 64-bit ARM: a release carries only that
@@ -121,6 +147,43 @@ android {
                     signingConfigs.getByName("release")
                 }
         }
+    }
+}
+
+// The long-press shortcuts (src/main/shortcuts/shortcuts.xml) name the
+// app they open by its application id, which the play flavor may change
+// (-PplayApplicationIdSuffix): res/xml/shortcuts.xml is written for each
+// build with that build's own id, so a shortcut never opens the other app.
+abstract class ShortcutsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val xml = outputDir.get().dir("xml").asFile
+        xml.deleteRecursively()
+        xml.mkdirs()
+        val text = template.get().asFile.readText()
+        check("\${applicationId}" in text) { "shortcuts.xml names no \${applicationId}" }
+        xml.resolve("shortcuts.xml").writeText(text.replace("\${applicationId}", applicationId.get()))
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val shortcuts =
+            tasks.register<ShortcutsTask>("write${variant.name.replaceFirstChar { it.uppercase() }}Shortcuts") {
+                template.set(file("src/main/shortcuts/shortcuts.xml"))
+                applicationId.set(variant.applicationId)
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, ShortcutsTask::outputDir)
     }
 }
 
@@ -198,21 +261,25 @@ dependencyLocking {
 
 dependencies {
     // BiometricPrompt for the Keystore key in MainActivity.kt.
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
     // EXIF read alike on every Android version, mirrored photos included.
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Google sign-in for backups on Drive (drive.file), in MainActivity.kt.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     // X25519 and HKDF for sealing items into the ledger's inbox
     // (InboxWriter.kt), on every Android version the app runs on.
-    implementation("com.google.crypto.tink:tink-android:1.15.0")
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     // Reading paper e-invoices' QR codes with Google's scanner (ScanHandler.kt).
+    // It brings Google's data transport (com.google.android.datatransport),
+    // which ML Kit's own classes call: excluded, the scanner would fail
+    // when it logs. What would send its reports is taken out of the
+    // manifest instead (AndroidManifest.xml, TelemetryManifestTest.kt).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Fetching that scanner on first use when the app was not installed
     // from Play (ModuleInstall in ScanHandler.kt).
-    implementation("com.google.android.gms:play-services-base:18.5.0")
+    implementation("com.google.android.gms:play-services-base:18.11.1")
     // Backups delivered while the app is closed (BackupWorker.kt).
-    implementation("androidx.work:work-runtime:2.9.1")
+    implementation("androidx.work:work-runtime:2.12.0")
     testImplementation("junit:junit:4.13.2")
     // On the emulator: the Keystore, notifications and their alarms, photos,
     // the background backup (src/androidTest).
@@ -222,5 +289,5 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.3.0")
     androidTestImplementation("androidx.test:rules:1.2.0")
     // Runs the background backup job in the test, without waiting hours.
-    androidTestImplementation("androidx.work:work-testing:2.9.1")
+    androidTestImplementation("androidx.work:work-testing:2.12.0")
 }

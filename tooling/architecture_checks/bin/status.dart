@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:architecture_checks/app_syntax.dart';
+import 'package:architecture_checks/coverage_floors.dart';
 import 'package:architecture_checks/rule_figures.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,6 +28,7 @@ void main() {
   final units = appUnits(root);
   final casts = [for (final u in units.values) ...Casts().run(u)].length;
   final whole = wholeLedgerFiles(units).length;
+  final ledger = ledgerFigures(root);
   final checks = p.join(root, 'tooling', 'architecture_checks');
   final uncovered = File(p.join(checks, 'uncovered.txt'))
       .readAsLinesSync()
@@ -42,6 +44,12 @@ void main() {
       'flutter test --coverage 的 lcov；沒有測試載入的檔不在其中，看下一列',
     ),
     ('從未執行的類別與函式', '$uncovered 個', 'uncovered.txt，只准變少'),
+    (
+      '帳本（core/ledger）',
+      '${ledger.files} 個檔、${_digits(ledger.lines)} 行，'
+          '${ledger.flutter} 個用 Flutter',
+      'ADR-0012 的量測；它的測試時間另以 ADR 寫的指令量',
+    ),
     ('依賴整個 Ledger', '$whole 個檔', '功能裡提到 Ledger 的檔（語法樹；app/ 是組裝點，不算）'),
     ('轉成基本型別', '$casts 處', '`as Map`、`as String` 等（語法樹）'),
     (
@@ -79,13 +87,7 @@ void main() {
 
 String _coverage(File lcov) {
   if (!lcov.existsSync()) return '（沒有 lcov）';
-  var run = 0, all = 0;
-  for (final line in lcov.readAsLinesSync()) {
-    if (!line.startsWith('DA:')) continue;
-    all++;
-    if (!line.endsWith(',0')) run++;
-  }
-  return '${(run * 1000 ~/ all) / 10}%';
+  return coverageFigure(lcov.readAsStringSync());
 }
 
 String _digits(int n) =>

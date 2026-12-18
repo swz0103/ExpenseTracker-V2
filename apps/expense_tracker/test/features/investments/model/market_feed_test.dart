@@ -280,7 +280,11 @@ void main() {
       PriceMonths(ledgerDir(), seal: box.seal, open: box.open).read();
 
   /// A ledger of its own on [exchanges], with a brokerage account that
-  /// bought [held], and the feed for it keeping months in [kept].
+  /// bought [held], and the feed for it keeping months in [kept]. The
+  /// gateway's pause between month reports is over at once unless
+  /// [pause] is given: the real two seconds (`defaultMonthReportGap`)
+  /// only made each test wait (review 159 R159-5); a test of the pacing
+  /// passes its own and counts the gaps asked for.
   Future<(Ledger, MarketFeed)> open(
     MarketTransport exchanges, {
     bool kept = false,
@@ -288,8 +292,8 @@ void main() {
     List<String> held = const [],
     bool letGo = true,
     bool foreign = false,
-    Future<void> Function(Duration gap)? pause,
-    void Function(SqlLedgerDataSource journal)? journal,
+    Future<void> Function(Duration gap) pause = _noPause,
+    void Function(SqlLedgerDataSource source)? opened,
   }) async {
     final vault = LedgerVault(
       directory.createTempSync('book-'),
@@ -308,7 +312,7 @@ void main() {
             )
           : null,
     );
-    journal?.call(dataSource);
+    opened?.call(dataSource);
     final ledger = await dataSource.load();
     ledger.accountCommands.addAccount(
       const Account('broker', '證券戶', AccountKind.bank, 500000),
@@ -446,7 +450,7 @@ void main() {
         exchanges,
         held: ['2330'],
         foreign: true,
-        journal: (j) => source = j,
+        opened: (j) => source = j,
       );
       await feed.refresh(force: true);
       source.doubtfulRates = const ['USD'];
@@ -717,7 +721,7 @@ void main() {
     test('R72-1: a refused year report stops the run (review 52 #4)', () async {
       final exchanges = _FiveYears();
       final refusing = _YearRefused(exchanges);
-      final (_, chart) = await open(refusing, kept: true, pause: (_) async {});
+      final (_, chart) = await open(refusing, kept: true);
       await chart.history('2330', DateTime.utc(2021, 10));
       // The three newest months by day, then the one year report refused.
       expect(refusing.refused, 1);
@@ -732,19 +736,11 @@ void main() {
           if (u.path.contains('FMSRFK')) u.queryParameters['date'],
       ];
       // Three months by day and six year reports, then refusals.
-      final (_, chart) = await open(
-        _Refusing(exchanges, 9),
-        kept: true,
-        pause: (_) async {},
-      );
+      final (_, chart) = await open(_Refusing(exchanges, 9), kept: true);
       await chart.history('2330', DateTime.utc(2021, 10));
       expect(years(), hasLength(6));
       exchanges.asked.clear();
-      final (_, again) = await open(
-        _Refusing(exchanges, 9),
-        kept: true,
-        pause: (_) async {},
-      );
+      final (_, again) = await open(_Refusing(exchanges, 9), kept: true);
       await again.history('2330', DateTime.utc(2021, 10));
       expect(years(), isEmpty);
       expect(
@@ -765,7 +761,7 @@ void main() {
               date.replaceAll('/', '').substring(0, 6),
       ];
       bool beforeListing(String month) => int.parse(month) < 202401;
-      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, chart) = await open(exchanges, kept: true);
       await chart.history('2330', DateTime.utc(2021, 10));
       expect(
         (await keptMonths())['2330']!.noTrade,
@@ -776,7 +772,7 @@ void main() {
       expect(first.toSet(), hasLength(27));
       expect(first, hasLength(27 * 2));
       exchanges.asked.clear();
-      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, again) = await open(exchanges, kept: true);
       await again.history('2330', DateTime.utc(2021, 10));
       expect(monthsAsked().where(beforeListing), isEmpty);
     });
@@ -786,13 +782,13 @@ void main() {
       final exchanges = _MovedIn2024();
       int before2024(List<(DateTime, double)> closes) =>
           closes.where((c) => c.$1.year < 2024).length;
-      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, chart) = await open(exchanges, kept: true);
       final first = await chart.history('2330', DateTime.utc(2021, 10));
       expect(before2024(first), 27);
       // The months TPEx had are no longer marked as without trade.
       final marks = (await keptMonths())['2330']!.noTrade;
       expect(marks.where((m) => m.compareTo('2024') < 0), isEmpty);
-      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, again) = await open(exchanges, kept: true);
       final second = await again.history('2330', DateTime.utc(2021, 10));
       expect(before2024(second), 27);
     });
@@ -802,13 +798,13 @@ void main() {
       // TPEx down: the year reports mark 2021-10 to 2023-12, and no month
       // of them is kept, the state the FIX-R67 build left.
       final exchanges = _MovedIn2024()..tpexDown = true;
-      final (_, chart) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, chart) = await open(exchanges, kept: true);
       await chart.history('2330', DateTime.utc(2021, 10));
       final kept = (await keptMonths())['2330']!;
       expect(kept.noTrade, contains('2023-12'));
       expect(kept.months.keys, isNot(contains('2023-12')));
       exchanges.tpexDown = false;
-      final (_, again) = await open(exchanges, kept: true, pause: (_) async {});
+      final (_, again) = await open(exchanges, kept: true);
       final closes = await again.history('2330', DateTime.utc(2021, 10));
       expect(closes.where((c) => c.$1.year < 2024), hasLength(27));
     });
@@ -868,3 +864,6 @@ final class _Held implements MarketTransport {
     return inner.get(uri);
   }
 }
+
+/// A pause between month reports that is over at once.
+Future<void> _noPause(Duration gap) async {}

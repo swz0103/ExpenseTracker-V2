@@ -148,9 +148,23 @@ void main() {
     expect([
       for (final (k, _) in details) k,
     ], containsAll(['拆分', '分期', '手續費', '稅', '折合新台幣', '轉入金額']));
-    for (final (what, written) in details) {
-      if (what == '日期') continue;
-      expect(written, isNot(contains(RegExp(r'\d{3}|\d,\d'))), reason: what);
-    }
+    // Each tile as written, so a two-digit or a cents amount that slips
+    // through shows as plainly as a large one.
+    expect(
+      [
+        for (final detail in details)
+          if (detail.$1 != '日期') detail,
+      ],
+      const [
+        ('帳戶', '美元'),
+        ('拆分', '早餐 ••••、午餐 ••••'),
+        ('分期', '3 期 · 首期 ••••，其後每期 ••••'),
+        ('手續費', '••••'),
+        ('稅', '••••'),
+        ('折合新台幣', '••••'),
+        ('折合新台幣', '••••'),
+        ('轉入金額', '••••'),
+      ],
+    );
   });
 }

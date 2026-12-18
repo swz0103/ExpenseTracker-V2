@@ -15,7 +15,11 @@ const _million = 1000000;
 /// of NT$20 (review 52 #7).
 const defaultMinimumFee = 20;
 
-/// The least fee on an odd lot (fewer than 1000 shares), in NT$: NT$1.
+/// The shares in a board lot on Taiwan's exchanges: fewer is an odd lot.
+const boardLotShares = 1000;
+
+/// The least fee on an odd lot (fewer than [boardLotShares] shares), in
+/// NT$: NT$1.
 const defaultOddLotMinimumFee = 1;
 
 /// The highest least fee a broker is set to charge, in NT$: past it a
@@ -63,7 +67,7 @@ final class BrokerMinimums {
 final class TaiwanTradeCharges {
   /// [discountBasisPoints] is the broker's discount: 10000 for none, 2800
   /// for 2.8折, within [BrokerDiscountRange]. Board lots pay at least [minimumFee]; odd lots (fewer
-  /// than 1000 shares) at least [oddLotMinimumFee].
+  /// than [boardLotShares] shares) at least [oddLotMinimumFee].
   TaiwanTradeCharges({
     this.discountBasisPoints = 10000,
     int minimumFee = defaultMinimumFee,
@@ -90,7 +94,7 @@ final class TaiwanTradeCharges {
         gross.minorUnits *
         BigInt.from(fullFeePerMillion * discountBasisPoints) ~/
         BigInt.from(_million * BrokerDiscountRange.highest);
-    final oddLot = quantity.coefficient < BigInt.from(1000);
+    final oddLot = quantity.coefficient < BigInt.from(boardLotShares);
     final minimum = oddLot ? oddLotMinimumFee : minimumFee;
     return fee < minimum.minorUnits ? minimum : Money(_twd, fee);
   }
@@ -132,8 +136,9 @@ final class TaiwanTradeCharges {
 }
 
 /// Taiwan's NHI supplementary premium on one dividend paid [paidOn], from
-/// [TaiwanRates.on]: today 2.11% of the gross when it reaches NT$20,000,
-/// on at most NT$10 million, rounded half up.
+/// [TaiwanRates.on]: today 2.11% of the gross when it reaches NT$20,000
+/// ([TaiwanRates.premiumThreshold]), on at most NT$10 million
+/// ([TaiwanRates.premiumCap]), rounded half up.
 Money supplementaryPremium(Money gross, {required BusinessDate paidOn}) {
   if (gross.currency != _twd) {
     throw const InvestmentException(InvestmentError.currencyMismatch);
@@ -145,7 +150,7 @@ Money supplementaryPremium(Money gross, {required BusinessDate paidOn}) {
   if (gross.minorUnits < BigInt.from(rates.premiumThreshold)) {
     return Money(_twd, BigInt.zero);
   }
-  final cap = BigInt.from(10000000);
+  final cap = BigInt.from(rates.premiumCap);
   final base = gross.minorUnits > cap ? cap : gross.minorUnits;
   return Money.quantizeRatio(
     _twd,

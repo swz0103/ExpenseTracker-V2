@@ -40,17 +40,35 @@ typedef KeptBackup<T> = ({T item, int? revision, DateTime at, String? lineage});
 ///
 /// A place so holds at most about 17 backups for each lineage, mostly
 /// one or two lineages: one more each time a backup is restored.
+///
+/// The app's own backups, in its private folder, are the one exception
+/// to keeping every lineage ([ownLineages]): only this phone writes
+/// there, and they can be removed no other way than by uninstalling.
 abstract final class BackupKeeping {
   static const days = 7;
   static const weeks = 4;
   static const months = 6;
 
+  /// How many lineages the app's own backups keep: the book's own and the
+  /// two before the last two restores, as many as the ledgers kept before
+  /// a restore from settings (two, `restoreAnother`), so a restore that
+  /// can be gone back on from the lock screen has its history here too.
+  /// Older lineages are let go whole: else each restore would add about
+  /// 17 backups for good, which only uninstalling removes.
+  static const ownLineages = 3;
+
   /// Of [backups], those to let go: never the newest of a lineage, nor
   /// one [kept] says is to stay (the one just written), nor one without
   /// a lineage or unread.
+  ///
+  /// With [lineages], only that many lineages stay, the others let go
+  /// whole: first the lineage of one [kept] keeps, then those whose
+  /// newest backup was taken last. For a place one phone alone writes
+  /// ([ownLineages]); a shared one keeps every lineage.
   static List<T> beyond<T>(
     List<KeptBackup<T>> backups, {
     bool Function(T item)? kept,
+    int? lineages,
   }) {
     final stays = kept ?? (_) => false;
     final lines = <String, List<_Placed<T>>>{};
@@ -60,10 +78,36 @@ abstract final class BackupKeeping {
       }
     }
     final gone = <T>[];
-    for (final lineage in lines.keys.toList()..sort()) {
+    final names = lines.keys.toList()..sort();
+    if (lineages != null && names.length > lineages) {
+      final ranked = [...names]
+        ..sort((a, b) => _byLast(lines[a]!, lines[b]!, stays));
+      for (final lineage in ranked.skip(lineages)) {
+        // A lineage that holds one to stay is never let go.
+        if (lines[lineage]!.any((p) => stays(p.backup.item))) continue;
+        names.remove(lineage);
+        gone.addAll([for (final p in lines[lineage]!) p.backup.item]);
+      }
+    }
+    for (final lineage in names) {
       _keep(lines[lineage]!..sort(_byRevision), _Buckets(), stays, gone);
     }
     return gone;
+  }
+
+  /// Orders two lineages for [beyond]'s `lineages`: the one holding a
+  /// backup [stays] keeps first, then the one whose newest backup was
+  /// taken last.
+  static int _byLast<T>(
+    List<_Placed<T>> a,
+    List<_Placed<T>> b,
+    bool Function(T item) stays,
+  ) {
+    bool held(List<_Placed<T>> line) => line.any((p) => stays(p.backup.item));
+    if (held(a) != held(b)) return held(a) ? -1 : 1;
+    DateTime last(List<_Placed<T>> line) =>
+        line.map((p) => p.backup.at).reduce((x, y) => x.isAfter(y) ? x : y);
+    return last(b).compareTo(last(a));
   }
 
   /// Keeps of [group], newest first, the first, those [stays] keeps, and

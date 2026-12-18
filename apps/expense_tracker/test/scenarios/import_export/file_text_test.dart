@@ -36,8 +36,6 @@ final class _Choosing implements BackupManager {
   @override
   DateTime? get cloudCopyAt => _rest.cloudCopyAt;
   @override
-  DateTime? get googleTakenAt => _rest.googleTakenAt;
-  @override
   DateTime? get exportedAt => _rest.exportedAt;
   @override
   Future<({int count, int bytes})?> ownBackups() => _rest.ownBackups();

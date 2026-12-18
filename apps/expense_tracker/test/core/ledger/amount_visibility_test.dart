@@ -71,8 +71,8 @@ void main() {
     expect(preferences.overview.amountsHidden, isFalse);
     ledger.amounts.toggle();
     expect(preferences.overview.amountsHidden, isTrue);
-    // The journal's check after opening slices its work on the test's
-    // clock: closed, then given real and test time until none is left.
+    // What runs after the opening may wait on the test's clock: closed,
+    // then given real and test time until none is left.
     startup.lock();
     await tester.pumpWidget(const SizedBox());
     for (var i = 0; i < 20; i++) {

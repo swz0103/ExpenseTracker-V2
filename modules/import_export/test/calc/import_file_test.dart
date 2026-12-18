@@ -3,10 +3,10 @@ import 'package:core/time/work_slice.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_file.dart';
-import 'package:ledger_import_export/model/import_book.dart';
-import 'package:ledger_import_export/model/import_reads.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/calc/import_file.dart';
+import 'package:ledger_import_export/src/model/import_book.dart';
+import 'package:ledger_import_export/src/model/import_reads.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_book.dart';
@@ -59,6 +59,44 @@ void main() {
       homeCode: 1000 - 120 + 50 + 30 + 80,
     });
     expect(const Import([], 0).signsWords, isNull);
+  });
+
+  test('a small file whose 支出 are mostly negative, too few to tell, asks '
+      'about each it reads as income rather than tick it', () {
+    for (final amount in ['-100', '(100)']) {
+      final found = _csv(
+        FakeBook(),
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,"$amount",現金,飲食日常,全家\n',
+      );
+      expect(found.signs, SpendingSigns.plain);
+      final odd = found.entries.single;
+      expect(odd.type, EntryType.income);
+      final doubt = found.doubtful[odd.id]!;
+      expect(doubt.reason, importFewSignedWords);
+      expect(doubt.other, isNull);
+      expect(found.held, isEmpty, reason: amount);
+      // Read signed as the person says, it is spending, asked nothing.
+      final signed = _csv(
+        FakeBook(),
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,"$amount",現金,飲食日常,全家\n',
+        signs: SpendingSigns.signed,
+      );
+      expect(signed.entries.single.type, EntryType.expense);
+      expect(signed.doubtful, isEmpty);
+    }
+    // Most positive: a negative one is a return, booked as income
+    // unasked, as before.
+    final plain = _csv(
+      FakeBook(),
+      '日期,類型,金額,帳戶,分類,商家\n'
+      '2026-10-03,支出,100,現金,飲食日常,全家\n'
+      '2026-10-03,支出,80,現金,飲食日常,全家\n'
+      '2026-10-04,支出,-30,現金,飲食日常,別家\n',
+    );
+    expect(plain.entries.last.type, EntryType.income);
+    expect(plain.doubtful, isEmpty);
   });
 
   test('review 80, 6: a positive 支出 the book would refuse as spending '
@@ -555,6 +593,131 @@ void main() {
     );
   });
 
+  test('a line at another shop is not the book\'s purchase of the same day, '
+      'amount and account; at the same shop, or where either names none, '
+      'it is', () {
+    final book = FakeBook(entries: [_spent('held', 100, shop: '全家')]);
+    const head = '日期,類型,金額,帳戶,分類,商家\n';
+    // Another shop: a purchase of its own, booked.
+    final other = _csv(book, '${head}2026-10-03,支出,100,現金,飲食日常,7-ELEVEN\n');
+    expect(other.skipped, 0);
+    expect(other.entries.single.merchant, '7-ELEVEN');
+    // The same shop: in the book.
+    final same = _csv(book, '${head}2026-10-03,支出,100,現金,飲食日常,全家\n');
+    expect(same.entries, isEmpty);
+    expect(same.skipped, 1);
+    // A file of no 商家 column, as one written before shops were: in the
+    // book, as it always was.
+    final old = _csv(book, '日期,類型,金額,帳戶,分類\n2026-10-03,支出,100,現金,飲食日常\n');
+    expect(old.entries, isEmpty);
+    expect(old.skipped, 1);
+    // A book entry of no shop is the line's at any shop.
+    final plain = FakeBook(entries: [_spent('held', 100)]);
+    final named = _csv(plain, '${head}2026-10-03,支出,100,現金,飲食日常,全家\n');
+    expect(named.entries, isEmpty);
+    expect(named.skipped, 1);
+  });
+
+  test('the app\'s own file read back into the book it came from is all '
+      'in the book, whatever its words start with; read elsewhere, they '
+      'are what the file shows, made plain', () {
+    final words = [
+      '=HYPERLINK("http://x","y")',
+      '@SUM(1+1)',
+      '-1+2',
+      '\t=1+1',
+      ' =1+1',
+      '\u200b=1+1',
+      '午餐\u200b ',
+      '\u202e全家',
+    ];
+    final book = FakeBook(
+      entries: [
+        for (final (i, w) in words.indexed)
+          _spent('e$i', 100 + i, note: w, shop: w),
+      ],
+    );
+    final text = toCsv(book.account, book.entries);
+    final again = _csv(book, text);
+    expect(again.entries, isEmpty);
+    expect(again.skipped, words.length);
+    // Found by their words too, not only by 編號: the file with that
+    // column taken out, as a spreadsheet may leave it.
+    final rows = readCsv(text);
+    final idAt = rows.first.indexOf(ExchangeColumn.id.name);
+    final noIds = writeCsv([
+      for (final row in rows) [...row.take(idAt), ...row.skip(idAt + 1)],
+    ]);
+    final byWords = _csv(book, noIds);
+    expect(byWords.entries, isEmpty);
+    expect(byWords.skipped, words.length);
+    // Into a book without them: what cannot be seen and the spaces around
+    // the words are not brought in; the guard is taken off.
+    final fresh = _csv(FakeBook(), text);
+    expect(
+      [for (final e in fresh.entries) e.note],
+      [
+        '=HYPERLINK("http://x","y")',
+        '@SUM(1+1)',
+        '-1+2',
+        '=1+1',
+        '=1+1',
+        '=1+1',
+        '午餐',
+        '全家',
+      ],
+    );
+  });
+
+  test('a 編號 not of an id\'s shape is not kept as the entry\'s id: a new '
+      'one is given, and a refund naming it still finds its purchase', () {
+    final long = 'x' * 5000;
+    final found = _csv(
+      FakeBook(),
+      '日期,類型,金額,帳戶,分類,商家,編號,退款對象\n'
+      '2026-10-03,支出,100,現金,飲食日常,全家,$long,\n'
+      '2026-10-04,支出,50,現金,飲食日常,全家,a:b/../z,\n'
+      '2026-10-05,退款,40,現金,,全家,ok_1,a:b/../z\n'
+      '2026-10-05,支出,7,現金,飲食日常,全家,0190abcd-0000-7000-8000-000000000001,\n',
+    );
+    expect(found.problems, isEmpty);
+    final ids = [for (final e in found.entries) e.id];
+    expect(ids[0], isNot(long));
+    expect(ids[1], isNot('a:b/../z'));
+    expect(ids.every((id) => !id.contains(':') && id.length <= 64), isTrue);
+    // Of an id's shape: kept as written.
+    expect(ids.sublist(2), ['ok_1', '0190abcd-0000-7000-8000-000000000001']);
+    expect(found.entries[2].refundOf, ids[1]);
+  });
+
+  test('of two lines at two shops, each is the book\'s entry at its own '
+      'shop, whatever order the file and the book have them in', () {
+    for (final (first, second) in [('全家', '7-ELEVEN'), ('7-ELEVEN', '全家')]) {
+      final book = FakeBook(
+        entries: [
+          _spent('a', 100, shop: first),
+          _spent('b', 100, shop: second),
+          _spent('c', 100, shop: '全家'),
+        ],
+      );
+      // Two of 全家 and one of 7-ELEVEN in the book; the file has one of
+      // each and one of 萊爾富: only 萊爾富's is new.
+      final found = _csv(
+        book,
+        '日期,類型,金額,帳戶,分類,商家\n'
+        '2026-10-03,支出,100,現金,飲食日常,7-ELEVEN\n'
+        '2026-10-03,支出,100,現金,飲食日常,全家\n'
+        '2026-10-03,支出,100,現金,飲食日常,萊爾富\n',
+      );
+      expect(
+        [for (final e in found.entries) e.merchant],
+        ['萊爾富'],
+        reason: '$first first',
+      );
+      expect(found.skipped, 2);
+    }
+  });
+
   test('accounts and categories the book lacks are added, their kind told '
       'by name; only those used are kept', () {
     final book = FakeBook(trashed: {'gone'});
@@ -759,6 +922,64 @@ void main() {
       invoiceForeignAccountWords,
     ]);
     expect(importInvoices(book, 'nonsense', account: 'card').entries, isEmpty);
+  });
+
+  test('text with no invoice line says it is no e-invoice file and how many '
+      'lines it has', () {
+    final found = importInvoices(
+      FakeBook(),
+      '這不是發票 hello,world\n\n123\n',
+      account: 'card',
+    );
+    expect(found.entries, isEmpty);
+    expect(found.skipped, 2);
+    expect(found.problems, [invoiceNothingReadWords(2)]);
+    expect(importInvoices(FakeBook(), '', account: 'card').problems, isEmpty);
+  });
+
+  test('a long e-invoice file is read apart and matched a slice at a time, '
+      'to what reading it at once finds', () async {
+    final lines = StringBuffer();
+    for (var i = 0; lines.length < readApartFrom; i++) {
+      final number = 'AB${i.toString().padLeft(8, '0')}';
+      lines
+        ..writeln('M|手機條碼|/ABC123|20261003|12345678|店$i|$number|${i + 1}|開立')
+        ..writeln('D|$number|1|品項$i');
+    }
+    final text = lines.toString();
+    var apart = 0;
+    var slices = 0;
+    final found = await importInvoicesApart(
+      FakeBook(),
+      text,
+      account: 'card',
+      apart: (read) async {
+        apart++;
+        return readInvoiceText(read);
+      },
+      due: () {
+        slices++;
+        return slices.isEven;
+      },
+    );
+    expect(apart, 1);
+    final once = importInvoices(FakeBook(), text, account: 'card');
+    expect(found.entries, hasLength(once.entries.length));
+    expect(
+      [for (final e in found.entries) (e.merchant, e.amount)],
+      [for (final e in once.entries) (e.merchant, e.amount)],
+    );
+    // A step an invoice at least: the screen can be drawn between them.
+    expect(slices, greaterThan(once.entries.length));
+    // A short one is read here, not sent apart.
+    final short = await importInvoicesApart(
+      FakeBook(),
+      'M|手機條碼|x|2026/10/03|x|全聯|AB12345678|268|開立\n',
+      account: 'card',
+      apart: (read) => throw StateError('sent apart'),
+      due: () => false,
+    );
+    expect(short.entries, hasLength(1));
   });
 
   test('an amount is read in its currency, empty as none, or why not', () {

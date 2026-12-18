@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_cards/model/words.dart';
+import 'package:ledger_cards/src/model/words.dart';
 
 void main() {
   test('the card page\'s words, filled in', () {

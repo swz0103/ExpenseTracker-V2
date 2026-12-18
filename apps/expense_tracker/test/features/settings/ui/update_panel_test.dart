@@ -150,7 +150,11 @@ void main() {
     await tester.tap(find.byKey(Keys.install));
     // Until the first piece has arrived, however long the files take:
     // the step itself is waited for, not a time.
+    final arriving = Stopwatch()..start();
     while (!port.arrived.isCompleted) {
+      if (arriving.elapsed > const Duration(seconds: 30)) {
+        fail('waited ${arriving.elapsed} for the first piece');
+      }
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
@@ -163,7 +167,11 @@ void main() {
     // Asked: 取消下載 goes at once, while the transfer stops.
     expect(find.byKey(Keys.cancelDownload), findsNothing);
     // Until it has stopped, however long the files take.
+    final stopping = Stopwatch()..start();
     while (update.busy) {
+      if (stopping.elapsed > const Duration(seconds: 30)) {
+        fail('waited ${stopping.elapsed} for the download to stop');
+      }
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );

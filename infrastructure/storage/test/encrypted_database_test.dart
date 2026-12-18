@@ -226,6 +226,52 @@ void main() {
     store.close();
   });
 
+  test('records written by any work apart are refused while frozen and '
+      'tell the first write kept; work that writes none tells nothing '
+      '(review 160 R160-3: the opening drops what expired that way)', () async {
+    open()
+      ..write((w) {
+        w.put('entry', 'e1', '{}');
+        w.put('entry', 'e2', '{}');
+      })
+      ..close();
+    var told = 0;
+    final store = EncryptedDatabase.open(file, key, written: () => told++);
+    opened.add(store);
+    // Frozen: the write there is refused, the records left as they were;
+    // a work that only reads goes on.
+    store.freeze();
+    await expectLater(store.workApart(_dropsE1), throwsStateError);
+    expect([for (final r in store.rows()) r.id], ['e1', 'e2']);
+    expect(await store.workApart(_countsRows), 2);
+    expect(told, 0);
+    store.thaw();
+    // Reading only: nothing written, nothing told.
+    expect(await store.workApart(_countsRows), 2);
+    expect(told, 0);
+    // A write that is kept, then a fault: the fault as it was, the write
+    // told.
+    await expectLater(
+      store.workApart(_dropsE1ThenFails),
+      throwsA(isA<FormatException>()),
+    );
+    expect([for (final r in store.rows()) r.id], ['e2']);
+    expect(told, 1);
+  });
+
+  test('a work apart that writes records tells the first write kept, as a '
+      'write here does (review 160 R160-3)', () async {
+    open()
+      ..write((w) => w.put('entry', 'e1', '{}'))
+      ..close();
+    var told = 0;
+    final store = EncryptedDatabase.open(file, key, written: () => told++);
+    opened.add(store);
+    await store.workApart(_dropsE1);
+    expect(store.count, 0);
+    expect(told, 1);
+  });
+
   test('the first write kept is told once (D102)', () async {
     var told = 0;
     final store = EncryptedDatabase.open(file, key, written: () => told++);
@@ -314,7 +360,6 @@ void main() {
       expect(here.meta('book'), 4);
       here.writeWith((w) => w.put('entry', 'e', 'E'), counts: false);
       expect(here.row('entry', 'e')?.body, 'E');
-      expect(here.journal, same(store.journal));
     },
   );
 
@@ -322,69 +367,6 @@ void main() {
     final store = open()..write((w) => w.put('entry', 'a', '{}'));
     expect(await store.workApart(_integrity), 'ok');
     store.close();
-  });
-
-  test('a worker reads the records of some shelves a page at a time, in the '
-      'order kept (PERF-3)', () async {
-    final store = open()
-      ..write((w) {
-        for (var i = 0; i < 5; i++) {
-          w.put('entry', 'e$i', '$i');
-          if (i.isEven) w.put('trash', 't$i', '-');
-        }
-        w.put('category', 'c', 'c');
-      });
-    expect(keptPage, 1000);
-    // Pages of two: e0 e1 | e2 e3 | e4 c (the trash left out), then none.
-    expect(await store.workApart(_keptInTwos), 'e0 e1 e2 e3 e4 c; 6');
-    store.close();
-  });
-
-  test('a page of records kept is read through the order kept, not the '
-      'shelf index and a sort per page (review 144 R144-1)', () {
-    open()
-      ..write((w) => w.put('entry', 'e', '{}'))
-      ..close();
-    final database = raw();
-    addTearDown(database.close);
-    for (final shelves in [1, 2]) {
-      final plan = [
-        for (final r in database.select(
-          'EXPLAIN QUERY PLAN ${keptPagedQuery(shelves)}',
-          [...List.filled(shelves, 'entry'), 0, keptPage],
-        ))
-          r['detail'] as String,
-      ];
-      // Each page a walk on from the last place read: no sort, and the
-      // shelf index (every row of the shelf per page) not used.
-      expect(plan, [
-        'SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)',
-      ], reason: '$shelves shelves');
-    }
-  });
-
-  test('a worker reads shelves of few records whole by their shelf, in the '
-      'order kept, through the shelf index (review 36 #2)', () async {
-    final store = open()
-      ..write((w) {
-        w.put('category', 'c1', 'c');
-        for (var i = 0; i < 5; i++) {
-          w.put('entry', 'e$i', '$i');
-        }
-        w.put('account', 'a1', 'a');
-        w.put('category', 'c2', 'c');
-      });
-    expect(await store.workApart(_keptFew), 'c1 a1 c2; 3');
-    store.close();
-    final database = raw();
-    addTearDown(database.close);
-    final plan = [
-      for (final r in database.select('EXPLAIN QUERY PLAN $keptShelfQuery', [
-        'account',
-      ]))
-        r['detail'] as String,
-    ];
-    expect(plan, ['SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=?)']);
   });
 
   test('the page size is set as the file is opened, the one cutShort counts '
@@ -868,9 +850,6 @@ void main() {
         () => store.writeApart(const [RowChange.drop('entry', 'a')]),
         throwsStateError,
       );
-      // The journal beside the records waits as well.
-      expect(() => store.journal.postingCount, throwsStateError);
-      expect(() => store.journal.transaction(() => 1), throwsStateError);
       await store.idle;
       await running;
       expect(store.busyApart, isFalse);
@@ -883,7 +862,6 @@ void main() {
       // To be closed: no longer open to anyone new.
       expect(store.isOpen, isFalse);
       await closing;
-      expect(() => store.journal.postingCount, throwsStateError);
       expect(() => store.rows(), throwsStateError);
       final again = open();
       expect(again.count, 20000);
@@ -1111,7 +1089,6 @@ Future<String> _readsAndWrites(ApartStore store) async {
   rows.writeWith((w) {
     w.put('entry', 'c', 'C');
     w.setMeta('book', 4);
-    rows.journal.forgetMark();
   }, counts: false);
   return seen;
 }
@@ -1123,17 +1100,12 @@ Future<void> _writesThenThrows(ApartStore store) async => store.writeWith((w) {
   throw StateError('a step fails');
 });
 
-Future<String> _keptFew(ApartStore store) async {
-  final rows = store.kept(const ['account', 'category'], few: true).toList();
-  return '${[for (final r in rows) r.id].join(' ')}; ${rows.length}';
-}
+Future<void> _dropsE1(ApartStore store) async =>
+    store.writeWith((w) => w.drop('entry', 'e1'));
 
-Future<String> _keptInTwos(ApartStore store) async {
-  final rows = store.kept(const ['entry', 'category'], page: 2).toList();
-  final seqs = [for (final r in rows) r.seq];
-  // Each place after the one before: in the order kept.
-  for (var i = 1; i < seqs.length; i++) {
-    if (seqs[i] <= seqs[i - 1]) return 'out of order';
-  }
-  return '${[for (final r in rows) r.id].join(' ')}; ${rows.length}';
+Future<int> _countsRows(ApartStore store) async => store.rows().length;
+
+Future<void> _dropsE1ThenFails(ApartStore store) async {
+  store.writeWith((w) => w.drop('entry', 'e1'));
+  throw const FormatException('a later step fails');
 }

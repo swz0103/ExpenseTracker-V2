@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
+import 'package:expense_tracker/main.dart' as app;
 import 'package:expense_tracker/src/app/app.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/journal_keeper.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/journal_rebuild.dart';
+import 'package:expense_tracker/src/app/production_startup.dart';
+import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -27,6 +30,12 @@ import '../test/support/places.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.reportData = {};
+
+  // First, while the process is as fresh as a bench can have it: the app
+  // started from its own main() (WP9-C).
+  testWidgets('a start from main()', (tester) async {
+    await startFromMain(tester, binding.reportData!);
+  });
 
   testWidgets('three years of entries', (tester) async {
     await bench(binding, tester, count: 3600, key: (name) => name);
@@ -57,6 +66,9 @@ Future<void> bench(
   final (open, _) = await vault.create('bench password');
   final dataSource = SqlLedgerDataSource(open.store);
   var ledger = await dataSource.load();
+  // The app keeps no journal (D174): what one left is let go after each
+  // opening, on a worker; the store is used directly only once that is done.
+  await dataSource.journalLetGo;
   final accounts = [
     for (final a in ledger.accounts.all)
       if (!a.kind.isDebt) a.id,
@@ -82,25 +94,10 @@ Future<void> bench(
   final writing = Stopwatch()..start();
   await dataSource.keep(WriteBatch(entries: entries));
   writing.stop();
-  // The first opening after this version: every posting of the journal
-  // made afresh from the records, on worker isolates, while the screen's
-  // isolate only waits; the longest it was held then, in ms.
-  final rebuilding = Stopwatch();
-  final rebuilt = await timeHeld(() async {
-    rebuilding.start();
-    final posted = await open.store.postApart(
-      postingWork(aside: const {}, start: const []),
-      mark: (rules: journalRules, revision: open.store.revision),
-    );
-    rebuilding.stop();
-    return posted;
-  });
-  expect(rebuilt.result.unposted, isEmpty, reason: 'every entry posted');
-  report[key('journal_rebuild_ms')] = rebuilding.elapsedMilliseconds;
-  report[key('journal_rebuild_held_ms')] = rebuilt.heldUs ~/ 1000;
   final loading = Stopwatch()..start();
   ledger = await dataSource.load();
   loading.stop();
+  await dataSource.journalLetGo;
   report[key('entries')] = count;
   report[key('write_ms')] = writing.elapsedMilliseconds;
   report[key('load_ms')] = loading.elapsedMilliseconds;
@@ -206,6 +203,7 @@ Future<void> bench(
     before + saved,
     reason: 'the entries did not reach the store',
   );
+  await dataSource.journalLetGo;
   report[key('save_shown_us')] = shown.elapsedMicroseconds;
   report[key('save_kept_us')] = kept.elapsedMicroseconds;
 
@@ -225,6 +223,19 @@ Future<void> bench(
   report[key('keep_one_p50_us')] = each[25];
   report[key('keep_one_p95_us')] = each[47];
   report[key('keep_one_max_us')] = each.last;
+  // The same saves while a backup reads the book a page at a time on its
+  // worker, through the same connection (review 160 R160-1, WP12-B): one
+  // every 2 ms for as long as the backup runs. Not gated yet
+  // (thresholds.md, "Saves beside a backup's paged read").
+  await keepBesideBackup(
+    dataSource,
+    store: open.store,
+    keys: open.keys,
+    file: File('${directory.path}/beside.etbk'),
+    report: report,
+    key: key,
+    entry: () => entries.first.withId(ledger.newId()),
+  );
   // Last: its two openings would weigh on the backup's time and the
   // memory read after it (review 142 LOW-6).
   await firstScreen(tester, open.store, report, key);
@@ -232,44 +243,192 @@ Future<void> bench(
   directory.deleteSync(recursive: true);
 }
 
-/// The book opened as the app opens it (PRF-10), its journal kept, by a
-/// build of the app: how long until the shell's first frame
-/// (`first_screen_ms`), and until the journal's work after the opening is
-/// done (`open_settled_ms`: the whole comparison, on this isolate in
-/// slices). Then opened again as it was: the comparison kept, nothing is
-/// compared (`reopen_compares`, review 138 R138-1), and how long until
-/// the journal's work is done then (`reopen_settled_ms`).
+/// The password of the book [startFromMain] opens.
+const _startPassword = 'bench start password';
+
+/// The app started as the phone starts it, from its own `main()`, on a
+/// book of 3,600 entries with a password in the app's own folder
+/// (WP9-C, PRF-10): how long from `main()` until the first
+/// frame with the lock screen (`startup_lock_ms`), and from the
+/// password's submission until the first frame with the shell, 總覽
+/// (`startup_overview_ms`: the key made from the password, the book
+/// opened and drawn). Frames are drawn when the bench pumps, one at a
+/// time, so each figure is to within a frame. Not the process's own
+/// start (the engine and the Dart VM are up before any test runs), and
+/// not gated until CI artifacts give figures (thresholds.md, "The start
+/// from main()").
+///
+/// Only into an empty folder: the bench app is the sideload flavor, and
+/// on a phone holding a real book it measures nothing rather than touch
+/// it (`startup_skipped`). A step that fails is reported as
+/// `startup_error` and the rest of the bench goes on.
+Future<void> startFromMain(
+  WidgetTester tester,
+  Map<String, dynamic> report,
+) async {
+  final folder = await applicationDirectory();
+  final vault = LedgerVault(folder, codec: KeyringCodec());
+  if (vault.exists) {
+    report['startup_skipped'] = 'a book is already in ${folder.path}';
+    return;
+  }
+  // The book as an earlier start left it: entries kept.
+  final (open, _) = await vault.create(_startPassword);
+  final source = SqlLedgerDataSource(open.store);
+  final ledger = await source.load();
+  final account = ledger.accounts.all.first.id;
+  final category = ledger.categories.forEntries(income: false).first.name;
+  await source.keep(
+    WriteBatch(
+      entries: [
+        for (var i = 0; i < 3600; i++)
+          Entry(
+            id: 'start$i',
+            date: ledger.today.subtract(Duration(days: i * 1095 ~/ 3600)),
+            type: EntryType.expense,
+            amount: 40 + i * 37 % 900,
+            account: account,
+            category: category,
+            note: i.isEven ? '午餐' : '',
+          ),
+      ],
+    ),
+  );
+  // Opened as the app opens it, then closed, as an earlier start left it.
+  final kept = SqlLedgerDataSource(open.store);
+  await kept.load();
+  await kept.journalLetGo;
+  open.close();
+
+  // main() sets these for the app; put back for the bench.
+  final onError = FlutterError.onError;
+  final onPlatformError = PlatformDispatcher.instance.onError;
+  try {
+    Future<int> until(Finder finder, Stopwatch watch) async {
+      while (finder.evaluate().isEmpty) {
+        if (watch.elapsed > const Duration(minutes: 2)) {
+          throw StateError('$finder never came');
+        }
+        await tester.pump();
+      }
+      return watch.elapsedMilliseconds;
+    }
+
+    final started = Stopwatch()..start();
+    unawaited(app.main());
+    report['startup_lock_ms'] = await until(find.byType(LockScreen), started);
+    // The opening animation, then the password form, ready once it asks
+    // for the keyboard.
+    await until(find.byType(TextField), started);
+    TextField field() => tester.widget<TextField>(find.byType(TextField).first);
+    while (!(field().focusNode?.hasFocus ?? false)) {
+      if (started.elapsed > const Duration(minutes: 2)) {
+        throw StateError('the password field never asked for the keyboard');
+      }
+      await tester.pump();
+    }
+    // Typed and sent as the keyboard's enter key would. Not through
+    // `tester.enterText` and `testTextInput.receiveAction`: this binding
+    // leaves the phone's own keyboard in place, and what they send goes to
+    // text input client -1, which only a build with asserts on lets
+    // through; in the profile build the bench runs, the password was
+    // never typed and the form never sent.
+    final password = field();
+    password.controller!.text = _startPassword;
+    final unlocked = Stopwatch()..start();
+    password.onSubmitted!(_startPassword);
+    report['startup_overview_ms'] = await until(
+      find.byType(AppShell),
+      unlocked,
+    );
+    // The work an unlock starts (the app's own backup) done before the
+    // next test, then the app taken down.
+    for (var i = 0; i < 180; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  } on Object catch (error) {
+    report['startup_error'] = '$error';
+    final screen = _wordsOnScreen();
+    report['startup_screen'] = screen;
+    // ignore: avoid_print
+    print('start from main(): $error\n  on the screen: $screen');
+  } finally {
+    await tester.pumpWidget(const SizedBox());
+    FlutterError.onError = onError;
+    PlatformDispatcher.instance.onError = onPlatformError;
+  }
+}
+
+/// The words the screen shows, to tell which screen a step of
+/// [startFromMain] stopped on (WP9-C). Never what the book holds: once
+/// the shell shows, only that it does. Nor the password: a field's text
+/// is not a [Text], and the password is left out besides.
+String _wordsOnScreen() {
+  if (find.byType(AppShell).evaluate().isNotEmpty) {
+    return '(the shell, 總覽: its words are the book\'s, not given)';
+  }
+  final words = <String>[
+    for (final element in find.byType(Text).evaluate())
+      if (element.widget case Text(:final data, :final textSpan))
+        (data ?? textSpan?.toPlainText() ?? '').trim(),
+  ]..removeWhere((w) => w.isEmpty || w.contains(_startPassword));
+  final said = words.join(' | ');
+  return said.length > 600 ? '${said.substring(0, 600)}…' : said;
+}
+
+/// Entries kept one at a time, one every 2 ms, while a backup of [store]
+/// is written to [file] (review 160 R160-1, WP12-B): the backup reads
+/// the book a page at a time (`pagedReadPage`) on a worker through the
+/// same connection, and a save on this isolate waits for the page being
+/// read. The median, the slowest twentieth and the slowest, in
+/// microseconds, and how many saves were timed (`keep_beside_backup_*`).
+Future<void> keepBesideBackup(
+  LedgerDataSource dataSource, {
+  required EncryptedDatabase store,
+  required UnlockedKeyring keys,
+  required File file,
+  required Map<String, dynamic> report,
+  required String Function(String name) key,
+  required Entry Function() entry,
+}) async {
+  var done = false;
+  final backup = LedgerBackup.write(
+    store: store,
+    keys: keys,
+    file: file,
+    backupId: 'beside',
+    createdAt: DateTime.utc(2026, 10, 4),
+  ).whenComplete(() => done = true);
+  final each = <int>[];
+  while (!done) {
+    final one = Stopwatch()..start();
+    await dataSource.keep(WriteBatch(entries: [entry()]));
+    each.add(one.elapsedMicroseconds);
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+  }
+  await backup;
+  each.sort();
+  int at(double q) => each[((each.length - 1) * q).round()];
+  report[key('keep_beside_backup_n')] = each.length;
+  report[key('keep_beside_backup_p50_us')] = at(.5);
+  report[key('keep_beside_backup_p95_us')] = at(.95);
+  report[key('keep_beside_backup_max_us')] = each.last;
+}
+
+/// The book opened as the app opens it (PRF-10), by a build of the app:
+/// how long until the shell's first frame (`first_screen_ms`).
 Future<void> firstScreen(
   WidgetTester tester,
   EncryptedDatabase store,
   Map<String, dynamic> report,
   String Function(String name) key,
 ) async {
-  Future<({int screen, int settled, int compares})> opening() async {
-    final watch = Stopwatch()..start();
-    var compares = 0;
-    final source = SqlLedgerDataSource(store, keepsJournal: true);
-    source.journal.compared
-      ..build = 1
-      ..onWhole = () => compares++;
-    final book = await source.load();
-    await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
-    final screen = watch.elapsedMilliseconds;
-    await source.journal.settled;
-    return (
-      screen: screen,
-      settled: watch.elapsedMilliseconds,
-      compares: compares,
-    );
-  }
-
-  final first = await opening();
-  final again = await opening();
-  report[key('first_screen_ms')] = first.screen;
-  report[key('open_settled_ms')] = first.settled;
-  report[key('open_compares')] = first.compares;
-  report[key('reopen_settled_ms')] = again.settled;
-  report[key('reopen_compares')] = again.compares;
+  final watch = Stopwatch()..start();
+  final source = SqlLedgerDataSource(store);
+  final book = await source.load();
+  await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: book)));
+  report[key('first_screen_ms')] = watch.elapsedMilliseconds;
+  await source.journalLetGo;
 }
 
 /// How many saves the save frame is measured over first.

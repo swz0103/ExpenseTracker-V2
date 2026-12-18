@@ -120,7 +120,10 @@ final class BankRates {
     required Map<String, BankRate> rates,
   }) : rates = Map.unmodifiable(rates);
 
-  /// The Taipei date the board was fetched on; the bank publishes daily.
+  /// The Taipei date the bank posted the board on, as its reply names it
+  /// ([MarketResponse.postedAt]); the date it was fetched on when the
+  /// reply names none, such as a copy kept without it. Over a weekend or
+  /// a holiday the bank posts no new board, so this can be days back.
   final BusinessDate asOf;
   final UtcInstant fetchedAt;
   final Map<String, BankRate> rates;
@@ -129,18 +132,27 @@ final class BankRates {
 }
 
 final class MarketResponse {
-  const MarketResponse(this.statusCode, this.body);
+  const MarketResponse(this.statusCode, this.body, {this.postedAt});
 
   final int statusCode;
   final String body;
+
+  /// When the source says it posted [body], where its reply says so, such
+  /// as the time in the name of the Bank of Taiwan's board file
+  /// (`ExchangeRate@202612181600.csv`, Taipei's clock); null otherwise.
+  final DateTime? postedAt;
 }
 
 abstract interface class MarketTransport {
   Future<MarketResponse> get(Uri uri);
 }
 
-/// Largest response body accepted, in characters. TPEx's daily snapshot is
-/// over 2 MiB.
+/// Largest response body accepted, in UTF-8 bytes as it comes over the
+/// network: the transport stops reading past it. TPEx's daily snapshot is
+/// over 2 MiB. The gateway checks the decoded text against the same
+/// number in UTF-16 code units (`String.length`), which is never more than
+/// its UTF-8 bytes: it refuses nothing the transport let through, and still
+/// caps a transport that does not count bytes.
 const marketResponseLimit = 8 * 1024 * 1024;
 
 /// The exchanges whose closes are read: TWSE (listed) and TPEx (over the
@@ -170,6 +182,7 @@ final class MarketDataGateway {
     this.maximumObservationAge = const Duration(days: 4),
     this.monthReportGap = defaultMonthReportGap,
     this.requestDeadline = defaultRequestDeadline,
+    this.listDeadline = defaultListDeadline,
     Future<void> Function(Duration gap)? pause,
     Future<Object?> Function(String body)? decodeJson,
   }) : _clock = clock ?? DateTime.now,
@@ -179,7 +192,8 @@ final class MarketDataGateway {
         retryAfter < Duration.zero ||
         maximumObservationAge < Duration.zero ||
         monthReportGap < Duration.zero ||
-        requestDeadline <= Duration.zero) {
+        requestDeadline <= Duration.zero ||
+        listDeadline <= Duration.zero) {
       throw ArgumentError('Invalid market data time policy');
     }
   }
@@ -198,6 +212,12 @@ final class MarketDataGateway {
   /// counts as failed (review 63, 4): one hung reply does not hold its
   /// host's month reports, which wait their turn behind it.
   static const defaultRequestDeadline = Duration(seconds: 30);
+
+  /// How long a day list's or the bank board's whole reply is waited for
+  /// before the request counts as failed: a source that sends a little
+  /// at a time does not hold the request open for minutes. TPEx's list is
+  /// over 2 MiB, so this leaves room for about 20 KB/s.
+  static const defaultListDeadline = Duration(minutes: 2);
 
   /// TWSE's answer to a month with no trade of the stock: the one
   /// non-OK `stat` that means an empty month; any other (a busy or error
@@ -256,8 +276,12 @@ final class MarketDataGateway {
   /// The least time between two month-report requests to one host.
   final Duration monthReportGap;
 
-  /// How long a reply is waited for ([defaultRequestDeadline]).
+  /// How long a month or year report's reply is waited for
+  /// ([defaultRequestDeadline]).
   final Duration requestDeadline;
+
+  /// How long any other reply is waited for ([defaultListDeadline]).
+  final Duration listDeadline;
   final Future<void> Function(Duration gap) _pause;
 
   /// Each host's turn for its next month-report request: done once the
@@ -575,14 +599,16 @@ final class MarketDataGateway {
   }
 
   Future<_Fetch> _request(Uri uri, _Snapshot? prior, UtcInstant now) async {
+    // Why a page that came did not read, as the lookups name it.
+    String? unread;
     try {
       final replied = await _monthTurn(uri);
       final MarketResponse response;
       try {
         final asked = _transport.get(uri);
-        response = await (_isMonthReport(uri)
-            ? asked.timeout(requestDeadline)
-            : asked);
+        response = await asked.timeout(
+          _isMonthReport(uri) ? requestDeadline : listDeadline,
+        );
       } finally {
         replied();
       }
@@ -591,23 +617,41 @@ final class MarketDataGateway {
         final bank = uri == bankRatesUri;
         // An exchange's snapshot keeps only its decoded rows, not the
         // several MiB of text they came from.
-        final snapshot = _Snapshot(bank ? response.body : '', now);
-        if (!bank) {
-          try {
+        final snapshot = _Snapshot(
+          bank ? response.body : '',
+          now,
+          postedAt: response.postedAt,
+        );
+        // A page that is not the source's, such as a maintenance page
+        // sent with 200, fails like a bad status: the last good snapshot
+        // stands in, stale, rather than being replaced by it, and the
+        // source is asked again after [retryAfter].
+        try {
+          if (bank) {
+            snapshot.bankRates = _parseBankRates(snapshot);
+          } else {
             snapshot.decoded = await _decode(response.body);
-          } on FormatException {
-            // Left undecoded: every lookup reports a bad snapshot.
           }
+          _cache[uri] = snapshot;
+          _failedAt.remove(uri);
+          return _Fetch(snapshot, MarketState.available);
+        } on FormatException {
+          // Told by its reason below.
+          unread = bank
+              ? 'Bad board'
+              : _isMonthReport(uri)
+              ? 'Bad report'
+              : 'Bad snapshot';
+        } on FxException {
+          // Told by its reason below.
+          unread = 'Bad rate';
         }
-        _cache[uri] = snapshot;
-        _failedAt.remove(uri);
-        return _Fetch(snapshot, MarketState.available);
       }
     } on Object {
       // A network failure is reported like a bad status below.
     }
     _failedAt[uri] = now.value;
-    return _fallback(prior, 'Request failed');
+    return _fallback(prior, unread ?? 'Request failed');
   }
 
   static _Fetch _fallback(_Snapshot? prior, String reason) => _Fetch(
@@ -653,10 +697,21 @@ final class MarketDataGateway {
       );
     }
     return BankRates(
-      asOf: _taipeiDate(snapshot.fetchedAt.value),
+      asOf: _boardDay(snapshot),
       fetchedAt: snapshot.fetchedAt,
       rates: rates,
     );
+  }
+
+  /// The day the bank posted [snapshot]'s board, as its reply names it;
+  /// the day it was fetched when the reply names none, or names a day
+  /// after that (D95: no figure is dated ahead).
+  static BusinessDate _boardDay(_Snapshot snapshot) {
+    final fetched = _taipeiDate(snapshot.fetchedAt.value);
+    final posted = snapshot.postedAt;
+    if (posted == null) return fetched;
+    final day = _taipeiDate(posted);
+    return day.compareTo(fetched) > 0 ? fetched : day;
   }
 }
 
@@ -671,10 +726,13 @@ final class _Fetch {
 /// One fetched body, decoded at most once per use: rows by symbol for
 /// the exchanges, the parsed board for the bank.
 final class _Snapshot {
-  _Snapshot(this.body, this.fetchedAt);
+  _Snapshot(this.body, this.fetchedAt, {this.postedAt});
 
   final String body;
   final UtcInstant fetchedAt;
+
+  /// [MarketResponse.postedAt] of the reply this came from.
+  final DateTime? postedAt;
 
   /// The exchange's rows as decoded JSON, until indexed; null when they
   /// did not decode.

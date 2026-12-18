@@ -43,7 +43,7 @@
 ## 平台
 
 - Android 端在 `android/app/src/main/kotlin/`，每塊能力一個 `ChannelHandler`；細節見 [android.md](../../docs/android.md)。
-- 字型：Nunito ＋ Noto Sans TC（Regular／Bold，OFL 授權見 `fonts/`）。
+- 字型：Nunito（Medium／Bold／ExtraBold）＋ Noto Sans TC（Medium／ExtraBold），檔名與 `pubspec.yaml` 的字重都照字型本身的字重；內文刻意比 Regular 重一級，小字在手機上才不發虛。OFL 授權見 `fonts/`。
   - Noto Sans TC 只帶常用字，由 `tool/subset_fonts.py` 從完整字型產生：Big5 常用字、`tool/subset_extra_chars.txt` 列的次常用字高頻段（Huang 與 Tsai 的 Big5 字頻前 1,000 字，人名、店名、小吃常用字）與 App 用到的字。
   - 其他字由手機的中文字型補；文字樣式帶 zh-Hant-TW 語言，手機會挑繁體字形。
   - `test/rules/font_coverage_test.dart` 檢查 App 與各套件程式碼用到的字、清單裡的字，兩個字重都有。

@@ -1,11 +1,21 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/scheduler.dart';
 
 /// How fast this phone runs the app: the last ledger loads and recent
 /// frames, shown under 設定 › 關於 › 診斷 so a real phone can be measured.
 final class PerformanceMonitor {
-  PerformanceMonitor._();
+  PerformanceMonitor._() : _stopwatch = Stopwatch.new;
+
+  /// A monitor of its own, timing with [stopwatch]: a test's, which says
+  /// how long each load took.
+  @visibleForTesting
+  PerformanceMonitor.timedBy(Stopwatch Function() stopwatch)
+    : _stopwatch = stopwatch;
 
   static final instance = PerformanceMonitor._();
+
+  /// Starts each load's timing.
+  final Stopwatch Function() _stopwatch;
 
   /// The last loads of the ledger, in milliseconds.
   final _loads = <int>[];
@@ -28,7 +38,7 @@ final class PerformanceMonitor {
 
   /// Runs one load of the ledger and keeps how long it took.
   Future<T> timeLoad<T>(Future<T> Function() load) async {
-    final watch = Stopwatch()..start();
+    final watch = _stopwatch()..start();
     try {
       return await load();
     } finally {

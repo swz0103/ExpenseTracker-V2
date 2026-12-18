@@ -1,45 +1,64 @@
+import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:ledger_accounts/billing.dart';
 import 'package:ledger_accounts/model/account.dart';
 import 'package:ledger_entries/model.dart' show AccountKind, Entry, EntryType;
 import 'package:test/test.dart';
 
-/// A policy as plain as can be: March's statement runs the whole month
-/// and is due on 10 April, and nothing is split.
-final class _March implements BillingPolicy {
-  @override
-  BillingDays billingDays(Account card, {DateTime? close}) =>
-      (closing: 31, due: 10);
+import '../support/by_own_days.dart';
 
-  @override
-  (DateTime, DateTime, DateTime) statementOf(Account card, DateTime day) => (
-    DateTime.utc(2026, 3, 1),
-    DateTime.utc(2026, 3, 31),
-    DateTime.utc(2026, 4, 10),
+/// What a policy answers of a card beyond its statements: the last
+/// one closed, the days before a change, what a purchase has billed.
+void main() {
+  const BillingPolicy policy = ByOwnDays();
+  // Closes on the 25th, due on the 10th of the next month.
+  const card = Account(
+    'card',
+    '信用卡',
+    AccountKind.card,
+    0,
+    closingDay: 25,
+    dueDay: 10,
   );
 
-  @override
-  (DateTime, DateTime, DateTime) closedBy(Account card, DateTime day) =>
-      statementOf(card, day);
+  test('the last statement closed by a day, and the days before a change', () {
+    expect(policy.closedBy(card, utcDay(2026, 4, 1)).$2, utcDay(2026, 3, 25));
+    expect(policy.closedBy(card, utcDay(2026, 3, 25)).$2, utcDay(2026, 3, 25));
+    final changed = Account(
+      'card',
+      '信用卡',
+      AccountKind.card,
+      0,
+      closingDay: 25,
+      dueDay: 10,
+      history: [
+        CardScheduleChange(
+          until: BusinessDate(2026, 4, 25),
+          closingDay: 5,
+          dueDay: 20,
+        ),
+      ],
+    );
+    expect(policy.billingDays(changed), (closing: 25, due: 10));
+    expect(policy.billingDays(changed, close: utcDay(2026, 3, 5)), (
+      closing: 5,
+      due: 20,
+    ));
+    expect(policy.billingDays(changed, close: utcDay(2026, 5, 25)), (
+      closing: 25,
+      due: 10,
+    ));
+  });
 
-  @override
-  int billedPeriods(Account card, Entry e, DateTime at) => 1;
-}
-
-void main() {
-  test('a policy answers each question a reader asks of a card', () {
-    const card = Account('card', '卡', AccountKind.card, 0);
-    final BillingPolicy policy = _March();
-    final day = DateTime.utc(2026, 3, 5);
+  test('a purchase is billed once its statement has closed', () {
     final e = Entry(
       id: 'e',
-      date: day,
+      date: utcDay(2026, 3, 20),
       type: EntryType.expense,
       amount: 300,
       account: 'card',
     );
-    expect(policy.billingDays(card), (closing: 31, due: 10));
-    expect(policy.statementOf(card, day).$3, DateTime.utc(2026, 4, 10));
-    expect(policy.closedBy(card, day).$2, DateTime.utc(2026, 3, 31));
-    expect(policy.billedPeriods(card, e, day), 1);
+    expect(policy.billedPeriods(card, e, utcDay(2026, 3, 24)), 0);
+    expect(policy.billedPeriods(card, e, utcDay(2026, 3, 25)), 1);
   });
 }

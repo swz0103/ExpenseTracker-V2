@@ -88,6 +88,10 @@ abstract final class Words {
   static const gotIt = '知道了';
   static const edit = '編輯';
   static const add = '新增';
+
+  /// The choice that adds a person to lend to or share with, among the
+  /// people (review 159, R159-11: once three files' own).
+  static const addPerson = '新增對象';
   static const back = '返回';
 
   /// What writes an entry: the bar's round button, an account's and a

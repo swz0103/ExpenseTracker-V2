@@ -10,7 +10,7 @@ seed 8 | made n1:income:30:cash:9-28:: n2:expense:80:cash:10-3:: n0:expense:120:
 seed 9 | made n3:income:80:cash:9-29:: n2:expense:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 3
 seed 10 | made n0:income:30:card:10-4:: n2:expense:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked n0=正數支出，找不到同商家消費 | held  | marking  | skipped 2
 seed 11 | made n1:income:120:card:9-28:: n2:income:120:card:9-28:: n0:income:80:cash:10-4:: n3:expense:120:cash:10-4:: n4:expense:120:cash:10-4:: | left  | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
-seed 12 | made n2:income:120:card:9-28:: n1:expense:120:card:10-3:: n3:expense:30:card:10-3:: n5:income:30:card:10-3:: n6:expense:30:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 12 | made n2:income:120:card:9-28:: n1:expense:120:card:10-3:: n3:expense:30:card:10-3:: n4:income:30:card:10-3:: n5:income:30:card:10-3:: n6:expense:30:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 13 | made n3:income:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 14 | made n0:expense:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 15 | made n1:income:120:card:10-4:: n3:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
@@ -30,10 +30,10 @@ seed 28 | made n3:income:30:card:9-29:: n4:expense:15:card:9-29:: n5:expense:30:
 seed 29 | made n1:income:120:card:9-29:: n2:income:80:cash:10-4:: n3:income:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 30 | made n1:income:30:card:10-3:: n0:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 31 | made n0:expense:30:cash:10-4:: n2:income:120:card:10-4::readAsSpending n4:income:30:cash:10-4:n0: | left 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 32 | made n1:income:30:cash:10-3:: n2:income:30:cash:10-3:: n0:expense:80:cash:10-4:: n3:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: n5:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 32 | made n1:income:30:cash:10-3:: n2:income:30:cash:10-3:: n0:expense:80:cash:10-4:: n3:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: n5:expense:80:cash:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 33 | made  | left  | asked  | held  | marking  | skipped 0
 seed 34 | made  | left  | asked  | held  | marking  | skipped 0
-seed 35 | made n0:income:30:cash:9-28:: n2:income:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 35 | made n0:income:30:cash:9-28:: n2:income:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 36 | made n2:expense:80:cash:9-28:: n1:expense:30:cash:10-3:: n3:expense:80:cash:10-3:: n0:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 37 | made n0:expense:120:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 38 | made  | left  | asked  | held  | marking  | skipped 0
@@ -89,15 +89,15 @@ seed 87 | made n1:income:30:cash:9-29:: n2:income:80:card:10-4:: n3:income:120:c
 seed 88 | made n0:expense:120:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 89 | made  | left  | asked  | held  | marking  | skipped 0
 seed 90 | made n1:income:120:cash:10-3:: n2:expense:80:cash:10-3:: n3:expense:30:cash:10-3:: n0:income:30:cash:10-4:n3: | left  | asked  | held  | marking  | skipped 0
-seed 91 | made n2:income:80:cash:9-28:: n4:expense:120:card:9-29:: n7:expense:120:card:9-29:: n0:expense:30:card:10-4:: n1:expense:30:card:10-4:: n5:expense:120:cash:10-4:: n6:expense:120:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 10 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
+seed 91 | made n2:income:80:cash:9-28:: n4:expense:120:card:9-29:: n7:expense:120:card:9-29:: n0:expense:30:card:10-4:: n1:expense:30:card:10-4:: n5:expense:120:cash:10-4:: n6:expense:120:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 10 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 92 | made n2:expense:120:card:9-29:: n3:expense:80:cash:9-29::readAsSpending n4:expense:80:cash:9-29:: n6:expense:120:card:9-29:: n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 93 | made n0:expense:80:cash:9-29:: n1:expense:120:cash:10-3:: n3:expense:30:cash:10-3:: n4:income:80:cash:10-3:: n2:income:120:cash:10-4:: | left  | asked n4=正數支出，找不到同商家消費 n2=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 94 | made  | left  | asked  | held  | marking  | skipped 0
 seed 95 | made n1:expense:120:card:10-4:: n2:expense:120:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 96 | made n0:income:80:cash:10-3::readAsSpending | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 97 | made  | left  | asked  | held  | marking  | skipped 0
-seed 98 | made n2:income:30:cash:9-29:: n3:income:30:cash:9-29:: n0:expense:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 99 | made n4:expense:80:card:10-3:: n1:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: n3:income:120:cash:10-4:b0: n5:expense:120:cash:10-4:: n6:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 98 | made n2:income:30:cash:9-29:: n3:income:30:cash:9-29:: n0:expense:120:cash:10-3:: n1:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 99 | made n4:expense:80:card:10-3:: n1:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: n3:income:120:cash:10-4:b0: n5:expense:120:cash:10-4:: n6:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 100 | made n0:income:30:card:10-3:b5: | left  | asked  | held  | marking  | skipped 0
 seed 101 | made  | left  | asked  | held  | marking  | skipped 0
 seed 102 | made  | left  | asked  | held  | marking  | skipped 0
@@ -107,7 +107,7 @@ seed 105 | made n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有�
 seed 106 | made  | left  | asked  | held  | marking  | skipped 0
 seed 107 | made n0:expense:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 108 | made n0:expense:80:cash:9-28:: n1:expense:15:card:9-28:: n2:expense:15:card:9-28:: n3:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 109 | made n0:expense:30:card:10-3:: n1:expense:30:card:10-3:: n3:expense:120:card:10-3:: n5:expense:120:card:10-3:: | left 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 109 | made n0:expense:30:card:10-3:: n1:expense:30:card:10-3:: n2:expense:120:card:10-3:: n5:expense:120:card:10-3:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 110 | made  | left  | asked  | held  | marking  | skipped 0
 seed 111 | made  | left  | asked  | held  | marking  | skipped 0
 seed 112 | made n1:expense:30:cash:9-29:: n0:expense:30:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
@@ -115,7 +115,7 @@ seed 113 | made n0:income:30:card:9-28:: n2:expense:120:card:9-29:: n1:income:80
 seed 114 | made n0:expense:80:card:9-28:: n1:expense:120:card:9-29:: n2:expense:120:card:9-29:: | left  | asked  | held  | marking  | skipped 0
 seed 115 | made  | left  | asked  | held  | marking  | skipped 0
 seed 116 | made n3:income:80:cash:9-28:: n0:expense:60:cash:10-4:: n1:expense:30:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
-seed 117 | made n0:income:120:cash:9-28:: n2:expense:80:cash:9-28:: n1:income:80:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
+seed 117 | made n0:income:120:cash:9-28:: n2:expense:80:cash:9-28:: n1:income:80:cash:10-4::readAsSpending | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 118 | made n2:expense:120:cash:9-29:: n3:expense:30:card:10-3:: n0:income:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 119 | made n2:income:120:cash:9-29::readAsSpending n3:income:120:cash:9-29::readAsSpending | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 120 | made n0:expense:80:cash:10-3:: n1:expense:80:card:10-3:: n3:expense:80:cash:10-4:: n4:income:80:cash:10-4:b0: n5:expense:80:cash:10-4:: n6:income:80:cash:10-4:n3: n7:expense:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -126,8 +126,8 @@ seed 124 | made  | left  | asked  | held  | marking  | skipped 0
 seed 125 | made n0:expense:80:cash:10-3:: n1:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 126 | made n1:expense:120:cash:10-4:: n2:income:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 127 | made  | left  | asked  | held  | marking  | skipped 0
-seed 128 | made n3:expense:30:card:10-3:: n5:expense:30:card:10-3:: n1:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
-seed 129 | made n1:income:120:cash:9-28:n4: n2:income:120:cash:9-28:: n3:income:120:cash:9-28:n5: n4:expense:120:cash:9-28:: n5:expense:120:cash:9-28:: n6:income:120:cash:9-28:: n0:income:30:cash:9-29:n7: n7:expense:30:cash:9-29:: | left  | asked  | held  | marking  | skipped 0
+seed 128 | made n3:expense:30:card:10-3:: n4:expense:30:card:10-3:: n5:expense:30:card:10-3:: n1:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 129 | made n1:income:120:cash:9-28:n4: n2:income:120:cash:9-28:: n3:income:120:cash:9-28:n5: n4:expense:120:cash:9-28:: n5:expense:120:cash:9-28:: n6:income:120:cash:9-28:: n0:income:30:cash:9-29:n7: n7:expense:30:cash:9-29:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 130 | made n0:income:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 131 | made  | left  | asked  | held  | marking  | skipped 0
 seed 132 | made n0:expense:80:cash:10-4:: n1:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -140,7 +140,7 @@ seed 138 | made n3:expense:120:cash:9-29:: n5:expense:120:cash:9-29:: n0:income:
 seed 139 | made n2:income:120:card:9-29:: n0:income:80:card:10-3:: n1:expense:30:card:10-3:: n3:income:30:cash:10-4:: | left 第 6 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 140 | made n5:income:120:cash:10-3:: n0:expense:80:cash:10-4::readAsSpending n1:expense:80:cash:10-4::readAsSpending n3:expense:120:card:10-4:: n6:income:30:card:10-4::readAsSpending | left 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked n6=正數支出，找不到同商家消費 | held  | marking  | skipped 2
 seed 141 | made n0:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 142 | made n0:income:120:card:9-29:: | left  | asked  | held  | marking  | skipped 0
+seed 142 | made n0:income:120:card:9-29:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 143 | made n2:income:80:card:9-28:: n1:expense:80:card:10-3:: n3:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 144 | made n0:income:30:cash:10-3:: n3:expense:120:card:10-3:: n4:expense:30:cash:10-3:: n1:income:120:card:10-4:: n2:expense:60:card:10-4:: n5:income:120:cash:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 145 | made n3:expense:80:card:9-28:: n4:income:80:card:10-3:: n0:expense:80:cash:10-4:: n2:expense:80:cash:10-4:: n5:expense:120:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -154,7 +154,7 @@ seed 152 | made n2:income:80:card:9-28:: n3:expense:80:card:9-28:: n6:income:80:
 seed 153 | made n0:income:80:card:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 154 | made n1:income:80:cash:10-3:: n2:income:80:cash:10-3:: n3:income:80:cash:10-3:: n0:expense:80:card:10-4:: | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n2=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 155 | made  | left  | asked  | held  | marking  | skipped 0
-seed 156 | made n1:income:80:cash:10-4:: n2:expense:40:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 156 | made n1:income:80:cash:10-4:: n2:expense:40:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 157 | made n0:income:30:cash:9-28:: n2:expense:30:card:9-29:: n3:expense:120:card:10-4:: n4:expense:120:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 158 | made n2:expense:30:card:9-28:: n1:income:30:card:9-29:b3: n3:income:120:cash:9-29:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 159 | made n2:expense:80:cash:9-28:: n3:expense:80:cash:9-28:: n0:income:80:card:9-29:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -207,7 +207,7 @@ seed 205 | made n0:expense:80:card:10-3:: | left  | asked  | held  | marking  | 
 seed 206 | made  | left  | asked  | held  | marking  | skipped 0
 seed 207 | made n3:expense:30:cash:9-28:: n1:expense:60:card:10-3:: n2:income:80:cash:10-3:: n4:income:80:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 208 | made n1:income:30:cash:9-29:: n0:expense:120:cash:10-4:: n2:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 209 | made n0:income:120:cash:9-29:: n1:income:120:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 209 | made n0:income:120:cash:9-29:: n1:income:120:cash:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 210 | made n0:expense:30:cash:10-4:: n1:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 211 | made  | left  | asked  | held  | marking  | skipped 0
 seed 212 | made n0:expense:120:card:10-4:: n1:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -233,7 +233,7 @@ seed 231 | made n0:expense:80:card:9-28:: n3:income:80:card:10-3:: n1:income:30:
 seed 232 | made  | left  | asked  | held  | marking  | skipped 0
 seed 233 | made  | left  | asked  | held  | marking  | skipped 0
 seed 234 | made n0:expense:30:cash:10-3:: n1:income:120:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
-seed 235 | made n1:income:120:card:10-3::readAsSpending n0:expense:30:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 235 | made n1:income:120:card:10-3::readAsSpending n0:expense:30:card:10-4:: n2:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 236 | made n0:income:120:cash:10-4:: n1:income:80:card:10-4:: n2:expense:120:card:10-4:: | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 237 | made n0:income:30:card:10-3:: n1:income:30:card:10-3:: n3:income:120:card:10-3:: n4:income:120:card:10-3:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 238 | made n4:income:30:cash:9-28:: n5:income:80:cash:9-28:: n6:income:80:cash:9-28:: n0:income:30:cash:10-3:: n1:income:80:cash:10-3:: n3:income:120:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
@@ -242,7 +242,7 @@ seed 240 | made n3:income:80:cash:9-29:: n2:income:60:card:10-3:: n0:expense:120
 seed 241 | made n0:income:120:cash:9-28:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 242 | made n3:expense:80:cash:9-28:: n6:expense:120:cash:9-29:: n7:expense:120:cash:9-29:: n1:income:80:cash:10-3:: n2:income:30:cash:10-3:: n0:expense:40:cash:10-4:: n4:income:80:cash:10-4:b3: n5:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 243 | made n0:income:80:card:10-4:: n1:income:120:cash:10-4:: n2:expense:30:cash:10-4:: n3:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 244 | made n0:expense:30:card:10-3:: n2:income:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 244 | made n0:expense:30:card:10-3:: n2:income:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 245 | made n2:expense:80:cash:10-3:: n3:income:30:card:10-3:: n1:income:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 246 | made n1:income:120:card:10-3:: n0:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: n3:income:30:card:10-4:: n4:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 247 | made n0:expense:40:card:10-4:: n1:expense:80:card:10-4:: n2:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -251,8 +251,8 @@ seed 249 | made n0:expense:30:cash:10-4:: | left 第 3 行：帳本裡已經有�
 seed 250 | made n3:income:30:cash:9-28:: n1:expense:80:cash:10-3::readAsSpending | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 251 | made n0:expense:80:card:10-3:: n5:expense:80:card:10-3:: n7:expense:30:card:10-3:: n1:income:120:cash:10-4:: n2:income:120:cash:10-4:: n3:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: n6:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 252 | made n2:income:120:cash:9-29:: n0:income:30:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
-seed 253 | made n0:income:30:card:10-3:: n1:expense:120:cash:10-3:: n2:expense:30:card:10-3:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
-seed 254 | made n0:income:120:card:10-3:: n2:income:120:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 253 | made n0:income:30:card:10-3:: n1:expense:120:cash:10-3:: n2:expense:30:card:10-3:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
+seed 254 | made n0:income:120:card:10-3:: n2:income:120:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 255 | made n1:expense:30:card:9-29:: n2:income:80:card:9-29:: n3:expense:30:cash:10-3:: n4:expense:120:card:10-4:: n5:income:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n5=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 256 | made  | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 257 | made n0:income:30:card:9-29:: n1:expense:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
@@ -261,7 +261,7 @@ seed 259 | made n3:expense:120:cash:9-29:: n2:expense:120:cash:10-4:: | left 第
 seed 260 | made n0:income:30:card:9-29:: | left  | asked  | held  | marking  | skipped 0
 seed 261 | made n1:income:80:cash:10-3:: n3:income:80:cash:10-3:: n2:income:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 262 | made  | left  | asked  | held  | marking  | skipped 0
-seed 263 | made n0:expense:30:cash:10-3:: n2:income:120:cash:10-4:: n3:income:120:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 263 | made n0:expense:30:cash:10-3:: n2:income:120:cash:10-4:: n3:income:120:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 264 | made n1:expense:30:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 265 | made  | left  | asked  | held  | marking  | skipped 0
 seed 266 | made n0:expense:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
@@ -282,9 +282,9 @@ seed 280 | made n0:income:120:card:9-29:: | left  | asked n0=帳本裡有一筆�
 seed 281 | made n3:income:80:cash:9-28:: n6:expense:30:card:9-28:: n2:expense:30:cash:10-3::readAsSpending n4:income:120:card:10-3:: n5:income:120:card:10-3:: n7:expense:30:cash:10-3::readAsSpending n0:expense:80:cash:10-4::readAsSpending n1:expense:80:cash:10-4::readAsSpending | left  | asked n3=正數支出，找不到同商家消費 n4=正數支出，找不到同商家消費 n5=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 282 | made  | left  | asked  | held  | marking  | skipped 0
 seed 283 | made  | left  | asked  | held  | marking  | skipped 0
-seed 284 | made n4:expense:80:card:9-29:: n1:income:80:cash:10-3:: n2:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 284 | made n4:expense:80:card:9-29:: n1:income:80:cash:10-3:: n2:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 2
 seed 285 | made n2:expense:30:card:9-28:: n0:expense:80:cash:10-3:: n1:expense:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
-seed 286 | made n1:expense:80:cash:9-29:: n3:expense:120:card:9-29:: n0:expense:80:cash:10-3:: n4:expense:30:cash:10-3:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 286 | made n1:expense:80:cash:9-29:: n2:expense:120:card:9-29:: n3:expense:120:card:9-29:: n0:expense:80:cash:10-3:: n4:expense:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 287 | made n1:expense:120:cash:10-3:: n0:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 288 | made n0:income:80:card:10-3:: n1:income:80:card:10-3:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 289 | made n3:income:80:cash:9-28:: n1:income:80:card:10-3:: n2:expense:120:card:10-3:: n4:income:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -299,11 +299,11 @@ seed 297 | made n1:expense:80:cash:9-28:: n2:expense:30:card:9-29:: n3:expense:1
 seed 298 | made n1:expense:30:card:10-3:: n0:expense:80:card:10-4:: n2:expense:80:card:10-4:: n3:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 299 | made n0:expense:30:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 300 | made n0:income:80:cash:10-3:: n2:income:30:card:10-3:: n1:expense:30:card:10-4:: | left  | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 0
-seed 301 | made n6:expense:30:cash:10-3:: n7:expense:30:cash:10-3:: n2:expense:120:card:10-4:: n3:expense:120:card:10-4:: n5:income:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 / 第 10 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 4
+seed 301 | made n4:income:30:card:9-28:: n6:expense:30:cash:10-3:: n7:expense:30:cash:10-3:: n2:expense:120:card:10-4:: n3:expense:120:card:10-4:: n5:income:30:cash:10-4:: n8:expense:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked n4=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n5=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
 seed 302 | made n0:expense:120:cash:10-4:: n1:expense:120:cash:10-4:: n2:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 303 | made n0:income:30:card:10-4:b2: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 304 | made n0:expense:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 305 | made n0:expense:30:cash:10-3:: n1:income:80:cash:10-4::readAsSpending n2:income:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 305 | made n0:expense:30:cash:10-3:: n1:income:80:cash:10-4::readAsSpending n2:income:120:cash:10-4:: | left  | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 306 | made n0:income:80:cash:9-28:b0: n1:expense:80:cash:9-29:: n2:expense:120:cash:10-4:: n3:income:80:cash:10-4:n1: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 307 | made n0:income:30:cash:9-28:b1:readAsSpending n1:income:30:cash:9-28::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 308 | made n1:expense:80:card:9-29:: n2:income:30:card:10-3:: n0:income:30:card:10-4:: | left  | asked n2=正數支出，找不到同商家消費 n0=正數支出，找不到同商家消費 | held  | marking  | skipped 0
@@ -312,7 +312,7 @@ seed 310 | made  | left  | asked  | held  | marking  | skipped 0
 seed 311 | made n3:expense:120:card:9-29::readAsSpending n5:expense:120:card:9-29::readAsSpending n2:expense:120:cash:10-3:: n0:expense:120:cash:10-4:: n1:expense:30:cash:10-4:: n4:expense:30:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 312 | made  | left  | asked  | held  | marking  | skipped 0
 seed 313 | made  | left  | asked  | held  | marking  | skipped 0
-seed 314 | made n0:income:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 314 | made n0:income:30:cash:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 315 | made n2:income:80:cash:10-3:: n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 316 | made n2:expense:30:card:9-28:: n0:expense:30:card:9-29:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 317 | made n2:expense:120:cash:9-29:: n0:expense:30:card:10-3:: n1:income:80:card:10-3::readAsSpending | left  | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
@@ -336,9 +336,9 @@ seed 334 | made n0:expense:30:cash:10-3:: n2:expense:30:cash:10-3:: n1:expense:3
 seed 335 | made n3:expense:120:cash:9-28:: n1:expense:120:cash:10-3:: n0:income:120:card:10-4:: n2:expense:80:cash:10-4:: | left  | asked n0=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 336 | made n0:income:30:cash:10-3:: n2:income:80:cash:10-3:: n1:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 337 | made  | left  | asked  | held  | marking  | skipped 0
-seed 338 | made n7:expense:30:cash:9-29:: n4:expense:30:cash:10-3:: n6:expense:80:cash:10-3:: n1:expense:120:card:10-4:: n2:expense:120:card:10-4:: n3:expense:30:card:10-4:: n5:income:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 338 | made n7:expense:30:cash:9-29:: n4:expense:30:cash:10-3:: n6:expense:80:cash:10-3:: n0:income:30:card:10-4:: n1:expense:120:card:10-4:: n2:expense:120:card:10-4:: n3:expense:30:card:10-4:: | left 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 339 | made n0:expense:80:cash:9-28:: n3:expense:120:card:9-29:: n4:expense:120:card:9-29:: n5:expense:80:cash:10-3:: n1:expense:120:card:10-4:: n2:expense:120:card:10-4:: n6:income:80:cash:10-4:: | left  | asked n6=正數支出，找不到同商家消費 | held  | marking  | skipped 0
-seed 340 | made n1:income:30:card:10-3:: n3:income:120:card:10-3:: n2:expense:60:cash:10-4:: n4:expense:60:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 340 | made n1:income:30:card:10-3:: n3:income:120:card:10-3:: n2:expense:60:cash:10-4:: n4:expense:60:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 341 | made n1:expense:80:cash:9-29::readAsSpending n2:income:80:card:10-4:b0:readAsSpending | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 342 | made  | left  | asked  | held  | marking  | skipped 0
 seed 343 | made n2:expense:120:cash:9-29:: n0:expense:120:card:10-3::readAsSpending n1:expense:120:card:10-3::readAsSpending n6:expense:80:cash:10-3:: n5:expense:30:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 / 第 9 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
@@ -353,7 +353,7 @@ seed 351 | made n3:expense:30:card:9-28:: n0:income:30:cash:10-3:: n1:income:120
 seed 352 | made n0:expense:60:card:10-3:: n1:expense:60:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 353 | made n2:expense:30:cash:9-28:: n3:expense:30:cash:9-28:: n0:expense:120:card:10-3:: n1:income:30:card:10-3:: | left  | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 354 | made n4:expense:30:card:9-29::readAsSpending n5:expense:30:card:9-29:: n1:income:80:card:10-3:: n2:income:80:card:10-3:: n3:expense:30:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
-seed 355 | made n2:expense:80:cash:9-29:: n0:expense:120:cash:10-3:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
+seed 355 | made n2:expense:80:cash:9-29:: n0:expense:120:cash:10-3:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 356 | made  | left  | asked  | held  | marking  | skipped 0
 seed 357 | made n0:income:80:card:10-3:: n1:income:80:card:10-3:: n2:income:80:card:10-3:: n3:income:80:card:10-3:: n4:income:120:card:10-4:: n5:income:30:card:10-4:: n6:income:30:card:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 358 | made n1:income:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -366,8 +366,8 @@ seed 364 | made n0:expense:80:cash:10-3:: n1:income:120:card:10-3:: | left  | as
 seed 365 | made n0:expense:30:cash:9-28:: n1:expense:30:cash:9-28:: n2:income:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 366 | made  | left  | asked  | held  | marking  | skipped 0
 seed 367 | made n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: n5:expense:120:cash:10-3:: n8:expense:120:cash:10-3:: n0:income:30:card:10-4:: n6:income:120:cash:10-4:: n7:income:30:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 368 | made n1:expense:30:card:9-28:: n2:income:30:card:9-28:n1: n3:income:30:card:9-28:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 369 | made n0:expense:30:card:9-28:: n1:income:80:cash:10-4:: n3:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 368 | made n1:expense:30:card:9-28:: n2:income:30:card:9-28:n1: n3:income:30:card:9-28:: | left 第 2 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
+seed 369 | made n0:expense:30:card:9-28:: n1:income:80:cash:10-4:: n3:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 370 | made n1:income:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 371 | made n0:expense:120:card:10-3:: n2:expense:80:cash:10-3:: n1:expense:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 372 | made n0:expense:80:cash:9-29:: n3:expense:120:cash:10-3:: n1:expense:120:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -409,7 +409,7 @@ seed 407 | made  | left  | asked  | held  | marking  | skipped 0
 seed 408 | made  | left  | asked  | held  | marking  | skipped 0
 seed 409 | made n0:expense:60:card:10-3::readAsSpending n1:expense:60:card:10-3::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 410 | made n0:income:30:card:10-4:: n1:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 411 | made n5:income:120:cash:9-29:: n6:income:120:cash:9-29:: n8:expense:120:card:9-29:: n2:expense:120:card:10-3:: n4:income:120:cash:10-3:: n7:expense:120:card:10-3:: n0:expense:80:cash:10-4:: n3:income:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n4=正數支出，找不到同商家消費 n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
+seed 411 | made n1:expense:120:card:9-29:: n5:income:120:cash:9-29:: n6:income:120:cash:9-29:: n8:expense:120:card:9-29:: n2:expense:120:card:10-3:: n4:income:120:cash:10-3:: n7:expense:120:card:10-3:: n0:expense:80:cash:10-4:: n3:income:30:cash:10-4:: | left  | asked n4=正數支出，找不到同商家消費 n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 412 | made  | left  | asked  | held  | marking  | skipped 0
 seed 413 | made n0:expense:30:cash:9-28:: n3:expense:80:card:9-28:: n4:expense:80:card:9-28:: n1:income:30:card:10-3:: n2:income:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 414 | made  | left  | asked  | held  | marking  | skipped 0
@@ -432,11 +432,11 @@ seed 430 | made  | left  | asked  | held  | marking  | skipped 0
 seed 431 | made n0:income:80:cash:10-4:b3: n1:income:30:cash:10-4:: | left  | asked n1=正數支出，找不到同商家消費 n0=正數支出，帳上有同一筆消費（10/4 別家）：勾選記成它的退款；若那筆就是這行改記成的支出，取消勾選，那筆會記下是改記的 | held n0=b3 | marking  | skipped 0
 seed 432 | made n0:expense:30:cash:10-4:: n1:expense:60:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 433 | made n2:income:30:cash:10-3:: n1:income:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 434 | made n0:income:80:cash:9-29:: n1:income:120:card:10-3:: n2:income:120:card:10-3:: n3:expense:15:card:10-3:: n4:income:80:cash:10-3:b3: n5:expense:80:cash:10-4:: | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
+seed 434 | made n0:income:80:cash:9-29:: n1:income:120:card:10-3:: n2:income:120:card:10-3:: n3:expense:15:card:10-3:: n4:income:80:cash:10-3:b3: n5:expense:80:cash:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n4=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 435 | made n2:expense:120:cash:9-29:: n3:expense:120:cash:9-29:: n0:expense:120:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 436 | made n0:expense:120:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 437 | made  | left  | asked  | held  | marking  | skipped 0
-seed 438 | made n0:income:30:card:10-3:: n1:income:80:card:10-3:: n2:income:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 438 | made n0:income:30:card:10-3:: n1:income:80:card:10-3:: n2:income:120:cash:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 439 | made n1:income:30:cash:9-28:: n0:income:80:card:9-29:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left 第 4 行：帳本裡已經有這一筆 | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 440 | made n2:expense:80:cash:9-29:: n0:expense:30:cash:10-3:: n1:expense:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 441 | made n1:expense:80:cash:10-3:: n2:expense:80:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -448,7 +448,7 @@ seed 446 | made  | left  | asked  | held  | marking  | skipped 0
 seed 447 | made  | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 448 | made n1:expense:80:cash:10-3:: n0:expense:80:card:10-4:: n4:expense:30:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 449 | made  | left  | asked  | held  | marking  | skipped 0
-seed 450 | made n0:income:80:cash:9-28:b2: n1:income:80:cash:9-28:: n2:expense:30:card:10-4:: n3:income:80:cash:10-4:: n4:income:80:cash:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
+seed 450 | made n0:income:80:cash:9-28:b2: n1:income:80:cash:9-28:: n2:expense:30:card:10-4:: n3:income:80:cash:10-4:: n4:income:80:cash:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n4=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 451 | made n0:income:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 452 | made n5:income:120:cash:10-3:: n6:income:120:cash:10-3:: n0:expense:30:cash:10-4::readAsSpending n2:income:120:card:10-4:: n3:expense:30:card:10-4:: n4:expense:30:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n5=正數支出，找不到同商家消費 n6=正數支出，找不到同商家消費 n2=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 453 | made n6:income:30:card:9-29:: n7:income:30:card:9-29:: n10:expense:30:card:10-3:: n12:expense:30:card:10-3:: n0:expense:40:cash:10-4:: n2:expense:40:cash:10-4:: n3:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: n5:expense:40:cash:10-4:: n8:expense:40:cash:10-4:: n9:expense:80:cash:10-4:: n11:expense:40:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
@@ -462,13 +462,13 @@ seed 460 | made n2:income:120:cash:9-28::readAsSpending n3:income:120:cash:9-28:
 seed 461 | made n1:income:80:card:9-29:: n3:income:80:card:9-29::readAsSpending n4:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked n1=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 2
 seed 462 | made n2:income:80:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 463 | made n7:income:120:cash:9-28:: n6:expense:120:card:9-29:: n2:income:80:cash:10-3:b0: n3:expense:120:cash:10-3:: n4:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
-seed 464 | made n0:income:80:cash:10-4:: n1:income:80:cash:10-4::readAsSpending | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 464 | made n0:income:80:cash:10-4:: n1:income:80:cash:10-4::readAsSpending | left 第 4 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 465 | made n1:expense:30:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 466 | made n0:expense:30:cash:10-3:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 467 | made n0:income:30:card:10-3:: n1:income:120:cash:10-3:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
-seed 468 | made n5:income:120:cash:9-28:: n4:expense:80:cash:10-3:: n2:expense:80:cash:10-4:: n3:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 468 | made n5:income:120:cash:9-28:: n4:expense:80:cash:10-3:: n1:expense:80:card:10-4:: n2:expense:80:cash:10-4:: n3:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 469 | made n2:expense:80:cash:9-29::readAsSpending n3:expense:80:cash:9-29::readAsSpending n1:expense:120:cash:10-3::readAsSpending n0:income:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 470 | made n0:income:30:card:10-3:: n3:income:80:card:10-4:: n4:income:80:cash:10-4:b0:readAsSpending n5:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 470 | made n0:income:30:card:10-3:: n3:income:80:card:10-4:: n4:income:80:cash:10-4:b0:readAsSpending n5:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 2
 seed 471 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 472 | made n0:expense:80:cash:10-3:: n1:expense:120:card:10-3:: n2:expense:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 473 | made  | left  | asked  | held  | marking  | skipped 0
@@ -480,13 +480,13 @@ seed 478 | made n1:expense:80:card:9-28:: n3:expense:80:card:9-28:: n2:expense:3
 seed 479 | made n0:income:80:card:10-4:: n3:income:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 480 | made n0:income:15:card:10-4:: n1:income:15:card:10-4:: n3:income:30:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n0=正數支出，找不到同商家消費 n1=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 481 | made  | left  | asked  | held  | marking  | skipped 0
-seed 482 | made n1:expense:120:card:9-28:: n0:income:80:card:10-3:: n3:expense:120:card:10-3:: n4:expense:120:card:10-3:: n2:income:120:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
+seed 482 | made n1:expense:120:card:9-28:: n0:income:80:card:10-3:: n3:expense:120:card:10-3:: n4:expense:120:card:10-3:: n2:income:120:cash:10-4::readAsSpending | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 483 | made n2:expense:120:card:10-3:: n3:income:120:card:10-3:n2: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 484 | made n0:income:30:card:9-29:: | left  | asked  | held  | marking  | skipped 0
 seed 485 | made n1:expense:30:card:9-29:: n2:expense:80:cash:10-3:: n3:expense:80:cash:10-3:: n0:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 486 | made n0:expense:80:cash:9-28:: n5:expense:80:cash:9-28:: n6:expense:120:card:9-28:: n3:income:80:cash:10-3:n0: n4:expense:30:cash:10-3:: n1:income:30:cash:10-4:n4: n2:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 487 | made n0:income:30:card:10-3:: n2:income:120:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 488 | made n2:expense:30:card:9-29:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 487 | made n0:income:30:card:10-3:: n2:income:120:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
+seed 488 | made n0:expense:80:cash:9-29:: n2:expense:30:card:9-29:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 489 | made n3:expense:120:card:9-28:: n4:expense:120:card:9-28:: n1:expense:30:card:10-3:: n2:income:80:card:10-3:: n0:income:120:cash:10-4:: | left  | asked n0=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 490 | made n1:income:120:cash:9-28::readAsSpending n2:income:120:cash:9-28::readAsSpending | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 491 | made  | left  | asked  | held  | marking  | skipped 0
@@ -499,22 +499,22 @@ seed 497 | made n0:expense:30:card:10-3::readAsSpending n1:expense:80:card:10-4:
 seed 498 | made n0:income:80:card:10-3::readAsSpending | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 499 | made n1:expense:30:cash:10-3:: n0:expense:60:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 500 | made n0:income:80:card:10-3:: n1:income:80:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
-seed 501 | made n3:expense:30:card:9-28:: n6:expense:30:card:9-28:: n0:expense:120:cash:10-4:: n1:expense:120:cash:10-4:: n2:expense:80:card:10-4:: n4:income:120:card:10-4:: | left 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 501 | made n3:expense:30:card:9-28:: n6:expense:30:card:9-28:: n0:expense:120:cash:10-4:: n1:expense:120:cash:10-4:: n2:expense:80:card:10-4:: n4:income:120:card:10-4:: | left 第 7 行：帳本裡已經有這一筆 | asked n4=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 502 | made n1:income:30:card:10-3:: n2:expense:80:cash:10-4:: n3:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 503 | made n3:income:30:card:9-28:: n2:expense:30:card:10-3:: n4:expense:120:card:10-3:: n0:expense:30:card:10-4:: n1:expense:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 504 | made  | left  | asked  | held  | marking  | skipped 0
 seed 505 | made n2:income:120:card:9-28:: n3:income:120:card:9-28:: n0:expense:120:cash:9-29:: n1:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 506 | made n2:expense:30:cash:9-28:: n0:expense:30:card:10-3:: n1:income:80:cash:10-3:: n3:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 506 | made n2:expense:30:cash:9-28:: n0:expense:30:card:10-3:: n1:income:80:cash:10-3:: n3:income:120:card:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 507 | made n1:expense:120:card:9-28:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 508 | made n0:expense:30:card:9-28::readAsSpending n1:expense:30:cash:9-29:: n2:expense:80:card:9-29:: n4:income:30:cash:10-3:: | left 第 5 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 509 | made  | left  | asked  | held  | marking  | skipped 0
 seed 510 | made n0:expense:80:card:9-28:: n2:income:30:cash:10-3:: n3:income:30:cash:10-3:: n5:income:120:cash:10-3:: n1:expense:30:cash:10-4:: n4:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 511 | made n0:expense:80:cash:10-4:: n1:income:30:cash:10-4:: n2:expense:30:cash:10-4:: n3:expense:30:cash:10-4:: n4:expense:30:cash:10-4:: | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
-seed 512 | made n4:income:30:card:9-29:: n6:income:30:card:9-29:: n1:expense:30:cash:10-4:: n2:expense:30:cash:10-4:: n3:expense:30:card:10-4:: n5:income:120:card:10-4:: n7:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 10 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 512 | made n4:income:30:card:9-29:: n6:income:30:card:9-29:: n8:income:80:card:10-3:: n1:expense:30:cash:10-4:: n2:expense:30:cash:10-4:: n3:expense:30:card:10-4:: n5:income:120:card:10-4:: n7:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n5=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 513 | made n1:expense:80:card:10-4:: n3:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 514 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 515 | made n2:income:120:cash:10-3:: n0:income:120:cash:10-4:: n1:expense:80:cash:10-4:: n3:income:120:cash:10-4:: | left  | asked n2=正數支出，找不到同商家消費 n0=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 0
-seed 516 | made n1:income:80:cash:9-29:: n0:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 516 | made n1:income:80:cash:9-29:: n0:expense:80:cash:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 517 | made  | left  | asked  | held  | marking  | skipped 0
 seed 518 | made n0:income:120:card:9-28:b1: n4:income:80:cash:9-29:: n2:income:120:card:10-3:: n3:income:120:card:10-3:: n5:income:80:card:10-4:: n6:income:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 519 | made n2:income:120:cash:9-28:: n0:income:30:card:10-4:b6: n1:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -535,14 +535,14 @@ seed 533 | made n1:income:120:card:9-28:: n2:expense:30:card:9-29:: | left 第 2
 seed 534 | made n2:expense:30:cash:9-28:: n7:expense:30:cash:9-28:: n1:income:30:cash:10-3:: n6:expense:120:cash:10-3:: n4:expense:80:cash:10-4:: n8:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 535 | made n1:income:120:card:9-29:: n3:income:120:card:9-29:: n5:expense:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 536 | made n0:expense:80:cash:9-28:: n1:income:120:cash:9-29:: n2:income:120:cash:10-3::readAsSpending | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
-seed 537 | made n3:expense:80:cash:9-28::readAsSpending n0:expense:80:card:10-4::readAsSpending n5:expense:30:cash:10-4:: n6:expense:80:card:10-4::readAsSpending | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
+seed 537 | made n3:expense:80:cash:9-28::readAsSpending n2:expense:30:card:10-3:: n0:expense:80:card:10-4::readAsSpending n5:expense:30:cash:10-4:: n6:expense:80:card:10-4::readAsSpending | left 第 3 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 538 | made n3:income:120:cash:9-28::readAsSpending n4:income:120:cash:9-28::readAsSpending n0:income:80:card:10-3::readAsSpending n5:income:80:card:10-4:b0: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 539 | made  | left  | asked  | held  | marking  | skipped 0
-seed 540 | made n1:income:120:card:10-3:: n0:income:120:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
+seed 540 | made n1:income:120:card:10-3:: n0:income:120:cash:10-4::readAsSpending | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 541 | made n3:expense:80:cash:9-28:: n1:expense:120:cash:10-3:: n0:income:120:card:10-4:: n2:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 542 | made n1:expense:30:card:10-3:: n0:income:30:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 543 | made n1:income:30:cash:10-3:: n2:income:30:cash:10-3:: n0:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 544 | made  | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 544 | made n1:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 545 | made n1:income:80:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 546 | made n1:income:30:card:10-3:: n0:income:120:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 547 | made n3:income:120:card:9-29:: n2:expense:30:card:10-3:: n1:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -562,14 +562,14 @@ seed 560 | made n2:income:120:card:9-29:: n0:expense:80:cash:10-3:: | left 第 3
 seed 561 | made  | left  | asked  | held  | marking  | skipped 0
 seed 562 | made n3:income:120:card:9-28:: n4:income:120:card:10-3:: n1:expense:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
 seed 563 | made  | left  | asked  | held  | marking  | skipped 0
-seed 564 | made n1:expense:120:card:9-28:: n0:income:120:cash:9-29:: n2:expense:120:card:10-4:: n3:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 564 | made n1:expense:120:card:9-28:: n0:income:120:cash:9-29:: n2:expense:120:card:10-4:: n3:expense:120:card:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 565 | made n1:income:120:cash:9-28:: n4:income:120:cash:9-28:: n3:expense:80:cash:10-3:: n5:expense:80:cash:10-3:: n0:expense:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 566 | made  | left  | asked  | held  | marking  | skipped 0
 seed 567 | made n1:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 568 | made n0:expense:30:card:10-3:: n2:income:80:card:10-4:b1: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 569 | made n0:expense:80:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 4
 seed 570 | made n0:expense:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 571 | made n0:income:120:cash:10-3:: n1:income:120:card:10-3:: n2:income:120:card:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 571 | made n0:income:120:cash:10-3:: n1:income:120:card:10-3:: n2:income:120:card:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 572 | made n0:expense:80:cash:10-3:: n1:expense:80:cash:10-3:: n2:income:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 573 | made n0:expense:30:card:9-29:: n1:expense:80:cash:10-3:: n2:income:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 574 | made n2:income:120:card:9-29:: n3:expense:80:cash:10-3:: n0:income:80:card:10-4:: n1:income:30:card:10-4:: n4:income:80:card:10-4:: n5:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -585,7 +585,7 @@ seed 583 | made n0:income:120:cash:10-4:: n1:expense:80:cash:10-4:: | left  | as
 seed 584 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 585 | made n2:expense:120:card:9-28:: n3:expense:120:card:9-28:: n1:expense:30:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 586 | made  | left  | asked  | held  | marking  | skipped 0
-seed 587 | made n0:income:120:card:10-4:: n2:expense:80:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 587 | made n0:income:120:card:10-4:: n2:expense:80:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 588 | made  | left  | asked  | held  | marking  | skipped 0
 seed 589 | made n0:income:30:cash:9-29:: n2:expense:30:cash:10-3:: n1:expense:80:cash:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 590 | made n0:expense:120:card:10-3:: n1:expense:120:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
@@ -600,10 +600,10 @@ seed 598 | made  | left  | asked  | held  | marking  | skipped 0
 seed 599 | made n5:expense:30:card:9-29:: n3:income:80:card:10-3:b3: n0:expense:120:cash:10-4:: n1:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: n4:expense:120:card:10-4:: | left  | asked n3=正數支出，帳上有同一筆消費（10/3 別家）：勾選記成它的退款；若那筆就是這行改記成的支出，取消勾選，那筆會記下是改記的 | held n3=b3 | marking  | skipped 0
 seed 600 | made n0:income:120:cash:10-4:: n1:income:120:cash:10-4:: n2:income:120:card:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 601 | made n0:income:80:cash:10-4:b3: n1:income:80:cash:10-4:: n3:income:80:cash:10-4:: n4:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
-seed 602 | made n0:income:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 602 | made n0:income:80:card:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 603 | made n4:income:80:card:10-3:: n2:expense:80:card:10-4:: n3:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 3
 seed 604 | made n0:expense:30:cash:9-28:: | left  | asked  | held  | marking  | skipped 0
-seed 605 | made n3:expense:30:cash:9-28:: n0:expense:80:card:10-3:: n1:expense:30:cash:10-3:: n4:expense:30:cash:10-3:: n2:expense:80:card:10-4:: | left 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 605 | made n3:expense:30:cash:9-28:: n0:expense:80:card:10-3:: n1:expense:30:cash:10-3:: n4:expense:30:cash:10-3:: n5:expense:80:cash:10-3:: n2:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 606 | made n2:expense:30:card:10-3:: n3:income:80:cash:10-3:: n4:expense:30:card:10-4::readAsSpending n5:expense:30:card:10-4::readAsSpending n6:expense:80:card:10-4::readAsSpending n7:expense:80:card:10-4::readAsSpending | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked n3=正數支出，找不到同商家消費 | held  | marking  | skipped 2
 seed 607 | made n0:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 608 | made n0:expense:120:card:10-3:: n1:expense:80:card:10-4:: n2:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -636,7 +636,7 @@ seed 634 | made n1:expense:40:card:9-28:: n2:expense:40:card:9-28:: n3:expense:4
 seed 635 | made n0:expense:120:card:9-28:: n4:expense:40:card:10-3:: n1:expense:80:cash:10-4:: n2:expense:120:cash:10-4:: n5:expense:120:cash:10-4:: n6:expense:120:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 636 | made n1:expense:60:card:9-28:: n2:expense:60:card:9-28:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 637 | made  | left  | asked  | held  | marking  | skipped 0
-seed 638 | made n0:income:120:card:10-3:: n1:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 638 | made n0:income:120:card:10-3:: n1:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 639 | made n1:income:80:cash:10-3:: n2:income:80:cash:10-3:: n0:income:30:cash:10-4:: n4:income:30:card:10-4:: n5:income:80:cash:10-4:: n6:expense:30:card:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 640 | made n0:expense:80:cash:10-3:: n1:expense:80:card:10-3:: n2:income:120:card:10-4:: n3:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 641 | made n0:income:120:cash:9-28:: n1:income:120:cash:9-28:: n5:expense:30:card:9-28:: n2:expense:30:cash:9-29:: n3:income:80:cash:10-4:: n4:income:80:cash:10-4:: n6:expense:80:card:10-4:: n7:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -649,7 +649,7 @@ seed 647 | made n1:expense:30:cash:9-28:: n0:expense:80:card:10-3:: n2:income:12
 seed 648 | made n1:expense:120:card:10-3:: n2:income:80:card:10-4:: n3:expense:80:card:10-4:: n4:expense:80:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 649 | made n1:income:80:card:9-29:: n0:income:120:card:10-3:: n2:income:30:cash:10-3:: n4:income:120:card:10-3:: n5:income:30:cash:10-3:: n3:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 650 | made  | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 651 | made n2:expense:120:card:9-29:: n4:expense:120:card:9-29:: n1:income:30:card:10-3:: n3:expense:30:cash:10-3:: n0:income:80:card:10-4:b1: | left  | asked  | held  | marking  | skipped 0
+seed 651 | made n2:expense:120:card:9-29:: n4:expense:120:card:9-29:: n1:income:30:card:10-3:: n3:expense:30:cash:10-3:: n0:income:80:card:10-4:b1: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 652 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 653 | made n1:expense:120:cash:10-4:: n2:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 654 | made n0:expense:30:cash:10-3:: n1:expense:30:cash:10-3:: n2:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -689,21 +689,21 @@ seed 687 | made n4:income:120:card:10-3::readAsSpending n5:income:120:card:10-3:
 seed 688 | made n0:expense:80:cash:10-4:: n1:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 689 | made n3:expense:120:card:9-29:: n2:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 690 | made n0:income:120:card:10-3::readAsSpending n1:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 691 | made n0:income:30:card:9-29:: | left  | asked  | held  | marking  | skipped 0
+seed 691 | made n0:income:30:card:9-29:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 692 | made n2:income:80:cash:10-3:b1:readAsSpending n3:expense:80:cash:10-3::readAsSpending | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 693 | made n1:income:30:cash:10-4:: n3:income:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 694 | made n1:income:30:cash:10-3:: n0:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 695 | made n1:expense:80:cash:10-3:: n2:income:30:cash:10-3:: n0:income:120:card:10-4:: n3:expense:80:cash:10-4:: | left 第 6 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 / 第 8 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 n0=正數支出，找不到同商家消費 | held  | marking  | skipped 3
 seed 696 | made n0:expense:80:cash:10-3:: n1:expense:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 697 | made n4:expense:120:card:10-3:: n5:expense:120:card:10-3:: n0:expense:30:cash:10-4:: n1:income:80:card:10-4:: n2:income:80:card:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 8 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 698 | made n0:income:120:card:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 698 | made n0:income:120:card:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 699 | made n0:expense:80:card:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 700 | made n0:income:80:card:9-28:: | left  | asked  | held  | marking  | skipped 0
-seed 701 | made n1:expense:120:card:9-28:: n0:income:120:card:10-3:: n2:expense:80:card:10-4:: n3:income:30:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 701 | made n1:expense:120:card:9-28:: n0:income:120:card:10-3:: n2:expense:80:card:10-4:: n3:income:30:cash:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 702 | made n0:expense:40:cash:9-28:: n4:income:80:cash:9-28:: n2:expense:80:cash:9-29:: n3:expense:80:cash:9-29:: n1:expense:80:card:10-3:: n5:expense:80:cash:10-4:: n6:expense:80:cash:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n4=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 703 | made n0:expense:80:card:9-28:: n2:expense:120:card:10-3:: n3:expense:120:card:10-3:: n4:expense:120:card:10-3:: n6:expense:120:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 / 第 9 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 704 | made n0:expense:30:card:9-28:: n1:expense:80:card:9-29:: | left  | asked  | held  | marking  | skipped 0
-seed 705 | made n1:income:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 705 | made n1:income:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 706 | made n0:expense:30:card:10-4:: n1:expense:30:card:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 707 | made  | left  | asked  | held  | marking  | skipped 0
 seed 708 | made n2:expense:80:cash:9-29:: n1:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
@@ -725,10 +725,10 @@ seed 723 | made n0:income:80:card:10-3:n3: n1:expense:80:cash:10-3:: n2:income:8
 seed 724 | made n1:expense:120:cash:9-28:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 725 | made n0:expense:30:card:10-3:: n1:expense:30:card:10-3:: n2:expense:80:card:10-3:: n3:expense:80:card:10-3:: n4:expense:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 726 | made n2:expense:120:cash:10-3:: n1:income:80:card:10-4:: n3:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
-seed 727 | made n1:income:120:cash:10-3:b1: n0:expense:80:card:10-4:: n2:income:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 727 | made n1:income:120:cash:10-3:b1: n0:expense:80:card:10-4:: n2:income:120:cash:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 728 | made n0:income:120:card:10-3:: n2:expense:120:card:10-3:: n1:income:80:card:10-4:n2: | left  | asked  | held  | marking  | skipped 0
 seed 729 | made n0:income:80:card:9-28:: n2:income:120:card:9-28:: n6:income:80:card:9-28:: n1:income:80:card:10-3:b3: n4:income:80:cash:10-4:: n5:income:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 730 | made n0:income:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 730 | made n0:income:30:cash:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 731 | made n1:expense:30:card:9-29:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 732 | made  | left  | asked  | held  | marking  | skipped 0
 seed 733 | made  | left  | asked  | held  | marking  | skipped 0
@@ -739,10 +739,10 @@ seed 737 | made n3:expense:80:card:9-29:: n5:expense:80:card:9-29:: n1:income:30
 seed 738 | made n0:expense:80:card:9-29:: n2:expense:30:card:9-29:: n3:expense:30:card:9-29::readAsSpending n1:expense:30:card:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 739 | made  | left  | asked  | held  | marking  | skipped 0
 seed 740 | made  | left  | asked  | held  | marking  | skipped 0
-seed 741 | made n3:income:80:cash:10-3:: n0:expense:15:card:10-4:: n1:income:30:cash:10-4::readAsSpending n2:income:30:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 741 | made n3:income:80:cash:10-3:: n0:expense:15:card:10-4:: n1:income:30:cash:10-4::readAsSpending n2:income:30:cash:10-4:: | left  | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 742 | made n0:expense:80:card:10-3:: n1:expense:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 743 | made  | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 744 | made n1:income:30:cash:10-4:: n2:income:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 744 | made n1:income:30:cash:10-4:: n2:income:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 745 | made  | left  | asked  | held  | marking  | skipped 0
 seed 746 | made  | left  | asked  | held  | marking  | skipped 0
 seed 747 | made n0:expense:120:card:10-3:: n2:expense:80:cash:10-3:: n3:expense:120:card:10-3:: n1:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -750,7 +750,7 @@ seed 748 | made  | left  | asked  | held  | marking  | skipped 0
 seed 749 | made n0:expense:30:cash:9-29:: n1:expense:30:cash:9-29:: n3:expense:30:cash:10-3:: n2:expense:120:card:10-4:: | left 第 6 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 750 | made n1:income:80:card:10-3:b1: n0:income:120:cash:10-4:b2: n2:income:120:cash:10-4:: n3:income:120:cash:10-4:: | left 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 751 | made n0:expense:120:card:10-3:: n3:expense:120:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 752 | made n1:income:120:card:10-3:: n0:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 752 | made n1:income:120:card:10-3:: n0:expense:120:cash:10-4:: n2:expense:120:cash:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 753 | made n0:income:80:cash:9-28:: n1:income:80:cash:9-28:: n2:expense:80:card:10-3:: n3:expense:80:card:10-3:: n4:expense:120:card:10-3:: | left  | asked n0=正數支出，找不到同商家消費 n1=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 754 | made n2:expense:120:card:10-3:: n0:expense:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 755 | made n1:income:80:cash:9-28:: n3:income:80:cash:9-28:: n0:expense:30:card:9-29:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 1
@@ -761,10 +761,10 @@ seed 759 | made  | left  | asked  | held  | marking  | skipped 0
 seed 760 | made n0:expense:120:cash:9-29:: n2:expense:120:card:10-3:: n3:expense:30:cash:10-3:: n1:income:120:card:10-4::readAsSpending n4:income:80:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 761 | made n1:expense:80:card:10-3:: n2:expense:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 762 | made n3:income:80:cash:9-29:: n2:expense:30:cash:10-3:: n0:expense:30:cash:10-4:: n1:expense:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
-seed 763 | made n0:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 763 | made n0:income:30:card:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 764 | made n0:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 765 | made n2:income:120:cash:9-28:: n3:income:30:cash:9-28:: n0:expense:80:card:10-3:: n1:income:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
-seed 766 | made n0:expense:30:cash:10-4:: n1:income:120:cash:10-4:: n3:expense:30:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 1
+seed 766 | made n0:expense:30:cash:10-4:: n1:income:120:cash:10-4:: n2:expense:80:cash:10-4:: n3:expense:30:card:10-4:: | left  | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 767 | made n3:income:30:cash:10-3:: n0:income:120:cash:10-4:: n4:income:120:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 768 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 769 | made n0:income:30:card:10-3:: n2:expense:80:card:10-3:: n3:expense:30:cash:10-3::readAsSpending n4:expense:120:cash:10-3::readAsSpending | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -826,7 +826,7 @@ seed 824 | made n0:expense:120:card:9-29:: n1:income:120:card:9-29:n0:readAsSpen
 seed 825 | made n0:income:30:cash:10-3:: n1:income:30:cash:10-3:: | left 第 4 行：帳本裡已經有這一筆 | asked n0=正數支出，找不到同商家消費 n1=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 826 | made n2:income:80:card:10-3:: n3:expense:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 827 | made n0:expense:80:cash:9-29:: n1:expense:80:cash:9-29:: n2:expense:30:cash:10-3:: n3:expense:60:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
-seed 828 | made n1:income:30:card:9-29:: n3:income:30:card:9-29:: n2:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 828 | made n1:income:30:card:9-29:: n3:income:30:card:9-29:: n2:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 829 | made n0:income:80:cash:9-28:: n3:income:80:cash:9-28:: n2:expense:30:cash:10-3::readAsSpending n1:expense:80:card:10-4:: | left  | asked n0=正數支出，找不到同商家消費 n3=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 830 | made n0:income:120:card:9-29:: n2:income:30:cash:10-4::readAsSpending n3:income:30:cash:10-4::readAsSpending | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 831 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -836,7 +836,7 @@ seed 834 | made n0:expense:80:card:9-28:: n1:income:30:card:10-4:: n3:income:30:
 seed 835 | made n0:expense:80:cash:9-28:: | left  | asked  | held  | marking  | skipped 0
 seed 836 | made  | left  | asked  | held  | marking  | skipped 0
 seed 837 | made n0:expense:30:cash:9-28:: n1:income:80:cash:10-4:: n2:income:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 838 | made n3:income:30:cash:9-28:: n1:income:120:card:9-29:: n0:income:30:card:10-3:: n2:income:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 838 | made n3:income:30:cash:9-28:: n1:income:120:card:9-29:: n0:income:30:card:10-3:: n2:income:30:card:10-3:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 839 | made n1:expense:80:cash:9-29:: n0:income:80:cash:10-4::readAsSpending n2:income:120:card:10-4:: n3:income:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 840 | made n0:expense:120:cash:10-4:: n1:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 841 | made n1:income:120:cash:10-3:: n0:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
@@ -848,14 +848,14 @@ seed 846 | made n1:expense:120:card:10-3:: n5:expense:120:cash:10-3:: n6:expense
 seed 847 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 848 | made n2:income:80:cash:9-28:: n4:income:30:cash:9-29:: n0:income:80:cash:10-4::readAsSpending n1:expense:30:cash:10-4:: n3:income:120:card:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
 seed 849 | made n0:expense:30:cash:9-29:: n2:expense:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 850 | made n0:income:80:cash:10-3:b1: n1:income:80:cash:10-3:: n2:income:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
+seed 850 | made n0:income:80:cash:10-3:b1: n1:income:80:cash:10-3:: n2:income:80:card:10-3:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 851 | made n1:income:80:card:10-3:: n0:expense:15:cash:10-4:: n2:expense:15:cash:10-4:: | left  | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 0
-seed 852 | made n0:expense:120:cash:10-4:: n1:income:80:cash:10-4:: n2:income:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 853 | made n2:expense:30:cash:10-3:: n1:income:30:cash:10-4:b0: n3:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 852 | made n0:expense:120:cash:10-4:: n1:income:80:cash:10-4:: n2:income:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
+seed 853 | made n2:expense:30:cash:10-3:: n1:income:30:cash:10-4:b0: n3:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 2
 seed 854 | made n0:expense:30:cash:9-29:: n1:expense:80:cash:10-3:: n2:expense:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 855 | made n2:income:30:cash:9-28:: n1:income:120:cash:9-29:: n0:income:30:card:10-4:: n3:income:30:cash:10-4:: | left  | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 856 | made n2:expense:80:cash:9-28:: n3:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 857 | made n0:expense:30:cash:10-3:: n1:income:80:card:10-3:: n2:income:80:card:10-3:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 857 | made n0:expense:30:cash:10-3:: n1:income:80:card:10-3:: n2:income:80:card:10-3:: n4:expense:80:cash:10-3::readAsSpending | left 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 858 | made n1:expense:30:card:9-29:: n2:expense:30:card:9-29:: n0:expense:30:card:10-3:: n4:expense:30:card:10-3:: | left 第 5 行：帳本裡已經有這一筆 / 第 7 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 859 | made n2:income:120:card:9-28::readAsSpending n6:income:120:card:9-28::readAsSpending n4:income:30:cash:9-29:: n1:expense:120:cash:10-3:: n0:income:80:cash:10-4:: n3:income:120:card:10-4:: n5:expense:30:card:10-4:: | left  | asked n2=正數支出，找不到同商家消費 n6=正數支出，找不到同商家消費 n4=正數支出，找不到同商家消費 n0=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 860 | made n0:income:120:card:10-3:: n1:income:80:cash:10-3:: n2:income:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
@@ -871,7 +871,7 @@ seed 869 | made n0:expense:60:card:10-4:: n1:expense:120:card:10-4:: n2:expense:
 seed 870 | made  | left  | asked  | held  | marking  | skipped 0
 seed 871 | made n1:expense:30:card:10-3:: n2:expense:30:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 872 | made n0:expense:120:card:9-29:: | left  | asked  | held  | marking  | skipped 0
-seed 873 | made n0:income:30:card:10-3:: n1:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 873 | made n0:income:30:card:10-3:: n1:income:120:card:10-4:: | left  | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 874 | made n1:expense:80:cash:9-29:: n2:expense:30:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 875 | made n5:expense:30:cash:9-28:: n6:expense:30:card:10-3:: n0:income:30:cash:10-4:b0: n1:income:30:cash:10-4:n5: n2:income:30:card:10-4:: n3:income:30:cash:10-4:: n4:income:30:cash:10-4:: n7:income:30:cash:10-4:: n8:income:30:cash:10-4:: | left  | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 876 | made n1:income:80:cash:9-28:: n3:income:120:cash:10-3:: n0:income:30:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
@@ -882,8 +882,8 @@ seed 880 | made n0:expense:120:card:10-4:: n1:expense:120:card:10-4:: n4:expense
 seed 881 | made  | left  | asked  | held  | marking  | skipped 0
 seed 882 | made n0:expense:120:cash:10-3:: n1:expense:120:cash:10-3:: n2:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 883 | made n0:income:80:cash:10-4::readAsSpending n1:income:80:cash:10-4::readAsSpending n2:income:80:cash:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
-seed 884 | made n2:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
-seed 885 | made n1:income:30:cash:10-3:: n2:income:80:card:10-3:b0: n5:income:80:cash:10-3:: n6:income:30:cash:10-3:: n4:income:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
+seed 884 | made n2:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 2
+seed 885 | made n3:income:30:card:9-29:: n1:income:30:cash:10-3:: n2:income:80:card:10-3:b0: n5:income:80:cash:10-3:: n6:income:30:cash:10-3:: n4:income:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 886 | made n0:income:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 887 | made n1:expense:30:card:10-3::readAsSpending n2:income:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 1
 seed 888 | made  | left  | asked  | held  | marking  | skipped 0
@@ -895,11 +895,11 @@ seed 893 | made n1:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有
 seed 894 | made n1:income:80:cash:9-29:: n0:income:30:cash:10-3:: n3:income:80:card:10-3:: n2:expense:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 895 | made n0:expense:80:cash:9-29:: n1:income:80:cash:10-3:: n2:income:120:cash:10-3:: | left 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 896 | made n1:income:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 897 | made n0:income:80:card:10-3:: n1:income:120:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
+seed 897 | made n0:income:80:card:10-3:: n1:income:120:cash:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 898 | made  | left  | asked  | held  | marking  | skipped 0
 seed 899 | made  | left  | asked  | held  | marking  | skipped 0
 seed 900 | made n1:income:80:card:9-28:: n0:income:30:card:10-3:: n3:expense:30:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 901 | made n5:income:120:cash:10-3:: n7:income:120:cash:10-3:: n0:income:120:card:10-4:: n1:income:120:card:10-4:: n2:income:120:card:10-4:: n6:expense:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
+seed 901 | made n5:income:120:cash:10-3:: n7:income:120:cash:10-3:: n0:income:120:card:10-4:: n1:income:120:card:10-4:: n2:income:120:card:10-4:: n6:expense:80:cash:10-4:: | left 第 5 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
 seed 902 | made n0:expense:15:cash:10-4:: n1:income:120:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 903 | made n4:expense:120:cash:9-29:: n0:expense:120:cash:10-3:: n2:expense:80:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 904 | made n2:income:80:card:10-3:: n3:income:80:card:10-3:: n4:income:80:card:10-3:: n6:expense:30:card:10-3:: n7:income:80:card:10-3:: n8:income:80:card:10-3:: n0:income:120:card:10-4:: n1:income:120:card:10-4:: | left 第 7 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n7=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
@@ -910,7 +910,7 @@ seed 908 | made n2:expense:120:cash:9-29:: n3:expense:120:cash:9-29:: n0:expense
 seed 909 | made n3:income:30:cash:10-3:: n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 / 第 6 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 910 | made n1:income:30:card:9-28:: n0:income:120:card:10-3:: n2:income:120:card:10-3:: n3:income:80:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 911 | made n1:expense:30:cash:10-3::readAsSpending n2:expense:120:cash:10-3:: n3:expense:120:cash:10-3:: n4:expense:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 912 | made n4:expense:120:cash:9-29:: n1:expense:30:cash:10-3:: n3:income:30:cash:10-3:: n0:income:30:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
+seed 912 | made n4:expense:120:cash:9-29:: n1:expense:30:cash:10-3:: n2:income:30:cash:10-3:: n3:income:30:cash:10-3:: n0:income:30:card:10-4:: | left  | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 913 | made n0:expense:30:card:10-3:: n1:expense:30:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 914 | made n4:expense:80:card:9-29:: n5:expense:80:card:9-29:: n0:expense:30:card:10-3:: n1:income:30:cash:10-3:: n2:expense:30:card:10-3:: n3:expense:80:cash:10-3:: n6:income:80:cash:10-4:: n7:income:80:cash:10-4:: | left  | asked n6=正數支出，找不到同商家消費 n7=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 915 | made n0:income:30:card:9-29:: | left  | asked  | held  | marking  | skipped 0
@@ -924,14 +924,14 @@ seed 922 | made n1:expense:120:cash:10-3:: n3:income:80:cash:10-3:: n0:expense:3
 seed 923 | made n2:expense:80:card:10-3:: n4:expense:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 3
 seed 924 | made n0:income:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 925 | made  | left  | asked  | held  | marking  | skipped 0
-seed 926 | made n2:income:30:card:9-29:: n4:expense:120:cash:10-3:: n0:expense:80:cash:10-4:: n3:income:80:cash:10-4:n0: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 926 | made n2:income:30:card:9-29:: n4:expense:120:cash:10-3:: n0:expense:80:cash:10-4:: n3:income:80:cash:10-4:n0: | left 第 3 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n3=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 927 | made  | left  | asked  | held  | marking  | skipped 0
 seed 928 | made n0:income:80:card:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 929 | made n1:expense:80:cash:9-28:: n2:expense:80:cash:9-28:: n5:income:120:card:9-28:: n0:expense:120:card:10-3:: n3:income:120:cash:10-3:: n4:expense:120:card:10-3:: | left  | asked n3=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 930 | made n0:income:30:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 931 | made n0:expense:30:cash:10-3:: n4:expense:80:card:10-3:: n2:expense:80:cash:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 932 | made n0:expense:120:cash:9-28:: n1:expense:80:card:9-29:: n2:expense:80:card:9-29:: | left  | asked  | held  | marking  | skipped 0
-seed 933 | made n0:income:80:card:9-28:: n2:income:80:card:9-28:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 933 | made n0:income:80:card:9-28:: n2:income:80:card:9-28:: | left 第 3 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 934 | made  | left  | asked  | held  | marking  | skipped 0
 seed 935 | made n0:expense:80:cash:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 936 | made n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -939,7 +939,7 @@ seed 937 | made n1:expense:80:cash:10-4::readAsSpending n2:expense:80:cash:10-4:
 seed 938 | made n2:income:80:card:9-28:: n0:expense:120:card:10-3:: n1:expense:120:card:10-3:: n4:income:30:card:10-3:: n3:expense:80:card:10-4:: n5:expense:80:cash:10-4:: n6:expense:80:cash:10-4:: | left  | asked n2=正數支出，找不到同商家消費 n4=正數支出，找不到同商家消費 | held  | marking  | skipped 0
 seed 939 | made n0:income:80:card:10-4:: n2:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 940 | made  | left  | asked  | held  | marking  | skipped 0
-seed 941 | made n0:income:120:cash:9-29:: n1:income:120:cash:9-29:: | left  | asked  | held  | marking  | skipped 0
+seed 941 | made n0:income:120:cash:9-29:: n1:income:120:cash:9-29:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 942 | made n0:expense:30:card:9-28:: n1:expense:80:card:9-29:: n2:expense:30:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 943 | made  | left  | asked  | held  | marking  | skipped 0
 seed 944 | made n0:expense:80:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
@@ -949,14 +949,14 @@ seed 947 | made n0:income:30:card:9-29:b1: n1:income:80:cash:10-3:: n2:income:30
 seed 948 | made  | left  | asked  | held  | marking  | skipped 0
 seed 949 | made n0:income:80:cash:9-28:: n1:expense:30:cash:10-4:: n2:expense:30:cash:10-4:: n3:expense:80:cash:10-4:: n4:expense:80:cash:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 950 | made  | left  | asked  | held  | marking  | skipped 0
-seed 951 | made n2:income:30:cash:9-28:: n3:income:30:cash:9-28:: n4:income:120:card:9-29:: n1:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 951 | made n2:income:30:cash:9-28:: n3:income:30:cash:9-28:: n4:income:120:card:9-29:: n1:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 952 | made n0:expense:30:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 953 | made  | left  | asked  | held  | marking  | skipped 0
 seed 954 | made n1:expense:30:cash:10-3:: n2:expense:30:cash:10-3:: n3:expense:120:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 955 | made n1:expense:120:card:9-29:: n0:income:30:cash:10-4:: n2:income:30:card:10-4:: | left  | asked  | held  | marking  | skipped 0
 seed 956 | made n3:expense:80:card:9-29:: n0:income:120:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 2
 seed 957 | made  | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 958 | made n0:income:120:card:10-4:: n1:income:30:card:10-4::readAsSpending | left  | asked  | held  | marking  | skipped 0
+seed 958 | made n0:income:120:card:10-4:: n1:income:30:card:10-4::readAsSpending | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 0
 seed 959 | made  | left  | asked  | held  | marking  | skipped 0
 seed 960 | made n0:expense:120:card:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 961 | made n0:expense:80:cash:10-3:: n1:income:30:cash:10-3::readAsSpending n2:expense:120:card:10-4:: | left  | asked n1=正數支出，找不到同商家消費 | held  | marking  | skipped 0
@@ -969,7 +969,7 @@ seed 967 | made n1:income:30:card:10-3:: n0:expense:30:cash:10-4::readAsSpending
 seed 968 | made n2:expense:80:cash:10-3:: n1:expense:30:card:10-4:: n3:expense:30:card:10-4:: n4:expense:30:card:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 969 | made n0:expense:15:card:10-3:: n1:expense:15:card:10-3:: n2:expense:15:card:10-3:: n3:income:120:cash:10-3:b2: n4:income:120:cash:10-3:: | left  | asked n4=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 970 | made  | left  | asked  | held  | marking  | skipped 0
-seed 971 | made n2:income:30:card:10-3:: n3:income:30:card:10-3:b2:readAsSpending n0:expense:30:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 971 | made n2:income:30:card:10-3:: n3:income:30:card:10-3:b2:readAsSpending n0:expense:30:card:10-4:: | left 第 3 行：帳本裡已經有這一筆 | asked n2=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 972 | made n0:expense:80:cash:10-3:: n3:income:30:card:10-3:: n1:income:120:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 973 | made  | left  | asked  | held  | marking  | skipped 0
 seed 974 | made n0:expense:30:card:9-29::readAsSpending n1:expense:30:cash:9-29:: n3:income:80:card:10-3:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
@@ -982,11 +982,11 @@ seed 980 | made n0:expense:30:card:9-29:: n1:income:120:cash:10-3:: | left  | as
 seed 981 | made  | left  | asked  | held  | marking  | skipped 0
 seed 982 | made n1:income:120:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked n1=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
 seed 983 | made n1:expense:80:cash:10-3:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
-seed 984 | made n1:expense:120:cash:10-3::readAsSpending n0:income:80:card:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 1
+seed 984 | made n1:expense:120:cash:10-3::readAsSpending n2:income:120:cash:10-3:b0: n0:income:80:card:10-4:: | left  | asked n0=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 n2=正數支出，帳上有同一筆消費（10/3 別家）：勾選記成它的退款；若那筆就是這行改記成的支出，取消勾選，那筆會記下是改記的 | held n2=b0 | marking  | skipped 0
 seed 985 | made n0:income:80:cash:10-3:: | left  | asked  | held  | marking  | skipped 0
 seed 986 | made  | left  | asked  | held  | marking  | skipped 0
 seed 987 | made n6:expense:30:cash:9-28:: n0:income:80:cash:9-29:: n5:income:30:card:9-29:: n1:expense:80:cash:10-3:: n4:expense:30:card:10-3:: n2:expense:80:cash:10-4:: n3:expense:80:cash:10-4:: | left  | asked n0=正數支出，找不到同商家消費 n5=正數支出，找不到同商家消費 | held  | marking  | skipped 0
-seed 988 | made n0:income:30:card:9-28:: n1:income:30:cash:10-3:: n2:income:120:cash:10-4:: | left  | asked n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
+seed 988 | made n0:income:30:card:9-28:: n1:income:30:cash:10-3:: n2:income:120:cash:10-4:: | left  | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n2=帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過 | held  | marking  | skipped 0
 seed 989 | made n0:expense:80:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
 seed 990 | made  | left  | asked  | held  | marking  | skipped 0
 seed 991 | made n1:expense:120:cash:9-28:: n2:income:120:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 5 行：帳本裡已經有這一筆 | asked n2=正數支出，找不到同商家消費 | held  | marking  | skipped 2
@@ -996,5 +996,5 @@ seed 994 | made  | left  | asked  | held  | marking  | skipped 0
 seed 995 | made n1:expense:80:card:10-3:: | left 第 2 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 996 | made n0:expense:120:card:10-3:: n3:expense:120:card:10-3:: | left 第 3 行：帳本裡已經有這一筆 / 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 2
 seed 997 | made  | left  | asked  | held  | marking  | skipped 0
-seed 998 | made n0:income:80:cash:10-4:: n1:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1
+seed 998 | made n0:income:80:cash:10-4:: n1:income:80:cash:10-4:: | left 第 4 行：帳本裡已經有這一筆 | asked n0=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 n1=負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號 | held  | marking  | skipped 1
 seed 999 | made n1:expense:80:cash:10-4:: | left 第 2 行：帳本裡已經有這一筆 | asked  | held  | marking  | skipped 1

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/calc/period_status.dart';
-import 'package:ledger_recurring/calc/recurring_schedule.dart';
+import 'package:ledger_recurring/src/calc/period_status.dart';
+import 'package:ledger_recurring/src/calc/recurring_schedule.dart';
 
-import 'package:ledger_recurring/calc/recurring_totals.dart';
+import 'package:ledger_recurring/src/calc/recurring_totals.dart';
 
 import '../support/fake_reads.dart';
 import '../support/month.dart';

@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:core/time/utc_days.dart' show monthStarts;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/calc/period_tally.dart';
+import 'package:ledger_reports/ledger_reports.dart';
 
 /// The reports module reads the book through LedgerReports: each read is
 /// the one service's that decides it, so the module's figures are the

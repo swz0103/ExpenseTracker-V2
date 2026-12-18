@@ -52,7 +52,7 @@ void main() {
     const SplitTotalMismatch(1250): '拆分的金額要等於總額（差 1,250）',
     const InstallmentsOffCard(): '只有信用卡消費可以分期',
     const InstallmentsOutOfRange(36): '分期最多 36 期',
-    const NegativeBalanceAfter(-2500): '扣款後餘額為負（-2,500）',
+    const NegativeBalanceAfter(-2500): '扣款後餘額為負（−2,500）',
     const IntervalTooSmall(): '重複的間隔至少要 1',
     const DayOutOfRange(): '日期要在 1 到 31 日之間',
     const EndsBeforeStart(): '結束日不能早於開始日',

@@ -12,7 +12,7 @@ import '../model/compose_form.dart';
 import '../../../core/ledger/ledger.dart' show LoanPrepay;
 import '../../../core/messages/validation_messages.dart';
 
-import 'package:ledger_loans/model/words.dart' show prepayName;
+import 'package:ledger_loans/ledger_loans.dart' show prepayName;
 
 import '../../../core/messages/installment_messages.dart';
 
@@ -155,22 +155,18 @@ extension ComposerFields on ComposerState {
             )
           else
             pairCards(
-              form.takesFee
-                  ? PickCard(
-                      icon: Glyph.coins,
-                      label: form.feeLabel,
-                      value: '${form.feeLabel} ${groupDigits(form.fee)}',
-                      valueColor: form.fee > 0
-                          ? AppColors.negative
-                          : AppColors.ink,
-                      onTap: () async {
-                        final value = await askAmount(form.feeLabel, form.fee);
-                        if (value != null) {
-                          update(() => form.fee = value);
-                        }
-                      },
-                    )
-                  : const SizedBox.shrink(),
+              PickCard(
+                icon: Glyph.coins,
+                label: form.feeLabel,
+                value: '${form.feeLabel} ${groupDigits(form.fee)}',
+                valueColor: form.fee > 0 ? AppColors.negative : AppColors.ink,
+                onTap: () async {
+                  final value = await askAmount(form.feeLabel, form.fee);
+                  if (value != null) {
+                    update(() => form.fee = value);
+                  }
+                },
+              ),
               dateCard(),
             ),
           if (form.repaysLoan) ..._loanRows(),
@@ -196,7 +192,12 @@ extension ComposerFields on ComposerState {
         label: LoanFormWords.period,
         value: period == null ? '—' : LoanFormWords.periodOf(period),
         onTap: () async {
-          final value = await askAmount(LoanFormWords.period, period ?? 1);
+          // A count, not money: the keypad says 期.
+          final value = await askAmount(
+            LoanFormWords.period,
+            period ?? 1,
+            unit: CountUnit.periods.word,
+          );
           if (value != null) {
             update(() {
               form.loanPeriod = value > 0 ? value : null;

@@ -114,6 +114,10 @@ abstract final class AppColors {
   static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
   static const ink = Shade(0xFF26323A, 0xFFCDD4D7);
   static const muted = Shade(0xFF525D63, 0xFFB8C2C6);
+
+  /// Thin rules, connectors and what cannot be pressed now (a disabled
+  /// arrow, a day still to come): under 3:1 on the paper, so never words
+  /// or a mark that must be read; those take [hint].
   static const faint = Shade(0xFFA7B0B3, 0xFF7E8A90);
   static const line = Shade(0xFFE1E4E0, 0xFF46535A);
 

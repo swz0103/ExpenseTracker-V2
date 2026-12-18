@@ -1,3 +1,5 @@
+import 'package:expense_tracker/src/core/messages/validation_messages.dart'
+    show tooManyTagsWords;
 import 'package:expense_tracker/src/features/entries/forms/merchant_tag_pickers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +72,20 @@ void main() {
       initial: initial,
       onDone: (tags) => done.add([...tags]),
     );
+
+    testWidgets('past the most tags an entry holds, it says so rather '
+        'than doing nothing', (tester) async {
+      final full = [for (var i = 0; i < maxEntryTags; i++) 't$i'];
+      await show(tester, picker(initial: full));
+      expect(find.text(tooManyTagsWords(maxEntryTags)), findsNothing);
+      await go(tester, ['#家用']);
+      expect(find.text(tooManyTagsWords(maxEntryTags)), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '新的');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await go(tester, ['完成']);
+      expect(done.single, full);
+    });
 
     testWidgets('tags are picked and let go of, then kept with 完成', (
       tester,

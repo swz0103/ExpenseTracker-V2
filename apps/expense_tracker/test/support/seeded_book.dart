@@ -83,7 +83,9 @@ Book generate(
       l.entryCommands.add(e);
       log.add(e);
       note(kind);
-    } catch (_) {
+      // Only the write rules' refusal is a refusal: anything else thrown
+      // is a fault of the code, and fails the test that asked.
+    } on RecordRefused {
       note('refused');
     }
   }
@@ -273,7 +275,7 @@ Book generate(
         log.add(e);
         held += sell ? -shares : shares;
         note(sell ? 'sell' : 'buy');
-      } catch (_) {
+      } on RecordRefused {
         note('refused');
       }
     }
@@ -293,7 +295,9 @@ Ledger replay(
   for (final e in entries) {
     try {
       l.entryCommands.add(e);
-    } catch (_) {}
+    } on RecordRefused {
+      // Left out, as the book it came from left it out.
+    }
   }
   return l;
 }
@@ -312,9 +316,11 @@ List<Entry> shrink(
     if (es.any((e) => e.refundOf != null && !ids.contains(e.refundOf))) {
       return false;
     }
+    // A failed check on a smaller book (an exception) only keeps that
+    // book out; an Error is a fault of the code, and is not shrunk away.
     try {
       return fails(replay(es, today: today));
-    } catch (_) {
+    } on Exception {
       return false;
     }
   }

@@ -1,6 +1,6 @@
 import '../../../core/ledger/ledger.dart';
 
-import 'package:ledger_loans/calc/loan_progress.dart' show LoanProgress;
+import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
 
 import '../../../core/messages/validation_messages.dart';
 import 'account_form.dart';

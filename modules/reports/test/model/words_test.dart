@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/model/words.dart';
+import 'package:ledger_reports/src/model/words.dart';
 
 void main() {
   test('the words take what they name', () {

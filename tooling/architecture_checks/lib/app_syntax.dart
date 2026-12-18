@@ -11,7 +11,7 @@ import 'package:path/path.dart' as p;
 /// Every library the screens are made of, by its name: the app's by its
 /// path from the app's lib (`src/features/...`), the design system's and
 /// the modules' by their path from the repository's root
-/// (`packages/design/lib/theme.dart`, `modules/loans/lib/feature/...`),
+/// (`packages/design/lib/theme.dart`, `modules/loans/lib/src/feature/...`),
 /// so code does not leave the rules by moving to a package.
 Map<String, File> screenFiles(String root) {
   final lib = p.join(root, 'apps', 'expense_tracker', 'lib');

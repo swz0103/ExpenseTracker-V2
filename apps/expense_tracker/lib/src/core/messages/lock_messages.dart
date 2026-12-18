@@ -16,11 +16,23 @@ abstract final class LockWords {
   /// The backup chosen could not be downloaded.
   static const notDownloaded = '無法下載備份';
 
+  /// The link from the recovery code, and from the fingerprint prompt,
+  /// back to the password.
+  static const usePassword = '改用密碼';
+
+  /// The file chosen to restore could not be copied where the app reads
+  /// it (problemNote adds where its details are).
+  static const notPicked = '無法讀取選擇的檔案';
+
   /// A file chosen to restore whose header cannot be read as a backup's.
   static const notABackup = '這個檔案不是記帳本的備份';
 
   /// Over the unlock screen's dots (UX-11).
   static const typePassword = '輸入帳本密碼';
+
+  /// The unlock screen's button that opens with what was typed, where the
+  /// enter key may not be known to (the web preview).
+  static const open = '解鎖';
 
   /// Above the backups on Google Drive, to restore one.
   static const pickDriveBackup = '要還原哪一份備份';
@@ -69,7 +81,7 @@ abstract final class LockWords {
   static const fingerprintOff = '已關閉 · 只用密碼打開帳本';
   static const fingerprintTurnedOn = '已開啟生物辨識解鎖';
   static const fingerprintTurnedOff = '已關閉生物辨識解鎖';
-  static const fingerprintNotTurned = '沒有完成，請再試一次';
+  static const fingerprintNotTurned = KeyWords.notDoneTryAgain;
   static const fingerprintSettingHeading = '生物辨識設定';
 
   /// 安全 › 自動上鎖.

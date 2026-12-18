@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import.dart';
-import 'package:ledger_import_export/model/import_reads.dart';
+import 'package:ledger_import_export/src/calc/import.dart';
+import 'package:ledger_import_export/src/model/import_reads.dart';
 
 import '../support/fake_book.dart';
 import '../support/fake_reads.dart';

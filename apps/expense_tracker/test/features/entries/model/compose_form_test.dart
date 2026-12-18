@@ -328,7 +328,7 @@ void main() {
       ..setPrice(300);
     // 2,000 − (3,000 + 20) = −1,020.
     expect(form.problem, isNull);
-    expect(form.warning, '扣款後餘額為負（-1,020）');
+    expect(form.warning, '扣款後餘額為負（−1,020）');
     ledger.entryCommands.save(form.buildAll());
     expect(ledger.balanceService.balance('cash'), -1020);
     // Within what is held, nothing to say.
@@ -495,6 +495,20 @@ void main() {
     expect(ledger.balanceService.balance('bo'), 300);
     expect(ledger.reportService.expense(2026, 10), 900);
     expect(ledger.entryQueryService.groupOf(made.first), hasLength(3));
+  });
+
+  test('one\'s own share typed keeps what is paid for each other person, '
+      'and the whole follows', () {
+    final form = ComposeForm(withFriends(), type: EntryType.expense)
+      ..category = '飲食'
+      ..lendTo(['ann', 'bo'])
+      ..setAmount(1800)
+      ..setLent(1, 300);
+    expect(form.own, 900);
+    form.setOwn(500);
+    expect(form.own, 500);
+    expect(form.lent, [('ann', 600), ('bo', 300)]);
+    expect(form.amount, 1400);
   });
 
   test('all of it paid for one person is a plain 代墊', () {

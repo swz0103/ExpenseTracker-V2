@@ -7,6 +7,7 @@ import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/android_text_scale.dart';
@@ -261,5 +262,46 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('1500')), findsNothing);
     await tester.pumpWidget(tap(15000, 'TWD'));
     expect(find.bySemanticsLabel('金額 15,000 元'), findsOneWidget);
+  });
+
+  testWidgets('a keyboard types on it: figures, signs, ⌫ and Enter', (
+    tester,
+  ) async {
+    int? kept;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => kept = await showCalculator(
+                context,
+                title: '金額',
+                initial: 0,
+                color: Colors.red,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    for (final key in [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit9,
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.numpadAdd,
+      LogicalKeyboardKey.numpad7,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+    expect(find.text('123+7'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(kept, 130);
   });
 }

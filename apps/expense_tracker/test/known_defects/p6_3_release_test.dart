@@ -23,4 +23,31 @@ void main() {
       isFalse,
     );
   });
+
+  // The manifests above are the sources; a library can add a permission
+  // only once they are merged, so the build itself is what is checked
+  // for that: Android CI reads the merged manifest and the bundle's own
+  // for the play flavor, and the built APK's permissions for sideload.
+  test('AND-01: the release build checks the merged manifests, not only '
+      'these', () {
+    final workflow = File('../../.github/workflows/android.yml')
+        .readAsStringSync();
+    expect(
+      workflow,
+      contains(
+        'merged=build/app/intermediates/merged_manifests/playRelease/'
+        'processPlayReleaseManifest/AndroidManifest.xml',
+      ),
+    );
+    expect(
+      workflow,
+      contains('unzip -p "\$aab" base/manifest/AndroidManifest.xml'),
+    );
+    expect(
+      workflow,
+      contains('if grep -aq \'REQUEST_INSTALL_PACKAGES\' "\$manifest"; then'),
+    );
+    expect(workflow, contains('for manifest in "\$merged" "\$bundled"; do'));
+    expect(workflow, contains('"\$aapt2" dump permissions'));
+  });
 }

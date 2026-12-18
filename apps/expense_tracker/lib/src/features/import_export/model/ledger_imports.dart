@@ -3,16 +3,12 @@ import 'dart:isolate';
 
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:core/money/amount_parser.dart' show AmountProblem;
+import 'package:domain/data_exchange.dart' show EInvoiceFile;
 import 'package:flutter/foundation.dart' show compute, kIsWeb;
-import 'package:ledger_import_export/calc/export_file.dart'
-    show CsvExport, writeExport;
-import 'package:ledger_import_export/calc/import_file.dart'
-    show CsvRead, Import, readCsvText, sliceDueOn;
-import 'package:ledger_import_export/model/import_book.dart';
-import 'package:ledger_import_export/model/import_reads.dart'
+import 'package:ledger_import_export/ledger_import_export.dart'
     as reads
     show addImport;
-import 'package:ledger_import_export/model/import_reads.dart' hide addImport;
+import 'package:ledger_import_export/ledger_import_export.dart' hide addImport;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/services/entry_validator.dart' show TradeRun;
@@ -200,6 +196,11 @@ Undo addImport(EntryCommands commands, Import found) =>
 /// [readCsvText] on a worker isolate, as the import page reads a long
 /// file (`importCsvApart`'s `apart`).
 Future<CsvRead> readApart(String text) => compute(readCsvText, text);
+
+/// [readInvoiceText] on a worker isolate, as the import page reads a
+/// long e-invoice file (`importInvoicesApart`'s `apart`).
+Future<EInvoiceFile?> readInvoicesApart(InvoiceText read) =>
+    compute(readInvoiceText, read);
 
 /// Whether a slice of reading is spent, for `importCsvApart`'s `due`, on
 /// a stopwatch started now (`sliceDueOn`, review 79 #1). [elapsed] stands

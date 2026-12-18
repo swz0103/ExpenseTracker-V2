@@ -2,8 +2,8 @@ import 'package:domain/data_exchange.dart' show ExchangeColumn;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_import_export/calc/import_examples.dart';
-import 'package:ledger_import_export/model/words.dart';
+import 'package:ledger_import_export/src/calc/import_examples.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 

@@ -190,8 +190,8 @@ void main() {
     await open(tester, market: prices);
     final from = firstBuy().date;
     expect(prices.asked.single, from);
-    expect(find.text('從第一次買到現在'), findsOneWidget);
-    expect(find.bySemanticsLabel('走勢圖'), findsOneWidget);
+    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^走勢圖')), findsOneWidget);
     // From the close of the first buy's day to the last one given.
     final first = 500.0 + from.difference(start).inDays;
     const last = 500.0 + 699;
@@ -206,7 +206,7 @@ void main() {
     await open(tester, market: prices);
     await go(tester, ['3月']);
     expect(prices.asked.last, DateTime.utc(2026, 7, 4));
-    expect(find.text('這段期間'), findsOneWidget);
+    expect(find.text('股價漲跌 · 這段期間'), findsOneWidget);
   });
 
   testWidgets('a finger on the line reads the close of that day', (
@@ -215,11 +215,11 @@ void main() {
     await open(tester, market: _Prices(DateTime.utc(2025)));
     await go(tester, ['3月']);
     final closes = find.textContaining('收盤').evaluate().length;
-    final chart = find.bySemanticsLabel('走勢圖');
+    final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(2, 100));
     await tester.pumpAndSettle();
     expect(find.textContaining('收盤').evaluate(), hasLength(closes + 1));
-    expect(find.text('這段期間'), findsNothing);
+    expect(find.text('股價漲跌 · 這段期間'), findsNothing);
   });
 
   testWidgets('over all of it, a finger on a buy reads that buy', (
@@ -231,7 +231,7 @@ void main() {
     expect(prices.asked.last, buy.date);
     // The first close is the first buy's day: a finger anywhere up the
     // left edge, where its dot is, reads it.
-    final chart = find.bySemanticsLabel('走勢圖');
+    final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     final corner = tester.getTopLeft(chart);
     for (var y = 0.0; y < 190; y += 20) {
       await tester.tapAt(corner + Offset(1, y));
@@ -281,13 +281,13 @@ void main() {
       find.text('自 ${buy.date.year}/${buy.date.month} 月均價'),
       findsOneWidget,
     );
-    expect(find.text('從第一次買到現在'), findsNothing);
+    expect(find.text('股價漲跌 · 從第一次買到現在'), findsNothing);
     // The middle tick is the day halfway in time, not the middle point.
     final span = line.last.$1.difference(line.first.$1).inDays;
     final middle = line.first.$1.add(Duration(days: span ~/ 2));
     expect(find.text('${middle.year}/${middle.month}'), findsOneWidget);
     // A finger 5% across, by time well into the averages, reads one.
-    final chart = find.bySemanticsLabel('走勢圖');
+    final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     final box = tester.getRect(chart);
     await tester.tapAt(box.topLeft + Offset(box.width * 0.05, 100));
     await tester.pumpAndSettle();
@@ -307,7 +307,7 @@ void main() {
       'finger', (tester) async {
     final prices = _Filling(ledger.today);
     await open(tester, market: prices);
-    final chart = find.bySemanticsLabel('走勢圖');
+    final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     final box = tester.getRect(chart);
     await tester.tapAt(box.topLeft + Offset(box.width * 0.6, 20));
     await tester.pump();
@@ -344,7 +344,7 @@ void main() {
     final buy = firstBuy();
     final prices = _AveragesThenDays(buy.date, ledger.today);
     await open(tester, market: prices);
-    final box = tester.getRect(find.bySemanticsLabel('走勢圖'));
+    final box = tester.getRect(find.bySemanticsLabel(RegExp('^走勢圖')));
     for (var y = 0.0; y < 190; y += 10) {
       await tester.tapAt(box.topLeft + Offset(1, y));
       await tester.pump();

@@ -1,4 +1,4 @@
-import 'package:ledger_loans/model/debts_reads.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 
 import '../../../core/ledger/ledger.dart';
 import 'debts.dart' as debts;

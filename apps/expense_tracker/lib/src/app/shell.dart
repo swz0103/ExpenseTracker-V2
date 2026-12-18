@@ -9,7 +9,7 @@ import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/motion.dart';
 import 'package:design/words/words.dart';
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
@@ -37,6 +37,7 @@ import 'between_frames.dart';
 import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
+import '../core/messages/shell_messages.dart';
 
 enum _Tab { overview, ledger, accounts, more }
 
@@ -254,16 +255,17 @@ class _AppShellState extends State<AppShell> {
                       ?.realized ??
                   0) -
               (realizedBefore[sold] ?? 0);
-    final note =
-        '${entry == null ? '已記下' : '已更新'}'
-        '${made == null || made == 0 ? '' : ' · 已實現 ${ledger.orDots(signed(made))}'}';
+    final note = ShellWords.kept(
+      updated: entry != null,
+      realized: made == null || made == 0 ? null : ledger.orDots(signed(made)),
+    );
     showNote(
       context,
       note,
       spoken: made == null
           ? null
           : ledger.readAloud(note, made, sense: AmountSense.gain),
-      action: again ? '再記一筆' : '查看',
+      action: again ? ShellWords.recordAgain : ShellWords.look,
       onAction: again
           ? () => _compose(type: saved.type, draft: _again(saved))
           : () => _compose(entry: saved),
@@ -472,10 +474,10 @@ class _BottomBar extends StatelessWidget {
   final GlobalKey? moreKey;
 
   static const _items = [
-    (_Tab.overview, Glyph.overview, '總覽'),
+    (_Tab.overview, Glyph.overview, ShellWords.overview),
     (_Tab.ledger, Glyph.records, Words.records),
     (_Tab.accounts, Glyph.wallet, Words.account),
-    (_Tab.more, Glyph.other, '更多'),
+    (_Tab.more, Glyph.other, ShellWords.more),
   ];
 
   @override

@@ -8,7 +8,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
-import 'package:ledger_reports/calc/report_period.dart';
+import 'package:ledger_reports/testing.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,8 +25,8 @@ void main() {
   // Lay pages out with the app's own font, so widths match a phone.
   setUpAll(() async {
     for (final (family, files) in const [
-      ('Nunito', ['Nunito-Regular', 'Nunito-SemiBold', 'Nunito-Bold']),
-      ('NotoSansTC', ['NotoSansTC-Regular', 'NotoSansTC-Bold']),
+      ('Nunito', ['Nunito-Medium', 'Nunito-Bold', 'Nunito-ExtraBold']),
+      ('NotoSansTC', ['NotoSansTC-Medium', 'NotoSansTC-ExtraBold']),
     ]) {
       final loader = FontLoader(family);
       for (final file in files) {

@@ -1,3 +1,4 @@
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -70,4 +71,27 @@ void main() {
       expect(wrapped(tester, figuresOnly: true), isEmpty);
     });
   }
+
+  testWidgets('a card whose words already name it is read once, not '
+      'named twice', (tester) async {
+    final handle = tester.ensureSemantics();
+    Future<void> card(String value) => tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: PickCard(
+            icon: Glyph.coins,
+            label: '手續費',
+            value: value,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    await card('手續費 30');
+    expect(find.bySemanticsLabel('手續費 30'), findsOneWidget);
+    await card('30');
+    expect(find.bySemanticsLabel('手續費：30'), findsOneWidget);
+    handle.dispose();
+  });
 }

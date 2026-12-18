@@ -486,6 +486,17 @@ final class ErrorLog {
   /// How many problems are kept.
   int get count => _problems.length;
 
+  /// Forgets every problem kept in memory and not yet written, so a test
+  /// starts from none; the file, if any, is left as it is.
+  @visibleForTesting
+  void clear() {
+    _timer?.cancel();
+    _timer = null;
+    _problems.clear();
+    _pending.clear();
+    _repeated = false;
+  }
+
   /// Each problem kept, newest first, to export: one line of when and
   /// what, then its stack frames, indented. Everything recorded so far is
   /// here, written to the file yet or not.

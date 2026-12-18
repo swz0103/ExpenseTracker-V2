@@ -18,34 +18,28 @@
 **在背景 isolate 用同一個連線做事**（SQLite 編譯為 `THREADSAFE=1`，連線可以交給另一條執行緒；一次只有一個 worker，其他的丟 `StateError`，`idle` 在做完時完成）：
 
 - `writeApart`：大批寫入（改商家名、合併分類、匯入、還原、重設金鑰）寫成一個交易，畫面不停頓。寫入期間 `revision` 回答開始前的值，其他讀寫丟 `StateError`，`close` 等它寫完。
-- `writingApart`、`workApart`：在 worker 上做會寫入的工作（`ApartStore` 是 `RowStore`，讀寫與這裡相同），寫完一樣通知 `written`。舊版帳本的升級步驟在大帳本時就在這裡跑成一個交易，任何一步丟出例外就整個回滾；開帳的分錄重放也在這裡。
+- `writingApart`、`workApart`：在 worker 上做會寫入的工作（`ApartStore` 是 `RowStore`，讀寫與這裡相同）：寫記錄的規則與 `write` 相同，帳本 `freeze` 時拒絕、寫完通知 `written`（`writingApart` 一開始就拒絕並一定通知；`workApart` 在 worker 寫入時才拒絕，有寫才通知；只讀的 work 沒有寫入，所以不通知）。舊版帳本的升級步驟在大帳本時就在這裡跑成一個交易，任何一步丟出例外就整個回滾；大帳本的開帳與清掉舊版分錄也在這裡。
 - `readApart`：以一個讀取交易讀出全部資料、`revision`、帳本版本（`bookVersionKey`）與 layout（`StoreSnapshot`），再在那個 isolate 上接著做事，資料不回到畫面的執行緒。讀取期間這裡仍可讀、不可寫。
 - `readPaged`：備份用的分頁讀取，每次一頁、讀的期間不鎖住資料庫，存檔照常寫入；讀到的仍是開始那一刻的帳本。做法見 [vault 的 README](../vault/README.md)。
 
-**分錄的資料表**（`createJournalTables`）：
+**舊版留下的分錄**（`journal_let_go.dart`）：
 
-- **不升版面版本**（[D49](../../docs/decisions.md#d49)）：舊版 App 仍能開同一本帳；舊版寫了紀錄，`revision` 就和分錄的 `mark` 對不上，新版下次開帳整本重放。
-- 在同一個檔案裡加上 `account`、`account_key`（帳戶的整數代號）、`intent_index`（整數代號、id、種類、日期、順序；內容仍在 `rows`，不重複）、`intent_stream`、`posting`、`month_sum`（與分錄在同一個交易內維護）。
-- 分錄與每月合計以整數代號指帳戶與意圖（[D51](../../docs/decisions.md#d51)）；股數完全精確（[D87](../../docs/decisions.md#d87)），存成整數股與 10^-12 股兩欄、各自加總後再合起來。舊形狀的分錄表開檔時丟掉重建。
-- 這些表都是**衍生**的：可以整批丟掉重建（`clear`，連 `mark` 一起清），備份不帶（備份只讀 `rows`），被隔離的紀錄沒有分錄。
-- `journal` 是 kernel 的 `PostingStore`；它記下自己由哪一版規則、紀錄的哪一個 `revision` 算出（`mark`，存在 `meta`，不算一次變動）。
-
-**整本重放**（`postApart`，[D51](../../docs/decisions.md#d51)）：
-
-- 在 worker isolate 讀紀錄、交給 App 的工作記成分錄，再用一個交易寫入（`JournalFill`：先拆索引、多列 INSERT、索引最後重建、每月合計最後算一次、`mark` 最後寫）。
-- 只在這個交易裡放寬 `synchronous`，`rows` 不受影響。
-- 和其他 worker 共用同一個「一次只有一個」的守門；中途中斷就整個回滾，分錄維持原狀。
+- App 曾在同一個檔案裡記一份由紀錄算出的分錄（`account`、`account_key`、`intent_index`、`intent_stream`、`posting`、`month_sum`、`journal_owed` 七個表與 `journal.*` meta，[ADR-0014](../../docs/adr/0014-journal-beside-records.md)）。分錄已整個移除，打開帳本不再建這些表。
+- `holdsJournal`：看一眼還有沒有這些表或 meta（每表一列，任何大小都很快）。
+- `letGoJournalApart`（在 worker 上的 `letGoJournal`）：有內容時一個交易刪掉各表內容與 `journal.*` meta，記下 `journal.dropped`；沒有逐頁讀取、帳本也沒凍結時，再用一個交易拿掉各表（`DROP TABLE`），`VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功才拿掉記號；否則記號留著，下次再試。回傳 `JournalLetGo`（`cleared`、`compacted`）。冪等。
+- 測試用 `package:storage/old_journal.dart` 的 `keepOldJournal` 做出舊版留下的表與資料；它不從 `storage.dart` 匯出。
 
 ## 對外入口
 
 | 入口 | 內容 |
 | --- | --- |
-| `storage.dart`：資料庫 | `EncryptedDatabase`（`open`、`write`、`writeApart`、`writingApart`、`workApart`、`readApart`、`readPaged`、`idle`、`busyApart`、`revision`、`schema`、`bookVersionKey`、`journal`、`postApart`）、`PagedSnapshot`、`StorageKey`、`StorageUnavailable` |
-| `storage.dart`：讀寫列 | `RowStore`（`rows`、`row`、`meta`、`journal`、`writeWith`：`EncryptedDatabase` 與 `ApartStore` 都是）、`RowWriter`（`put`、`drop`、`setMeta`、`continueRevision`）、`RowChange`、`StoredRow`、`StoreSnapshot` |
-| `storage.dart`：分錄 | `SqlPostingStore`、`JournalFill`、`KeptRow`、`PostedApart` |
-| `files.dart` | 整個換掉的檔案：先寫在旁邊、寫進磁碟再改名蓋上，讀的人不會看到半個；開機時清掉中斷留下的暫存檔（App 與 vault 共用，不碰資料庫） |
+| `storage.dart`：資料庫 | `EncryptedDatabase`（`open`、`write`、`writeApart`、`writingApart`、`workApart`、`readApart`、`readPaged`、`idle`、`busyApart`、`revision`、`schema`、`bookVersionKey`、`holdsJournal`、`letGoJournalApart`）、`PagedSnapshot`、`StorageKey`、`StorageUnavailable` |
+| `storage.dart`：讀寫列 | `RowStore`（`rows`、`row`、`meta`、`writeWith`：`EncryptedDatabase` 與 `ApartStore` 都是）、`RowWriter`（`put`、`drop`、`setMeta`、`continueRevision`）、`RowChange`、`StoredRow`、`StoreSnapshot`；`rowsByShelf`：小帳本開帳時一頁一頁讀出全部列、依架分開，頁與頁之間讓畫面畫一次（頁大小由 App 給） |
+| `storage.dart`：舊版分錄 | `JournalLetGo`、`journalDroppedKey` |
+| `old_journal.dart`（只給測試） | `keepOldJournal`：做出舊版留下的分錄表與資料 |
+| `files.dart` | 整個換掉的檔案：先寫在旁邊、寫進磁碟再改名蓋上，讀的人不會看到半個；改名後在 Android、Linux、macOS 也把資料夾寫進磁碟（`syncFolder`，經 libc 的 `fsync`，做不到就略過），斷電後不會回到舊檔；開機時清掉中斷留下的暫存檔（App 與 vault 共用，不碰資料庫） |
 | `bin/crash_worker.dart` | 「寫到一半被強制結束」的測試用，CI 會先編譯它 |
 
 ## 不做什麼
 
-- 不懂資料內容（JSON 由 App 解讀）；不懂分錄的意思（規則在 `packages/ledger/postings`）；不管金鑰（在 `vault`）。
+- 不懂資料內容（JSON 由 App 解讀）；不管金鑰（在 `vault`）。

@@ -1,12 +1,9 @@
 name: kernel
-description: "The journal of balanced postings beside the records: typed ids, posting rules, the one write path and the reader of sums."
+description: "The contribution points modules add to and the app reads from."
 version: 0.1.0
 publish_to: none
 environment:
   sdk: '>=3.13.0 <4.0.0'
-dependencies:
-  core:
-    path: ../core
 dev_dependencies:
   lints: ^6.1.0
-  test: 1.33.0
+  test: 1.34.0

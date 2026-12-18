@@ -15,6 +15,10 @@ abstract final class KeyWords {
   static const set = Words.settings;
   static const change = '變更';
   static const passwordSet = '已設定密碼';
+
+  /// The first password set, but its recovery code could not be made:
+  /// said instead of [passwordSet], so it is not missed.
+  static const passwordSetNoCode = '已設定密碼，但救援碼沒有產生，請點「$recoveryCode」再產生一組';
   static const passwordChanged = '密碼已變更';
 
   /// 安全's cards: the password (none yet, or set), the recovery code,
@@ -42,7 +46,11 @@ abstract final class KeyWords {
 
   /// A key step that failed for a reason not foreseen, recorded in the
   /// ErrorLog by the caller: with where its details are (D84).
-  static final notDone = failureNote('沒有完成，請再試一次');
+  static final notDone = failureNote(notDoneTryAgain);
+
+  /// A change of the keys, or of the fingerprint, that did not finish
+  /// for a reason not foreseen.
+  static const notDoneTryAgain = '沒有完成，請再試一次';
 
   /// The diagnostics heading of a failed unlock or restore not foreseen.
   static const unforeseenHeading = '還原備份';

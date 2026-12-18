@@ -13,7 +13,7 @@ AREAS = {
  'domain':  ('packages/domain', 'dart test'),
  'balance': flt('test/core/ledger/services/balance_service_test.dart', ASOF),
  # The report service stays in the app; the report's calc is the reports
- # module's (modules/reports/lib/calc), read by the app's report tests.
+ # module's (modules/reports/lib/src/calc), read by the app's report tests.
  'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
  'budget':  ('modules/budgets', 'flutter test'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
@@ -28,11 +28,6 @@ AREAS = {
  # What falls due, kept per change and day for the notifications and the
  # calendar (review 113, R113-4): kept no longer than the change and day.
  'reminders': flt('test/scenarios/reminders/shared_plan_property_test.dart'),
- # The journal's core (TST-03, TST-11): what a write must balance and
- # keep, the order it posts in, and the reads of what was posted.
- 'kernel':  ('packages/kernel', 'dart test'),
- # The postings' rules and calculations on that journal.
- 'postings': ('packages/ledger/postings', 'dart test'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
@@ -99,11 +94,10 @@ M('core',F,"fraction.codeUnitAt(decimals) >= '5'.codeUnitAt(0)","fraction.codeUn
 M('core',F,'return value < 0 ? -scaled.toInt() : scaled.toInt();','return scaled.toInt();')
 M('core',F,"padLeft(scale + 1, '0')","padLeft(scale, '0')")
 M('core',F,"return text == '-0' ? '0' : text;","return text;")
-M('core',F,"? text.substring(1)\n      : text;","? text\n      : text;") if False else None
 M('core',F,"return RegExp(r'^-[0.,]+$').hasMatch(text) ? text.substring(1) : text;","return text;")
 M('core','packages/core/lib/money/power_of_ten.dart','for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
 _n['core'] += 1  # core-48 was splitSign's, deleted with it (R116-5); the ids after it keep theirs
-M('core',F,'final scaled = (value.abs() * powerOfTen(decimals)).round();','final scaled = (value.abs() * powerOfTen(decimals)).floor();')
+M('core',F,'final scaled = product.round();','final scaled = product.floor();')
 M('core',F,'final sign = minor < 0 ? \'-\' : \'\';','final sign = minor <= 0 ? \'-\' : \'\';')
 R = 'packages/core/lib/money/price.dart'
 M('core',R,'const priceScale = 10000;','const priceScale = 1000;')
@@ -120,7 +114,7 @@ CH = 'packages/ledger/trade_costs/lib/calc/charges.dart'
 M('trade',CH,'const fullFeePerMillion = 1425;','const fullFeePerMillion = 1424;')
 M('trade',CH,'BigInt.from(_million * BrokerDiscountRange.highest)','BigInt.from(_million ~/ 10 * BrokerDiscountRange.highest)')
 M('trade',CH,'oddLot ? oddLotMinimumFee : minimumFee','oddLot ? minimumFee : oddLotMinimumFee')
-M('trade',CH,'quantity.coefficient < BigInt.from(1000)','quantity.coefficient <= BigInt.from(1000)')
+M('trade',CH,'quantity.coefficient < BigInt.from(boardLotShares)','quantity.coefficient <= BigInt.from(boardLotShares)')
 M('trade',CH,'if (gross.minorUnits == BigInt.zero) return gross;','if (gross.minorUnits == BigInt.one) return gross;')
 M('trade',CH,'const defaultMinimumFee = 20;','const defaultMinimumFee = 21;')
 M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee = 2;')
@@ -131,7 +125,7 @@ M('trade',CH,'InstrumentKind.etf => rates.etfTax,','InstrumentKind.etf => rates.
 M('trade',CH,'InstrumentKind.bondEtf => rates.bondEtfTax,','InstrumentKind.bondEtf => rates.etfTax,')
 M('trade',CH,'BigInt.from(perTenThousand) ~/ BigInt.from(10000)','BigInt.from(perTenThousand) ~/ BigInt.from(1000)')
 M('trade',CH,'gross.minorUnits < BigInt.from(rates.premiumThreshold)','gross.minorUnits <= BigInt.from(rates.premiumThreshold)')
-M('trade',CH,'final cap = BigInt.from(10000000);','final cap = BigInt.from(1000000);')
+M('trade',CH,'final cap = BigInt.from(rates.premiumCap);','final cap = BigInt.from(rates.premiumCap ~/ 10);')
 M('trade',CH,'base * BigInt.from(rates.premiumBasisPoints)','base * BigInt.from(rates.premiumBasisPoints + 1)')
 M('trade',CH,'if (!quantity.isWhole) {','if (false) {')
 M('trade',CH,'if (gross.currency != _twd) {\n      throw const InvestmentException(InvestmentError.currencyMismatch);\n    }\n    if (gross.minorUnits.isNegative) {\n      throw const InvestmentException(InvestmentError.invalidInput);\n    }\n    if (!quantity','if (gross.currency != _twd) {\n      throw const InvestmentException(InvestmentError.currencyMismatch);\n    }\n    if (false) {\n      throw const InvestmentException(InvestmentError.invalidInput);\n    }\n    if (!quantity')
@@ -144,13 +138,13 @@ M('trade',RT,'BusinessDate(2017, 4, 28)','BusinessDate(2017, 4, 29)')
 M('trade',RT,'BusinessDate(2017, 1, 1)','BusinessDate(2017, 1, 2)')
 M('trade',RT,'BusinessDate(2027, 1, 1)','BusinessDate(2027, 1, 2)')
 M('trade',RT,'BusinessDate(2028, 1, 1)','BusinessDate(2028, 1, 2)')
-M('trade',RT,'premiumBasisPoints: 211,\n      premiumThreshold: 20000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027','premiumBasisPoints: 191,\n      premiumThreshold: 20000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027')
+M('trade',RT,'premiumBasisPoints: 211,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027','premiumBasisPoints: 191,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027')
 M('trade',RT,'stockTax: 30,\n      dayTradeTax: 30,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,','stockTax: 30,\n      dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,')
 ST = 'packages/ledger/trade_costs/lib/calc/settlement.dart'
 M('trade',ST,'TradeKind.buy => -(gross + fee)','TradeKind.buy => -(gross - fee)')
 M('trade',ST,'TradeKind.sell => gross - fee - tax','TradeKind.sell => gross - fee + tax')
 M('trade',ST,'TradeKind.sell => gross - fee - tax','TradeKind.sell => gross - tax')
-M('trade',ST,'TradeKind.dividend => gross - tax','TradeKind.dividend => gross + tax')
+M('trade',ST,'TradeKind.dividend => gross - fee - tax','TradeKind.dividend => gross - fee + tax')
 M('trade',ST,'TradeKind.capitalReturn => gross','TradeKind.capitalReturn => gross - fee')
 MD = 'packages/ledger/trade_costs/lib/rules/taiwan_market_days.dart'
 M('trade',MD,'const taiwanSettlementDays = 2;','const taiwanSettlementDays = 3;')
@@ -163,15 +157,17 @@ M('trade',BD,'basisPoints <= highest;','basisPoints < highest;')
 M('trade',BD,'static const highest = 10000;','static const highest = 10001;')
 M('trade',BD,'static const lowest = 1;','static const lowest = 0;')
 M('trade',BD,'final places = inUnit ? 3 : 4;','final places = inUnit ? 4 : 3;')
-M('trade',BD,'final places = inUnit ? 3 : 4;','final places = inUnit ? 4 : 3;')
+M('trade',BD,"int.parse(fraction.padRight(places, '0'))","int.parse(fraction.padLeft(places, '0'))")
 M('trade',BD,'if (fraction.length > places)','if (fraction.length >= places)')
 M('trade',BD,".length > 2) {\n    return const DiscountOutOfRange","  .length > 3) {\n    return const DiscountOutOfRange")
 M('trade',BD,"number == '.')","number == '..')")
 M('trade',BD,'basisPoints.clamp(lowest, highest)','basisPoints.clamp(lowest + 1, highest)')
 M('trade',BD,"number.isEmpty ||","false ||")
+# R160-6: the board lot is one constant the fee reads.
+M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
 
 # ---------------- loans ----------------
-LP = 'modules/loans/lib/calc/loan_plan.dart'
+LP = 'modules/loans/lib/src/calc/loan_plan.dart'
 M('loans',LP,'final monthlyRateDivisor = BigInt.from(120000);','final monthlyRateDivisor = BigInt.from(100000);')
 M('loans',LP,'LoanRounding.halfUp => roundedDivide(numerator, denominator),','LoanRounding.halfUp => numerator ~/ denominator,')
 M('loans',LP,'LoanRounding.down => numerator ~/ denominator,','LoanRounding.down => (numerator + denominator - BigInt.one) ~/ denominator,')
@@ -186,7 +182,7 @@ M('loans',LP,'LoanRepay.even => level - interest,','LoanRepay.even => level,')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = wanted.clamp(0, owed);')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = last ? owed : wanted;')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = last ? owed : wanted.clamp(1, owed);')
-M('loans',LP,'final share = keep ?? amount ~/ months;','final share = keep ?? amount ~/ months + 1;')
+M('loans',LP,'final share = keep ?? _evenShare(amount, months);','final share = keep ?? _evenShare(amount, months) + 1;')
 M('loans',LP,'payment: interest + principal,','payment: principal,')
 M('loans',LP,'(monthlyRateDivisor + yearly).pow(months)','(monthlyRateDivisor + yearly).pow(months - 1)')
 M('loans',LP,'monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months))','monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months - 1))')
@@ -195,8 +191,7 @@ M('loans',LP,'first: schedule.first.payment,','first: schedule.last.payment,')
 M('loans',LP,'if (yearly == BigInt.zero) {','if (yearly <= BigInt.zero) {')
 M('loans',LP,'LoanRepay.principal => share,','LoanRepay.principal => share + 1,')
 M('loans',LP,'BigInt.from(owed) * yearly * BigInt.from(forMonths),','BigInt.from(owed) * yearly,')
-M('loans',LP,'owed -= principal;','owed -= interest;') if False else None
-RA = 'modules/loans/lib/model/rate.dart'
+RA = 'modules/loans/lib/src/model/rate.dart'
 M('loans',RA,'(next >= 5 ? 1 : 0)','(next > 5 ? 1 : 0)')
 M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
 M('loans',RA,'whole * 100 + kept','whole * 10 + kept')
@@ -229,7 +224,7 @@ M('entries',PL,'entries.where((e) => countsOn(e.date, today))','entries.where((e
 ER = 'packages/ledger/entries/lib/rules/entry_rules.dart'
 M('entries',ER,'e.date.isAfter(latestEntryDay(today))','!e.date.isBefore(latestEntryDay(today))')
 M('entries',ER,'e.isInvestment && isPlanned(e, today)','e.isInvestment && !isPlanned(e, today)')
-M('entries',ER,'today != null && e.isInvestment','e.isInvestment')
+M('entries',ER,'today != null && e.isInvestment','today != null')
 M('entries',ER,'if (e.amount <= 0 && !stock)','if (e.amount < 0 && !stock)')
 M('entries',ER,'if (e.amount <= 0 && !stock)','if (e.amount <= 0)')
 M('entries',ER,'if (e.amount > maxAmountOf(currency)) {','if (e.amount >= maxAmountOf(currency)) {')
@@ -325,8 +320,6 @@ M('domain',LM,'if (lowered > BigInt.zero) {','if (lowered >= BigInt.zero) {')
 M('domain',LM,'if (costs[i] > BigInt.zero) i,','if (costs[i] >= BigInt.zero) i,')
 M('domain',LM,'costs[i] -= parts[n].minorUnits;','costs[i] += parts[n].minorUnits;')
 M('domain',LM,'costs[i] -= cost;\n    droppedCost += cost;','droppedCost += cost;')
-M('domain',LM,'if (units[i] == BigInt.zero) continue;\n    final share','final share') if False else None
-M('domain',LM,'if (units[i] == BigInt.zero) continue;\n    final share','final share') if False else None
 IN = 'packages/domain/lib/src/credit_cards/installments.dart'
 M('domain',IN,'total - each * (count - 1)','total - each * count')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 2 || total < 0) {')
@@ -349,7 +342,7 @@ M('domain',CB,'static const maxJoinedShiftDays = 14;','static const maxJoinedShi
 M('domain',CB,'if (shift > (joined ? maxJoinedShiftDays : maxShiftDays) ||','if (shift > maxShiftDays ||')
 M('domain',CB,'closesOn.compareTo(dueOn) >= 0) {','closesOn.compareTo(dueOn) > 0) {')
 M('domain',CB,'if (date.compareTo(actual[i].$1) <= 0) {','if (date.compareTo(actual[i].$1) < 0) {')
-M('domain',CB,'if (due.compareTo(close) <= 0) {','if (due.compareTo(close) < 0) {')
+M('domain',CB,'due.compareTo(close) > 0 ? due','due.compareTo(close) >= 0 ? due')
 M('domain',CB,'if (date.compareTo(change.until) < 0) {','if (date.compareTo(change.until) <= 0) {')
 M('domain',CB,'return date == cycle.closesOn ? cycle.closesOn : cycle.startsAfter;','return date == cycle.closesOn ? cycle.startsAfter : cycle.closesOn;')
 M('domain',CB,'close.compareTo(scheduledStartsAfter) > 0 &&','close.compareTo(scheduledStartsAfter) >= 0 &&')
@@ -359,7 +352,6 @@ M('domain',CB,'(earlier != null && until.compareTo(earlier) <= 0)','(earlier != 
 M('domain',CB,'for (var offset = -3; offset <= 3; offset++) {','for (var offset = -3; offset <= 2; offset++) {')
 M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','closingDay < 1 || closingDay > 31 || dueDay < 2 || dueDay > 31')
 M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','closingDay < 1 || closingDay > 30 || dueDay < 1 || dueDay > 31')
-M('domain',CB,'(result.year < 1 || result.year > 9999)','(result.year < 1 || result.year > 9998)') if False else None
 HR = 'packages/domain/lib/src/investments/holding_rules.dart'
 M('domain',HR,'shares > 0 ? HoldingStatus.held','shares >= 0 ? HoldingStatus.held')
 
@@ -408,8 +400,8 @@ M('report',RSV,'e.account == account)','e.account != account)')
 M('report',RSV,'for (final m in monthStarts(from, to)) {','for (final m in monthStarts(from, monthStart(to, -1))) {')  # 03
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (e.date.isAfter(from) && !e.date.isAfter(to)) yield e;')
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (!e.date.isBefore(from) && e.date.isBefore(to)) yield e;')
-M('report','modules/reports/lib/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
-M('report','modules/reports/lib/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
+M('report','modules/reports/lib/src/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
+M('report','modules/reports/lib/src/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
 M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
@@ -431,6 +423,7 @@ M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expens
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
 M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateTime get firstDay => _today();')
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
+M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today (R159-1)
 M('report',RSV,'int spentOn(DateTime day, {DateTime? asOf}) => countedOn(\n    _entries.onDay(day),\n    asOf ?? _today(),\n  ).fold','int spentOn(DateTime day, {DateTime? asOf}) => _entries.onDay(day).fold')
 M('report',RSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
 M('report',RSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
@@ -439,13 +432,13 @@ M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.rem
 M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
 # The report's calc, in the reports module (P4-2).
-RC = 'modules/reports/lib/calc/'
+RC = 'modules/reports/lib/src/calc/'
 M('report',RC+'period_tally.dart','_expense += spent;','_expense -= spent;')
 M('report',RC+'comparison.dart','int get left => income - expense;','int get left => income + expense;')
 
 # ---------------- budget ----------------
 # The budgets' calc, in the budgets module (P4-4).
-BU = 'modules/budgets/lib/calc/budget_service.dart'
+BU = 'modules/budgets/lib/src/calc/budget_service.dart'
 M('budget',BU,'(current ? _today().day : days, days)','(days, days)')
 M('budget',BU,'final current = year == _today().year && month == _today().month;\n    return (current','final current = year == _today().year || month == _today().month;\n    return (current')  # 02
 M('budget',BU,'if (passed >= days || passed == 0) return max(0, spent);','if (passed > days || passed == 0) return max(0, spent);')
@@ -470,7 +463,7 @@ M('budget',BU,'return numerator < 0 ? -1 : 1;','return 1;')
 M('budget',BU,'return max(0, heading + earlier);','return heading + earlier;')
 M('budget',BU,'if (original == null || original.date.isBefore(first)) {','if (original == null || !original.date.isAfter(first)) {')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      final of','for (final e in _book.inMonth(year, month)) {\n      final of')
-M('budget',BU,'perDay: spent ~/ days,','perDay: spent ~/ (days - 1),')
+M('budget',BU,'perDay: spent > 0 ? divideRounded(spent, days) : 0,','perDay: spent > 0 ? divideRounded(spent, days - 1) : 0,')
 M('budget',BU,'final remaining = days - passed + 1;','final remaining = days - passed;')
 M('budget',BU,'perDay: left > 0 ? left ~/ remaining : 0,','perDay: left ~/ remaining,')
 M('budget',BU,'forecast: passed >= forecastFrom ?','forecast: passed > forecastFrom ?')
@@ -575,9 +568,9 @@ M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      i
 M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18, review 61
 
 # ---------------- card summary ----------------
-# The card's sums are the cards module's (modules/cards/lib/calc), read
+# The card's sums are the cards module's (modules/cards/lib/src/calc), read
 # over the app's ledger by the app's card tests.
-CSM = 'modules/cards/lib/calc/card_summary.dart'
+CSM = 'modules/cards/lib/src/calc/card_summary.dart'
 M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id, at: e.date),','(sum, e) => sum + _book.effect(e, card.id, at: e.date),')
 M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
@@ -585,7 +578,7 @@ M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l ==
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt;')
 M('cardsummary',CSM,'((debt + pending) / l).clamp(0, 1)','((debt + pending) / l).clamp(0, 2)')
 M('cardsummary',CSM,'((debt + pending) / l).clamp(0, 1)','((debt) / l).clamp(0, 1)')
-M('cardsummary',CSM,'return percent(debt + pending, l);','return percent(debt, l);')
+M('cardsummary',CSM,'final taken = debt + pending;','final taken = debt;')
 M('cardsummary',CSM,'(debt + pending) * 100 >= l * nearLimitPercent','(debt + pending) * 100 > l * nearLimitPercent')
 M('cardsummary',CSM,'static const nearLimitPercent = 80;','static const nearLimitPercent = 90;')
 M('cardsummary',CSM,'l != null && l > 0 && (debt','l != null && (debt')
@@ -611,9 +604,9 @@ M('cardsummary',CSM,'if (e.date.isBefore(year) && !e.date.isAfter(end)) continue
 # ---------------- amount.dart ----------------
 AM = 'packages/design/lib/display/amount.dart'
 M('amount',AM,'String signed(int value) => value > 0','String signed(int value) => value >= 0')
-M('amount',AM,"'−${groupDigits(-value)}'","'−${groupDigits(value)}'")
+M('amount',AM,"'$minusSign${groupDigits(-value)}'","'$minusSign${groupDigits(value)}'")
 M('amount',AM,"? '+${groupDigits(value)}'","? '${groupDigits(value)}'")
-M('amount',AM,"String spent(int value) => '−${groupDigits(value)}';","String spent(int value) => '${groupDigits(value)}';")
+M('amount',AM,"String spent(int value) => '$minusSign${groupDigits(value)}';","String spent(int value) => '${groupDigits(value)}';")
 M('amount',AM,'divideRounded(value, 1000)','value ~/ 1000')
 M('amount',AM,'divideRounded(value, 1000)','divideRounded(value, 100)')
 M('amount',AM,'if (value.abs() < 100000) return groupDigits(value);','if (value.abs() <= 100000) return groupDigits(value);')
@@ -622,49 +615,13 @@ M('amount',AM,"text.endsWith('.0') ? text.substring(0, text.length - 2) : text",
 M('amount',AM,'String amountIn(int minor, String currency) => currency == _home','String amountIn(int minor, String currency) => currency != _home')
 M('amount',AM,"final zeros = '.${'0' * scale}';","final zeros = '.${'0' * (scale + 1)}';")
 M('amount',AM,'return scale > 0 && text.endsWith(zeros)','return scale >= 0 && text.endsWith(zeros)')
-M('amount',AM,'scale == 0 ? groupDigits(minor) : keyedAmount(minor, scale);','scale == 1 ? groupDigits(minor) : keyedAmount(minor, scale);')
+M('amount',AM,'scale == 0 ? groupDigits(minor) : _shown(keyedAmount(minor, scale));','scale == 1 ? groupDigits(minor) : _shown(keyedAmount(minor, scale));')
 M('amount',AM,'figures(minor, Currency.scaleOf(currency), grouped: false);','figures(minor, Currency.scaleOf(currency), grouped: true);')
-M('amount',AM,'figures(minor, Currency.scaleOf(currency));','figures(minor, Currency.scaleOf(currency), grouped: false);')
+M('amount',AM,'_shown(figures(minor, Currency.scaleOf(currency)));','_shown(figures(minor, Currency.scaleOf(currency), grouped: false));')
 M('amount',AM,"currency == _home ? r'NT$' : currency;","currency == _home ? currency : r'NT$';")
 M('amount',AM,"'$currency ${figuresIn(minor, currency)}';","'${figuresIn(minor, currency)}';")
 M('amount',AM,'_names[currency] ?? currency','_names[currency] ?? _home')
 M('amount',AM,"final text = figures(minor, scale, grouped: false);\n  final zeros","final text = figures(minor, scale, grouped: true);\n  final zeros")
-# ---------------- kernel: the journal (TST-03, TST-11) ----------------
-KJ = 'packages/kernel/lib/journal/journal.dart'
-KM = 'packages/kernel/lib/journal/memory_store.dart'
-KD = 'packages/kernel/lib/model/day.dart'
-KQ = 'packages/kernel/lib/model/quantity.dart'
-KB = 'packages/kernel/lib/read/book_reader.dart'
-M('kernel',KJ,'if (value != 0) throw _Abort(Unbalanced(row.id, key, value));','if (value > 0) throw _Abort(Unbalanced(row.id, key, value));')  # 01 unbalanced either way
-M('kernel',KJ,'if ((was ^ sum) & (line.amount ^ sum) < 0) {','if ((was ^ sum) & (line.amount ^ sum) > 0) {')  # 02 a sum past 64 bits
-M('kernel',KJ,'if (was == null || comparePositions(place, was) < 0) {','if (was == null || comparePositions(place, was) > 0) {')  # 03 the earliest place each stream is touched
-M('kernel',KJ,'return byPlace != 0 ? byPlace : a.id.value.compareTo(b.id.value);','return byPlace != 0 ? byPlace : 0;')  # 04 same place: by id
-M('kernel',KD,'? a.date.ymd.compareTo(b.date.ymd)\n    : a.seq.compareTo(b.seq);','? a.date.ymd.compareTo(b.date.ymd)\n    : b.seq.compareTo(a.seq);')  # 05 the order kept within a day
-M('kernel',KQ,'bool keepable(BigInt quantity) => quantity.abs() <= maxQuantity;','bool keepable(BigInt quantity) => quantity.abs() < maxQuantity;')  # 06 the most a quantity holds
-M('kernel',KM,'if (comparePositions(_rows[id]!.position, from) >= 0) _rows[id]!,','if (comparePositions(_rows[id]!.position, from) > 0) _rows[id]!,')  # 07 followers from the place itself
-M('kernel',KM,'(from == null || p.date >= from) &&\n                (before == null ||','(from == null || p.date > from) &&\n                (before == null ||')  # 08 postings from a day
-M('kernel',KM,'(until == null || p.date <= until))','(until == null || p.date < until))')  # 09 day sums until a day
-M('kernel',KM,'if (last < lo || first > hi) continue;','if (last <= lo || first > hi) continue;')  # 10 a month ending on the first day
-M('kernel',KB,'if (account == null || !account.inNetWorth) continue;','if (account == null) continue;')  # 11 an account left out of net worth
-M('kernel',KB,'if (accounts[key]!.cls == AccountClass.asset) {','if (accounts[key]!.cls != AccountClass.asset) {')  # 12 assets and liabilities
-
-# ---------------- postings: rules and calculations (TST-11) ----------------
-PS = 'packages/ledger/postings/lib/calc/statement.dart'
-PA = 'packages/ledger/postings/lib/rules/amenders.dart'
-PC = 'packages/ledger/postings/lib/calc/conversion.dart'
-PL = 'packages/ledger/postings/lib/calc/lots.dart'
-M('postings',PS,'if (p.date <= asOf && p.amount > 0 && _isPayment(p, book)) {','if (p.date < asOf && p.amount > 0 && _isPayment(p, book)) {')  # 01 paid on the day asked
-M('postings',PS,'if (key.$1 == card) owed -= value.amount;','if (key.$1 == card) owed += value.amount;')  # 02 owed is what the card is below nothing
-M('postings',PS,'return due < 0 ? 0 : due;','return due;')  # 03 paid more than owed
-M('postings',PS,'from: Day.of(closed.date.addDays(1)))) {','from: closed)) {')  # 04 a payment on the close day is in the balance already
-M('postings',PS,'leg.amount < 0 &&\n          Tags.money','leg.amount > 0 &&\n          Tags.money')  # 05 money brought in from elsewhere
-M('postings',PS,'Tags.money.contains(book.accounts[leg.account]?.tag),','!Tags.money.contains(book.accounts[leg.account]?.tag),')  # 06 a refund is not a payment
-M('postings',PA,'line.amount > 0 &&\n          (a.context','line.amount >= 0 &&\n          (a.context')  # 07 the account the purchase is paid from
-M('postings',PA,'if (money.length != 1) {','if (money.length > 1) {')  # 08 exactly one such account
-M('postings',PC,'if (amount < 0) return Refused(Refusals.fxBadAmount, slot);','if (amount <= 0) return Refused(Refusals.fxBadAmount, slot);')  # 09 a worth of nothing is a worth
-M('postings',PC,'if (received <= 0) return Refused(Refusals.fxBadAmount, slot);','if (received < 0) return Refused(Refusals.fxBadAmount, slot);')  # 10 received nothing
-M('postings',PL,'if (selling > held) return null;','if (selling >= held) return null;')  # 11 selling all that is held
-
 MUTANTS = [x for x in MUTANTS if x is not None]
 
 # Mutants that cannot change what the code does, with why: left out of the

@@ -2,6 +2,7 @@ import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show KeyUpEvent, LogicalKeyboardKey;
 
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
@@ -194,9 +195,13 @@ class _CalculatorState extends State<_Calculator> {
       // stays on screen.
       final amount = _keys.amount;
       if (amount is! AmountOk) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) EditGuard.close(context, amount.minor);
-      });
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) EditGuard.close(context, amount.minor);
+        })
+        // A key typed draws nothing, unlike a tap's ripple: a frame is
+        // asked for, or the closing would wait for one.
+        ..ensureVisualUpdate();
       return;
     }
     setState(() => _keys.press(key));
@@ -208,8 +213,56 @@ class _CalculatorState extends State<_Calculator> {
     // keys' C clears it, a swipe or back with nothing typed leaves.
     return EditGuard(
       changed: _keys.expression != widget.initial,
-      child: _pad(),
+      // A keyboard types on it too: a Bluetooth keyboard, a Chromebook's,
+      // or switch access sending keys.
+      child: Focus(autofocus: true, onKeyEvent: _typed, child: _pad()),
     );
+  }
+
+  /// The number pad's figures, 0 to 9.
+  static final _numpad = [
+    LogicalKeyboardKey.numpad0,
+    LogicalKeyboardKey.numpad1,
+    LogicalKeyboardKey.numpad2,
+    LogicalKeyboardKey.numpad3,
+    LogicalKeyboardKey.numpad4,
+    LogicalKeyboardKey.numpad5,
+    LogicalKeyboardKey.numpad6,
+    LogicalKeyboardKey.numpad7,
+    LogicalKeyboardKey.numpad8,
+    LogicalKeyboardKey.numpad9,
+  ];
+
+  /// The calculator's key for [event]: a figure, a point where decimals
+  /// are kept, + − × ÷ (and * / as a keyboard writes them), ⌫ for
+  /// Backspace, C for Delete, 完成 for Enter or =.
+  KeyEventResult _typed(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final logical = event.logicalKey;
+    final key = switch (logical) {
+      LogicalKeyboardKey.backspace => '⌫',
+      LogicalKeyboardKey.delete => 'C',
+      LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter => Words.done,
+      LogicalKeyboardKey.numpadAdd => '+',
+      LogicalKeyboardKey.numpadSubtract => '−',
+      LogicalKeyboardKey.numpadMultiply => '×',
+      LogicalKeyboardKey.numpadDivide => '÷',
+      LogicalKeyboardKey.numpadDecimal when widget.scale > 0 => '.',
+      _ when _numpad.contains(logical) => '${_numpad.indexOf(logical)}',
+      _ => switch (event.character) {
+        final c? when RegExp(r'^[0-9]$').hasMatch(c) => c,
+        '.' when widget.scale > 0 => '.',
+        '+' => '+',
+        '-' => '−',
+        '*' || 'x' || 'X' => '×',
+        '/' => '÷',
+        '=' => Words.done,
+        _ => null,
+      },
+    };
+    if (key == null) return KeyEventResult.ignored;
+    _press(key);
+    return KeyEventResult.handled;
   }
 
   Widget _pad() {

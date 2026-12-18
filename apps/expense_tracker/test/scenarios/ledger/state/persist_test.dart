@@ -364,7 +364,8 @@ void main() {
 
   test('P4 a refused write: after settle memory == what the disk holds', () async {
     final bad = <String>[];
-    for (final s in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    for (final s in seeds) {
       final d = disk();
       final base = await seeded(d, s, count: 60);
       final failing = <int>{3 + s, 9 + s, 10 + s, 20 + 2 * s};
@@ -408,7 +409,7 @@ void main() {
     }
     // ignore: avoid_print
     print(
-      '[P4 refused writes then reload] seeds 6, failing ${bad.length}: ${bad.take(3)}',
+      '[P4 refused writes then reload] seeds ${seeds.length}, failing ${bad.length}: ${bad.take(3)}',
     );
     expect(bad, isEmpty);
   });

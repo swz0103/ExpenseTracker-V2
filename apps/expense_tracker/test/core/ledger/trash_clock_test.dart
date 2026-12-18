@@ -336,6 +336,21 @@ void _keptWithTheBook() {
     },
   );
 
+  test('an entry deleted in a change written on a worker is kept with its '
+      'stamp, and the count in the same write', () async {
+    final ledger = await SqlLedgerDataSource(
+      store,
+      clock: FixedClock(UtcInstant(wall)),
+      writeApartFrom: 1,
+    ).load();
+    pass(_day);
+    final id = await deleteOne(ledger);
+    final row = jsonDecode(store.row('trash', id)!.body) as Map;
+    expect(row['clock'], store.meta(trashClockKey));
+    expect(store.meta(trashElapsedKey), row['at']);
+    expect(store.busyApart, isFalse);
+  });
+
   test('review 137 D, E: the clock a year on, unlocked again and again '
       'within minutes, and across a start of the phone: kept; gone '
       'once 30 days passed', () async {

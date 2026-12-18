@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
 import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:design/theme.dart';
-import 'package:ledger_budgets/calc/budget_status.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

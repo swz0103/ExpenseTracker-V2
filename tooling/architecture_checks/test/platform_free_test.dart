@@ -5,28 +5,27 @@ import 'package:test/test.dart';
 
 /// The business rules run anywhere: no files, network, database or UI.
 /// The folders of their code: a package's `lib`, and of a module only
-/// its calculation and model (its `lib/feature` adds pages).
+/// its calculation and model (its `lib/src/feature` adds pages).
 const platformFree = [
   'packages/core/lib',
   'packages/domain/lib',
   'packages/kernel/lib',
   'packages/ledger/entries/lib',
   'packages/ledger/accounts/lib',
-  'modules/loans/lib/calc',
-  'modules/loans/lib/model',
-  'modules/reports/lib/calc',
-  'modules/reports/lib/model',
-  'modules/budgets/lib/calc',
-  'modules/budgets/lib/model',
-  'modules/import_export/lib/calc',
-  'modules/import_export/lib/model',
-  'modules/recurring/lib/calc',
-  'modules/recurring/lib/model',
-  'modules/cards/lib/calc',
-  'modules/cards/lib/model',
-  'modules/investments/lib/calc',
-  'modules/investments/lib/model',
-  'packages/ledger/postings/lib',
+  'modules/loans/lib/src/calc',
+  'modules/loans/lib/src/model',
+  'modules/reports/lib/src/calc',
+  'modules/reports/lib/src/model',
+  'modules/budgets/lib/src/calc',
+  'modules/budgets/lib/src/model',
+  'modules/import_export/lib/src/calc',
+  'modules/import_export/lib/src/model',
+  'modules/recurring/lib/src/calc',
+  'modules/recurring/lib/src/model',
+  'modules/cards/lib/src/calc',
+  'modules/cards/lib/src/model',
+  'modules/investments/lib/src/calc',
+  'modules/investments/lib/src/model',
   'packages/ledger/trade_costs/lib',
 ];
 

@@ -1,6 +1,6 @@
 // Merging categories (D60): the budget goes along, the subcategories
 // follow, and the command itself refuses a merge no form should offer.
-import 'package:ledger_budgets/calc/budget_service.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -43,12 +43,11 @@ void main() {
       final ledger = book();
       // The validator refuses it ...
       expect(ledger.entryValidator.validate(value), isNotNull);
-      // ... so the write refuses it too, however it reports that.
-      try {
-        ledger.entryCommands.add(value);
-      } on Object {
-        // Refusing by throwing is one way to say no.
-      }
+      // ... so the write refuses it too, as the write rules say no.
+      expect(
+        () => ledger.entryCommands.add(value),
+        throwsA(isA<RecordRefused>()),
+      );
       expect(ledger.entries.all, isEmpty);
     });
   }

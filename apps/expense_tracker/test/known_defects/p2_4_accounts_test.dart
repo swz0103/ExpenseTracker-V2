@@ -28,13 +28,18 @@ void main() {
         ],
       );
       expect(ledger.balanceService.balance('ann'), 5000);
-      try {
-        ledger.accountCommands.updateAccount(
+      expect(
+        () => ledger.accountCommands.updateAccount(
           ledger.account('ann').copyWith(archived: true),
-        );
-      } on Object {
-        // Refusing with an error is one way to say no.
-      }
+        ),
+        throwsA(
+          isA<RecordRefused>().having(
+            (r) => r.first,
+            'first issue',
+            isA<ArchivedOwing>(),
+          ),
+        ),
+      );
       // Still owed 5,000, so the person must stay visible.
       expect(ledger.account('ann').archived, isFalse);
     },
@@ -181,12 +186,12 @@ void main() {
         ),
       ],
     );
-    try {
-      ledger.entryCommands.remove('p');
-    } on Object {
-      // Refusing the delete is a fix too.
-    }
-    // Either the purchase stays (4,000) or the refund went with it (0).
-    expect(ledger.reportService.expense(2026, 10), greaterThanOrEqualTo(0));
+    ledger.entryCommands.remove('p');
+    // The refund goes to the trash with its purchase (D127): nothing is
+    // spent in October, not 1,000 below nothing.
+    expect(ledger.entries.all, isEmpty);
+    expect({for (final t in ledger.trash.all) t.entry.id}, {'p', 'r'});
+    expect(ledger.reportService.expense(2026, 10), 0);
+    expect(ledger.balanceService.balance('bank'), 1000);
   });
 }

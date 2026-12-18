@@ -9,7 +9,12 @@ import 'package:design/keys.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/problem_messages.dart'
+    show describeProblem;
 import 'package:expense_tracker/src/app/composer_editors.dart';
+import 'package:expense_tracker/src/features/entries/forms/choice_strip.dart';
+import 'package:expense_tracker/src/features/entries/forms/compose_widgets.dart'
+    show ChoiceStripItem;
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:flutter/material.dart';
@@ -157,6 +162,35 @@ void main() {
     await save(tester);
     // Not kept while the parts do not add up.
     expect(outcomes, isEmpty);
+  });
+
+  testWidgets('新增 on the category strip stays whole at its end, however '
+      'many categories slide beside it', (tester) async {
+    await open(tester);
+    final add = find.ancestor(
+      of: find.text(Words.add),
+      matching: find.byType(ChoiceStripItem),
+    );
+    expect(add, findsOneWidget);
+    final box = tester.getRect(add);
+    final strip = tester.getRect(
+      find.ancestor(of: add, matching: find.byType(ChoiceStrip)),
+    );
+    // Laid out whole, and inside the strip's own bounds, not slid past.
+    expect(box.width, greaterThanOrEqualTo(48));
+    expect(box.right, lessThanOrEqualTo(strip.right));
+    expect(
+      find.ancestor(
+        of: add,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+      ),
+      findsNothing,
+      reason: 'kept still, not slid out of view',
+    );
   });
 
   testWidgets('a category made from the list is kept and chosen', (
@@ -411,6 +445,8 @@ void main() {
     final state = tester.state<ComposerState>(find.byType(Composer));
     expect(await state.newCategory(), isNull);
     expect(ledger.categories.all.any((c) => c.name == '#家用'), isFalse);
+    // Said in the form, not only in a note the sheet would cover.
+    expect(state.shownProblem, describeProblem(const NameTaken()));
     expect(await state.newCategory(), '其他二');
   });
 

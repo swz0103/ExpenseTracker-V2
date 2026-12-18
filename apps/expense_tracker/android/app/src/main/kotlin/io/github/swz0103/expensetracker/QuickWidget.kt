@@ -12,5 +12,9 @@ class QuickWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val views = SummaryWidget.views(context, small = true)
         for (id in ids) manager.updateAppWidget(id, views)
+        WidgetMidnight.arm(context)
     }
+
+    /** The last one taken off the home screen ([WidgetMidnight]). */
+    override fun onDisabled(context: Context) = WidgetMidnight.arm(context)
 }

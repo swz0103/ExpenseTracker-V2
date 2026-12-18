@@ -25,15 +25,26 @@ void main() {
     return text.substring(open + 1);
   }
 
-  bool accounted(String body) {
-    if (body.contains('ErrorLog.instance.record(')) return true;
-    if (RegExp(r'\brethrow\b|\bthrow\b').hasMatch(body)) return true;
-    final first = body
-        .split('\n')
-        .map((l) => l.trim())
-        .firstWhere((l) => l.isNotEmpty, orElse: () => '');
-    return first.startsWith('//');
-  }
+  test('the reader of a catch tells one dealt with from one let pass', () {
+    expect(accounted('\n  ErrorLog.instance.record(\'x\', e, s);\n'), isTrue);
+    expect(accounted('\n  rethrow;\n'), isTrue);
+    expect(accounted('\n  throw StateError(\'x\');\n'), isTrue);
+    expect(
+      accounted('\n  // An unreadable file leaves the defaults.\n  return;\n'),
+      isTrue,
+    );
+    // Nothing said, or a comment that says nothing of why.
+    expect(accounted(''), isFalse);
+    expect(accounted('\n  return null;\n'), isFalse);
+    expect(accounted('\n  //\n  return;\n'), isFalse);
+    expect(accounted('\n  // TODO: handle this\n'), isFalse);
+    expect(accounted('\n  // ignore\n'), isFalse);
+    expect(accounted('\n  // fixme\n'), isFalse);
+    // A comment further down is not the block's reason.
+    expect(accounted('\n  return;\n  // An unreadable file.\n'), isFalse);
+    // Words that only look like a throw.
+    expect(accounted('\n  thrower();\n'), isFalse);
+  });
 
   test('a caught error is recorded, thrown on, or explained', () {
     final unseen = <String>[];
@@ -414,6 +425,23 @@ const _carriedReason =
     'line "// Exception to error data: <why>"';
 
 /// Every Dart file of the app, its modules and its packages.
+/// Whether a catch block whose text is [body] deals with what it caught:
+/// records it in the log, throws it (or another) on, or opens with a
+/// comment that says why nothing needs doing; a bare `//`, or a note
+/// left for later (TODO, FIXME, ignore), says nothing of why.
+bool accounted(String body) {
+  if (body.contains('ErrorLog.instance.record(')) return true;
+  if (RegExp(r'\brethrow\b|\bthrow\b').hasMatch(body)) return true;
+  final first = body
+      .split('\n')
+      .map((l) => l.trim())
+      .firstWhere((l) => l.isNotEmpty, orElse: () => '');
+  if (!first.startsWith('//')) return false;
+  final said = first.replaceFirst(RegExp(r'^/+\s*'), '');
+  return said.length >= 8 &&
+      !RegExp(r'^(todo|fixme|ignore)\b', caseSensitive: false).hasMatch(said);
+}
+
 List<File> _allSource() {
   final roots = {
     ...Layout.screenRoots,

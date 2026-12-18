@@ -1,5 +1,5 @@
-// The check the plan snapshots share (journal_store_plans_test,
-// encrypted_database_plans_test): which tables a query plan reads whole.
+// The check the plan snapshot uses (encrypted_database_plans_test): which
+// tables a query plan reads whole.
 
 /// The tables of [large] [plan] reads whole, by the names [sql] gives
 /// them. The planner names a table by its alias where [sql] gives it one

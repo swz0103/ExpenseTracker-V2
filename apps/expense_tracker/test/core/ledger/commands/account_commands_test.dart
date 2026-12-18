@@ -514,8 +514,7 @@ void main() {
     final ledger = book(source);
     final undo = ledger.accountCommands.removeAccount('car')!;
     ledger.accountCommands.setArchived('bank', archived: true);
-    await ledger.settled;
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Settled once the refused write has had the book read again.
     await ledger.settled;
     expect(source.refused, 1);
     expect(ledger.loanOf('car'), isNull);

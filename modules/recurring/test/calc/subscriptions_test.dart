@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_recurring/calc/subscriptions.dart';
+import 'package:ledger_recurring/src/calc/subscriptions.dart';
 
 import '../support/month.dart';
 

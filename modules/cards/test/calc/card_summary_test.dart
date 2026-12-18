@@ -1,7 +1,7 @@
 import 'package:domain/credit_cards.dart' show BillDue;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart' show Account;
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/src/calc/card_summary.dart';
 import 'package:ledger_entries/model.dart';
 
 import '../support/fake_cards.dart';
@@ -107,6 +107,13 @@ void main() {
     expect(_of(FakeCards(card: _card, debt: 7999)).nearLimit, isFalse);
     expect(_of(FakeCards(card: _card, debt: 8000)).nearLimit, isTrue);
     expect(_of(FakeCards(card: _card, debt: 12000)).usedShare, 1);
+  });
+
+  test('an overpaid card has used none of its limit, not a share below '
+      'zero', () {
+    final s = _of(FakeCards(card: _card, debt: -300));
+    expect((s.usedShare, s.usedPercent, s.nearLimit), (0, 0, false));
+    expect(s.available, 10300);
   });
 
   test('without a limit, or with none to take, nothing is left or used', () {
@@ -279,5 +286,81 @@ void main() {
       (feeCategory, '日常卡年費', EntryMark.annualFee),
     );
     expect(fee.tags, ['年費']);
+  });
+
+  group('on the real schedule, at month ends, in short months and leap '
+      'years', () {
+    CardSummary on(int closing, int due, DateTime day) {
+      final card = _card.copyWith(closingDay: closing, dueDay: due);
+      final book = FakeCards(
+        card: card,
+        billing: const ScheduleOfDays(),
+        today: day,
+      );
+      return CardSummary.of(card, book: book, today: day);
+    }
+
+    test('a card due the day after a close of the 30th is due the day '
+        'after the close in February too, leap year or not', () {
+      for (final (day, close, due) in [
+        (
+          DateTime.utc(2027, 2, 10),
+          DateTime.utc(2027, 1, 30),
+          DateTime.utc(2027, 1, 31),
+        ),
+        (
+          DateTime.utc(2027, 3, 5),
+          DateTime.utc(2027, 2, 28),
+          DateTime.utc(2027, 3, 1),
+        ),
+        (
+          DateTime.utc(2028, 3, 5),
+          DateTime.utc(2028, 2, 29),
+          DateTime.utc(2028, 3, 1),
+        ),
+        (
+          DateTime.utc(2027, 5, 5),
+          DateTime.utc(2027, 4, 30),
+          DateTime.utc(2027, 5, 1),
+        ),
+      ]) {
+        final s = on(30, 31, day);
+        expect((s.end, s.due), (close, due), reason: '$day');
+      }
+    });
+
+    test('every closing day of the 28th to the 31st with a due day after '
+        'it, or early the next month, in every month of 2027 and 2028', () {
+      for (var closing = 28; closing <= 31; closing++) {
+        for (final due in [5, 15, 29, 30, 31]) {
+          for (final year in [2027, 2028]) {
+            for (var month = 1; month <= 12; month++) {
+              // A few days into the month: the last statement closed in
+              // the month before.
+              final s = on(closing, due, DateTime.utc(year, month, 10));
+              final why = '$closing/$due on $year-$month-10';
+              final last = DateTime.utc(year, month, 0).day;
+              expect(s.end.day, closing < last ? closing : last, reason: why);
+              expect(s.end.month, month == 1 ? 12 : month - 1, reason: why);
+              final gap = s.due.difference(s.end).inDays;
+              if (due > closing) {
+                // Due after the close by at most as many days as set.
+                expect(gap, inInclusiveRange(1, due - closing), reason: why);
+              } else {
+                // Due the month after the close, never more than a month on.
+                expect(s.due.month, month, reason: why);
+                expect(gap, inInclusiveRange(1, 31), reason: why);
+              }
+              expect(
+                s.nextClose.isAfter(s.due) || due <= closing,
+                isTrue,
+                reason: why,
+              );
+              expect(s.cycleDays, inInclusiveRange(28, 31), reason: why);
+            }
+          }
+        }
+      }
+    });
   });
 }

@@ -12,6 +12,7 @@ import '../../../core/messages/flow_messages.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/widgets/pickers.dart';
+import '../model/listed_days.dart';
 import 'entries_filter_amount.dart';
 
 import 'package:design/display/date.dart';
@@ -210,6 +211,18 @@ class _FilterSheetState extends State<_FilterSheet> {
       parseAmount(c.text, scale: 0);
   static String? _problem(TextEditingController c) => typedProblem(_bound(c));
 
+  /// Why 最多 is not taken: what is typed, or a bound below 最少, which
+  /// would leave nothing listed.
+  String? get _mostProblem {
+    final typed = _problem(_most);
+    if (typed != null) return typed;
+    final least = _bound(_least).minorOrNull;
+    final most = _bound(_most).minorOrNull;
+    return least != null && most != null && least > most
+        ? boundsReversedWords
+        : null;
+  }
+
   /// Today as a UTC midnight, so the quick spans step by calendar days
   /// whatever the phone's daylight saving does.
   DateTime get _today => dayOf(widget.ledger.today);
@@ -258,7 +271,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     final picked = await pickDateRange(
       context,
       first: DateTime.utc(2000),
-      last: _today,
+      last: lastListedDay(widget.ledger.entries, widget.ledger.today),
       initial: _range,
       title: '日期區間',
     );
@@ -303,7 +316,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   void _apply() {
-    if (_problem(_least) != null || _problem(_most) != null) return;
+    if (_problem(_least) != null || _mostProblem != null) return;
     Navigator.of(context).pop(
       EntryFilter(
         kind: _kind,
@@ -355,7 +368,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
-                child: FilterAmountField(_most, '最多', error: _problem(_most)),
+                child: FilterAmountField(_most, '最多', error: _mostProblem),
               ),
             ],
           ),

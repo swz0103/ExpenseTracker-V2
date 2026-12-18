@@ -17,7 +17,6 @@ import 'platform.dart';
 import 'quiet_failures.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
-import '../core/ledger/journal/module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
@@ -44,8 +43,9 @@ import '../features/reminders/model/reminder_alerts.dart';
 import '../features/reminders/ui/reminders_section.dart' show reminderBookOf;
 import '../features/settings/model/app_update.dart';
 import '../core/platform/app_files.dart';
-import 'modules.dart';
+import 'module_registry.dart';
 import 'saved_choices.dart';
+import '../core/messages/backup_messages.dart';
 
 /// What runs beside an open ledger for as long as the app is: closing
 /// prices, the calendar, notifications and the home-screen widget follow
@@ -110,34 +110,32 @@ final class LifecycleServices {
         )
       : null;
 
-  /// The modules, installed once (review 62 #9): the journal's reader
-  /// and the screens (PlatformServices.modules) share them.
-  final modules = ModuleRegistry(installModules);
+  /// The modules, installed once (review 62 #9), for the screens
+  /// (PlatformServices.modules).
+  final modules = ModuleRegistry();
 
   /// Where the book is kept, with the market's gateway.
-  late final dataSource =
-      SqlLedgerDataSource(
-          vault.store,
-          clock: AppClock.clock,
-          market: MarketDataGateway(
-            transport: _marketCache ?? _transport,
-            // The exchanges' snapshots are a few MiB of JSON.
-            decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
-          ),
-          // A book an earlier version kept is copied before it is brought up,
-          // and not brought up while the copy cannot be kept (D19).
-          beforeUpgrade: () =>
-              keepUpgradeBackup(backupManager.keepBeforeUpgrade),
-          keepsJournal: true,
-          modules: modules,
-        )
-        // A whole comparison of the journal is kept as made by this build:
-        // the next opening as it was compares nothing (R138-1).
-        ..journal.compared.build = currentBuild
-        ..journalFaults.damaged = startup.journalDamaged
-        // PRF-06: the phone found full holds the journal; the person is told
-        // to make room.
-        ..journalFaults.full = (() => quiet.failed(QuietStep.journalFull));
+  late final SqlLedgerDataSource dataSource = () {
+    final source =
+        SqlLedgerDataSource(
+            vault.store,
+            clock: AppClock.clock,
+            market: MarketDataGateway(
+              transport: _marketCache ?? _transport,
+              // The exchanges' snapshots are a few MiB of JSON.
+              decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
+            ),
+            // A book an earlier version kept is copied before it is brought
+            // up, and not brought up while the copy cannot be kept (D19).
+            beforeUpgrade: () =>
+                keepUpgradeBackup(backupManager.keepBeforeUpgrade),
+          )
+          // Damage found in the tables of a journal an earlier version
+          // kept, as it is let go, has the book made again from its
+          // records (D102).
+          ..journalDamage.tell = startup.journalDamaged;
+    return source;
+  }();
 
   Ledger? _ledger;
 
@@ -398,7 +396,7 @@ final class LifecycleServices {
       await backupManager.backUpIfDue();
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.weeklyBackup, error, stack);
-      say('每週自動備份沒有完成，可以到「設定」手動備份');
+      say(BackupWords.weeklyFailed);
     }
     collectOutbox();
     await phoneBackup();
@@ -409,7 +407,7 @@ final class LifecycleServices {
     } on DriveException catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
       if (error.problem != DriveProblem.offline) {
-        say('沒有備份到 Google 雲端硬碟，可以到「設定」重新連結');
+        say(BackupWords.driveFailed);
       }
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
@@ -426,7 +424,7 @@ final class LifecycleServices {
     if (problem == null || run.phoneWarned) return;
     run.phoneWarned = true;
     ErrorLog.instance.record(ErrorSteps.phoneBackup, problem);
-    say('沒有備份到手機資料夾，可以到「設定」重新選擇');
+    say(BackupWords.phoneFailed);
   }
 
   /// Looks for a newer version, and offers it at once, with what it

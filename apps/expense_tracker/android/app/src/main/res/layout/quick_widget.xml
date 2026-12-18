@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 本月概況 made one row high, and the widget 記一筆 (QuickWidget.kt): what
-     is left of the month's budget over its bar, and round − and ＋. -->
+     is left of the month's budget over its bar, and round − and ＋: 40dp
+     marks, each tapped across 48dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,7 +9,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="18dp"
-    android:paddingEnd="9dp">
+    android:paddingEnd="5dp">
 
     <LinearLayout
         android:id="@+id/short_body"
@@ -23,7 +24,7 @@
             android:maxLines="1"
             android:text="10 月預算剩"
             android:textColor="@color/widget_muted"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
@@ -51,10 +52,10 @@
     </LinearLayout>
     <TextView
         android:id="@+id/short_expense"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/widget_button_expense"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/widget_button_expense_inset4"
         android:contentDescription="記支出"
         android:gravity="center"
         android:text="−"
@@ -63,10 +64,9 @@
         android:textStyle="bold" />
     <TextView
         android:id="@+id/short_income"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/widget_button_income"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_button_income_inset4"
         android:contentDescription="記收入"
         android:gravity="center"
         android:text="＋"

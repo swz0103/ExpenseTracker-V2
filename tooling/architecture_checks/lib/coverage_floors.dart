@@ -44,6 +44,43 @@ LineCoverage parseLcov(String lcov) {
   return LineCoverage(hit, total);
 }
 
+/// The line coverage of [lcov] as the 現況 table writes it, one decimal
+/// cut off; a report with no instrumented line says so, rather than
+/// dividing by nothing.
+String coverageFigure(String lcov) {
+  final c = parseLcov(lcov);
+  if (c.total == 0) return '（lcov 沒有任何行）';
+  return '${(c.hit * 1000 ~/ c.total) / 10}%';
+}
+
+/// Hits by line of each file of [lcov] under a `lib/`, keyed by its path
+/// from that `lib/` on; a file outside any `lib/` is left out and handed
+/// to [skipped].
+Map<String, Map<int, int>> hitsByLibPath(
+  String lcov, {
+  void Function(String path)? skipped,
+}) {
+  final hits = <String, Map<int, int>>{};
+  Map<int, int>? current;
+  for (final raw in lcov.split('\n')) {
+    final line = raw.trim();
+    if (line.startsWith('SF:')) {
+      final path = line.substring(3).replaceAll(r'\', '/');
+      final at = path.indexOf('lib/');
+      if (at < 0) {
+        current = null;
+        skipped?.call(path);
+      } else {
+        current = hits[path.substring(at)] = {};
+      }
+    } else if (line.startsWith('DA:') && current != null) {
+      final [at, count, ...] = line.substring(3).split(',');
+      current[int.parse(at)] = int.parse(count);
+    }
+  }
+  return hits;
+}
+
 /// The outcome for one package.
 class FloorResult {
   const FloorResult(this.package, this.floor, this.percent);

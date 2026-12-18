@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/app/ledger_cards.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_cards/calc/card_summary.dart';
+import 'package:ledger_cards/testing.dart';
 
 /// Review 104 #3: a plan running when the card's billing days change
 /// bills one instalment on every statement after, on the new days.
@@ -98,6 +98,26 @@ void main() {
       3000,
       3000,
       3000,
+      0,
+    ]);
+  });
+
+  test('29 to 5, an amount that does not divide: the first instalment '
+      'carries what is left over', () {
+    final (ledger, at) = book(
+      closing: 29,
+      due: 12,
+      amount: 10000,
+      count: 3,
+      changedOn: d(3, 30),
+      newClosing: 5,
+      newDue: 25,
+    );
+    // 10,000 / 3 = 3,333 each, the NT$1 left over on 第 1 期.
+    expect(owed(ledger, at, [d(3, 29), d(4, 5), d(5, 5), d(6, 5)]), [
+      3334,
+      3333,
+      3333,
       0,
     ]);
   });

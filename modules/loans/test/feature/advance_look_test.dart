@@ -1,8 +1,8 @@
 import 'package:design/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show Entry, TransferDrafts;
-import 'package:ledger_loans/calc/advance.dart';
-import 'package:ledger_loans/feature/advance_look.dart';
+import 'package:ledger_loans/src/calc/advance.dart';
+import 'package:ledger_loans/src/feature/advance_look.dart';
 
 void main() {
   test('a sum paid for someone: 未收回, 部分收回 or 已結清', () {

@@ -23,7 +23,12 @@ final class BudgetCommands {
   void setBudget(String category, int limit, {int? warning, bool? carry}) {
     final old = _budgets.forCategory(category);
     final kept = _budgets.all.any((b) => b.category == category);
-    final issues = budgetIssues(limit: limit, warning: warning ?? old.warning);
+    // A budget counts spending in the home currency.
+    final issues = budgetIssues(
+      limit: limit,
+      warning: warning ?? old.warning,
+      currency: homeCode,
+    );
     if (issues.isNotEmpty) throw RecordRefused(issues);
     final month = DateTime.utc(_context.today.year, _context.today.month);
     final budget = Budget(

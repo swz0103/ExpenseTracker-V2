@@ -67,6 +67,30 @@ final class ReportService {
     return (income: income, expense: expense);
   }
 
+  /// What [entries] moved into and out of [account], each as a positive
+  /// amount in its currency, of those that count today ([countedOn]):
+  /// each one's change of the account's balance ([BalanceService.effect]).
+  /// The sums of a list narrowed to one account; for a person paid for,
+  /// what is left of the whole book's is what 代墊與借貸 shows, past
+  /// the amount they owed from the start (R159-1).
+  ({int inflow, int outflow}) flowOfEntries(
+    Iterable<Entry> entries,
+    String account,
+  ) {
+    var inflow = 0;
+    var outflow = 0;
+    final counted = countedOn(entries, _today());
+    for (final e in counted) {
+      final change = _balances.effect(e, account);
+      if (change > 0) {
+        inflow += change;
+      } else {
+        outflow -= change;
+      }
+    }
+    return (inflow: inflow, outflow: outflow);
+  }
+
   /// Dividends of a month, after the premium withheld.
   int dividends(int year, int month) =>
       _tallies.sumsOf(year, month, _today()).dividends;
@@ -98,9 +122,8 @@ final class ReportService {
   }
 
   /// Spending by category name from [from] to [to], summed from every
-  /// entry of those days: what the journal's figures are compared with
-  /// (`journal/parity.dart`); the screens read the month tallies
-  /// (`ReportReads.tallyBetween`, review 93, R93-3).
+  /// entry of those days: what the tests check the month tallies the
+  /// screens read against (`ReportReads.tallyBetween`, review 93, R93-3).
   Map<String, int> spendingBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {

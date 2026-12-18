@@ -48,9 +48,34 @@ items:
     });
   });
 
+  test("ADR-0012's figures of the app's ledger: its files, lines and "
+      'those that use Flutter (review 158, R158-10)', () {
+    final ledger = Directory(
+      p.join(
+        root.path,
+        'apps',
+        'expense_tracker',
+        'lib',
+        'src',
+        'core',
+        'ledger',
+      ),
+    );
+    Directory(p.join(ledger.path, 'journal')).createSync(recursive: true);
+    File(p.join(ledger.path, 'ledger.dart')).writeAsStringSync(
+      "import 'package:flutter/foundation.dart';\n\nclass Ledger {}\n",
+    );
+    File(p.join(ledger.path, 'journal', 'book.dart')).writeAsStringSync(
+      '// package:flutter/ in a comment is not a use\nclass Book {}\n',
+    );
+    File(p.join(ledger.path, 'notes.txt')).writeAsStringSync('a\nb\n');
+    expect(ledgerFigures(root.path), (files: 2, lines: 5, flutter: 1));
+  });
+
   test("the repository's own files read", () {
     final repo = p.normalize(p.join(Directory.current.path, '..', '..'));
     expect(baselineTotal(repo, 'D3-function-length'), greaterThan(0));
     expect(ownerStatuses(repo).keys, containsAll(['owned', 'scattered']));
+    expect(ledgerFigures(repo).files, greaterThan(0));
   });
 }

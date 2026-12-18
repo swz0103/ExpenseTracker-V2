@@ -73,11 +73,11 @@ void main() {
           // Or, after too many, not tried at all (the API 3.1 added).
         }
       }
-      try {
-        await startup.unlockWithPassword(password);
-      } on Object {
-        // A lock-out may refuse by throwing.
-      }
+      // Not tried at all while the wait after them is on.
+      await expectLater(
+        startup.unlockWithPassword(password),
+        throwsA(isA<UnlockDelayed>()),
+      );
       expect(startup.state, isNot(isA<Ready>()));
     },
   );

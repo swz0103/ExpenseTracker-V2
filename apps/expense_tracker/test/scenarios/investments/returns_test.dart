@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.d
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_investments.dart'
     show LedgerTrades;
-import 'package:ledger_investments/calc/returns.dart';
+import 'package:ledger_investments/ledger_investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fuzz.dart';

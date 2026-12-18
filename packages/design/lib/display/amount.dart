@@ -6,13 +6,27 @@ library;
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/fx/fixed_point.dart' show rateScale;
-import 'package:core/money/amount_format.dart';
+import 'package:core/money/amount_format.dart' hide groupDigits;
+import 'package:core/money/amount_format.dart' as plain show groupDigits;
 import 'package:core/percent/percent.dart';
 
 import '../words/words.dart';
 
-export 'package:core/money/amount_format.dart' show groupDigits;
 export 'package:core/percent/percent.dart' show divideRounded, isOver, percent;
+
+/// The minus every figure shown is written with: the true minus sign
+/// (U+2212), as wide as `+` and the digits, never the hyphen `-` a
+/// field takes. A screen reader reads the amount from [spokenAmount],
+/// in words (負, 支出), not this sign.
+const minusSign = '\u2212';
+
+/// [text], figures as `package:core` writes them, with its leading `-`
+/// written as [minusSign].
+String _shown(String text) =>
+    text.startsWith('-') ? '$minusSign${text.substring(1)}' : text;
+
+/// `1234567` → `1,234,567`; a negative with the true minus: `−1,200`.
+String groupDigits(int value) => _shown(plain.groupDigits(value));
 
 /// The home currency, whose amounts are written without a code.
 const _home = Currency.ntd;
@@ -50,12 +64,13 @@ String plainIn(int minor, String currency) =>
 
 /// [minor] units of [currency] as figures only, grouped and with its
 /// decimals but without its code, for a place that shows the currency
-/// beside them: `1,234.50` for 123450 US cents.
+/// beside them: `1,234.50` for 123450 US cents, `−0.05` for -5.
 String figuresIn(int minor, String currency) =>
-    figures(minor, Currency.scaleOf(currency));
+    _shown(figures(minor, Currency.scaleOf(currency)));
 
 /// [minor] units of [currency] as people write them: NT\$ as [groupDigits],
-/// others with their code and decimals, such as `USD 1,234.50`.
+/// others with their code and decimals, such as `USD 1,234.50`; below
+/// zero with [minusSign]: `−300`, `USD −3.00`.
 String amountIn(int minor, String currency) => currency == _home
     ? groupDigits(minor)
     : '$currency ${figuresIn(minor, currency)}';
@@ -72,23 +87,24 @@ String keyedAmount(int minor, int scale) {
 
 /// A sum on the amount keys as it comes to, [minor] units with [scale]
 /// decimals: grouped whole units (`1,234`), or as typed with decimals
-/// (`1234.50`, `12`).
+/// (`1234.50`, `12`); below zero with [minusSign].
 String keyedResult(int minor, int scale) =>
-    scale == 0 ? groupDigits(minor) : keyedAmount(minor, scale);
+    scale == 0 ? groupDigits(minor) : _shown(keyedAmount(minor, scale));
 
 /// `1200` → `+1,200`, `-80` → `−80` (a true minus sign), `0` → `0`.
 String signed(int value) => value > 0
     ? '+${groupDigits(value)}'
     : value < 0
-    ? '−${groupDigits(-value)}'
+    ? '$minusSign${groupDigits(-value)}'
     : '0';
 
 /// An amount written with the sign of its direction: spending `−200`.
-String spent(int value) => '−${groupDigits(value)}';
+String spent(int value) => '$minusSign${groupDigits(value)}';
 
-/// Axis labels in 萬 with one decimal: `52000` → `5.2`.
+/// Axis labels in 萬 with one decimal: `52000` → `5.2`, `-52000` →
+/// `−5.2`.
 String tenThousands(int value) =>
-    figures(divideRounded(value, 1000), 1, grouped: false);
+    _shown(figures(divideRounded(value, 1000), 1, grouped: false));
 
 /// Short amounts: `8500` → `8,500`, `125000` → `12.5萬`.
 String shortAmount(int value) {
@@ -144,14 +160,15 @@ String countOf(int count, CountUnit unit) =>
 
 /// A share price with up to two decimals, trailing zeros trimmed and
 /// grouped: `128.5`, `1,045`, `23.45`. Never rounds away a real tick.
-String stockPrice(double price) => trimmedDecimals(price, 2);
+String stockPrice(double price) => _shown(trimmedDecimals(price, 2));
 
 /// A file's size in MiB to one decimal, as 1.5 MB.
 String megabytes(int bytes) => '${fixedDecimals(bytes / (1024 * 1024), 1)} MB';
 
 /// A price on a chart's axis, a tick rather than a close: one decimal
 /// under 100 (`23.5`), whole above (`129`).
-String priceTick(double price) => fixedDecimals(price, price < 100 ? 1 : 0);
+String priceTick(double price) =>
+    _shown(fixedDecimals(price, price < 100 ? 1 : 0));
 
 /// A count on a chart's axis: `850`, `1.5k` for 1,500.
 String countTick(int count) => count >= 1000
@@ -175,12 +192,12 @@ String plainPrice(double price) => trimmedDecimals(price, 2, grouped: false);
 String priceMove(double move) => fixedDecimals(move.abs(), 2, grouped: true);
 
 /// A percent in tenths (from `percentTenths`) with one decimal and a `%`:
-/// `12.5%`, `-0.9%`; with [sign], `+12.5%` for a rise.
+/// `12.5%`, `−0.9%`; with [sign], `+12.5%` for a rise.
 String tenthsPercent(int tenths, {bool sign = false}) =>
-    '${sign && tenths > 0 ? '+' : ''}${figures(tenths, 1)}%';
+    '${sign && tenths > 0 ? '+' : ''}${_shown(figures(tenths, 1))}%';
 
 /// [part] of [whole] as a signed percentage with one decimal: `+12.5%`,
-/// `-4.0%`; `0%` when [whole] is 0.
+/// `−4.0%`; `0%` when [whole] is 0.
 String percentOf(int part, int whole) =>
     whole == 0 ? '0%' : tenthsPercent(percentTenths(part, whole), sign: true);
 
@@ -199,17 +216,18 @@ String ratioPercent(double ratio) =>
 /// A rate in millionths as a percent, trailing zeros dropped: 1425 as
 /// `0.1425%`, 3000 as `0.3%`.
 String perMillionPercent(int perMillion) =>
-    '${trimmedDecimals(perMillion / _millionthsPerPercent, 4)}%';
+    '${_shown(trimmedDecimals(perMillion / _millionthsPerPercent, 4))}%';
 
 /// Millionths in a percent: 10,000.
 const _millionthsPerPercent = 10000;
 
 /// [part] of [whole] as a whole percent: `33%`. `0%` when [whole] is 0.
-String wholePercent(int part, int whole) => '${percent(part, whole)}%';
+String wholePercent(int part, int whole) =>
+    '${_shown('${percent(part, whole)}')}%';
 
 /// A ratio held as a double (0.125 for 12.5%) as a whole percent: `13%`.
 String ratioWholePercent(double ratio) =>
-    '${roundHalfAwayFromZero(ratio * 100, 0)}%';
+    '${_shown('${roundHalfAwayFromZero(ratio * 100, 0)}')}%';
 
 /// What an amount says by its sign, for reading it out.
 enum AmountSense {
@@ -336,7 +354,8 @@ String marketMove(int minor, {String currency = _home}) {
 }
 
 /// An amount as it is written beside [spokenAmount]: `−1,844`, `+25,000`,
-/// `USD 12.50`, `−USD 3.00`; `••••` while [hidden].
+/// `USD 12.50`, `−USD 3.00`; `••••` while [hidden]. Every minus is
+/// [minusSign], whatever [sense].
 String shownAmount(
   int minor, {
   String currency = _home,
@@ -346,10 +365,10 @@ String shownAmount(
   if (hidden) return '••••';
   final size = amountIn(minor.abs(), currency);
   return switch (sense) {
-    AmountSense.spending => '−$size',
+    AmountSense.spending => '$minusSign$size',
     AmountSense.income || AmountSense.refund => '+$size',
     AmountSense.signed || AmountSense.gain when minor > 0 => '+$size',
-    AmountSense.signed || AmountSense.gain when minor < 0 => '−$size',
+    AmountSense.signed || AmountSense.gain when minor < 0 => '$minusSign$size',
     AmountSense.market when minor > 0 => '▲ ${Words.rise} $size',
     AmountSense.market when minor < 0 => '▼ ${Words.fall} $size',
     AmountSense.plain when minor < 0 => amountIn(minor, currency),

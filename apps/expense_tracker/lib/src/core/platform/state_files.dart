@@ -283,11 +283,18 @@ final class StateFiles {
       utf8.encode(
         jsonEncode({
           ...kept.plain,
-          // Not sealed this time (the Keystore refused): kept plain, as
-          // before, rather than lost; sealed at the next change.
-          if (!sealedOk) ...kept.private,
-          // Still to be read from the old file's sealed part.
-          if (_elsewhereUnread) elsewhereKey: true,
+          // Not sealed this time (the Keystore refused): what could say
+          // who the person is stays in memory only, never written plain,
+          // and is sealed at the next change; the sealed file keeps what
+          // it had. Only a field that says nothing of the person is kept
+          // plain, so it stays the same at the next start.
+          if (!sealedOk)
+            for (final key in part.plainWhenUnsealed)
+              if (kept.private.containsKey(key)) key: kept.private[key],
+          // Still to be read from the old file's sealed part: also when
+          // it was read from there but could not be sealed here.
+          if (_elsewhereUnread || (!sealedOk && _readElsewhere))
+            elsewhereKey: true,
         }),
       ),
     );
@@ -301,7 +308,7 @@ final class StateFiles {
     final text = jsonEncode(kept.private);
     if (text == _privateWritten) return true;
     // Nothing chosen since the sealed part did not open: it stays, and
-    // what is private now is kept plain beside it for this turn.
+    // what is private now is kept in memory beside it for this turn.
     if ((_sealedUnread || _keptAside) && !kept.privateChosen) {
       return kept.noPrivate;
     }

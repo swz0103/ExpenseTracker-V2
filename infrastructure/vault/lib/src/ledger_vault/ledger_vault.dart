@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:storage/files.dart' show syncFolder;
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 
 import '../ledger_backup/book_lineage.dart';
 import '../problems.dart';
+import 'rows_to_copy.dart';
 
 /// An unlocked ledger: its keys and its open database.
 final class OpenVault {
@@ -50,6 +52,7 @@ final class LedgerVault {
     required this.codec,
     this.now = DateTime.now,
     this.noteFailed,
+    this.salvageFailed,
     this.stagingPageLimit,
     this.bookMeta = const [],
   });
@@ -93,6 +96,13 @@ final class LedgerVault {
   final void Function(KeptNote note, Object error, StackTrace stack)?
   noteFailed;
 
+  /// Told when making the book again as it opens ([salvage]) failed
+  /// before the copy was put in place ([SalvageNotMade]), with why: the
+  /// opening fails with that error, which says nothing of the book being
+  /// made again, so the app notes it as it notes the same failure from
+  /// its damage report (review 29, WP11-E).
+  final void Function(Object error, StackTrace stack)? salvageFailed;
+
   /// The most pages a staging database ([_replace]) may grow to: a write
   /// past it is refused as on a full device (SQLITE_FULL). Tests use it to
   /// fill the staging database; the app leaves it null (review 30).
@@ -107,8 +117,9 @@ final class LedgerVault {
   /// first launch interrupted), and opens as a new book (D102).
   File get _recordsKept => File('${directory.path}/ledger.db.kept');
 
-  /// Kept when the journal's tables were found damaged: the next opening
-  /// makes the database again from its records first ([salvage]).
+  /// Kept when the tables of the journal an earlier version kept were
+  /// found damaged: the next opening makes the database again from its
+  /// records first ([salvage]).
   File get _journalDamaged => File('${directory.path}/journal.damaged');
 
   /// A ledger is here: its keyring, or a complete replacement that a
@@ -247,7 +258,7 @@ final class LedgerVault {
     }
     if (_completePending()) {
       await _placeStagedFiles();
-      if (await keyringFile.exists()) await _pending.rename(keyringFile.path);
+      if (await keyringFile.exists()) await _placeKeyring();
     } else {
       // Files of a copy that never went into place.
       await _dropStagedFiles();
@@ -297,7 +308,7 @@ final class LedgerVault {
         throw const VaultException(VaultProblem.missing);
       }
       await _placeStagedFiles();
-      await _pending.rename(keyringFile.path);
+      await _placeKeyring();
     }
     try {
       return Keyring.parse(await keyringFile.readAsString());
@@ -308,11 +319,21 @@ final class LedgerVault {
     }
   }
 
+  /// Renames the keyring written beside over the one in use, then asks
+  /// the disk to keep the folder's new name too ([syncFolder]): the
+  /// keyring's bytes were flushed as it was written, and without the
+  /// folder a power cut could bring back the old keyring for a database
+  /// already the new one's.
+  Future<void> _placeKeyring() async {
+    await _pending.rename(keyringFile.path);
+    syncFolder(directory);
+  }
+
   /// Writes the new file in full, then renames it over the old one, so a
   /// crash leaves either the old keyring or the new one, never half.
   Future<void> _write(Keyring keyring) async {
     await _pending.writeAsString(keyring.encode(), flush: true);
-    await _pending.rename(keyringFile.path);
+    await _placeKeyring();
   }
 
   /// Restores a backup as this device's ledger, all or nothing. [fill]
@@ -433,12 +454,11 @@ final class LedgerVault {
     // A write of the ledger's own running on a worker is waited for:
     // the store is not read under it (review 143). A read apart (a
     // backup) lets it be read, and is not waited for. What the copy
-    // takes is read at once, with nothing awaited in between, and from
-    // then on the store takes no write until the swap closes it: one
-    // after the read would not reach the copy, and is refused rather
-    // than lost (review 147 MED-2).
-    final rows = await _rowsOf(open.store);
-    open.store.freeze();
+    // takes is read and the store frozen in one step ([rowsToCopy]), and
+    // from then on the store takes no write until the swap closes it:
+    // one after the read would not reach the copy, and is refused rather
+    // than lost (review 147 MED-2, review 160 R160-4).
+    final rows = await rowsToCopy(open.store);
     final revision = open.store.revision;
     final book = open.store.meta(EncryptedDatabase.bookVersionKey);
     final goingOn = _goingOn(open.store);
@@ -465,18 +485,6 @@ final class LedgerVault {
     // is due by the rhythm (review 26).
     staging.write((w) => w.continueRevision(revision));
     await _sealAgain(old, next);
-  }
-
-  /// Every record of [store], once no write runs apart there.
-  static Future<List<StoredRow>> _rowsOf(EncryptedDatabase store) async {
-    while (true) {
-      try {
-        return store.rows();
-      } on StateError {
-        if (!store.busyApart) rethrow;
-        await store.idle;
-      }
-    }
   }
 
   /// Whether [a] and [b] seal files alike: the same database key.
@@ -586,7 +594,7 @@ final class LedgerVault {
       // damage, not a first launch cut short.
       await _noteRecordsKept();
       await _placeStagedFiles();
-      await _pending.rename(keyringFile.path);
+      await _placeKeyring();
     } on Object {
       // Once the old database is gone, only going forward is left: the
       // next open finishes it ([_settle]).
@@ -633,6 +641,7 @@ final class LedgerVault {
       // makes the book again without a word of why.
       switch (await salvage(keys)) {
         case SalvageNotMade(:final error, :final stack, :final gaveUp):
+          salvageFailed?.call(error, stack);
           if (!gaveUp) Error.throwWithStackTrace(error, stack);
           await setAsideDamaged();
           Error.throwWithStackTrace(
@@ -657,8 +666,9 @@ final class LedgerVault {
   }
 
   /// Makes the database here again from its records alone, closed (D102):
-  /// a page found damaged in the journal's tables, which are derived from
-  /// the records and posted afresh when missing, costs nothing kept.
+  /// a page found damaged in the tables of the journal an earlier
+  /// version kept, derived from the records and kept no more, costs
+  /// nothing kept.
   /// Every record and the book's version are read from it on a worker,
   /// so a large book does not hold the screen still, and written into a
   /// new database, checked and put in its place as a restore is

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/model/report_reads.dart';
+import 'package:ledger_reports/src/model/report_reads.dart';
 
 void main() {
   test('a category as the report draws it', () {

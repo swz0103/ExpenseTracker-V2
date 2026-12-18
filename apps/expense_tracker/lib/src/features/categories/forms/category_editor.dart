@@ -13,6 +13,8 @@ import '../../../core/ledger/ledger.dart';
 
 import 'package:design/words/done_messages.dart';
 
+import '../../../core/messages/validation_messages.dart'
+    show blankCategoryNameWords;
 import '../../../core/widgets/pickers.dart';
 
 import 'package:design/shape.dart';
@@ -24,7 +26,7 @@ import 'category_form_widgets.dart';
 /// 編輯分類: a big card in the category's tint with its icon (tapped to
 /// choose another) and name, a row of colours, the ones under it four to
 /// a row with ＋子分類, and 合併, 封存 and 儲存 along the bottom. Returns
-/// the category, or null when cancelled or left without a name.
+/// the category, or null when cancelled; 儲存 without a name says so.
 Future<Category?> showCategoryEditor(
   BuildContext context, {
   required String title,
@@ -67,6 +69,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
   /// The fields and what the book allows.
   late final _f = CategoryForm(widget.initial, ledger: widget.ledger);
   late final _name = TextEditingController(text: widget.initial.name);
+  final _nameFocus = FocusNode();
   String? _problem;
 
   /// The icons are open to choose from.
@@ -77,12 +80,17 @@ class _CategoryEditorState extends State<_CategoryEditor> {
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
   void _save() {
     final made = _f.build(_name.text);
-    if (made == null) return;
+    if (made == null) {
+      setState(() => _problem = blankCategoryNameWords);
+      _nameFocus.requestFocus();
+      return;
+    }
     final problem = _f.problemOf(made.name);
     if (problem != null) {
       setState(() => _problem = problem);
@@ -311,6 +319,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                 ),
                 TextField(
                   controller: _name,
+                  focusNode: _nameFocus,
                   autofocus: _f.isNew,
                   style: TextStyle(
                     fontSize: TextSize.large,

@@ -3,15 +3,12 @@ import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/services/dated_worth.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kernel/kernel.dart';
-
-import '../journal/posted_book.dart';
 
 /// D58 (replacing D105/D109's today's price and split): a past day's net
 /// worth counts foreign money at that day's rates and shares at that
 /// day's close in that day's shares, each else the nearest earlier day's;
 /// a day before any kept, or at the latest close, as the holdings show
-/// it today. The journal values it the same.
+/// it today.
 void main() {
   BusinessDate d(int m, int day) => BusinessDate(2026, m, day);
   DateTime on(int m, int day) => DateTime.utc(2026, m, day);
@@ -217,17 +214,5 @@ void main() {
     expect(l.balanceService.worthOf(usd), 32000);
     expect(l.balanceService.worthOf(usd, until: on(11, 24)), 32000);
     expect(l.balanceService.netWorthAt(on(11, 24)), 32000);
-  });
-
-  test('the journal values each day the same', () async {
-    final l = fixture();
-    final b = await post(l);
-    for (final day in [on(8, 4), on(8, 20), on(9, 20), on(10, 31)]) {
-      expect(
-        b.reader.netWorth(Day.of(BusinessDate.of(day))).net,
-        l.balanceService.netWorthAt(day),
-        reason: '$day',
-      );
-    }
   });
 }

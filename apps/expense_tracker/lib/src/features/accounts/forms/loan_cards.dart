@@ -9,7 +9,7 @@ import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
 
-import 'package:ledger_loans/calc/loan_plan.dart';
+import 'package:ledger_loans/ledger_loans.dart';
 
 import '../../../core/widgets/shown_amounts.dart';
 

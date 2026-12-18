@@ -1,7 +1,7 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer;
 import 'package:domain/credit_cards.dart' show CardBillStatus;
-import 'package:ledger_cards/model/card_book.dart';
+import 'package:ledger_cards/ledger_cards.dart';
 
 import '../core/ledger/ledger.dart';
 import '../core/ledger/services/statement_service.dart'

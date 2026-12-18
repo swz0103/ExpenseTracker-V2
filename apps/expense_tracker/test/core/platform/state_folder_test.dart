@@ -21,7 +21,10 @@ import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 /// were for an older version.
 void main() {
   late Directory directory;
-  setUp(() => directory = Directory.systemTemp.createTempSync('state-'));
+  setUp(() {
+    ErrorLog.instance.clear();
+    directory = Directory.systemTemp.createTempSync('state-');
+  });
   tearDown(() => directory.deleteSync(recursive: true));
 
   File former() => File('${directory.path}/preferences.json');
@@ -109,8 +112,14 @@ void main() {
       'widgetShown',
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
-    // 隱藏金額 (SEC-03), and its first steps closed (UX-12).
-    const since = {'backupNudgeClosed', 'amountsHidden', 'startStepsClosed'};
+    // 隱藏金額 (SEC-03), its first steps closed (UX-12), and the photos
+    // for Drive waiting for Wi-Fi.
+    const since = {
+      'backupNudgeClosed',
+      'amountsHidden',
+      'startStepsClosed',
+      'drivePhotosWaiting',
+    };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
     expect(keys, hasLength(former.length + since.length));
@@ -453,9 +462,8 @@ void main() {
       // Something in the folder's place.
       final blocking = File('${directory.path}/settings')
         ..writeAsStringSync('');
-      final before = ErrorLog.instance.count;
       final c = await open();
-      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(ErrorLog.instance.count, greaterThan(0));
       expect(c.app.appearance, Appearance.dark);
       expect(c.lock.autoLock, AutoLock.never);
       c.app.update(started: true);
@@ -526,6 +534,46 @@ void main() {
     });
   });
 
+  test('a Keystore that opens the old sealed part but will not seal the '
+      'parts\' keeps nothing private plain; it is read from the old file '
+      'until it seals', () async {
+    await writeFormer(
+      {'appearance': 'dark'},
+      {
+        'driveAccount': 'alice@example.com',
+        'budgetAlerted': ['2026-10|b1|80'],
+      },
+    );
+    final keystore = _SealRefusing();
+    final refused = await open(keystore: keystore);
+    // Kept in memory for this run.
+    expect(refused.backup.driveAccount, 'alice@example.com');
+    expect(refused.reminders.budgetAlerted, {'2026-10|b1|80'});
+    for (final part in ['backup', 'reminders']) {
+      expect(
+        settings('$part.json').readAsStringSync(),
+        isNot(contains('alice')),
+      );
+      expect(settings('$part.json').readAsStringSync(), isNot(contains('b1')));
+      expect(plain(part)[StateFiles.elsewhereKey], isTrue);
+    }
+    // At the next start, again from the old file.
+    final again = await open(keystore: keystore);
+    expect(again.backup.driveAccount, 'alice@example.com');
+    expect(
+      settings('backup.json').readAsStringSync(),
+      isNot(contains('alice')),
+    );
+    keystore.refuse = false;
+    final sealing = await open(keystore: keystore);
+    expect(sealing.backup.driveAccount, 'alice@example.com');
+    expect(
+      await sealed('backup'),
+      containsPair('driveAccount', 'alice@example.com'),
+    );
+    expect(plain('backup').keys, isNot(contains(StateFiles.elsewhereKey)));
+  });
+
   group('review 114: a file that cannot be read', () {
     final formerPlain = {
       'appearance': 'dark',
@@ -543,7 +591,6 @@ void main() {
         'defaults for this run, in memory, nothing written; moved at the '
         'next start, nothing of it lost', () async {
       await writeFormer(formerPlain, formerPrivate);
-      final before = ErrorLog.instance.count;
       final c = await IOOverrides.runWithIOOverrides(() async {
         final c = await open();
         // A choice made in this run, as with a folder that cannot be
@@ -553,7 +600,7 @@ void main() {
         await c.saved;
         return c;
       }, _Unreadable({'preferences.json'}));
-      expect(ErrorLog.instance.count, greaterThan(before));
+      expect(ErrorLog.instance.count, greaterThan(0));
       expect(c.app.appearance, Appearance.light);
       expect(c.lock.autoLock, isNot(AutoLock.never));
       expect(Directory('${directory.path}/settings').existsSync(), isFalse);
@@ -678,12 +725,11 @@ void main() {
     });
   });
 
-  test('round trip: whatever 0.22 could keep is moved, read and written '
-      'again as it was, each key once', () async {
-    for (var seed = 0; seed < 40; seed++) {
-      for (final entry in directory.listSync()) {
-        entry.deleteSync(recursive: true);
-      }
+  // One test a seed, each in a folder of its own: forty in one test came
+  // near its time limit on a busy machine.
+  for (var seed = 0; seed < 40; seed++) {
+    test('round trip, seed $seed: whatever 0.22 could keep is moved, read '
+        'and written again as it was, each key once', () async {
       final (plainKept, privateKept) = _randomFormer(Random(seed));
       former().writeAsStringSync(jsonEncode(plainKept));
       formerSealed().writeAsBytesSync(
@@ -732,8 +778,23 @@ void main() {
       expect(await everyKept(), written, reason: 'again, seed $seed');
       expect(again.reminders.noticeSalt.value, privateKept['noticeSalt']);
       expect(again.backup.phoneFolderId, privateKept['phoneFolderId']);
-    }
-  });
+    });
+  }
+}
+
+/// A Keystore that opens what it sealed but will not seal while [refuse].
+final class _SealRefusing implements DeviceKeyWrapper {
+  var refuse = true;
+
+  @override
+  Future<List<int>> wrap(List<int> secret, List<int> context) async {
+    if (refuse) throw StateError('keystore busy');
+    return MemoryKeystore.instance.wrap(secret, context);
+  }
+
+  @override
+  Future<List<int>> unwrap(List<int> wrapped, List<int> context) =>
+      MemoryKeystore.instance.unwrap(wrapped, context);
 }
 
 /// A Keystore that will not open what the old file sealed while [refuse].

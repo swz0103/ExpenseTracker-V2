@@ -8,8 +8,6 @@ INSERT INTO rows (seq, shelf, id, body) VALUES (?, ?, ?, ?)
     => 
 INSERT INTO rows (shelf, id, body) VALUES (?, ?, ?) ON CONFLICT (shelf, id) DO UPDATE SET body = excluded.body
     => 
-INSERT OR IGNORE INTO journal_owed (revision, shelf, id) SELECT value + 1, ?, ? FROM meta WHERE key = 'revision'
-    => SEARCH meta USING PRIMARY KEY (key=?)
 SELECT * FROM rows ORDER BY seq
     => SCAN rows
     (whole on purpose: every record: the snapshot a backup reads, and rows() of no shelf)
@@ -42,10 +40,6 @@ SELECT min(seq) AS seq FROM rows
     => SEARCH rows
 SELECT name FROM sqlite_temp_master WHERE type = 'trigger' ORDER BY name
     => SCAN sqlite_temp_master | USE TEMP B-TREE FOR ORDER BY
-SELECT shelf, id, seq, body FROM rows WHERE +shelf IN (?) AND seq > ? ORDER BY seq LIMIT ?
-    => SEARCH rows USING INTEGER PRIMARY KEY (rowid>?)
-SELECT shelf, id, seq, body FROM rows WHERE shelf = ?
-    => SEARCH rows USING INDEX sqlite_autoindex_rows_1 (shelf=?)
 SELECT value FROM meta WHERE key = 'revision'
     => SEARCH meta USING PRIMARY KEY (key=?)
 SELECT value FROM meta WHERE key = ?

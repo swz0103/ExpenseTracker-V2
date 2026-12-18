@@ -18,3 +18,8 @@ String visitsLine({
     _ => '還沒去過',
   };
 }
+
+/// Under a tag's or a merchant's list cut at [shown] entries: the rest
+/// are older, and found by searching 紀錄 for [sought].
+String onlyLatestWords(int shown, String sought) =>
+    '只列出最近 $shown 筆，較早的請到「紀錄」搜尋「$sought」';

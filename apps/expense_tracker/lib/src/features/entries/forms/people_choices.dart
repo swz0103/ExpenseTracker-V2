@@ -58,7 +58,7 @@ class _PeopleChoicesState extends State<PeopleChoices> {
           options: [
             for (final a in _people)
               Option(a.id, a.name, Glyph.heart, AppColors.muted),
-            const Option(adding, '新增對象', Glyph.add, AppColors.muted),
+            const Option(adding, Words.addPerson, Glyph.add, AppColors.muted),
           ],
           onPick: (id) async {
             if (id != adding) {

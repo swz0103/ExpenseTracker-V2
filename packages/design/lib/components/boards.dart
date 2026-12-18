@@ -242,15 +242,21 @@ class DotsMenu extends StatelessWidget {
           ),
         ],
       ],
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: const Color(0x33FFFFFF),
-          borderRadius: BorderRadius.circular(Radii.medium),
+      // Pressed anywhere in a 48 dp square; the pale block it shows is 40.
+      child: SizedBox.square(
+        dimension: Space.target,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0x33FFFFFF),
+              borderRadius: BorderRadius.circular(Radii.medium),
+            ),
+            alignment: Alignment.center,
+            child: const GlyphIcon(Glyph.more, size: 22, color: AppColors.ink),
+          ),
         ),
-        alignment: Alignment.center,
-        child: const GlyphIcon(Glyph.more, size: 22, color: AppColors.ink),
       ),
     );
   }

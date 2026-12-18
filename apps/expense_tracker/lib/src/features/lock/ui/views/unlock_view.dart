@@ -33,7 +33,16 @@ class UnlockView extends StatefulWidget {
     this.problem,
     this.waiting,
     this.arrive = false,
+    this.openButton = false,
   });
+
+  /// A 解鎖 button beside the fingerprint, for where the enter key is not
+  /// at hand or not known to open, such as the web preview: a tap opens
+  /// with what was typed, or, with nothing typed, brings the keyboard up.
+  final bool openButton;
+
+  /// The [openButton].
+  static const openKey = ValueKey('unlock-open');
 
   /// Said in place of [problem] while the password may not be typed: the
   /// wait after too many wrong ones, counting down. The fingerprint and
@@ -444,9 +453,11 @@ class _UnlockViewState extends State<UnlockView>
     );
   }
 
-  /// The fingerprint on a soft round tint; a spinner while opening.
+  /// The fingerprint on a soft round tint, with the [UnlockView.openButton]
+  /// before it when asked for; a spinner while opening.
   Widget _fingerprint() {
     final device = widget.onDevice;
+    final print = widget.busy || device == null ? null : _print(device);
     return SizedBox(
       height: 58,
       child: Center(
@@ -458,29 +469,55 @@ class _UnlockViewState extends State<UnlockView>
                   color: AppColors.accent,
                 ),
               )
-            : device == null
-            ? null
-            : Material(
-                color: AppColors.accentTrack,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: Keys.fingerprint,
-                  onTap: device,
-                  child: const SizedBox.square(
-                    dimension: 58,
-                    child: Icon(
-                      Icons.fingerprint,
-                      size: 30,
-                      color: AppColors.accent,
-                      semanticLabel: '用生物辨識解鎖',
-                    ),
+            : !widget.openButton
+            ? print
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FilledButton(
+                    key: UnlockView.openKey,
+                    onPressed: widget.waiting != null ? null : _open,
+                    style: solidButton(AppColors.accent),
+                    child: const Text(LockWords.open),
                   ),
-                ),
+                  if (print != null) ...[
+                    const SizedBox(width: Space.s4),
+                    print,
+                  ],
+                ],
               ),
       ),
     );
   }
+
+  /// The [UnlockView.openButton]: opens with what was typed; with nothing
+  /// typed, the keyboard comes up for it.
+  void _open() {
+    if (widget.password.text.isEmpty) {
+      _type();
+    } else {
+      _submit();
+    }
+  }
+
+  Widget _print(VoidCallback device) => Material(
+    color: AppColors.accentTrack,
+    shape: const CircleBorder(),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: Keys.fingerprint,
+      onTap: device,
+      child: const SizedBox.square(
+        dimension: 58,
+        child: Icon(
+          Icons.fingerprint,
+          size: 30,
+          color: AppColors.accent,
+          semanticLabel: '用生物辨識解鎖',
+        ),
+      ),
+    ),
+  );
 
   Widget _forgot() => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: Space.target),

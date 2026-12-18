@@ -91,7 +91,6 @@ void main() {
           w.move('entry', 'trash', 'p$i', '{"t":$i}');
           w.putAt('entry', 'q$i', '{}', 100000 + i);
           w.drop('entry', 'q$i');
-          w.owe('entry', 'p$i');
         }
         w.setMeta('book', 3);
         prepared = w.prepared;
@@ -100,8 +99,8 @@ void main() {
     }
 
     // put, putAt's look and insert, move's look and update, the drop
-    // (move's too), owe, setMeta: 8 for 5,000 changes and more.
-    expect(write(), 8);
+    // (move's too), setMeta: 7 for 4,000 changes and more.
+    expect(write(), 7);
     store.close();
   });
 

@@ -90,6 +90,7 @@ void main() {
           checked / old,
           _most,
         ),
+        'checking $_sales trades, µs': Bound.atMost(checked, _ceilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 5)));
@@ -101,3 +102,9 @@ const _sales = 200;
 /// The largest share of the old way the check may take: about twice the
 /// largest measured (thresholds.md).
 const _most = 0.13;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _ceilingUs = 1500000;

@@ -52,8 +52,13 @@ void main() {
   late DateTime now;
   setUp(() => now = DateTime.utc(2026, 9, 30, 4));
 
-  MarketDataGateway gateway(FakeTransport transport) =>
-      MarketDataGateway(transport: transport, clock: () => now);
+  // Month reports' pacing is not waited out on the real clock; the tests
+  // of the pacing pass their own pause.
+  MarketDataGateway gateway(FakeTransport transport) => MarketDataGateway(
+    transport: transport,
+    clock: () => now,
+    pause: (_) async {},
+  );
 
   test('the market\'s day and close are Taipei\'s, over its midnight', () {
     // 23:59 and 00:00 in Taipei, both on 2026-12-31 in UTC.
@@ -200,6 +205,88 @@ void main() {
     );
   });
 
+  test('a maintenance page sent with 200 does not replace the last good '
+      'list: it stands in as stale, and the list is asked again a minute '
+      'later, not after the cache time', () async {
+    var body = twseRows;
+    final transport = FakeTransport((_) async => MarketResponse(200, body));
+    final market = gateway(transport);
+    expect(
+      (await market.stockClose(instrument('2330'))).state,
+      MarketState.available,
+    );
+    now = now.add(const Duration(minutes: 21));
+    body = '<html>系統維護中</html>';
+    final kept = await market.stockClose(instrument('2330'));
+    expect(kept.state, MarketState.stale);
+    expect(kept.value!.decimalPrice, '1234.50');
+
+    body = twseRows;
+    now = now.add(const Duration(minutes: 2));
+    expect(
+      (await market.stockClose(instrument('2330'))).state,
+      MarketState.available,
+    );
+    expect(transport.requests, hasLength(3));
+  });
+
+  test('a maintenance page in place of the bank board keeps the last '
+      'board, stale', () async {
+    var body = board([boardRow('USD', '31.48500', '31.83500', '31.98500')]);
+    final market = gateway(
+      FakeTransport((_) async => MarketResponse(200, body)),
+    );
+    expect((await market.bankRates()).state, MarketState.available);
+    now = now.add(const Duration(minutes: 21));
+    body = '<html>maintenance</html>';
+    final kept = await market.bankRates();
+    expect(kept.state, MarketState.stale);
+    // Told apart from no connection, so the app can note it.
+    expect(kept.reason, 'Bad board');
+    expect(kept.value![Currency.of('USD')], isNotNull);
+  });
+
+  test('a day list that never finishes fails at its deadline', () async {
+    final market = MarketDataGateway(
+      transport: FakeTransport((_) => Completer<MarketResponse>().future),
+      clock: () => now,
+      listDeadline: const Duration(milliseconds: 50),
+    );
+    expect(
+      (await market.stockClose(instrument('2330'))).state,
+      MarketState.failed,
+    );
+    expect((await market.bankRates()).state, MarketState.failed);
+    expect(MarketDataGateway.defaultListDeadline, const Duration(minutes: 2));
+  });
+
+  test('the board is dated by the day the bank posted it, not the day it '
+      'was fetched', () async {
+    // Monday 5 October in Taipei; the board was posted Friday 16:00.
+    now = DateTime.utc(2026, 10, 5, 1);
+    final rows = board([boardRow('USD', '31.48500', '31.83500', '31.98500')]);
+    Future<BusinessDate> dated(DateTime? postedAt) async {
+      final market = gateway(
+        FakeTransport(
+          (_) async => MarketResponse(200, rows, postedAt: postedAt),
+        ),
+      );
+      return (await market.bankRates()).value!.asOf;
+    }
+
+    expect(
+      await dated(DateTime.utc(2026, 10, 2, 8)),
+      BusinessDate(2026, 10, 2),
+    );
+    // No posting time: the day it was fetched, as before.
+    expect(await dated(null), BusinessDate(2026, 10, 5));
+    // A posting time after today is not taken (D95).
+    expect(
+      await dated(DateTime.utc(2026, 10, 9, 8)),
+      BusinessDate(2026, 10, 5),
+    );
+  });
+
   test('concurrent lookups share one request', () async {
     final release = Completer<void>();
     final transport = FakeTransport((_) async {
@@ -306,6 +393,11 @@ void main() {
       final market = gateway(FakeTransport((_) async => response));
       final result = await market.bankRates();
       expect(result.state, MarketState.failed, reason: response.body);
+      expect(
+        result.reason,
+        response.statusCode == 200 ? 'Bad board' : 'Request failed',
+        reason: response.body,
+      );
     }
   });
 

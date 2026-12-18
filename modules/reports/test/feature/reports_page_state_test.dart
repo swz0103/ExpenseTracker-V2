@@ -1,10 +1,11 @@
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/feature/report_blocks.dart' show CategoryBlock;
-import 'package:ledger_reports/feature/period_charts.dart' show PeriodBars;
-import 'package:ledger_reports/feature/report_book.dart' show ReportBook;
-import 'package:ledger_reports/feature/reports.dart';
+import 'package:ledger_reports/src/feature/report_blocks.dart'
+    show CategoryBlock;
+import 'package:ledger_reports/src/feature/period_charts.dart' show PeriodBars;
+import 'package:ledger_reports/src/feature/report_book.dart' show ReportBook;
+import 'package:ledger_reports/src/feature/reports.dart';
 
 import '../support/fake_reads.dart';
 import '../support/fake_source.dart';
@@ -60,6 +61,8 @@ void main() {
     expect(find.text('2026 年'), findsWidgets);
     expect(find.textContaining('預定 1 筆'), findsOneWidget);
     expect(find.textContaining('過去的股票市值'), findsOneWidget);
+    // October is under way: the average is of the months already over.
+    expect(find.text('已過月份平均支出'), findsOneWidget);
     for (final tab in ['分類', '比較', '習慣', '收支']) {
       await tester.tap(find.text(tab).first);
       await tester.pumpAndSettle();
@@ -112,6 +115,8 @@ void main() {
     await tester.tap(find.byTooltip('上一期'));
     await tester.pumpAndSettle();
     expect(find.text('2025 年'), findsWidgets);
+    // A year gone by: every month is over.
+    expect(find.text('平均每月支出'), findsOneWidget);
     await tester.tap(find.byTooltip('下一期'));
     await tester.pumpAndSettle();
     expect(find.text('2026 年'), findsWidgets);

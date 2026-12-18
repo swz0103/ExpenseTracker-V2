@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/feature/holding_page.dart';
-import 'package:ledger_investments/feature/investments.dart';
-import 'package:ledger_investments/feature/investments_page_book.dart';
+import 'package:ledger_investments/src/feature/holding_page.dart';
+import 'package:ledger_investments/src/feature/investments.dart';
+import 'package:ledger_investments/src/feature/investments_page_book.dart';
 
 import '../support/fake_investments.dart';
 
@@ -219,7 +219,7 @@ void main() {
     await open(tester, book(up: true, hidden: false, day: -3000));
     final pill = tester.widget<Pill>(find.byType(Pill));
     expect(pill.color, AppColors.fall);
-    expect(pill.text, contains('-0.5%'));
+    expect(pill.text, contains('−0.5%'));
   });
 
   testWidgets('a holding gaining, shown: 賺了 on its block; hidden: 損益', (

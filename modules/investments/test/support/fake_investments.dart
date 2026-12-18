@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
-import 'package:ledger_investments/calc/returns.dart';
-import 'package:ledger_investments/feature/investments_page_book.dart';
-import 'package:ledger_investments/model/investments_book.dart';
+import 'package:ledger_investments/src/calc/returns.dart';
+import 'package:ledger_investments/src/feature/investments_page_book.dart';
+import 'package:ledger_investments/src/model/investments_book.dart';
 import 'package:shell/book.dart';
 
 /// A trade of [code]: a buy, a sale or a dividend.
@@ -51,13 +51,16 @@ final class FakeQuotes extends ChangeNotifier implements Quotes {
 /// A stock's closes: [line] at once, or [partial] first and then [line]
 /// once [more] completes.
 final class FakePrices implements PriceHistory {
-  FakePrices(this.line, {this.partial, this.wait = false});
+  FakePrices(this.line, {this.partial, this.wait = false, this.fails});
 
   PriceLine line;
   final PriceLine? partial;
   final bool wait;
   final more = Completer<void>();
   final asked = <DateTime>[];
+
+  /// What [history] throws once [partial] is heard, if anything.
+  final Error? fails;
 
   @override
   Future<PriceLine> history(
@@ -68,6 +71,7 @@ final class FakePrices implements PriceHistory {
     asked.add(from);
     if (partial case final p?) onPartial?.call(p);
     if (wait) await more.future;
+    if (fails case final error?) throw error;
     return line;
   }
 }
@@ -117,11 +121,19 @@ final class FakeInvestments implements InvestmentsBook {
   @override
   final PriceHistory? prices;
 
+  /// What the pages kept in the error log, by what they were doing.
+  final recorded = <String>[];
+
+  @override
+  void record(String what, Object error, [StackTrace? stack]) =>
+      recorded.add(what);
+
   /// Whether the page's view hides amounts ([FakeFrame]).
   bool hidden;
 
-  /// The book's day, as the page's view ([FakeFrame]) gives it.
-  final DateTime today;
+  /// The book's day, as the page's view ([FakeFrame]) gives it; moved on
+  /// by a test to cross a month's end.
+  DateTime today;
 
   final changes = ChangeNotifier();
 
@@ -323,3 +335,10 @@ Future<void> onScreen(
 /// [book] as the pages draw it, over its frame's view.
 InvestmentsPageBook pageBook(FakeInvestments book) =>
     InvestmentsPageBook(book, FakeFrame(book));
+
+/// The faults a chart kept in the error log, by what it was doing.
+final faults = <String>[];
+
+/// Keeps a fault in [faults], as the app's error log would.
+void keepFault(String what, Object error, [StackTrace? stack]) =>
+    faults.add(what);

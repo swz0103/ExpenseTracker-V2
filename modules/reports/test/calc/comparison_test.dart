@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/calc/comparison.dart';
+import 'package:ledger_reports/src/calc/comparison.dart';
 
 import '../support/fake_source.dart';
 

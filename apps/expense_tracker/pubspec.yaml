@@ -39,8 +39,6 @@ dependencies:
     path: ../../modules/investments
   ledger_reports:
     path: ../../modules/reports
-  ledger_postings:
-    path: ../../packages/ledger/postings
   ledger_trade_costs:
     path: ../../packages/ledger/trade_costs
   market:
@@ -82,16 +80,23 @@ flutter:
     # Han Sans, Traditional Chinese) for Chinese; both under the SIL
     # Open Font License (fonts/OFL-*.txt). Noto Sans TC's own weights
     # keep Chinese words crisp at small sizes instead of the system
-    # faking a bold out of one borrowed weight.
+    # faking a bold out of one borrowed weight. Each file is named and
+    # declared at the weight it is (test/rules/font_weights_test.dart);
+    # the phone matches a FontWeight against the file's own weight: w400
+    # and w500 draw Medium, w600 and w700 Bold (Noto Sans TC: ExtraBold),
+    # w800 ExtraBold. The body text is a step heavier than Regular on
+    # purpose, so small text stays firm on a phone's screen.
     - family: Nunito
       fonts:
-        - asset: fonts/Nunito-Regular.ttf
-        - asset: fonts/Nunito-SemiBold.ttf
-          weight: 600
+        - asset: fonts/Nunito-Medium.ttf
+          weight: 500
         - asset: fonts/Nunito-Bold.ttf
           weight: 700
+        - asset: fonts/Nunito-ExtraBold.ttf
+          weight: 800
     - family: NotoSansTC
       fonts:
-        - asset: fonts/NotoSansTC-Regular.ttf
-        - asset: fonts/NotoSansTC-Bold.ttf
-          weight: 700
+        - asset: fonts/NotoSansTC-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansTC-ExtraBold.ttf
+          weight: 800

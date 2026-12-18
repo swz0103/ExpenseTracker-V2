@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:domain/data_exchange.dart' show FileText;
+import 'package:flutter/services.dart' show PlatformException;
 
+import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
 import '../../core/ledger/ledger.dart';
 import '../saved_choices.dart';
@@ -30,25 +32,27 @@ previewServices(SavedChoices preferences, {Ledger Function()? ledger}) => (
   backupManager: DemoBackupManager(),
 );
 
-/// Keys and backups that keep nothing: every export is cancelled, the
-/// password is only remembered while the page is open.
+/// Keys and backups that keep nothing: every export ends in an error the
+/// screens say as 網頁預覽不會產生檔案 (rather than seeming to do nothing),
+/// the password is only remembered while the page is open.
 final class DemoBackupManager implements KeepsNoFiles {
   var _password = false;
 
-  @override
-  Future<bool> exportBackup() async => false;
+  static Never _keepsNoFiles() =>
+      throw PlatformException(code: 'preview-keeps-no-files');
 
   @override
-  Future<bool> exportFile(String name, String text) async => false;
+  Future<bool> exportBackup() async => _keepsNoFiles();
 
   @override
-  Future<bool> exportBytes(String name, List<int> bytes) async => false;
+  Future<bool> exportFile(String name, String text) async => _keepsNoFiles();
+
+  @override
+  Future<bool> exportBytes(String name, List<int> bytes) async =>
+      _keepsNoFiles();
 
   @override
   DateTime? get cloudCopyAt => null;
-
-  @override
-  DateTime? get googleTakenAt => null;
 
   @override
   Future<FileText?> readFile() async => null;
@@ -138,7 +142,7 @@ final class DemoBackupManager implements KeepsNoFiles {
 /// Made-up daily closes for the demo's holdings: a walk of its own for
 /// each code, the same each time, ending on the price the ledger holds.
 final class DemoPrices extends SyncJob implements PriceHistory {
-  DemoPrices(this._ledger) : super('收盤價');
+  DemoPrices(this._ledger) : super(PreviewWords.closes);
 
   final Ledger Function()? _ledger;
 

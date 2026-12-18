@@ -26,8 +26,7 @@ import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart
 import 'package:core/foundation_values.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_import_export/calc/import.dart' show AccountQuestion;
-import 'package:ledger_import_export/feature/import_account_choices.dart';
+import 'package:ledger_import_export/testing.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
@@ -37,6 +36,9 @@ import 'review_book.dart';
 
 /// The password of the ledgers below.
 const _password = 'correct horse battery';
+
+/// What the lock screen says of a password that does not open the ledger.
+const _wrongPassword = '密碼不正確';
 
 /// The screens the shell never shows, and the panels over them, each
 /// built where it stands (a lock screen on a ledger in a folder of its
@@ -115,10 +117,24 @@ final builtPlaces = <Place>[
     await showScene(tester, look, LockScreen(startup: startup), height: 800);
     await tester.enterText(find.byType(TextField), 'not the password');
     await tester.testTextInput.receiveAction(TextInputAction.go);
-    for (var i = 0; i < 30; i++) {
+    // The key is tried in real time, a step a frame: waited for until the
+    // screen says the password is wrong (3 s at most), not a fixed 3 s
+    // each time the place is opened (review 159 R159-4); then the 3 s of
+    // frames the words come in with, as before.
+    final waited = Stopwatch()..start();
+    while (find.text(_wrongPassword).evaluate().isEmpty &&
+        waited.elapsed < const Duration(seconds: 3)) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
+      await tester.pump();
+    }
+    expect(
+      find.text(_wrongPassword),
+      findsOneWidget,
+      reason: 'unlock, wrong password: the screen says so',
+    );
+    for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }),

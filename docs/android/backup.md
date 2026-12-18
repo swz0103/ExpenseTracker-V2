@@ -43,7 +43,7 @@
 
 **第二段：`BackupWorker.kt`**（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）：
 
-- 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每週，帳本有變才送。
+- 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每天，帳本有變才送。
 - 用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`）；連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`；`AuthorizationClient` 需要再次同意時就跳過）。
 - 結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開或回到前景時併回設定。
 - 每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。
@@ -79,7 +79,7 @@
 - `allowBackup="true"`，備份規則（Android 12 以上 `res/xml/data_extraction_rules.xml`，11 以前 `res/xml/backup_rules.xml`）只包含 `files/cloud/`：裡面是帳本的加密備份（`記帳本.etbk`，不含照片，`LedgerFolder.cloudCopy`）。
 - 每次離開 App 且帳本有變，`EncryptedBackupManager.keepCloudCopy` 重寫一份；Android 約每天一次、在充電且連上 Wi-Fi 時把它送到使用者的 Google 帳戶，換手機的裝置轉移也只帶這個檔。
 - 帳本本身、無密碼帳本的金鑰（`quick-open.key`）、設定都不在備份裡。
-- `LedgerBackupAgent.kt` 在 Android 真的把副本送到 Google 帳戶時記下時間（`files/google-backup-taken`，本身不備份；用傳輸線或 Wi-Fi 搬到新手機不算）。畫面目前不顯示這個時間（[ADR-0005](../adr/0005-backup-choices.md)）。
+- `LedgerBackupAgent.kt` 只交給 Android 的完整備份，不另外記錄什麼。它以前會在副本送到 Google 帳戶時記下時間（`files/google-backup-taken`）；設定頁的 Google 備份卡在 0.13.0 移除後沒有畫面讀它，已不再寫入，舊手機上留下的這個檔不會被讀，也從來不在備份裡（[ADR-0005](../adr/0005-backup-choices.md)）。
 
 **換手機或重裝**：
 

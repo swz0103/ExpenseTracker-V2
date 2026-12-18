@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
     // No shares: 市值 0 against no cost, so nothing unrealised.
     expect(find.text('−40,000'), findsNothing);
-    expect(find.text('-100.0%'), findsNothing);
+    expect(find.text('−100.0%'), findsNothing);
     // 70,000 + 10,000 − 100,000 = −20,000, all realised.
     expect(find.text('−20,000'), findsOneWidget);
     // The sold-out row: what the stock made in all, as its page says.

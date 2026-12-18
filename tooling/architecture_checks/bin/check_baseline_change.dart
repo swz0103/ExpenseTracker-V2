@@ -20,7 +20,18 @@ Future<void> main(List<String> args) async {
     '--name-status',
     '$base...HEAD',
   ]);
-  final changed = changedBaselineFiles(diff);
+  final changed = [
+    ...changedBaselineFiles(diff),
+    // The ratchets, held to the base's copy: loosening one in the pull
+    // request that needs it is seen here, not only in review.
+    for (final MapEntry(key: path, value: kind) in ratchetFiles.entries)
+      for (final what in loosened(
+        kind,
+        await _gitOrNull(['show', '$base:$path']),
+        File(path).existsSync() ? File(path).readAsStringSync() : '',
+      ))
+        '$path loosened: $what',
+  ];
   if (changed.isEmpty) {
     stdout.writeln('No existing baseline file is changed.');
     return;
@@ -34,7 +45,8 @@ Future<void> main(List<String> args) async {
     return;
   }
   stderr.writeln(
-    'These existing baseline files are modified or deleted:\n'
+    'These existing baseline files are modified or deleted, or these '
+    'ratchets loosened:\n'
     '${changed.map((f) => '  $f').join('\n')}\n'
     'Add a line "Baseline-Change: <reason>" to a commit message of this pull '
     'request to say why the recorded behaviour changes.',
@@ -49,4 +61,11 @@ Future<String> _git(List<String> args) async {
     exit(2);
   }
   return result.stdout as String;
+}
+
+/// The output of `git [args]`, or null when it fails (a file the base
+/// does not have).
+Future<String?> _gitOrNull(List<String> args) async {
+  final result = await Process.run('git', args);
+  return result.exitCode == 0 ? result.stdout as String : null;
 }

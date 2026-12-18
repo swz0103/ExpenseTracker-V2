@@ -13,9 +13,10 @@ import '../motion.dart';
 // The square and round icons, the tick-in-a-circle switch, and small
 // marks: a legend key, a pill of words, a ring for a share.
 
-/// An icon in white on a rounded square of solid [color]: the mark of a
-/// category, a setting or a tool. On the dark theme, the icon in [color]
-/// on a deep tint of it, as an account's card has it, not a pale block.
+/// An icon in white on a rounded square of solid [color] (near black on
+/// a fill white does not read on, [marksOn]): the mark of a category, a
+/// setting or a tool. On the dark theme, the icon in [color] on a deep
+/// tint of it, as an account's card has it, not a pale block.
 class SquareIcon extends StatelessWidget {
   const SquareIcon(this.glyph, this.color, {super.key, this.size = 44});
 
@@ -25,21 +26,32 @@ class SquareIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ground = Shade.dark ? tintOf(color, 0.34) : color;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Shade.dark ? tintOf(color, 0.34) : color,
+        color: ground,
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         glyph,
         size: size * 0.5,
-        color: Shade.dark ? color : const Color(0xFFFFFFFF),
+        color: Shade.dark ? _lightEnough(color, ground) : marksOn(color),
         tinted: false,
       ),
     );
+  }
+
+  /// [mark] a step lighter, as little as reads at 3:1 on [ground].
+  static Color _lightEnough(Color mark, Color ground) {
+    const white = Color(0xFFFFFFFF);
+    for (var amount = 0.0; amount < 1; amount += 0.05) {
+      final shown = Color.lerp(mark, white, amount)!;
+      if (contrastOf(shown, ground) >= 3) return shown;
+    }
+    return white;
   }
 }
 
@@ -93,7 +105,7 @@ class TickSwitch extends StatelessWidget {
             weight: 2.2,
             tinted: false,
             color: value
-                ? (Shade.dark ? color : const Color(0xFFFFFFFF))
+                ? (Shade.dark ? color : marksOn(color))
                 : Color.lerp(tintOf(color, 0.3), color, 0.35),
           ),
         ),
@@ -205,7 +217,9 @@ class RoundIcon extends StatelessWidget {
         null => GlyphIcon(
           icon,
           size: size * 0.55,
-          color: filled ? AppColors.onAccent : color,
+          color: filled
+              ? (Shade.dark ? AppColors.onAccent : marksOn(color))
+              : color,
         ),
       },
     );

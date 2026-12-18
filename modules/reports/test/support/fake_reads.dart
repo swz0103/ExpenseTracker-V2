@@ -1,8 +1,8 @@
 import 'package:design/glyphs.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_reports/feature/report_book.dart';
-import 'package:ledger_reports/model/report_reads.dart';
+import 'package:ledger_reports/src/feature/report_book.dart';
+import 'package:ledger_reports/src/model/report_reads.dart';
 import 'package:shell/book.dart';
 
 import 'fake_source.dart';

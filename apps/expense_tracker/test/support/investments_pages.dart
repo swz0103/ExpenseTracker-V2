@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/app/module_pages.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:flutter/widgets.dart';
-import 'package:ledger_investments/feature/investments_module.dart';
+import 'package:ledger_investments/feature.dart';
 
 /// 投資與股息 over [ledger], as the app opens it from 更多: the
 /// investments module's page, given the app's book and frame.

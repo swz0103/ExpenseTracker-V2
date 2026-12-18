@@ -14,6 +14,10 @@ import 'package:vault/ledger_backup.dart';
 /// `FUZZ_CASES=2000` for a nightly run.
 void main() {
   final cases = int.tryParse(Platform.environment['FUZZ_CASES'] ?? '') ?? 60;
+  // The default time limit is for the default count: a nightly run's
+  // limit grows with its cases (60 take a few seconds; 600 were measured
+  // at about a minute).
+  final scaled = Timeout.factor(max(1, cases / 60) * 2);
   final codec = KeyringCodec(kdf: PasswordKdf.insecureForTests);
   late Directory directory;
   late UnlockedKeyring keys;
@@ -108,7 +112,7 @@ void main() {
         reason: 'case $i',
       );
     }
-  });
+  }, timeout: scaled);
 
   test('$cases damaged keyrings are read or refused', () {
     final text = keys.keyring.encode();
@@ -127,5 +131,5 @@ void main() {
       }
     }
     expect(() => Keyring.parse('[' * 100000), throwsA(isA<KeyringException>()));
-  });
+  }, timeout: scaled);
 }

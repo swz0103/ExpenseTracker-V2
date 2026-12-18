@@ -95,11 +95,13 @@
 
 認得帳本的元件（紀錄列、帳戶選擇、計算機、金額顯示）在 `core/widgets/`。
 
+畫面上的負數一律用真正的減號 −（U+2212，`minusSign`），由 `display/amount.dart` 的 `groupDigits`、`amountIn`、`shownAmount` 等統一寫出，餘額、變化與支出並排時寫法一樣；輸入欄位（`plainIn`、`keyedAmount`）仍用連字號 -，讀螢幕時說「負」或「支出」，不念符號。
+
 頁面不寫白底加陰影的卡（白卡元件已退場，`app_design_syntax_test` 檢查）。
 
 ## 版面規則
 
-- 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）。
+- 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）360 dp 分成淺色（`layout_common_test`）與深色加 200%（`layout_common_dark_test`）兩個檔，讓它們並行。
 - 數字（連同正負號與幣別，如 −1,250、NT$1,250、USD 1,250.00、52.5%）與日期（2025/3/12、3/15）是不可拆的一塊（`Unbroken`）：
   - 大字級時 `OneLine`、`WholeText`、`KeepFigures` 只在數字之間換行，整句縮到最寬的那塊放得下為止，但最多縮到六成。
   - 再放不下時，那一塊照換行演算法自己的規則斷開，不會縮成小到讀不了的字；版面測試會抓到數字斷開，要換排法（金額移到名稱下面、兩欄改一欄）。
@@ -125,6 +127,6 @@
   - 總覽每日紀錄的小卡在大字級時整排跟著最高的一張長高，標題不截斷。
 - 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
 - 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置。
-- 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱（`accessibility_test`）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`）。
+- 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱：400 dp 在 `accessibility_test`，320／360 dp 在 `layout_small_test`、`layout_common_test` 字級 100% 那一輪（同一個樣子只打開一次，版面與無障礙一起檢查）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`；每個畫面在 360 dp 淺色與深色的實際像素，由 `layout_common_test`、`layout_common_dark_test` 的 100% 那一輪檢查）。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。

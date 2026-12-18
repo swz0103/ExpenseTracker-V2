@@ -95,14 +95,9 @@ abstract final class ErrorSteps {
   /// list, or could not be told to: the app keeps covering itself.
   static const screenPrivacy = '螢幕隱私';
 
-  /// The journal of postings could not be brought up to date with a
-  /// change of the records: it is posted afresh when the book next opens.
-  /// Nothing the person sees reads it yet.
-  static const journalUpdate = '分錄更新';
-
-  /// The journal's sums differ from the figures the app shows: which
-  /// figures, never an amount. Nothing the person sees reads it yet.
-  static const journalParity = '分錄比對';
+  /// A journal of postings an earlier version kept could not be let go,
+  /// or its room given back (D174): tried again at the next opening.
+  static const journalLetGo = '分錄清除';
 
   /// The trash's count of time (TrashClock, COR-03) could not be kept
   /// beside the book: it goes on from the count kept before, letting go

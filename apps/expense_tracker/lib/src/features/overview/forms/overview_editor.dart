@@ -9,6 +9,7 @@ import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
 
 import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 // The settings the editor keeps the blocks in, for a page that opens it.
 export '../model/overview_settings.dart' show OverviewSettings, OverviewTopic;
@@ -31,7 +32,10 @@ class _OverviewEditorState extends State<_OverviewEditor> {
   late var _choices = blocksFrom(widget.preferences.overview);
 
   void _keep(List<BlockChoice> choices) {
-    setState(() => _choices = choices);
+    setState(() {
+      _choices = choices;
+      _beforeReset = null;
+    });
     widget.preferences.overviewSet(blocksToKeep(choices));
   }
 
@@ -47,6 +51,31 @@ class _OverviewEditorState extends State<_OverviewEditor> {
     final next = [..._choices];
     next[index] = (block: next[index].block, shown: shown);
     _keep(next);
+  }
+
+  /// The blocks as kept before 恢復預設, while its 復原 is offered: until
+  /// another change. Null when there is nothing to take back.
+  ({List<String>? blocks})? _beforeReset;
+
+  /// Puts every block back, shown, in the app's order. Its 復原 (D82)
+  /// takes the button's place, in the sheet rather than in a note the
+  /// sheet would cover, and brings back the order kept before.
+  void _reset() {
+    final preferences = widget.preferences;
+    final before = preferences.overview;
+    preferences.overviewSet(null);
+    setState(() {
+      _choices = blocksFrom(null);
+      _beforeReset = before == null ? null : (blocks: before);
+    });
+  }
+
+  void _undoReset(List<String>? before) {
+    widget.preferences.overviewSet(before);
+    setState(() {
+      _choices = blocksFrom(before);
+      _beforeReset = null;
+    });
   }
 
   @override
@@ -114,13 +143,13 @@ class _OverviewEditorState extends State<_OverviewEditor> {
                 ),
             ],
           ),
-          TextButton(
-            onPressed: () {
-              widget.preferences.overviewSet(null);
-              setState(() => _choices = blocksFrom(null));
-            },
-            child: const Text('恢復預設'),
-          ),
+          switch (_beforeReset) {
+            (:final blocks)? => TextButton(
+              onPressed: () => _undoReset(blocks),
+              child: const Text(Words.undo),
+            ),
+            null => TextButton(onPressed: _reset, child: const Text('恢復預設')),
+          },
         ],
       ),
     );
