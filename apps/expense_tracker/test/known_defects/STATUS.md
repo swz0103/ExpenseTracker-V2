@@ -2,14 +2,14 @@
 
 Each row is a finding of the audit with a test that states the CORRECT behaviour and is skipped until its work package fixes it (`skip: knownDefect(id, package)`, see `known_defect.dart`). To run them all: `flutter test --dart-define=RUN_KNOWN_DEFECTS=true test/known_defects`.
 
-`fails-when-enabled` records whether the test FAILS when run enabled, i.e. whether it detects the defect today. `registry_test.dart` requires every skipped id to be listed here and no row to say `no`; CI's step 「Known defects still fail」 (`tool/known_defects_still_fail.dart`) runs every skipped test enabled and fails when one passes, so a fixed row cannot stay here.
+`fails-when-enabled` records whether the test FAILS when run enabled, i.e. whether it detects the defect today. `registry_test.dart` requires every skipped id to be listed here and no row to say `no`, and runs the same check on a sample defect, so it still finds what it is for while nothing is skipped; CI's step 「Known defects still fail」 (`tool/known_defects_still_fail.dart`) runs every skipped test enabled and fails when one passes, so a fixed row cannot stay here.
 
 The expectations were written against today's APIs. A fix that changes an API (for example `BudgetService.allowance`) must update the call in the test it un-skips; the asserted behaviour stays.
 
 | id | package | test file | fails-when-enabled | note |
 |---|---|---|---|---|
 
-0 findings covered: every known defect is fixed or decided (D153–D156).
+0 findings covered: every known defect is fixed or decided (D153–D156). Not in this table: 65 findings that still have no test of their own (section "not covered" at the end).
 
 ## fixed in D154
 
@@ -282,7 +282,7 @@ Review round 34 (findings 2–6) and the PRIV-1 leftovers (the receivers' own th
 
 ## fixed in N4
 
-Work package N4 (the import/export contract) and D100. No known-defect id is fixed: IMP-02 stays skipped, as an entries CSV carries no account's currency, opening balance or billing days (its groups now come back). The rest is stated by ordinary tests. One column definition for the header, the writer and the reader: `packages/domain/test/data_exchange/columns_test.dart`, `cells_test.dart`; ids, refunds named by id, groups, recurring links, the day-trade flag (D6) and the mark (D52), a stable row order: `test/scenarios/import_export/columns_test.dart`; random books exported and imported as themselves: `test/scenarios/import_export/round_trip_test.dart`; Big5 and UTF-8 with or without a byte order mark: `packages/domain/test/data_exchange/file_text_test.dart`, `big5_table_test.dart`, `test/scenarios/backup/hand_over_test.dart`, `test/scenarios/import_export/file_text_test.dart`; one e-invoice reader for the ministry CSV and the M and D lines: `packages/domain/test/data_exchange/e_invoice_test.dart`; the loose CSV reader deleted (D100): `test/baseline/import_baseline_test.dart`.
+Work package N4 (the import/export contract) and D100. No known-defect id was fixed here: IMP-02 was left for later, as an entries CSV carries no account's currency, opening balance or billing days (its groups came back). Its currency part was fixed in FIX-R46 and the rest decided by D138 (section "fixed in FIX-R46"); nothing is skipped. The rest is stated by ordinary tests. One column definition for the header, the writer and the reader: `packages/domain/test/data_exchange/columns_test.dart`, `cells_test.dart`; ids, refunds named by id, groups, recurring links, the day-trade flag (D6) and the mark (D52), a stable row order: `test/scenarios/import_export/columns_test.dart`; random books exported and imported as themselves: `test/scenarios/import_export/round_trip_test.dart`; Big5 and UTF-8 with or without a byte order mark: `packages/domain/test/data_exchange/file_text_test.dart`, `big5_table_test.dart`, `test/scenarios/backup/hand_over_test.dart`, `test/scenarios/import_export/file_text_test.dart`; one e-invoice reader for the ministry CSV and the M and D lines: `packages/domain/test/data_exchange/e_invoice_test.dart`; the loose CSV reader deleted (D100): `test/baseline/import_baseline_test.dart`.
 
 ## fixed in FIX-R39
 
@@ -307,14 +307,74 @@ Review round 43 (findings 1, 3, 4 …) are stated by ordinary tests: `packages/l
 
 ## not covered
 
-One line per finding that has no test here. Findings with an executed reproduction come first with the specific reason; the rest were found by reading code (no executed reproduction), which the brief does not require.
+The findings the first audit left without a test of their own, as reviewed again in the full audit: 121 then. Now 23 are stated by tests elsewhere (the test is named), 33 are not a test's to state (code organisation, the tests themselves, product or roadmap choices, repository settings), and 65 still have none.
 
-### With an executed reproduction
+### Stated by tests elsewhere
 
-- PKG-01 (S2, 1.3): partly fixed in 1.3: the discount is the preference 券商手續費折扣 (default 6折; since D7 each account may keep its own, test/features/accounts/model/account_form_test.dart; tests in test/core/platform/preferences_test.dart and test/features/entries/model/compose_form_test.dart); the day-trade tax stays open, as an entry has no notion of a day trade, and the holiday table belongs to the dates package
-- F24 (S2, 1.4): the intended behaviour (warn or refuse a buy that overdraws) is not decided; 1.4 shows a non-blocking warning (`NegativeBalanceAfter`) for the owner to confirm
-- F77 (S2, 2.2): does not reproduce at ledger level: budgetCrossings already reports 本月總預算已超支 for the same data; the device case came from other state
-- F80 (S2, 2.2): the fix is a design choice (start month of carry-over or retroactive leftover); no single correct value
+- PKG-01 (S2, 1.3): the discount is each account's own or the phone-wide 券商手續費折扣 (D7, `test/features/accounts/model/account_form_test.dart`); a day trade is kept and taxed at its rate (D6, `test/scenarios/ledger/commands/write_rules_test.dart`, group "D6: a day trade"); settlement skips Taiwan's market holidays (`test/core/ledger/trading_test.dart`, "settlement is T+2 on market days, holidays skipped (D24)"), and the fee's rounding and minimums are there too
+- F24 (S2, 1.4): decided as a warning that does not block (`NegativeBalanceAfter`): `test/scenarios/ledger/commands/write_rules_test.dart` (group "the warning before a buy (F24)")
+- F77 (S2, 2.2): the month's total budget over or near is told like a category's: `test/features/reminders/model/reminder_alerts_test.dart` ("review 51 4", "review 159 R159-8")
+- F80 (S2, 2.2): decided by D128: a carry adds what the month before left, never less than nothing: `test/scenarios/ledger/planning_test.dart` ("a carried budget adds only last month's leftover", "…overspent last month allows its full limit"), `test/core/ledger/commands/budget_commands_test.dart` ("D128")
+- F18 (S2, 4.4): `test/scenarios/app/ui_test.dart` ("every place opens": a card behind slides to the front, a second tap opens it)
+- CAT-01 (S2, 5.4): a merge is undone in one step and the budgets are added together: `test/core/ledger/commands/category_commands_test.dart` (group "an undo (D82)"), `test/scenarios/reminders/shared_plan_property_test.dart`
+- LOG-10 (S2, 5.4): a batch edit and a run of trades are checked one after another, held by the timing gates `test/perf/batch_write_gate_test.dart` and `trade_run_gate_test.dart` (PERF-2 #1.6)
+- REC-03 (S3, 2.3): items worth NT$0 (no rate yet) are left out of 訂閱總覽, so there is no total of nothing to share: `modules/recurring/test/calc/subscriptions_test.dart` (FIX-R53)
+- TST-03 (S2, 0.2): the timing gates of `test/perf` judge every host check (`thresholds.md`), and `scale_bench_test.dart` now checks what it reads back under loose ceilings
+- LOG-03 (S2, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` (group "entries": a transfer to nowhere, split parts that do not add up, instalments off a card)
+- LOG-07 (S2, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` (group "recurring items (LOG-07)"), `packages/ledger/entries/test/rules/record_rules_test.dart`
+- REC-02 (S2, 2.3): 略過 a day due: `test/scenarios/recurring/recurring_page_test.dart` ("review 47 1"); moving a day off a holiday is feature work, not a defect
+- LOG-04 (S2, 2.4): a card paid more than it owed counts as held in net worth, and both readings of net worth agree: `test/core/ledger/services/balance_service_test.dart` ("a card paid more than it owed…")
+- SET-01 (S2, 4.1): every setting is one entry of `settingTopics`, from which the pages and search are made: `test/rules/settings_search_rules_test.dart`
+- RPT-01 (S2, 5.4): 自訂 takes a run of days: `modules/reports/test/feature/reports_page_state_test.dart` ("自訂 picks a run of days")
+- RPT-05 (S2, 5.4): held by `test/perf/year_report_gate_test.dart`
+- DAT-04 (S2, 6.2): the book is opened on a worker (D51), held by `test/perf/open_gate_test.dart`
+- DAT-11 (S3, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` ("replaceAll refuses a date that is not a UTC midnight (DAT-11)")
+- DAT-13 (S3, 1.4): `test/core/ledger/persistence/sql_ledger_data_source_test.dart` ("a malformed backup row is a FormatException naming it (DAT-13)")
+- F56 (S3, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` ("save refuses a split part of nothing (F56)"), `test/features/entries/model/compose_form_test.dart`
+- F68 (S3, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` ("addAccount refuses a blank name"), `test/features/accounts/model/account_form_test.dart`
+- LOG-11 (S3, 1.4): `test/scenarios/ledger/commands/write_rules_test.dart` (group "accounts (LOG-11, F68)": closing day 0, a close moved more than a week)
+- INV-05 (S3, 5.4): the returns are kept per change and a stock read from its own trades, held by `test/perf/returns_gate_test.dart` (PERF-2 #1.1)
+
+### Not a test's to state
+
+- DSN-04 (S2, 5.2): feature request (more of the platform pickers' abilities)
+- IMP-03 (S2, 6.1): feature request (column mapping); Big5 and a byte order mark are read since N4
+- TST-01 (S2, 0.1): about the tests themselves (how evenly they cover the app); the full audit's test review follows it, not a test
+- TST-05 (S2, 0.2): the storage package's own test harness (`infrastructure/storage`), not app behaviour
+- BUD-03 (S2, 2.2): the forecast's method is a product choice
+- BUD-04 (S2, 2.2): feature request (budgets over other periods); roadmap
+- INV-07 (S2, 2.5): a product choice (the market's colours)
+- ARC-02 (S2, 4.1): code organisation (how state is handed down), not behaviour
+- DAT-06 (S2, 4.1): how pages listen; its cost is held by `test/perf/rebuild_gate_test.dart`
+- DSN-02 (S2, 4.1): how the theme is switched; code organisation
+- ARC-01 (S2, 4.3): code organisation; the layer and size rules are in `tooling/`
+- ARC-08 (S2, 4.3): code organisation; `tooling/architecture_checks` holds the folder rules
+- DSN-06 (S2, 5.3): no localisation layer: a product decision (the app is Traditional Chinese only, `test/scenarios/app/phone_language_test.dart`)
+- DSN-07 (S2, 5.5): a product choice (portrait only or wide layouts)
+- CI-01 (S2, 6.3): owner: move the signing secrets into a protected GitHub Environment (repository Settings › Environments), a setting no test can make
+- TST-04 (S3, 0.1): about the tests themselves (fixtures from the demo book), not app behaviour
+- TST-06 (S3, 0.1): about the tests themselves (weak assertions); the full audit's test review takes them one by one
+- TST-02 (S3, 0.2): coverage tooling (`tooling/architecture_checks`), not app behaviour
+- PKG-08 (S3, 1.3): stopped in 1.3: the 2027 and 2028 rows of the rate table are the end dates the law in force sets (bond-ETF exemption, day-trade halving), not forecasts, and `test/baseline/fees_and_tax_baseline_test.dart` pins the 2027 bond-ETF tax
+- ENT-12 (S3, 1.4): code organisation; what every save path must refuse is in the write rules, which the commands enforce (`test/scenarios/ledger/commands/write_rules_test.dart`)
+- LOG-13 (S3, 2.4): feature request (revolving interest, minimum due); roadmap
+- DAT-07 (S3, 4.1): how caches are let go; a correctness check is `test/scenarios/ledger/ledger_cache_consistency_test.dart`, the rest is cost
+- DAT-10 (S3, 4.1): code organisation of `Ledger`, not behaviour
+- OVR-01 (S3, 4.1): cost, not correctness; `test/perf/rebuild_gate_test.dart` holds it
+- ENT-13 (S3, 4.2): code organisation of the composer
+- ENT-14 (S3, 4.2): a product choice (keyboard opened at once, last account)
+- AND-08 (S3, 4.5): the channel contract is a tooling check (`tooling/architecture_checks/test/channel_contract_test.dart`); per-adapter tests are kept beside each adapter in `test/app/android`
+- DSN-09 (S3, 5.5): build assets (font size, glyph generation), not app behaviour
+- IMP-06 (S3, 6.1): feature request (other export formats); roadmap
+- AND-10 (S3, 6.3): build configuration (SDK versions, release signing), not app behaviour
+- CI-02 (S3, 6.3): release policy of the repository (keeping old releases, attestation), not app behaviour
+- CI-03 (S3, 6.3): repository settings (Dependabot for Gradle), not app behaviour
+- CI-04 (S3, 6.3): repository governance files, not app behaviour
+
+### Still without a test
+
+Most were observed on a device (layout, gestures, what TalkBack reads) or were found by reading code with no reproduction; each keeps the reason it had.
+
 - F20 (S2, 2.4): design intent open: whether the first instalment belongs to the current statement
 - F30 (S2, 2.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - ENT-07 (S2, 2.5): needs rates with dates (new data model in 2.5)
@@ -324,41 +384,16 @@ One line per finding that has no test here. Findings with an executed reproducti
 - F49 (S2, 4.2): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - F11 (S2, 4.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - F15 (S2, 4.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
-- F18 (S2, 4.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - F108 (S2, 5.1): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - F109 (S2, 5.1): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
-- DSN-04 (S2, 5.2): missing platform picker abilities; feature work, not a regression
 - F104 (S2, 5.2): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
-- CAT-01 (S2, 5.4): how a merged-away budget should combine is not decided
 - F32 (S2, 5.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
 - F87 (S2, 5.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
-- LOG-10 (S2, 5.4): performance, not correctness; belongs to the benchmark gate (0.2)
 - RPT-02 (S2, 5.4): needs a new period-aware tag count API
-- IMP-03 (S2, 6.1): feature request (column mapping, other encodings)
-- REC-03 (S3, 2.3): the division by zero is inside widget code (yearly share); no API returns it
 - ACC-04 (S3, 2.4): the fix is a prompt at archive time; the correct end state is not one assertion
 - F16 (S3, 2.4): observed on a device; UI, visual or platform behaviour with no deterministic unit or widget assertion
-
-### Found by reading code, no executed reproduction
-
-- TST-01 (S2, 0.1): no executed reproduction; not turned into a test
-- TST-03 (S2, 0.2): no executed reproduction; not turned into a test
-- TST-05 (S2, 0.2): no executed reproduction; not turned into a test
-- LOG-03 (S2, 1.4): no executed reproduction; not turned into a test
-- LOG-07 (S2, 1.4): no executed reproduction; not turned into a test
-- BUD-03 (S2, 2.2): no executed reproduction; not turned into a test
-- BUD-04 (S2, 2.2): no executed reproduction; not turned into a test
-- REC-02 (S2, 2.3): no executed reproduction; not turned into a test
-- LOG-04 (S2, 2.4): no executed reproduction; not turned into a test
-- INV-07 (S2, 2.5): no executed reproduction; not turned into a test
 - LOG-05 (S2, 2.5): no executed reproduction; not turned into a test
-- ARC-02 (S2, 4.1): no executed reproduction; not turned into a test
-- DAT-06 (S2, 4.1): no executed reproduction; not turned into a test
-- DSN-02 (S2, 4.1): no executed reproduction; not turned into a test
-- SET-01 (S2, 4.1): no executed reproduction; not turned into a test
 - F59 (S2, 4.2): no executed reproduction; not turned into a test
-- ARC-01 (S2, 4.3): no executed reproduction; not turned into a test
-- ARC-08 (S2, 4.3): no executed reproduction; not turned into a test
 - ARC-03 (S2, 4.4): no executed reproduction; not turned into a test
 - ENT-10 (S2, 4.4): no executed reproduction; not turned into a test
 - DSN-03 (S2, 5.1): no executed reproduction; not turned into a test
@@ -371,48 +406,25 @@ One line per finding that has no test here. Findings with an executed reproducti
 - F35 (S2, 5.2): no executed reproduction; not turned into a test
 - F57 (S2, 5.2): no executed reproduction; not turned into a test
 - F93 (S2, 5.2): no executed reproduction; not turned into a test
-- DSN-06 (S2, 5.3): no executed reproduction; not turned into a test
-- RPT-01 (S2, 5.4): no executed reproduction; not turned into a test
 - RPT-03 (S2, 5.4): no executed reproduction; not turned into a test
 - RPT-04 (S2, 5.4): no executed reproduction; not turned into a test
-- RPT-05 (S2, 5.4): no executed reproduction; not turned into a test
-- DSN-07 (S2, 5.5): no executed reproduction; not turned into a test
 - IMP-05 (S2, 6.1): no executed reproduction; not turned into a test
-- DAT-04 (S2, 6.2): no executed reproduction; not turned into a test
-- CI-01 (S2, 6.3): no executed reproduction; not turned into a test
-- TST-04 (S3, 0.1): no executed reproduction; not turned into a test
-- TST-06 (S3, 0.1): no executed reproduction; not turned into a test
-- TST-02 (S3, 0.2): no executed reproduction; not turned into a test
-- PKG-08 (S3, 1.3): stopped in 1.3: the 2027 and 2028 rows of the rate table are the end dates the law in force sets (bond-ETF exemption, day-trade halving), not forecasts, and test/baseline/fees_and_tax_baseline_test.dart pins the 2027 bond-ETF tax
-- DAT-11 (S3, 1.4): no executed reproduction; not turned into a test
-- DAT-13 (S3, 1.4): no executed reproduction; not turned into a test
-- ENT-12 (S3, 1.4): no executed reproduction; not turned into a test
-- F56 (S3, 1.4): no executed reproduction; not turned into a test
-- F68 (S3, 1.4): no executed reproduction; not turned into a test
-- LOG-11 (S3, 1.4): no executed reproduction; not turned into a test
 - F70 (S3, 1.5): no executed reproduction; not turned into a test
 - F33 (S3, 2.3): no executed reproduction; not turned into a test
 - F94 (S3, 2.3): no executed reproduction; not turned into a test
 - F31 (S3, 2.4): no executed reproduction; not turned into a test
 - F55 (S3, 2.4): no executed reproduction; not turned into a test
-- LOG-13 (S3, 2.4): no executed reproduction; not turned into a test
 - F27 (S3, 2.5): no executed reproduction; not turned into a test
 - F28 (S3, 2.5): no executed reproduction; not turned into a test
 - F60 (S3, 2.5): no executed reproduction; not turned into a test
 - F62 (S3, 2.5): no executed reproduction; not turned into a test
 - PKG-03 (S3, 2.5): no executed reproduction; not turned into a test
 - PKG-06 (S3, 2.5): no executed reproduction; not turned into a test
-- DAT-07 (S3, 4.1): no executed reproduction; not turned into a test
-- DAT-10 (S3, 4.1): no executed reproduction; not turned into a test
-- OVR-01 (S3, 4.1): no executed reproduction; not turned into a test
-- ENT-13 (S3, 4.2): no executed reproduction; not turned into a test
-- ENT-14 (S3, 4.2): no executed reproduction; not turned into a test
 - F23 (S3, 4.2): no executed reproduction; not turned into a test
 - F58 (S3, 4.2): no executed reproduction; not turned into a test
 - F10 (S3, 4.4): no executed reproduction; not turned into a test
 - F12 (S3, 4.4): no executed reproduction; not turned into a test
 - F54 (S3, 4.4): no executed reproduction; not turned into a test
-- AND-08 (S3, 4.5): no executed reproduction; not turned into a test
 - AND-09 (S3, 4.5): no executed reproduction; not turned into a test
 - ARC-10 (S3, 5.2): no executed reproduction; not turned into a test
 - DSN-08 (S3, 5.2): no executed reproduction; not turned into a test
@@ -427,11 +439,4 @@ One line per finding that has no test here. Findings with an executed reproducti
 - F88 (S3, 5.4): no executed reproduction; not turned into a test
 - F89 (S3, 5.4): no executed reproduction; not turned into a test
 - INV-04 (S3, 5.4): no executed reproduction; not turned into a test
-- INV-05 (S3, 5.4): no executed reproduction; not turned into a test
-- DSN-09 (S3, 5.5): no executed reproduction; not turned into a test
-- IMP-06 (S3, 6.1): no executed reproduction; not turned into a test
 - AND-04 (S3, 6.3): no executed reproduction; not turned into a test
-- AND-10 (S3, 6.3): no executed reproduction; not turned into a test
-- CI-02 (S3, 6.3): no executed reproduction; not turned into a test
-- CI-03 (S3, 6.3): no executed reproduction; not turned into a test
-- CI-04 (S3, 6.3): no executed reproduction; not turned into a test

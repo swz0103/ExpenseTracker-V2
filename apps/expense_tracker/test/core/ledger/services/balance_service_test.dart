@@ -228,6 +228,28 @@ void main() {
     expect(book.balances.netWorthAt(day), 1000 - 300 - 5000);
   });
 
+  test('a card paid more than it owed is money held: net worth counts it, '
+      'and both ways of reading net worth agree', () {
+    final book = Book(
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 1000),
+        // NT$200 overpaid: the bank owes it back on the next bill.
+        Account('card', '卡', AccountKind.card, 200),
+        Account('loan', '房貸', AccountKind.loan, -500),
+      ],
+    );
+    final worth = book.balances.netWorth(book.today);
+    expect(worth.heldBy, {'bank': 1000, 'card': 200});
+    expect(worth.owedBy, {'loan': 500});
+    expect(
+      book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
+      0,
+    );
+    // 1,000 + 200 - 500, whichever way it is read.
+    expect(book.balances.netWorthAt(book.today), 700);
+    expect(book.balances.heldOn(book.today), 1200);
+  });
+
   test('each week of the last four shows how the account moved', () {
     final book = Book(
       entries: [
