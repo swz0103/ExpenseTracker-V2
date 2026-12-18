@@ -18,6 +18,7 @@ import 'package:shell/points.dart';
 import 'review_list.dart';
 import 'review_page.dart' show ReviewEntry;
 import 'module_pages.dart';
+import '../core/messages/shell_messages.dart';
 
 /// 更多: the tools as big icon buttons, three to a row, in three groups,
 /// each with one line on what it is about now; a module's buttons
@@ -71,7 +72,7 @@ class MorePage extends StatelessWidget {
       listenable: ledger.watch(Topic.all),
       builder: (context, _) => HeadedList(
         padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
-        header: const PageHeader('更多'),
+        header: const PageHeader(ShellWords.more),
         children: [
           if (ReviewList.of(ledger) case final review when !review.isEmpty)
             ReviewEntry(
@@ -79,11 +80,11 @@ class MorePage extends StatelessWidget {
               toCheck: review.toCheck,
               onTap: () => nav.open(AppRoutes.review),
             ),
-          const RuleHead('報表與投資'),
+          const RuleHead(ShellWords.reportsGroup),
           _reports(context),
-          const RuleHead('預算與往來'),
+          const RuleHead(ShellWords.plansGroup),
           _plans(context),
-          const RuleHead('分類與設定'),
+          const RuleHead(ShellWords.setupGroup),
           _setup(context),
         ],
       ),
@@ -119,8 +120,9 @@ class MorePage extends StatelessWidget {
           glyph: Glyph.tag,
           color: ToolColors.tags,
           label: TagsPage.title,
-          detail:
-              '${countOf(ledger.reportService.tags.length, CountUnit.pieces)}標籤',
+          detail: ShellWords.tagsCount(
+            countOf(ledger.reportService.tags.length, CountUnit.pieces),
+          ),
           onTap: () => nav.open(AppRoutes.tags),
         ),
       ),
@@ -130,7 +132,7 @@ class MorePage extends StatelessWidget {
           glyph: Glyph.gear,
           color: ToolColors.settings,
           label: Words.settings,
-          detail: '備份、提醒',
+          detail: ShellWords.settingsDetail,
           onTap: () => nav.open(AppRoutes.settings),
         ),
       ),

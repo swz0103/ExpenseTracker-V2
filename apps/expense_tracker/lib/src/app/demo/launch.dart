@@ -7,6 +7,7 @@ import 'package:design/app_mark.dart';
 import 'package:design/theme.dart';
 
 import '../saved_choices.dart';
+import '../../core/messages/preview_messages.dart';
 import '../../core/platform/preference_choices.dart';
 import '../../core/platform/quick_action.dart';
 import '../../features/lock/ui/views/lock_parts.dart';
@@ -30,9 +31,9 @@ import '../../features/overview/ui/overview.dart' show widgetBookOf;
 /// ledger without a password goes straight in, one with a password asks
 /// for it, and the very first time shows the welcome.
 enum PreviewStart {
-  plain('免密碼'),
-  password('有密碼'),
-  first('第一次');
+  plain(PreviewWords.plain),
+  password(PreviewWords.password),
+  first(PreviewWords.first);
 
   const PreviewStart(this.label);
 
@@ -66,6 +67,9 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
 
   /// The made-up book, kept while the app is closed and opened again.
   var _ledger = demoLedger();
+
+  /// [_ledger] is the empty one 建立新帳本 made, not the made-up book.
+  var _empty = false;
 
   /// What a widget's button asked for, taken by the app once open.
   final _quick = ValueNotifier<QuickAction?>(null);
@@ -114,8 +118,9 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
         onStart: (start) => setState(() {
           _start = start;
           // 第一次 starts a fresh book, as a new phone would.
-          if (start == PreviewStart.first) {
+          if (start == PreviewStart.first || _empty) {
             _started = false;
+            _empty = false;
             _ledger = demoLedger();
           }
         }),
@@ -178,9 +183,12 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
     if (_start == PreviewStart.first && !_started) {
       return WelcomeView(
         busy: false,
+        // A new book, as on a new phone: empty, its first steps to show.
         onStart: () => setState(() {
           _started = true;
           _tour = true;
+          _ledger = emptyLedger();
+          _empty = true;
           _stage = _Stage.app;
         }),
         onRestore: () => setState(() {
@@ -191,7 +199,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
     }
     void submit() {
       if (_password.text.isEmpty) {
-        setState(() => _problem = '請輸入密碼（預覽裡任何密碼都可以）');
+        setState(() => _problem = PreviewWords.anyPassword);
         return;
       }
       setState(() => _stage = _Stage.app);
@@ -205,6 +213,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
       onDevice: () => setState(() => _stage = _Stage.app),
       problem: _problem,
       arrive: true,
+      openButton: true,
     );
   }
 }
@@ -223,7 +232,7 @@ class _HomeHandle extends StatelessWidget {
     final inset = MediaQuery.paddingOf(context).bottom;
     return Semantics(
       button: true,
-      label: '回到主畫面',
+      label: PreviewWords.home,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -339,9 +348,9 @@ class _HomeScreen extends StatelessWidget {
   Widget _dock() => Row(
     mainAxisAlignment: MainAxisAlignment.spaceAround,
     children: [
-      const _OtherApp(Icons.call_outlined, '電話'),
-      const _OtherApp(Icons.chat_bubble_outline, '訊息'),
-      const _OtherApp(Icons.photo_camera_outlined, '相機'),
+      const _OtherApp(Icons.call_outlined, PreviewWords.phone),
+      const _OtherApp(Icons.chat_bubble_outline, PreviewWords.messages),
+      const _OtherApp(Icons.photo_camera_outlined, PreviewWords.camera),
       _AppIcon(onTap: () => onOpen()),
     ],
   );
@@ -369,7 +378,7 @@ class _HomeScreen extends StatelessWidget {
     ),
     const SizedBox(height: Space.s2),
     Text(
-      '預覽：選擇打開 App 的情境',
+      PreviewWords.pickStart,
       textAlign: TextAlign.center,
       style: white.copyWith(
         fontSize: TextSize.caption,

@@ -167,4 +167,41 @@ void main() {
     await tester.pump();
     expect(field.focusNode!.hasFocus, isTrue);
   });
+
+  testWidgets('the web preview has a 解鎖 button: it opens with what was '
+      'typed, and with nothing typed brings the keyboard', (tester) async {
+    var opened = 0;
+    password.clear();
+    await show(
+      tester,
+      MaterialApp(
+        home: UnlockView(
+          password: password,
+          busy: false,
+          onSubmit: () => opened++,
+          onRecovery: () {},
+          openButton: true,
+        ),
+      ),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    field.focusNode!.unfocus();
+    await tester.pump();
+    await tester.tap(find.byKey(UnlockView.openKey));
+    await tester.pump();
+    expect(field.focusNode!.hasFocus, isTrue);
+    expect(opened, 0);
+    password.text = 'abc';
+    addTearDown(password.clear);
+    await tester.tap(find.byKey(UnlockView.openKey));
+    await tester.pump();
+    expect(opened, 1);
+  });
+
+  testWidgets('the app itself has no 解鎖 button: its enter key opens', (
+    tester,
+  ) async {
+    await show(tester, view());
+    expect(find.byKey(UnlockView.openKey), findsNothing);
+  });
 }

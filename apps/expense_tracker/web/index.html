@@ -6,8 +6,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="記帳本 V2 預覽">
   <title>記帳本</title>
+  <!-- Said while the app's files download (several MB the first time),
+       so the page is not blank; taken away at the app's first frame. -->
+  <style>
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      font-family: system-ui, sans-serif; color: #525d63; background: #f3f4f1;
+    }
+    #loading .ring {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid #d6e0e4; border-top-color: #35657a;
+      animation: turn 0.9s linear infinite;
+    }
+    @media (prefers-color-scheme: dark) {
+      #loading { color: #b8c2c6; background: #2a3237; }
+      #loading .ring { border-color: #3c4a52; border-top-color: #98b7c3; }
+    }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #loading .ring { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="loading" role="status">
+    <div class="ring" aria-hidden="true"></div>
+    <div>記帳本 載入中…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      if (loading) loading.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
