@@ -141,6 +141,10 @@ final class LedgerInbox {
   /// time, or again when the kept one does not open with this ledger
   /// (after a restore of another ledger); the public key is written
   /// afresh each time, so a writer always has this ledger's.
+  ///
+  /// Any other failure to read the kept key, such as an I/O error, is
+  /// thrown and the key is left as it is: a new pair would leave the
+  /// items already waiting, sealed to the old one, unopenable for good.
   static Future<LedgerInbox> open(
     Directory directory,
     UnlockedKeyring keys,
@@ -148,12 +152,16 @@ final class LedgerInbox {
     final box = await FileBox.derive(keys, FileBox.inbox);
     final privateFile = _private(directory);
     SimpleKeyPair? kept;
-    if (privateFile.existsSync()) {
+    final sealed = _readIfThere(privateFile);
+    if (sealed != null) {
       try {
-        final seed = await box.open(keyName, privateFile.readAsBytesSync());
+        final seed = await box.open(keyName, sealed);
         kept = await X25519().newKeyPairFromSeed(seed);
-      } on Object {
-        // Sealed by another ledger: a new pair below.
+      } on SecretBoxAuthenticationError {
+        // Sealed by another ledger (a restore of another one here), so it
+        // never opens with this one: a new pair below.
+      } on FormatException {
+        // Not a sealed file, so it never opens either: a new pair below.
       }
     }
     final pair = kept ?? await X25519().newKeyPair();
@@ -164,6 +172,16 @@ final class LedgerInbox {
     final public = (await pair.extractPublicKey()).bytes;
     await _write(_public(directory), utf8.encode(base64.encode(public)));
     return LedgerInbox._(directory, pair);
+  }
+
+  /// The bytes of [file]; null only when there is no such file.
+  static Uint8List? _readIfThere(File file) {
+    try {
+      return file.readAsBytesSync();
+    } on PathNotFoundException {
+      // No key kept yet: the first time, a new pair.
+      return null;
+    }
   }
 
   /// Written beside, then renamed over: a reader never sees half a file.

@@ -119,6 +119,45 @@ void main() {
     expect((await theirs.read()).single.plain, isNull);
   });
 
+  test('a kept key that cannot be read is not replaced: the error is '
+      'thrown, and the items sealed to it still open later', () async {
+    final keys = (await codec.create('inbox password')).unlocked;
+    await LedgerInbox.open(directory, keys);
+    await LedgerInbox.post(directory, utf8.encode('waiting'));
+    final public = File('${directory.path}/inbox.pub').readAsStringSync();
+    final keyFile = File('${directory.path}/${LedgerInbox.keyName}');
+    final kept = keyFile.readAsBytesSync();
+
+    // A read that fails as I/O does (EIO), whoever runs the test: the key
+    // file stands for a file that exists but cannot be read.
+    keyFile.deleteSync();
+    Link(keyFile.path).createSync('/proc/self/mem');
+    await expectLater(
+      LedgerInbox.open(directory, keys),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(Link(keyFile.path).existsSync(), isTrue, reason: 'not replaced');
+    expect(File('${directory.path}/inbox.pub').readAsStringSync(), public);
+
+    // Once it reads again, the same key opens what was waiting.
+    Link(keyFile.path).deleteSync();
+    keyFile.writeAsBytesSync(kept);
+    final again = await LedgerInbox.open(directory, keys);
+    expect(utf8.decode((await again.read()).single.plain!), 'waiting');
+  }, testOn: 'linux');
+
+  test('a kept key that is not a sealed file is made again', () async {
+    final keys = (await codec.create('inbox password')).unlocked;
+    await LedgerInbox.open(directory, keys);
+    final public = File('${directory.path}/inbox.pub').readAsStringSync();
+    File('${directory.path}/${LedgerInbox.keyName}').writeAsStringSync('x');
+    await LedgerInbox.open(directory, keys);
+    expect(
+      File('${directory.path}/inbox.pub').readAsStringSync(),
+      isNot(public),
+    );
+  });
+
   test('the copies a stop part way left are cleared once old, and only '
       'they', () async {
     final keys = (await codec.create('inbox password')).unlocked;
