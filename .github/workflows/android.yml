@@ -214,6 +214,16 @@ jobs:
         # checks (UpdateGateTest.kt) belong to the sideload flavor.
         working-directory: apps/expense_tracker/android
         run: ./gradlew --no-daemon --quiet :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest
+      - name: Android Lint
+        # Android's own checks of the Kotlin code, the manifest and the
+        # resources, of both flavors: an error fails the build. The
+        # warnings there were when this step came are kept in
+        # android/app/lint-baseline.xml; a new one is shown here. On the
+        # debug builds the tests above compiled: Lint reads the same
+        # sources (src/main and each flavor's own) as for the release, and
+        # the release build checks its fatal issues itself (lintVital).
+        working-directory: apps/expense_tracker/android
+        run: ./gradlew --no-daemon --quiet :app:lintSideloadDebug :app:lintPlayDebug
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \

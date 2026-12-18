@@ -8,14 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const res = 'android/app/src/main/res';
 
-  for (final dir in ['drawable', 'drawable-v21']) {
-    test('$dir/launch_background is the paper colour alone', () {
-      final text = File('$res/$dir/launch_background.xml').readAsStringSync();
-      expect(text, contains('@color/launch_background'));
-      expect(text.contains('<bitmap'), isFalse);
-      expect(text.contains('ic_launcher'), isFalse);
-    });
-  }
+  // One for every version: the app starts at Android 7 (API 24), so a
+  // drawable-v21 copy would be the only one ever read.
+  test('drawable/launch_background is the paper colour alone', () {
+    final text = File('$res/drawable/launch_background.xml').readAsStringSync();
+    expect(text, contains('@color/launch_background'));
+    expect(text.contains('<bitmap'), isFalse);
+    expect(text.contains('ic_launcher'), isFalse);
+    expect(Directory('$res/drawable-v21').existsSync(), isFalse);
+  });
 
   for (final dir in ['values-v31', 'values-night-v31']) {
     test('$dir: the Android 12 start screen has no icon', () {

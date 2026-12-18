@@ -76,7 +76,7 @@
                 android:maxLines="1"
                 android:text="預算 20,000"
                 android:textColor="@color/widget_muted"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -86,7 +86,7 @@
                 android:maxLines="1"
                 android:text="剩 7,660"
                 android:textColor="@color/widget_muted"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -424,7 +424,7 @@
                 android:gravity="center"
                 android:text="日"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label1"
@@ -434,7 +434,7 @@
                 android:gravity="center"
                 android:text="一"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label2"
@@ -444,7 +444,7 @@
                 android:gravity="center"
                 android:text="二"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label3"
@@ -454,7 +454,7 @@
                 android:gravity="center"
                 android:text="三"
                 android:textColor="@color/widget_accent"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label4"
@@ -464,7 +464,7 @@
                 android:gravity="center"
                 android:text="四"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label5"
@@ -474,7 +474,7 @@
                 android:gravity="center"
                 android:text="五"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/label6"
@@ -484,7 +484,7 @@
                 android:gravity="center"
                 android:text="六"
                 android:textColor="@color/widget_day"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

@@ -100,6 +100,28 @@ android {
         }
     }
 
+    // Android Lint, run by CI (.github/workflows/android.yml): an error
+    // fails the build. The warnings found when it was added are kept in
+    // lint-baseline.xml (each judged not worth a change: preview texts in
+    // the widgets' layouts, attributes newer Android reads and older
+    // ignores, library versions only the lockfiles' workflow can move);
+    // a new warning is reported.
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+    }
+
+    testOptions {
+        unitTests.all {
+            // The app's shared test fixtures (test/fixtures), by an absolute
+            // path, so a Kotlin test reads them from any working directory.
+            it.systemProperty(
+                "expensetracker.fixtures",
+                file("../../test/fixtures").absolutePath,
+            )
+        }
+    }
+
     buildTypes {
         release {
             // Phones in use are 64-bit ARM: a release carries only that
@@ -125,6 +147,43 @@ android {
                     signingConfigs.getByName("release")
                 }
         }
+    }
+}
+
+// The long-press shortcuts (src/main/shortcuts/shortcuts.xml) name the
+// app they open by its application id, which the play flavor may change
+// (-PplayApplicationIdSuffix): res/xml/shortcuts.xml is written for each
+// build with that build's own id, so a shortcut never opens the other app.
+abstract class ShortcutsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val xml = outputDir.get().dir("xml").asFile
+        xml.deleteRecursively()
+        xml.mkdirs()
+        val text = template.get().asFile.readText()
+        check("\${applicationId}" in text) { "shortcuts.xml names no \${applicationId}" }
+        xml.resolve("shortcuts.xml").writeText(text.replace("\${applicationId}", applicationId.get()))
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val shortcuts =
+            tasks.register<ShortcutsTask>("write${variant.name.replaceFirstChar { it.uppercase() }}Shortcuts") {
+                template.set(file("src/main/shortcuts/shortcuts.xml"))
+                applicationId.set(variant.applicationId)
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, ShortcutsTask::outputDir)
     }
 }
 
@@ -211,6 +270,10 @@ dependencies {
     // (InboxWriter.kt), on every Android version the app runs on.
     implementation("com.google.crypto.tink:tink-android:1.24.0")
     // Reading paper e-invoices' QR codes with Google's scanner (ScanHandler.kt).
+    // It brings Google's data transport (com.google.android.datatransport),
+    // which ML Kit's own classes call: excluded, the scanner would fail
+    // when it logs. What would send its reports is taken out of the
+    // manifest instead (AndroidManifest.xml, TelemetryManifestTest.kt).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Fetching that scanner on first use when the app was not installed
     // from Play (ModuleInstall in ScanHandler.kt).
