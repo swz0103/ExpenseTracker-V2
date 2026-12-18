@@ -160,7 +160,7 @@ jobs:
           # Nothing here pushes: no token is left in .git/config.
           persist-credentials: false
       # cache: true keeps the SDK and its pub cache between runs.
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           flutter-version: '3.47.5'
           channel: stable
@@ -204,7 +204,7 @@ jobs:
           # Nothing here pushes: no token is left in .git/config.
           persist-credentials: false
       # cache: true keeps the SDK and its pub cache between runs.
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           flutter-version: '3.47.5'
           channel: stable
