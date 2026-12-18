@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.biometric.BiometricPrompt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -79,5 +80,44 @@ class DeviceKeyBlobTest {
         assertEquals("declined", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_NEGATIVE_BUTTON))
         assertEquals("cancelled", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_LOCKOUT))
         assertEquals("cancelled", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_TIMEOUT))
+    }
+
+    /**
+     * Android's own exception, made without its constructor: the JVM
+     * tests' Android classes are stubs whose constructors throw.
+     */
+    private fun invalidated(): KeyPermanentlyInvalidatedException {
+        val field = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
+        field.isAccessible = true
+        val unsafe = field.get(null)
+        val allocate = unsafe.javaClass.getMethod("allocateInstance", Class::class.java)
+        return allocate.invoke(unsafe, KeyPermanentlyInvalidatedException::class.java) as KeyPermanentlyInvalidatedException
+    }
+
+    @Test
+    fun aKeyInvalidatedByANewFingerprintIsDeleted() {
+        var deleted = 0
+        assertEquals("key-invalidated", DeviceKeyBlob.startFailure(invalidated()) { deleted++ })
+        assertEquals(1, deleted)
+    }
+
+    @Test
+    fun anInvalidatedKeyThatCannotBeDeletedIsStillReportedInvalidated() {
+        // Nothing thrown out of the handler: the app hears why.
+        val busy = java.security.KeyStoreException("busy")
+        assertEquals("key-invalidated", DeviceKeyBlob.startFailure(invalidated()) { throw busy })
+    }
+
+    @Test
+    fun anyOtherFailureKeepsTheKey() {
+        var deleted = 0
+        for (error in listOf(
+            java.security.KeyStoreException("busy"),
+            java.security.InvalidKeyException("not ready"),
+            IllegalStateException("odd"),
+        )) {
+            assertEquals("keystore", DeviceKeyBlob.startFailure(error) { deleted++ })
+        }
+        assertEquals(0, deleted)
     }
 }

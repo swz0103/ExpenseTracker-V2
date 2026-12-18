@@ -96,10 +96,23 @@ internal object FolderFiles {
             }
         } catch (e: Exception) {
             // Half a backup is worse than none.
-            DocumentsContract.deleteDocument(resolver, made)
-            throw e
+            throw withCleanup(e) { DocumentsContract.deleteDocument(resolver, made) }
         }
         return DocumentsContract.getDocumentId(made)
+    }
+
+    /**
+     * [failure], once [cleanup] has run: a cleanup that fails too (the
+     * folder's permission taken back, say) is kept on it as suppressed,
+     * so the reason the write failed is the one reported.
+     */
+    fun withCleanup(failure: Exception, cleanup: () -> Unit): Exception {
+        try {
+            cleanup()
+        } catch (e: Exception) {
+            failure.addSuppressed(e)
+        }
+        return failure
     }
 
     /**

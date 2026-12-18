@@ -1,7 +1,6 @@
 package io.github.swz0103.expensetracker
 
 import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -63,14 +62,14 @@ class KeystoreHandler(private val activity: FragmentActivity) : ChannelHandler {
         return true
     }
 
+    /** The words of the fingerprint or face prompt: its title and the button back to the password. */
+    private class Prompt(val title: String, val password: String)
+
     /**
      * Encrypts [data] or decrypts a blob made by this method once the person
      * confirms with a fingerprint or face. [context] is bound in as AES-GCM
      * associated data. A blob is the 12-byte IV followed by the ciphertext.
      */
-    /** The words of the fingerprint or face prompt: its title and the button back to the password. */
-    private class Prompt(val title: String, val password: String)
-
     private fun crypt(
         encrypt: Boolean,
         data: ByteArray,
@@ -98,14 +97,10 @@ class KeystoreHandler(private val activity: FragmentActivity) : ChannelHandler {
                 }
                 cipher.init(Cipher.DECRYPT_MODE, existing, iv)
             }
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            // A fingerprint was added or removed: the key is gone for good,
-            // and the next password unlock enrols a new one.
-            deleteKey()
-            result.error("key-invalidated", e.message, null)
-            return
         } catch (e: Exception) {
-            result.error("keystore", e.message, null)
+            // A fingerprint added or removed invalidates the key for good:
+            // it is deleted, and the next password unlock enrols a new one.
+            result.error(DeviceKeyBlob.startFailure(e, ::deleteKey), e.message, null)
             return
         }
         val callback = object : BiometricPrompt.AuthenticationCallback() {
