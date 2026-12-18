@@ -317,7 +317,7 @@ void main() {
     expect(snapshot?['figure'], '已用 62%');
     expect(snapshot?['weekTotal'], '');
     expect(snapshot?['week'], [0, 0, 100, -1, -1, -1, -1]);
-    expect(jsonEncode(snapshot), isNot(contains('12')));
+    expectNoAmount(snapshot);
     expect(
       widgetSnapshot(widgetBookOf(book()), WidgetFigures.percent)?['figure'],
       '—',
@@ -347,7 +347,7 @@ void main() {
       WidgetFigures.percent,
     );
     expect(snapshot?['figure'], '已用 62%');
-    expect(jsonEncode(snapshot), isNot(contains('12')));
+    expectNoAmount(snapshot);
   });
 
   test('hiding amounts in the app takes the file with them off the phone, '
@@ -657,4 +657,29 @@ List<int> _weekHeights(List<int> daySpent, int weekday) {
           ? 0
           : percent(max(daySpent[i], 0), most),
   ];
+}
+
+/// Every text [snapshot] keeps, but for its dates, may name a month or a
+/// share used (已用 62%) and nothing else with a digit in it: no amount
+/// spent, left or for the week, however short.
+void expectNoAmount(Object? snapshot) {
+  void walk(Object? value, String at) {
+    switch (value) {
+      case Map<String, Object?>():
+        for (final MapEntry(:key, :value) in value.entries) {
+          if (key == 'month' || key == 'date') continue;
+          walk(value, '$at.$key');
+        }
+      case List<Object?>():
+        for (final (i, item) in value.indexed) {
+          walk(item, '$at[$i]');
+        }
+      case String():
+        final rest = value.replaceAll(RegExp(r'已用 \d{1,3}%|\d{1,2} 月'), '');
+        expect(rest, isNot(contains(RegExp(r'\d'))), reason: '$at: $value');
+    }
+  }
+
+  expect(snapshot, isNotNull);
+  walk(snapshot, 'snapshot');
 }
