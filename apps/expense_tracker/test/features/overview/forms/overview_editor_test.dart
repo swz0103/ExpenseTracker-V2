@@ -78,20 +78,10 @@ void main() {
     }
     await gesture.up();
     await tester.pumpAndSettle();
-    // Moved down past the rows it was dragged over, and kept so.
-    final order = listed(tester);
-    expect(order.indexOf('預算與即將扣款'), greaterThanOrEqualTo(2));
-    expect(order.first, '每日紀錄');
-    expect(preferences.overview, [
-      for (final label in order)
-        {
-          '預算與即將扣款': 'plan',
-          '每日紀錄': 'daily',
-          '投資行情': 'market',
-          '財務分布': 'assets',
-          '收支對照': 'flow',
-        }[label],
-    ]);
+    // Moved down past the rows it was dragged over (two and a half, so
+    // past three midpoints), the others keeping their order, and kept so.
+    expect(listed(tester), ['每日紀錄', '投資行情', '財務分布', '預算與即將扣款', '收支對照']);
+    expect(preferences.overview, ['daily', 'market', 'assets', 'plan', 'flow']);
   });
 
   testWidgets('恢復預設 puts every block back, shown, in the app\'s order', (

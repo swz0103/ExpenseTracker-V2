@@ -100,8 +100,13 @@ void main() {
       await tester.tap(find.byKey(Keys.calc(key)));
       await tester.pumpAndSettle();
     }
-    // US\$50 typed: 5,000 cents, shown as 50.00.
+    // US\$50 typed: 5,000 cents, shown as 50.00, and kept as such.
     expect(find.textContaining('50.00', findRichText: true), findsOneWidget);
+    await go(tester, ['儲存']);
+    expect(
+      [for (final r in book.recurring.all) (r.id, r.amount)],
+      [('net', 5000)],
+    );
   });
 
   testWidgets('review 146 MED-3: a US\$ item\'s amount is read as shown, '
