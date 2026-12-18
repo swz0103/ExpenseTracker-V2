@@ -37,6 +37,11 @@ final class NoPart extends FileRule {
 final class _Handling extends RecursiveAstVisitor<void> {
   var handled = false;
 
+  /// A closure made in the catch runs later, if ever: what it throws or
+  /// records does not handle the error caught here.
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+
   @override
   void visitRethrowExpression(RethrowExpression node) => handled = true;
 
@@ -360,11 +365,12 @@ final class FunctionLength extends FileRule {
   /// Whether the comment lines right above line [from] (1-based), or the
   /// lines from it to the signature's line [to], hold the excuse.
   static bool _excused(List<String> lines, int from, int to) {
-    const excuse = 'Exception to function length';
+    // The words alone excuse nothing: a reason follows them.
+    final excuse = RegExp(r'Exception to function length: *\S');
     var first = from - 1;
     while (first > 0 && lines[first - 1].trimLeft().startsWith('//')) {
       first--;
     }
-    return lines.sublist(first, to).any((l) => l.contains(excuse));
+    return lines.sublist(first, to).any(excuse.hasMatch);
   }
 }

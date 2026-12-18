@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:architecture_checks/app_syntax.dart';
+import 'package:architecture_checks/coverage_floors.dart';
 import 'package:architecture_checks/rule_figures.dart';
 import 'package:path/path.dart' as p;
 
@@ -86,13 +87,7 @@ void main() {
 
 String _coverage(File lcov) {
   if (!lcov.existsSync()) return '（沒有 lcov）';
-  var run = 0, all = 0;
-  for (final line in lcov.readAsLinesSync()) {
-    if (!line.startsWith('DA:')) continue;
-    all++;
-    if (!line.endsWith(',0')) run++;
-  }
-  return '${(run * 1000 ~/ all) / 10}%';
+  return coverageFigure(lcov.readAsStringSync());
 }
 
 String _digits(int n) =>

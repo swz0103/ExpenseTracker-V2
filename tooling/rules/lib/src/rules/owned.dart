@@ -139,7 +139,7 @@ final class CalendarByHand extends FileRule {
 
   /// What is by hand in `BusinessDate(y, m, d)` with [args]; null for
   /// nothing.
-  static String? _businessDateByHand(NodeList<Argument> args) {
+  static String? _businessDateByHand(List<Argument> args) {
     if (args.length != 3) return null;
     if (_isStep(args[1])) {
       return 'a month stepped by hand: use BusinessDate.nextMonthStart';
@@ -172,7 +172,7 @@ final class CalendarByHand extends FileRule {
   };
 
   /// `DateTime.utc(x.year, x.month, x.day)` of one and the same `x`.
-  static bool _isDayStrip(NodeList<Argument> args) {
+  static bool _isDayStrip(List<Argument> args) {
     final year = _targetOf(args[0], 'year');
     return year != null &&
         _targetOf(args[1], 'month') == year &&

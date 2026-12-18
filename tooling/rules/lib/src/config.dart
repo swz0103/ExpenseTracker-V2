@@ -30,10 +30,17 @@ const scanRoots = [
   'packages/kernel/test',
   '$designDir/lib',
   '$designDir/test',
+
+  '$shellDir/lib',
+  '$shellDir/test',
   ledgerDir,
   modulesDir,
   infrastructureDir,
 ];
+
+/// The contribution points the app's screens read and modules add to: a
+/// Flutter package.
+const shellDir = 'packages/shell';
 
 /// The design system: a Flutter package of colours, type, controls,
 /// dialogs, how amounts and dates are written, and the shared words.
@@ -84,12 +91,13 @@ String? modulePackageOf(String path) {
       : '$prefix$name';
 }
 
-/// Whether [path] is code of the screens: the app's, the design system's
-/// or a module's feature. The rules about how screens write numbers, read
+/// Whether [path] is code of the screens: the app's, the design system's,
+/// the shell's contribution points or a module's feature. The rules about how screens write numbers, read
 /// the clock, catch errors and split files (B2, B3, D2, E1) look here.
 bool isScreenCode(String path) =>
     path.startsWith('$appLib/') ||
     path.startsWith('$designDir/lib/') ||
+    path.startsWith('$shellDir/lib/') ||
     inModuleFolder(path, 'feature/');
 
 /// The folders of a module's `lib/` that are pure calculation (rule A4):
