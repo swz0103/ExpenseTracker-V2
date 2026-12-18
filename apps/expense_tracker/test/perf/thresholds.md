@@ -122,7 +122,7 @@ in the field and sent as its enter key would, not through the test's
 text input: in the profile build that never reaches the field (the
 first CI run stopped there, WP9-C). Not
 measured on the host: a `flutter test` run has no engine drawing frames
-and no Keystore, so a figure there would not be this one. Once a few CI
+and no Keystore, so a figure there would not be this one. Once ten CI
 runs give figures, add `startup_lock_ms` and `startup_overview_ms` to
 `thresholds.json` at about twice the slowest, as `first_screen_ms`
 above, and use `startup_lock_ms` before and after a change to the steps
@@ -546,6 +546,33 @@ not a basis):
 | `import_block` | 0.007–0.301 | 25–696 ms |
 | `backup_read_block` | 0.040–0.304 | 18–176 ms |
 | `parity_held` | 0.214–0.436 | 98–161 ms (limit 220) |
+
+## Loose ceilings beside the shares
+
+A gate judged as a share of the old way (`integrity`, `market_read`,
+`trade_run`, `holds_with`, `whole_book_reads`, `tag_reads`, `returns`)
+cannot see a slowdown of the code both ways share: both slow down
+together and the share stays. Each of these gates also holds the new way's own time to a
+ceiling, about ten times the largest measured, loose enough that a busy
+runner does not reach it (the gate is measured again once, as any) and
+tight enough that a shared slowdown of ten times or more fails. Measured
+2026-12-18 on the Linux host (4 cores, load 1.5), two runs, the least of
+three tries each:
+
+| gate | figure | measured | ceiling |
+|---|---|---|---|
+| `integrity` | the check | 4.2–4.4 ms | 45 ms |
+| `market_read` | the read | 9.2–9.4 ms | 100 ms |
+| `trade_run` | checking 200 trades | 151–164 ms | 1,500 ms |
+| `holds_with` | asking 40 saves | 71–79 ms | 750 ms |
+| `holds_with prepared` | the first sale saved once prepared | 0.56 ms | 6 ms |
+| `whole_book_reads` | 記一筆's reads after a save | 1.95–2.06 ms | 25 ms |
+| `whole_book_reads` | the eight reads after a save | 2.53 ms | 30 ms |
+| `tag_reads` | the tag reads after a save | 0.65–0.70 ms | 7 ms |
+
+`returns`, judged on medians of pairs (`mediansOf`), holds the median of
+its reads after a save under 1,500 µs (measured the same day: 101–137
+µs, the least of three tries in each of five pairs).
 
 ## Batch writes on the computer (`batch_write_block`, DAT-03)
 
@@ -1441,7 +1468,7 @@ What decided it:
 The emulator bench measures the same since WP12-B, with the app's own
 backup and save (`keepBesideBackup`: `keep_beside_backup_p50_us`,
 `_p95_us`, `_max_us`, `_n`, at each book size), ungated: 待 CI artifact
-校正 (awaiting the first CI run). Once a few runs give figures, gate the
+校正 (awaiting the first CI run). Once ten runs give figures, gate the
 p95 at 100k at about twice the slowest, as above; the aim is the tail
 within one frame (16.7 ms) on the emulator.
 

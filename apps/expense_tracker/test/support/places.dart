@@ -242,7 +242,8 @@ final largeHiddenPlaces = <Place>[
 
 /// The demo ledger's app, [width] wide and [height] high, with the text
 /// at [text], and motion turned off when [still]; [key] wraps it, such as
-/// to take a picture of it.
+/// to take a picture of it. [built] and [settled], when given, time the
+/// first frame and the settling after it apart.
 Future<void> show(
   WidgetTester tester,
   double width,
@@ -254,6 +255,8 @@ Future<void> show(
   TextScaler? scaler,
   BackupManager? keys,
   CalendarSync? calendar,
+  Stopwatch? built,
+  Stopwatch? settled,
 }) async {
   final preferences = SavedChoices();
   final ledger = book ?? demoLedger();
@@ -292,7 +295,12 @@ Future<void> show(
       ),
     ),
   );
+  built?.stop();
+  settled
+    ?..reset()
+    ..start();
   await tester.pumpAndSettle();
+  settled?.stop();
 }
 
 /// Goes through [taps] as a screen reader user would: each step is what

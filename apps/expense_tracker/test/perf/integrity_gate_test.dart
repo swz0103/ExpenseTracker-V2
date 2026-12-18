@@ -81,6 +81,7 @@ void main() {
           now / before,
           _most,
         ),
+        'the check, µs': Bound.atMost(now, _ceilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -113,3 +114,9 @@ final class _OldCheck {
     }
   }
 }
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _ceilingUs = 45000;

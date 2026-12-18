@@ -141,8 +141,9 @@ foreach ($check in $selected) {
             if ($timingExit -ne 0) {
                 throw "$driver $($timingArguments -join ' ') failed with exit code $LASTEXITCODE."
             }
-            if (@($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE' }).Count -gt 0) {
-                $inconclusive += $check.Path
+            $skippedGates = @($timingOutput | Where-Object { $_ -match 'INCONCLUSIVE: host contended' }).Count
+            if ($skippedGates -gt 0) {
+                $inconclusive += "$($check.Path) ($skippedGates skipped)"
             }
         }
         if ($check.ContainsKey('Memory')) {
@@ -182,7 +183,13 @@ foreach ($check in $selected) {
     }
 }
 if ($inconclusive.Count -gt 0) {
-    Write-Host "INCONCLUSIVE: the timing gates of $($inconclusive -join ', ') were skipped, the host too busy to judge them; every other selected host check passed ($($selected.Count) packages). Run them again on a quiet machine: flutter test --tags timing --concurrency=1"
+    # Under CI a gate the host was too busy to judge already fails its
+    # test (test/support/held.dart); a skip that got through anyway fails
+    # here, so a busy runner never turns a slowdown green.
+    if ($env:CI) {
+        throw "INCONCLUSIVE under CI: timing gates of $($inconclusive -join ', ') were not judged."
+    }
+    Write-Warning "INCONCLUSIVE: timing gates of $($inconclusive -join ', ') were skipped, NOT passed: the host was too busy to judge them. Every other selected host check passed ($($selected.Count) packages). Run them again on a quiet machine: flutter test --tags timing --concurrency=1"
 } else {
     Write-Host "Passed all selected host checks ($($selected.Count) packages). Device and cloud gates are separate."
 }

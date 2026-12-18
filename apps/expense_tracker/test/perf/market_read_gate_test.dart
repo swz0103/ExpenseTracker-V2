@@ -73,6 +73,7 @@ void main() {
           now / before,
           _most,
         ),
+        'the read, µs': Bound.atMost(now, _ceilingUs),
       });
     });
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -90,3 +91,9 @@ bool _reads(StoredRow row) {
 /// The largest share of the old read the read may take: about twice the
 /// largest measured (thresholds.md).
 const _most = 0.22;
+
+/// A ceiling in µs, whatever the old way takes: about ten times the
+/// largest measured (thresholds.md, "Loose ceilings beside the shares").
+/// A share cannot see a slowdown of the code both ways share; this sees
+/// a large one.
+const _ceilingUs = 100000;
