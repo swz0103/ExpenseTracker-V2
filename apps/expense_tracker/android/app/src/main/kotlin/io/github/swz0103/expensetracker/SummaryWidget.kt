@@ -29,7 +29,11 @@ class SummaryWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val views = views(context)
         for (id in ids) manager.updateAppWidget(id, views)
+        WidgetMidnight.arm(context)
     }
+
+    /** The last one taken off the home screen: no midnight redraw is left without a widget. */
+    override fun onDisabled(context: Context) = WidgetMidnight.arm(context)
 
     companion object {
         /**
