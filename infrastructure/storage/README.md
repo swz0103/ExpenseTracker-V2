@@ -18,7 +18,7 @@
 **在背景 isolate 用同一個連線做事**（SQLite 編譯為 `THREADSAFE=1`，連線可以交給另一條執行緒；一次只有一個 worker，其他的丟 `StateError`，`idle` 在做完時完成）：
 
 - `writeApart`：大批寫入（改商家名、合併分類、匯入、還原、重設金鑰）寫成一個交易，畫面不停頓。寫入期間 `revision` 回答開始前的值，其他讀寫丟 `StateError`，`close` 等它寫完。
-- `writingApart`、`workApart`：在 worker 上做會寫入的工作（`ApartStore` 是 `RowStore`，讀寫與這裡相同）：寫記錄的規則與 `write` 相同，帳本 `freeze` 時拒絕、寫完通知 `written`（`writingApart` 一開始就拒絕並一定通知；`workApart` 在 worker 寫入時才拒絕，有寫才通知，評審 160 R160-3）。舊版帳本的升級步驟在大帳本時就在這裡跑成一個交易，任何一步丟出例外就整個回滾；開帳的分錄重放也在這裡。
+- `writingApart`、`workApart`：在 worker 上做會寫入的工作（`ApartStore` 是 `RowStore`，讀寫與這裡相同）：寫記錄的規則與 `write` 相同，帳本 `freeze` 時拒絕、寫完通知 `written`（`writingApart` 一開始就拒絕並一定通知；`workApart` 在 worker 寫入時才拒絕，有寫才通知；只讀的 work 沒有寫入，所以不通知）。舊版帳本的升級步驟在大帳本時就在這裡跑成一個交易，任何一步丟出例外就整個回滾；開帳的分錄重放也在這裡。
 - `readApart`：以一個讀取交易讀出全部資料、`revision`、帳本版本（`bookVersionKey`）與 layout（`StoreSnapshot`），再在那個 isolate 上接著做事，資料不回到畫面的執行緒。讀取期間這裡仍可讀、不可寫。
 - `readPaged`：備份用的分頁讀取，每次一頁、讀的期間不鎖住資料庫，存檔照常寫入；讀到的仍是開始那一刻的帳本。做法見 [vault 的 README](../vault/README.md)。
 

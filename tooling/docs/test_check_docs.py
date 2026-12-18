@@ -4,7 +4,9 @@
     python3 tooling/docs/test_check_docs.py
 """
 
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -158,6 +160,50 @@ class CheckDocsTest(unittest.TestCase):
             'docs/a.md:14: a paragraph of 401 characters (at most 400): split it into a list',
             'tooling/x/README.md:3: a paragraph of 401 characters (at most 400): split it into a list',
         ])
+
+    def test_a_review_named_by_its_number(self):
+        got = self.problems({
+            'docs/a.md': '# A\n\n> s\n\n- 見評審 160 的理由\n- 修好了（R160-2）\n'
+                         '- per review 54\n- R 幾、評審幾都不寫；`R12-3` 寫成程式碼也算\n',
+            'docs/CHANGELOG.md': '# C\n\n> s\n\n- R160-2\n',
+            'docs/decisions.md': '# D\n\n> s\n\n- R159-1\n',
+            'apps/x/test/STATUS.md': '# S\n\nreview 37\n',
+        })
+        self.assertEqual(got, [
+            'docs/a.md:5: names a review (評審 160): write the reason itself (docs/conventions.md)',
+            'docs/a.md:6: names a review (R160-2): write the reason itself (docs/conventions.md)',
+            'docs/a.md:7: names a review (review 54): write the reason itself (docs/conventions.md)',
+            'docs/a.md:8: names a review (R12-3): write the reason itself (docs/conventions.md)',
+        ])
+
+    def git(self, root, *args, date=None):
+        env = dict(os.environ, GIT_AUTHOR_DATE=date or '2026-12-10T12:00:00+08:00',
+                   GIT_COMMITTER_DATE=date or '2026-12-10T12:00:00+08:00',
+                   GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t',
+                   GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+        subprocess.run(['git', *args], cwd=root, env=env, check=True, capture_output=True)
+
+    def privacy_tree(self, stated, committed):
+        root, md = self.tree({
+            'docs/privacy.md': f'# P\n\n> 最後更新：{stated}。\n',
+        })
+        self.git(root, 'init', '-q')
+        self.git(root, 'add', '.')
+        self.git(root, 'commit', '-qm', 'p', date=f'{committed}T12:00:00+08:00')
+        return root, md
+
+    def test_the_privacy_policy_dated_before_its_last_change(self):
+        root, md = self.privacy_tree('2026-12-09', '2026-12-16')
+        self.assertEqual(check_docs.check(root, md), [
+            'docs/privacy.md:3: 最後更新 2026-12-09, but the policy was last '
+            'changed 2026-12-16: update the date',
+        ])
+        root, md = self.privacy_tree('2026-12-16', '2026-12-16')
+        self.assertEqual(check_docs.check(root, md), [])
+
+    def test_the_privacy_date_is_not_read_without_its_history(self):
+        root, md = self.tree({'docs/privacy.md': '# P\n\n> 最後更新：2026-01-01。\n'})
+        self.assertEqual(check_docs.check(root, md), [])
 
     def test_the_repository_passes(self):
         files = check_docs.markdown_files(check_docs.ROOT)
