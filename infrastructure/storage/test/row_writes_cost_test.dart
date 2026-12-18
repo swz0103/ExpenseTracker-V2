@@ -6,6 +6,7 @@
 // the paged reads").
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' show min;
 
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:storage/src/encrypted_database.dart' show readPagedWith;
@@ -41,16 +42,20 @@ void main() {
       addTearDown(store.close);
       var round = 0;
 
-      /// The least of three writes of [_records] by the store, each
-      /// beside one of the bare connection, as a share of it.
+      /// The quickest of five writes of [_records] by the store as a
+      /// share of the quickest of five by the bare connection, the two
+      /// taken in turn. Each quickest on its own: a moment the shared
+      /// machine is busy slows whichever write it lands on, and the
+      /// quickest of each is the one least slowed, so one busy moment no
+      /// longer sets the share.
       Future<double> share(Future<int> Function(int round) write) async {
-        var least = double.infinity;
-        for (var i = 0; i < 3; i++) {
-          final bare = _bare();
-          final kept = await write(round++);
-          least = [least, kept / bare].reduce((a, b) => a < b ? a : b);
+        var bare = 1 << 62;
+        var kept = 1 << 62;
+        for (var i = 0; i < 5; i++) {
+          bare = min(bare, _bare());
+          kept = min(kept, await write(round++));
         }
-        return least;
+        return kept / bare;
       }
 
       Future<int> written(int round) async {

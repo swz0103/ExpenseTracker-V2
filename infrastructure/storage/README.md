@@ -43,7 +43,7 @@
 | `storage.dart`：資料庫 | `EncryptedDatabase`（`open`、`write`、`writeApart`、`writingApart`、`workApart`、`readApart`、`readPaged`、`idle`、`busyApart`、`revision`、`schema`、`bookVersionKey`、`journal`、`postApart`）、`PagedSnapshot`、`StorageKey`、`StorageUnavailable` |
 | `storage.dart`：讀寫列 | `RowStore`（`rows`、`row`、`meta`、`journal`、`writeWith`：`EncryptedDatabase` 與 `ApartStore` 都是）、`RowWriter`（`put`、`drop`、`setMeta`、`continueRevision`）、`RowChange`、`StoredRow`、`StoreSnapshot`；`rowsByShelf`：小帳本開帳時一頁一頁讀出全部列、依架分開，頁與頁之間讓畫面畫一次（頁大小由 App 給） |
 | `storage.dart`：分錄 | `SqlPostingStore`、`JournalFill`、`KeptRow`、`PostedApart` |
-| `files.dart` | 整個換掉的檔案：先寫在旁邊、寫進磁碟再改名蓋上，讀的人不會看到半個；開機時清掉中斷留下的暫存檔（App 與 vault 共用，不碰資料庫） |
+| `files.dart` | 整個換掉的檔案：先寫在旁邊、寫進磁碟再改名蓋上，讀的人不會看到半個；改名後在 Android、Linux、macOS 也把資料夾寫進磁碟（`syncFolder`，經 libc 的 `fsync`，做不到就略過），斷電後不會回到舊檔；開機時清掉中斷留下的暫存檔（App 與 vault 共用，不碰資料庫） |
 | `bin/crash_worker.dart` | 「寫到一半被強制結束」的測試用，CI 會先編譯它 |
 
 ## 不做什麼

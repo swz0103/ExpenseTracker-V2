@@ -244,10 +244,8 @@ void main() {
     } finally {
       fill2.abandon();
     }
-    // ignore: avoid_print
-    print(
-      'finish with a duplicate part threw: ${err.runtimeType}; state intact: ${state() == before}',
-    );
+    // The duplicate is refused by the journal's key, not taken in.
+    expect(err, isA<SqliteException>());
     expect(state(), before);
     // the connection is usable and in autocommit after
     sql.transaction(() => sql.remove(const IntentId('a')));

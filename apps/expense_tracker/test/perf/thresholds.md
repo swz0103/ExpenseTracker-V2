@@ -1353,9 +1353,11 @@ whose last read ended, keeps no trigger on `rows`, and that a write of
 (`RowWriter.prepared`). `row_writes_cost_test` writes 20,000 records
 in one write and judges it as a share of the same records written
 through a bare in-memory connection in the same process (each statement
-prepared afresh, no triggers), the least of three, with no read, after
-one and beside one (a read waiting at its second page); over the limit
-once, measured again (TST-01).
+prepared afresh, no triggers): the quickest of five writes by the store
+over the quickest of five by the bare connection, taken in turn, so one
+busy moment of a shared machine does not set the share; with no read,
+after one and beside one (a read waiting at its second page); over the
+limit once, measured again (TST-01).
 
 | (host, load 8–10 on 4 cores, 2026-12-16) | before (579abb4) | after | limit |
 |---|---|---|---|
