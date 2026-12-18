@@ -117,25 +117,66 @@ void main() {
     queue.enqueue(one('3'));
     source.hold!.complete();
     await queue.settled;
-    expect(source.kept, ['2', '3']);
+    // 2 and 3 were made on top of 1, so they wait for the read-back too.
+    expect(source.kept, isEmpty);
     // One read after the last, not one for the refusal in the middle.
     expect(source.loads, 1);
     expect(reloaded, hasLength(1));
   });
 
   test(
-    'a change queued behind a refused one is kept before the read-back',
+    'a change queued behind a refused one is held back, not kept alone',
     () async {
       source.failNext = 1;
       queue.enqueue(one('1'));
-      // Enqueued before the first has finished: its own turn comes first,
-      // so the read-back waits until it has been kept as well.
+      // Enqueued before the first has finished, on screens that still
+      // show 1: keeping it would put on the disk a change whose ground
+      // never got there (a refund of a purchase that was refused).
       queue.enqueue(one('2'));
       await queue.settled;
-      expect(source.kept, ['2']);
+      expect(source.kept, isEmpty);
       expect(source.loads, 1);
+      expect(reloaded, [fresh]);
+      expect(problem.value, isA<KeepFailed>());
     },
   );
+
+  test('a refund is not kept when its purchase was refused', () async {
+    source.failNext = 1;
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [Account('a', 'A', AccountKind.bank, 1000)],
+      categories: [Category('飲食', 'food', 0xFF5B8DB0)],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: source,
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 's1',
+        date: DateTime.utc(2026, 10, 3),
+        type: EntryType.expense,
+        amount: 100,
+        account: 'a',
+        category: '飲食',
+      ),
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'r1',
+        date: DateTime.utc(2026, 10, 4),
+        type: EntryType.income,
+        amount: 40,
+        account: 'a',
+        category: '飲食',
+        refundOf: 's1',
+      ),
+    );
+    await ledger.settled;
+    expect(source.kept, isEmpty);
+  });
 
   test(
     'a change made while the book is being read back brings another read',
@@ -155,7 +196,8 @@ void main() {
       reading.complete();
       source.loadHold = null;
       await queue.settled;
-      expect(source.kept, ['2']);
+      // 2 was made on screens that still showed 1: held back as well.
+      expect(source.kept, isEmpty);
       expect(source.loads, 2);
       expect(reloaded, [fresh]);
     },
@@ -180,8 +222,13 @@ void main() {
     source.failLoad = false;
     queue.enqueue(one('2'));
     await queue.settled;
-    expect(source.kept, ['2']);
+    expect(source.kept, isEmpty);
     expect(reloaded, [fresh]);
+
+    // Once read back, the screens match the data source again.
+    queue.enqueue(one('3'));
+    await queue.settled;
+    expect(source.kept, ['3']);
   });
 
   test('settled completes once every change has been kept', () async {
@@ -215,6 +262,7 @@ void main() {
     queue.enqueue(one('2'));
     queue.enqueue(one('3'));
     await queue.settled;
-    expect(queue.refused, 1);
+    // 3 rested on the refused 2, so it was not kept either.
+    expect(queue.refused, 2);
   });
 }

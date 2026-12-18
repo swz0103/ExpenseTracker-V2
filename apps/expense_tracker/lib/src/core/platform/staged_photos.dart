@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../diagnostics/error_log.dart';
+import '../ledger/models/receipt_name.dart';
 import '../diagnostics/error_steps.dart';
 import 'app_files.dart';
 
@@ -18,7 +19,7 @@ final class StagedPhotos {
 
   /// Stages the photo [name] holding [bytes].
   Future<void> add(String name, List<int> bytes) async {
-    if (!RegExp(r'^[\w.-]+$').hasMatch(name)) {
+    if (!isReceiptName(name)) {
       _skipped++;
       return;
     }

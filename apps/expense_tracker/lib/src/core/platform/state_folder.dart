@@ -149,11 +149,7 @@ final class StateFolder {
     }
     final moved = await _read(plain, sealed, parts);
     try {
-      await _write(moved, from);
-      _waited = {
-        for (final MapEntry(:key, :value) in moved.parts.entries)
-          if (value.elsewhere) key,
-      };
+      _waited = await _write(moved, from);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
       _unmoved = {
@@ -237,13 +233,19 @@ final class StateFolder {
   }
 
   /// Writes [moved] into a folder beside, then renames it to the
-  /// settings folder: all of it, or none.
-  Future<void> _write(FormerFile moved, Map<String, Object?> from) async {
+  /// settings folder: all of it, or none. Returns the parts left to read
+  /// the old file's sealed part.
+  Future<Set<String>> _write(
+    FormerFile moved,
+    Map<String, Object?> from,
+  ) async {
     final mark = _random.nextInt(1 << 30);
     final next = Directory('${directory.path}.$mark.new');
     await next.create(recursive: true);
+    final elsewhere = <String>{};
     for (final MapEntry(key: name, value: part) in moved.parts.entries) {
       final plain = {...part.plain};
+      if (part.elsewhere) elsewhere.add(name);
       if (part.private.isNotEmpty) {
         try {
           await File('${next.path}/$name.sealed').writeAsBytes(
@@ -254,13 +256,15 @@ final class StateFolder {
             flush: true,
           );
         } on Object catch (error, stack) {
-          // As before: kept plain rather than lost, sealed at the next
-          // start.
+          // Never written plain: the old file's sealed part, which opened
+          // and is never deleted, is read again at the next start, as
+          // for a part whose sealed part did not open, and sealed into
+          // this part's own from there.
           ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
-          plain.addAll(part.private);
+          elsewhere.add(name);
         }
       }
-      if (part.elsewhere) plain[StateFiles.elsewhereKey] = true;
+      if (elsewhere.contains(name)) plain[StateFiles.elsewhereKey] = true;
       await File('${next.path}/$name.json')
           .writeAsString(jsonEncode(plain), flush: true);
     }
@@ -271,10 +275,7 @@ final class StateFolder {
         'unclaimed': moved.unclaimed,
         // Never written again: which parts read the old sealed file, when
         // their own plain file, which says so too, cannot be read.
-        'elsewhere': [
-          for (final MapEntry(:key, :value) in moved.parts.entries)
-            if (value.elsewhere) key,
-        ],
+        'elsewhere': [...elsewhere],
       }),
       flush: true,
     );
@@ -292,6 +293,7 @@ final class StateFolder {
         ErrorLog.instance.record(ErrorSteps.preferencesWrite, error, stack);
       }
     }
+    return elsewhere;
   }
 
   /// Deletes what a move stopped part way left beside the folder, and the

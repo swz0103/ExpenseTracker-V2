@@ -8,7 +8,6 @@
 import 'dart:async' show FutureOr;
 
 import 'package:core/app_core.dart';
-import 'package:core/foundation_values.dart';
 import 'package:core/time/work_slice.dart';
 import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:market/market_data.dart';
@@ -383,18 +382,24 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   static void _apply(RowWriter w, List<RowChange> changes) =>
       changes.forEach(w.apply);
 
+  /// [changes] and the [meta] beside them, in one transaction on a worker.
+  /// Static, so the closure sent there carries them, never `this`.
+  static Future<void> Function(ApartStore) _writingWith(
+    List<RowChange> changes,
+    Map<String, int> meta, {
+    required bool counts,
+  }) =>
+      (store) async => store.writeWith((w) {
+        meta.forEach(w.setMeta);
+        _apply(w, changes);
+      }, counts: counts);
+
   /// Gives a ledger just made its first categories, and a cash and a bank
   /// account, so the first entry can be written at once; and notes that
   /// it is at this version, in the same write.
   void _start() {
     _write(
-      WriteBatch(
-        categories: starterCategories(),
-        accounts: [
-          Account(PublicId.generate().value, '現金', AccountKind.cash, 0),
-          Account(PublicId.generate().value, '銀行帳戶', AccountKind.bank, 0),
-        ],
-      ),
+      WriteBatch(categories: starterCategories(), accounts: starterAccounts()),
       also: markCurrent,
     );
   }
@@ -509,10 +514,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         : rows.moveNext()) {
       await breathe();
     }
-    await _whenQuiet(() {
-      _store.write((w) => _trash.keepWith(batch, w), counts: false);
-      return _store.writeApart(changes, counts: !batch.onlyDrafts);
-    });
+    // The trash's count of time goes in the same transaction as the
+    // rows: a stop part way never keeps one without the other.
+    final meta = _trash.metaFor(batch);
+    await _whenQuiet(
+      () => _store.writingApart(
+        _writingWith(changes, meta, counts: !batch.onlyDrafts),
+      ),
+    );
     for (final note in after) {
       note();
       await breathe();
