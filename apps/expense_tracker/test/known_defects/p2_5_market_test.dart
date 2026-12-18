@@ -19,6 +19,13 @@ final class _Transport implements MarketTransport {
   Future<MarketResponse> get(Uri uri) async => MarketResponse(200, body);
 }
 
+final class _Switching implements MarketTransport {
+  _Switching(this.body);
+  String body;
+  @override
+  Future<MarketResponse> get(Uri uri) async => MarketResponse(200, body);
+}
+
 final class _Offline implements MarketTransport {
   @override
   Future<MarketResponse> get(Uri uri) async =>
@@ -108,6 +115,33 @@ void main() {
       expect(ErrorLog.instance.text, contains('讀取匯率牌告'));
     },
   );
+
+  test('F22: a maintenance page in place of the board is written to the '
+      'diagnostics log, and the rates kept stay', () async {
+    final dir = Directory.systemTemp.createTempSync('p2-5-');
+    final db = EncryptedDatabase.open(
+      File('${dir.path}/l.db'),
+      StorageKey.random(),
+    );
+    addTearDown(() {
+      db.close();
+      dir.deleteSync(recursive: true);
+    });
+    var now = DateTime.utc(2026, 10, 2, 4);
+    final transport = _Switching(board([row('USD', '31.8')]));
+    final source = SqlLedgerDataSource(
+      db,
+      market: MarketDataGateway(transport: transport, clock: () => now),
+    );
+    await source.refreshRates();
+    now = now.add(const Duration(minutes: 21));
+    transport.body = '<html>maintenance</html>';
+    final before = ErrorLog.instance.count;
+    await source.refreshRates();
+    expect(ErrorLog.instance.count, greaterThan(before));
+    expect(ErrorLog.instance.text, contains('讀取匯率牌告'));
+    expect(SqlLedgerDataSource(db).market().rates['USD'], 31.8);
+  });
 
   test('F22: no board had at all (offline) is not written there', () async {
     final dir = Directory.systemTemp.createTempSync('p2-5-');

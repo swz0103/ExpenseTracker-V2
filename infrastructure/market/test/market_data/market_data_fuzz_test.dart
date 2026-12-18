@@ -58,6 +58,8 @@ void main() {
       MarketDataGateway on(String body) => MarketDataGateway(
         transport: _Body(body),
         clock: () => DateTime.utc(2026, 10, 4, 4),
+        // The month reports' pacing is not waited out on the real clock.
+        pause: (_) async {},
       );
       final close = await on(daySource).stockClose(const Listing('2330'));
       if (close.value case final value?) {
