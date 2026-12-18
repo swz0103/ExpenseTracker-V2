@@ -99,7 +99,6 @@ M('core',F,"fraction.codeUnitAt(decimals) >= '5'.codeUnitAt(0)","fraction.codeUn
 M('core',F,'return value < 0 ? -scaled.toInt() : scaled.toInt();','return scaled.toInt();')
 M('core',F,"padLeft(scale + 1, '0')","padLeft(scale, '0')")
 M('core',F,"return text == '-0' ? '0' : text;","return text;")
-M('core',F,"? text.substring(1)\n      : text;","? text\n      : text;") if False else None
 M('core',F,"return RegExp(r'^-[0.,]+$').hasMatch(text) ? text.substring(1) : text;","return text;")
 M('core','packages/core/lib/money/power_of_ten.dart','for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
 _n['core'] += 1  # core-48 was splitSign's, deleted with it (R116-5); the ids after it keep theirs
@@ -150,7 +149,7 @@ ST = 'packages/ledger/trade_costs/lib/calc/settlement.dart'
 M('trade',ST,'TradeKind.buy => -(gross + fee)','TradeKind.buy => -(gross - fee)')
 M('trade',ST,'TradeKind.sell => gross - fee - tax','TradeKind.sell => gross - fee + tax')
 M('trade',ST,'TradeKind.sell => gross - fee - tax','TradeKind.sell => gross - tax')
-M('trade',ST,'TradeKind.dividend => gross - tax','TradeKind.dividend => gross + tax')
+M('trade',ST,'TradeKind.dividend => gross - fee - tax','TradeKind.dividend => gross - fee + tax')
 M('trade',ST,'TradeKind.capitalReturn => gross','TradeKind.capitalReturn => gross - fee')
 MD = 'packages/ledger/trade_costs/lib/rules/taiwan_market_days.dart'
 M('trade',MD,'const taiwanSettlementDays = 2;','const taiwanSettlementDays = 3;')
@@ -163,7 +162,7 @@ M('trade',BD,'basisPoints <= highest;','basisPoints < highest;')
 M('trade',BD,'static const highest = 10000;','static const highest = 10001;')
 M('trade',BD,'static const lowest = 1;','static const lowest = 0;')
 M('trade',BD,'final places = inUnit ? 3 : 4;','final places = inUnit ? 4 : 3;')
-M('trade',BD,'final places = inUnit ? 3 : 4;','final places = inUnit ? 4 : 3;')
+M('trade',BD,"int.parse(fraction.padRight(places, '0'))","int.parse(fraction.padLeft(places, '0'))")
 M('trade',BD,'if (fraction.length > places)','if (fraction.length >= places)')
 M('trade',BD,".length > 2) {\n    return const DiscountOutOfRange","  .length > 3) {\n    return const DiscountOutOfRange")
 M('trade',BD,"number == '.')","number == '..')")
@@ -188,7 +187,7 @@ M('loans',LP,'LoanRepay.even => level - interest,','LoanRepay.even => level,')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = wanted.clamp(0, owed);')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = last ? owed : wanted;')
 M('loans',LP,'final principal = last ? owed : wanted.clamp(0, owed);','final principal = last ? owed : wanted.clamp(1, owed);')
-M('loans',LP,'final share = keep ?? amount ~/ months;','final share = keep ?? amount ~/ months + 1;')
+M('loans',LP,'final share = keep ?? _evenShare(amount, months);','final share = keep ?? _evenShare(amount, months) + 1;')
 M('loans',LP,'payment: interest + principal,','payment: principal,')
 M('loans',LP,'(monthlyRateDivisor + yearly).pow(months)','(monthlyRateDivisor + yearly).pow(months - 1)')
 M('loans',LP,'monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months))','monthlyRateDivisor * (grown - monthlyRateDivisor.pow(months - 1))')
@@ -197,7 +196,6 @@ M('loans',LP,'first: schedule.first.payment,','first: schedule.last.payment,')
 M('loans',LP,'if (yearly == BigInt.zero) {','if (yearly <= BigInt.zero) {')
 M('loans',LP,'LoanRepay.principal => share,','LoanRepay.principal => share + 1,')
 M('loans',LP,'BigInt.from(owed) * yearly * BigInt.from(forMonths),','BigInt.from(owed) * yearly,')
-M('loans',LP,'owed -= principal;','owed -= interest;') if False else None
 RA = 'modules/loans/lib/src/model/rate.dart'
 M('loans',RA,'(next >= 5 ? 1 : 0)','(next > 5 ? 1 : 0)')
 M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
@@ -231,7 +229,7 @@ M('entries',PL,'entries.where((e) => countsOn(e.date, today))','entries.where((e
 ER = 'packages/ledger/entries/lib/rules/entry_rules.dart'
 M('entries',ER,'e.date.isAfter(latestEntryDay(today))','!e.date.isBefore(latestEntryDay(today))')
 M('entries',ER,'e.isInvestment && isPlanned(e, today)','e.isInvestment && !isPlanned(e, today)')
-M('entries',ER,'today != null && e.isInvestment','e.isInvestment')
+M('entries',ER,'today != null && e.isInvestment','today != null')
 M('entries',ER,'if (e.amount <= 0 && !stock)','if (e.amount < 0 && !stock)')
 M('entries',ER,'if (e.amount <= 0 && !stock)','if (e.amount <= 0)')
 M('entries',ER,'if (e.amount > maxAmountOf(currency)) {','if (e.amount >= maxAmountOf(currency)) {')
@@ -327,8 +325,6 @@ M('domain',LM,'if (lowered > BigInt.zero) {','if (lowered >= BigInt.zero) {')
 M('domain',LM,'if (costs[i] > BigInt.zero) i,','if (costs[i] >= BigInt.zero) i,')
 M('domain',LM,'costs[i] -= parts[n].minorUnits;','costs[i] += parts[n].minorUnits;')
 M('domain',LM,'costs[i] -= cost;\n    droppedCost += cost;','droppedCost += cost;')
-M('domain',LM,'if (units[i] == BigInt.zero) continue;\n    final share','final share') if False else None
-M('domain',LM,'if (units[i] == BigInt.zero) continue;\n    final share','final share') if False else None
 IN = 'packages/domain/lib/src/credit_cards/installments.dart'
 M('domain',IN,'total - each * (count - 1)','total - each * count')
 M('domain',IN,'if (count < 1 || total < 0) {','if (count < 2 || total < 0) {')
@@ -361,7 +357,6 @@ M('domain',CB,'(earlier != null && until.compareTo(earlier) <= 0)','(earlier != 
 M('domain',CB,'for (var offset = -3; offset <= 3; offset++) {','for (var offset = -3; offset <= 2; offset++) {')
 M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','closingDay < 1 || closingDay > 31 || dueDay < 2 || dueDay > 31')
 M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','closingDay < 1 || closingDay > 30 || dueDay < 1 || dueDay > 31')
-M('domain',CB,'(result.year < 1 || result.year > 9999)','(result.year < 1 || result.year > 9998)') if False else None
 HR = 'packages/domain/lib/src/investments/holding_rules.dart'
 M('domain',HR,'shares > 0 ? HoldingStatus.held','shares >= 0 ? HoldingStatus.held')
 
@@ -473,7 +468,7 @@ M('budget',BU,'return numerator < 0 ? -1 : 1;','return 1;')
 M('budget',BU,'return max(0, heading + earlier);','return heading + earlier;')
 M('budget',BU,'if (original == null || original.date.isBefore(first)) {','if (original == null || !original.date.isAfter(first)) {')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      final of','for (final e in _book.inMonth(year, month)) {\n      final of')
-M('budget',BU,'perDay: spent ~/ days,','perDay: spent ~/ (days - 1),')
+M('budget',BU,'perDay: spent > 0 ? divideRounded(spent, days) : 0,','perDay: spent > 0 ? divideRounded(spent, days - 1) : 0,')
 M('budget',BU,'final remaining = days - passed + 1;','final remaining = days - passed;')
 M('budget',BU,'perDay: left > 0 ? left ~/ remaining : 0,','perDay: left ~/ remaining,')
 M('budget',BU,'forecast: passed >= forecastFrom ?','forecast: passed > forecastFrom ?')

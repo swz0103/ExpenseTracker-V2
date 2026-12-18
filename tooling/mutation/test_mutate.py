@@ -196,6 +196,15 @@ class EquivalentPlacementTest(unittest.TestCase):
         self.assertTrue({'Pace', 'roundsUp'} <= names)
         self.assertNotIn('forecast', names)
 
+    def test_a_change_listed_twice_is_found(self):
+        mutants = [
+            ('p-01', 'p', 'pace.dart', 'a', 'b'),
+            ('p-02', 'p', 'pace.dart', 'a', 'c'),
+            ('p-03', 'p', 'pace.dart', 'a', 'b'),
+            ('p-04', 'p', 'other.dart', 'a', 'b'),
+        ]
+        self.assertEqual(mutate.duplicates(mutants), [('p-03', 'p-01')])
+
     def test_a_reason_naming_other_code_is_found(self):
         mutants = [
             ('p-01', 'p', 'pace.dart', 'return spent * days;', 'return 0;'),
@@ -226,6 +235,16 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(
             mutate.stale_anchors(m.MUTANTS, mutate.DEFAULT_ROOT), [],
             'mutant text is stale: update mutants.py')
+
+    def test_no_mutant_is_listed_twice(self):
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        self.assertEqual(mutate.duplicates(m.MUTANTS), [],
+                         'the same change twice is scored twice')
+
+    def test_every_equivalent_has_a_reason(self):
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        self.assertEqual(
+            [k for k, why in m.EQUIVALENT.items() if not why.strip()], [])
 
     def test_every_equivalent_reason_names_the_code_it_is_about(self):
         m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
