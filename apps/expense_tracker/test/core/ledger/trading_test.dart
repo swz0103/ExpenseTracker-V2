@@ -65,4 +65,32 @@ void main() {
     expect(later.value, BusinessDate(2028, 1, 7));
     expect(later, isA<WeekendsOnly<BusinessDate>>());
   });
+
+  test('the broker\'s fee: 0.1425% after the discount, rounded down, at '
+      'least NT\$20 on a board lot and NT\$1 on an odd lot', () {
+    // 1,000,000 x 0.1425% = 1,425 at no discount; 855 at 6折.
+    expect(brokerFee(1000000, 1000, discount: 10000), 1425);
+    expect(brokerFee(1000000, 1000, discount: 6000), 855);
+    // 50,000 x 0.1425% x 0.6 = 42.75: rounded down.
+    expect(brokerFee(50000, 1000, discount: 6000), 42);
+    // A board lot under the least fee pays NT$20; at it, NT$20 too.
+    expect(brokerFee(10000, 1000, discount: 6000), 20);
+    expect(brokerFee(14035, 1000, discount: 10000), 20);
+    expect(brokerFee(14100, 1000, discount: 10000), 20);
+    expect(brokerFee(14737, 1000, discount: 10000), 21);
+    // An odd lot's least fee is NT$1.
+    expect(brokerFee(300, 10, discount: 6000), 1);
+    expect(brokerFee(10000, 999, discount: 6000), 8);
+    // A broker's own least fees.
+    expect(
+      brokerFee(
+        10000,
+        1000,
+        minimums: const BrokerMinimums(boardLot: 1, oddLot: 0),
+      ),
+      8,
+    );
+    expect(brokerFee(0, 1000), 0);
+    expect(brokerFee(10000, 0), 0);
+  });
 }

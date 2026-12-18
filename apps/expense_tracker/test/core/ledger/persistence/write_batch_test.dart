@@ -7,6 +7,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
+import '../../../support/worker_gate.dart';
+
 /// D119 (`WriteBatch.putBack`): what an undo puts back (a budget, a recurring item, an account,
 /// a category) is back in its own place in the order kept, so it stands
 /// there still once the app is opened again, not last.
@@ -166,12 +168,12 @@ void main() {
     await ledger.settled;
     // As a backup or the keeper's posting: the store is the worker's
     // while the change is made ready.
-    final busy = store!.workApart(
-      (_) => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    final gate = WorkerGate();
+    final busy = store!.workApart(gate.work);
     final undo = ledger.budgetCommands.removeBudget('交通')!;
     await pumpEventQueue();
     expect(store!.busyApart, isTrue);
+    await gate.release();
     await busy;
     await ledger.settled;
     expect(ledger.problem.value, isNull);
@@ -201,12 +203,12 @@ void main() {
     // As a backup's read of a big book: the store is the worker's while
     // the merge (600 entries and the category: written apart) is made
     // ready.
-    final busy = store!.workApart(
-      (_) => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    final gate = WorkerGate();
+    final busy = store!.workApart(gate.work);
     final merged = ledger.categoryCommands.mergeCategory('交通', '娛樂');
     await pumpEventQueue();
     expect(store!.busyApart, isTrue);
+    await gate.release();
     await busy;
     await ledger.settled;
     expect(ledger.problem.value, isNull);

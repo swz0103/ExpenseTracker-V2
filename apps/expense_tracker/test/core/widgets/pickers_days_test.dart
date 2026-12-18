@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:design/keys.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:flutter/material.dart';
@@ -35,15 +36,20 @@ void main() {
         ),
       ),
     );
-    final dots = find.byWidgetPredicate(
-      (w) =>
-          w is Container &&
-          w.constraints == const BoxConstraints.tightFor(width: 4, height: 4),
-    );
-    expect(dots, findsOneWidget);
+
+    /// The days of [month] dotted on the page shown.
+    List<int> dotted(int month) => [
+      for (var d = 1; d <= 31; d++)
+        if (find
+            .byKey(Keys.dayMark(DateTime.utc(2026, month, d)))
+            .evaluate()
+            .isNotEmpty)
+          d,
+    ];
+    expect(dotted(11), [3]);
     await tester.tap(find.byTooltip(Words.previousMonth));
     await tester.pump();
-    expect(dots, findsNWidgets(2));
+    expect(dotted(10), [10, 20]);
     expect(asked, contains((2026, 10)));
   });
 
