@@ -81,7 +81,7 @@ void main() {
     int at(String words) => said.indexWhere((s) => s.contains(words));
 
     // Nothing of 總覽 under the dim: not its month, not its tabs.
-    for (final under in ['下個月', '總覽', '紀錄', '本月結餘']) {
+    for (final under in ['下個月', '首頁', '紀錄', '本月結餘']) {
       expect(at(under), -1, reason: '「$under」 read under the tour: $said');
     }
     final title = at('記一筆從這裡開始');
@@ -107,7 +107,7 @@ void main() {
     semantics.dispose();
   });
 
-  const page = ['下個月', '總覽', '紀錄', '本月結餘'];
+  const page = ['下個月', '首頁', '紀錄', '本月結餘'];
 
   testWidgets('before its card comes in, the page under the dim is not '
       'read', (tester) async {

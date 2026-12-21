@@ -26,17 +26,19 @@ void main() {
   /// The most of each, as measured. One [Semantics] more since A11Y-02:
   /// the balance card at the top of 紀錄 is a block of its own (so 20
   /// laid out, not 19, and 783 built either way). 687 since 紀錄 folds
-  /// the weeks before this one (2026-12-20): fewer rows on screen.
+  /// the weeks before this one (2026-12-20): fewer rows on screen; one
+  /// more of each (688, 90, 114) since the month has a row of its own
+  /// under the title (2026-12-21).
   const most = {
-    'built': 687,
+    'built': 688,
     'laid out': 20,
     // Render objects painted: the timeline's blocks named for a render
     // object (debugProfilePaintsEnabled), as RenderParagraph.
-    'painted': 89,
+    'painted': 90,
     // Every block of the frame's timeline: the render objects painted,
     // and the frame's phases (BUILD, LAYOUT, PAINT, COMPOSITING,
     // SEMANTICS and the rest) and the layout's dry baselines.
-    'timeline blocks': 113,
+    'timeline blocks': 114,
     'words': 0,
   };
 

@@ -4,7 +4,6 @@ import 'package:design/glyphs.dart';
 
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/widgets/balance_hero.dart';
-import '../../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
 
@@ -30,10 +29,6 @@ class SummarySection extends StatelessWidget {
           hides: true,
           income: ledger.reportService.income(year, m),
           expense: ledger.reportService.expense(year, m),
-          middle: (
-            '其中股息',
-            ledger.money(ledger.reportService.dividends(year, m)),
-          ),
         );
       },
     );

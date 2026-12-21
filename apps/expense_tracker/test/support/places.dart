@@ -46,7 +46,7 @@ Future<void> loadFonts() async {
 /// the thing to press ([go]); a card that also holds a switch named as it
 /// is is reached by its own words, so the switch is not pressed instead.
 const places = <(String, List<String>)>[
-  ('總覽', []),
+  ('首頁', []),
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
   ('篩選', ['紀錄', '~篩選']),
@@ -102,7 +102,7 @@ const places = <(String, List<String>)>[
   ('外觀與操作', ['更多', '設定', '外觀與操作']),
   ('外觀', ['更多', '設定', '外觀與操作', '外觀']),
   ('桌面小工具', ['更多', '設定', '外觀與操作', '桌面小工具']),
-  ('總覽區塊', ['更多', '設定', '外觀與操作', '總覽區塊']),
+  ('首頁區塊', ['更多', '設定', '外觀與操作', '首頁區塊']),
   ('最近刪除', ['更多', '設定', '最近刪除']),
   ('備份與還原', ['更多', '設定', '沒有自動備份']),
   ('記一筆', ['~記一筆']),
@@ -212,7 +212,7 @@ Ledger newLedger() => Ledger(
 
 /// 總覽 of a [newLedger]: the first steps over the rest (UX-12), which
 /// no other book shows, as each has entries from long ago.
-final newBookPlace = Place('總覽 新帳本', (tester, look) async {
+final newBookPlace = Place('首頁 新帳本', (tester, look) async {
   await show(
     tester,
     look.width,
