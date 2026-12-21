@@ -360,16 +360,16 @@ class _EntriesPageState extends State<EntriesPage> {
     final account = filter.account;
     return [
       // Named as its tab is (UX-08).
-      PageHeader(
-        Words.records,
-        trailing: MonthSwitch(
-          month: _month,
-          latest: _latest,
-          onChanged: (m) => setState(() {
-            _month = m;
-            _opened.clear();
-          }),
-        ),
+      const PageHeader(Words.records),
+      // On a row of its own, in words (2026-12-20).
+      MonthSwitch(
+        month: _month,
+        latest: _latest,
+        full: true,
+        onChanged: (m) => setState(() {
+          _month = m;
+          _opened.clear();
+        }),
       ),
       if (_picked.isNotEmpty)
         PickBar(

@@ -108,7 +108,7 @@ void main() {
     // Before review 148: every entry mapped as 更多 opened (200,896 of
     // the reads).
     expect(more, lessThanOrEqualTo(_moreOpened));
-    await go(tester, ['總覽']);
+    await go(tester, ['首頁']);
     ledger.categoryCommands.addCategory(Category('寵物', 'other', 0xFF5B8DB0));
     final card = ledger.accounts.all.first;
     ledger.accountCommands.updateAccount(card.copyWith(name: '改名'));

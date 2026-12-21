@@ -282,7 +282,7 @@ void main() {
 
   testWidgets('every place opens', (tester) async {
     await show(tester);
-    expect(find.text('總覽'), findsWidgets);
+    expect(find.text('首頁'), findsWidgets);
     expect(find.text('17,519'), findsOneWidget);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();

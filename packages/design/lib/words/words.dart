@@ -137,6 +137,12 @@ abstract final class Words {
   /// A change just made taken back, from its note (D81: 復原; D82).
   static const undo = '復原';
 
+  /// What was kept of the income, as a share: 存下 66%.
+  static const kept = '存下';
+
+  /// How much more than the income went out, as a share: 多花 50%.
+  static const overspent = '多花';
+
   /// Shown as a row slides past the line where a let-go deletes it.
   static const releaseToDelete = '放開就刪除';
 

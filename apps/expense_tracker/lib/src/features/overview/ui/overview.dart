@@ -6,6 +6,7 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
+import '../../../core/messages/shell_messages.dart';
 import '../../../core/navigation/nav.dart';
 import 'sections/assets_section.dart';
 import 'sections/card_due_section.dart';
@@ -19,7 +20,7 @@ import 'package:design/spacing.dart';
 
 import '../model/home_widget.dart';
 
-/// 總覽: the month in four figures, what falls due, a week of days with
+/// 首頁 (總覽 until 2026-12): the month in four figures, what falls due, a week of days with
 /// the chosen day's entries, the market, spending against the budget,
 /// where the assets are and six months of income and spending.
 ///
@@ -122,13 +123,17 @@ class _OverviewPageState extends State<OverviewPage> {
         // The month switch reads only the day, told with every change of the
         // book, as with one of the entries.
         listenable: ledger.watch(const {Topic.entries}),
-        builder: (context, _) => PageHeader(
-          '總覽',
-          trailing: MonthSwitch(
-            month: _month,
-            latest: (ledger.today.year, ledger.today.month),
-            onChanged: _showMonth,
-          ),
+        builder: (context, _) => Column(
+          children: [
+            const PageHeader(ShellWords.overview),
+            // On a row of its own, in words (2026-12-20).
+            MonthSwitch(
+              month: _month,
+              latest: (ledger.today.year, ledger.today.month),
+              onChanged: _showMonth,
+              full: true,
+            ),
+          ],
         ),
       ),
       children: [

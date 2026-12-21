@@ -87,7 +87,7 @@ class _OverviewEditorState extends State<_OverviewEditor> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            '調整總覽',
+            '調整首頁',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: TextSize.heading,

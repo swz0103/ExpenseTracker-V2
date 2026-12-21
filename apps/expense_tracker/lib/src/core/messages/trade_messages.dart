@@ -111,8 +111,8 @@ abstract final class AppearanceWords {
   static const vibrationDetail = '標準比輕重一級';
   static const homeWidget = '桌面小工具';
   static const homeWidgetDetail =
-      '桌面上任何人都看得到，帳本鎖定時也一樣。開著「隱藏金額」（總覽的眼睛）時，小工具與通知都不寫金額，重開 App 也一樣';
-  static const blocks = '總覽區塊';
+      '桌面上任何人都看得到，帳本鎖定時也一樣。開著「隱藏金額」（首頁的眼睛）時，小工具與通知都不寫金額，重開 App 也一樣';
+  static const blocks = '首頁區塊';
   static const blocksDetail = '排序、隱藏';
 
   /// The made-up figures 本月概況's choices are drawn with: what is left

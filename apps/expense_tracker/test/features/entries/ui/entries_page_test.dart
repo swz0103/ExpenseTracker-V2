@@ -246,7 +246,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(next);
     await tester.pumpAndSettle();
-    expect(find.text('2026 / 12'), findsOneWidget);
+    expect(find.text('2026 年 12 月'), findsOneWidget);
     expect(find.text('房租'), findsOneWidget);
     final arrow = find.ancestor(of: next, matching: find.byType(IconButton));
     expect(tester.widget<IconButton>(arrow.first).onPressed, isNull);

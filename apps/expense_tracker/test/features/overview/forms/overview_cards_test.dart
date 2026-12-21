@@ -50,6 +50,6 @@ void main() {
     await show(tester);
     expect(find.text(AppearanceWords.blocksDetail), findsOneWidget);
     await go(tester, [AppearanceWords.blocks]);
-    expect(find.text('調整總覽'), findsOneWidget);
+    expect(find.text('調整首頁'), findsOneWidget);
   });
 }

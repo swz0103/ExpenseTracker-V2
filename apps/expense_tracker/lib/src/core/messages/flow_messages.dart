@@ -10,7 +10,7 @@ abstract final class FlowWords {
   /// third, a backup, is the backup reminder under them.
   static const startTitle = '起步';
   static const startBalances = '設定帳戶的目前餘額';
-  static const startBalancesDetail = '現金、銀行的餘額設好，總覽與淨資產才準';
+  static const startBalancesDetail = '現金、銀行的餘額設好，首頁與淨資產才準';
   static const startPassword = '設定帳本密碼';
   static const startPasswordDetail = '打開 App 時要輸入，也可以不設';
   static const startClose = '不再顯示起步提醒';

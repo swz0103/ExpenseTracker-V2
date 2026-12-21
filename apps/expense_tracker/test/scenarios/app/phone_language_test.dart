@@ -37,7 +37,7 @@ void main() {
       // October's spending in the demo book, on the overview.
       expect(find.text('17,519'), findsOneWidget);
       expect(find.text('17.519'), findsNothing);
-      expect(find.text('總覽'), findsWidgets);
+      expect(find.text('首頁'), findsWidgets);
     });
   }
 }

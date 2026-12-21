@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
 
-/// 調整總覽: hiding a block and showing it again, dragging one to another
+/// 調整首頁: hiding a block and showing it again, dragging one to another
 /// place, and 恢復預設, each kept in the preferences at once.
 void main() {
   setUpAll(loadFonts);
@@ -48,7 +48,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.text('調整總覽'), findsOneWidget);
+    expect(find.text('調整首頁'), findsOneWidget);
     expect(listed(tester), ['預算與即將扣款', '每日紀錄', '投資行情', '財務分布', '收支對照']);
     await go(tester, ['每日紀錄']);
     expect(preferences.overview, [

@@ -88,8 +88,16 @@ class MonthSwitch extends StatelessWidget {
       nextLabel: Words.nextMonth,
       onPrevious: () => onChanged(_step(-1)),
       onNext: atEnd ? null : () => onChanged(_step(1)),
+      // On its own row: across it, the arrows at its ends, the month bold.
+      expand: full,
+      style: full ? _fullStyle : StepSwitch.wordsStyle,
     );
   }
+
+  static const _fullStyle = TextStyle(
+    fontSize: TextSize.title,
+    fontWeight: FontWeight.w800,
+  );
 }
 
 /// Words between a back and a forward arrow, such as a month, a week or
@@ -106,15 +114,18 @@ class StepSwitch extends StatelessWidget {
     this.onNext,
     this.onLabelTap,
     this.labelHint = '選擇範圍',
-    this.style = const TextStyle(
-      fontSize: TextSize.title,
-      fontWeight: FontWeight.w600,
-    ),
+    this.style = wordsStyle,
     this.iconSize = 18,
     this.expand = false,
   });
 
   final String label;
+
+  /// How the words are written unless asked otherwise.
+  static const wordsStyle = TextStyle(
+    fontSize: TextSize.title,
+    fontWeight: FontWeight.w600,
+  );
 
   /// What the arrows are called, such as 上個月 and 下個月.
   final String previousLabel;

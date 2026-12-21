@@ -52,6 +52,7 @@ void main() {
     // be (each of them has three digits or more).
     for (final words in [
       '2026 / 10',
+      '2026 年 10 月',
       '2025/1/8',
       '21:00',
       '12.0%',
