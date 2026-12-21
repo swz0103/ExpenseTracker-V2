@@ -105,11 +105,15 @@ extension ComposerAmount on ComposerState {
         form.more &&
         form.refundedPurchase == null &&
         (form.mode == ComposeMode.expense || form.mode == ComposeMode.income);
-    if (!extras) return amountPad(done, onDone);
-    return ExtrasFields(this).panel(
-      expense: form.mode == ComposeMode.expense,
-      done: done,
-      onDone: onDone,
+    return KeyedSubtree(
+      key: typing.area,
+      child: extras
+          ? ExtrasFields(this).panel(
+              expense: form.mode == ComposeMode.expense,
+              done: done,
+              onDone: onDone,
+            )
+          : amountPad(done, onDone),
     );
   }
 
@@ -166,4 +170,17 @@ extension ComposerAmount on ComposerState {
 final class PadTyping {
   AmountKeys? keys;
   int? gave;
+
+  /// Holds the keypad or what stands in its place, so what floats over
+  /// the form can open just above it.
+  final area = GlobalKey();
+
+  /// How far the keypad's top stands off the screen's foot; 0 before it
+  /// is laid out.
+  double heightIn(BuildContext context) {
+    final box = area.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return 0;
+    return MediaQuery.sizeOf(context).height -
+        box.localToGlobal(Offset.zero).dy;
+  }
 }
