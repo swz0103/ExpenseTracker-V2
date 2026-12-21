@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -150,9 +151,30 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await go(tester, ['日期']);
+    await go(tester, ['全部']);
     await tester.tap(find.byTooltip(Words.back).last);
     await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+  });
+
+  testWidgets('the calendar floats just above the keypad, and a tap off '
+      'it closes it with the day as it was', (tester) async {
+    await open(tester);
+    await go(tester, ['日期']);
+    final card = tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(DayChoices),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final pad = tester.getRect(find.byKey(Keys.pad('7')));
+    expect(card.bottom, lessThanOrEqualTo(pad.top));
+    expect(pad.top - card.bottom, lessThan(Space.target));
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayChoices), findsNothing);
     expect(find.bySemanticsLabel('日期：今天 10/4'), findsOneWidget);
   });
 

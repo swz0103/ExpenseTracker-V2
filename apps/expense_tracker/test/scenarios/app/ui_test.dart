@@ -518,6 +518,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Composer), findsOneWidget);
     expect(find.byType(DayChoices), findsOneWidget);
+    // The calendar floats over the form: a tap off it, then the form.
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayChoices), findsNothing);
     Navigator.of(tester.element(find.byType(Composer))).pop();
     await tester.pumpAndSettle();
     await tester.longPress(find.text('週末點心'));
