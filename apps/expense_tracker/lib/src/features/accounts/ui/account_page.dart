@@ -227,54 +227,21 @@ class _MonthFlow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flow = ledger.balanceService.flowOf(account.id, ledger.today);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s4),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Expanded(
-              child: _figure(
-                AccountWords.flowIn,
-                flow.inflow,
-                AppColors.positive,
-              ),
-            ),
-            const VerticalDivider(width: Space.s4, color: AppColors.line),
-            Expanded(
-              child: _figure(
-                AccountWords.flowOut,
-                flow.outflow,
-                AppColors.negative,
-              ),
-            ),
-          ],
-        ),
+    FigureColumn figure(String label, int amount, Color color) => FigureColumn(
+      label: label,
+      value: ledger.moneyIn(amount, account.currency),
+      spoken: ledger.spoken(
+        amount,
+        currency: account.currency,
+        sense: AmountSense.plain,
       ),
+      color: color,
     );
+    return FigureColumns([
+      figure(AccountWords.flowIn, flow.inflow, AppColors.positive),
+      figure(AccountWords.flowOut, flow.outflow, AppColors.negative),
+    ]);
   }
-
-  Widget _figure(String label, int amount, Color color) => MergeSemantics(
-    child: Column(
-      children: [
-        Text(label, textAlign: TextAlign.center, style: mutedSmall),
-        OneLine(
-          ledger.moneyIn(amount, account.currency),
-          alignment: Alignment.center,
-          textAlign: TextAlign.center,
-          semanticsLabel: ledger.spoken(
-            amount,
-            currency: account.currency,
-            sense: AmountSense.plain,
-          ),
-          style: TextStyle(
-            fontSize: TextSize.title,
-            fontWeight: FontWeight.w800,
-            color: deepOf(color),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// The row of what is done with an account: 記一筆, a transfer, and 對帳
