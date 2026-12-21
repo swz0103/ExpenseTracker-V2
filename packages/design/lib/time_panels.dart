@@ -96,7 +96,7 @@ class _RangePanelState extends State<_RangePanel> {
     final lastMonth = _make(today.year, today.month - 1, 1);
     return [
       (Words.today, today, today),
-      ('本週', weekStart, today),
+      (Words.thisWeek, weekStart, today),
       ('本月', _make(today.year, today.month, 1), today),
       ('上月', lastMonth, _make(today.year, today.month, 0)),
       ('今年', _make(today.year, 1, 1), today),

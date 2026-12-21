@@ -20,6 +20,8 @@ import '../model/record_rows.dart';
 import 'day_heading_words.dart';
 import 'entries_filter_sheet.dart';
 import 'entries_search.dart';
+import 'record_lines.dart';
+import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
 
@@ -70,6 +72,10 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// The entries picked for a change at once; a long press starts it.
   final _picked = <String>{};
+
+  /// The weeks before this one opened by a tap on their line, by their
+  /// Sunday; a new month starts with them folded again.
+  final _opened = <DateTime>{};
 
   String get _words => (_search ?? '').trim();
 
@@ -234,7 +240,15 @@ class _EntriesPageState extends State<EntriesPage> {
       listenable: _changes,
       builder: (context, _) {
         final shown = _shownNow();
-        final lines = shown.lines;
+        // A search or a filter lists every match, by day; the month
+        // alone goes by week, the weeks before this one folded.
+        final narrowed = _words.isNotEmpty || _filter.count > 0;
+        final lines = recordLines(
+          shown.rows,
+          daySums: shown.daySums,
+          today: narrowed ? null : widget.ledger.today,
+          opened: _opened,
+        );
         // The title and month stay on top; the rest scrolls under them.
         final [title, ...head] = _head(shown);
         return Column(
@@ -288,7 +302,10 @@ class _EntriesPageState extends State<EntriesPage> {
     final (year, month) = shiftMonth(_month.$1, _month.$2, by);
     if (monthIndex(year, month) > monthIndex(lastYear, lastMonth)) return;
     Haptics.selection();
-    setState(() => _month = (year, month));
+    setState(() {
+      _month = (year, month);
+      _opened.clear();
+    });
   }
 
   /// The search box's look: a white pill with a magnifier, and a clear
@@ -337,7 +354,10 @@ class _EntriesPageState extends State<EntriesPage> {
         trailing: MonthSwitch(
           month: _month,
           latest: _latest,
-          onChanged: (m) => setState(() => _month = m),
+          onChanged: (m) => setState(() {
+            _month = m;
+            _opened.clear();
+          }),
         ),
       ),
       if (_picked.isNotEmpty)
@@ -382,7 +402,7 @@ class _EntriesPageState extends State<EntriesPage> {
           accountName: account == null ? null : ledger.account(account).name,
           onChange: (change) => setState(() => _filter = change(_filter)),
         ),
-      if (shown.lines.isEmpty) _empty(searching || filter.count > 0),
+      if (shown.rows.isEmpty) _empty(searching || filter.count > 0),
     ];
   }
 
@@ -417,14 +437,22 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// A line of the list: a day's heading with what was spent, or one of
   /// the day's entries, a slice of the day's card.
-  Widget _line(_Line line) => switch (line) {
-    _Heading(:final day, :final sums) => _heading(day, sums),
-    _Row(:final entry, :final merge, :final first, :final last) => GroupBox(
-      // None: a row's 編輯 and 刪除 reach the card's edges.
-      padding: EdgeInsets.zero,
-      top: first,
-      bottom: last,
-      child: _tile(entry, merge: merge, last: last),
+  Widget _line(RecordLine line) => switch (line) {
+    WeekLine() => WeekFold(
+      line,
+      today: widget.ledger.today,
+      onTap: line.current
+          ? null
+          : () => setState(() {
+              if (!_opened.remove(line.start)) _opened.add(line.start);
+            }),
+    ),
+    DayLine(:final day, :final sums) => _heading(day, sums),
+    EntryLine(:final entry, :final merge, :final first, :final last) => _tile(
+      entry,
+      merge: merge,
+      first: first,
+      last: last,
     ),
   };
 
@@ -435,8 +463,14 @@ class _EntriesPageState extends State<EntriesPage> {
     return DayHeading(day, total: words);
   }
 
-  Widget _tile(Entry e, {required bool merge, required bool last}) {
+  Widget _tile(
+    Entry e, {
+    required bool merge,
+    required bool first,
+    required bool last,
+  }) {
     final ledger = widget.ledger;
+    final line = (above: !first, below: !last);
     if (_picked.isNotEmpty) {
       return Container(
         color: _picked.contains(e.id)
@@ -447,6 +481,7 @@ class _EntriesPageState extends State<EntriesPage> {
           entry: e,
           divider: !last,
           merge: merge,
+          line: line,
           onTap: () => _toggle(e),
         ),
       );
@@ -456,6 +491,7 @@ class _EntriesPageState extends State<EntriesPage> {
       entry: e,
       divider: !last,
       merge: merge,
+      line: line,
       onOpen: widget.nav.showEntry,
       onLongPress: () => _toggle(e),
     );
@@ -463,74 +499,21 @@ class _EntriesPageState extends State<EntriesPage> {
 }
 
 /// What the record list shows for one month, filter, search and day,
-/// with the [key] they make: the rows, as lines, and their sums.
+/// with the [key] they make: the rows and their sums.
 final class _Shown {
   _Shown(
     this.key,
-    List<RecordRow> shown,
+    this.rows,
     ({int income, int expense}) totals, {
-    Map<DateTime, ({int income, int expense})>? daySums,
-  }) : lines = _linesOf(shown, daySums),
-       income = totals.income,
+    this.daySums,
+  }) : income = totals.income,
        expense = totals.expense;
 
   final Record key;
-  final List<_Line> lines;
+  final List<RecordRow> rows;
+  final Map<DateTime, ({int income, int expense})>? daySums;
   final int income;
   final int expense;
-
-  /// Each day's heading, then its rows, newest first, one line each;
-  /// with [daySums], each heading carries what its listed entries sum to.
-  static List<_Line> _linesOf(
-    List<RecordRow> shown,
-    Map<DateTime, ({int income, int expense})>? daySums,
-  ) => [
-    for (final (i, (:entry, :merge)) in shown.indexed) ...[
-      if (i == 0 || shown[i - 1].entry.date != entry.date)
-        _Heading(
-          entry.date,
-          daySums == null
-              ? null
-              : daySums[entry.date] ?? (income: 0, expense: 0),
-        ),
-      _Row(
-        entry,
-        merge: merge,
-        first: i == 0 || shown[i - 1].entry.date != entry.date,
-        last: i == shown.length - 1 || shown[i + 1].entry.date != entry.date,
-      ),
-    ],
-  ];
-}
-
-/// One line of the record list.
-sealed class _Line {}
-
-/// A day's date, and while the list is narrowed what its listed entries
-/// came to ([sums]); null when it is headed with the day's whole
-/// spending.
-final class _Heading extends _Line {
-  _Heading(this.day, this.sums);
-
-  final DateTime day;
-  final ({int income, int expense})? sums;
-}
-
-/// One of a day's rows: a slice of the day's card, the [first] with
-/// its top corners and the [last] with its bottom ones; [merge] as
-/// `RecordRow`'s `merge`.
-final class _Row extends _Line {
-  _Row(
-    this.entry, {
-    required this.merge,
-    required this.first,
-    required this.last,
-  });
-
-  final Entry entry;
-  final bool merge;
-  final bool first;
-  final bool last;
 }
 
 /// What can be done to the picked entries at once.

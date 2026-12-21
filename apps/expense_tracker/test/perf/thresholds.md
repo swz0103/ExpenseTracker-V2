@@ -207,7 +207,9 @@ emulator gives. The gate counts the same frame on the demo book
 rows: 783 widgets built there, against the 775 here. Two books, not a
 drift. It gates the render objects painted (91) and the frame's timeline
 blocks (115, the paints with the frame's phases) apart, and reports
-every count that moved at once (review 132).
+every count that moved at once (review 132). Since 紀錄 folds the weeks
+before this one (2026-12-21) the demo's frame builds 687, paints 89 and
+has 113 blocks: fewer rows on screen.
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory

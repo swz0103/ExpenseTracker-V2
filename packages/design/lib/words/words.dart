@@ -173,6 +173,7 @@ abstract final class Words {
 
   // Days and months.
   static const today = '今天';
+  static const thisWeek = '本週';
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
 

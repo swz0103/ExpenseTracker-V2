@@ -252,4 +252,22 @@ void main() {
       DateTime.utc(2026, 12, 5),
     );
   });
+
+  testWidgets('the weeks before this one fold to a line; a tap opens one', (
+    tester,
+  ) async {
+    await show(tester, 360, 1, height: 1400);
+    await go(tester, ['紀錄']);
+    // The demo book's today is Sunday 10/4: 10/1 – 10/3 is last week.
+    expect(find.text('Spotify Premium'), findsNothing);
+    await go(tester, ['10/1 – 10/3']);
+    expect(find.text('Spotify Premium'), findsOneWidget);
+    await go(tester, ['10/1 – 10/3']);
+    expect(find.text('Spotify Premium'), findsNothing);
+    // A search lists every match, whatever its week.
+    await tester.enterText(find.byType(TextField).first, 'Spotify');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Spotify Premium'), findsWidgets);
+  });
 }

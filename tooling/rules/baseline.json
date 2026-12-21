@@ -91,7 +91,7 @@
     "apps/expense_tracker/lib/src/features/lock/ui/views/unlock_view.dart": 4,
     "apps/expense_tracker/lib/src/features/lock/ui/views/welcome_view.dart": 7,
     "apps/expense_tracker/lib/src/features/overview/forms/overview_editor.dart": 4,
-    "apps/expense_tracker/lib/src/features/overview/forms/widget_face.dart": 4,
+    "apps/expense_tracker/lib/src/features/overview/forms/widget_face.dart": 3,
     "apps/expense_tracker/lib/src/features/overview/model/home_widget.dart": 8,
     "apps/expense_tracker/lib/src/features/overview/model/overview_blocks.dart": 5,
     "apps/expense_tracker/lib/src/features/overview/ui/overview.dart": 1,
