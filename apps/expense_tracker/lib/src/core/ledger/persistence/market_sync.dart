@@ -322,11 +322,39 @@ final class MarketSync {
         final fallback = await gateway.listedHistoryClose(code);
         if (fallback.value != null) result = fallback;
       }
+      // Still no close, or only an old one: TWSE's quote board, the
+      // second layer. A close it gives over an exchange's is taken only
+      // when newer and near it ([boardAgrees]); the doubt rules then
+      // weigh it against the one kept like any other (D95).
+      if (result.value == null || result.state == MarketState.stale) {
+        final board = await gateway.misClose(code);
+        final official = result.value;
+        final live = board.value;
+        if (live != null && (official == null || boardAgrees(live, official))) {
+          result = board;
+        }
+      }
       return (close: result.value, failed: result.value == null && failed);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
       return (close: null, failed: true);
     }
+  }
+
+  /// How far the quote board's close may stand from an exchange's older
+  /// one and still be taken over it: 15%, as the first version of the
+  /// app weighed the two (`mergePriceSources`).
+  static const boardTolerance = 0.15;
+
+  /// Whether the quote board's [live] close may stand in for an
+  /// exchange's older [official] one: dated after it, and within
+  /// [boardTolerance] of it. Otherwise the exchange's stands.
+  static bool boardAgrees(StockClose live, StockClose official) {
+    if (live.asOf.compareTo(official.asOf) <= 0) return false;
+    final a = parseDecimal(live.decimalPrice);
+    final b = parseDecimal(official.decimalPrice);
+    if (a == null || b == null || b <= 0) return false;
+    return (a - b).abs() / b <= boardTolerance;
   }
 
   /// Keeps the closes of [code] a month report gave ([closes], oldest or

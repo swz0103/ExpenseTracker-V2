@@ -263,6 +263,22 @@ final class MarketDataGateway {
         'response': 'json',
       });
 
+  /// TWSE's quote board (基本市況報導), the one TWSE's own pages read:
+  /// listed and over-the-counter alike, often with a day's close before
+  /// the day lists have it. It has no published contract and may change
+  /// at any time, so it is only asked for a close the day lists lack or
+  /// hold only an old one of, never first (the second of three layers:
+  /// day lists, this board, a price typed by hand).
+  static const misHost = 'mis.twse.com.tw';
+
+  /// The quote board's reply for [symbol], asked as listed and as traded
+  /// over the counter at once: only the one it is traded on answers.
+  static Uri misUri(String symbol) => Uri.https(
+    misHost,
+    '/stock/api/getStockInfo.jsp',
+    {'ex_ch': 'tse_$symbol.tw|otc_$symbol.tw', 'json': '1', 'delay': '0'},
+  );
+
   final MarketTransport _transport;
   final DateTime Function() _clock;
 
@@ -393,6 +409,89 @@ final class MarketDataGateway {
       }
     }
     return last ?? const MarketResult(MarketState.missing, reason: 'No trade');
+  }
+
+  /// [symbol]'s close on TWSE's quote board ([misUri]): the last trade of
+  /// a finished session, listed or over the counter. A price of a session
+  /// still under way (before [marketClose] on the market's day) is no
+  /// close and is not taken: missing. Stale when older than
+  /// [maximumObservationAge].
+  Future<MarketResult<StockClose>> misClose(String symbol) async {
+    if (!_symbol.hasMatch(symbol)) {
+      return const MarketResult(
+        MarketState.unsupported,
+        reason: 'Only Taiwan stocks and ETFs',
+      );
+    }
+    final uri = misUri(symbol);
+    final fetched = await _fetch(uri);
+    final snapshot = fetched.snapshot;
+    if (snapshot == null) {
+      return MarketResult(
+        fetched.state,
+        reason: fetched.reason,
+        unreached: fetched.state == MarketState.failed,
+      );
+    }
+    try {
+      final close = _boardClose(snapshot, symbol);
+      if (close == null) {
+        return const MarketResult(MarketState.missing, reason: 'No close');
+      }
+      final stale = fetched.state == MarketState.stale || _old(close.asOf);
+      return MarketResult(
+        stale ? MarketState.stale : MarketState.available,
+        value: close,
+        reason: stale ? fetched.reason ?? 'Old observation' : null,
+      );
+    } on FormatException {
+      _forget(uri, snapshot);
+      return const MarketResult(MarketState.failed, reason: 'Bad quote');
+    }
+  }
+
+  /// The close of [symbol] in a quote board reply: its row's last trade
+  /// (`z`), dated by `d` (yyyymmdd); the change from the close before
+  /// (`y`). Null when the board has no row of it, no trade, or a session
+  /// still under way.
+  StockClose? _boardClose(_Snapshot snapshot, String symbol) {
+    final body = snapshot.decoded;
+    if (body is! Map<String, Object?>) {
+      throw const FormatException('Expected a quote board');
+    }
+    final rows = body['msgArray'];
+    if (rows is! List) throw const FormatException('Expected quote rows');
+    final now = _clock();
+    for (final row in rows) {
+      if (row is! Map<String, Object?>) {
+        throw const FormatException('Invalid quote row');
+      }
+      if (row['c'] != symbol) continue;
+      final last = row['z'];
+      final price = last is String ? _positiveDecimal(last) : null;
+      if (price == null) continue;
+      final asOf = _gregorianDate(row['d']);
+      // A day after today is no close (D95); today's before the market
+      // closes is a price of the session, not its close.
+      if (_ahead(asOf)) continue;
+      if (asOf == _taipeiDate(now) && now.isBefore(marketCloseOn(asOf))) {
+        continue;
+      }
+      final before = row['y'];
+      final previous = before is String ? _positiveDecimal(before) : null;
+      final name = row['n'];
+      return StockClose(
+        symbol: symbol,
+        decimalPrice: price,
+        asOf: asOf,
+        fetchedAt: snapshot.fetchedAt,
+        name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+        decimalChange: previous == null
+            ? null
+            : _decimalDifference(price, previous),
+      );
+    }
+    return null;
   }
 
   /// Lets go of [snapshot] of [uri], a month report not served (a busy or
@@ -606,8 +705,12 @@ final class MarketDataGateway {
       final MarketResponse response;
       try {
         final asked = _transport.get(uri);
+        // One stock's reply (a month report, the quote board) is small:
+        // waited for less than a day list of the whole market.
         response = await asked.timeout(
-          _isMonthReport(uri) ? requestDeadline : listDeadline,
+          _isMonthReport(uri) || uri.host == misHost
+              ? requestDeadline
+              : listDeadline,
         );
       } finally {
         replied();
@@ -834,6 +937,40 @@ BusinessDate _rocSlashDate(Object? value) {
     int.parse(match[2]!),
     int.parse(match[3]!),
   );
+}
+
+/// A date as the quote board writes it, `20261218`.
+BusinessDate _gregorianDate(Object? value) {
+  if (value is! String || !RegExp(r'^[0-9]{8}$').hasMatch(value)) {
+    throw const FormatException('Invalid date');
+  }
+  final (year, month, day) = (
+    int.parse(value.substring(0, 4)),
+    int.parse(value.substring(4, 6)),
+    int.parse(value.substring(6, 8)),
+  );
+  final date = DateTime.utc(year, month, day);
+  if (date.month != month || date.day != day) {
+    throw const FormatException('Invalid date');
+  }
+  return BusinessDate(year, month, day);
+}
+
+/// [a] − [b], both plain decimal text (`1085.0000`, `1070`), exactly:
+/// signed, with the longer of their two scales, such as `15.0000`.
+String _decimalDifference(String a, String b) {
+  int scaleOf(String s) => s.contains('.') ? s.length - s.indexOf('.') - 1 : 0;
+  final scale = scaleOf(a) > scaleOf(b) ? scaleOf(a) : scaleOf(b);
+  BigInt units(String s) {
+    final digits = s.replaceAll('.', '');
+    return BigInt.parse(digits) * BigInt.from(10).pow(scale - scaleOf(s));
+  }
+
+  final difference = units(a) - units(b);
+  final text = difference.abs().toString().padLeft(scale + 1, '0');
+  final whole = text.substring(0, text.length - scale);
+  final fraction = scale == 0 ? '' : '.${text.substring(text.length - scale)}';
+  return '${difference.isNegative ? '-' : ''}$whole$fraction';
 }
 
 BusinessDate _rocDate(Object? value) {
