@@ -21,8 +21,11 @@ void main() {
   // 876, for an entry or the amounts too). The amounts hidden build 850
   // since R140-3: 投資行情 draws no bars then, as they told the moves.
   // An entry builds 867 and the amounts 843 since 首頁 (2026-12-21): no
-  // 其中股息 under the balance.
-  const most = {'nothing': 0, 'a budget': 78, 'an entry': 867, 'amounts': 843};
+  // 其中股息 under the balance. A budget, an entry and the amounts build
+  // 33 more (111, 900, 876) since 首頁's three cards (2026-12-21):
+  // 投資今日 sits in the same row as 還能花, and the row chooses three
+  // across or two by all three.
+  const most = {'nothing': 0, 'a budget': 111, 'an entry': 900, 'amounts': 876};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text

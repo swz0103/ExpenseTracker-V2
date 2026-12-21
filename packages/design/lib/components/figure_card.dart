@@ -15,7 +15,7 @@ import '../spacing.dart';
 /// A small card with a figure, in the tint of [color]: its mark on a
 /// solid square at the top left with [label] beside it, then the figure
 /// ([value]) and a line ([sub]) under it; [lead] goes to its left and
-/// [child] underneath. The 預算, 即將扣款 and 行情 cards of 總覽.
+/// [child] underneath. The 還能花, 下一筆扣款 and 投資今日 cards of 首頁.
 class FigureCard extends StatelessWidget {
   const FigureCard({
     super.key,

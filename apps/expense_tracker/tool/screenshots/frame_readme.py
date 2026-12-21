@@ -9,7 +9,7 @@ SHOT a page of `flutter test tool/screenshots` (SHOTS_ONLY, SHOTS_OUT).
 The README's images (docs/images), from apps/expense_tracker, with
 R=build/screenshots and `light`/`dark` the shade of each page:
   hero.png      1800 772  217,226,226 230,233,229 30,37,41
-                01 總覽, 60 記一筆, 13 報表 收支, 17 投資 持股, 25 預算管理
+                01 首頁, 60 記一筆, 13 報表 收支, 17 投資 持股, 25 預算管理
   daily.png     1400 984  232,222,213 242,237,230 30,37,41
                 02 紀錄, 14 報表 分類, 16 報表 習慣
   accounts.png  1400 984  215,224,232 234,239,242 30,37,41
@@ -19,7 +19,7 @@ R=build/screenshots and `light`/`dark` the shade of each page:
   planning.png  1400 984  217,232,224 235,242,238 30,37,41
                 25 預算管理, 28 定期交易, 34 訂閱與固定支出
   dark.png      1400 984  42,50,55 30,37,41 14,18,21 (the dark pages)
-                01 總覽, 13 報表 收支, 19 一檔持股
+                01 首頁, 13 報表 收支, 19 一檔持股
 Needs Pillow.
 """
 import sys
