@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'words/words.dart';
 import 'theme.dart';
 import 'keys.dart';
 import 'shape.dart';
+import 'spacing.dart';
 
 /// The app's one place for notes at the bottom (`MaterialApp`'s
 /// `scaffoldMessengerKey`), so one can be shown from where there is no
@@ -36,8 +38,116 @@ void showNoteOn(ScaffoldMessengerState messenger, String message) =>
 /// 復原 to run [undo] (D82): the one way such a change is told. A change
 /// told this way is not asked about first; one that cannot be undone is
 /// asked first (`confirm`) and then told with [showNote].
-void showUndo(BuildContext context, String done, VoidCallback undo) =>
-    showNote(context, done, action: Words.undo, onAction: undo);
+///
+/// The note counts down the seconds it has left beside 復原 (「復原 · 5」,
+/// confirmation level 1); [again] with [onAgain] puts a second button
+/// before it, such as 再記一筆 after a record is kept.
+void showUndo(
+  BuildContext context,
+  String done,
+  VoidCallback undo, {
+  String? again,
+  VoidCallback? onAgain,
+}) {
+  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: UndoNote(
+        done: done,
+        undo: () {
+          messenger.hideCurrentSnackBar();
+          undo();
+        },
+        again: again,
+        onAgain: onAgain == null
+            ? null
+            : () {
+                messenger.hideCurrentSnackBar();
+                onAgain();
+              },
+      ),
+      persist: false,
+      // Exception to motion: how long the note stays to be read.
+      duration: const Duration(seconds: undoSeconds),
+    ),
+  );
+}
+
+/// How long a note with 復原 stays: the seconds its countdown starts at.
+const undoSeconds = 5;
+
+/// What [showUndo] shows: [done], then [again] when given, then 復原 with
+/// the seconds left (「復原 · 5」). Read out as 「[done]」 and a button
+/// 「復原，還有 N 秒」.
+class UndoNote extends StatefulWidget {
+  const UndoNote({
+    super.key,
+    required this.done,
+    required this.undo,
+    this.again,
+    this.onAgain,
+  });
+
+  final String done;
+  final VoidCallback undo;
+  final String? again;
+  final VoidCallback? onAgain;
+
+  @override
+  State<UndoNote> createState() => _UndoNoteState();
+}
+
+class _UndoNoteState extends State<UndoNote> {
+  var _left = undoSeconds;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_left <= 1) timer.cancel();
+      setState(() => _left = math.max(0, _left - 1));
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final action = Shade.dark ? AppColors.accent : AppColors.selected;
+    Widget button(String label, VoidCallback onTap, {Widget? after}) =>
+        TextButton(
+          key: Keys.snack(label),
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            foregroundColor: action,
+            minimumSize: const Size(Space.target, Space.target),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text(label), ?after],
+          ),
+        );
+    return Row(
+      children: [
+        Expanded(child: Text(widget.done)),
+        if ((widget.again, widget.onAgain) case (final again?, final onAgain?))
+          button(again, onAgain),
+        Semantics(
+          container: true,
+          label: Words.undoLeft(_left),
+          button: true,
+          excludeSemantics: true,
+          child: button(Words.undo, widget.undo, after: Text(' · $_left')),
+        ),
+      ],
+    );
+  }
+}
 
 /// [showNote] from code that has no screen of its own, such as what
 /// answers a fault nobody caught: said over whatever screen is open.

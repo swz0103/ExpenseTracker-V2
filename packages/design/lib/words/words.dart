@@ -117,6 +117,19 @@ abstract final class Words {
   /// A form's main button (D81: 儲存).
   static const save = '儲存';
 
+  /// 復原 with the seconds its note has left, as read out.
+  static String undoLeft(int seconds) => '$undo，還有 $seconds 秒';
+
+  /// Over the field of a change to the whole book that cannot be taken
+  /// back (confirmation level 3): [word] must be typed first.
+  static String typeToGoAhead(String word) => '輸入「$word」才能繼續';
+
+  /// What an estimate is written after: 約 1,200.
+  static const about = '約';
+
+  /// Yesterday, as a day is named in a list.
+  static const yesterday = '昨天';
+
   /// Put away, to come back (D81: 封存), and brought back (恢復).
   static const archive = '封存';
   static const unarchive = '恢復';

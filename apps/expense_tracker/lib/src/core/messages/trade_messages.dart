@@ -105,6 +105,8 @@ abstract final class BrokerMinimumText {
 /// say under their titles.
 abstract final class AppearanceWords {
   static const look = '外觀';
+  static const highContrast = '高對比';
+  static const highContrastDetail = '灰字更深、線更清楚';
   static const vibration = '震動';
   static const vibrationDetail = '標準比輕重一級';
   static const homeWidget = '桌面小工具';
@@ -123,7 +125,7 @@ abstract final class AppearanceWords {
 abstract final class AppearanceTopics {
   static const look = SettingTopic(
     AppearanceWords.look,
-    words: ['深色', '淺色', '主題'],
+    words: ['深色', '淺色', '主題', '高對比'],
   );
 
   static const vibration = SettingTopic(

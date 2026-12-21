@@ -249,4 +249,9 @@ void main() {
     // 100,000 / 1,048,576 = 0.095… → 0.1.
     expect(megabytes(100000), '0.1 MB');
   });
+
+  test('an estimate is written after 約', () {
+    expect(about(groupDigits(1200)), '約 1,200');
+    expect(about(countOf(3, CountUnit.periods)), '約 3 期');
+  });
 }
