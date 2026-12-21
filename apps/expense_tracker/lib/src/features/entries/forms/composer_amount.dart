@@ -19,6 +19,8 @@ import '../../../core/widgets/amount_keys.dart';
 
 import 'package:core/money/amount_parser.dart';
 
+import 'extras_fields.dart';
+
 import '../../../core/messages/compose_messages.dart';
 
 import 'composer_pickers.dart';
@@ -95,10 +97,21 @@ extension ComposerAmount on ComposerState {
     };
   }
 
-  /// Whether the keypad stands under the form: while an entry is written,
-  /// but for a trade, whose amount is worked out from its shares and
-  /// price.
-  bool get padShown => !viewing && form.mode != ComposeMode.investment;
+  /// Under the form: the keypad, or with 商家、標籤、備註 open on a
+  /// spending or income, those in its place; its ✓ read as [done] and
+  /// doing [onDone].
+  Widget lowerPanel(String done, VoidCallback onDone) {
+    final extras =
+        form.more &&
+        form.refundedPurchase == null &&
+        (form.mode == ComposeMode.expense || form.mode == ComposeMode.income);
+    if (!extras) return amountPad(done, onDone);
+    return ExtrasFields(this).panel(
+      expense: form.mode == ComposeMode.expense,
+      done: done,
+      onDone: onDone,
+    );
+  }
 
   /// The keypad, its ✓ read as [done] and doing [onDone].
   Widget amountPad(String done, VoidCallback onDone) => AmountPad(

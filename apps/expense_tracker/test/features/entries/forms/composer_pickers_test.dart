@@ -171,6 +171,29 @@ void main() {
     expect(made.tags, ['日本旅遊', '禮物']);
   });
 
+  testWidgets('更多 takes the keypad\'s place, and its ✓ records the note '
+      'and merchant; folded again the keypad is back', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester);
+    await amount(tester, '80');
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    expect(find.byKey(Keys.save), findsOneWidget);
+    await go(tester, ['台灣中油']);
+    await tester.enterText(find.byType(TextField).last, '加滿');
+    await tester.pump();
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    await save(tester);
+    final made = added(count).single;
+    expect((made.amount, made.merchant, made.note), (80, '台灣中油', '加滿'));
+  });
+
   testWidgets('a merchant used before brings its category and account', (
     tester,
   ) async {

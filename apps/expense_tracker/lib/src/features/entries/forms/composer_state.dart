@@ -222,6 +222,11 @@ class ComposerState extends State<Composer>
   /// What 記一筆's keypad has typed.
   final typing = PadTyping();
 
+  /// Whether the keypad stands under the form: while an entry is written,
+  /// but for a trade, whose amount is worked out from its shares and price.
+  @override
+  bool get padShown => !viewing && form.mode != ComposeMode.investment;
+
   @override
   Future<String?> newCategory() => makeCategory();
 
@@ -390,7 +395,7 @@ class ComposerState extends State<Composer>
               : _submit,
           cancel: !viewing,
         ),
-        if (padShown) amountPad(actionWord, _submit),
+        if (padShown) lowerPanel(actionWord, _submit),
       ],
     );
   }
