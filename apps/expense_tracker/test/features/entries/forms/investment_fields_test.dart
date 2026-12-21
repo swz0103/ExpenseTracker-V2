@@ -67,17 +67,27 @@ void main() {
 
   List<Entry> added(int before) => ledger.entries.all.skip(before).toList();
 
-  /// 投資 with [code] picked, [shares] at [price].
+  /// [digits] on the keypad under the form, into the figure boxed.
+  Future<void> keys(WidgetTester tester, String digits) async {
+    for (final key in digits.split('')) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  /// 投資 with [code] picked, [shares] at [price], typed on the keypad
+  /// (the shares boxed first, then the price once its card is tapped).
   Future<void> trade(
     WidgetTester tester,
     String code,
     String shares,
     String price,
   ) async {
-    await go(tester, [code, '股數']);
-    await type(tester, shares);
+    await go(tester, [code]);
+    await keys(tester, shares);
     await go(tester, ['成交價']);
-    await type(tester, price);
+    await keys(tester, price);
   }
 
   testWidgets('a buy is recorded with its shares, price and the fee changed', (
@@ -233,9 +243,11 @@ void main() {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.buy);
     await go(tester, ['全部標的', '2603']);
+    // The boxed 股數 tapped again opens the calculator; 成交價 tapped
+    // once boxes it, a second time opens the calculator for it.
     await go(tester, ['股數']);
     await type(tester, '1');
-    await go(tester, ['成交價']);
+    await go(tester, ['成交價', '成交價']);
     await type(tester, '200');
     await save(tester);
     expect(added(count).single.holding, '2603');

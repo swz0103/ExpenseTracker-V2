@@ -24,6 +24,7 @@ import 'composer_lend.dart';
 import 'composer_extras.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
+import 'pad_typing.dart';
 
 class ComposerState extends State<Composer>
     with WidgetsBindingObserver
@@ -219,13 +220,12 @@ class ComposerState extends State<Composer>
     if (widget.entry != null && !viewing) ('編輯中', AppColors.accent),
   ];
 
-  /// What 記一筆's keypad has typed.
+  @override
   final typing = PadTyping();
 
-  /// Whether the keypad stands under the form: while an entry is written,
-  /// but for a trade, whose amount is worked out from its shares and price.
+  /// Whether the keypad stands under the form: while an entry is written.
   @override
-  bool get padShown => !viewing && form.mode != ComposeMode.investment;
+  bool get padShown => !viewing;
 
   @override
   Future<String?> newCategory() => makeCategory();
