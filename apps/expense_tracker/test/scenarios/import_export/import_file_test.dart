@@ -636,7 +636,7 @@ void main() {
 
   test('search finds entries of every month, newest first', () {
     final ledger = demoLedger();
-    final found = ledger.entryQueryService.search('全聯');
+    final found = ledger.searchService.search('全聯');
     expect(found.length, greaterThan(1));
     expect(found.map((e) => e.date.month).toSet().length, greaterThan(1));
     for (var i = 1; i < found.length; i++) {

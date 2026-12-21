@@ -175,7 +175,7 @@ void main() {
     tester,
   ) async {
     final count = ledger.entries.length;
-    final last = ledger.entryQueryService.lastAt('台灣中油')!;
+    final last = ledger.nameService.lastAt('台灣中油')!;
     await open(tester);
     await amount(tester, '1000');
     await go(tester, ['商家、標籤、備註', '台灣中油']);
@@ -190,7 +190,7 @@ void main() {
         'picked when the form put aside comes back'
         '${viaTab ? ', a tab switched to and back' : ''}', (tester) async {
       final count = ledger.entries.length;
-      final last = ledger.entryQueryService.lastAt('台灣中油')!;
+      final last = ledger.nameService.lastAt('台灣中油')!;
       expect((last.category, last.account), isNot(('購物休閒', 'cash')));
       await open(tester);
       await amount(tester, '1000');

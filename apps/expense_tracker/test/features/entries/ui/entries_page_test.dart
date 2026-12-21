@@ -188,10 +188,7 @@ void main() {
     final spending = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense && e.category.isNotEmpty,
     );
-    expect(
-      ledger.entryQueryService.search(spending.category),
-      contains(spending),
-    );
+    expect(ledger.searchService.search(spending.category), contains(spending));
   });
 
   testWidgets('a search or filter heads each day with the sum of the '

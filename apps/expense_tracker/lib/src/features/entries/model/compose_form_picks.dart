@@ -36,7 +36,7 @@ extension Picks on ComposeForm {
   void pickMerchant(String name) {
     merchant = name;
     if (editing != null) return;
-    final last = ledger.entryQueryService.lastAt(name);
+    final last = ledger.nameService.lastAt(name);
     if (last == null) return;
     if (parts == null && !categoryPicked) category = last.category;
     if (!accountPicked) _accountFrom(last);

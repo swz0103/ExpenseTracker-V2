@@ -93,14 +93,12 @@ void main() {
           () async => ledger.balanceService.netWorthAt(today),
         );
         final search1 = await time(
-          () async => ledger.entryQueryService.search('便當'),
+          () async => ledger.searchService.search('便當'),
         );
         final search2 = await time(
-          () async => ledger.entryQueryService.search('便當店'),
+          () async => ledger.searchService.search('便當店'),
         );
-        final stats = await time(
-          () async => ledger.reportService.merchantStats,
-        );
+        final stats = await time(() async => ledger.nameService.merchantStats);
 
         // What recording one entry costs the screen: the call itself, then the
         // first queries that follow (the caches are thrown away).
@@ -157,7 +155,7 @@ void main() {
                   ),
         );
         expect(
-          ledger.entryQueryService.search('便當店'),
+          ledger.searchService.search('便當店'),
           hasLength(made.where((e) => e.merchant == '便當店').length),
         );
         // Loose ceilings: minutes for the whole store, seconds for a read.

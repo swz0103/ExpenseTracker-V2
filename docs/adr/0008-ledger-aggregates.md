@@ -16,7 +16,7 @@
 
 1. **依主題拆成三種角色**（領域驅動設計與 CQRS 的標準角色）：
    - **Repository** 擁有狀態：`EntryRepository`、`TrashRepository`、`AccountRepository`、`CategoryRepository`、`BudgetRepository`、`RecurringRepository`、`MarketDataRepository`、`HoldingRepository`、`DraftRepository`、`ReceiptRepository`。對外是只讀的 `*Reader` 介面；改狀態的方法只有 Commands 拿得到。
-   - **Service**（Domain Service）只讀、不持有狀態：`BalanceService`、`StatementService`、`BudgetService`、`RecurringService`、`ReportService`、`EntryValidator`。
+   - **Service**（Domain Service）只讀、不持有狀態：`BalanceService`、`StatementService`、`BudgetService`、`RecurringService`、`ReportService`、`NameService`（標籤、商家與分類的清單）、`SearchService`（搜尋；這兩個 2026-12-21 從 `ReportService` 與 `EntryQueryService` 分出來）、`EntryValidator`。
    - **Commands**（CQRS 的 Command）負責寫入、協調多個 Repository：`EntryCommands`、`AccountCommands`、`CategoryCommands`、`BudgetCommands`、`RecurringCommands`、`HoldingCommands`、`AttachmentCommands`。
 
    成員見 [帳本](../architecture/ledger.md#分層)。

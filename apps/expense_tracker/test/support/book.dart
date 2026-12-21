@@ -15,6 +15,8 @@ import 'package:expense_tracker/src/core/ledger/services/ledger_budget_spending.
 import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_query_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/entry_validator.dart';
+import 'package:expense_tracker/src/core/ledger/services/name_service.dart';
+import 'package:expense_tracker/src/core/ledger/services/search_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/recurring_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/report_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/statement_service.dart';
@@ -113,10 +115,20 @@ final class Book {
   late final reports = ReportService(
     entries: entries,
     accounts: accounts,
-    categories: categories,
     balances: balances,
     cache: cache,
     today: _today,
+  );
+  late final names = NameService(
+    entries: entries,
+    categories: categories,
+    cache: cache,
+    today: _today,
+  );
+  late final searches = SearchService(
+    entries: entries,
+    accounts: accounts,
+    cache: cache,
   );
   late final queries = EntryQueryService(
     entries: entries,

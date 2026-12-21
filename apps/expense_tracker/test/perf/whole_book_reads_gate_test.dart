@@ -61,20 +61,19 @@ void main() {
       ),
     );
     final queries = ledger.entryQueryService;
-    final reports = ledger.reportService;
     void composer() {
-      queries.merchants;
+      ledger.nameService.merchantPicks;
       queries.lastUsedOn;
-      queries.lastAt('店1');
+      ledger.nameService.lastAt('店1');
       queries.usual();
       queries.usualTransfers();
     }
 
     void all() {
       composer();
-      reports.tagStats;
-      reports.merchantStats;
-      reports.tags;
+      ledger.nameService.tagStats;
+      ledger.nameService.merchantStats;
+      ledger.nameService.tags;
     }
 
     Future<int> timed(void Function() run, {bool saving = false}) =>
@@ -111,8 +110,8 @@ void main() {
       });
       final five = await timed(composer, saving: true);
       final eight = await timed(all, saving: true);
-      expect(reports.merchantStats, before.merchantStats());
-      expect(queries.merchants, before.merchants());
+      expect(ledger.nameService.merchantStats, before.merchantStats());
+      expect(ledger.nameService.merchantPicks, before.merchants());
       if (bench) {
         // ignore: avoid_print
         print(

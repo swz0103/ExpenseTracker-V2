@@ -103,7 +103,7 @@ void main() {
     // how long it holds the screen. The first letter then keys nothing.
     var longest = 0;
     final slice = Stopwatch()..start();
-    await ledger.entryQueryService.prepareSearch(() async {
+    await ledger.searchService.prepareSearch(() async {
       longest = max(longest, slice.elapsedMicroseconds);
       slice.reset();
       return true;

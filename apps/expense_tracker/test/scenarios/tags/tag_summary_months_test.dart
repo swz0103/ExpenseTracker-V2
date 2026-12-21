@@ -149,9 +149,8 @@ void main() {
           default:
         }
         if (r.nextInt(3) == 0) continue;
-        final reports = ledger.reportService;
         for (final tag in [...tags, ...only, '沒有']) {
-          final now = tagSummaryOf(reports, tag, ledger.today);
+          final now = tagSummaryOf(ledger.nameService, tag, ledger.today);
           expect(
             now == null
                 ? null
@@ -164,7 +163,7 @@ void main() {
                     now.byCategory,
                     [for (final e in now.entries) e.id],
                   ],
-            _before(tag, reports.tagged(tag), ledger.today),
+            _before(tag, ledger.nameService.tagged(tag), ledger.today),
             reason: 'seed $seed step $step $tag',
           );
         }

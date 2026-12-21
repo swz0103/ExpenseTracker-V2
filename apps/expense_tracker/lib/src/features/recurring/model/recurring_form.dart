@@ -127,13 +127,13 @@ final class RecurringForm {
   String get currency => ledger.account(account).currency;
 
   /// The categories offered under the card: the five of its side used
-  /// most lately ([ReportService.categoriesByUse], as the composer offers
+  /// most lately ([NameService.categoriesByUse], as the composer offers
   /// them), with the one chosen first in place of the last when it is not
   /// among them, so the choice is always in sight.
   List<Category> get categoryChoices {
     final usual = [
       for (final name
-          in ledger.reportService.categoriesByUse(income: income).take(5))
+          in ledger.nameService.categoriesByUse(income: income).take(5))
         ledger.category(name),
     ];
     if (category.isNotEmpty &&

@@ -154,7 +154,7 @@ void _expectAsBefore(Ledger ledger, String reason) {
   }
   for (final income in [false, true]) {
     expect(
-      ledger.reportService.categoriesByUse(income: income),
+      ledger.nameService.categoriesByUse(income: income),
       _Before(ledger).categoriesByUse(income: income),
       reason: '$reason categoriesByUse $income',
     );

@@ -10,6 +10,7 @@ LedgerImports importBookOf(Ledger ledger) => LedgerImports(
   categoryReader: ledger.categories,
   entryReader: ledger.entries,
   queries: ledger.entryQueryService,
+  names: ledger.nameService,
   validator: ledger.entryValidator,
   marketData: ledger.marketData,
   recurring: ledger.recurring,

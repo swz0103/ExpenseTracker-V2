@@ -171,7 +171,7 @@ extension ComposerPickers on ComposerState {
     final picked = await openPage<String>(
       Words.merchant,
       (done) => MerchantPicker(
-        known: composerLedger.entryQueryService.merchants,
+        known: composerLedger.nameService.merchantPicks,
         initial: form.merchant,
         onDone: done,
       ),
@@ -184,7 +184,7 @@ extension ComposerPickers on ComposerState {
     final picked = await openPage<List<String>>(
       Words.tag,
       (done) => TagPicker(
-        known: composerLedger.reportService.tags,
+        known: composerLedger.nameService.tags,
         initial: form.tags,
         onDone: done,
       ),

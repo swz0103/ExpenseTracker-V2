@@ -58,7 +58,7 @@ String snap(Ledger l) {
   }
   for (final w in ['a', 'x', 'e1', '1']) {
     b.writeln(
-      'search $w ${l.entryQueryService.search(w).map((e) => e.id).join(',')}',
+      'search $w ${l.searchService.search(w).map((e) => e.id).join(',')}',
     );
   }
   return b.toString();

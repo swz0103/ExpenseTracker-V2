@@ -52,13 +52,13 @@ final class RecordRows {
 /// chosen days ([from] to [to]) cover, else those of [month].
 Iterable<Entry> recordSource(
   EntryReader entries,
-  EntryQueryService queries, {
+  SearchService searches, {
   required (int, int) month,
   required String words,
   DateTime? from,
   DateTime? to,
 }) {
-  if (words.isNotEmpty) return queries.search(words);
+  if (words.isNotEmpty) return searches.search(words);
   if (from != null && to != null) {
     return [
       for (final m in monthStarts(from, monthStart(to)).toList().reversed)

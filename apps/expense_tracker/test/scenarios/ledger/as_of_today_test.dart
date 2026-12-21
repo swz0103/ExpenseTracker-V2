@@ -205,10 +205,10 @@ final _readers = <String, Object? Function(Book)>{
   'tagsBetween': (b) =>
       b.reports.tagsBetween(DateTime.utc(2026, 9), DateTime.utc(2026, 10, 31)),
   'owedBy': (b) => [for (final (e, n) in b.reports.owedBy('amy')) (e.id, n)],
-  'tagStats': (b) => b.reports.tagStats,
-  'merchantStats': (b) => b.reports.merchantStats,
-  'categoriesByUse': (b) => b.reports.categoriesByUse(income: false),
-  'categoriesByUse income': (b) => b.reports.categoriesByUse(income: true),
+  'tagStats': (b) => b.names.tagStats,
+  'merchantStats': (b) => b.names.merchantStats,
+  'categoriesByUse': (b) => b.names.categoriesByUse(income: false),
+  'categoriesByUse income': (b) => b.names.categoriesByUse(income: true),
   // BalanceService.
   'balance': (b) => [
     for (final a in const ['bank', 'cash', 'card', 'amy'])
@@ -270,7 +270,7 @@ final _readers = <String, Object? Function(Book)>{
       b.budgets.allowance(const Budget('飲食', 5000, carry: true), 2026, 11),
   // EntryQueryService.
   'lastUsedOn': (b) => b.queries.lastUsedOn,
-  'lastAt': (b) => b.queries.lastAt('麵店')?.id,
+  'lastAt': (b) => b.names.lastAt('麵店')?.id,
   'usual': (b) => [for (final e in b.queries.usual()) e.id],
   'usual income': (b) => [for (final e in b.queries.usual(income: true)) e.id],
   'usualTransfers': (b) => [for (final e in b.queries.usualTransfers()) e.id],

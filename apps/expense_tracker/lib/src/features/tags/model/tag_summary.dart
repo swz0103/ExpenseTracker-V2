@@ -40,11 +40,11 @@ final class TagSummary {
 /// 預定 one joins them on its day (D71), and stands in
 /// [TagSummary.entries] from the start. With only 預定 entries, it runs
 /// over their days and nothing is spent yet. Worked out once per list
-/// [ReportService.tagged] keeps, a change of the entries or the day: not a
+/// [NameService.tagged] keeps, a change of the entries or the day: not a
 /// pass over the book on every build (review 86, R86-3); its sums put
-/// together from each month's ([ReportService.tagProject]), so a save sums
+/// together from each month's ([NameService.tagProject]), so a save sums
 /// its month again, not every entry of the tag (review 152 R152-3).
-TagSummary? tagSummaryOf(ReportService reports, String tag, DateTime today) {
+TagSummary? tagSummaryOf(NameService reports, String tag, DateTime today) {
   final entries = reports.tagged(tag);
   if (entries.isEmpty) return null;
   return _kept[entries] ??= _summary(tag, entries, reports, today)!;
@@ -56,7 +56,7 @@ final _kept = Expando<TagSummary>('tagSummary');
 TagSummary? _summary(
   String tag,
   List<Entry> entries,
-  ReportService reports,
+  NameService reports,
   DateTime today,
 ) {
   // Exception to as-of-today: the list holds every entry carrying the

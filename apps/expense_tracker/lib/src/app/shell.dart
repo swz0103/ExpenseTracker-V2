@@ -147,7 +147,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _prepare() async {
     final ledger = widget.ledger;
     await ledger.entryValidator.prepare(_betweenFrames.next);
-    await ledger.entryQueryService.prepareSearch(_betweenFrames.next);
+    await ledger.searchService.prepareSearch(_betweenFrames.next);
     await ledger.prepareReview(_betweenFrames.next);
   }
 

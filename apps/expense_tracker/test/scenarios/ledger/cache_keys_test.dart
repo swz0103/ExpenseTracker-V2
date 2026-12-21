@@ -46,11 +46,11 @@ void main() {
     // after 記一筆, listed an income's 公司 with 0 visits (R97-2), and
     // 記一筆, opened after it, lost 公司.
     final pickerFirst = book();
-    expect(pickerFirst.entryQueryService.merchants, ['公司', '早餐店']);
-    expect(pickerFirst.reportService.merchants, ['早餐店']);
+    expect(pickerFirst.nameService.merchantPicks, ['公司', '早餐店']);
+    expect(pickerFirst.nameService.merchants, ['早餐店']);
     final tabFirst = book();
-    expect(tabFirst.reportService.merchants, ['早餐店']);
-    expect(tabFirst.entryQueryService.merchants, ['公司', '早餐店']);
+    expect(tabFirst.nameService.merchants, ['早餐店']);
+    expect(tabFirst.nameService.merchantPicks, ['公司', '早餐店']);
   });
 
   test('no two answers kept by the ledger are named alike', () {

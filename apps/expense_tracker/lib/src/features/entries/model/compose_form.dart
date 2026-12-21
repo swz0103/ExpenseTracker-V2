@@ -331,7 +331,7 @@ final class ComposeForm {
 
   /// Categories of this tab, the most used lately first.
   List<String> categoryChoices() =>
-      ledger.reportService.categoriesByUse(income: tab == ComposeMode.income);
+      ledger.nameService.categoriesByUse(income: tab == ComposeMode.income);
 
   /// What a form put aside named that the book no longer keeps open: a
   /// category since merged away or removed, a person since archived or
