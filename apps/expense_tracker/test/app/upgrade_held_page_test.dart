@@ -69,20 +69,27 @@ void main() {
     expect(pressed, ['retry', 'export']);
   });
 
-  testWidgets('going on without the copy asks twice', (tester) async {
+  testWidgets('going on without the copy asks twice, the second time '
+      'with 升級 typed (confirmation level 3)', (tester) async {
     final pressed = await open(tester, full);
     expect(find.text('不備份，仍要升級'), findsOneWidget);
     // Asked, then not confirmed: nothing happens.
     await tester.tap(find.byKey(Keys.upgradeHeld('skip')));
     await tester.pumpAndSettle();
-    expect(find.text('確定不備份就升級？'), findsOneWidget);
+    expect(find.text('不備份就升級？'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(find.text('確定不備份就升級？'), findsNothing);
+    expect(find.text('不備份就升級？'), findsNothing);
     expect(pressed, isEmpty);
     // Asked again and confirmed.
     await tester.tap(find.byKey(Keys.upgradeHeld('skip')));
     await tester.pumpAndSettle();
+    // Not until the word is typed.
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    expect(pressed, isEmpty);
+    await tester.enterText(find.byKey(Keys.askedText), '升級');
+    await tester.pump();
     await tester.tap(find.byKey(Keys.confirm));
     await tester.pumpAndSettle();
     expect(pressed, ['without']);

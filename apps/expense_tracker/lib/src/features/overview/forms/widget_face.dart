@@ -337,7 +337,9 @@ class _Week extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('本週', style: _text(11, WidgetColors.muted))),
+            Expanded(
+              child: Text(Words.thisWeek, style: _text(11, WidgetColors.muted)),
+            ),
             if (total.isNotEmpty)
               Text(total, style: _text(11, WidgetColors.ink)),
           ],

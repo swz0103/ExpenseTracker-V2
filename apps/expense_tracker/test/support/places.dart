@@ -121,9 +121,11 @@ const places = <(String, List<String>)>[
 /// More places, reached on [reviewLedger] with a password, a fingerprint,
 /// a phone with a calendar to link: what the demo ledger has none of.
 const reviewPaths = <(String, List<String>)>[
-  ('紀錄 預定與退款', ['紀錄']),
+  // The refund is on 10/3, last week of the review book's 10/8: its
+  // week is opened first (紀錄 folds the weeks before this one).
+  ('紀錄 預定與退款', ['紀錄', '10/1 – 10/3']),
   ('檢視預定', ['紀錄', '朋友聚餐訂位']),
-  ('檢視退款', ['紀錄', '退款']),
+  ('檢視退款', ['紀錄', '10/1 – 10/3', '退款']),
   ('預算 預估', ['更多', '預算管理']),
   ('信用卡 順延', ['帳戶', '國慶信用卡']),
   ('券商帳戶', ['帳戶', '永豐證券']),

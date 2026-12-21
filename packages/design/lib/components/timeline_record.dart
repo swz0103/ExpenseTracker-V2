@@ -21,22 +21,43 @@ import 'one_line.dart';
 class TimelineRecord extends StatelessWidget {
   const TimelineRecord({
     super.key,
-    required this.glyph,
+    required Glyph this.glyph,
     required this.color,
-    required this.title,
+    required String this.title,
     this.detail,
     required this.amount,
     this.onTap,
     this.onLongPress,
     this.above = false,
     this.below = false,
-  });
+    this.merge = true,
+  }) : leading = null,
+       body = null;
 
-  final Glyph glyph;
+  /// A row whose mark and words are drawn by the page: [leading] on the
+  /// line (a letter or an icon), [body] the words beside [amount].
+  const TimelineRecord.custom({
+    super.key,
+    required Widget this.leading,
+    required this.color,
+    required Widget this.body,
+    required this.amount,
+    this.onTap,
+    this.onLongPress,
+    this.above = false,
+    this.below = false,
+    this.merge = true,
+  }) : glyph = null,
+       title = null,
+       detail = null;
+
+  final Glyph? glyph;
+  final Widget? leading;
+  final Widget? body;
 
   /// The category's colour: the icon's and, tinted, the card's.
   final Color color;
-  final String title;
+  final String? title;
   final String? detail;
 
   /// The amount, usually an `AmountText` in the colour of its direction.
@@ -51,23 +72,29 @@ class TimelineRecord extends StatelessWidget {
   final bool above;
   final bool below;
 
+  /// Whether the row is one node to a screen reader by itself; off when
+  /// what holds it merges it with more, such as the actions a slide opens.
+  final bool merge;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        OneLine(
-          title,
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (detail case final detail?) OneLine(detail, style: mutedSmall),
-      ],
-    );
+    final words =
+        body ??
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            OneLine(
+              title!,
+              style: const TextStyle(
+                fontSize: TextSize.body,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (detail case final detail?) OneLine(detail, style: mutedSmall),
+          ],
+        );
     final card = Material(
       color: tintOf(color, 0.16),
       borderRadius: radius,
@@ -93,33 +120,33 @@ class TimelineRecord extends StatelessWidget {
         ),
       ),
     );
-    return MergeSemantics(
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: IconTile.row,
-              child: ExcludeSemantics(
-                child: CustomPaint(
-                  painter: _Line(above: above, below: below),
-                  child: Center(
-                    child: RoundIcon(glyph, color, size: IconTile.small),
-                  ),
+    final row = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: IconTile.row,
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _Line(above: above, below: below),
+                child: Center(
+                  child:
+                      leading ?? RoundIcon(glyph!, color, size: IconTile.small),
                 ),
               ),
             ),
-            const SizedBox(width: Space.s2),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s1),
-                child: card,
-              ),
+          ),
+          const SizedBox(width: Space.s2),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s1),
+              child: card,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+    return merge ? MergeSemantics(child: row) : row;
   }
 }
 
