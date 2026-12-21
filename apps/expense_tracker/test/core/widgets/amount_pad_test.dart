@@ -48,12 +48,27 @@ void main() {
     expect(inHero('0'), findsOneWidget);
   });
 
-  testWidgets('a trade has no keypad: its amount comes from its shares and '
-      'price', (tester) async {
+  testWidgets('a trade\'s keys type into the boxed figure, the shares '
+      'then the price once its card is tapped, with a point in place of 00; '
+      'the boxed card tapped again opens the calculator', (tester) async {
     await show(tester, 360, 1, height: 800);
-    await go(tester, ['~記一筆']);
-    expect(find.byKey(Keys.pad('7')), findsOneWidget);
-    await go(tester, ['^投資']);
-    expect(find.byKey(Keys.pad('7')), findsNothing);
+    await go(tester, ['~記一筆', '^投資']);
+    expect(find.byKey(Keys.pad('.')), findsOneWidget);
+    expect(find.byKey(Keys.pad('00')), findsNothing);
+    for (final key in ['2', '0', '0']) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    await go(tester, ['成交價']);
+    for (final key in ['5', '0', '.', '5']) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('200'), findsOneWidget);
+    expect(find.text('50.5'), findsOneWidget);
+    expect(find.byKey(Keys.calc('C')), findsNothing);
+    await go(tester, ['成交價']);
+    expect(find.byKey(Keys.calc('C')), findsOneWidget);
   });
 }

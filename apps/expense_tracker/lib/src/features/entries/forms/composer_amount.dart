@@ -18,6 +18,7 @@ import '../../../core/widgets/amount_pad.dart';
 import '../../../core/widgets/amount_keys.dart';
 
 import 'package:core/money/amount_parser.dart';
+import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 
 import 'extras_fields.dart';
 
@@ -25,6 +26,7 @@ import '../../../core/messages/compose_messages.dart';
 
 import 'composer_pickers.dart';
 import 'composer_ends.dart';
+import 'pad_typing.dart';
 
 // The amount on top: its label and the block it stands in, and the
 // keypad under the form that types it.
@@ -74,7 +76,9 @@ extension ComposerAmount on ComposerState {
       sub: refunded != null
           ? '最多可退 ${composerLedger.moneyIn(most, form.currency)}'
           // A sum being typed, such as 120+35, over what it comes to.
-          : typing.gave == form.amount && (typing.keys?.working ?? false)
+          : typing.keysFor == PadField.amount &&
+                typing.gave == form.amount &&
+                (typing.keys?.working ?? false)
           ? typing.keys!.expression
           : null,
       under: under,
@@ -121,74 +125,73 @@ extension ComposerAmount on ComposerState {
     );
   }
 
-  /// The keypad, its ✓ read as [done] and doing [onDone].
+  /// The keypad, its ✓ read as [done] and doing [onDone]; a trade's
+  /// takes a point in place of 00, for a price such as 612.5.
   Widget amountPad(String done, VoidCallback onDone) => AmountPad(
     color: color,
     done: done,
-    decimal: _scale > 0,
+    decimal: form.mode == ComposeMode.investment || _scale > 0,
     onKey: _press,
     onDone: onDone,
   );
 
   int get _scale => Currency.scaleOf(form.currency);
 
-  /// The keys, afresh from the amount when it was set another way, such
-  /// as by 常用 or another tab.
+  /// What the keys type into: a buy or sale's boxed figure, otherwise
+  /// the amount.
+  PadField get padField => form.mode == ComposeMode.investment && form.trading
+      ? typing.tradeField
+      : PadField.amount;
+
+  /// [field]'s figure in minor units, and the decimals it keeps.
+  (int, int) _figure(PadField field) => switch (field) {
+    PadField.amount => (form.amount, _scale),
+    PadField.shares => (form.shares, 0),
+    PadField.price => (roundHalfAwayFromZero(form.price, 2), 2),
+  };
+
+  /// The keys, afresh from the figure when it was set another way, such
+  /// as by 常用 or another tab, or the keys move to another figure.
   AmountKeys get _keys {
-    if (typing.keys == null || typing.gave != form.amount) {
-      final scale = _scale;
+    final field = padField;
+    final (value, scale) = _figure(field);
+    if (typing.keys == null ||
+        typing.keysFor != field ||
+        typing.gave != value) {
       typing
         ..keys = AmountKeys(
-          form.amount <= 0 ? '' : keyedAmount(form.amount, scale),
+          value <= 0 ? '' : keyedAmount(value, scale),
           decimal: scale > 0,
           scale: scale,
         )
-        ..gave = form.amount;
+        ..keysFor = field
+        ..gave = value;
     }
     return typing.keys!;
   }
 
-  /// Takes [key] into the amount: what the keys come to, or nothing when
-  /// cleared; a sum past what an amount can be says why and keeps the
-  /// amount it had.
+  /// Takes [key] into the figure: what the keys come to, or nothing when
+  /// cleared; a sum past what it can be says why and keeps what it had.
   void _press(String key) {
     final keys = _keys..press(key);
+    final field = padField;
+    void keep(int minor) => switch (field) {
+      PadField.amount => form.setAmount(minor),
+      PadField.shares => form.setShares(minor),
+      PadField.price => form.setPrice(minor / 100),
+    };
     update(() {
       switch (keys.amount) {
         case _ when keys.expression.isEmpty:
-          form.setAmount(0);
+          keep(0);
           shownProblem = null;
         case AmountOk(:final minor):
-          form.setAmount(minor);
+          keep(minor);
           shownProblem = null;
         case AmountRefused(:final problem):
           shownProblem = amountProblemMessage(problem);
       }
-      typing.gave = form.amount;
+      typing.gave = _figure(field).$1;
     });
-  }
-}
-
-/// What 記一筆's keypad has typed: the keys, and the amount they last
-/// gave the form, so an amount set another way starts them afresh.
-final class PadTyping {
-  AmountKeys? keys;
-  int? gave;
-
-  /// A transfer's end whose account is being picked in the keypad's
-  /// place: true for 轉出, false for 轉入, null for none.
-  bool? fromEnd;
-
-  /// Holds the keypad or what stands in its place, so what floats over
-  /// the form can open just above it.
-  final area = GlobalKey();
-
-  /// How far the keypad's top stands off the screen's foot; 0 before it
-  /// is laid out.
-  double heightIn(BuildContext context) {
-    final box = area.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached) return 0;
-    return MediaQuery.sizeOf(context).height -
-        box.localToGlobal(Offset.zero).dy;
   }
 }
