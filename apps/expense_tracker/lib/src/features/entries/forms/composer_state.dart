@@ -46,7 +46,8 @@ class ComposerState extends State<Composer>
 
   /// Shown first, 編輯 unlocking it; opened with a note (D153), to change.
   @override
-  late var viewing = widget.entry != null && widget.note == null;
+  late var viewing =
+      widget.entry != null && widget.note == null && widget.start == null;
 
   Ledger get composerLedger => widget.ledger;
 
@@ -80,6 +81,23 @@ class ComposerState extends State<Composer>
       ..text = form.note
       ..addListener(() => form.note = note.text);
     _opened = formPrint(form);
+    if (widget.start case final start?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_begin(start));
+      });
+    }
+  }
+
+  /// Opens what [start] asks for, as its card in the form would.
+  Future<void> _begin(ComposeStart start) async {
+    switch (start) {
+      case ComposeStart.date:
+        await chooseDate();
+      case ComposeStart.lend:
+        if (form.mode == ComposeMode.expense && !form.foreign) {
+          await chooseLent();
+        }
+    }
   }
 
   /// The form as it opened (a draft taken back included), to ask before

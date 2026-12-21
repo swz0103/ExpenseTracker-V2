@@ -120,6 +120,7 @@ class _AppShellState extends State<AppShell> {
     back: () => setState(() => _page = _parent),
     compose: _compose,
     showEntry: (entry) => _compose(entry: entry),
+    changeEntry: (entry, start) => _compose(entry: entry, start: start),
     market: widget.services.market,
     saveFile: widget.services.backupManager?.exportBytes,
   );
@@ -205,6 +206,7 @@ class _AppShellState extends State<AppShell> {
     Entry? entry,
     Entry? draft,
     Entry? refundOf,
+    ComposeStart? start,
   }) async {
     final ledger = widget.ledger;
     // What each holding had realized, so a sale can say what it made.
@@ -219,6 +221,7 @@ class _AppShellState extends State<AppShell> {
       entry: entry,
       draft: draft,
       refundOf: refundOf,
+      start: start,
       photos: widget.services.receipts,
       scan: widget.services.scanQr,
       brokerDiscount: ledger.settings.broker.discount,
@@ -235,11 +238,9 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     // A firmer knock when this put a budget over its allowance.
-    if (ledger.budgetSpending.budgetService.overAfter(saved)) {
-      Haptics.medium();
-    } else {
-      Haptics.light();
-    }
+    ledger.budgetSpending.budgetService.overAfter(saved)
+        ? Haptics.medium()
+        : Haptics.light();
     // A new expense or income offers 再記一筆: the same again, on today,
     // to change what differs; anything else, to look at what was saved.
     final again =

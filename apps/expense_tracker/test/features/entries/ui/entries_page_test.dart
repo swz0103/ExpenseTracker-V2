@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/features/entries/ui/entries_page.dart'
     show searchPause;
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
+import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
@@ -165,6 +166,8 @@ void main() {
     // A row is the entry's, keyed by its id; once picking, as a screen
     // reader presses it.
     await tester.longPress(find.byKey(const ValueKey('paid0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
     await tester.pumpAndSettle();
     await go(tester, ['聚餐1']);
     expect(find.textContaining('已選 2 筆'), findsOneWidget);

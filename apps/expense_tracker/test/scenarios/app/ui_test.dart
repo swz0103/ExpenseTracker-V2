@@ -13,6 +13,8 @@ import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:expense_tracker/src/core/widgets/swipe_actions.dart';
+import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
+import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:design/page_header.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -479,6 +481,52 @@ void main() {
     expect(ledger.reportService.expense(2026, 10), 17519);
   });
 
+  testWidgets('a long press opens the quick menu; 刪除 there deletes at '
+      'once (H2)', (tester) async {
+    final ledger = await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      RecordMenuWords.changeCategory,
+      RecordMenuWords.changeAccount,
+      RecordMenuWords.changeDate,
+      RecordMenuWords.makeLend,
+      RecordMenuWords.pickMany,
+      Words.delete,
+    ]) {
+      expect(find.byKey(Keys.menu(label)), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.byKey(Keys.menu(Words.delete)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(ledger.reportService.expense(2026, 10), 17519 - 200);
+    await tester.tap(find.byKey(Keys.snack('復原')));
+    await tester.pumpAndSettle();
+    expect(ledger.reportService.expense(2026, 10), 17519);
+  });
+
+  testWidgets('改日期 and 變成代墊 open the record to change, on its day or '
+      'on whom it was paid for (H2)', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.changeDate)));
+    await tester.pumpAndSettle();
+    expect(find.byType(Composer), findsOneWidget);
+    expect(find.byType(DayChoices), findsOneWidget);
+    Navigator.of(tester.element(find.byType(Composer))).pop();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.makeLend)));
+    await tester.pumpAndSettle();
+    expect(find.text('代墊給誰'), findsOneWidget);
+  });
+
   testWidgets('picked entries are deleted at once and come back', (
     tester,
   ) async {
@@ -486,6 +534,9 @@ void main() {
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
     await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    // A long press opens the menu; 多選 picks the record (H2).
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
     await tester.pumpAndSettle();
     expect(find.textContaining('已選 1 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.deletePicked));

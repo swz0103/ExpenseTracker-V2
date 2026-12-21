@@ -158,6 +158,10 @@ abstract final class AppRoutes {
   }) => SettingsRoute(part, sought: sought);
 }
 
+/// What an entry opened straight to be changed starts on, from the quick
+/// menu a long press on it opens (H2): its day, or whom it was paid for.
+enum ComposeStart { date, lend }
+
 /// What a page may ask of the app frame.
 final class Nav {
   const Nav({
@@ -165,6 +169,7 @@ final class Nav {
     required this.back,
     required this.compose,
     required this.showEntry,
+    this.changeEntry,
     this.market,
     this.saveFile,
   });
@@ -182,6 +187,10 @@ final class Nav {
 
   /// Shows an entry's details, with delete and edit.
   final ValueChanged<Entry> showEntry;
+
+  /// Opens an entry straight to be changed, on what the start asks for;
+  /// none where entries are only looked at.
+  final void Function(Entry entry, ComposeStart start)? changeEntry;
 
   /// Closing prices and rates, to refresh and to say how they stand; none
   /// in the preview.
