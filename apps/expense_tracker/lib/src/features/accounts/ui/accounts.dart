@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'package:design/display/amount.dart';
-
 import '../forms/account_editor.dart';
 
 import 'package:design/glyphs.dart';
@@ -23,15 +21,15 @@ import '../../../core/messages/flow_messages.dart';
 import 'package:core/time/utc_days.dart';
 
 import '../model/stale_rates.dart';
+import 'account_groups.dart';
 import 'sort_accounts.dart';
-import 'wallet.dart';
 
 /// The kinds 帳戶 holds, in the order 依類型重新排 puts them. Money
 /// paid for someone and loans have a page of their own.
 const walletKinds = [
-  AccountKind.bank,
-  AccountKind.wallet,
   AccountKind.cash,
+  AccountKind.wallet,
+  AccountKind.bank,
   AccountKind.card,
 ];
 
@@ -54,26 +52,13 @@ List<Account> walletAccounts(Ledger ledger) {
   });
 }
 
-/// 帳戶: the net worth and what it is made of, then every account as
-/// a card in one stack, one in front. A tap on a card behind slides it to
-/// the front, and held and moved up or down the cards turn through the
-/// front; a tap on the front card opens its account. 排序 sets the order.
-class AccountsPage extends StatefulWidget {
+/// 帳戶: the net worth and what it is made of, then every account as a
+/// card under its kind, two to a row; a tap opens it. 排序 sets the order.
+class AccountsPage extends StatelessWidget {
   const AccountsPage({super.key, required this.ledger, required this.nav});
 
   final Ledger ledger;
   final Nav nav;
-
-  @override
-  State<AccountsPage> createState() => _AccountsPageState();
-}
-
-class _AccountsPageState extends State<AccountsPage> {
-  Ledger get ledger => widget.ledger;
-  Nav get nav => widget.nav;
-
-  /// The account in front, kept while the app runs; null for the last.
-  static String? _shown;
 
   Future<void> _sort(BuildContext context) =>
       openFullScreen<void>(context, (_) => SortAccountsPage(ledger: ledger));
@@ -94,8 +79,6 @@ class _AccountsPageState extends State<AccountsPage> {
           for (final a in ledger.accounts.all)
             if (a.archived && walletKinds.contains(a.kind)) a,
         ];
-        final at = accounts.indexWhere((a) => a.id == _shown);
-        final index = at < 0 ? accounts.length - 1 : at;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
           // Named as its tab is (UX-08).
@@ -139,23 +122,22 @@ class _AccountsPageState extends State<AccountsPage> {
                 padding: const EdgeInsets.only(top: Space.s2),
                 child: Text(note, style: mutedSmall),
               ),
-            SectionTitle(
-              Words.account,
-              trailing: Text(
-                countOf(accounts.length, CountUnit.pieces),
-                style: mutedSmall,
-              ),
-            ),
             if (accounts.isEmpty)
-              const Text(FlowWords.noAccountsYet, style: mutedSmall)
+              const Padding(
+                padding: EdgeInsets.only(top: Space.s5),
+                child: Text(FlowWords.noAccountsYet, style: mutedSmall),
+              )
             else
-              Wallet(
-                ledger: ledger,
-                accounts: accounts,
-                index: index,
-                onShow: (a) => setState(() => _shown = a.id),
-                onOpen: (a) => nav.open(AppRoutes.account(a.id)),
-              ),
+              for (final MapEntry(key: kind, value: group) in accountGroups(
+                accounts,
+              ).entries)
+                AccountGroup(
+                  key: ValueKey(kind),
+                  ledger: ledger,
+                  kind: kind,
+                  accounts: group,
+                  onOpen: (a) => nav.open(AppRoutes.account(a.id)),
+                ),
             if (archived.isNotEmpty) ...[
               const SectionTitle('已封存'),
               Wrap(

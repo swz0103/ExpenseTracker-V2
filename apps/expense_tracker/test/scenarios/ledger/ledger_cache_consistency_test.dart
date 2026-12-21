@@ -65,7 +65,7 @@ void main() {
       for (final a in l.accounts.all) ...[
         'balance ${a.id} ${l.balanceService.balance(a.id)} '
             '${l.balanceService.balance(a.id, until: DateTime.utc(2026, 9, 1))}',
-        'weekly ${a.id} ${l.balanceService.weeklyChanges(a.id)}',
+        'trend ${a.id} ${l.balanceService.trend(a.id, from: DateTime.utc(2026, 6))}',
       ],
       for (var m = 1; m <= 10; m++) ...[
         'month $m ${l.reportService.income(2026, m)} ${l.reportService.expense(2026, m)} '

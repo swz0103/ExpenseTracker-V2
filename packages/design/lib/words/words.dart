@@ -180,6 +180,11 @@ abstract final class Words {
   /// Every one, as a filter's choice (a period, a list); and one picked by
   /// hand (review 138 R138-7: each was written in two modules).
   static const all = '全部';
+
+  // How far back a line over time goes, on its segments.
+  static const range1Month = '1月';
+  static const range3Months = '3月';
+  static const range1Year = '1年';
   static const custom = '自訂';
 
   /// A list with nothing in it yet (the app's 紀錄, a loan's payments, an

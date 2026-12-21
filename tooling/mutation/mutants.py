@@ -387,7 +387,7 @@ M('balance',RB,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duratio
 M('balance',BS,'counted: _holdings.sharesCountedOn(h.code, day),','counted: _holdings.sharesCountedOn(h.code, _today()),')  # 25
 M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
-M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
+M('balance',BS,"    from,\n    _today(),\n  ), () => _trend","    from,\n  ), () => _trend")
 M('balance',BS,'owed -= worth;','owed += worth;')
 M('balance',RB,'if (cancels.isNotEmpty) {','if (cancels.isNotEmpty && false) {')
 M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')

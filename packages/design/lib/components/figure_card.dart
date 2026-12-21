@@ -359,11 +359,15 @@ class GroupBox extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(Space.s4),
     this.onTap,
+    this.color = AppColors.group,
     this.top = true,
     this.bottom = true,
   });
 
   final Widget child;
+
+  /// The box's fill; white for a button on the page itself.
+  final Color color;
   final EdgeInsets padding;
   final VoidCallback? onTap;
 
@@ -384,7 +388,7 @@ class GroupBox extends StatelessWidget {
     );
     final tap = onTap;
     final group = Material(
-      color: AppColors.group,
+      color: color,
       borderRadius: radius,
       clipBehavior: top || bottom ? Clip.antiAlias : Clip.hardEdge,
       child: tap == null

@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/features/accounts/ui/account_trend.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:ledger_reports/testing.dart';
 import 'package:expense_tracker/src/app/shell.dart';
@@ -75,11 +76,13 @@ void main() {
       expect(ledger.recurringService.due, isEmpty);
     });
 
-    test('four weeks of an account end on its balance', () {
-      final weeks = ledger.balanceService.weeklyChanges('cash');
-      expect(weeks, hasLength(4));
-      expect(weeks.last.$1, DateTime.utc(2026, 10, 4));
-      expect(weeks.last.$2, -1390);
+    test('the line of an account ends on its balance', () {
+      final line = ledger.balanceService.trend(
+        'cash',
+        from: DateTime.utc(2026, 9, 10),
+      );
+      expect(line.last.day, ledger.today);
+      expect(line.last.value, ledger.balanceService.balance('cash'));
     });
   });
 
@@ -290,13 +293,9 @@ void main() {
     await tester.tap(find.byKey(Keys.tab('帳戶')));
     await tester.pumpAndSettle();
     expect(titled('帳戶'), findsOneWidget);
-    // A card behind slides to the front first; a tap on it then opens it.
     await tester.tap(find.text('日常銀行'));
     await tester.pumpAndSettle();
-    expect(find.text('近四週'), findsNothing);
-    await tester.tap(find.text('日常銀行'));
-    await tester.pumpAndSettle();
-    expect(find.text('近四週'), findsOneWidget);
+    expect(find.byType(AccountTrend), findsOneWidget);
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Keys.tab('更多')));

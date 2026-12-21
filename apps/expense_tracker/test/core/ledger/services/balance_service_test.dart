@@ -250,21 +250,59 @@ void main() {
     expect(book.balances.heldOn(book.today), 1200);
   });
 
-  test('each week of the last four shows how the account moved', () {
-    final book = Book(
-      entries: [
-        entry('a', amount: 100, date: DateTime.utc(2026, 9, 30)),
-        entry('b', amount: 50, date: DateTime.utc(2026, 10, 3)),
-        entry('c', amount: 999, date: DateTime.utc(2026, 8, 1)),
-      ],
-    );
-    final weeks = book.balances.weeklyChanges('bank');
-    expect(weeks, hasLength(4));
-    // Today is a Sunday, the first day of its week: nothing yet. The week
-    // before began on Sunday the 27th and holds both entries.
-    expect(weeks.last, (DateTime.utc(2026, 10, 4), 0));
-    expect(weeks[2], (DateTime.utc(2026, 9, 27), -150));
-    expect(weeks.first.$2, 0);
+  group('an account\'s balance over time', () {
+    test('level between changes, both ends given, what lies ahead left '
+        'out', () {
+      final book = Book(
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 1000)],
+        entries: [
+          entry('old', amount: 100, date: DateTime.utc(2026, 8, 1)),
+          entry('a', amount: 50, date: DateTime.utc(2026, 9, 20)),
+          entry('b', amount: 20, date: DateTime.utc(2026, 9, 20)),
+          entry('c', amount: 10, date: DateTime.utc(2026, 9, 21)),
+          entry('ahead', amount: 999, date: DateTime.utc(2026, 10, 6)),
+        ],
+      );
+      expect(book.balances.trend('bank', from: DateTime.utc(2026, 9, 4)), [
+        // 1,000 opened, 100 spent in August.
+        (day: DateTime.utc(2026, 9, 4), value: 900),
+        // Level until the day before both of 9/20's: 900 - 50 - 20.
+        (day: DateTime.utc(2026, 9, 19), value: 900),
+        (day: DateTime.utc(2026, 9, 20), value: 830),
+        (day: DateTime.utc(2026, 9, 21), value: 820),
+        (day: DateTime.utc(2026, 10, 4), value: 820),
+      ]);
+      expect(book.balances.firstChange('bank'), DateTime.utc(2026, 8, 1));
+    });
+
+    test('a change on the first day is in its first value, one today in '
+        'its last', () {
+      final book = Book(
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 1000)],
+        entries: [
+          entry('a', amount: 100, date: DateTime.utc(2026, 9, 30)),
+          entry('b', amount: 30, date: DateTime.utc(2026, 10, 4)),
+        ],
+      );
+      expect(book.balances.trend('bank', from: DateTime.utc(2026, 9, 30)), [
+        (day: DateTime.utc(2026, 9, 30), value: 900),
+        (day: DateTime.utc(2026, 10, 3), value: 900),
+        (day: DateTime.utc(2026, 10, 4), value: 870),
+      ]);
+    });
+
+    test('nothing yet: one level line, and no first change, one dated '
+        'ahead not counted', () {
+      final book = Book(
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 1000)],
+        entries: [entry('p', amount: 5, date: DateTime.utc(2026, 10, 6))],
+      );
+      expect(book.balances.trend('bank', from: DateTime.utc(2026, 9, 4)), [
+        (day: DateTime.utc(2026, 9, 4), value: 1000),
+        (day: DateTime.utc(2026, 10, 4), value: 1000),
+      ]);
+      expect(book.balances.firstChange('bank'), isNull);
+    });
   });
 
   group('one net worth (D63)', () {
@@ -480,14 +518,18 @@ void main() {
       ));
     });
 
-    test('the weeks add up to how the balance moved over them', () {
+    test('the line steps down on the day a statement closes, not on the '
+        'day it was bought', () {
       final b = make().balances;
-      final weeks = b.weeklyChanges('card', weeks: 8);
-      final sum = weeks.fold(0, (s, w) => s + w.$2);
-      final before = weeks.first.$1.subtract(const Duration(days: 1));
-      // Of the statements, only 9/5 closes in the 8 weeks to 10/4: -100.
-      expect(sum, b.balance('card') - b.balance('card', until: before));
-      expect(sum, -100);
+      // Bought 8/10; of the statements only 9/5 has closed by 10/4: -100.
+      final before = b.balance('card', until: DateTime.utc(2026, 8, 9));
+      expect(b.trend('card', from: DateTime.utc(2026, 8, 9)), [
+        (day: DateTime.utc(2026, 8, 9), value: before),
+        (day: DateTime.utc(2026, 9, 4), value: before),
+        (day: DateTime.utc(2026, 9, 5), value: before - 100),
+        (day: DateTime.utc(2026, 10, 4), value: before - 100),
+      ]);
+      expect(b.balance('card'), before - 100);
     });
   });
 
@@ -543,34 +585,21 @@ void main() {
       expect(book.balances.netWorth(day).saved, 750);
     });
 
-    test('a week runs from its Sunday to its Saturday, both counted', () {
-      final book = Book(
-        entries: [
-          entry('a', amount: 10, date: DateTime.utc(2026, 9, 20)),
-          entry('b', amount: 20, date: DateTime.utc(2026, 9, 26)),
-          entry('c', amount: 40, date: DateTime.utc(2026, 9, 27)),
-        ],
-      );
-      expect(book.balances.weeklyChanges('bank'), [
-        (DateTime.utc(2026, 9, 13), 0),
-        // Sunday 9/20 to Saturday 9/26: 10 + 20.
-        (DateTime.utc(2026, 9, 20), -30),
-        // Sunday 9/27 to Saturday 10/3: 40.
-        (DateTime.utc(2026, 9, 27), -40),
-        (DateTime.utc(2026, 10, 4), 0),
-      ]);
-    });
-
-    test('a new day is asked again: the flow and the weeks take in a 預定 '
+    test('a new day is asked again: the flow and the line take in a 預定 '
         'entry once its day comes', () {
       final book = Book(
         entries: [entry('p', amount: 500, date: DateTime.utc(2026, 10, 6))],
       );
       expect(book.balances.flowOf('bank', day).outflow, 0);
-      expect(book.balances.weeklyChanges('bank').last.$2, 0);
+      final from = DateTime.utc(2026, 10, 1);
+      final before = book.balances.balance('bank');
+      expect(book.balances.trend('bank', from: from).last.value, before);
       book.today = DateTime.utc(2026, 10, 6);
       expect(book.balances.flowOf('bank', day).outflow, 500);
-      expect(book.balances.weeklyChanges('bank').last.$2, -500);
+      expect(book.balances.trend('bank', from: from).last, (
+        day: DateTime.utc(2026, 10, 6),
+        value: before - 500,
+      ));
     });
 
     test('a card given new billing days bills its instalments again by '

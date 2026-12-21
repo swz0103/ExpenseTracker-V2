@@ -131,9 +131,9 @@ abstract final class InvestWords {
 abstract final class ChartWords {
   /// The spans offered: a month, three months, a year, and since the
   /// first buy (`ChartSpan`).
-  static const month = '1月';
-  static const quarter = '3月';
-  static const year = '1年';
+  static const month = Words.range1Month;
+  static const quarter = Words.range3Months;
+  static const year = Words.range1Year;
   static const all = Words.all;
 
   /// What a screen reader calls the chart.

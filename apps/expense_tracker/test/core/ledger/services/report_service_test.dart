@@ -278,6 +278,47 @@ void main() {
   });
 
   group('edges review 11 found untested', () {
+    test('D20: what an account spent is spending less refunds with transfer '
+        'fees, not money that only moved', () {
+      Entry move(String id, String to, int amount, {int fee = 0}) => Entry(
+        id: id,
+        date: DateTime.utc(2026, 10, 2),
+        type: EntryType.transfer,
+        amount: amount,
+        account: 'bank',
+        to: to,
+        fee: fee,
+      );
+      final book = Book(
+        accounts: const [
+          Account('bank', '銀行', AccountKind.bank, 100000),
+          Account('cash', '現金', AccountKind.cash, 0),
+          Account('card', '信用卡', AccountKind.card, 0),
+          Account('amy', '小美', AccountKind.receivable, 0),
+        ],
+        entries: [
+          entry('lunch', amount: 1000, date: DateTime.utc(2026, 10, 1)),
+          Entry(
+            id: 'back',
+            date: DateTime.utc(2026, 10, 2),
+            type: EntryType.income,
+            amount: 200,
+            account: 'bank',
+            category: '飲食',
+            refundOf: 'lunch',
+          ),
+          move('pay', 'card', 5000),
+          move('lend', 'amy', 300),
+          move('atm', 'cash', 400, fee: 15),
+          entry('old', amount: 70, date: DateTime.utc(2026, 9, 30)),
+        ],
+      );
+      // 1000 spent - 200 refunded + 15 transfer fee = 815.
+      expect(book.reports.expense(2026, 10, account: 'bank'), 815);
+      expect(book.reports.expense(2026, 10, account: 'cash'), 0);
+      expect(book.reports.expense(2026, 10), 815);
+    });
+
     test("a month's spending by account counts only its own", () {
       final book = Book(
         entries: [
