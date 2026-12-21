@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../keys.dart';
+
 import '../sizes.dart';
 import '../words/progress_words.dart';
 import '../display/amount.dart';
@@ -185,6 +187,63 @@ class RowFigure extends StatelessWidget {
   );
 }
 
+/// Opens the menu of a [DotsMenu] where [at] is, a point on the screen,
+/// such as where a row was long pressed (H2); runs the item picked.
+Future<void> showDotsMenu(
+  BuildContext context,
+  Offset at,
+  List<DotsItem> items,
+) async {
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final where = overlay.globalToLocal(at);
+  final picked = await showMenu<int>(
+    context: context,
+    color: AppColors.white,
+    elevation: 8,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Radii.large),
+    ),
+    position: RelativeRect.fromRect(
+      Rect.fromLTWH(where.dx, where.dy, 0, 0),
+      Offset.zero & overlay.size,
+    ),
+    items: _menuItems(items),
+  );
+  if (picked != null) items[picked].onTap();
+}
+
+/// The choices of a [DotsMenu], one under another with a line between,
+/// each its mark and its name.
+List<PopupMenuEntry<int>> _menuItems(List<DotsItem> items) => [
+  for (final (i, item) in items.indexed) ...[
+    if (i > 0) const PopupMenuDivider(height: 1),
+    PopupMenuItem<int>(
+      key: Keys.menu(item.label),
+      value: i,
+      height: 52,
+      child: Row(
+        children: [
+          GlyphIcon(
+            item.glyph,
+            size: 20,
+            tinted: false,
+            color: item.danger ? AppColors.danger : AppColors.ink,
+          ),
+          const SizedBox(width: Space.s4),
+          Text(
+            item.label,
+            style: TextStyle(
+              fontSize: TextSize.title,
+              fontWeight: FontWeight.w700,
+              color: item.danger ? AppColors.danger : AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ],
+];
+
 /// One choice of a [DotsMenu].
 class DotsItem {
   const DotsItem(this.glyph, this.label, this.onTap, {this.danger = false});
@@ -214,34 +273,7 @@ class DotsMenu extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.large),
       ),
       onSelected: (i) => items[i].onTap(),
-      itemBuilder: (context) => [
-        for (final (i, item) in items.indexed) ...[
-          if (i > 0) const PopupMenuDivider(height: 1),
-          PopupMenuItem<int>(
-            value: i,
-            height: 52,
-            child: Row(
-              children: [
-                GlyphIcon(
-                  item.glyph,
-                  size: 20,
-                  tinted: false,
-                  color: item.danger ? AppColors.danger : AppColors.ink,
-                ),
-                const SizedBox(width: Space.s4),
-                Text(
-                  item.label,
-                  style: TextStyle(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w700,
-                    color: item.danger ? AppColors.danger : AppColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
+      itemBuilder: (context) => _menuItems(items),
       // Pressed anywhere in a 48 dp square; the pale block it shows is 40.
       child: SizedBox.square(
         dimension: Space.target,

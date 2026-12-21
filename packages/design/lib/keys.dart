@@ -16,6 +16,9 @@ abstract final class Keys {
   /// The button of a note at the foot of the screen, such as 復原.
   static Key snack(String name) => ValueKey('snack:$name');
 
+  /// A choice of a small menu, such as a record's long-press menu.
+  static Key menu(String name) => ValueKey('menu:$name');
+
   /// A key of the amount calculator: a digit, an operation or 完成.
   static Key calc(String name) => ValueKey('calc:$name');
 

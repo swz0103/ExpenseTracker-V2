@@ -21,6 +21,8 @@ import 'day_heading_words.dart';
 import 'entries_filter_sheet.dart';
 import 'entries_search.dart';
 import 'record_lines.dart';
+import 'entry_menu.dart';
+import 'pick_bar.dart';
 import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
@@ -30,6 +32,7 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
+import '../../../core/messages/record_menu_messages.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
@@ -113,10 +116,9 @@ class _EntriesPageState extends State<EntriesPage> {
     for (final id in _picked) ?widget.ledger.entries.byId(id),
   ];
 
-  /// Says how many of the picked entries a change reached, and ends the
+  /// Says how many of [total] entries a change reached, and ends the
   /// picking.
-  void _done(String what, int changed) {
-    final total = _picked.length;
+  void _done(String what, int changed, int total) {
     setState(_picked.clear);
     showNote(
       context,
@@ -126,9 +128,10 @@ class _EntriesPageState extends State<EntriesPage> {
     );
   }
 
-  Future<void> _pickCategory() async {
+  /// Puts [picked] under a category chosen: those picked, or the one a
+  /// long press opened the menu of.
+  Future<void> _pickCategory(List<Entry> picked) async {
     final ledger = widget.ledger;
-    final picked = _pickedEntries;
     final income = picked.every((e) => e.type == EntryType.income);
     final name = await pickOption<String>(
       context,
@@ -137,12 +140,16 @@ class _EntriesPageState extends State<EntriesPage> {
       options: categoryOptions(ledger, income: income),
     );
     if (name == null || !mounted) return;
-    _done('改分類', ledger.entryCommands.recategorize(picked, name));
+    _done(
+      RecordMenuWords.changeCategory,
+      ledger.entryCommands.recategorize(picked, name),
+      picked.length,
+    );
   }
 
-  Future<void> _pickAccount() async {
+  /// Moves [picked] to an account chosen, as [_pickCategory].
+  Future<void> _pickAccount(List<Entry> picked) async {
     final ledger = widget.ledger;
-    final picked = _pickedEntries;
     final id = await pickOption<String>(
       context,
       title: '改到哪個帳戶',
@@ -151,7 +158,11 @@ class _EntriesPageState extends State<EntriesPage> {
       options: accountOptions(ledger),
     );
     if (id == null || !mounted) return;
-    _done('改帳戶', ledger.entryCommands.moveToAccount(picked, id));
+    _done(
+      RecordMenuWords.changeAccount,
+      ledger.entryCommands.moveToAccount(picked, id),
+      picked.length,
+    );
   }
 
   /// Deletes every picked entry as one change, with one way back for all
@@ -361,10 +372,10 @@ class _EntriesPageState extends State<EntriesPage> {
         ),
       ),
       if (_picked.isNotEmpty)
-        _PickBar(
+        PickBar(
           count: _picked.length,
-          onCategory: _pickCategory,
-          onAccount: _pickAccount,
+          onCategory: () => _pickCategory(_pickedEntries),
+          onAccount: () => _pickAccount(_pickedEntries),
           onRemove: _removePicked,
           onCancel: () => setState(_picked.clear),
         )
@@ -493,7 +504,31 @@ class _EntriesPageState extends State<EntriesPage> {
       merge: merge,
       line: line,
       onOpen: widget.nav.showEntry,
-      onLongPress: () => _toggle(e),
+      onLongPress: (at) => _menu(e, at),
+    );
+  }
+
+  /// The quick menu of [e] where it was long pressed, [at] (H2).
+  void _menu(Entry e, Offset at) {
+    Haptics.selection();
+    final ledger = widget.ledger;
+    final change = widget.nav.changeEntry;
+    final plain = e.type == EntryType.expense || e.type == EntryType.income;
+    unawaited(
+      showDotsMenu(
+        context,
+        at,
+        entryMenu(
+          onCategory: plain ? () => _pickCategory([e]) : null,
+          onAccount: plain ? () => _pickAccount([e]) : null,
+          onDate: change == null ? null : () => change(e, ComposeStart.date),
+          onLend: change == null || !canLend(ledger.accounts, e)
+              ? null
+              : () => change(e, ComposeStart.lend),
+          onPick: () => _toggle(e),
+          onDelete: () => deleteEntries(context, ledger, [e]),
+        ),
+      ),
     );
   }
 }
@@ -514,67 +549,4 @@ final class _Shown {
   final Map<DateTime, ({int income, int expense})>? daySums;
   final int income;
   final int expense;
-}
-
-/// What can be done to the picked entries at once.
-class _PickBar extends StatelessWidget {
-  const _PickBar({
-    required this.count,
-    required this.onCategory,
-    required this.onAccount,
-    required this.onRemove,
-    required this.onCancel,
-  });
-
-  final int count;
-  final VoidCallback onCategory;
-  final VoidCallback onAccount;
-  final VoidCallback onRemove;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget action(String label, VoidCallback onTap, {Color? color, Key? key}) =>
-        TextButton(
-          key: key,
-          onPressed: onTap,
-          style: wordButton(color ?? AppColors.accent),
-          child: Text(label),
-        );
-    return GroupBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '已選 ${countOf(count, CountUnit.entries)} · 點紀錄可加選或取消',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              IconButton(
-                tooltip: Words.cancel,
-                onPressed: onCancel,
-                icon: const GlyphIcon(Glyph.close, size: 18),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 4,
-            children: [
-              action('改分類', onCategory),
-              action('改帳戶', onAccount),
-              action(
-                Words.delete,
-                onRemove,
-                color: AppColors.danger,
-                key: Keys.deletePicked,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

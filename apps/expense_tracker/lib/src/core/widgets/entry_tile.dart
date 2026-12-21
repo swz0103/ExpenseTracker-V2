@@ -362,8 +362,8 @@ class EntryTile extends StatelessWidget {
 }
 
 /// An entry as a list row that slides open to 編輯 and 刪除, or slid all
-/// the way deletes it; a delete can be undone from the note it leaves. While `onPick` is set, a long press
-/// picks the entry instead.
+/// the way deletes it; a delete can be undone from the note it leaves.
+/// A long press calls [onLongPress], with where it was.
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,
@@ -382,7 +382,10 @@ class EntryRow extends StatelessWidget {
   /// Shows the entry to edit it, from a tap or 編輯.
   final ValueChanged<Entry> onOpen;
   final bool divider;
-  final VoidCallback? onLongPress;
+
+  /// A long press, with where on the screen it was: the middle of the row
+  /// when a screen reader's long press gives no place.
+  final ValueChanged<Offset>? onLongPress;
 
   /// As [EntryTile.merge].
   final bool merge;
@@ -409,7 +412,14 @@ class EntryRow extends StatelessWidget {
       // back (H1).
       full: delete,
       child: GestureDetector(
-        onLongPress: onLongPress,
+        onLongPressStart: switch (onLongPress) {
+          final pressed? => (details) => pressed(
+            details.globalPosition == Offset.zero
+                ? _middle(context)
+                : details.globalPosition,
+          ),
+          null => null,
+        },
         child: EntryTile(
           ledger: ledger,
           entry: entry,
@@ -425,6 +435,14 @@ class EntryRow extends StatelessWidget {
     // amount, a tap, and 編輯 and 刪除 as its actions (2026-12-20).
     return line == null ? row : MergeSemantics(child: row);
   }
+}
+
+/// The middle of the box [context] is drawn in, on the screen.
+Offset _middle(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  return box == null || !box.hasSize
+      ? Offset.zero
+      : box.localToGlobal(box.size.center(Offset.zero));
 }
 
 /// Deletes [entries] as one change, each with the entries written as one
