@@ -318,6 +318,7 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
+        onRecords: () => setState(() => _tab = _Tab.ledger),
         notice: overviewNotices(
           widget.services,
           widget.ledger,
@@ -385,10 +386,9 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     widget.services.onPlace?.call(_page);
-    // Back on the first screen (總覽, no page open) leaves the app as the
-    // home button does, on a phone: it stays open behind, so coming back
-    // within the auto-lock time needs no unlocking. Where the app cannot
-    // be put behind, back closes it.
+    // Back on 首頁 with no page open leaves the app as home does: it stays
+    // open behind, so coming back within the auto-lock time needs no
+    // unlocking. Where the app cannot be put behind, back closes it.
     final first = _page == null && _tab == _Tab.overview;
     final leave = widget.services.leave;
     return PopScope(

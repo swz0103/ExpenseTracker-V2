@@ -24,8 +24,9 @@ void main() {
   // 其中股息 under the balance. A budget, an entry and the amounts build
   // 33 more (111, 900, 876) since 首頁's three cards (2026-12-21):
   // 投資今日 sits in the same row as 還能花, and the row chooses three
-  // across or two by all three.
-  const most = {'nothing': 0, 'a budget': 111, 'an entry': 900, 'amounts': 876};
+  // across or two by all three. An entry and the amounts build 596
+  // since 今天 lists the day's records as rows (2026-12-21), not cards.
+  const most = {'nothing': 0, 'a budget': 111, 'an entry': 596, 'amounts': 596};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text

@@ -1,16 +1,14 @@
 import 'dart:math';
 
-import 'package:design/sizes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
-import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/widgets/entry_tile.dart';
 import '../../../../core/navigation/nav.dart';
-import '../../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -20,8 +18,10 @@ import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 
-/// 每日紀錄: a week of days with marks for what each holds, and the chosen
-/// day's entries three to a row, six at a time.
+/// 今天 (首頁, 2026-12-21): a week of days with a mark for what each holds,
+/// and under it the chosen day's records on a line, as 紀錄 lists them;
+/// 全部 goes to 紀錄. A swipe across the week goes to the week before or
+/// after; to a screen reader, 上一週 and 下一週 are the week's actions.
 class DailySection extends StatefulWidget {
   const DailySection({
     super.key,
@@ -29,6 +29,7 @@ class DailySection extends StatefulWidget {
     required this.nav,
     required this.month,
     required this.onMonth,
+    this.onAll,
   });
 
   final Ledger ledger;
@@ -39,6 +40,9 @@ class DailySection extends StatefulWidget {
 
   /// Tells the page when moving by weeks has reached another month.
   final ValueChanged<(int, int)> onMonth;
+
+  /// Goes to 紀錄, from 全部; none hides it.
+  final VoidCallback? onAll;
 
   @override
   State<DailySection> createState() => _DailySectionState();
@@ -91,66 +95,22 @@ class _DailySectionState extends State<DailySection> {
     );
   }
 
-  /// The day's spending, its figure in red.
-  Widget _spent(Ledger ledger) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: '支出 ', style: mutedSmall),
-            TextSpan(
-              text: ledger.money(ledger.reportService.spentOn(_day)),
-              style: const TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
-                color: AppColors.negative,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   List<Widget> _daily() {
     final ledger = widget.ledger;
     final first = _weekStart;
     final last = first.add(const Duration(days: 6));
-    var weekSpent = 0;
-    for (var d = 0; d < 7; d++) {
-      weekSpent += ledger.reportService.spentOn(first.add(Duration(days: d)));
-    }
-    // Exception to as-of-today: the day's list shows 預定 entries marked; its
-    // sums go through spentOn.
+    // Exception to as-of-today: the day's list shows 預定 entries marked.
     final entries = ledger.entries.onDay(_day);
     final atToday = !last.isBefore(ledger.today);
-    final from = '${first.month} / ${first.day}';
-    final to = '${last.month} / ${last.day}';
-    final roomy = textGrowth(context) > 1.6;
-    final spent = _spent(ledger);
+    final all = widget.onAll;
     return [
       SectionTitle(
-        '每日紀錄',
-        trailing: Text('本週 ${ledger.money(weekSpent)}', style: mutedSmall),
-      ),
-      StepSwitch(
-        label: '$from 至 $to',
-        previousLabel: '上一週',
-        nextLabel: '下一週',
-        expand: true,
-        style: mutedBody,
-        onPrevious: () => _moveWeek(-1),
-        onNext: atToday ? null : () => _moveWeek(1),
+        _day == ledger.today ? Words.today : formatMMMEd(_day),
+        trailing: all == null ? null : SmallLink('${Words.all} ›', all),
       ),
       _week(first, atToday),
-      _legend(),
-      const SizedBox(height: Space.s4),
-      _dayHeading(entries.length, roomy, spent),
-      if (roomy) spent,
-      const SizedBox(height: Space.s2),
-      _DayCards(
+      const SizedBox(height: Space.s3),
+      _DayRecords(
         ledger: ledger,
         entries: entries,
         onTap: widget.nav.showEntry,
@@ -161,7 +121,16 @@ class _DailySectionState extends State<DailySection> {
 
   /// The week starting on [first]; a swipe across it goes to the week
   /// before or after (not after when [atToday]).
-  Widget _week(DateTime first, bool atToday) => GestureDetector(
+  Widget _week(DateTime first, bool atToday) => Semantics(
+    customSemanticsActions: {
+      const CustomSemanticsAction(label: '上一週'): () => _moveWeek(-1),
+      if (!atToday)
+        const CustomSemanticsAction(label: '下一週'): () => _moveWeek(1),
+    },
+    child: _swiped(first, atToday),
+  );
+
+  Widget _swiped(DateTime first, bool atToday) => GestureDetector(
     onHorizontalDragEnd: (details) {
       final speed = details.primaryVelocity ?? 0.0;
       if (speed.abs() < Motion.flingSpeed) return;
@@ -183,43 +152,6 @@ class _DailySectionState extends State<DailySection> {
         }),
       ),
     ),
-  );
-
-  /// What each colour of dot under a day stands for.
-  Widget _legend() => const Padding(
-    padding: EdgeInsets.only(top: Space.s2),
-    child: Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 10,
-      children: [
-        LegendKey(AppColors.negative, Words.expense),
-        LegendKey(AppColors.positive, Words.income),
-        LegendKey(AppColors.transfer, Words.transfer),
-        LegendKey(AppColors.investment, Words.investment),
-      ],
-    ),
-  );
-
-  /// The chosen day's date and how many entries it has, with its
-  /// spending at the end unless the text is [roomy].
-  Widget _dayHeading(int count, bool roomy, Widget spent) => Row(
-    children: [
-      Flexible(
-        child: WholeText(
-          formatMMMd(_day),
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      const SizedBox(width: Space.s2),
-      Text(countOf(count, CountUnit.entries), style: mutedSmall),
-      const Spacer(),
-      // Shrinks a little rather than overflows when the phone's text
-      // is large; with its largest, on a line of its own.
-      if (!roomy) Flexible(child: spent),
-    ],
   );
 }
 
@@ -359,11 +291,10 @@ class _WeekStrip extends StatelessWidget {
   );
 }
 
-/// A day's entries as small cards in a row that slides sideways, one
-/// card an entry: its mark on a solid square, its name and its amount,
-/// on its colour's tint. A tap opens it.
-class _DayCards extends StatelessWidget {
-  const _DayCards({
+/// A day's records on a line, each as 紀錄 shows it: its mark on the
+/// line, its words on its category's tint, its amount. A tap opens it.
+class _DayRecords extends StatelessWidget {
+  const _DayRecords({
     required this.ledger,
     required this.entries,
     required this.onTap,
@@ -395,102 +326,19 @@ class _DayCards extends StatelessWidget {
         ),
       );
     }
-    // Taller with the text, as before A11Y-01; wider only with large text,
-    // where a name and its amount would else be cut: at 130% the row
-    // shows as many cards as it did (review 128).
-    final growth = textGrowth(context);
-    if (!largeText(context)) {
-      return SizedBox(
-        height: 96 * growth.clamp(1.0, 1.6),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          // Out to the screen's edge, so the row reads as going on.
-          clipBehavior: Clip.none,
-          itemCount: entries.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.s2),
-          itemBuilder: (context, i) => _card(entries[i], 1),
-        ),
-      );
-    }
-    return _tallest(growth.clamp(1.0, 1.9));
-  }
-
-  /// The cards with large text: a title is never cut short then, but
-  /// takes more lines (A11Y-01), as a web address does; so the row is as
-  /// tall as its tallest card, each at least as tall as at the standard
-  /// sizes, rather than a fixed height a long title overflows (review
-  /// 140). Built all at once, not as they scroll into view: a day holds
-  /// a handful of records, and the row is measured to know its height.
-  Widget _tallest(double scale) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, e) in entries.indexed) ...[
-            if (i > 0) const SizedBox(width: Space.s2),
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 96 * scale),
-              child: _card(e, scale),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
-
-  /// A day's entry as a card, wider with large text ([scale]) so its
-  /// name and amount stay whole.
-  Widget _card(Entry e, double scale) {
-    final (icon, mark) = entryMark(ledger, e);
-    final tone = entryTone(e);
-    final currency = ledger.account(e.account).currency;
-    // Shown as every list shows it (−200, dots while hidden); the words
-    // (支出 200 元, 金額已隱藏) are only read out (UX-01).
-    final amount = ledger.orDots(entryAmount(e, currency: currency));
-    final spoken = entrySpoken(
-      e,
-      currency: currency,
-      hidden: ledger.amounts.hidden,
-    );
-    return SizedBox(
-      width: 84 * scale,
-      child: ColorCard(
-        color: mark,
-        radius: Radii.large,
-        amount: 0.16,
-        label: '${e.title}，$spoken',
-        onTap: () => onTap(e),
-        padding: const EdgeInsets.fromLTRB(
-          Space.s2,
-          Space.s2,
-          Space.s2,
-          Space.s2,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SquareIcon(icon, mark, size: IconTile.inline),
-            const Spacer(),
-            OneLine(
-              e.title,
-              style: const TextStyle(
-                fontSize: TextSize.caption,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            OneLine(
-              amount,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w800,
-                color: tone,
-              ),
-            ),
-          ],
-        ),
-      ),
+    final lastIndex = entries.length - 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, e) in entries.indexed)
+          EntryTile(
+            key: ValueKey(e.id),
+            ledger: ledger,
+            entry: e,
+            line: (above: i > 0, below: i < lastIndex),
+            onTap: () => onTap(e),
+          ),
+      ],
     );
   }
 }

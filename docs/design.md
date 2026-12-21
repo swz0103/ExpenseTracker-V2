@@ -124,7 +124,6 @@
   - 卡片一張一列（`ReportBlock.fitOf`、`ReminderChip.fitOf`、首頁的還能花、下一筆扣款與投資今日）。
   - 帳戶卡的條帶、排序帳戶的列把金額放在名稱下面；淨資產的變化放在句子下面。
   - 可點的大金額用 `AmountFigure`（幣別移到數字上面，還放不下才小一級字）；要打開計算機的金額用 `AmountTap`，它只收幣別和數字、自己排成 `AmountFigure`，不收任意 widget。
-  - 首頁每日紀錄的小卡在大字級時整排跟著最高的一張長高，標題不截斷。
 - 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
 - 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱：400 dp 在 `accessibility_test`，320／360 dp 在 `layout_small_test`、`layout_common_test` 字級 100% 那一輪（同一個樣子只打開一次，版面與無障礙一起檢查）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`；每個畫面在 360 dp 淺色與深色的實際像素，由 `layout_common_test`、`layout_common_dark_test` 的 100% 那一輪檢查）。
