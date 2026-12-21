@@ -5,6 +5,10 @@ import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/market_rows.dart'
+    show marketRowsOf, marketShelf;
+import 'package:expense_tracker/src/core/ledger/persistence/market_sync.dart'
+    show readMarketRows;
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_draft.dart';
@@ -82,11 +86,19 @@ void main() {
     // Through this version's own upgrade steps, and book step 8's first
     // months: a record whose shape changed since compares equal, and the
     // kept file is never edited.
-    final expected = withFirstAskedMonths(
-      upgradeRecords(written, switch (written[recordVersionKey]) {
-        [final v] => int.parse(v),
-        _ => _recordVersionBefore[version]!,
-      }),
+    // The market rows, kept since 0.23 (closes, a price typed by hand):
+    // compared apart, as a book before kept none in its file.
+    final market = written.remove(_marketKey);
+    // As the book read is compared: a trashed entry without the count of
+    // time the book gives it as it opens, which a book kept since review
+    // 139 lists too.
+    final expected = canonicalRecords(
+      withFirstAskedMonths(
+        upgradeRecords(written, switch (written[recordVersionKey]) {
+          [final v] => int.parse(v),
+          _ => _recordVersionBefore[version]!,
+        }),
+      ),
     );
 
     test('the book kept by $version opens with its password', () async {
@@ -100,6 +112,7 @@ void main() {
       ).unlockWithPassword(_password);
       addTearDown(open.close);
       expect(canonicalRecords(bookRecords(await _load(open.store))), expected);
+      if (market != null) expect(_marketLines(open.store), market);
       // Brought up to this version as it opened, and the same once read
       // again from what the steps wrote.
       expect(open.store.meta(EncryptedDatabase.bookVersionKey), bookVersion);
@@ -109,7 +122,17 @@ void main() {
     test('the backup kept by $version restores the same book', () async {
       final file = File('${dir.path}/backup.etbk');
       final header = await LedgerBackup.readHeader(file);
-      final keys = await _codec().unlockWithPassword(header.keyring, _password);
+      // A backup since the keyrings it carries were exported (no password
+      // slot, which a short password would let anyone guess offline)
+      // opens with the book's recovery code, kept beside it; one before,
+      // with the password.
+      final recovery = File('${dir.path}/$_recoveryFile');
+      final keys = recovery.existsSync()
+          ? await _codec().unlockWithRecovery(
+              header.keyring,
+              recovery.readAsStringSync().trim(),
+            )
+          : await _codec().unlockWithPassword(header.keyring, _password);
       final into = EncryptedDatabase.open(
         File('${scratch.path}/restored.db'),
         StorageKey.random(),
@@ -124,6 +147,7 @@ void main() {
         onFile: (name, bytes) async => files[name] = bytes,
       );
       expect(canonicalRecords(bookRecords(await _load(into))), expected);
+      if (market != null) expect(_marketLines(into), market);
       expect(into.meta(EncryptedDatabase.bookVersionKey), bookVersion);
       expect(canonicalRecords(bookRecords(await _load(into))), expected);
       expect(files, {'r1.etr': _receipt});
@@ -157,18 +181,22 @@ void main() {
     if (out.existsSync()) out.deleteSync(recursive: true);
     final vaultDir = Directory('${out.path}/vault')
       ..createSync(recursive: true);
-    final (open, _) = await LedgerVault(
+    final (open, recoveryCode) = await LedgerVault(
       vaultDir,
       codec: _codec(),
     ).create(_password);
-    final live = await _load(open.store);
+    final source = SqlLedgerDataSource(open.store, clock: _clock);
+    final live = await source.load();
     _fill(live);
     await live.settled;
     expect(live.problem.value, isNull);
+    await _fillMarket(open.store, source);
+    File('${out.path}/$_recoveryFile').writeAsStringSync(recoveryCode);
     File('${out.path}/records.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
         recordVersionKey: ['$recordVersion'],
         ...bookRecords(live),
+        _marketKey: _marketLines(open.store),
       }),
     );
     final receipt = File('${scratch.path}/r1.etr')..writeAsBytesSync(_receipt);
@@ -182,6 +210,48 @@ void main() {
     );
     open.close();
   }, skip: Platform.environment['MAKE_FIXTURES'] == null);
+}
+
+/// The file beside a kept book holding its recovery code, which opens
+/// its backup: a made-up book's, written in the clear on purpose.
+const _recoveryFile = 'recovery.txt';
+
+/// The key of the market rows in a kept book's records.json.
+const _marketKey = 'market';
+
+/// What the market rows of [store] hold, one line a figure, sorted: the
+/// closes fetched with their days, and the prices typed by hand with
+/// theirs.
+List<String> _marketLines(EncryptedDatabase store) {
+  final m = readMarketRows(marketRowsOf(store));
+  String day(DateTime? d) => d == null ? '-' : '${BusinessDate.of(d)}';
+  return [
+    for (final MapEntry(:key, :value) in m.prices.entries)
+      'close $key $value ${day(m.days[key])}',
+    for (final MapEntry(:key, :value) in m.typed.entries)
+      'typed $key ${value.price} ${day(value.on)}',
+  ]..sort();
+}
+
+/// A close fetched for one stock, as the market rows keep it, and a
+/// price typed by hand for another the sources have none of (D210).
+Future<void> _fillMarket(
+  EncryptedDatabase store,
+  SqlLedgerDataSource source,
+) async {
+  store.write(
+    (w) => w.put(
+      marketShelf,
+      'quotes',
+      jsonEncode({
+        'prices': {'2330': 612.5},
+        'days': {'2330': '2026-10-03T00:00:00.000Z'},
+        'on': '2026-10-03T00:00:00.000Z',
+      }),
+    ),
+    counts: false,
+  );
+  await source.typeClose('6799', 48.35);
 }
 
 /// The version being written, for the backup's id.

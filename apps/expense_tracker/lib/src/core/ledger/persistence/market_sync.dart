@@ -72,7 +72,7 @@ final class MarketSync {
     MarketHistory history,
   })
   market() {
-    final kept = readMarketRows(_store.rows(shelf: _market));
+    final kept = readMarketRows(marketRowsOf(_store));
     return (
       holdings: holdingsOf(kept),
       moves: movesOf(kept),
@@ -94,10 +94,10 @@ final class MarketSync {
     }
     final on = _marketDay().asUtcMidnight;
     await _whenQuiet(() {
-      final kept = readMarketRows(_store.rows(shelf: _market));
+      final kept = readMarketRows(marketRowsOf(_store));
       final typed = {...kept.typed, code: (price: price, on: on)};
       return _store.write(
-        (w) => w.put(_market, typedRow, typedJson(typed)),
+        (w) => w.put(typedShelf, typedRow, typedJson(typed)),
         counts: false,
       );
     });
@@ -122,7 +122,7 @@ final class MarketSync {
     }
     final boardDay = board.asOf.asUtcMidnight;
     return _whenQuiet(() {
-      final kept = readMarketRows(_store.rows(shelf: _market));
+      final kept = readMarketRows(marketRowsOf(_store));
       // A rate too far from the one kept is doubted (D95) unless there is
       // reason to take it (D101: found again, or the one kept old): the
       // one kept stays, the doubted one is kept to weigh the next fetch
@@ -387,9 +387,7 @@ final class MarketSync {
     Iterable<(DateTime, double)> closes, {
     double? Function(String code, DateTime? day) reshapedBy = neverReshaped,
   }) async {
-    final kept = await _whenQuiet(
-      () => readMarketRows(_store.rows(shelf: _market)),
-    );
+    final kept = await _whenQuiet(() => readMarketRows(marketRowsOf(_store)));
     final latest = kept.days[code];
     if (latest == null) return false;
     final writes = MarketDayWrites(datedOfMarket(kept));
@@ -426,9 +424,7 @@ final class MarketSync {
   }) async {
     final gateway = _gateway;
     if (gateway == null) return false;
-    final kept = await _whenQuiet(
-      () => readMarketRows(_store.rows(shelf: _market)),
-    );
+    final kept = await _whenQuiet(() => readMarketRows(marketRowsOf(_store)));
     final prices = {...kept.prices};
     final moves = {...kept.moves};
     final names = {...kept.names};
@@ -569,7 +565,7 @@ final class MarketSync {
     if (changed || dayRows.isNotEmpty) {
       await _whenQuiet(
         () => _store.write((w) {
-          if (typedGone) w.put(_market, typedRow, typedJson(typed));
+          if (typedGone) w.put(typedShelf, typedRow, typedJson(typed));
           // Each day's closes beside them (D58), in the same write, over
           // the rows as kept now: a board kept since this read stays.
           closesByDay

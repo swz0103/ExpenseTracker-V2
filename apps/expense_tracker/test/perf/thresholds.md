@@ -1579,3 +1579,9 @@ on the screen's isolate as one undoable change rather than a book built
 on a worker and swapped in (decisions D208). No limit is set, for the
 same reason as above.
 
+
+## 淨資產走勢 before its page (`net_worth_trend_gate_test.dart`, D209)
+
+The page planned for roadmap stage 4 reads the net worth of 150 days at once: each month's end over ten years (全部) and each day of the last 31 (1月). Before the page is built, the gate holds what that costs after an ordinary save on the trade books, 100,000 entries against 3,600, as a ratio under ×4.
+
+On this container (2026-12-21) the 150 points after a save took 3.7–5.8 ms at 100,000 and 3.2–3.7 ms at 3,600 (×1.0–×1.8), and about 190 ms the first time on a cold 100,000 book, which the running balances built for the overview pay anyway. No cache of its own is needed: each point is answered from the running balances and the holdings kept by day, and a save works out again only what it touched. The page keeps to these reads (`BalanceService.netWorthAt`); one that summed the entries per point would grow with the book and fail the ratio.
