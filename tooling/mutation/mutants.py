@@ -394,6 +394,8 @@ M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
+# The names and their uses moved to the name service (ledger reads).
+NSV = SVC + 'name_service.dart'
 MTS = SVC + 'month_tallies.dart'
 M('report',RSV,'month, {String? account}) => account == null','month, {String? account}) => account != null')
 M('report',RSV,'e.account == account)','e.account != account)')
@@ -412,12 +414,12 @@ M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','
 M('report',RSV,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
 M('report',RSV,'for (final id in lent.reversed)','for (final id in lent)')
 M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source (R148-3)
-M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
-M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
-M('report',RSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
+M('report',NSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
+M('report',NSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
+M('report',NSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
 M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
 M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time (R152-2)
-M('report',RSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
+M('report',NSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
 M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expense')
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
@@ -425,11 +427,11 @@ M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateT
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
 M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today (R159-1)
 M('report',RSV,'int spentOn(DateTime day, {DateTime? asOf}) => countedOn(\n    _entries.onDay(day),\n    asOf ?? _today(),\n  ).fold','int spentOn(DateTime day, {DateTime? asOf}) => _entries.onDay(day).fold')
-M('report',RSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
-M('report',RSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
+M('report',NSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
+M('report',NSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
 M('report',RSV,"'owedBy',\n          person,\n          _today(),","'owedBy',\n          person,")
-M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
-M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
+M('report',NSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
+M('report',NSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
 # The report's calc, in the reports module (P4-2).
 RC = 'modules/reports/lib/src/calc/'
