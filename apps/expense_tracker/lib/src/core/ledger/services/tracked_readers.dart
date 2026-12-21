@@ -421,6 +421,12 @@ final class TrackedMarketDataReader implements MarketDataReader {
   }
 
   @override
+  Set<String> get typedQuotes {
+    _cache.noteReads(_topics);
+    return _inner.typedQuotes;
+  }
+
+  @override
   Map<String, DateTime> get quoteDays {
     _cache.noteReads(_topics);
     return _inner.quoteDays;

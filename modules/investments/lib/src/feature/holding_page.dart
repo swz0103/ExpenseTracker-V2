@@ -6,6 +6,9 @@ import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:core/money/amount_parser.dart' show parseDecimal;
+import 'package:core/money/typed_text.dart' show halfWidth;
+import 'package:design/dialogs.dart' show askText;
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -407,6 +410,29 @@ class _PriceCard extends StatelessWidget {
   final Holding held;
   final bool quoted;
 
+  /// The day of the price typed by hand that [held] is valued at; null
+  /// when it is a close fetched, or the cost.
+  DateTime? get typed => book.reads.typedOn(held.code);
+
+  /// Asks for a price and keeps it as the holding's, typed by hand.
+  Future<void> _typePrice(BuildContext context) async {
+    final quotes = book.reads.quotes;
+    if (quotes == null) return;
+    final text = await askText(
+      context,
+      InvestWords.typePrice,
+      body: InvestWords.typePriceWhy,
+      keyboard: const TextInputType.numberWithOptions(decimal: true),
+    );
+    if (text == null || !context.mounted) return;
+    final price = parseDecimal(halfWidth(text).trim().replaceAll(',', ''));
+    if (price == null || !price.isFinite || price <= 0) {
+      showNote(context, InvestWords.notAPrice);
+      return;
+    }
+    await quotes.typeClose(held.code, price);
+  }
+
   @override
   Widget build(BuildContext context) {
     final block = book.moveBlock(held.change);
@@ -432,14 +458,21 @@ class _PriceCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (!quoted)
+                if (typed case final d?)
+                  Text(InvestWords.typedOn(formatMd(d)), style: mutedSmall)
+                else if (!quoted)
                   const Text(InvestWords.noClose, style: mutedSmall)
                 else if (book.reads.quotedOn case final d?)
                   Text(InvestWords.closeOn(formatMd(d)), style: mutedSmall),
+                if ((!quoted || typed != null) && book.reads.quotes != null)
+                  TextButton(
+                    onPressed: () => _typePrice(context),
+                    child: const Text(InvestWords.typePrice),
+                  ),
               ],
             ),
           ),
-          if (quoted)
+          if (quoted && typed == null)
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s3,

@@ -5,6 +5,8 @@ import '../core/diagnostics/error_log.dart';
 import '../core/ledger/ledger.dart';
 import '../core/ledger/ledger.dart' as order show newestFirst;
 import '../core/platform/sync_job.dart';
+import '../core/ledger/repositories/market_data_repository.dart'
+    show TypesCloses;
 
 /// The book as the returns read it ([TradeReads]), over the app's entries,
 /// holdings (replayed from the trades) and trade lists, each the one place
@@ -122,6 +124,11 @@ final class LedgerInvestments implements InvestmentsBook {
   DateTime? get quotedOn => ledger.marketData.quotedOn;
 
   @override
+  DateTime? typedOn(String code) => ledger.marketData.typedQuotes.contains(code)
+      ? ledger.marketData.quoteDays[code]
+      : null;
+
+  @override
   List<Lot> lotsOf(String code) => ledger.holdings.lotsOf(code);
 
   @override
@@ -170,6 +177,12 @@ final class _MarketQuotes implements Quotes {
 
   @override
   Future<void> refresh({bool force = false}) => _job.refresh(force: force);
+
+  @override
+  Future<void> typeClose(String code, double price) => switch (_job) {
+    final TypesCloses feed => feed.typeClose(code, price),
+    _ => Future.value(),
+  };
 
   @override
   void addListener(void Function() listener) => _job.addListener(listener);

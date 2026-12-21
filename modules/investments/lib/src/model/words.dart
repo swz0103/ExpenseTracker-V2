@@ -118,6 +118,12 @@ abstract final class InvestWords {
   /// Where a holding's price stands.
   static const noClose = '尚無收盤價，以成本估算';
   static String closeOn(String day) => '$day 收盤';
+
+  /// A price typed by hand, and the day it is for (the third layer).
+  static String typedOn(String day) => '手動 · $day';
+  static const typePrice = '輸入股價';
+  static const typePriceWhy = '收盤價抓不到時，先用你輸入的價格估算；之後抓到收盤價就會自動換掉';
+  static const notAPrice = '請輸入大於 0 的價格';
 }
 
 /// What a holding's price chart says: its spans, its legend, what a

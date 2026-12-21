@@ -38,6 +38,11 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// came.
   DateTime? get quotedOn;
 
+  /// The day [code]'s price was typed by hand for, when such a price is
+  /// what it is valued at (no source had a close of it since); null
+  /// otherwise.
+  DateTime? typedOn(String code);
+
   /// The lots of [code] still held, oldest first.
   List<Lot> lotsOf(String code);
 
@@ -80,6 +85,10 @@ abstract interface class Quotes {
 
   /// Fetches now; without [force], only when it is due.
   Future<void> refresh({bool force = false});
+
+  /// Keeps [price], typed by hand, as [code]'s price for today, until a
+  /// source has a close of it: the last of the three layers.
+  Future<void> typeClose(String code, double price);
 
   void addListener(void Function() listener);
 
