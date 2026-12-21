@@ -38,6 +38,18 @@ class AmountPad extends StatelessWidget {
   /// How tall a key is.
   static const _height = Space.target + Space.s1;
 
+  /// How tall the keys stand together; what takes the keypad's place
+  /// keeps to it, so the form above does not move.
+  static const keysHeight = 4 * _height + 3 * Space.s2;
+
+  /// Around the keys.
+  static const padding = EdgeInsets.fromLTRB(
+    Space.s4,
+    Space.s3,
+    Space.s4,
+    Space.s4,
+  );
+
   @override
   Widget build(BuildContext context) {
     final rows = [
@@ -49,14 +61,9 @@ class AmountPad extends StatelessWidget {
     return ColoredBox(
       color: AppColors.group,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s3,
-          Space.s4,
-          Space.s4,
-        ),
+        padding: padding,
         child: SizedBox(
-          height: 4 * _height + 3 * Space.s2,
+          height: keysHeight,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

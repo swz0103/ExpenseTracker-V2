@@ -14,3 +14,10 @@ abstract final class SaveWords {
   static const sell = '記下賣出';
   static const dividend = '記下股息';
 }
+
+/// A transfer's two ends, as its cards and the accounts under the form
+/// call them.
+abstract final class EndWords {
+  static const from = '轉出帳戶';
+  static const to = '轉入帳戶';
+}

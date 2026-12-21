@@ -32,6 +32,7 @@ import 'package:design/words/words.dart';
 import 'composer_state.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
+import 'composer_ends.dart';
 
 /// The form's fields, one builder each, by kind of entry. Each kind's
 /// list starts at the amount (a trade's at what is traded).
@@ -328,14 +329,8 @@ extension ComposerFields on ComposerState {
     amount: form.amount,
     fromAfter: form.fromAfter,
     toAfter: form.toAfter,
-    onPickFrom: () async {
-      final picked = await chooseAccount('轉出帳戶', form.account);
-      if (picked != null) update(() => form.setFrom(picked));
-    },
-    onPickTo: () async {
-      final picked = await chooseAccount('轉入帳戶', form.to);
-      if (picked != null) update(() => form.setTo(picked));
-    },
+    onPickFrom: () => pickEnd(from: true),
+    onPickTo: () => pickEnd(from: false),
     onSwap: () => update(form.swapEnds),
   );
 }
