@@ -2,7 +2,7 @@
 /// another order or hide.
 enum OverviewBlock {
   plan('預算與扣款'),
-  daily('每日紀錄'),
+  daily('今天的紀錄'),
   market('投資行情'),
   assets('財務分布'),
   flow('收支對照');

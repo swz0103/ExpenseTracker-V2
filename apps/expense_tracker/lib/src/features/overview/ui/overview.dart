@@ -35,6 +35,7 @@ class OverviewPage extends StatefulWidget {
     this.preferences,
     this.summaryKey,
     this.notice,
+    this.onRecords,
   });
 
   final Ledger ledger;
@@ -49,6 +50,9 @@ class OverviewPage extends StatefulWidget {
   /// What the app asks attention for under the month's figures, such as
   /// that no backup is on; it draws nothing when there is nothing to say.
   final Widget? notice;
+
+  /// Goes to 紀錄, from 全部 by the day's records.
+  final VoidCallback? onRecords;
 
   @override
   State<OverviewPage> createState() => _OverviewPageState();
@@ -96,6 +100,7 @@ class _OverviewPageState extends State<OverviewPage> {
         nav: nav,
         month: _month,
         onMonth: _showMonth,
+        onAll: widget.onRecords,
       ),
       OverviewBlock.market => _market,
       OverviewBlock.assets => _assets,

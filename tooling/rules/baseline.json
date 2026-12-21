@@ -95,7 +95,7 @@
     "apps/expense_tracker/lib/src/features/overview/model/home_widget.dart": 8,
     "apps/expense_tracker/lib/src/features/overview/model/overview_blocks.dart": 5,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/assets_section.dart": 7,
-    "apps/expense_tracker/lib/src/features/overview/ui/sections/daily_section.dart": 9,
+    "apps/expense_tracker/lib/src/features/overview/ui/sections/daily_section.dart": 5,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/flow_section.dart": 7,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/market_section.dart": 8,
     "apps/expense_tracker/lib/src/features/overview/ui/sections/plan_section.dart": 8,

@@ -768,7 +768,8 @@ trades give the same cost as all of them is proved in
 (was 153), its title row following the entries rather than the whole
 ledger; 111 since 首頁's three cards (2026-12-21), the row of 還能花 also
 holding 投資今日 and choosing its layout by all three (an entry and the
-amounts shown 33 more too: 900 and 876).
+amounts shown 33 more too: 900 and 876); an entry and the amounts 596
+since 今天 lists the day's records as rows rather than cards.
 
 ## Review 32: whole-book work after a save (work package PERF-2)
 
