@@ -34,6 +34,46 @@ typedef Market = ({
   /// day of the board it is of, not [ratesOn].
   Map<String, DateTime> rateDays,
   MarketHistory history,
+
+  /// The prices typed by hand for stocks no source had a close of, by
+  /// code, each with the day it was typed for: the last of the three
+  /// layers (the day lists, TWSE's quote board, a price typed). Kept
+  /// apart from [prices], which only a fetch writes: a close fetched for
+  /// that day or later takes its place ([typedStands]).
+  Map<String, TypedClose> typed,
+});
+
+/// A price typed by hand (`Market.typed`) and the day it is for.
+typedef TypedClose = ({double price, DateTime on});
+
+/// The [marketShelf] row of `Market.typed`.
+const typedRow = 'typed';
+
+/// The prices of [typed] that still stand once [prices] were fetched,
+/// each dated in [days]: one gives way to a close fetched for its day or
+/// later, as the third layer stands only until a source has one.
+Map<String, TypedClose> typedLeft(
+  Map<String, TypedClose> typed,
+  Map<String, double> prices,
+  Map<String, DateTime> days,
+) => {
+  for (final MapEntry(key: code, value: t) in typed.entries)
+    if (!prices.containsKey(code) ||
+        days[code] == null ||
+        t.on.isAfter(days[code]!))
+      code: t,
+};
+
+/// The [typedRow] holding [typed]: each code's price, and the market day
+/// it was typed on, as the reader takes them back.
+String typedJson(Map<String, TypedClose> typed) => jsonEncode({
+  'prices': {
+    for (final MapEntry(:key, :value) in typed.entries) key: value.price,
+  },
+  'on': {
+    for (final MapEntry(:key, :value) in typed.entries)
+      key: '${BusinessDate.of(value.on)}',
+  },
 });
 
 /// The closes and board last fetched, from [rows] of [marketShelf].
@@ -102,6 +142,7 @@ Market _marketFrom(
   DateTime? quotedOn;
   DateTime? ratesOn;
   final rateDays = <String, DateTime>{};
+  final typed = <String, TypedClose>{};
   Map<String, Object?> part(Map<String, Object?> json, String key) =>
       json[key] as Map<String, Object?>? ?? const {};
   // What the last fetch doubted (D101), kept beside the figures, each
@@ -169,6 +210,21 @@ Market _marketFrom(
             ratesOn = dayOf(d);
           }
         }
+      case typedRow:
+        final on = part(json, 'on');
+        for (final MapEntry(:key, :value) in part(json, 'prices').entries) {
+          final day = on[key];
+          if (value is! num ||
+              !value.isFinite ||
+              value <= 0 ||
+              day is! String) {
+            throw const FormatException('typed');
+          }
+          typed[key] = (
+            price: value.toDouble(),
+            on: dayOf(DateTime.parse(day)),
+          );
+        }
     }
   }
   return (
@@ -185,6 +241,7 @@ Market _marketFrom(
     ratesOn: ratesOn,
     rateDays: rateDays,
     history: historyOf(dayRows),
+    typed: typed,
   );
 }
 
@@ -295,17 +352,52 @@ Map<BusinessDate, List<(BusinessDate, StoredRow)>> _foldedMonths(
 
 /// A reference price and name for each stock with a kept close: the
 /// holdings a book starts from.
+/// A price typed by hand stands in for the close kept when it is for a
+/// later day, or none is kept ([typedStands]).
 List<Holding> holdingsOf(Market market) => [
-  for (final MapEntry(key: code, value: price) in market.prices.entries)
+  for (final code in {...market.prices.keys, ...market.typed.keys})
     Holding(
       code,
       market.names[code] ?? code,
       shares: 0,
-      price: price,
+      price: typedStands(market, code)
+          ? market.typed[code]!.price
+          : market.prices[code]!,
       cost: 0,
       change: 0,
     ),
 ];
+
+/// Whether [code]'s price typed by hand stands in for its close: there is
+/// one, and no close was fetched for its day or later.
+bool typedStands(Market market, String code) {
+  final typed = market.typed[code];
+  if (typed == null) return false;
+  final fetched = market.days[code];
+  if (!market.prices.containsKey(code) || fetched == null) return true;
+  return typed.on.isAfter(fetched);
+}
+
+/// The day of each stock's price as the holdings show it: its close's,
+/// or the day a price typed by hand that stands in for it is for.
+Map<String, DateTime> quoteDaysOf(Market market) => {
+  ...market.days,
+  for (final code in market.typed.keys)
+    if (typedStands(market, code)) code: market.typed[code]!.on,
+};
+
+/// Each stock's change on its last trading day, but of none whose price
+/// typed by hand stands: that day's change is not of the price shown.
+Map<String, double> movesOf(Market market) => {
+  for (final MapEntry(:key, :value) in market.moves.entries)
+    if (!typedStands(market, key)) key: value,
+};
+
+/// The codes whose price as the holdings show it was typed by hand.
+Set<String> typedCodesOf(Market market) => {
+  for (final code in market.typed.keys)
+    if (typedStands(market, code)) code,
+};
 
 /// The rates of [kept] whose currency the board just fetched left out
 /// ([quoted] and [quotedSelling] being those on it), put into [rates] and [sell] as they were

@@ -68,19 +68,39 @@ final class MarketSync {
     Map<String, double> sellRates,
     DateTime? quotedOn,
     Map<String, DateTime> days,
+    Set<String> typed,
     MarketHistory history,
   })
   market() {
     final kept = readMarketRows(_store.rows(shelf: _market));
     return (
       holdings: holdingsOf(kept),
-      moves: kept.moves,
+      moves: movesOf(kept),
       rates: kept.rates,
       sellRates: kept.sellRates,
       quotedOn: kept.quotedOn,
-      days: kept.days,
+      days: quoteDaysOf(kept),
+      typed: typedCodesOf(kept),
       history: datedOfMarket(kept),
     );
+  }
+
+  /// Keeps [price], typed by hand, as [code]'s close for the market's
+  /// today until a fetched close replaces it (`typedLeft`); the doubt
+  /// rules do not weigh it. Throws for a price not positive.
+  Future<void> typeClose(String code, double price) async {
+    if (!price.isFinite || price <= 0) {
+      throw ArgumentError.value(price, 'price', 'Not a price');
+    }
+    final on = _marketDay().asUtcMidnight;
+    await _whenQuiet(() {
+      final kept = readMarketRows(_store.rows(shelf: _market));
+      final typed = {...kept.typed, code: (price: price, on: on)};
+      return _store.write(
+        (w) => w.put(_market, typedRow, typedJson(typed)),
+        counts: false,
+      );
+    });
   }
 
   /// Fetches 臺灣銀行's board: each currency's spot buying and selling
@@ -542,10 +562,14 @@ final class MarketSync {
       }
       changed = true;
     }
+    final typed = typedLeft(kept.typed, prices, days);
+    final typedGone = typed.length != kept.typed.length;
+    if (typedGone) changed = true;
     final dayRows = closesByDay.rows;
     if (changed || dayRows.isNotEmpty) {
       await _whenQuiet(
         () => _store.write((w) {
+          if (typedGone) w.put(_market, typedRow, typedJson(typed));
           // Each day's closes beside them (D58), in the same write, over
           // the rows as kept now: a board kept since this read stays.
           closesByDay

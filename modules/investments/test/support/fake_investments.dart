@@ -45,6 +45,13 @@ final class FakeQuotes extends ChangeNotifier implements Quotes {
   @override
   Future<void> refresh({bool force = false}) async => refreshed.add(force);
 
+  /// The prices typed, by code, in the order typed.
+  final typed = <(String, double)>[];
+
+  @override
+  Future<void> typeClose(String code, double price) async =>
+      typed.add((code, price));
+
   void tell() => notifyListeners();
 }
 
@@ -88,6 +95,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.etfs = const {},
     this.paid = const {},
     this.quotedOn,
+    this.typedDays = const {},
     this.quotes,
     this.prices,
     this.hidden = false,
@@ -114,6 +122,12 @@ final class FakeInvestments implements InvestmentsBook {
 
   @override
   final DateTime? quotedOn;
+
+  /// The day of each price typed by hand that stands, by code.
+  final Map<String, DateTime> typedDays;
+
+  @override
+  DateTime? typedOn(String code) => typedDays[code];
 
   @override
   final Quotes? quotes;

@@ -310,16 +310,23 @@ class _ItemChoice extends StatelessWidget {
 
 /// Asks for a line of text under a short [title], [body] saying what it
 /// is for when given; null when cancelled or left empty. 取消 and 完成, as
-/// [confirm]'s, and the keyboard's own done too.
+/// [confirm]'s, and the keyboard's own done too. [keyboard] is the
+/// keyboard shown, such as one for a number.
 Future<String?> askText(
   BuildContext context,
   String title, {
   String initial = '',
   String? body,
+  TextInputType? keyboard,
 }) async {
   final text = await showPanel<String>(
     context,
-    (context) => _TextDialog(title: title, body: body, initial: initial),
+    (context) => _TextDialog(
+      title: title,
+      body: body,
+      initial: initial,
+      keyboard: keyboard,
+    ),
   );
   final trimmed = text?.trim() ?? '';
   return trimmed.isEmpty ? null : trimmed;
@@ -332,11 +339,13 @@ class _TextDialog extends StatefulWidget {
     required this.title,
     required this.body,
     required this.initial,
+    this.keyboard,
   });
 
   final String title;
   final String? body;
   final String initial;
+  final TextInputType? keyboard;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
@@ -361,6 +370,7 @@ class _TextDialogState extends State<_TextDialog> {
       key: Keys.askedText,
       controller: _controller,
       autofocus: true,
+      keyboardType: widget.keyboard,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _done(),
       decoration: InputDecoration(

@@ -33,6 +33,7 @@ final class HoldingCommands {
     Map<String, double> sellRates = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
+    Set<String> typedQuotes = const {},
     MarketHistory? history,
   }) {
     _market.replace(
@@ -41,6 +42,7 @@ final class HoldingCommands {
       moves: moves,
       quotedOn: quotedOn,
       quoteDays: quoteDays,
+      typedQuotes: typedQuotes,
       history: history,
     );
     _holdings

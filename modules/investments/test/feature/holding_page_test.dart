@@ -1,4 +1,6 @@
+import 'package:design/keys.dart';
 import 'package:domain/investments.dart';
+import 'package:flutter/material.dart' show ScaffoldMessenger;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_page.dart';
@@ -20,6 +22,8 @@ void main() {
     bool quoted = true,
     bool hidden = false,
     int realized = 2000,
+    FakeQuotes? quotes,
+    Map<String, DateTime> typed = const {},
   }) => FakeInvestments(
     holdings: [
       Holding(
@@ -42,6 +46,8 @@ void main() {
     },
     quoted: {if (quoted) '2330'},
     quotedOn: DateTime.utc(2026, 10, 8),
+    typedDays: typed,
+    quotes: quotes,
     hidden: hidden,
   );
 
@@ -103,6 +109,59 @@ void main() {
       expect(find.textContaining(clear), findsNothing, reason: clear);
     }
     expect(find.textContaining('股 ×'), findsWidgets);
+  });
+
+  group('a price typed by hand (the third layer)', () {
+    testWidgets('a holding with no close offers to type one, and keeps '
+        'what is typed', (tester) async {
+      final quotes = FakeQuotes();
+      await open(tester, book(quoted: false, quotes: quotes));
+      expect(find.text('尚無收盤價，以成本估算'), findsOneWidget);
+      await tester.tap(find.text('輸入股價'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(Keys.askedText), '1,085.5');
+      await tester.tap(find.byKey(Keys.confirm));
+      await tester.pumpAndSettle();
+      expect(quotes.typed, [('2330', 1085.5)]);
+    });
+
+    testWidgets('what is not a price is not kept', (tester) async {
+      final quotes = FakeQuotes();
+      await open(tester, book(quoted: false, quotes: quotes));
+      for (final bad in ['0', '-5', 'abc']) {
+        await tester.tap(find.text('輸入股價'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(Keys.askedText), bad);
+        await tester.tap(find.byKey(Keys.confirm));
+        await tester.pumpAndSettle();
+        expect(find.text('請輸入大於 0 的價格'), findsOneWidget, reason: bad);
+        ScaffoldMessenger.of(tester.element(find.byType(HoldingPage)))
+            .removeCurrentSnackBar();
+        await tester.pumpAndSettle();
+      }
+      expect(quotes.typed, isEmpty);
+    });
+
+    testWidgets('a typed price says so, with its day, and no move', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        book(quotes: FakeQuotes(), typed: {'2330': DateTime.utc(2026, 10, 9)}),
+      );
+      expect(find.text('手動 · 10/9'), findsOneWidget);
+      expect(find.text('10/8 收盤'), findsNothing);
+      expect(find.text('輸入股價'), findsOneWidget);
+      expect(find.textContaining('▲'), findsNothing);
+    });
+
+    testWidgets('a quoted close offers no typing; nor does a book that '
+        'fetches none', (tester) async {
+      await open(tester, book(quotes: FakeQuotes()));
+      expect(find.text('輸入股價'), findsNothing);
+      await open(tester, book(quoted: false));
+      expect(find.text('輸入股價'), findsNothing);
+    });
   });
 
   testWidgets('a holding falling today', (tester) async {
