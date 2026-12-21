@@ -158,8 +158,10 @@ final class EntryQueryService {
 
   /// Known merchants, most used first: a 預定 entry is a use once its
   /// day comes ([countsOn]), and its merchant is known from the start.
+  /// Kept under a key of its own: the 商家 tab's list
+  /// (`ReportService.merchants`) is another answer in the same cache.
   List<String> get merchants =>
-      _cache.remember(('merchants', _today()), _merchants);
+      _cache.remember(('merchantPicks', _today()), _merchants);
 
   List<String> _merchants() {
     // Every merchant written is offered to pick, in the order first
