@@ -105,7 +105,7 @@ class TrendLine extends StatelessWidget {
           guide: guide,
           marks: marks,
           hidden: hidden,
-          textScale: MediaQuery.textScalerOf(context).scale(1),
+          textScale: textGrowth(context),
         ),
       ),
     ),

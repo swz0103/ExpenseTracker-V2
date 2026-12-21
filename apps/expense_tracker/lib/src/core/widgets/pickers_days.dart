@@ -71,7 +71,11 @@ class _DayChoicesState extends State<DayChoices> {
     final today = widget.today;
     final quick = [
       if (today != null)
-        for (final (i, name) in const [Words.today, '昨天', '前天'].indexed)
+        for (final (i, name) in const [
+          Words.today,
+          Words.yesterday,
+          '前天',
+        ].indexed)
           (name, today.subtract(Duration(days: i))),
     ];
     return Column(
