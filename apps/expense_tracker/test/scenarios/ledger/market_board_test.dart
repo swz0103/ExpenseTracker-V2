@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/market_rows.dart'
-    show checkMarketRow, typedRow;
+    show checkMarketRow, marketShelf, typedRow, typedShelf;
 import 'package:expense_tracker/src/core/ledger/persistence/market_sync.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +239,19 @@ void main() {
       for (final bad in [0.0, -1.0, double.nan, double.infinity]) {
         expect(() => data.typeClose('2330', bad), throwsArgumentError);
       }
+    });
+
+    test('kept on a shelf of their own, which a backup restores: never '
+        'among the market rows a version before them refuses', () async {
+      final data = await source();
+      await data.typeClose('2330', 1250);
+      expect(store.row(marketShelf, typedRow), isNull);
+      final kept = store.row(typedShelf, typedRow)!.body;
+      SqlLedgerDataSource.check(typedShelf, typedRow, kept);
+      expect(
+        () => SqlLedgerDataSource.check(marketShelf, typedRow, kept),
+        throwsFormatException,
+      );
     });
 
     test('a typed row that cannot be read is refused by the restore '

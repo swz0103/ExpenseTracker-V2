@@ -46,7 +46,21 @@ typedef Market = ({
 /// A price typed by hand (`Market.typed`) and the day it is for.
 typedef TypedClose = ({double price, DateTime on});
 
-/// The [marketShelf] row of `Market.typed`.
+/// The shelf of the prices typed by hand (`Market.typed`, D210): apart
+/// from [marketShelf], so a version before them, which knows the market
+/// rows it reads and refuses any other there, restores a backup holding
+/// them and keeps them aside (`knownShelves`) rather than refuse it.
+const typedShelf = 'typed';
+
+/// The rows a [Market] is read from in [store]: the market's, and the
+/// prices typed by hand beside them.
+List<StoredRow> marketRowsOf(EncryptedDatabase store) => [
+  ...store.rows(shelf: marketShelf),
+  ...store.rows(shelf: typedShelf),
+];
+
+/// The one row of [typedShelf], read with the market rows
+/// (`readMarket` takes it beside them).
 const typedRow = 'typed';
 
 /// The prices of [typed] that still stand once [prices] were fetched,

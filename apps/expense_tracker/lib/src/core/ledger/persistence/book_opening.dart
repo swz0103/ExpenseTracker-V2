@@ -228,17 +228,19 @@ _marketAsOf(
   List<Entry> entries,
 ) {
   final kept = shelves[marketShelf] ?? const <StoredRow>[];
+  // The prices typed by hand, on their own shelf, read with the market's.
+  final typed = shelves[typedShelf] ?? const <StoredRow>[];
   if (today == null) {
-    return ((rows: kept, changes: const [], from: const {}), null);
+    return (
+      (rows: [...kept, ...typed], changes: const [], from: const {}),
+      null,
+    );
   }
   final folded = foldedMarket(kept, BusinessDate.of(today));
+  final rows = [...folded.rows, ...typed];
   return (
-    folded,
-    readHoldings(
-      holdingsOf(readMarket(folded.rows, history: false)),
-      entries,
-      today,
-    ),
+    (rows: rows, changes: folded.changes, from: folded.from),
+    readHoldings(holdingsOf(readMarket(rows, history: false)), entries, today),
   );
 }
 
