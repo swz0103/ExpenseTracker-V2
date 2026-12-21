@@ -172,8 +172,8 @@ final class CategoryFields {
     ]);
   }
 
-  /// The categories as a row of marks that slides sideways, then 全部
-  /// and 新增; 拆分 kept still at the right end. Grey until picked, then in
+  /// The categories as a row of marks, then 全部 (whose list ends with
+  /// 新增); 拆分 kept still at the right end. Grey until picked, then in
   /// the tab's colour; while splitting, each part in its category's own
   /// colour, and a tap adds a category as a part or takes it away.
   Widget row({required bool expense}) {
