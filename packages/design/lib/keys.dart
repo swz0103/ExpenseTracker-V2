@@ -22,6 +22,9 @@ abstract final class Keys {
   /// A key of the amount calculator: a digit, an operation or 完成.
   static Key calc(String name) => ValueKey('calc:$name');
 
+  /// A key of 記一筆's keypad under the form, by what it types.
+  static Key pad(String name) => ValueKey('pad:$name');
+
   /// Why the calculator's sum cannot be kept, under its figure.
   static const calcProblem = ValueKey('calc-problem');
 

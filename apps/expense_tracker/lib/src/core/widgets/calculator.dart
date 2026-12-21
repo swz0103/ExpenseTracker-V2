@@ -147,7 +147,7 @@ class AmountTap extends StatelessWidget {
 }
 
 /// What a key is called aloud: 減 for −, 兩個零 for 00.
-String _spokenKey(String key) => switch (key) {
+String spokenKey(String key) => switch (key) {
   '÷' => '除以',
   '×' => '乘以',
   '−' => '減',
@@ -437,7 +437,7 @@ class _CalculatorState extends State<_Calculator> {
         child: Semantics(
           button: true,
           enabled: !held,
-          label: _spokenKey(key),
+          label: spokenKey(key),
           // The key itself, as the words inside are left out.
           onTap: held ? null : () => _press(key),
           excludeSemantics: true,

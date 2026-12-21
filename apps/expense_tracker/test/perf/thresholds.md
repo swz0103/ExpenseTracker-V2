@@ -1228,9 +1228,9 @@ day is 4 October, so this month holds 382–384 entries, 54 of them tagged.
 
 | action | before | after | limit |
 |---|---|---|---|
-| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 2 an entry of this month |
-| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 2 an entry of this month |
-| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 2 an entry of this month |
+| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
+| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
+| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
 | 標籤與商家 after a save (WP7-D: the latest tag's card summed a month at a time, `TagSums`, merged newest month first; `latestTagged` reads a date once) | 58,350 (14,300 entries of 家用 summed again, four reads each) | 698 (the tag's card for this month, about 216; the merchant card's spending of this month, 371; the rest this month's tag counts) | 4 a tagged entry of this month, 1 an entry of this month, and 500 |
 
 The 標籤與商家 limit (1,098 on this book: 54 tagged of 382 entries this

@@ -219,21 +219,8 @@ class ComposerState extends State<Composer>
     if (widget.entry != null && !viewing) ('編輯中', AppColors.accent),
   ];
 
-  String get _action {
-    if (widget.entry != null) return '儲存修改';
-    if (form.refunded != null) return '記下${Words.refund}';
-    if (form.lending && form.own <= 0) return '記下代墊';
-    return switch (form.type) {
-      EntryType.expense => '記下支出',
-      EntryType.income => '記下收入',
-      EntryType.transfer when form.mode == ComposeMode.lend =>
-        form.back ? '記下還款' : '記下代墊',
-      EntryType.transfer => '記下轉帳',
-      EntryType.buy => '記下買進',
-      EntryType.sell => '記下賣出',
-      EntryType.dividend => '記下股息',
-    };
-  }
+  /// What 記一筆's keypad has typed.
+  final typing = PadTyping();
 
   @override
   Future<String?> newCategory() => makeCategory();
@@ -330,8 +317,7 @@ class ComposerState extends State<Composer>
     EditGuard.close(context);
   }
 
-  /// Closes the form for the entry to be deleted, not asked first: the
-  /// deletion is told with 復原 (D82, `deleteEntries`).
+  /// Closes for the entry to be deleted, told with 復原 (D82).
   void _delete() {
     final entry = widget.entry;
     if (entry == null) return;
@@ -395,11 +381,16 @@ class ComposerState extends State<Composer>
           onRefund: canRefund
               ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
               : null,
-          action: viewing ? Words.edit : _action,
+          action: viewing ? Words.edit : actionWord,
           actionColor: viewing ? AppColors.accent : color,
-          onAction: viewing ? () => setState(() => viewing = false) : _submit,
+          onAction: viewing
+              ? () => setState(() => viewing = false)
+              : padShown
+              ? null
+              : _submit,
           cancel: !viewing,
         ),
+        if (padShown) amountPad(actionWord, _submit),
       ],
     );
   }
@@ -443,16 +434,18 @@ class ComposerState extends State<Composer>
           padding: const EdgeInsets.symmetric(horizontal: Space.s5),
           child: IgnorePointer(
             ignoring: viewing,
-            child: AmountHero(
-              label: hero.label,
-              unit: hero.unit,
-              value: hero.value,
-              color: hero.color,
-              onTap: hero.onTap,
-              sub: hero.sub,
-              // Kept from the tab's own hero: the untouched 0 stays faint.
-              empty: hero.empty,
-              spoken: hero.spoken,
+            child: withDay(
+              AmountHero(
+                label: hero.label,
+                unit: hero.unit,
+                value: hero.value,
+                color: hero.color,
+                onTap: hero.onTap,
+                sub: hero.sub,
+                // Kept from the tab's own hero: the untouched 0 stays faint.
+                empty: hero.empty,
+                spoken: hero.spoken,
+              ),
             ),
           ),
         ),

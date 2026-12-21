@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:design/spacing.dart';
 
 import 'package:design/design_system.dart';
 
@@ -78,21 +79,28 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   if (!await editors.ensureAccount(context, ledger) || !context.mounted) {
     return null;
   }
+  // No handle (2026-12-20): the tabs start the sheet, which takes more of
+  // the screen with the keypad under the form.
   return showSheet<(ComposeOutcome, Entry)>(
     context,
-    (_) => Composer(
-      ledger: ledger,
-      type: entry?.type ?? draft?.type ?? type,
-      entry: entry,
-      draft: draft,
-      refundOf: refundOf ?? _original(ledger, entry),
-      categoryEditor: editors.categoryEditor,
-      photos: photos,
-      scan: scan,
-      brokerDiscount: brokerDiscount,
-      brokerMinimums: brokerMinimums,
-      note: note,
-      start: start,
+    handle: false,
+    cap: 0.92,
+    (_) => Padding(
+      padding: const EdgeInsets.only(top: Space.s3),
+      child: Composer(
+        ledger: ledger,
+        type: entry?.type ?? draft?.type ?? type,
+        entry: entry,
+        draft: draft,
+        refundOf: refundOf ?? _original(ledger, entry),
+        categoryEditor: editors.categoryEditor,
+        photos: photos,
+        scan: scan,
+        brokerDiscount: brokerDiscount,
+        brokerMinimums: brokerMinimums,
+        note: note,
+        start: start,
+      ),
     ),
     capHeight: true,
   );

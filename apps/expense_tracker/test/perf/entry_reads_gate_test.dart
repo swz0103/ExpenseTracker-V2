@@ -218,8 +218,10 @@ const _moreOpened = 60000;
 const _moreAgain = 100;
 
 /// The most reads 記一筆 (each tab) may take after a save, an entry of
-/// this month: what is usual counted again for this month alone.
-const _composeAfterSave = 2;
+/// this month: what is usual counted again for this month alone, and
+/// since its account row (2026-12-21) when each account was last used,
+/// a pass of this month too (measured 2.33 passes).
+const _composeAfterSave = 3;
 
 /// The most reads 標籤 may take after a save, a tagged entry of this
 /// month (and one an entry of the month, and 500 more): the tag's card

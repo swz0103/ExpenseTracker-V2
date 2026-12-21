@@ -207,7 +207,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _note(
 /// as tall as its content and lifted over the keyboard. Every form and
 /// picker in the app opens this way.
 ///
-/// `capHeight` holds the sheet to three quarters of the screen at most,
+/// `capHeight` holds the sheet to `cap` of the screen at most (three
+/// quarters unless given; 記一筆, its keypad under the form, more),
 /// its own content scrolling past that: for a sheet already built to
 /// scroll internally (a [Flexible] or [Expanded] region around whatever
 /// can grow long). Left off for one not yet checked against that.
@@ -229,6 +230,7 @@ Future<T?> showSheet<T>(
   WidgetBuilder builder, {
   bool handle = true,
   bool capHeight = false,
+  double cap = 0.75,
   double? height,
 }) {
   // As showModalBottomSheet pushes it, as a [SheetRoute] so a form that
@@ -272,7 +274,7 @@ Future<T?> showSheet<T>(
         if (!capHeight || share != null) return child;
         return ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+            maxHeight: MediaQuery.sizeOf(context).height * cap,
           ),
           child: child,
         );

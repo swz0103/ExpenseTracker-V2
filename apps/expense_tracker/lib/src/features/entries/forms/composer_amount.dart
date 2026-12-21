@@ -10,9 +10,21 @@ import 'compose_widgets.dart';
 import 'package:design/words/words.dart';
 
 import 'composer_state.dart';
+
+import 'package:core/foundation_values.dart' show Currency;
+
+import '../../../core/messages/amount_messages.dart' show amountProblemMessage;
+import '../../../core/widgets/amount_pad.dart';
+import '../../../core/widgets/amount_keys.dart';
+
+import 'package:core/money/amount_parser.dart';
+
+import '../../../core/messages/compose_messages.dart';
+
 import 'composer_pickers.dart';
 
-// The amount on top: its label and the block it stands in.
+// The amount on top: its label and the block it stands in, and the
+// keypad under the form that types it.
 
 extension ComposerAmount on ComposerState {
   /// What a screen reader calls the amount, and the keypad's title.
@@ -56,10 +68,89 @@ extension ComposerAmount on ComposerState {
       empty: form.amount == 0,
       // Only while editing: an entry looked at shows no calculator.
       onTap: viewing ? null : typeAmount,
-      sub: refunded == null
-          ? null
-          : '最多可退 ${composerLedger.moneyIn(most, form.currency)}',
+      sub: refunded != null
+          ? '最多可退 ${composerLedger.moneyIn(most, form.currency)}'
+          // A sum being typed, such as 120+35, over what it comes to.
+          : typing.gave == form.amount && (typing.keys?.working ?? false)
+          ? typing.keys!.expression
+          : null,
       under: under,
     );
   }
+
+  /// What the main button, or the keypad's ✓, says.
+  String get actionWord {
+    if (widget.entry != null) return SaveWords.edit;
+    if (form.refunded != null) return SaveWords.refund;
+    if (form.lending && form.own <= 0) return SaveWords.lend;
+    return switch (form.type) {
+      EntryType.expense => SaveWords.expense,
+      EntryType.income => SaveWords.income,
+      EntryType.transfer when form.mode == ComposeMode.lend =>
+        form.back ? SaveWords.repay : SaveWords.lend,
+      EntryType.transfer => SaveWords.transfer,
+      EntryType.buy => SaveWords.buy,
+      EntryType.sell => SaveWords.sell,
+      EntryType.dividend => SaveWords.dividend,
+    };
+  }
+
+  /// Whether the keypad stands under the form: while an entry is written,
+  /// but for a trade, whose amount is worked out from its shares and
+  /// price.
+  bool get padShown => !viewing && form.mode != ComposeMode.investment;
+
+  /// The keypad, its ✓ read as [done] and doing [onDone].
+  Widget amountPad(String done, VoidCallback onDone) => AmountPad(
+    color: color,
+    done: done,
+    decimal: _scale > 0,
+    onKey: _press,
+    onDone: onDone,
+  );
+
+  int get _scale => Currency.scaleOf(form.currency);
+
+  /// The keys, afresh from the amount when it was set another way, such
+  /// as by 常用 or another tab.
+  AmountKeys get _keys {
+    if (typing.keys == null || typing.gave != form.amount) {
+      final scale = _scale;
+      typing
+        ..keys = AmountKeys(
+          form.amount <= 0 ? '' : keyedAmount(form.amount, scale),
+          decimal: scale > 0,
+          scale: scale,
+        )
+        ..gave = form.amount;
+    }
+    return typing.keys!;
+  }
+
+  /// Takes [key] into the amount: what the keys come to, or nothing when
+  /// cleared; a sum past what an amount can be says why and keeps the
+  /// amount it had.
+  void _press(String key) {
+    final keys = _keys..press(key);
+    update(() {
+      switch (keys.amount) {
+        case _ when keys.expression.isEmpty:
+          form.setAmount(0);
+          shownProblem = null;
+        case AmountOk(:final minor):
+          form.setAmount(minor);
+          shownProblem = null;
+        case AmountRefused(:final problem):
+          shownProblem = amountProblemMessage(problem);
+      }
+      typing.gave = form.amount;
+    });
+  }
+}
+
+/// What 記一筆's keypad has typed: the keys, and the amount they last
+/// gave the form, so an amount set another way starts them afresh.
+final class PadTyping {
+  AmountKeys? keys;
+  int? gave;
 }
