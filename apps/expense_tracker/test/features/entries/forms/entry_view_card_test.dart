@@ -57,4 +57,53 @@ void main() {
     await go(tester, [note]);
     expect(title().maxLines, 2);
   });
+
+  Future<void> view(WidgetTester tester, {double text = 1}) =>
+      tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(text)),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: EntryViewCard(
+                  ledger: ledger,
+                  entry: lunch,
+                  title: '午餐',
+                  mode: ComposeMode.expense,
+                  chips: const [('帳戶', '現金'), ('商家', '八方雲集')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  testWidgets('the details are chips on the card, each read with what it '
+      'is', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await view(tester);
+    expect(find.text('飲食 · 支出'), findsOneWidget);
+    // The card is read as one sentence, each detail with what it is.
+    expect(
+      tester.getSemantics(find.text('現金')).label,
+      allOf(contains('午餐'), contains('帳戶 現金'), contains('商家 八方雲集')),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the amount sits beside the title, and under it with large '
+      'words', (tester) async {
+    double gap() =>
+        tester.getTopLeft(find.text('−120')).dy -
+        tester.getTopLeft(find.text('午餐')).dy;
+    await view(tester);
+    expect(gap().abs(), lessThan(24));
+    await view(tester, text: 2);
+    expect(gap(), greaterThan(0));
+    expect(
+      tester.getTopLeft(find.text('−120')).dy,
+      greaterThan(tester.getBottomLeft(find.text('午餐')).dy - 1),
+    );
+  });
 }
