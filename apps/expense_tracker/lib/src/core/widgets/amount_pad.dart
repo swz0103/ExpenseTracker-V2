@@ -171,3 +171,31 @@ class _Key extends StatelessWidget {
     ),
   );
 }
+
+/// The keypad's ✓ on its own, where 商家、標籤、備註 stand in the keypad's
+/// place: [color]'s solid square read as [label].
+class SaveTick extends StatelessWidget {
+  const SaveTick({
+    super.key,
+    required this.color,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: Space.target + Space.s2,
+    height: Space.target,
+    child: _Key(
+      key: Keys.save,
+      label: label,
+      fill: chosenFill(color),
+      onTap: onTap,
+      child: GlyphIcon(Glyph.check, size: 24, color: chosenInk(color)),
+    ),
+  );
+}

@@ -15,6 +15,10 @@ abstract interface class ComposeActions {
   /// Whether the entry is only looked at, nothing to change.
   bool get viewing;
 
+  /// Whether the keypad stands under the form, where 商家、標籤、備註
+  /// open in its place.
+  bool get padShown;
+
   /// The colour of the tab.
   Color get color;
 
