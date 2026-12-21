@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
@@ -397,12 +399,29 @@ class ChoiceStripItem extends StatelessWidget {
   final VoidCallback? onTap;
   final bool solid;
 
+  /// The narrowest it is laid out: its square's width.
+  static const least = 50.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => largeText(context)
+      // Measured whole in a list's line, which a layout callback is not.
+      ? _item(context, least)
+      : LayoutBuilder(
+          // Sharing a row's width, a square a little narrower than its
+          // room, so the squares and their names stand apart.
+          builder: (context, room) => _item(
+            context,
+            room.maxWidth < 58
+                ? math.max(44.0, room.maxWidth - Space.s2)
+                : least,
+          ),
+        );
+
+  Widget _item(BuildContext context, double side) {
     final lit = picked || solid;
     final mark = Container(
-      width: 50,
-      height: 50,
+      width: side,
+      height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: solid

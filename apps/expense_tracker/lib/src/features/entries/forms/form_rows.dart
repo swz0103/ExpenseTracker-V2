@@ -30,7 +30,7 @@ final class UsualFields {
   /// The 常用 chips' amounts, dots while 隱藏金額 is on (review 65).
   Shown get _shown => Shown(_f.ledger.amounts.hidden);
 
-  /// 常用: spending or income recorded alike again and again, each a tap
+  /// 常用: the three spendings or incomes recorded alike most often, each a tap
   /// away from a filled form, and, for spending, 掃發票 to fill it from a
   /// paper e-invoice; first of all 代墊 or 對方還錢, a switch to money paid
   /// for someone or paid back. On a new entry, 常用 stays once an amount
@@ -48,7 +48,7 @@ final class UsualFields {
           )
         : null;
     final usual = fresh
-        ? _f.ledger.entryQueryService.usual(income: income)
+        ? _f.ledger.entryQueryService.usual(income: income, most: 3)
         : const <Entry>[];
     final scan = fresh && _a.canScan && !income;
     if (usual.isEmpty && !scan && lend == null) return null;
@@ -213,20 +213,10 @@ final class CategoryFields {
         expense && !_a.viewing && !_f.foreign && !lending && !_f.lending;
     return ChoiceStrip(
       items: items,
-      // Kept still: at the end of the slide, 新增 was off the screen, a
-      // sliver of it showing (as 拆分 would be).
+      // Kept still: at the end of the slide, 拆分 would be off the screen,
+      // a sliver of it showing. A new category is made from 全部's list,
+      // at its end: the row keeps to five squares and 拆分.
       pinned: [
-        if (!_a.viewing && !splitting)
-          ChoiceStripItem(
-            label: Words.add,
-            icon: Glyph.add,
-            color: _a.color,
-            picked: false,
-            onTap: () async {
-              final made = await _a.newCategory();
-              if (made != null) _a.pickCategoryName(made);
-            },
-          ),
         if (canSplit)
           ChoiceStripItem(
             label: splitting ? '拆分中' : '拆分',
