@@ -137,6 +137,9 @@ abstract final class Words {
   /// A change just made taken back, from its note (D81: 復原; D82).
   static const undo = '復原';
 
+  /// Shown as a row slides past the line where a let-go deletes it.
+  static const releaseToDelete = '放開就刪除';
+
   /// An account with money left, settled into another as it is put away.
   static const settleArchive = '結清封存';
 

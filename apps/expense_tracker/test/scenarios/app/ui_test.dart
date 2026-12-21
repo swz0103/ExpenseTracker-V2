@@ -456,6 +456,29 @@ void main() {
     expect(ledger.reportService.expense(2026, 10), 17519);
   });
 
+  testWidgets('a row slid all the way is deleted at once, and comes back '
+      'with 復原 (H1)', (tester) async {
+    final ledger = await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('週末點心')),
+    );
+    for (var i = 0; i < 20; i++) {
+      await gesture.moveBy(const Offset(-40, 0));
+      await tester.pump();
+    }
+    expect(find.text(Words.releaseToDelete), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    // No question first.
+    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(ledger.reportService.expense(2026, 10), 17519 - 200);
+    await tester.tap(find.byKey(Keys.snack('復原')));
+    await tester.pumpAndSettle();
+    expect(ledger.reportService.expense(2026, 10), 17519);
+  });
+
   testWidgets('picked entries are deleted at once and come back', (
     tester,
   ) async {
