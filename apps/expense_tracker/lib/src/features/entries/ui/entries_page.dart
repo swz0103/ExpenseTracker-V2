@@ -212,7 +212,7 @@ class _EntriesPageState extends State<EntriesPage> {
     return recordRows(
       recordSource(
         ledger.entries,
-        ledger.entryQueryService,
+        ledger.searchService,
         month: _month,
         words: _words,
         from: range?.start,

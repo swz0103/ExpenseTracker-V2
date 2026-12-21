@@ -59,10 +59,10 @@ class _TagsPageState extends State<TagsPage> {
       builder: (context, _) {
         // Every tag, those only on 預定 entries too: each can be opened
         // below (review 88, R88-5).
-        final tags = ledger.reportService.tags;
+        final tags = ledger.nameService.tags;
         // Every merchant, those only on 預定 entries too, with no visit
         // yet (review 94, R94-5).
-        final reports = ledger.reportService;
+        final reports = ledger.nameService;
         final visited = reports.merchantStats;
         final merchants = [
           ...visited,
@@ -108,11 +108,11 @@ class _TagsPageState extends State<TagsPage> {
 
   List<Widget> _tagList() {
     // Each read is kept per change of the entries (review 86, R86-3).
-    final latest = ledger.reportService.latestTag;
+    final latest = ledger.nameService.latestTag;
     final project = latest == null
         ? null
-        : tagSummaryOf(ledger.reportService, latest, ledger.today);
-    final years = ledger.reportService.tagsByYear;
+        : tagSummaryOf(ledger.nameService, latest, ledger.today);
+    final years = ledger.nameService.tagsByYear;
     if (years.isEmpty) {
       return const [
         EmptyState(

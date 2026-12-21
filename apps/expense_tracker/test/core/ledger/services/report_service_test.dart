@@ -61,8 +61,8 @@ void main() {
         entry('c', amount: 60, tags: ['家用']),
       ],
     );
-    expect(book.reports.tagStats, [('家用', 2, 100), ('旅行', 1, 100)]);
-    expect(book.reports.tags, ['家用', '旅行']);
+    expect(book.names.tagStats, [('家用', 2, 100), ('旅行', 1, 100)]);
+    expect(book.names.tags, ['家用', '旅行']);
   });
 
   test('a 預定 entry joins the tags on its day, at midnight (D71)', () {
@@ -75,7 +75,7 @@ void main() {
         entry('q', amount: 50, tags: ['露營'], date: DateTime.utc(2026, 10, 9)),
       ],
     );
-    expect(book.reports.tagStats, [('旅行', 1, 1000)]);
+    expect(book.names.tagStats, [('旅行', 1, 1000)]);
     expect(
       book.reports.tagsBetween(
         DateTime.utc(2026, 10),
@@ -84,10 +84,10 @@ void main() {
       [('旅行', 1000)],
     );
     // 露營 is offered to pick, after the tags in use.
-    expect(book.reports.tags, ['旅行', '露營']);
+    expect(book.names.tags, ['旅行', '露營']);
     // The day rolls over to 10/6: 1,000 + 300 = 1,300 in two.
     book.today = DateTime.utc(2026, 10, 6);
-    expect(book.reports.tagStats, [('旅行', 2, 1300)]);
+    expect(book.names.tagStats, [('旅行', 2, 1300)]);
   });
 
   test('what a person owes is what was lent less what came back', () {
@@ -312,7 +312,7 @@ void main() {
         ('麵店', 2, 150),
       ]);
       // Most used first.
-      expect(book.reports.merchantStats, [('麵店', 2, 150), ('超市', 1, 400)]);
+      expect(book.names.merchantStats, [('麵店', 2, 150), ('超市', 1, 400)]);
     });
 
     test('tags of a stretch, largest spending first', () {
@@ -413,7 +413,7 @@ void main() {
         ],
       );
       // 交通 2, 購物 1 (the incomes filed under it not counted), 飲食 0.
-      expect(book.reports.categoriesByUse(income: false), ['交通', '購物', '飲食']);
+      expect(book.names.categoriesByUse(income: false), ['交通', '購物', '飲食']);
     });
 
     test("a month's dividends count cash dividends only", () {
@@ -464,9 +464,9 @@ void main() {
         entry('d', merchant: '牙醫', date: DateTime.utc(2026, 10, 9)),
       ],
     );
-    expect(book.reports.merchantStats, [('麵店', 1, 100)]);
-    expect(book.reports.merchants, ['麵店', '牙醫']);
-    expect(book.reports.merchantNames, ['麵店', '公司', '退貨店', '牙醫']);
+    expect(book.names.merchantStats, [('麵店', 1, 100)]);
+    expect(book.names.merchants, ['麵店', '牙醫']);
+    expect(book.names.merchantNames, ['麵店', '公司', '退貨店', '牙醫']);
   });
 
   test('review 100, R100-5: a merchant with income and a 預定 purchase is '
@@ -486,7 +486,7 @@ void main() {
         entry('d', merchant: '公司', date: DateTime.utc(2026, 10, 9)),
       ],
     );
-    expect(book.reports.merchants, ['麵店', '公司']);
-    expect(book.reports.merchantNames, ['麵店', '公司', '獎金']);
+    expect(book.names.merchants, ['麵店', '公司']);
+    expect(book.names.merchantNames, ['麵店', '公司', '獎金']);
   });
 }

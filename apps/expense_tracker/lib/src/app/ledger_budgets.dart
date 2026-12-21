@@ -23,7 +23,7 @@ final class LedgerBudgets implements BudgetBook {
   Category category(String name) => ledger.category(name);
 
   @override
-  List<String> get tags => ledger.reportService.tags;
+  List<String> get tags => ledger.nameService.tags;
 
   @override
   void setBudget(String category, int limit, {int? warning, bool? carry}) =>

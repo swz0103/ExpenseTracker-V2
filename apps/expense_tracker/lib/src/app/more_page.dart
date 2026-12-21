@@ -121,7 +121,7 @@ class MorePage extends StatelessWidget {
           color: ToolColors.tags,
           label: TagsPage.title,
           detail: ShellWords.tagsCount(
-            countOf(ledger.reportService.tags.length, CountUnit.pieces),
+            countOf(ledger.nameService.tags.length, CountUnit.pieces),
           ),
           onTap: () => nav.open(AppRoutes.tags),
         ),

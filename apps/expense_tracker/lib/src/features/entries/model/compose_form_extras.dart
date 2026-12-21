@@ -12,7 +12,7 @@ extension ExtraFields on ComposeForm {
     final chosen = merchant;
     return [
       if (chosen.isNotEmpty) chosen,
-      for (final name in ledger.entryQueryService.merchants.take(usualChoices))
+      for (final name in ledger.nameService.merchantPicks.take(usualChoices))
         if (name != chosen) name,
     ];
   }
@@ -20,7 +20,7 @@ extension ExtraFields on ComposeForm {
   /// The tags to tap: those on the entry first, then the others in use.
   List<String> tagChoices() => [
     ...tags,
-    for (final tag in ledger.reportService.tags.take(usualChoices))
+    for (final tag in ledger.nameService.tags.take(usualChoices))
       if (!tags.contains(tag)) tag,
   ];
 

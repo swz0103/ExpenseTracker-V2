@@ -72,8 +72,8 @@ class TagPage extends StatelessWidget {
   List<String> _others() => [
     for (final other
         in merchant
-            ? ledger.reportService.merchantNames
-            : ledger.reportService.tags)
+            ? ledger.nameService.merchantNames
+            : ledger.nameService.tags)
       if (other != name) other,
   ];
 
@@ -160,9 +160,9 @@ class TagPage extends StatelessWidget {
         // Each is kept per change of the entries (review 86, R86-3).
         final project = merchant
             ? null
-            : tagSummaryOf(ledger.reportService, name, ledger.today);
+            : tagSummaryOf(ledger.nameService, name, ledger.today);
         final entries = merchant
-            ? ledger.reportService.visitsTo(name)
+            ? ledger.nameService.visitsTo(name)
             : project?.entries ?? const <Entry>[];
         final menu = DotsMenu([
           DotsItem(Glyph.edit, '改名', () => _rename(context)),

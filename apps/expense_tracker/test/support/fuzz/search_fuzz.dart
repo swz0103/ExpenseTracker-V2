@@ -69,7 +69,7 @@ void searchFuzz() {
             budgets: const [],
             recurring: const [],
           );
-          return [for (final e in f.entryQueryService.search(w)) e.id];
+          return [for (final e in f.searchService.search(w)) e.id];
         }
 
         for (var step = 0; step < 80; step++) {
@@ -94,7 +94,7 @@ void searchFuzz() {
           for (var k = 0; k < 3; k++) {
             final w = words[r.nextInt(words.length)];
             expect(
-              [for (final e in ledger.entryQueryService.search(w)) e.id],
+              [for (final e in ledger.searchService.search(w)) e.id],
               fresh(w),
               reason: 'seed $seed step $step "$w"',
             );

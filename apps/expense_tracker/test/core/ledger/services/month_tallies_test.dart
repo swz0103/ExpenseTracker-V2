@@ -124,7 +124,6 @@ void _expectAsBefore(
 ) {
   final before = WholeBookReads(ledger);
   final queries = ledger.entryQueryService;
-  final reports = ledger.reportService;
   expect(
     [
       for (final MapEntry(:key, :value) in queries.lastUsedOn.entries)
@@ -136,11 +135,15 @@ void _expectAsBefore(
     ],
     reason: '$reason lastUsedOn',
   );
-  expect(queries.merchants, before.merchants(), reason: '$reason merchants');
+  expect(
+    ledger.nameService.merchantPicks,
+    before.merchants(),
+    reason: '$reason merchants',
+  );
   final latest = before.lastAt();
   for (final m in [...merchants, 'none']) {
     expect(
-      identical(queries.lastAt(m), latest[m]),
+      identical(ledger.nameService.lastAt(m), latest[m]),
       isTrue,
       reason: '$reason lastAt $m',
     );
@@ -160,25 +163,33 @@ void _expectAsBefore(
       reason: '$reason usualTransfers $most',
     );
   }
-  expect(reports.tagStats, before.tagStats(), reason: '$reason tagStats');
   expect(
-    reports.merchantStats,
+    ledger.nameService.tagStats,
+    before.tagStats(),
+    reason: '$reason tagStats',
+  );
+  expect(
+    ledger.nameService.merchantStats,
     before.merchantStats(),
     reason: '$reason merchantStats',
   );
-  expect(reports.tags, before.tags(), reason: '$reason tags');
+  expect(ledger.nameService.tags, before.tags(), reason: '$reason tags');
   // Review 86, R86-3: 標籤與商家's and the tag page's reads.
-  expect(reports.latestTag, before.latestTag(), reason: '$reason latestTag');
+  expect(
+    ledger.nameService.latestTag,
+    before.latestTag(),
+    reason: '$reason latestTag',
+  );
   List<List<Object>> years(List<(int, List<String>)> all) => [
     for (final (year, tags) in all) [year, ...tags],
   ];
   expect(
-    years(reports.tagsByYear),
+    years(ledger.nameService.tagsByYear),
     years(before.tagsByYear()),
     reason: '$reason tagsByYear',
   );
   for (final tag in [...tags, 'none']) {
-    final kept = tagSummaryOf(reports, tag, ledger.today);
+    final kept = tagSummaryOf(ledger.nameService, tag, ledger.today);
     expect(
       kept == null
           ? null
@@ -198,7 +209,7 @@ void _expectAsBefore(
   for (final m in [...merchants, 'none']) {
     if (m.isEmpty) continue;
     expect(
-      ids(reports.visitsTo(m)),
+      ids(ledger.nameService.visitsTo(m)),
       before.visitsTo(m),
       reason: '$reason visitsTo $m',
     );

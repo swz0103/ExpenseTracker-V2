@@ -269,7 +269,7 @@ void main() {
   testWidgets('review 88, R88-5: a tag only on 預定 entries is listed, '
       'counted, opened and offered to merge into', (tester) async {
     ledger = book();
-    for (final tag in ledger.reportService.tags) {
+    for (final tag in ledger.nameService.tags) {
       ledger.entryCommands.renameTag(tag, '');
     }
     ledger.entryCommands.add(
@@ -284,7 +284,7 @@ void main() {
         tags: const ['日本'],
       ),
     );
-    expect(ledger.reportService.tagStats, isEmpty);
+    expect(ledger.nameService.tagStats, isEmpty);
     await show(tester, 390, 1, book: ledger);
     await go(tester, ['更多', '標籤與商家']);
     expect(find.textContaining('同一趟旅行或計畫'), findsNothing);
@@ -307,11 +307,8 @@ void main() {
         merchant: '台電',
       ),
     );
-    expect(
-      ledger.reportService.merchantStats.any((m) => m.$1 == '台電'),
-      isFalse,
-    );
-    expect(ledger.reportService.merchants, contains('台電'));
+    expect(ledger.nameService.merchantStats.any((m) => m.$1 == '台電'), isFalse);
+    expect(ledger.nameService.merchants, contains('台電'));
     await show(tester, 390, 1, book: ledger);
     await go(tester, ['更多', '標籤與商家', '商家', '台電']);
     expect(find.text('紀錄'), findsWidgets);
