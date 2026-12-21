@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
@@ -31,13 +30,13 @@ import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'settings_page.dart';
-import '../core/widgets/shown_amounts.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
 import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 import '../core/messages/shell_messages.dart';
+import 'kept_note.dart';
 
 enum _Tab { overview, ledger, accounts, more }
 
@@ -256,20 +255,15 @@ class _AppShellState extends State<AppShell> {
                       ?.realized ??
                   0) -
               (realizedBefore[sold] ?? 0);
-    final note = ShellWords.kept(
-      updated: entry != null,
-      realized: made == null || made == 0 ? null : ledger.orDots(signed(made)),
-    );
-    showNote(
+    tellKept(
       context,
-      note,
-      spoken: made == null
-          ? null
-          : ledger.readAloud(note, made, sense: AmountSense.gain),
-      action: again ? ShellWords.recordAgain : ShellWords.look,
-      onAction: again
-          ? () => _compose(type: saved.type, draft: _again(saved))
-          : () => _compose(entry: saved),
+      ledger,
+      saved,
+      updated: entry != null,
+      again: again,
+      made: made,
+      onAgain: () => _compose(type: saved.type, draft: _again(saved)),
+      onLook: () => _compose(entry: saved),
     );
   }
 
