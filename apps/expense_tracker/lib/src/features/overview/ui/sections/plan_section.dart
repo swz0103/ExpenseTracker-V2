@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
-import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../../../design_system/display/status.dart';
@@ -15,6 +14,7 @@ import 'package:design/design_system.dart';
 
 import '../../../../core/ledger/ledger.dart';
 import '../../../../core/messages/amount_messages.dart' show usedShare;
+import '../../../../core/messages/market_messages.dart';
 import '../../../../core/widgets/entry_tile.dart';
 import '../../../../core/navigation/nav.dart';
 import '../../../../core/widgets/shown_amounts.dart';
@@ -24,8 +24,11 @@ import 'package:design/shape.dart';
 import 'package:design/words/words.dart';
 import 'package:design/display/date.dart';
 
-/// 預算 and 即將扣款 side by side: what is left of the month's limit, and
-/// what falls due.
+/// 還能花, 下一筆扣款 and 投資今日 side by side (首頁, 2026-12-20): what is
+/// left of the month's limit, the next item to fall due, and how the
+/// holdings moved on the last close; the last only once something is
+/// held. Three to a row when their figures fit; else the first two side
+/// by side, or one under the other, and 投資今日 across under them.
 class PlanSection extends StatelessWidget {
   const PlanSection({
     super.key,
@@ -46,21 +49,49 @@ class PlanSection extends StatelessWidget {
         Topic.budgets,
         Topic.recurring,
         Topic.entries,
-        // 即將扣款 reads the account's currency.
+        // 下一筆扣款 reads the account's currency.
         Topic.accounts,
+        Topic.market,
       }),
       builder: (context, _) {
-        final (budgetSum, budget) = _budgetTile();
-        final (dueFigure, due) = _dueTile();
+        final (budgetSum, budgetWords, budget) = _budgetTile();
+        final (dueFigure, dueWords, due) = _dueTile();
+        final market = _marketTile();
         // One under the other when a figure would be shrunk by more than
         // a tenth beside the other, as a large book's nine digits on a
         // small phone, at 100% too, rather than shrunk towards six tenths
         // of its size (review 132). Asked at every text size, as every
-        // [FigureFit] is: 總覽, built again on every change, measures each
+        // [FigureFit] is: 首頁, built again on every change, measures each
         // figure once ([wordsWidth] keeps it; review 140, R140-7).
-        return CardRow(
+        final two = CardRow(
           [budget, due],
           fit: FigureFit([budgetSum, dueFigure], _figureStyle, across: _across),
+        );
+        if (market == null) return two;
+        final (marketFigure, marketWords, marketCard) = market;
+        final three = FigureFit(
+          [budgetSum, dueFigure, marketFigure],
+          _figureStyle,
+          across: _across,
+        );
+        // Three across when each figure fits, and each card's title and
+        // the line under its figure stay whole: at 130% on 320 dp a third
+        // is too narrow for 已用 73% or a name and its day.
+        final words = [...budgetWords, ...dueWords, ...marketWords];
+        return LayoutBuilder(
+          builder: (context, box) {
+            final third = (box.maxWidth - Space.s2 * 2) / 3;
+            return three.within(context, third) &&
+                    _widest(context, words) <= third - _across
+                ? CardRow([budget, due, marketCard])
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      two,
+                      CardRow([marketCard]),
+                    ],
+                  );
+          },
         );
       },
     );
@@ -68,26 +99,52 @@ class PlanSection extends StatelessWidget {
 
   /// What the figure of each card is set in, without its colour.
   static const _figureStyle = TextStyle(
-    fontSize: TextSize.large,
+    fontSize: TextSize.heading,
     fontWeight: FontWeight.w800,
     height: 1.15,
   );
 
-  static const _padding = EdgeInsets.fromLTRB(
-    Space.s4,
-    Space.s3,
-    Space.s4,
-    Space.s3,
-  );
+  static const _padding = EdgeInsets.all(Space.s3);
 
   /// What a card takes across besides its figure.
   static final _across = _padding.horizontal;
+
+  /// The widest of [words] as drawn on a card, each a title (its mark
+  /// before it) or a line under a figure.
+  static double _widest(BuildContext context, List<_Words> words) {
+    var widest = 0.0;
+    for (final (text, title) in words) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style
+              .merge(title ? _titleStyle : _underStyle),
+        ),
+        textScaler: TextScaler.linear(textGrowth(context)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final mark = title ? _mark + Space.s1 : 0.0;
+      widest = math.max(widest, painter.width + mark);
+      painter.dispose();
+    }
+    return widest;
+  }
+
+  /// A card's title, before its colour.
+  static const _titleStyle = TextStyle(
+    fontSize: TextSize.small,
+    fontWeight: FontWeight.w800,
+  );
+
+  /// The size of the mark before a card's title.
+  static const _mark = 16.0;
 
   /// 預算 as on its own page, made small: what is left of the month's
   /// limit, what is spent of it, and a segment a day, the days gone
   /// filled. Every line stays on one line. Without a total budget, what
   /// the month has cost and 設定預算. With its figure.
-  (String, Widget) _budgetTile() {
+  (String, List<_Words>, Widget) _budgetTile() {
     final (year, m) = month;
     final budgets = ledger.budgetSpending.budgetService;
     // What is spent, allowed and warned at, read once from the service
@@ -107,23 +164,28 @@ class PlanSection extends StatelessWidget {
             limit: whole.allowed,
             warningPercent: whole.warning,
           );
+    // This month's limit not yet spent reads 還能花 (2026-12-20).
+    final lead = switch (status) {
+      BudgetWithin() || BudgetNear() when current => Words.canSpend,
+      final s? => '$shown${budgetLead(s)}',
+      null => '$shown花了',
+    };
     final used = whole == null ? 0 : percent(whole.spent, whole.allowed);
     final figure = ledger.money(status == null ? spent : budgetFigure(status));
     return (
       figure,
+      [(lead, true), if (status != null) (usedShare(used), false)],
       ColorCard(
         color: ToolColors.budgets,
         radius: Radii.largeIncreased,
         padding: _padding,
         onTap: () => nav.open(AppRoutes.budgets),
-        label: status == null
-            ? '預算，$shown花了 ${ledger.money(spent)}'
-            : '預算，$shown${budgetLead(status)} ${ledger.money(budgetFigure(status))}',
+        label: '預算，$lead $figure',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _budgetHead(
-              status == null ? '$shown花了' : '$shown${budgetLead(status)}',
+              lead,
               status == null || status is BudgetWithin
                   ? null
                   : budgetLook(status),
@@ -148,23 +210,27 @@ class PlanSection extends StatelessWidget {
     );
   }
 
-  /// The budget's icon and [title], such as 本月剩, 本月超支 or 9 月花了,
+  /// The budget's icon and [title], such as 還能花, 本月超支 or 9 月花了,
   /// with the badge of [alert] (快用完 or 超支) when there is one.
   Widget _budgetHead(String title, StatusLook? alert) => Row(
     children: [
-      const SquareIcon(Glyph.budget, ToolColors.budgets, size: IconTile.inline),
-      const SizedBox(width: Space.s2),
+      Expanded(child: _head(Glyph.budget, title, ToolColors.budgets)),
+      if (alert != null) StatusBadge(alert),
+    ],
+  );
+
+  /// A card's small mark and [title] in [color]'s deep tint, as 首頁's
+  /// three cards open.
+  static Widget _head(Glyph glyph, String title, Color color) => Row(
+    children: [
+      GlyphIcon(glyph, size: _mark, tinted: false, color: deepOf(color)),
+      const SizedBox(width: Space.s1),
       Expanded(
         child: OneLine(
           title,
-          style: TextStyle(
-            fontSize: TextSize.small,
-            fontWeight: FontWeight.w800,
-            color: deepOf(ToolColors.budgets),
-          ),
+          style: _titleStyle.copyWith(color: deepOf(color)),
         ),
       ),
-      if (alert != null) StatusBadge(alert),
     ],
   );
 
@@ -179,57 +245,51 @@ class PlanSection extends StatelessWidget {
     ],
   );
 
-  /// 即將扣款 as a countdown: how many days until the next item falls
-  /// due (今天, or 已到期 in red for one not yet booked), and under it
-  /// that item's name and amount; nothing more. With its figure.
-  (String, Widget) _dueTile() {
+  /// 下一筆扣款: the next item's amount, and under it its name and when it
+  /// falls due (今天, 明天, N 天後); 已到期 N 筆 in red for those due and
+  /// not yet booked. With its figure.
+  (String, List<_Words>, Widget) _dueTile() {
     final due = ledger.recurringService.due;
     final items = [...due, ...ledger.recurringService.upcoming];
     final next = items.isEmpty ? null : items.first;
     final day = next == null ? null : ledger.recurringService.nextDate(next);
-    final today = ledger.today;
-    final until = day?.difference(today).inDays;
-    final (String figure, Color tone) = switch (until) {
+    final until = day?.difference(ledger.today).inDays;
+    final (String figure, Color tone) = switch (next) {
       null => ('—', AppColors.ink),
       _ when due.isNotEmpty => (
         '已到期 ${countOf(due.length, CountUnit.entries)}',
         AppColors.negative,
       ),
-      0 => (Words.today, AppColors.negative),
-      final n => ('${countOf(n, CountUnit.days)}後', AppColors.ink),
+      final item => (
+        ledger.orDots(recurringAmount(ledger, item)),
+        AppColors.ink,
+      ),
+    };
+    final when = switch (until) {
+      null => null,
+      _ when due.isNotEmpty => null,
+      0 => Words.today,
+      1 => Words.tomorrow,
+      final n => '${countOf(n, CountUnit.days)}後',
+    };
+    final under = switch ((next, when)) {
+      (null, _) => Words.noDue,
+      (final item?, final w?) => '${item.name} · $w',
+      (final item?, null) => item.name,
     };
     return (
       figure,
+      [(Words.nextDue, true), (under, false)],
       ColorCard(
         color: ToolColors.recurring,
         radius: Radii.largeIncreased,
         padding: _padding,
         onTap: () => nav.open(AppRoutes.recurring),
-        label: '即將扣款，$figure',
+        label: '${Words.nextDue}，$figure，$under',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const SquareIcon(
-                  Glyph.cycleCalendar,
-                  ToolColors.recurring,
-                  size: IconTile.inline,
-                ),
-                const SizedBox(width: Space.s2),
-                Expanded(
-                  child: OneLine(
-                    '即將扣款',
-                    style: TextStyle(
-                      fontSize: TextSize.small,
-                      fontWeight: FontWeight.w800,
-                      color: deepOf(ToolColors.recurring),
-                    ),
-                  ),
-                ),
-                const GlyphIcon(Glyph.next, size: 16, color: AppColors.muted),
-              ],
-            ),
+            _head(Glyph.cycleCalendar, Words.nextDue, ToolColors.recurring),
             const SizedBox(height: Space.s2),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -237,15 +297,65 @@ class PlanSection extends StatelessWidget {
               child: Text(figure, style: _figureStyle.copyWith(color: tone)),
             ),
             const SizedBox(height: Space.half),
-            OneLine(
-              next == null
-                  ? Words.noDue
-                  : '${next.name} ${ledger.orDots(recurringAmount(ledger, next))}',
-              style: const TextStyle(
-                fontSize: TextSize.small,
-                fontWeight: FontWeight.w700,
+            OneLine(under, style: _underStyle),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The line under a card's figure.
+  static const _underStyle = TextStyle(
+    fontSize: TextSize.caption,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// 投資今日: how the holdings moved on the last close, in the market's
+  /// colours with ▲▼, and under it the share and the day of the close;
+  /// none before the first trade. Hidden amounts hide the way it moved
+  /// too, as on 投資行情 (R136-4). With its figure.
+  (String, List<_Words>, Widget)? _marketTile() {
+    if (ledger.holdings.held.isEmpty) return null;
+    final change = ledger.holdings.dayChange;
+    final before = ledger.holdings.marketValue - change;
+    final hidden = ledger.amounts.hidden;
+    final quoted = ledger.marketData.quotedOn;
+    final figure = quoted == null ? '—' : ledger.orDots(marketMove(change));
+    final under = quoted == null
+        ? '尚無收盤價'
+        : '${marketShare(change, before, hidden: hidden)} · ${formatMd(quoted)}';
+    return (
+      figure,
+      [(Words.marketToday, true), (under, false)],
+      ColorCard(
+        color: ToolColors.investments,
+        radius: Radii.largeIncreased,
+        padding: _padding,
+        onTap: () => nav.open(AppRoutes.investments),
+        label: quoted == null
+            ? '${Words.marketToday}，尚無收盤價'
+            : '${Words.marketToday}，${ledger.spoken(change, sense: AmountSense.market)}，'
+                  '${marketDayMove(change, before, hidden: hidden)}，${formatMd(quoted)} 收盤',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _head(Glyph.investment, Words.marketToday, ToolColors.investments),
+            const SizedBox(height: Space.s2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                figure,
+                style: _figureStyle.copyWith(
+                  // The dots hide which way the book moved (R136-4).
+                  color: hidden || quoted == null
+                      ? AppColors.ink
+                      : AppColors.ofMarket(change),
+                ),
               ),
             ),
+            const SizedBox(height: Space.half),
+            OneLine(under, style: _underStyle),
           ],
         ),
       ),
@@ -258,6 +368,9 @@ class PlanSection extends StatelessWidget {
 /// least [_leastBar]; else the bar across and the words under its end.
 /// Unlike a [LayoutBuilder] it can say how tall it is for a width, as
 /// the cards it sits in, side by side and as tall as each other, ask.
+/// Words on a card, and whether they are its title.
+typedef _Words = (String, bool);
+
 class _BesideOrUnder extends MultiChildRenderObjectWidget {
   const _BesideOrUnder({required super.children})
     : assert(children.length == 2);

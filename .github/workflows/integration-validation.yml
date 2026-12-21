@@ -351,7 +351,7 @@ jobs:
             echo '### 畫面有改變的截圖'
             echo
           } >> "$GITHUB_STEP_SUMMARY"
-          # Names hold spaces ("01 總覽 light.png"): one per line.
+          # Names hold spaces ("01 首頁 light.png"): one per line.
           while IFS= read -r file; do
             if cmp -s "$before/$file" "$after/$file"; then continue; fi
             changed=$((changed + 1))

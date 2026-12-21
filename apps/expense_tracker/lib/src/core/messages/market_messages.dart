@@ -34,3 +34,17 @@ String marketDayMove(int change, int before, {bool hidden = false}) {
     _ => '當日 $share',
   };
 }
+
+/// ▲ 0.3%, ▼ 0.8%: the day's [change] as a share of the value [before]
+/// it, short, under 首頁's 投資今日, the arrow saying the direction as
+/// the figure over it does; the share alone with amounts [hidden] or no
+/// move (R136-4).
+String marketShare(int change, int before, {bool hidden = false}) {
+  final share = percentSize(change, before);
+  return switch (change) {
+    _ when hidden => share,
+    > 0 => '▲ $share',
+    < 0 => '▼ $share',
+    _ => share,
+  };
+}

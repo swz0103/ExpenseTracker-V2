@@ -137,6 +137,18 @@ abstract final class Words {
   /// A change just made taken back, from its note (D81: 復原; D82).
   static const undo = '復原';
 
+  /// The day after today, as a date is said: 明天.
+  static const tomorrow = '明天';
+
+  /// 首頁's card of what is left of this month's budget.
+  static const canSpend = '還能花';
+
+  /// 首頁's card of the next recurring item to fall due.
+  static const nextDue = '下一筆扣款';
+
+  /// 首頁's card of how the holdings moved on the last close.
+  static const marketToday = '投資今日';
+
   /// What was kept of the income, as a share: 存下 66%.
   static const kept = '存下';
 

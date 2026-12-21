@@ -136,12 +136,12 @@ Future<void> bench(
   }
 
   Future<void> tabs() async {
-    for (final tab in ['紀錄', '帳戶', '更多', '總覽']) {
+    for (final tab in ['紀錄', '帳戶', '更多', '首頁']) {
       await tap(tab);
     }
   }
 
-  // Six months back on 總覽, each drawn in full.
+  // Six months back on 首頁, each drawn in full.
   final months = Stopwatch();
   Future<void> monthsBack() async {
     months.start();
@@ -250,7 +250,7 @@ const _startPassword = 'bench start password';
 /// book of 3,600 entries with a password in the app's own folder
 /// (WP9-C, PRF-10): how long from `main()` until the first
 /// frame with the lock screen (`startup_lock_ms`), and from the
-/// password's submission until the first frame with the shell, 總覽
+/// password's submission until the first frame with the shell, 首頁
 /// (`startup_overview_ms`: the key made from the password, the book
 /// opened and drawn). Frames are drawn when the bench pumps, one at a
 /// time, so each figure is to within a frame. Not the process's own
@@ -365,7 +365,7 @@ Future<void> startFromMain(
 /// is not a [Text], and the password is left out besides.
 String _wordsOnScreen() {
   if (find.byType(AppShell).evaluate().isNotEmpty) {
-    return '(the shell, 總覽: its words are the book\'s, not given)';
+    return '(the shell, 首頁: its words are the book\'s, not given)';
   }
   final words = <String>[
     for (final element in find.byType(Text).evaluate())

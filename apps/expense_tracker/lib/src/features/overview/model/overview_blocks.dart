@@ -1,7 +1,7 @@
 /// The blocks of 總覽 below its main figures, which the person may put in
 /// another order or hide.
 enum OverviewBlock {
-  plan('預算與即將扣款'),
+  plan('預算與扣款'),
   daily('每日紀錄'),
   market('投資行情'),
   assets('財務分布'),
