@@ -172,11 +172,19 @@ void main() {
     expect(outcomes, isEmpty);
   });
 
-  testWidgets('新增 on the category strip stays whole at its end, however '
-      'many categories slide beside it', (tester) async {
+  testWidgets('拆分 on the category strip stays whole at its end, however '
+      'many categories slide beside it; 新增 is in 全部\'s list, not on the '
+      'strip', (tester) async {
     await open(tester);
+    expect(
+      find.ancestor(
+        of: find.text(Words.add),
+        matching: find.byType(ChoiceStripItem),
+      ),
+      findsNothing,
+    );
     final add = find.ancestor(
-      of: find.text(Words.add),
+      of: find.text('拆分'),
       matching: find.byType(ChoiceStripItem),
     );
     expect(add, findsOneWidget);
