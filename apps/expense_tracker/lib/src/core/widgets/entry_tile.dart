@@ -361,8 +361,8 @@ class EntryTile extends StatelessWidget {
       );
 }
 
-/// An entry as a list row that slides open to 編輯 and 刪除; a delete can
-/// be undone from the note it leaves. While `onPick` is set, a long press
+/// An entry as a list row that slides open to 編輯 and 刪除, or slid all
+/// the way deletes it; a delete can be undone from the note it leaves. While `onPick` is set, a long press
 /// picks the entry instead.
 class EntryRow extends StatelessWidget {
   const EntryRow({
@@ -392,18 +392,22 @@ class EntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final delete = SwipeAction(
+      Words.delete,
+      AppColors.danger,
+      () => deleteEntries(context, ledger, [entry]).isNotEmpty,
+    );
     final row = SwipeActions(
       key: ValueKey(entry.id),
       // On the page itself, not a white board, when drawn on a line.
       background: line == null ? AppColors.group : AppColors.paper,
       actions: [
         SwipeAction(Words.edit, AppColors.accent, () => onOpen(entry)),
-        SwipeAction(
-          Words.delete,
-          AppColors.danger,
-          () => deleteEntries(context, ledger, [entry]).isNotEmpty,
-        ),
+        delete,
       ],
+      // Slid all the way, it is deleted with no question; 復原 brings it
+      // back (H1).
+      full: delete,
       child: GestureDetector(
         onLongPress: onLongPress,
         child: EntryTile(
