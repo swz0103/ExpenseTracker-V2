@@ -24,6 +24,7 @@ import 'extras_fields.dart';
 import '../../../core/messages/compose_messages.dart';
 
 import 'composer_pickers.dart';
+import 'composer_ends.dart';
 
 // The amount on top: its label and the block it stands in, and the
 // keypad under the form that types it.
@@ -105,9 +106,12 @@ extension ComposerAmount on ComposerState {
         form.more &&
         form.refundedPurchase == null &&
         (form.mode == ComposeMode.expense || form.mode == ComposeMode.income);
+    final end = form.mode == ComposeMode.transfer ? typing.fromEnd : null;
     return KeyedSubtree(
       key: typing.area,
-      child: extras
+      child: end != null
+          ? endsPanel(from: end)
+          : extras
           ? ExtrasFields(this).panel(
               expense: form.mode == ComposeMode.expense,
               done: done,
@@ -170,6 +174,10 @@ extension ComposerAmount on ComposerState {
 final class PadTyping {
   AmountKeys? keys;
   int? gave;
+
+  /// A transfer's end whose account is being picked in the keypad's
+  /// place: true for 轉出, false for 轉入, null for none.
+  bool? fromEnd;
 
   /// Holds the keypad or what stands in its place, so what floats over
   /// the form can open just above it.

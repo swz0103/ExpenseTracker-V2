@@ -216,6 +216,33 @@ void main() {
     expect((made.amount, made.merchant, made.note), (80, '台灣中油', '加滿'));
   });
 
+  testWidgets('a transfer\'s end tapped opens the accounts in the keypad\'s '
+      'place, the other end faded; one picked brings the keypad back', (
+    tester,
+  ) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.transfer);
+    await go(tester, ['轉入帳戶']);
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    final from = find.ancestor(
+      of: find.text('日常銀行'),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(from.first).opacity, lessThan(1));
+    await tester.tap(from.first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    await go(tester, ['數位帳戶']);
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    for (final key in ['5', '0', '0']) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    await save(tester);
+    final made = added(count).single;
+    expect((made.account, made.to, made.amount), ('bank', 'digital', 500));
+  });
+
   testWidgets('a merchant used before brings its category and account', (
     tester,
   ) async {
