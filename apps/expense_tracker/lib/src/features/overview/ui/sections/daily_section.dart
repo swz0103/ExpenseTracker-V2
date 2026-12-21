@@ -331,12 +331,19 @@ class _DayRecords extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, e) in entries.indexed)
-          EntryTile(
+          // Each row a node of its own: a merged row only, as a record
+          // saved from 記一筆 joined the list under the closing sheet, left
+          // the screen reader's tree without a place and threw (Flutter's
+          // semantics geometry null; amount_pad_test).
+          Semantics(
             key: ValueKey(e.id),
-            ledger: ledger,
-            entry: e,
-            line: (above: i > 0, below: i < lastIndex),
-            onTap: () => onTap(e),
+            container: true,
+            child: EntryTile(
+              ledger: ledger,
+              entry: e,
+              line: (above: i > 0, below: i < lastIndex),
+              onTap: () => onTap(e),
+            ),
           ),
       ],
     );

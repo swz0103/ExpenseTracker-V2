@@ -1,8 +1,10 @@
 import 'package:design/components.dart';
 import 'package:design/controls.dart';
+import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/daily_section.dart';
 import 'package:flutter/material.dart';
@@ -60,5 +62,47 @@ void main() {
     final weekAgo = ledger.today.subtract(const Duration(days: 7));
     expect(inToday(find.text(formatMMMEd(weekAgo))), findsOneWidget);
     expect(label(actions()), '上一週、下一週');
+  });
+
+  testWidgets('a record written today joins the list, read out by a '
+      'screen reader too', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final ledger = demoLedger();
+    await show(tester, 360, 1, height: 2400, book: ledger);
+    final before = ledger.entries.onDay(ledger.today).length;
+    ledger.entryCommands.add(
+      Entry(
+        id: 'new',
+        date: ledger.today,
+        type: EntryType.expense,
+        amount: 50,
+        account: ledger.accounts.main,
+        category: ledger.categories.forEntries(income: false).first.name,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(inToday(find.byType(TimelineRecord)), findsNWidgets(before + 1));
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('a record saved from 記一筆 over 首頁 joins 今天 with a '
+      'screen reader on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final ledger = demoLedger();
+    await show(tester, 360, 1, height: 800, book: ledger);
+    final before = ledger.entries.onDay(ledger.today).length;
+    await go(tester, ['~記一筆']);
+    await tester.tap(find.byTooltip(Words.amount));
+    await tester.pumpAndSettle();
+    for (final key in ['5', '0', Words.done]) {
+      await tester.tap(find.byKey(Keys.calc(key)));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(Keys.save));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(ledger.entries.onDay(ledger.today), hasLength(before + 1));
+    semantics.dispose();
   });
 }
