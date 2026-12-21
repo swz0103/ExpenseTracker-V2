@@ -218,9 +218,9 @@ final _readers = <String, Object? Function(Book)>{
     for (final a in const ['bank', 'cash', 'card', 'amy'])
       b.balances.flowOf(a, day),
   ],
-  'weeklyChanges': (b) => [
+  'trend': (b) => [
     for (final a in const ['bank', 'cash', 'card', 'amy'])
-      b.balances.weeklyChanges(a),
+      b.balances.trend(a, from: DateTime.utc(2026, 9)),
   ],
   'netWorth': (b) {
     final w = b.balances.netWorth(day);

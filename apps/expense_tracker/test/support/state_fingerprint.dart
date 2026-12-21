@@ -89,7 +89,7 @@ Map<String, String> stats(Ledger l) {
   for (final a in l.accounts.all) {
     out['bal:${a.id}'] = '${b.balance(a.id)}';
     out['bal:${a.id}@8/31'] = '${b.balance(a.id, until: last(8))}';
-    out['weekly:${a.id}'] = '${b.weeklyChanges(a.id)}';
+    out['trend:${a.id}'] = '${b.trend(a.id, from: last(5))}';
   }
   for (var m = 6; m <= 10; m++) {
     out['nw:$m'] = '${b.netWorthAt(last(m))}';

@@ -60,6 +60,32 @@ void main() {
     expect(painter.scale.high, 1000000);
   });
 
+  test('a line of few days is marked at days from its first to its last, '
+      'fewer with large text', () {
+    TrendPainter over(int days, {double text = 1}) => TrendPainter(
+      points: [
+        (day: DateTime.utc(2026, 9, 4), value: 1),
+        if (days > 0)
+          (day: DateTime.utc(2026, 9, 4).add(Duration(days: days)), value: 2),
+      ],
+      color: Palette.green,
+      textScale: text,
+    );
+    expect(over(30).markedDays, [
+      DateTime.utc(2026, 9, 4),
+      DateTime.utc(2026, 9, 14),
+      DateTime.utc(2026, 9, 24),
+      DateTime.utc(2026, 10, 4),
+    ]);
+    expect(over(30, text: 2).markedDays, [
+      DateTime.utc(2026, 9, 4),
+      DateTime.utc(2026, 9, 19),
+      DateTime.utc(2026, 10, 4),
+    ]);
+    expect(over(1).markedDays, hasLength(2));
+    expect(over(0).markedDays, hasLength(1));
+  });
+
   testWidgets('the chart is one image read as its sentence', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(

@@ -4,6 +4,7 @@ import 'package:core/time/utc_days.dart' show monthStart;
 import 'package:flutter/material.dart';
 
 import '../display/amount.dart';
+import '../display/date.dart' show formatMd;
 import '../paint.dart';
 import '../theme.dart';
 
@@ -202,7 +203,11 @@ class TrendPainter extends CustomPainter {
         );
       }
     }
-    _months(canvas, size, plot, small);
+    if (points.last.day.difference(points.first.day).inDays < _fewDays) {
+      _days(canvas, size, plot, small);
+    } else {
+      _months(canvas, size, plot, small);
+    }
 
     final at = placesIn(size);
     final line = Path()..moveTo(at.first.dx, at.first.dy);
@@ -247,6 +252,41 @@ class TrendPainter extends CustomPainter {
     canvas
       ..drawCircle(at.last, 6, Paint()..color = AppColors.paper)
       ..drawCircle(at.last, 4.5, Paint()..color = color);
+  }
+
+  /// Under this many days a line may hold one month's start, or none: its
+  /// days are marked instead.
+  static const _fewDays = 62;
+
+  /// The days a short line is marked at under it, evenly from its first
+  /// to its last: 9/4, 9/14, 9/24, 10/4; three when the text is large.
+  List<DateTime> get markedDays {
+    final first = points.first.day;
+    final days = points.last.day.difference(first).inDays;
+    final parts = math.min(days, textScale > 1.5 ? 2 : 3);
+    return [
+      for (var i = 0; i <= parts; i++)
+        first.add(Duration(days: parts == 0 ? 0 : (days * i / parts).round())),
+    ];
+  }
+
+  void _days(Canvas canvas, Size size, Rect plot, TextStyle style) {
+    final first = points.first.day;
+    final days = math.max(1, points.last.day.difference(first).inDays);
+    // Half of the widest, 12/31, so the ends' words stay on the chart.
+    final half = TextSize.caption * textScale * 1.4;
+    for (final day in markedDays) {
+      final x = plot.left + day.difference(first).inDays / days * plot.width;
+      paintText(
+        canvas,
+        formatMd(day),
+        style,
+        Offset(
+          x.clamp(plot.left + half, size.width - half),
+          size.height - _axis / 2,
+        ),
+      );
+    }
   }
 
   /// The first day of each month in the range, under the line: 「10月」,

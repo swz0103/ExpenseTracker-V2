@@ -93,7 +93,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            Text('銀行→支付→現金→卡', style: mutedSmall),
+            Text('現金→支付→銀行→卡', style: mutedSmall),
           ],
         ),
       ),

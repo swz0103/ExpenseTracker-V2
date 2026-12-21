@@ -23,6 +23,7 @@ class AccountAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GroupBox(
+      color: AppColors.white,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s2,
         horizontal: Space.s1,
@@ -32,9 +33,11 @@ class AccountAction extends StatelessWidget {
         children: [
           SquareIcon(icon, AppColors.accent, size: IconTile.small),
           const SizedBox(height: Space.s1),
-          Text(
+          // A little smaller where three stand side by side at the
+          // largest text, never cut short.
+          OneLine(
             label,
-            maxLines: 1,
+            alignment: Alignment.center,
             style: const TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w700,

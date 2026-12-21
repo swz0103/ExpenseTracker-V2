@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     // Dragged 200 down past three cards: the first lands fourth, and
     // every other card keeps its place among the rest.
-    expect(before.first, 'bank');
+    expect(before.first, 'cash');
     expect(
       [for (final a in walletAccounts(ledger)) a.id],
       [...before.sublist(1, 4), before.first, ...before.sublist(4)],

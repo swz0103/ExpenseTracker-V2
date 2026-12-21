@@ -270,10 +270,6 @@ abstract final class AppColors {
   /// The soft shadow under a floating card, such as the widget's face.
   static const float = Color(0x1F1E2832);
 
-  /// The shadows of a card in a stack: far above it, and close under it.
-  static const stackFar = Shade(0x141E2832, 0x00000000);
-  static const stackNear = Shade(0x0F1E2832, 0x00000000);
-
   /// The glow under the round 記一筆 button.
   static const accentGlow = Shade(0x553B6C80, 0x66000000);
 
