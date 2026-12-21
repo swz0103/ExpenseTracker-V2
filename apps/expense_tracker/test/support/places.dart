@@ -13,6 +13,9 @@ import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart'
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -405,3 +408,13 @@ Future<bool> _scrollOn(WidgetTester tester) async {
   }
   return false;
 }
+
+/// Whether what a screen reader calls [label] is the one chosen, such as
+/// an account among the chips of 記一筆.
+bool picked(WidgetTester tester, String label) =>
+    tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .getSemanticsData()
+        .flagsCollection
+        .isSelected ==
+    Tristate.isTrue;

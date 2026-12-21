@@ -14,7 +14,7 @@ import 'package:expense_tracker/src/core/messages/problem_messages.dart'
 import 'package:expense_tracker/src/app/composer_editors.dart';
 import 'package:expense_tracker/src/features/entries/forms/choice_strip.dart';
 import 'package:expense_tracker/src/features/entries/forms/compose_widgets.dart'
-    show ChoiceStripItem;
+    show AmountHero, ChoiceStripItem;
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:flutter/material.dart';
@@ -100,8 +100,8 @@ void main() {
     final count = ledger.entries.length;
     await open(tester);
     await amount(tester, '120');
-    await go(tester, ['全部', '購物休閒', '付款帳戶', '隨身現金']);
-    expect(find.bySemanticsLabel('付款帳戶：隨身現金'), findsOneWidget);
+    await go(tester, ['全部', '購物休閒', '付款帳戶：隨身現金']);
+    expect(picked(tester, '付款帳戶：隨身現金'), isTrue);
     await save(tester);
     final made = added(count).single;
     expect(
@@ -114,8 +114,16 @@ void main() {
   testWidgets('F03: the untouched 0 waits in hint; a typed amount is not, '
       'and is read out as spending', (tester) async {
     await open(tester);
-    Color? colour(String figure) =>
-        tester.widget<Text>(find.text(figure)).style?.color;
+    // The amount's own figure, not the keypad's 0.
+    Color? colour(String figure) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byType(AmountHero),
+            matching: find.text(figure),
+          ),
+        )
+        .style
+        ?.color;
     // Nothing typed: the placeholder's grey (hint), in light and dark.
     expect(colour('0'), AppColors.hint);
     await amount(tester, '120');
@@ -273,7 +281,7 @@ void main() {
     await save(tester);
     expect(find.text('編輯中'), findsOneWidget);
     await amount(tester, '999');
-    expect(find.text('儲存修改'), findsOneWidget);
+    expect(find.bySemanticsLabel('儲存修改'), findsOneWidget);
     await save(tester);
     expect(ledger.entries.byId(lunch.id)!.amount, 999);
     expect(outcomes.single!.$1, ComposeOutcome.saved);
@@ -315,7 +323,7 @@ void main() {
     await open(tester, refundOf: bought);
     expect(find.text('退款'), findsOneWidget);
     await amount(tester, '50', label: '退款金額');
-    expect(find.text('記下退款'), findsOneWidget);
+    expect(find.bySemanticsLabel('記下退款'), findsOneWidget);
     await save(tester);
     final made = added(count).single;
     expect(
@@ -339,7 +347,7 @@ void main() {
         to: 'cash',
       ),
     );
-    expect(find.text('記下轉帳'), findsOneWidget);
+    expect(find.bySemanticsLabel('記下轉帳'), findsOneWidget);
     await save(tester);
     final made = added(count).single;
     expect(
@@ -356,7 +364,7 @@ void main() {
     await go(tester, ['代墊', '代墊朋友', '${Words.done}（1 人）']);
     await amount(tester, '500');
     // Shared evenly, one's own half counted as spending.
-    expect(find.text('記下支出'), findsOneWidget);
+    expect(find.bySemanticsLabel('記下支出'), findsOneWidget);
     await save(tester);
     final made = added(count);
     expect(made, hasLength(2));
@@ -373,7 +381,7 @@ void main() {
     final owed = ledger.balanceService.balance('lent');
     await open(tester);
     await go(tester, ['收入', '對方還錢']);
-    expect(find.text('記下還款'), findsOneWidget);
+    expect(find.bySemanticsLabel('記下還款'), findsOneWidget);
     await save(tester);
     // It opens at all they owe.
     expect(ledger.balanceService.balance('lent'), 0);

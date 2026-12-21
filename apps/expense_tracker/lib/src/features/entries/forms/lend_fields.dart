@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:design/spacing.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -51,7 +52,10 @@ final class LendFields {
         ),
       ),
       if (_f.back) _owedCards() else _a.categories(expense: true),
-      _a.pair(_a.accountPick(_f.back ? '收款帳戶' : '付款帳戶'), _a.datePick()),
+      Padding(
+        padding: const EdgeInsets.only(top: Space.s3),
+        child: _a.accountPick(_f.back ? '收款帳戶' : '付款帳戶'),
+      ),
       ExtrasFields(_a).build(expense: false),
     ];
   }

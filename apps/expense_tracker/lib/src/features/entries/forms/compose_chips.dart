@@ -407,6 +407,7 @@ class WordChip extends StatelessWidget {
     super.key,
     required this.color,
     this.picked = false,
+    this.spoken,
   });
 
   final String label;
@@ -414,11 +415,16 @@ class WordChip extends StatelessWidget {
   final Color color;
   final bool picked;
 
+  /// What a screen reader calls it, when more than [label], such as
+  /// 付款帳戶：隨身現金.
+  final String? spoken;
+
   @override
   Widget build(BuildContext context) {
     return TapArea(
       onTap: onTap,
       selected: picked,
+      label: spoken,
       child: TintedChip(
         color: color,
         picked: picked,
