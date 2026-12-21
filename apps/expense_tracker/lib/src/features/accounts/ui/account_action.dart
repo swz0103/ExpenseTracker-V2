@@ -14,16 +14,20 @@ class AccountAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.solid = false,
   });
 
   final Glyph icon;
   final String label;
   final VoidCallback onTap;
 
+  /// The one to do first, such as 繳卡款: filled in the app's own colour.
+  final bool solid;
+
   @override
   Widget build(BuildContext context) {
     return GroupBox(
-      color: AppColors.white,
+      color: solid ? chosenFill(AppColors.accent) : AppColors.white,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s2,
         horizontal: Space.s1,
@@ -31,16 +35,30 @@ class AccountAction extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          SquareIcon(icon, AppColors.accent, size: IconTile.small),
+          if (solid)
+            SizedBox(
+              height: IconTile.small,
+              child: Center(
+                child: GlyphIcon(
+                  icon,
+                  size: IconTile.small * 0.6,
+                  color: chosenInk(AppColors.accent),
+                  tinted: false,
+                ),
+              ),
+            )
+          else
+            SquareIcon(icon, AppColors.accent, size: IconTile.small),
           const SizedBox(height: Space.s1),
           // A little smaller where three stand side by side at the
           // largest text, never cut short.
           OneLine(
             label,
             alignment: Alignment.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: TextSize.body,
               fontWeight: FontWeight.w700,
+              color: solid ? chosenInk(AppColors.accent) : AppColors.ink,
             ),
           ),
         ],

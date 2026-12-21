@@ -23,20 +23,23 @@ final class CardsLooks {
   final Glyph Function(String icon) glyphOf;
 
   /// One of an account's actions under its figure, as on every account's
-  /// page.
+  /// page; `solid` for the one to do first, 繳卡款.
   final Widget Function({
     required Glyph icon,
     required String label,
     required VoidCallback onTap,
+    required bool solid,
   })
   action;
 
-  /// A row of an entry, opened with `onOpen`, over the page's book.
+  /// A row of an entry, opened with `onOpen`, over the page's book, its
+  /// mark on a line that goes on to the row above and below as `line`
+  /// says.
   final Widget Function(
     BookView book,
     Entry entry, {
     required void Function(Entry) onOpen,
-    required bool divider,
+    required ({bool above, bool below}) line,
   })
   entryRow;
 

@@ -10,6 +10,7 @@ export 'components/cards.dart';
 export 'components/choices.dart';
 export 'components/colours.dart';
 export 'components/figure_card.dart';
+export 'components/figure_columns.dart';
 export 'components/heading.dart';
 export 'components/marks.dart';
 export 'components/panels.dart';

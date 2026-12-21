@@ -65,13 +65,17 @@ void installModules(Contributions contributions, ModuleHost host) {
     reads: (book) => LedgerCards((book as LedgerBook).ledger),
     looks: CardsLooks(
       glyphOf: iconFor,
-      action: ({required icon, required label, required onTap}) =>
-          AccountAction(icon: icon, label: label, onTap: onTap),
-      entryRow: (book, entry, {required onOpen, required divider}) => EntryRow(
+      action: ({
+        required icon,
+        required label,
+        required onTap,
+        required solid,
+      }) => AccountAction(icon: icon, label: label, onTap: onTap, solid: solid),
+      entryRow: (book, entry, {required onOpen, required line}) => EntryRow(
         ledger: (book as LedgerBook).ledger,
         entry: entry,
         onOpen: onOpen,
-        divider: divider,
+        line: line,
       ),
       billWords: cardBillWords,
       pickDate: pickDate,
