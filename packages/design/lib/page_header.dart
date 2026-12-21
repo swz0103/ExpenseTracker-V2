@@ -6,6 +6,7 @@ import 'components/one_line.dart';
 import 'theme.dart';
 import 'shape.dart';
 import 'spacing.dart';
+import 'display/date.dart';
 import 'words/words.dart';
 
 import 'package:core/time/month_arithmetic.dart';
@@ -47,14 +48,21 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// 「‹ 2026 / 10 ›」.
+/// 「‹ 2026 / 10 ›」 beside a page's title, or 「‹ 2026 年 10 月 ›」 on a
+/// row of its own when [full], as the redesigned pages show it (首頁,
+/// 紀錄, 帳戶, 預算, 定期交易; 2026-12-20). With the phone's text large
+/// the short form is kept: the full one does not fit 320 dp at 200%.
 class MonthSwitch extends StatelessWidget {
   const MonthSwitch({
     super.key,
     required this.month,
     required this.onChanged,
     this.latest,
+    this.full = false,
   });
+
+  /// Whether the month is written in words, on a row of its own.
+  final bool full;
 
   final (int, int) month;
   final ValueChanged<(int, int)> onChanged;
@@ -73,7 +81,9 @@ class MonthSwitch extends StatelessWidget {
     final atEnd =
         last != null && monthIndex(year, m) >= monthIndex(last.$1, last.$2);
     return StepSwitch(
-      label: '$year / $m',
+      label: full && !largeText(context)
+          ? formatYMMM(DateTime.utc(year, m))
+          : '$year / $m',
       previousLabel: Words.previousMonth,
       nextLabel: Words.nextMonth,
       onPrevious: () => onChanged(_step(-1)),

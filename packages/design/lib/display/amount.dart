@@ -113,6 +113,10 @@ String shortAmount(int value) {
   return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}萬';
 }
 
+/// An estimate, written after 約: `約 1,200`, `約 3 個月`. Every figure
+/// that is worked out rather than known is written this way.
+String about(String figure) => '${Words.about} $figure';
+
 /// What a count is counted in.
 enum CountUnit {
   /// Records: 8,177 筆.

@@ -54,7 +54,11 @@ void main() {
 
   test('each choice is kept in its feature\'s file and read back', () async {
     await change((c) {
-      c.app.update(appearance: Appearance.dark, vibration: Vibration.light);
+      c.app.update(
+        appearance: Appearance.dark,
+        highContrast: true,
+        vibration: Vibration.light,
+      );
       c.reminders.update(
         dailyNudge: true,
         nudgeHour: 22,
@@ -79,6 +83,7 @@ void main() {
       ('content://tree/b', '備份'),
     );
     expect(again.app.appearance, Appearance.dark);
+    expect(again.app.highContrast, isTrue);
     expect(again.app.vibration, Vibration.light);
     expect(again.reminders.dueAlerts, isFalse);
     expect(again.reminders.dailyNudge, isTrue);

@@ -7,7 +7,8 @@ import 'saved_state.dart';
 /// The parts of [Preferences] that can be followed on their own
 /// ([SavedState.watch]).
 enum PreferenceTopic {
-  /// [Preferences.appearance], [Preferences.vibration].
+  /// [Preferences.appearance], [Preferences.highContrast],
+  /// [Preferences.vibration].
   look,
 
   /// [Preferences.started], the first-start tour.
@@ -28,6 +29,7 @@ final class Preferences extends SavedState<PreferenceTopic> {
     'app',
     keys: [
       'appearance',
+      'highContrast',
       'vibration',
       'started',
       'brokerDiscount',
@@ -47,6 +49,7 @@ final class Preferences extends SavedState<PreferenceTopic> {
       (a) => a.name == json.text('appearance'),
       orElse: () => Appearance.system,
     );
+    _highContrast = json.flag('highContrast') ?? false;
     // Before 0.20.0 only on or off was kept: on is 標準.
     _vibration = Vibration.values.firstWhere(
       (v) => v.name == json.text('vibration'),
@@ -70,6 +73,7 @@ final class Preferences extends SavedState<PreferenceTopic> {
   @override
   Map<String, Object?> get plainFields => {
     'appearance': _appearance.name,
+    'highContrast': _highContrast,
     'vibration': _vibration.name,
     'started': _started,
     'brokerDiscount': ?_phoneBroker?.discount,
@@ -80,7 +84,7 @@ final class Preferences extends SavedState<PreferenceTopic> {
 
   @override
   List<Object?> of(PreferenceTopic topic) => switch (topic) {
-    PreferenceTopic.look => [_appearance, _vibration],
+    PreferenceTopic.look => [_appearance, _highContrast, _vibration],
     PreferenceTopic.start => [_started],
   };
 
@@ -88,6 +92,10 @@ final class Preferences extends SavedState<PreferenceTopic> {
 
   Appearance get appearance => _appearance;
   var _appearance = Appearance.system;
+
+  /// 高對比: grey words deeper and lines clearer, light or dark.
+  bool get highContrast => _highContrast;
+  var _highContrast = false;
 
   /// 震動: a tick on choices, a tap on saving, and how heavy.
   Vibration get vibration => _vibration;
@@ -109,10 +117,15 @@ final class Preferences extends SavedState<PreferenceTopic> {
     change(() => _phoneBroker = broker);
   }
 
-  void update({Appearance? appearance, Vibration? vibration, bool? started}) =>
-      change(() {
-        _appearance = appearance ?? _appearance;
-        _vibration = vibration ?? _vibration;
-        _started = started ?? _started;
-      });
+  void update({
+    Appearance? appearance,
+    bool? highContrast,
+    Vibration? vibration,
+    bool? started,
+  }) => change(() {
+    _appearance = appearance ?? _appearance;
+    _highContrast = highContrast ?? _highContrast;
+    _vibration = vibration ?? _vibration;
+    _started = started ?? _started;
+  });
 }

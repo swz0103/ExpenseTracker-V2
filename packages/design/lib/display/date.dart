@@ -88,8 +88,18 @@ String relativeDay(DateTime d, {required DateTime today}) {
   final day = dayOf(d);
   final days = dayOf(today).difference(day).inDays;
   if (days == 0) return Words.today;
-  if (days == 1) return '昨天';
+  if (days == 1) return Words.yesterday;
   return formatDay(d, today: today);
+}
+
+/// 「今天」, 「昨天」, the weekday within the last week (「週三」), or the
+/// day as [formatDay] writes it (「10/2」): how a day is named in a list
+/// of records (文字語氣, 2026-12-20). A day still to come is written as
+/// [formatDay] does.
+String recentDay(DateTime d, {required DateTime today}) {
+  final days = dayOf(today).difference(dayOf(d)).inDays;
+  if (days >= 2 && days <= 6) return formatE(d);
+  return relativeDay(d, today: today);
 }
 
 /// What a day's market change is labelled by: 「今日」 when [quoteDay],

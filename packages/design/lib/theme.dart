@@ -11,13 +11,22 @@ export 'type.dart';
 /// A colour with a light and a dark value, read when painted: the whole
 /// palette follows [Shade.dark] without a const widget changing.
 final class Shade extends Color {
-  const Shade(this.light, this.darkValue) : super(light);
+  const Shade(this.light, this.darkValue, {this.lightHigh, this.darkHigh})
+    : super(light);
 
   final int light;
   final int darkValue;
 
+  /// The value under 高對比 (2026-12-20: grey words deeper, lines
+  /// clearer), light and dark; none keeps [light] and [darkValue].
+  final int? lightHigh;
+  final int? darkHigh;
+
   /// Whether the app shows its dark colours; [show] changes it.
   static bool dark = false;
+
+  /// Whether the app shows its high-contrast colours; [show] changes it.
+  static bool contrast = false;
 
   /// Turns the palette light or dark and draws every screen again in
   /// place, so open pages, sheets and what was typed in them stay as they
@@ -36,9 +45,13 @@ final class Shade extends Color {
   /// `selectedTileColor`, which become ink on the nearest [Material]. Give
   /// those no [AppColors] colour; colour the [Material] itself, or use a
   /// [DecoratedBox] or [Container] instead.
-  static void show({required bool dark}) {
-    if (dark == Shade.dark) return;
+  ///
+  /// [contrast], when given, turns 高對比 on or off the same way.
+  static void show({required bool dark, bool? contrast}) {
+    final high = contrast ?? Shade.contrast;
+    if (dark == Shade.dark && high == Shade.contrast) return;
     Shade.dark = dark;
+    Shade.contrast = high;
     final root = WidgetsBinding.instance.rootElement;
     if (root == null) return;
     void visit(Element element) {
@@ -77,7 +90,9 @@ final class Shade extends Color {
       ..markNeedsPaint();
   }
 
-  int get _value => dark ? darkValue : light;
+  int get _value => dark
+      ? (contrast ? darkHigh ?? darkValue : darkValue)
+      : (contrast ? lightHigh ?? light : light);
 
   @override
   double get a => (_value >> 24 & 0xFF) / 255;
@@ -90,10 +105,14 @@ final class Shade extends Color {
 
   @override
   bool operator ==(Object other) =>
-      other is Shade && other.light == light && other.darkValue == darkValue;
+      other is Shade &&
+      other.light == light &&
+      other.darkValue == darkValue &&
+      other.lightHigh == lightHigh &&
+      other.darkHigh == darkHigh;
 
   @override
-  int get hashCode => Object.hash(light, darkValue);
+  int get hashCode => Object.hash(light, darkValue, lightHigh, darkHigh);
 }
 
 /// The colours of the app, style 一「霧藍北歐」: misty off-white paper,
@@ -112,14 +131,34 @@ abstract final class AppColors {
   static const panel = white;
   static const surface = Shade(0xFFE9ECEA, 0xFF38434A);
   static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
-  static const ink = Shade(0xFF26323A, 0xFFCDD4D7);
-  static const muted = Shade(0xFF525D63, 0xFFB8C2C6);
+  static const ink = Shade(
+    0xFF26323A,
+    0xFFCDD4D7,
+    lightHigh: 0xFF141C21,
+    darkHigh: 0xFFEEF2F3,
+  );
+  static const muted = Shade(
+    0xFF525D63,
+    0xFFB8C2C6,
+    lightHigh: 0xFF363F44,
+    darkHigh: 0xFFDCE2E5,
+  );
 
   /// Thin rules, connectors and what cannot be pressed now (a disabled
   /// arrow, a day still to come): under 3:1 on the paper, so never words
   /// or a mark that must be read; those take [hint].
-  static const faint = Shade(0xFFA7B0B3, 0xFF7E8A90);
-  static const line = Shade(0xFFE1E4E0, 0xFF46535A);
+  static const faint = Shade(
+    0xFFA7B0B3,
+    0xFF7E8A90,
+    lightHigh: 0xFF768186,
+    darkHigh: 0xFFA3AEB3,
+  );
+  static const line = Shade(
+    0xFFE1E4E0,
+    0xFF46535A,
+    lightHigh: 0xFFAEB5B1,
+    darkHigh: 0xFF7A878D,
+  );
 
   /// Text and icons on a coloured fill: white on the light theme's deep
   /// colours, near-black on the dark theme's light ones (4.5:1 or more).
@@ -127,7 +166,12 @@ abstract final class AppColors {
 
   /// Words that wait to be filled in, such as 未填: quieter than [muted],
   /// still 4.5:1 on every surface.
-  static const hint = Shade(0xFF586369, 0xFFB4BEC2);
+  static const hint = Shade(
+    0xFF586369,
+    0xFFB4BEC2,
+    lightHigh: 0xFF3B454B,
+    darkHigh: 0xFFD8DFE2,
+  );
 
   /// Green for a gain, red for a loss; nothing changed reads as a gain.
   static Shade ofChange(num change) => change < 0 ? negative : positive;

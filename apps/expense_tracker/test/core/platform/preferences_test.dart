@@ -79,6 +79,7 @@ void main() {
     expect(again.started, isTrue);
     expect(jsonDecode(own().readAsStringSync()), {
       'appearance': 'dark',
+      'highContrast': false,
       'vibration': 'light',
       'started': true,
       'brokerFromBook': false,

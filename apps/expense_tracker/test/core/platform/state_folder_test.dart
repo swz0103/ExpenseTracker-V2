@@ -112,9 +112,10 @@ void main() {
       'widgetShown',
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
-    // 隱藏金額 (SEC-03), its first steps closed (UX-12), and the photos
-    // for Drive waiting for Wi-Fi.
+    // 隱藏金額 (SEC-03), its first steps closed (UX-12), the photos
+    // for Drive waiting for Wi-Fi, and 高對比 (2026-12-20).
     const since = {
+      'highContrast',
       'backupNudgeClosed',
       'amountsHidden',
       'startStepsClosed',
@@ -769,6 +770,7 @@ void main() {
       // Written again, a part also keeps what it has kept since 0.22.
       final written = {
         ...expected,
+        'highContrast': false,
         'backupNudgeClosed': false,
         'amountsHidden': false,
         'startStepsClosed': false,
