@@ -153,7 +153,8 @@ class MilestoneRuler extends StatelessWidget {
 }
 
 /// The marks in the order they are passed, joined by a line in colour as
-/// far as the net worth has come. With large text one under another.
+/// far as the net worth has come; one under another where their words do
+/// not fit side by side.
 class _Ruler extends StatelessWidget {
   const _Ruler({required this.milestones, required this.hidden});
 
@@ -204,37 +205,55 @@ class _Ruler extends StatelessWidget {
         kind: _Kind.later,
       ),
     ];
-    if (largeText(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final mark in marks) _MarkRow(mark)],
-      );
-    }
-    // The part of the line before the mark at [i] and after it that has
-    // been come along: the way to the next one is half after the mark
-    // under it and half before its own.
-    final next = m.reached.length;
-    double before(int i) => i < next
-        ? 1
-        : i == next
-        ? (way * 2 - 1).clamp(0, 1)
-        : 0;
-    double after(int i) => i < next - 1
-        ? 1
-        : i == next - 1
-        ? (way * 2).clamp(0, 1)
-        : 0;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, box) => _fits(context, marks, box.maxWidth)
+          ? _along(marks, way)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final mark in marks) _MarkRow(mark)],
+            ),
+    );
+  }
+
+  /// Whether every mark's words fit under it side by side: 約 2026/11 is
+  /// wider than its part of a small phone once the text is larger.
+  static bool _fits(BuildContext context, List<_Mark> marks, double width) {
+    final each = width / marks.length - Space.half * 2;
+    return !largeText(context) &&
+        marks.every(
+          (mark) =>
+              wordsWidth(context, mark.level, mark.levelStyle) *
+                      FigureScale.card <=
+                  each &&
+              wordsWidth(context, mark.under, mutedCaption) *
+                      FigureScale.card <=
+                  each,
+        );
+  }
+
+  /// The marks side by side. The line is behind them, from the middle of
+  /// the first to the middle of the last, in one piece: a piece a mark
+  /// would leave seams between them.
+  Widget _along(List<_Mark> marks, double way) {
+    final next = milestones.reached.length;
+    final last = marks.length - 1;
+    return Stack(
       children: [
-        for (final (i, mark) in marks.indexed)
-          Expanded(
-            child: _MarkColumn(
-              mark,
-              before: i == 0 ? null : before(i),
-              after: i == marks.length - 1 ? null : after(i),
+        Positioned.fill(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: FractionallySizedBox(
+              widthFactor: last / marks.length,
+              child: _Way(done: next == 0 ? 0 : (next - 1 + way) / last),
             ),
           ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final mark in marks) Expanded(child: _MarkColumn(mark)),
+          ],
+        ),
       ],
     );
   }
@@ -310,43 +329,39 @@ class _Dot extends StatelessWidget {
 }
 
 class _MarkColumn extends StatelessWidget {
-  const _MarkColumn(this.mark, {required this.before, required this.after});
+  const _MarkColumn(this.mark);
 
   final _Mark mark;
-
-  /// How much of the half line on each side has been come along; null at
-  /// an end, where there is none.
-  final double? before;
-  final double? after;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     label: mark.spoken,
     excludeSemantics: true,
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Expanded(child: _HalfLine(before)),
-            _Dot(mark.kind),
-            Expanded(child: _HalfLine(after)),
-          ],
-        ),
-        const SizedBox(height: Space.s1),
-        OneLine(
-          mark.level,
-          alignment: Alignment.center,
-          style: mark.levelStyle,
-        ),
-        if (mark.under.isNotEmpty)
-          OneLine(mark.under, alignment: Alignment.center, style: mutedCaption),
-      ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.half),
+      child: Column(
+        children: [
+          _Dot(mark.kind),
+          const SizedBox(height: Space.s1),
+          OneLine(
+            mark.level,
+            alignment: Alignment.center,
+            style: mark.levelStyle,
+          ),
+          if (mark.under.isNotEmpty)
+            OneLine(
+              mark.under,
+              alignment: Alignment.center,
+              style: mutedCaption,
+            ),
+        ],
+      ),
     ),
   );
 }
 
-/// With large text: a mark, its level and what stands under it, a row.
+/// A mark in a row of its own: its level and what else is said of it.
 class _MarkRow extends StatelessWidget {
   const _MarkRow(this.mark);
 
@@ -365,9 +380,17 @@ class _MarkRow extends StatelessWidget {
           const SizedBox(width: Space.s2),
           Expanded(
             child: KeepFigures(
-              child: Text(
-                [mark.level, if (mark.under.isNotEmpty) mark.under].join('\n'),
-                style: mark.levelStyle,
+              // The month at the end of the row, or under the level when
+              // the row is too short for both.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.s2,
+                children: [
+                  Text(mark.level, style: mark.levelStyle),
+                  if (mark.under.isNotEmpty)
+                    Text(mark.under, style: mutedSmall),
+                ],
               ),
             ),
           ),
@@ -377,17 +400,21 @@ class _MarkRow extends StatelessWidget {
   );
 }
 
-class _HalfLine extends StatelessWidget {
-  const _HalfLine(this.done);
+/// The line under the marks, in colour as far as the net worth has come:
+/// [done] of it.
+class _Way extends StatelessWidget {
+  const _Way({required this.done});
 
-  final double? done;
+  final double done;
+
+  static const _height = 4.0;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 4,
-    child: switch (done) {
-      null => null,
-      final done => ColoredBox(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: (_Dot.size - _height) / 2),
+    child: SizedBox(
+      height: _height,
+      child: ColoredBox(
         color: AppColors.line,
         child: FractionallySizedBox(
           alignment: Alignment.centerLeft,
@@ -395,6 +422,6 @@ class _HalfLine extends StatelessWidget {
           child: ColoredBox(color: markOf(AppColors.accent)),
         ),
       ),
-    },
+    ),
   );
 }

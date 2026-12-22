@@ -75,7 +75,7 @@ abstract final class NetWorthWords {
   static const reconciled = '對帳調整';
   static const reconciledNote = '對帳時補上的差額';
   static const exchange = '匯率變動';
-  static const exchangeNote = '外幣換算成台幣的差別';
+  static const exchangeNote = '外幣換算成新台幣的差別';
   static const instalments = '分期還沒請款';
   static const instalmentsNote = '已算進支出，信用卡還沒收';
   static const instalmentsBilled = '分期陸續請款';
