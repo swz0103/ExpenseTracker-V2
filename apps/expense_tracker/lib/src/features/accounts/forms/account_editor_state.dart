@@ -453,8 +453,7 @@ class AccountEditorState extends State<AccountEditor> {
                   borderRadius: BorderRadius.circular(Radii.medium),
                 ),
                 padding: const EdgeInsets.all(Space.half),
-                // As large as the phone's text, until the square beside the
-                // icons is full.
+                // As large as the phone's text, until the square is full.
                 child: const FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
