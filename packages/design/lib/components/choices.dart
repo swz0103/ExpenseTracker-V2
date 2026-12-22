@@ -168,7 +168,7 @@ class TintedChip extends StatelessWidget {
     this.edge = 1.5,
     this.padding = EdgeInsets.zero,
     this.width,
-    this.height,
+    this.minHeight = 0,
   });
 
   final Color color;
@@ -180,7 +180,9 @@ class TintedChip extends StatelessWidget {
   final double edge;
   final EdgeInsetsGeometry padding;
   final double? width;
-  final double? height;
+
+  /// No lower than this; larger words make it taller.
+  final double minHeight;
 
   /// The fill of a picked chip of [color].
   static Color fillOf(Color color) => tintOf(color, 0.14);
@@ -194,9 +196,9 @@ class TintedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Container(
       width: width,
-      height: height,
+      constraints: BoxConstraints(minHeight: minHeight),
       child: Material(
         color: picked ? fillOf(color) : AppColors.surface,
         shape: RoundedRectangleBorder(

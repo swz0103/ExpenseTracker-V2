@@ -288,7 +288,10 @@ class AmountHero extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: tap,
-                  child: FittedBox(fit: BoxFit.scaleDown, child: figure),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Space.target),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: figure),
+                  ),
                 ),
               ),
             ),

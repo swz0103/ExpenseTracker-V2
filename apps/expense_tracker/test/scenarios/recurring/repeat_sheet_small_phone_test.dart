@@ -4,7 +4,6 @@
 library;
 
 import 'package:design/components/button_face.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/android_text_scale.dart';

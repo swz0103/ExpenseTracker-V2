@@ -110,7 +110,7 @@ class PlanSection extends StatelessWidget {
   );
 
   static const _padding = EdgeInsets.symmetric(
-    horizontal: 10,
+    horizontal: Space.s2 + Space.half,
     vertical: Space.s3,
   );
 
