@@ -217,8 +217,9 @@ void main() {
     final coming = reminderBookOf(ledger).reminders().take(4).toList();
     expect(coming, isNotEmpty);
     for (final r in coming) {
-      expect(find.text(r.title), findsWidgets);
-      expect(find.text(formatMd(r.day)), findsWidgets);
+      final (what, about) = r.halves;
+      expect(find.text('${formatMd(r.day)} $what'), findsWidgets);
+      expect(find.text(about), findsWidgets);
     }
     // The panel's own tick turns them on as the card's does.
     await go(tester, ['^到期提醒']);

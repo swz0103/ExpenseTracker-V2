@@ -28,6 +28,13 @@ class Segments extends StatelessWidget {
   /// What of the target is left above and under the track.
   static const _outside = (Space.target - Controls.button) / 2;
 
+  /// The chosen one's fill: white on the light theme; on the dark one, whose
+  /// white is all but the track's own grey, the tint a chosen button has.
+  Color get _chosen => Shade.dark ? chosenFill(selectedColor) : AppColors.white;
+
+  Color get _chosenWords =>
+      Shade.dark ? chosenInk(selectedColor) : selectedColor;
+
   @override
   Widget build(BuildContext context) {
     // Each choice is a 48 dp target; the track and the chosen one's white
@@ -70,7 +77,7 @@ class Segments extends StatelessWidget {
                       ),
                       padding: const EdgeInsets.symmetric(vertical: Space.s1),
                       decoration: BoxDecoration(
-                        color: i == selected ? AppColors.white : null,
+                        color: i == selected ? _chosen : null,
                         borderRadius: BorderRadius.circular(Radii.medium - 2),
                       ),
                       alignment: Alignment.center,
@@ -82,9 +89,7 @@ class Segments extends StatelessWidget {
                           fontWeight: i == selected
                               ? FontWeight.w700
                               : FontWeight.w500,
-                          color: i == selected
-                              ? selectedColor
-                              : AppColors.muted,
+                          color: i == selected ? _chosenWords : AppColors.muted,
                         ),
                       ),
                     ),

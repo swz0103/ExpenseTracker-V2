@@ -286,8 +286,8 @@ class _LookChoice extends StatelessWidget {
     );
   }
 
-  /// [picture] in a rounded frame, thick and ticked when chosen, faded
-  /// when not.
+  /// [picture] in a rounded frame, thick and ticked when chosen. One not
+  /// chosen is not faded: half faded, dark was shown as a mid grey.
   Widget _frame(Widget picture) {
     // The frame is drawn over the picture: under it, the picture's
     // corners covered the frame's.
@@ -306,8 +306,7 @@ class _LookChoice extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // The ones not chosen are faded, so the chosen one stands out.
-          Opacity(opacity: chosen ? 1 : 0.5, child: picture),
+          picture,
           if (chosen)
             const Positioned(
               right: 6,

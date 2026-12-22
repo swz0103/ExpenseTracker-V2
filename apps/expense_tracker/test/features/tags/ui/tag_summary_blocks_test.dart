@@ -19,6 +19,7 @@ void main() {
     WidgetTester tester, {
     bool hidden = false,
     VoidCallback? onTap,
+    Widget? menu,
   }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -28,6 +29,7 @@ void main() {
           today: DateTime.utc(2026, 10, 4),
           colorOf: (_) => Colors.teal,
           recent: onTap != null,
+          menu: menu,
           onTap: onTap,
         ),
       ),
@@ -46,6 +48,15 @@ void main() {
     await tester.tap(cover);
     expect(opened, 1);
     semantics.dispose();
+  });
+
+  testWidgets('the ⋯ menu stands beside the figures: no gap over the total', (
+    tester,
+  ) async {
+    await pump(tester);
+    final plain = tester.getTopLeft(find.text('4,000')).dy;
+    await pump(tester, menu: const SizedBox(width: 48, height: 48));
+    expect(tester.getTopLeft(find.text('4,000')).dy, plain);
   });
 
   testWidgets('on the tag\'s own page the total is said as spending, and '

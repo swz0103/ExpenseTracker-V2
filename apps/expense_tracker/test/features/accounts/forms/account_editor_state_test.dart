@@ -142,6 +142,24 @@ void main() {
     expect(gone, [false]);
   });
 
+  for (final dark in [false, true]) {
+    testWidgets("卡片顏色 has the kind's own colour once, chosen while none "
+        'other is, ${dark ? 'dark' : 'light'}', (tester) async {
+      Shade.show(dark: dark);
+      addTearDown(() => Shade.show(dark: false));
+      await open(tester);
+      await go(tester, ['銀行', '卡片顏色']);
+      final swatches = tester
+          .widgetList<SwatchButton>(find.byType(SwatchButton))
+          .toList();
+      final colours = [for (final s in swatches) s.color.toARGB32()];
+      expect(colours.toSet(), hasLength(colours.length));
+      expect(colours, hasLength(AppColors.categoryColors.length));
+      expect([for (final s in swatches) s.selected].indexOf(true), 0);
+      expect(swatches.where((s) => s.selected), hasLength(1));
+    });
+  }
+
   testWidgets('a card closing at the month end is kept with the days of '
       '29 to 31, and the picker says what a short month does', (tester) async {
     final count = ledger.accounts.all.length;

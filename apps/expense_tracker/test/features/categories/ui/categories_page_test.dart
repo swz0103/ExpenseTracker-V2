@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -154,6 +156,35 @@ void main() {
     expect(after.color, isNot(before.color));
     expect(find.text('訂閱'), findsOneWidget);
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('at $width dp the name is level with its icon, and the icons '
+        'to choose from fill the width', (tester) async {
+      ledger = demoLedger();
+      await show(tester, width, 1, book: ledger);
+      await go(tester, ['更多', '分類', '訂閱服務']);
+      final sheet = find.byType(BottomSheet);
+      Finder on(Finder what) => find.descendant(of: sheet, matching: what);
+      final label = tester.getRect(on(find.text('名稱')));
+      final name = tester.getRect(on(find.byType(EditableText)));
+      expect(label.bottom, lessThanOrEqualTo(name.top + 1));
+      expect(
+        (label.top + name.bottom) / 2,
+        moreOrLessEquals(
+          tester.getCenter(on(find.byType(SquareIcon)).first).dy,
+          epsilon: 4,
+        ),
+      );
+      await go(tester, ['換圖示']);
+      final icons = [
+        for (final i in on(find.byType(IconChoiceButton)).evaluate())
+          tester.getRect(find.byWidget(i.widget)),
+      ];
+      final left = icons.map((r) => r.left).reduce(min);
+      final right = icons.map((r) => r.right).reduce(max);
+      expect(width - right, moreOrLessEquals(left, epsilon: 1));
+    });
+  }
 
   testWidgets('a category put under another shows as a count on that '
       'one\'s tile', (tester) async {

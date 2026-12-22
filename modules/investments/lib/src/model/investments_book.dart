@@ -38,6 +38,10 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// came.
   DateTime? get quotedOn;
 
+  /// The day of [code]'s close when it is older than [quotedOn]: not
+  /// traded since, or the latest could not be fetched; null otherwise.
+  DateTime? olderClose(String code);
+
   /// The day [code]'s price was typed by hand for, when such a price is
   /// what it is valued at (no source had a close of it since); null
   /// otherwise.

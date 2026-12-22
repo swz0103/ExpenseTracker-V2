@@ -160,7 +160,10 @@ final class Ledger extends ChangeNotifier {
        _recurring = RecurringRepository(recurring) {
     _holdings = HoldingRepository(
       holdings,
-      moveOf: _market.moveOf,
+      // A close older than the latest day's: what it moved was that day's,
+      // no part of what the book moved on the latest.
+      moveOf: (code) =>
+          _market.olderQuote(code) == null ? _market.moveOf(code) : null,
       quoteDayOf: (code) => _market.quoteDays[code] ?? _market.quotedOn,
     );
     // Worked out on the book's worker as it opened, else here.

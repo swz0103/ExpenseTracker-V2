@@ -193,6 +193,60 @@ void main() {
     );
   });
 
+  testWidgets('a stock whose close is of an earlier day, or typed by hand, '
+      'has a dash for its move', (tester) async {
+    Ledger of({DateTime? older, Set<String> typed = const {}}) => Ledger(
+      today: DateTime.utc(2026, 10, 20),
+      accounts: const [],
+      categories: [],
+      entries: const [],
+      holdings: const [
+        Holding(
+          '2330',
+          '台積電',
+          shares: 1000,
+          price: 1000,
+          cost: 900000,
+          change: 0,
+        ),
+        Holding(
+          '0050',
+          '元大台灣50',
+          shares: 1000,
+          price: 100,
+          cost: 120000,
+          change: 0,
+        ),
+      ],
+      budgets: const [],
+      recurring: const [],
+      moves: {'2330': 8, if (typed.isEmpty) '0050': 2},
+      quotedOn: DateTime.utc(2026, 10, 17),
+      quoteDays: {'0050': ?older},
+      typedQuotes: typed,
+    );
+    for (final (ledger, dashes, sum) in [
+      (of(), 0, '10,000'),
+      (of(older: DateTime.utc(2026, 9, 26)), 1, '8,000'),
+      (of(typed: {'0050'}), 1, '8,000'),
+    ]) {
+      await _showMarket(
+        tester,
+        ledger,
+        width: 360,
+        scaler: TextScaler.noScaling,
+      );
+      expect(find.text('—'), findsNWidgets(dashes));
+      expect(
+        find.descendant(
+          of: find.byType(FigureCard).first,
+          matching: find.text('▲\u00A0$sum'),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   // Review 143 MED-2: each holding's move sat in a column of a fixed 50 dp,
   // a plain Text: at 100% 「▲ 22,500」 put the arrow on a line of its own,
   // and 「▼ 1,235,000」 broke inside its digits. A large book's moves run
