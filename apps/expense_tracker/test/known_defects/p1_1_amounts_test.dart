@@ -81,7 +81,7 @@ void main() {
         ],
       );
       await show(tester, 420, 1, book: ledger);
-      await go(tester, ['更多', '預算管理', '11 月，選月份']);
+      await go(tester, ['更多', '預算管理', '2026 年 11 月']);
       final texts = [
         for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
       ];
