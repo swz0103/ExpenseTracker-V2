@@ -199,6 +199,9 @@ const _samples = <String, Set<String>>{
   '桌面小工具': {'7,660'},
   // A line of a file to import, as an example.
   '匯入 CSV': {'268', '2026-11-03'},
+  // 每 100萬: a choice of how far apart milestones are, the same on every
+  // book.
+  '淨資產 改目標': {'100'},
   // The calculator's key.
   '記一筆 計算機': {'000'},
 };

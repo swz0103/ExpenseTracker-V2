@@ -163,10 +163,15 @@ class _Total extends StatelessWidget {
           child: Semantics(
             label: '$over ${shown.spoken(moved)}',
             excludeSemantics: true,
-            child: Pill(
-              '$over ${shown.moneySigned(moved)}',
-              tinted: true,
-              color: movedColor(moved),
+            // Nine digits at twice the text are a little wider than a small
+            // phone.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Pill(
+                '$over ${shown.moneySigned(moved)}',
+                tinted: true,
+                color: movedColor(moved),
+              ),
             ),
           ),
         ),
