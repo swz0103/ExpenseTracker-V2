@@ -1,6 +1,5 @@
 import 'dart:math' show pow;
 
-import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
@@ -47,12 +46,22 @@ void main() {
       'each payment with where it came from', (tester) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
-    expect(find.text('90,000'), findsWidgets);
-    expect(find.text('原借 120,000'), findsOneWidget);
-    // 120,000 - 90,000 = 30,000 paid.
-    expect(find.text('已還 30,000'), findsOneWidget);
+    expect(find.text('尚欠'), findsOneWidget);
+    expect(find.text('90,000'), findsOneWidget);
+    expect(find.text('原借'), findsOneWidget);
+    expect(find.text('120,000'), findsOneWidget);
+    // 120,000 - 90,000 = 30,000 paid, a quarter.
+    expect(find.text('已還'), findsOneWidget);
+    expect(find.text('30,000'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect((bar.value, bar.semanticsValue), (0.25, '25%'));
     // 120,000 at no interest over 12 months: 10,000 a month.
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
     expect(find.text('還款 9/10'), findsOneWidget);
@@ -90,34 +99,60 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('從 美元'), findsOneWidget);
     expect(find.text('10,000'), findsOneWidget);
     expect(find.text('33,000'), findsNothing);
   });
 
-  testWidgets('編輯 and 對帳 from its ⋯', (tester) async {
+  testWidgets('編輯 at the top and 對帳 beside 記一筆還款', (tester) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
-    await tester.tap(find.byTooltip('更多選項'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('編輯'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('更多選項'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('對帳'));
     await tester.pumpAndSettle();
     expect(b.asked, ['editLoan car', 'reconcile car']);
     expect(find.byType(LoanPage), findsOneWidget);
   });
 
-  test('how a loan is paid back, by the name kept', () {
-    expect(repayOf('principal'), LoanRepay.principal);
-    expect(repayOf(null), LoanRepay.even);
-    expect(repayOf('?'), LoanRepay.even);
+  testWidgets('its figures are read in words, and hidden ones as hidden', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final b = book();
+    await tester.pumpWidget(
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
+    );
+    // The head in one breath.
+    expect(
+      find.bySemanticsLabel('尚欠\n90,000 元\n本息平均 · 每月約 10,000 元'),
+      findsOneWidget,
+    );
+    b.hidden = true;
+    await tester.pumpWidget(
+      onPhone(
+        LoanPage(
+          key: UniqueKey(),
+          page: b.page(),
+          debts: b,
+          looks: b.looks,
+          loanId: 'car',
+        ),
+      ),
+    );
+    expect(find.textContaining(RegExp(r'\d,\d{3}')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'\d,\d{3}')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('金額已隱藏')), findsWidgets);
+    semantics.dispose();
   });
 
   testWidgets('money taken out is named by its entry; a loan deleted in its '
@@ -141,18 +176,18 @@ void main() {
       gone: true,
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.textContaining('撥款'), findsOneWidget);
-    await tester.tap(find.byTooltip('更多選項'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('編輯'));
     await tester.pumpAndSettle();
     expect(b.asked, ['editLoan car', 'back']);
   });
 
-  testWidgets('on a narrow phone with large text the words go under the '
-      'ring; a loan gone closes the page', (tester) async {
+  testWidgets('on a narrow phone with large text an amount goes under its '
+      'words; a loan gone closes the page', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -160,12 +195,18 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
-        child: onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+        child: onPhone(
+          LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+        ),
       ),
     );
-    expect(find.text('尚欠'), findsOneWidget);
+    final what = tester.getRect(find.text('還款 9/10'));
+    final amount = tester.getRect(find.text('10,000'));
+    expect(amount.top, greaterThanOrEqualTo(what.bottom));
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'gone')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'gone'),
+      ),
     );
     await tester.pump();
     expect(b.asked, ['back']);
@@ -206,14 +247,23 @@ void main() {
       balances: {'car': -600000},
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     // Without a start, the loan as taken out pays down 10,000 a month,
     // with this month's interest on what is owed now (1,250), as the
     // 記一筆還款 draft asks; not month 1's 2,500 on all 1,200,000.
     expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
     await tester.pumpWidget(
-      onPhone(LoanPage(page: started.page(), debts: started, loanId: 'car')),
+      onPhone(
+        LoanPage(
+          page: started.page(),
+          debts: started,
+          looks: started.looks,
+          loanId: 'car',
+        ),
+      ),
     );
     // 600,000 / 60 = 10,000, + 600,000 * 2.5% / 12 = 1,250.
     expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
@@ -237,7 +287,9 @@ void main() {
       balances: {'house': -1200000},
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'house')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'house'),
+      ),
     );
     await tester.tap(find.text('記一筆還款'));
     // Month 1 of 11,312: 1,200,000 * 2.5% / 12 = 2,500 interest, the rest
@@ -277,7 +329,9 @@ void main() {
       expect((level, interest), (7099, 596));
       final b = partly('even');
       await tester.pumpWidget(
-        onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+        onPhone(
+          LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+        ),
       );
       expect(find.text('本息平均 · 每月約 7,099'), findsOneWidget);
       expect(find.text('填入目前已繳期數，計算會更準'), findsOneWidget);
@@ -293,7 +347,9 @@ void main() {
     testWidgets('本金平均: 本月 is what the draft asks', (tester) async {
       final b = partly('principal');
       await tester.pumpWidget(
-        onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+        onPhone(
+          LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+        ),
       );
       // 400,000 / 60 = 6,666 a month, with a month's interest on 286,000.
       final payment = 400000 ~/ 60 + interest;
@@ -344,7 +400,9 @@ void main() {
       owed: 110000,
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
     await tester.tap(find.text('填入目前已繳期數，計算會更準'));
@@ -359,7 +417,9 @@ void main() {
       marks: [(day: DateTime.utc(2026, 9, 20), period: 6)],
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
     expect(find.text('已繳 6／12 期'), findsOneWidget);
@@ -379,7 +439,9 @@ void main() {
       unmarked: [(day: day, amount: 19000, whole: false)],
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('已繳 6／12 期'), findsOneWidget);
     expect(find.text('預繳 1 期，其餘 9,000 提前還本金（降低月付金）'), findsOneWidget);
@@ -399,7 +461,9 @@ void main() {
       unmarked: [(day: day, amount: 10000, whole: false)],
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('已繳 6／12 期'), findsOneWidget);
     expect(find.text('預繳 1 期'), findsOneWidget);
@@ -421,7 +485,9 @@ void main() {
       balances: {'car': -1000},
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
     await tester.tap(find.text('記一筆還款'));
@@ -438,7 +504,14 @@ void main() {
       prepay: (kind: 'shorten', on: DateTime.utc(2026, 9, 20), keep: 10000),
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: shorter.page(), debts: shorter, loanId: 'car')),
+      onPhone(
+        LoanPage(
+          page: shorter.page(),
+          debts: shorter,
+          looks: shorter.looks,
+          loanId: 'car',
+        ),
+      ),
     );
     expect(find.text('本息平均 · 每月約 10,000（縮短年限）'), findsOneWidget);
     final lower = car(
@@ -447,7 +520,14 @@ void main() {
       prepay: (kind: 'lower', on: DateTime.utc(2026, 9, 20), keep: null),
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: lower.page(), debts: lower, loanId: 'car')),
+      onPhone(
+        LoanPage(
+          page: lower.page(),
+          debts: lower,
+          looks: lower.looks,
+          loanId: 'car',
+        ),
+      ),
     );
     expect(find.text('本息平均 · 每月約 5,000（降低月付金）'), findsOneWidget);
     // A way a later version knows reads as none.
@@ -457,7 +537,14 @@ void main() {
       prepay: (kind: 'later', on: DateTime.utc(2026, 9, 20), keep: null),
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: later.page(), debts: later, loanId: 'car')),
+      onPhone(
+        LoanPage(
+          page: later.page(),
+          debts: later,
+          looks: later.looks,
+          loanId: 'car',
+        ),
+      ),
     );
     expect(find.text('本息平均 · 每月約 5,000'), findsOneWidget);
   });
@@ -486,7 +573,9 @@ void main() {
       balances: {'car': -1000},
     );
     await tester.pumpWidget(
-      onPhone(LoanPage(page: b.page(), debts: b, loanId: 'car')),
+      onPhone(
+        LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
+      ),
     );
     expect(find.text('本息平均 · 每月約 1,000'), findsOneWidget);
     await tester.tap(find.text('記一筆還款'));

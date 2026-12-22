@@ -257,10 +257,19 @@ class DotsItem {
 /// The ⋯ in a card's corner, opening a small menu of what can be done to
 /// it, the one that cannot be taken back in red at the end.
 class DotsMenu extends StatelessWidget {
-  const DotsMenu(this.items, {super.key, this.label = '更多選項'});
+  const DotsMenu(
+    this.items, {
+    super.key,
+    this.label = '更多選項',
+    this.bare = false,
+  });
 
   final List<DotsItem> items;
   final String label;
+
+  /// Without the pale block, which is for a coloured card: in a page's
+  /// header, beside buttons that have none.
+  final bool bare;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +291,7 @@ class DotsMenu extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0x33FFFFFF),
+              color: bare ? null : const Color(0x33FFFFFF),
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
