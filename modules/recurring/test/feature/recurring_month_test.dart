@@ -233,7 +233,7 @@ void main() {
     // An income in green with its +, spending in ink.
     expect(
       tester.widget<Text>(find.text('+50,000')).style!.color,
-      AppColors.positive,
+      deepOf(AppColors.positive),
     );
     expect(
       tester.widget<Text>(find.text('12,000').last).style!.color,

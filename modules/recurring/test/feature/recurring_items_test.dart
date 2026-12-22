@@ -57,8 +57,18 @@ void main() {
         FakeBook([rent, insurance, yen, pay], unrated: {'yen'}),
         RecurringTab.items,
       );
-      expect(find.text('一年 144,000 · 佔 96%'), findsOneWidget);
-      expect(find.text('一年 6,000 · 每月 500 · 佔 4%'), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp('一年 144,000 元，佔 96%')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('一年 6,000 元，每月 500 元，佔 4%')),
+        findsOneWidget,
+      );
+      expect(find.text('每月 500 ·'), findsOneWidget);
+      semantics.dispose();
       // Not for the item with no rate, nor for income.
       expect(find.textContaining('一年 '), findsNWidgets(2));
     });
