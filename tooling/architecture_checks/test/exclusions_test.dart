@@ -23,6 +23,7 @@ void main() {
     'modules/reports/build/**': null,
     'modules/budgets/build/**': null,
     'modules/goals/build/**': null,
+    'modules/recap/build/**': null,
     'modules/import_export/build/**': null,
     'modules/recurring/build/**': null,
     'modules/cards/build/**': null,

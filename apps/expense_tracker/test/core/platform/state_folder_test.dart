@@ -113,7 +113,7 @@ void main() {
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
     // 隱藏金額 (SEC-03), its first steps closed (UX-12), 開始使用
-    // closed (N2), the photos for Drive waiting for Wi-Fi, 高對比
+    // closed (N2), the month whose 回顧 was put away, the photos for Drive waiting for Wi-Fi, 高對比
     // (2026-12-20), and the short names given to stocks on 投資.
     const since = {
       'highContrast',
@@ -121,6 +121,7 @@ void main() {
       'amountsHidden',
       'startStepsClosed',
       'startCardClosed',
+      'recapClosed',
       'drivePhotosWaiting',
       'holdingNames',
       'milestoneStep',
@@ -781,6 +782,7 @@ void main() {
         'amountsHidden': false,
         'startStepsClosed': false,
         'startCardClosed': false,
+        'recapClosed': null,
       };
       expect(await everyKept(), written, reason: 'written, seed $seed');
       final again = await open();

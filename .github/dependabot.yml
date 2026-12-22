@@ -21,6 +21,7 @@ updates:
       - /modules/budgets
       - /modules/cards
       - /modules/goals
+      - /modules/recap
       - /modules/import_export
       - /modules/investments
       - /modules/loans

@@ -96,6 +96,21 @@ abstract final class Words {
   /// Under a tool that has nothing set yet, such as 預算管理 on 更多.
   static const notSet = '還沒設定';
 
+  // A page or a card kept as a picture.
+  static const savePicture = '存成圖片';
+  static const pictureSaved = '已存成圖片';
+  static const pictureNotSaved = '沒有存成圖片';
+
+  // The eye that hides every amount.
+  static const hideAmounts = '隱藏金額';
+  static const showAmounts = '顯示金額';
+
+  /// 存錢目標's name, on its own page and on 月結回顧's card.
+  static const savingsGoals = '存錢目標';
+
+  /// The shop gone to most, in 財務報表 and 月結回顧.
+  static const mostVisited = '最常去';
+
   /// The steps on the way to an amount: of 淨資產, of a savings goal.
   static const milestones = '里程碑';
   static const back = '返回';

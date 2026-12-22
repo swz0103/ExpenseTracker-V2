@@ -50,6 +50,7 @@ jobs:
           - report
           - budget
           - goals
+          - recap
           - statement
           - recurring
           - cardcycle

@@ -1,8 +1,6 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:design/picture.dart';
 
 import 'period_charts.dart';
 
@@ -61,23 +59,17 @@ class ReportsPageState extends State<ReportsPage> {
   /// The part of the page 存成圖片 saves.
   final _picture = GlobalKey();
 
-  /// Saves the period's sums and chart as a PNG, at three times the
-  /// screen's size so it stays sharp when shared.
+  /// Saves the period's sums and chart as a picture.
   Future<void> _savePicture(
     Future<bool> Function(String name, List<int> bytes) save,
     ReportPeriod period,
   ) async {
-    final boundary =
-        _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
     try {
-      final image = await boundary.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (data == null) return;
+      final picture = await pictureOf(_picture);
+      if (picture == null) return;
       final saved = await save(
         ReportWords.pictureName(period.title.replaceAll(RegExp(r'[ /]'), '')),
-        data.buffer.asUint8List(),
+        picture,
       );
       if (saved && mounted) showNote(context, ReportWords.pictureSaved);
     } on Object catch (error, stack) {

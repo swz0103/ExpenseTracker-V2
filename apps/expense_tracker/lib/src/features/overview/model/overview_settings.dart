@@ -21,6 +21,9 @@ enum OverviewTopic {
 
   /// The card 開始使用 was closed.
   startCard,
+
+  /// The last month whose 回顧 was put away.
+  recap,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -42,6 +45,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
       'amountsHidden',
       'startStepsClosed',
       'startCardClosed',
+      'recapClosed',
     ],
   );
 
@@ -60,6 +64,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     _amountsHidden = json.flag('amountsHidden') ?? false;
     _startStepsClosed = json.flag('startStepsClosed') ?? false;
     _startCardClosed = json.flag('startCardClosed') ?? false;
+    _recapClosed = json.text('recapClosed');
   }
 
   @override
@@ -71,6 +76,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'amountsHidden': _amountsHidden,
     'startStepsClosed': _startStepsClosed,
     'startCardClosed': _startCardClosed,
+    'recapClosed': _recapClosed,
   };
 
   @override
@@ -81,6 +87,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     OverviewTopic.amountsHidden => [_amountsHidden],
     OverviewTopic.startSteps => [_startStepsClosed],
     OverviewTopic.startCard => [_startCardClosed],
+    OverviewTopic.recap => [_recapClosed],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -121,6 +128,11 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get startCardClosed => _startCardClosed;
   var _startCardClosed = false;
 
+  /// The month, as `2026-09`, whose 月結回顧 was put away with its cross on
+  /// 首頁; null while none was. The next month's comes up again.
+  String? get recapClosed => _recapClosed;
+  String? _recapClosed;
+
   void update({
     WidgetFigures? widgetFigures,
     bool? widgetShown,
@@ -128,6 +140,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     bool? amountsHidden,
     bool? startStepsClosed,
     bool? startCardClosed,
+    String? recapClosed,
   }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
@@ -135,5 +148,6 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     _amountsHidden = amountsHidden ?? _amountsHidden;
     _startStepsClosed = startStepsClosed ?? _startStepsClosed;
     _startCardClosed = startCardClosed ?? _startCardClosed;
+    _recapClosed = recapClosed ?? _recapClosed;
   });
 }

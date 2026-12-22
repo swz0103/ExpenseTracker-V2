@@ -36,6 +36,7 @@ class OverviewPage extends StatefulWidget {
     required this.nav,
     this.preferences,
     this.summaryKey,
+    this.lead,
     this.notice,
     this.foot,
     this.onRecords,
@@ -49,6 +50,10 @@ class OverviewPage extends StatefulWidget {
 
   /// On the month's figures, for the app's tour to find.
   final GlobalKey? summaryKey;
+
+  /// What stands right under the month, over its figures: the way to 月結回顧
+  /// in a month's first days.
+  final Widget? lead;
 
   /// What the app asks attention for under the month's figures, such as
   /// that no backup is on; it draws nothing when there is nothing to say.
@@ -158,6 +163,7 @@ class _OverviewPageState extends State<OverviewPage> {
         ),
       ),
       children: [
+        ?widget.lead,
         KeyedSubtree(
           key: widget.summaryKey,
           child: SummarySection(ledger: ledger, month: _month),
