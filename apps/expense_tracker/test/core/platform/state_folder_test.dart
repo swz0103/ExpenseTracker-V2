@@ -113,8 +113,9 @@ void main() {
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
     // 隱藏金額 (SEC-03), its first steps closed (UX-12), 開始使用
-    // closed (N2), the month whose 回顧 was put away, the photos for Drive waiting for Wi-Fi, 高對比
-    // (2026-12-20), and the short names given to stocks on 投資.
+    // closed (N2), the month whose 回顧 was put away, the photos for
+    // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the short names given
+    // to stocks on 投資, and the invoice lottery's winning numbers.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -125,6 +126,7 @@ void main() {
       'drivePhotosWaiting',
       'holdingNames',
       'milestoneStep',
+      'winningNumbers',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});

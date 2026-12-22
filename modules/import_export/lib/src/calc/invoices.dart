@@ -65,7 +65,7 @@ const invoiceNumberShape = r'[A-Z]{2}\d{8}';
 String? invoiceNumberIn(String note) =>
     _invoiceNumber.firstMatch(note)?.group(1);
 
-final _invoiceNumber = RegExp('(?:^| )${Words.invoice} (\\S+)');
+final _invoiceNumber = RegExp('(?:^|\\s)${Words.invoice} (\\S+)');
 
 /// Whether the invoice [number] of [day] is in the book already, as an
 /// import or a scan would find it.

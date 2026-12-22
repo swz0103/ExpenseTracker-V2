@@ -7,10 +7,14 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
+import 'package:expense_tracker/src/features/lottery/model/lottery_feed.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_lottery/ledger_lottery.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
+
+import '../support/lottery.dart';
 
 /// The exchanges out of reach: every ask answers 503.
 final class _Offline implements MarketTransport {
@@ -74,7 +78,7 @@ void main() {
     }),
   );
 
-  LifecycleServices services({ServicesRun? run}) {
+  LifecycleServices services({ServicesRun? run, LotteryPort? lottery}) {
     final s = LifecycleServices(
       startup: startup,
       vault: vault,
@@ -83,6 +87,7 @@ void main() {
       offerUpdate: (_) async => fail('nothing to offer off Android'),
       run: run ?? aRun(),
       transport: offline,
+      lotteryPort: lottery ?? FakeLotteryPort(),
     );
     made.add(s);
     return s;
@@ -169,8 +174,9 @@ void main() {
     for (var i = 0; i < 5; i++) {
       s.resumed();
     }
-    // Each return: the look for a newer version and the phone's folder.
-    expect(s.running, 10);
+    // Each return: the look for a newer version, the phone's folder and
+    // the lottery's numbers.
+    expect(s.running, 15);
     await s.settled;
     expect(s.running, 0);
     s.dispose();
@@ -203,6 +209,39 @@ void main() {
     s.resumed();
     await pumpEventQueue();
     expect(offline.asked, 0);
+    s.dispose();
+  });
+
+  test('the winning numbers are downloaded by themselves only while the book '
+      'holds an invoice of the last draw, and once they are here not '
+      'again', () async {
+    final port = FakeLotteryPort();
+    final s = services(lottery: port);
+    final ledger = await s.dataSource.load();
+    await s.start(ledger);
+    await s.settled;
+    expect(port.asked, 0, reason: 'no invoices');
+
+    final last = DrawPeriod.latestDrawn(ledger.today);
+    port.answer = feedOf(last);
+    ledger.entryCommands.add(
+      Entry(
+        id: 'lunch',
+        date: DateTime.utc(last.first.year, last.first.month),
+        type: EntryType.expense,
+        amount: 120,
+        account: ledger.accounts.all.first.id,
+        category: ledger.categories.forEntries(income: false).first.name,
+        note: '便當\n發票 AB12345678',
+      ),
+    );
+    s.resumed();
+    await s.settled;
+    expect(port.asked, 1);
+    expect(s.preferences.lottery[last]?.special, '11111111');
+    s.resumed();
+    await s.settled;
+    expect(port.asked, 1);
     s.dispose();
   });
 

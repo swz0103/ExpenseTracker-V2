@@ -14,6 +14,7 @@ import '../features/accounts/model/account_settings.dart';
 import '../features/backup/model/backup_settings.dart';
 import '../features/investments/model/holding_names.dart';
 import '../features/lock/model/lock_settings.dart';
+import '../features/lottery/model/lottery_numbers.dart';
 import '../features/overview/model/overview_settings.dart';
 import '../features/reminders/model/reminder_settings.dart';
 import '../features/settings/model/update_settings.dart';
@@ -33,7 +34,8 @@ final class SavedChoices {
       overview = OverviewSettings(),
       updates = UpdateSettings(),
       holdingNames = HoldingNames(),
-      accounts = AccountSettings();
+      accounts = AccountSettings(),
+      lottery = LotteryNumbers();
 
   /// What the whole app keeps: its look, the first-start tour, the broker
   /// terms' copy.
@@ -60,6 +62,9 @@ final class SavedChoices {
   /// How far apart the net worth's milestones are.
   final AccountSettings accounts;
 
+  /// The winning numbers of the invoice lottery.
+  final LotteryNumbers lottery;
+
   /// Every part, the app's first.
   List<SavedState<Enum>> get _all => [
     app,
@@ -70,6 +75,7 @@ final class SavedChoices {
     updates,
     holdingNames,
     accounts,
+    lottery,
   ];
 
   /// Every part's keys, as the one settings file of 0.22 had them: what
@@ -83,6 +89,7 @@ final class SavedChoices {
     UpdateSettings.savedAs,
     HoldingNames.savedAs,
     AccountSettings.savedAs,
+    LotteryNumbers.savedAs,
   ];
 
   /// What the background jobs read; null in memory only.

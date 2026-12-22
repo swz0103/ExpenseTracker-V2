@@ -56,8 +56,8 @@ abstract final class ReportWords {
   static const spans = ['月', '季', '年', Words.custom];
   static const periodPicker = '報表期間';
   static const choosePeriod = '選擇期間';
-  static const previous = '上一期';
-  static const next = '下一期';
+  static const previous = Words.previousPeriod;
+  static const next = Words.nextPeriod;
   static const custom = Words.custom;
   static const lastYear = '去年同期';
 

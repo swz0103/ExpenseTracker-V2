@@ -46,6 +46,10 @@ String formatMMMd(DateTime d) => '${d.month} 月 ${d.day} 日';
 /// 「2026 年 10 月」.
 String formatYMMM(DateTime d) => '${d.year} 年 ${d.month} 月';
 
+/// The months from [from] to [to] of one year, such as 「2026 年 9–10 月」.
+String formatYMMMs(DateTime from, DateTime to) =>
+    '${from.year} 年 ${from.month}–${to.month} 月';
+
 /// 「10 月 4 日 · 週日」.
 String formatMMMEd(DateTime d) => '${formatMMMd(d)} · ${formatE(d)}';
 

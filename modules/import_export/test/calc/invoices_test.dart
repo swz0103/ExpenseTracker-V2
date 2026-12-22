@@ -111,6 +111,8 @@ void main() {
       '拿鐵 發票 AB12345678 · 尾',
     );
     expect(invoiceNumberIn('發票 AB12345678 · 賣方 1'), 'AB12345678');
+    // On a line of its own, as a note typed over can have it.
+    expect(invoiceNumberIn('午餐\n發票 AB12345678'), 'AB12345678');
     // A note that names none: edited, or never an invoice's.
     expect(invoiceNumberIn('午餐'), isNull);
     expect(invoiceNumberIn('電子發票'), isNull);
