@@ -127,6 +127,60 @@ final class SettingsRoute extends AppRoute {
   int get hashCode => Object.hash(SettingsRoute, part, sought);
 }
 
+/// What 搜尋 looks among, as the pills over what it found choose: all of
+/// it, or one kind.
+enum SearchKind { all, records, merchants, recurring, settings }
+
+/// 搜尋, from the magnifier on 首頁: on [words] already looked for, among
+/// [kind], when come back to from something it found.
+final class SearchRoute extends AppRoute {
+  const SearchRoute({this.words = '', this.kind = SearchKind.all});
+
+  final String words;
+  final SearchKind kind;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchRoute && other.words == words && other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(SearchRoute, words, kind);
+}
+
+/// 紀錄 on what a [search] finds, as 看全部 on 搜尋 opens it: the tab
+/// itself opens on the month.
+final class RecordsRoute extends AppRoute {
+  const RecordsRoute({required this.search});
+
+  final String search;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecordsRoute && other.search == search;
+
+  @override
+  int get hashCode => Object.hash(RecordsRoute, search);
+}
+
+/// The [page] of something a search found, which returns to that search
+/// rather than to where the page is usually opened from.
+final class FoundRoute extends AppRoute {
+  const FoundRoute(this.page, {required this.from});
+
+  final AppRoute page;
+  final SearchRoute from;
+
+  @override
+  AppRoute get parent => from;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FoundRoute && other.page == page && other.from == from;
+
+  @override
+  int get hashCode => Object.hash(FoundRoute, page, from);
+}
+
 /// The places pages open, by name.
 abstract final class AppRoutes {
   // Each module page by its key alone, so core needs no module (review
@@ -147,6 +201,9 @@ abstract final class AppRoutes {
 
   /// 待檢查紀錄 (D153), from 更多 while it lists any.
   static const review = SectionRoute(MoreDestination.review);
+
+  /// 搜尋 over the whole book and the settings, from 首頁.
+  static const search = SearchRoute();
 
   static AppRoute account(String id) => AccountRoute(id);
 

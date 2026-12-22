@@ -46,3 +46,18 @@ void tellKept(
     onAgain: onAction,
   );
 }
+
+/// A new entry like [saved], for 再記一筆: its category, account, merchant,
+/// amount and tags, on [today], without its note, receipt or instalments.
+Entry sameAgain(Entry saved, DateTime today) => Entry(
+  id: '',
+  date: today,
+  type: saved.type,
+  amount: saved.amount,
+  account: saved.account,
+  category: saved.category,
+  merchant: saved.merchant,
+  tags: saved.tags,
+  parts: saved.parts,
+  home: saved.home,
+);

@@ -6,6 +6,7 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
+import '../../../core/messages/search_messages.dart';
 import '../../../core/messages/shell_messages.dart';
 import '../../../core/navigation/nav.dart';
 import 'sections/assets_section.dart';
@@ -16,6 +17,7 @@ import 'sections/market_section.dart';
 import 'sections/plan_section.dart';
 import 'sections/summary_section.dart';
 
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 
 import '../model/home_widget.dart';
@@ -135,7 +137,14 @@ class _OverviewPageState extends State<OverviewPage> {
         listenable: ledger.watch(const {Topic.entries}),
         builder: (context, _) => Column(
           children: [
-            const PageHeader(ShellWords.overview),
+            PageHeader(
+              ShellWords.overview,
+              trailing: HeaderButton(
+                glyph: Glyph.search,
+                label: SearchWords.title,
+                onTap: () => widget.nav.open(AppRoutes.search),
+              ),
+            ),
             // On a row of its own, in words (2026-12-20).
             MonthSwitch(
               month: _month,
