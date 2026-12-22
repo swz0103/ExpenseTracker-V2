@@ -29,4 +29,7 @@ abstract final class WidgetColors {
   static const onButton = Shade(0xFFFFFFFF, 0xFFE7ECEE);
   static const expenseTint = Shade(0xFFF3E3DF, 0xFF513C38);
   static const incomeTint = Shade(0xFFDCEBE5, 0xFF314740);
+
+  /// One of 一鍵記, to be tapped: a tint of [accent] on the card.
+  static const tile = Shade(0xFFE7EDEF, 0xFF3E4E57);
 }

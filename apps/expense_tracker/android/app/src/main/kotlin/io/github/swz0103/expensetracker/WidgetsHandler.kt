@@ -14,13 +14,18 @@ class WidgetsHandler(private val activity: FragmentActivity) : ChannelHandler {
     private val offMain = OffMain.serial(activity)
 
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
-        if (call.method != "refreshWidgets") return false
         val context = activity.applicationContext
-        offMain.answer(result, "widgets") {
-            SummaryWidget.updateAll(context)
-            // Armed again here too: a force-stop takes the alarm away.
-            WidgetMidnight.arm(context)
-            null
+        when (call.method) {
+            "refreshWidgets" -> offMain.answer(result, "widgets") {
+                HomeWidgets.updateAll(context)
+                // Armed again here too: a force-stop takes the alarm away.
+                WidgetMidnight.arm(context)
+                null
+            }
+            // The ones on the home screen now, by the app's names.
+            "placedWidgets" -> offMain.answer(result, "widgets") { HomeWidgets.placed(context) }
+            "pinWidget" -> result.success(HomeWidgets.pin(activity, call.argument<String>("kind")))
+            else -> return false
         }
         return true
     }

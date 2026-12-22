@@ -2,7 +2,6 @@ package io.github.swz0103.expensetracker
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.util.SizeF
@@ -10,8 +9,6 @@ import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.util.Calendar
 
 /**
  * The home-screen widget 本月概況: the month's spending over its budget
@@ -26,43 +23,19 @@ import java.util.Calendar
  * opens the app; 支出 and 收入 open the app's composer, behind its lock.
  */
 class SummaryWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val views = views(context)
-        for (id in ids) manager.updateAppWidget(id, views)
-        WidgetMidnight.arm(context)
-    }
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        HomeWidgets.update(context, manager, WidgetKind.SUMMARY, ids)
 
     /** The last one taken off the home screen: no midnight redraw is left without a widget. */
     override fun onDisabled(context: Context) = WidgetMidnight.arm(context)
 
-    companion object {
-        /**
-         * Shows the snapshot again on every widget on the home screen:
-         * widget.json read once for both kinds (review 155, R155-7). Off
-         * the main thread ([WidgetsHandler]).
-         */
-        fun updateAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            WidgetView.drawPlaced(
-                listOf(SummaryWidget::class.java, QuickWidget::class.java).map { provider ->
-                    (provider == QuickWidget::class.java) to manager.getAppWidgetIds(ComponentName(context, provider))
-                },
-                shown = { shown(context) },
-                draw = { shown, small -> views(context, shown, small) },
-            ) { ids, views -> for (id in ids) manager.updateAppWidget(id, views) }
-        }
-
-        /** What the widget shows now, of widget.json. */
-        private fun shown(context: Context): WidgetView.Shown = WidgetView.of(read(context), currentMonth(), today())
-
+    internal companion object {
         /**
          * The widget at every size: from Android 12 the launcher picks the
          * largest that fits; before it, the full widget, or one row high
-         * when [small] (記一筆, placed before the two were one).
+         * when [small] (預算剩多少, [QuickWidget]).
          */
-        fun views(context: Context, small: Boolean = false): RemoteViews = views(context, shown(context), small)
-
-        private fun views(context: Context, shown: WidgetView.Shown, small: Boolean): RemoteViews {
+        fun views(context: Context, shown: WidgetView.Shown, small: Boolean): RemoteViews {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                 return if (small) compact(context, shown, R.layout.quick_widget) else full(context, shown)
             }
@@ -97,13 +70,13 @@ class SummaryWidget : AppWidgetProvider() {
             } else {
                 views.setViewVisibility(R.id.week_box, View.VISIBLE)
                 views.setTextViewText(R.id.week_total, shown.weekTotal)
-                visible(views, R.id.week_total, shown.weekTotal.isNotEmpty())
+                views.visible(R.id.week_total, shown.weekTotal.isNotEmpty())
                 for (i in 0 until 7) {
                     val share = week[i]
                     val today = i == shown.today
-                    visible(views, dots[i], share < 0)
-                    visible(views, bars[i], share >= 0 && !today)
-                    visible(views, todays[i], share >= 0 && today)
+                    views.visible(dots[i], share < 0)
+                    views.visible(bars[i], share >= 0 && !today)
+                    views.visible(todays[i], share >= 0 && today)
                     // A day with nothing spent still shows a sliver.
                     val height = if (share <= 0) 0 else share.coerceIn(6, 100)
                     views.setProgressBar(if (today) todays[i] else bars[i], 100, height, false)
@@ -128,7 +101,8 @@ class SummaryWidget : AppWidgetProvider() {
             return views
         }
 
-        private fun bar(views: RemoteViews, id: Int, shown: WidgetView.Shown) {
+        /** The month's budget bar in the view [id], with its pace mark. */
+        fun bar(views: RemoteViews, id: Int, shown: WidgetView.Shown) {
             val progress = shown.progress
             if (progress == null) {
                 views.setViewVisibility(id, View.GONE)
@@ -144,56 +118,34 @@ class SummaryWidget : AppWidgetProvider() {
          * with them (status.dart): the app decides and words the state, the
          * widget only colours it.
          */
-        private fun stateColor(context: Context, state: String): Int = context.getColor(
+        fun stateColor(context: Context, state: String): Int = context.getColor(
             when (state) {
                 "over" -> R.color.widget_expense
                 "near" -> R.color.widget_pace
                 else -> R.color.widget_muted
             },
         )
-
-        private fun visible(views: RemoteViews, id: Int, shown: Boolean) =
-            views.setViewVisibility(id, if (shown) View.VISIBLE else View.GONE)
-
-        private fun read(context: Context): WidgetView.Snapshot? = try {
-            val file = File(context.filesDir, AppFiles.WIDGET)
-            if (!file.exists()) null else WidgetView.parse(JSONObject(file.readText()))
-        } catch (e: Exception) {
-            null
-        }
-
-        /** This month on the phone's clock, as the snapshot names its own (2026-11). */
-        private fun currentMonth(): String {
-            val now = Calendar.getInstance()
-            return "%04d-%02d".format(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1)
-        }
-
-        /** Today on the phone's clock, as the snapshot names its days ahead (2026-11-03). */
-        private fun today(): String {
-            val now = Calendar.getInstance()
-            return "%s-%02d".format(currentMonth(), now.get(Calendar.DAY_OF_MONTH))
-        }
     }
 }
 
 /** What 本月概況 shows for a snapshot; kept apart from Android to be tested. */
 internal object WidgetView {
     /**
-     * Each kind of widget [placed] (whether the one-row 記一筆, and its
-     * ids on the home screen) given the views [draw] makes of what is
-     * [shown], with [update]: what is shown worked out once for all of
-     * them, and not at all when none is placed (review 155, R155-7).
+     * Each kind of widget [placed] (with its ids on the home screen)
+     * given the views [draw] makes of what is [shown], with [update]: what
+     * is shown worked out once for all of them, and not at all when none
+     * is placed (review 155, R155-7).
      */
-    fun <V> drawPlaced(
-        placed: List<Pair<Boolean, IntArray>>,
-        shown: () -> Shown,
-        draw: (Shown, Boolean) -> V,
+    fun <K, N, V> drawPlaced(
+        placed: List<Pair<K, IntArray>>,
+        shown: () -> N,
+        draw: (N, K) -> V,
         update: (IntArray, V) -> Unit,
     ) {
         val now by lazy(LazyThreadSafetyMode.NONE, shown)
-        for ((small, ids) in placed) {
+        for ((kind, ids) in placed) {
             if (ids.isEmpty()) continue
-            update(ids, draw(now, small))
+            update(ids, draw(now, kind))
         }
     }
 
@@ -224,6 +176,20 @@ internal object WidgetView {
         val progress: Int?,
         val shortLabel: String,
         val shortFigure: String,
+        val day: Day? = null,
+    )
+
+    /**
+     * 今天還能花 as the app worked it out for one day: its words and
+     * figure, the line under it, how much of the day's share is used and
+     * the state its words are coloured by.
+     */
+    data class Day(
+        val label: String,
+        val figure: String,
+        val detail: String,
+        val progress: Int?,
+        val state: String,
     )
 
     /** What the widget says once the snapshot's month is over (`stale`). */
@@ -246,6 +212,7 @@ internal object WidgetView {
         val state: String = "",
         val ahead: Map<String, Ahead> = emptyMap(),
         val stale: Stale? = null,
+        val day: Day? = null,
     )
 
     data class Shown(
@@ -261,6 +228,21 @@ internal object WidgetView {
         val shortLabel: String = title,
         val shortFigure: String = figure,
         val state: String = "",
+        val dayLabel: String = shortLabel,
+        val dayFigure: String = shortFigure,
+        val dayDetail: String = "",
+        val dayProgress: Int? = null,
+        val dayState: String = state,
+        /** No figure may be shown: the widget says so instead. */
+        val hidden: Boolean = false,
+    )
+
+    private fun dayOf(json: JSONObject): Day? = if (!json.has("dayFigure")) null else Day(
+        label = json.optString("dayLabel"),
+        figure = json.optString("dayFigure"),
+        detail = json.optString("dayDetail"),
+        progress = if (json.isNull("dayProgress")) null else json.optInt("dayProgress"),
+        state = json.optString("dayState"),
     )
 
     private fun weekOf(days: JSONArray?): List<Int>? =
@@ -286,6 +268,7 @@ internal object WidgetView {
                         progress = if (shown.isNull("progress")) null else shown.optInt("progress"),
                         shortLabel = shown.optString("shortLabel"),
                         shortFigure = shown.optString("shortFigure"),
+                        day = dayOf(shown),
                     ),
                 )
             }
@@ -310,6 +293,7 @@ internal object WidgetView {
             state = json.optString("state"),
             ahead = ahead,
             stale = stale,
+            day = dayOf(json),
         )
     }
 
@@ -331,6 +315,7 @@ internal object WidgetView {
             return Shown(
                 NativeWords.WIDGET_HIDDEN_TITLE, NativeWords.WIDGET_HIDDEN, NativeWords.WIDGET_HIDDEN_OPEN, null,
                 shortLabel = NativeWords.WIDGET_HIDDEN, shortFigure = NativeWords.WIDGET_HIDDEN_OPEN,
+                hidden = true,
             )
         }
         if (snapshot.month != month) {
@@ -339,11 +324,14 @@ internal object WidgetView {
                 NativeWords.WIDGET_STALE_FIGURE,
                 NativeWords.WIDGET_STALE_DETAIL,
             )
-            return Shown(stale.title, stale.figure, stale.detail, null)
+            return Shown(stale.title, stale.figure, stale.detail, null, dayDetail = stale.detail)
         }
         val ahead = today?.let { snapshot.ahead[it] }
         val figures = ahead?.figures
-        return Shown(
+        // A snapshot from before 今天還能花 has none of it: the month's
+        // short figure stands in until the app is next opened.
+        val day = if (figures != null) figures.day else snapshot.day
+        val shown = Shown(
             title = snapshot.title,
             figure = figures?.figure ?: snapshot.figure,
             detail = figures?.detail ?: snapshot.detail,
@@ -356,6 +344,14 @@ internal object WidgetView {
             shortLabel = figures?.shortLabel ?: snapshot.shortLabel,
             shortFigure = figures?.shortFigure ?: snapshot.shortFigure,
             state = figures?.state ?: snapshot.state,
+        )
+        if (day == null) return shown
+        return shown.copy(
+            dayLabel = day.label,
+            dayFigure = day.figure,
+            dayDetail = day.detail,
+            dayProgress = day.progress?.coerceIn(0, 100),
+            dayState = day.state,
         )
     }
 }

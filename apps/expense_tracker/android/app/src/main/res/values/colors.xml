@@ -19,4 +19,5 @@
     <color name="widget_on_button">#FFFFFF</color>
     <color name="widget_expense_tint">#F3E3DF</color>
     <color name="widget_income_tint">#DCEBE5</color>
+    <color name="widget_tile">#E7EDEF</color>
 </resources>

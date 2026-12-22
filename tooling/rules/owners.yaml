@@ -548,10 +548,14 @@ items:
     layer: app
     owner:
       - apps/expense_tracker/lib/src/features/overview/model/home_widget.dart
+      - apps/expense_tracker/lib/src/features/overview/model/widget_today.dart
+      - apps/expense_tracker/lib/src/features/overview/model/widget_usual.dart
     target: apps/expense_tracker/lib/src/features/overview/model/
     status: owned
     guard:
       - apps/expense_tracker/test/features/overview/model/home_widget_test.dart
+      - apps/expense_tracker/test/features/overview/model/widget_today_test.dart
+      - apps/expense_tracker/test/features/overview/model/widget_usual_test.dart
       - apps/expense_tracker/test/scenarios/app/widget_words_test.dart
   # The order (lock decision first, one backup per leave) is AppLifecycle's;
   # what runs on each is LifecycleServices' (work package 3.3).

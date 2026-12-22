@@ -220,6 +220,7 @@ final class LifecycleServices {
           File('${_directory.path}/${AppFiles.widget}'),
           preferences.overview,
           refresh: androidRefreshWidgets,
+          listsUsual: androidListsUsual,
         )
       : null;
 
@@ -411,6 +412,7 @@ final class LifecycleServices {
     if (_ledger != null) {
       collectOutbox();
       _beside(phoneBackup());
+      if (_homeWidget case final widget?) _beside(widget.update(again: true));
     }
   }
 
