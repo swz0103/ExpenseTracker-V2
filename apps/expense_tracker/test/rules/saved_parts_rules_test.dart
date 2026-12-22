@@ -30,6 +30,7 @@ void main() {
       choices.overview,
       choices.updates,
       choices.holdingNames,
+      choices.accounts,
     ];
   }
 

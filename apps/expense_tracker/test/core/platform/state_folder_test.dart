@@ -123,6 +123,7 @@ void main() {
       'startCardClosed',
       'drivePhotosWaiting',
       'holdingNames',
+      'milestoneStep',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
