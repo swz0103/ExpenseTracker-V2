@@ -112,7 +112,10 @@ class _AppShellState extends State<AppShell> {
   );
 
   /// What the modules add to the screens.
-  late final _modules = ModulePages.installed(widget.services.modules);
+  late final _modules = ModulePages.installed(
+    widget.services.modules,
+    widget.services.preferences?.holdingNames,
+  );
 
   late final Nav _nav = Nav(
     open: _open,

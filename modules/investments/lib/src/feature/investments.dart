@@ -1,31 +1,29 @@
-import 'package:design/sizes.dart';
-import 'package:flutter/material.dart';
-
-import 'package:design/display/amount.dart';
-
-import 'package:design/glyphs.dart';
-import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-
+import 'package:design/dialogs.dart';
+import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/date.dart';
-import 'package:design/shape.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/motion.dart';
 import 'package:design/spacing.dart';
-import 'package:design/words/words.dart';
-
-import 'investments_hero.dart';
-import 'investments_returns.dart';
-
+import 'package:design/theme.dart';
 import 'package:design/words/status_words.dart';
+import 'package:design/words/words.dart';
+import 'package:domain/investments.dart' show Holding;
+import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart' show EntryType;
 import 'package:shell/book.dart' show BookTopic, ShellNav;
 
+import '../calc/short_names.dart' show longestGivenName;
 import '../model/investments_book.dart';
-import 'investments_page_book.dart';
 import '../model/words.dart';
+import 'investments_hero.dart';
 import 'investments_module.dart' show InvestmentsPages;
+import 'investments_page_book.dart';
+import 'investments_returns.dart';
+import 'stock_card.dart';
 
-/// 投資與股息: unrealised and realised profit, dividends by month, and
-/// each holding's profit as a bar on a shared scale.
+/// 投資: what is held as a ring, what it made, then 持股, a card for each
+/// stock, two to a row, or 股息, what they pay.
 class InvestmentsPage extends StatefulWidget {
   const InvestmentsPage({super.key, required this.book, required this.nav});
 
@@ -37,231 +35,213 @@ class InvestmentsPage extends StatefulWidget {
 }
 
 class _InvestmentsPageState extends State<InvestmentsPage> {
-  /// Opens one holding's page.
-  void _holding(String code) =>
-      widget.nav.open(InvestmentsPages.holding, id: code);
-
   /// 持股 or 股息.
   var _tab = 0;
 
-  /// The book's month as of this build: a page left open past a month's
-  /// end moves on with it.
-  (int, int) get _month {
-    final today = widget.book.view.today;
-    return (today.year, today.month);
+  /// Where the two tabs start, to bring them to the top.
+  final _tabs = GlobalKey();
+
+  InvestmentsPageBook get _book => widget.book;
+
+  void _open(Holding held) =>
+      widget.nav.open(InvestmentsPages.holding, id: held.code);
+
+  /// 持股, from the ring's smaller holdings: brought to the top of the
+  /// page.
+  void _showHoldings() {
+    setState(() => _tab = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tabs = _tabs.currentContext;
+      if (tabs == null) return;
+      Scrollable.ensureVisible(
+        tabs,
+        duration: Motion.of(context, Motion.medium2),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
-  /// 持股: the holdings by kind, with the cost and when the closes came.
-  /// 持股, its cost, and when the closes came or why they did not.
-  Widget _holdingsHead(Quotes? market) {
-    final book = widget.book;
-    const title = Text(
-      InvestWords.holdings,
-      style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w800),
+  /// Asks what to call [held] on this page, and keeps it; the name it
+  /// goes by on its own takes the person's away.
+  Future<void> _rename(Holding held) async {
+    final kept = _book.reads.shortNames;
+    if (kept == null) return;
+    final own = _book.shortNames(given: false)[held.code] ?? held.code;
+    final name = await askText(
+      context,
+      ListWords.rename,
+      initial: _book.shortNames()[held.code] ?? own,
+      body: ListWords.renameWhy(own, longestGivenName),
     );
-    // The cost lives here rather than on the main card.
+    if (name == null) return;
+    kept.keep(
+      held.code,
+      name == own ? null : name.characters.take(longestGivenName).toString(),
+    );
+  }
+
+  /// Asks which stock to rename: the way there without a long press.
+  Future<void> _renameOne() async {
+    final names = _book.shortNames();
+    final held = await chooseOne<Holding>(
+      context,
+      [..._book.held, ..._book.soldOut],
+      title: ListWords.renameWhich,
+      label: (h) => names[h.code] ?? h.code,
+      detail: (h) => h.name.isEmpty ? h.code : '${h.code} · ${h.name}',
+    );
+    if (held != null && mounted) await _rename(held);
+  }
+
+  /// What the holdings cost, and when their closes came or why they did
+  /// not; a tap on that fetches them now, as pulling the page down does.
+  Widget _costAndCloses(Quotes? market) {
     final cost = KeepFigures(
       child: Text(
-        InvestWords.cost(book.money(book.reads.costBasis)),
+        InvestWords.cost(_book.money(_book.reads.costBasis)),
+        semanticsLabel: InvestWords.cost(
+          _book.spoken(_book.reads.costBasis, sense: AmountSense.plain),
+        ),
         style: mutedSmall,
       ),
     );
-    final large = largeText(context);
-    final status = WholeText(
-      switch ((market?.problem, book.reads.quotedOn)) {
-        (final problem?, _) => problem,
-        (_, null) => InvestWords.offline,
-        _ when market?.busy ?? false => InvestWords.updating,
-        (_, final d?) => InvestWords.pullToUpdate(formatMd(d)),
-      },
-      textAlign: large ? TextAlign.start : TextAlign.end,
-      style: mutedSmall,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.s1, 0, Space.s1, Space.s2),
-      // With large text a large book's 成本 left the closes' day too little
-      // room beside it, and 10/2 broke (review 143): one under another.
-      child: large
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [title, cost, status],
-            )
-          : Row(
-              children: [
-                title,
-                const SizedBox(width: Space.s2),
-                cost,
-                const SizedBox(width: Space.s2),
-                Expanded(child: status),
-              ],
+    final busy = market?.busy ?? false;
+    final words = switch ((market?.problem, _book.reads.quotedOn)) {
+      (final problem?, _) => problem,
+      (_, null) => InvestWords.offline,
+      _ when busy => InvestWords.updating,
+      (_, final day?) => InvestWords.pullToUpdate(formatMd(day)),
+    };
+    final said = WholeText(words, lines: 2, style: mutedSmall);
+    final closes = market == null
+        ? said
+        : Semantics(
+            button: true,
+            enabled: !busy,
+            hint: ListWords.update,
+            child: InkWell(
+              onTap: busy ? null : () => market.refresh(force: true),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.target),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: said),
+                    const SizedBox(width: Space.s1),
+                    const GlyphIcon(
+                      Glyph.reset,
+                      size: 16,
+                      color: AppColors.muted,
+                    ),
+                  ],
+                ),
+              ),
             ),
+          );
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      // Beside each other, or one under another when both do not fit: a
+      // large book's 成本 left the closes' day too little room beside it,
+      // and 10/2 broke (review 143).
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.s2,
+        children: [if (_book.reads.holdings.isNotEmpty) cost, closes],
+      ),
     );
   }
 
   List<Widget> _holdingsTab(Quotes? market) {
-    final book = widget.book;
-    return [
-      _holdingsHead(market),
-      if (book.reads.holdings.isEmpty)
+    final book = _book;
+    if (book.reads.holdings.isEmpty) {
+      return [
+        _costAndCloses(market),
         EmptyState(
           glyph: Glyph.pie,
           color: Palette.indigo,
           message: InvestWords.noHoldings,
           action: InvestWords.firstBuy,
           onAction: () => widget.nav.compose(type: EntryType.buy),
-        )
-      else
-        // Sold-out stocks are listed apart and not counted as holdings.
-        for (final (name, group) in [
-          (
-            InvestWords.shares,
-            [
-              for (final h in book.held)
-                if (!book.reads.isEtf(h.code)) h,
-            ],
-          ),
-          (
-            'ETF',
-            [
-              for (final h in book.held)
-                if (book.reads.isEtf(h.code)) h,
-            ],
-          ),
-          (StatusWords.soldOut, book.soldOut),
-        ])
-          if (group.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.s1,
-                Space.s2,
-                Space.s1,
-                Space.s2,
-              ),
-              child: Text(
-                InvestWords.group(
-                  name,
-                  countOf(group.length, CountUnit.stocks),
-                ),
-                style: const TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.muted,
-                ),
-              ),
-            ),
-            QuoteBoard([
-              for (final h in group..sort((a, b) => b.value.compareTo(a.value)))
-                HoldingRow(book: book, held: h, onTap: () => _holding(h.code)),
-            ]),
-            const SizedBox(height: Space.s2),
-          ],
-    ];
-  }
-
-  /// 股息: this month's and all the dividends, then what they return.
-  List<Widget> _dividendsTab(int year, int month) {
-    final book = widget.book;
-    return [
-      Container(
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s3,
-          Space.s4,
-          Space.s3,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.group,
-          borderRadius: BorderRadius.circular(Radii.largeIncreased),
-        ),
-        child: Row(
-          children: [
-            const SquareIcon(
-              Glyph.dividend,
-              Palette.gold,
-              size: IconTile.medium,
-            ),
-            const SizedBox(width: Space.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(InvestWords.paidIn(month), style: mutedSmall),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      book.orDots(
-                        groupDigits(book.reads.dividendsIn(year, month)),
-                      ),
-                      style: const TextStyle(
-                        fontSize: TextSize.large,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.s2),
-            // Long sums shrink to fit rather than run into each other.
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(InvestWords.paidInAll, style: mutedSmall),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      book.money(book.reads.dividendsPaid),
-                      style: const TextStyle(
-                        fontSize: TextSize.heading,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      ];
+    }
+    final names = book.shortNames();
+    final renames = book.reads.shortNames != null;
+    // Sold-out stocks are listed apart and not counted as holdings.
+    final groups = [
+      (
+        ListWords.etf,
+        [
+          for (final h in book.held)
+            if (book.reads.isEtf(h.code)) h,
+        ],
       ),
-      InvestReturns(book: book),
+      (
+        InvestWords.shares,
+        [
+          for (final h in book.held)
+            if (!book.reads.isEtf(h.code)) h,
+        ],
+      ),
+      (StatusWords.soldOut, book.soldOut),
+    ];
+    return [
+      _costAndCloses(market),
+      for (final (name, stocks) in groups)
+        if (stocks.isNotEmpty)
+          StockGroup(
+            key: ValueKey(name),
+            book: book,
+            name: name,
+            stocks: stocks,
+            names: names,
+            onOpen: _open,
+            onRename: renames ? _rename : null,
+          ),
+      if (renames)
+        Center(
+          child: TextButton.icon(
+            onPressed: _renameOne,
+            icon: const GlyphIcon(Glyph.edit, size: 16),
+            label: const Text(ListWords.rename),
+            style: wordButton(AppColors.accent),
+          ),
+        ),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final book = widget.book;
-    final market = widget.book.reads.quotes;
+    final book = _book;
+    final market = book.reads.quotes;
+    final names = book.reads.shortNames;
     return ListenableBuilder(
       listenable: Listenable.merge([
-        widget.book.view.watch(const {BookTopic.entries, BookTopic.market}),
-        if (market != null) _Heard(market),
+        book.view.watch(const {BookTopic.entries, BookTopic.market}),
+        if (market != null) _Heard(market.addListener, market.removeListener),
+        if (names != null) _Heard(names.addListener, names.removeListener),
       ]),
       builder: (context, _) {
-        final (year, month) = _month;
         final list = HeadedList(
           // Pulled down to fetch the closes again, even when empty.
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
-          header: CenterHeader(InvestWords.title, onBack: widget.nav.back),
+          header: CenterHeader(ListWords.title, onBack: widget.nav.back),
           children: [
-            InvestHero(book: book),
-            const SizedBox(height: Space.s3),
-            BigSegments(
-              items: const [
-                (Glyph.pie, InvestWords.holdings, Palette.indigo),
-                (Glyph.dividend, Words.dividend, Palette.gold),
-              ],
+            if (book.reads.holdings.isNotEmpty)
+              InvestHero(book: book, onOthers: _showHoldings),
+            const SizedBox(height: Space.s2),
+            Segments(
+              key: _tabs,
+              labels: const [InvestWords.holdings, Words.dividend],
               selected: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
-            const SizedBox(height: Space.s4),
             if (_tab == 0)
               ..._holdingsTab(market)
             else
-              ..._dividendsTab(year, month),
+              InvestReturns(book: book),
           ],
         );
         if (market == null) return list;
@@ -274,15 +254,16 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   }
 }
 
-/// The app's closes heard as any other change.
+/// The app's closes, or its short names, heard as any other change.
 final class _Heard implements Listenable {
-  const _Heard(this.quotes);
+  const _Heard(this._add, this._remove);
 
-  final Quotes quotes;
-
-  @override
-  void addListener(VoidCallback listener) => quotes.addListener(listener);
+  final void Function(VoidCallback listener) _add;
+  final void Function(VoidCallback listener) _remove;
 
   @override
-  void removeListener(VoidCallback listener) => quotes.removeListener(listener);
+  void addListener(VoidCallback listener) => _add(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _remove(listener);
 }

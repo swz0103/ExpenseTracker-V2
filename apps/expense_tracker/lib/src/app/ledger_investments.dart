@@ -7,6 +7,7 @@ import '../core/ledger/ledger.dart' as order show newestFirst;
 import '../core/platform/sync_job.dart';
 import '../core/ledger/repositories/market_data_repository.dart'
     show TypesCloses;
+import '../features/investments/model/holding_names.dart';
 
 /// The book as the returns read it ([TradeReads]), over the app's entries,
 /// holdings (replayed from the trades) and trade lists, each the one place
@@ -59,14 +60,14 @@ Returns returnsOf(Ledger ledger) {
   );
 }
 
-/// The book as 投資與股息 and a holding's page read it ([InvestmentsBook]),
+/// The book as 投資 and a holding's page read it ([InvestmentsBook]),
 /// over the app's [ledger]: its holdings, market data, reports and trade
-/// lists, each the one place that answer is decided, and the app's
-/// [market] feed for the closes. Booking a trade goes through the
+/// lists, each the one place that answer is decided, the app's [market]
+/// feed for the closes and the short [names] it keeps. Booking a trade goes through the
 /// composer, which writes through the ledger; the holdings are replayed by
 /// the ledger and the closes fetched by the market feed.
 final class LedgerInvestments implements InvestmentsBook {
-  LedgerInvestments(this.ledger, {this.market})
+  LedgerInvestments(this.ledger, {this.market, this.names})
     : _trades = LedgerTrades(
         ledger.entries,
         ledger.holdings,
@@ -75,6 +76,7 @@ final class LedgerInvestments implements InvestmentsBook {
 
   final Ledger ledger;
   final SyncJob? market;
+  final HoldingNames? names;
   final LedgerTrades _trades;
 
   @override
@@ -153,6 +155,12 @@ final class LedgerInvestments implements InvestmentsBook {
   };
 
   @override
+  late final ShortNamesKept? shortNames = switch (names) {
+    final names? => _KeptNames(names),
+    null => null,
+  };
+
+  @override
   PriceHistory? get prices => switch (market) {
     final PriceHistory history => history,
     _ => null,
@@ -190,4 +198,26 @@ final class _MarketQuotes implements Quotes {
   @override
   void removeListener(void Function() listener) =>
       _job.removeListener(listener);
+}
+
+/// The short names the app keeps as 投資 hears them.
+final class _KeptNames implements ShortNamesKept {
+  _KeptNames(this._names);
+
+  final HoldingNames _names;
+
+  late final _changes = _names.watch(const {HoldingNamesTopic.names});
+
+  @override
+  String? of(String code) => _names.nameOf(code);
+
+  @override
+  void keep(String code, String? name) => _names.keep(code, name);
+
+  @override
+  void addListener(void Function() listener) => _changes.addListener(listener);
+
+  @override
+  void removeListener(void Function() listener) =>
+      _changes.removeListener(listener);
 }

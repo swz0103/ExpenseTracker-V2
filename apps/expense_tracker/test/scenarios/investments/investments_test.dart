@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/places.dart';
 import '../../support/seeded_book.dart' show emptyBook;
 
-/// 投資與股息's holdings, grouped: 個股 and ETF (codes starting 00), none
-/// sold out counted in either (review 16: the 個股／ETF groups).
+/// 投資's holdings, grouped: ETF (codes starting 00) and 個股, none sold
+/// out counted in either (review 16: the 個股／ETF groups).
 void main() {
   test('the returns are kept until the entries, the market or the day '
       'change, not on hiding the amounts (review 32 1.1)', () {
@@ -47,6 +47,7 @@ void main() {
   testWidgets('stocks and ETFs are counted apart, one sold out in neither', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final ledger = emptyBook();
     var n = 0;
     void trade(EntryType type, String code, int shares) =>
@@ -70,8 +71,10 @@ void main() {
     await show(tester, 360, 1, height: 1600, book: ledger);
     await go(tester, ['更多', '投資與股息']);
     // 2330 and 1101 held: 個股; 0050: ETF; 2317, all sold, in neither.
-    expect(find.text('個股 · 2 檔'), findsOneWidget);
-    expect(find.text('ETF · 1 檔'), findsOneWidget);
+    for (final heading in ['個股 · 2 檔', 'ETF · 1 檔']) {
+      expect(find.semantics.byLabel(heading), findsOne, reason: heading);
+    }
     expect(find.text('2317'), findsNothing);
+    semantics.dispose();
   });
 }
