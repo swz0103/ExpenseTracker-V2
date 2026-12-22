@@ -37,25 +37,100 @@ void main() {
     });
   });
 
-  group('firstShown', () {
-    test('this month: the first day from today with something to book, '
-        'else the first not booked', () {
-      final plan = monthPlan(reads(), 2026, 10);
-      expect(firstShown(plan, today, 2026, 10), 25);
-      final late = DateTime.utc(2026, 10, 28);
-      expect(firstShown(plan, late, 2026, 10), 9);
+  group('MonthAgenda', () {
+    test('what is still to book, a day at a time, and what is done with', () {
+      final agenda = MonthAgenda(monthPlan(reads(), 2026, 10));
+      expect([for (final x in agenda.open) x.item.id], ['yen', 'pay', 'nf']);
+      expect(agenda.openDays.map((d, l) => MapEntry(d.day, l.length)), {
+        9: 1,
+        25: 2,
+      });
+      expect(agenda.booked.single.item, rent);
+      expect(agenda.skipped.single.item, skipping);
+      expect(agenda.notAsked, isEmpty);
+      expect(agenda.nothingSettled, isFalse);
+      expect(MonthAgenda(const {}).nothingSettled, isTrue);
+      expect(MonthAgenda(const {}).open, isEmpty);
     });
 
-    test('another month, or one all settled: its first day with anything; '
-        'none for an empty month', () {
-      final plan = monthPlan(reads(), 2026, 11);
-      expect(firstShown(plan, today, 2026, 11), 1);
-      final settled = {
-        1: [Due(rent, DateTime.utc(2026, 10, 1), null, skipped: true)],
-      };
-      expect(firstShown(settled, today, 2026, 10), 1);
-      expect(firstShown(const {}, today, 2026, 10), isNull);
+    test('a day not asked for is neither to book nor done; one booked by '
+        'hand before then is booked', () {
+      final first = DateTime.utc(2026, 10, 1);
+      final agenda = MonthAgenda({
+        1: [
+          Due(rent, first, null, asked: false),
+          Due(netflix, first, bookingOf(netflix, first), asked: false),
+        ],
+      });
+      expect(agenda.open, isEmpty);
+      expect(agenda.notAsked.single.item, rent);
+      expect(agenda.booked.single.item, netflix);
     });
+
+    List<String> offered(
+      int year,
+      int month, {
+      DateTime? on,
+      Map<String, DateTime> next = const {},
+      FakeReads? book,
+    }) {
+      final agenda = MonthAgenda(monthPlan(book ?? reads(), year, month));
+      return [
+        for (final x in agenda.open)
+          if (agenda.offers(
+            x,
+            on ?? today,
+            next: (item) => next[item.id] ?? x.day,
+          ))
+            x.item.id,
+      ];
+    }
+
+    test('入帳 is offered on every day come; none waiting, on the nearest '
+        'of this month alone', () {
+      // The yen item's 9th has come: the 25th waits its turn.
+      expect(offered(2026, 10), ['yen']);
+      // On the 28th all have come.
+      final late = DateTime.utc(2026, 10, 28);
+      expect(offered(2026, 10, on: late), ['yen', 'pay', 'nf']);
+      final ahead = FakeReads([pay, netflix]);
+      expect(offered(2026, 10, book: ahead), ['pay']);
+    });
+
+    test('not on a day of a later month, which a booking of today would not '
+        'settle; nor on an item with an earlier day to book', () {
+      expect(offered(2026, 11), isEmpty);
+      // Every day of a month gone by has come.
+      expect(offered(2026, 9), ['rent', 'skip', 'yen', 'pay', 'nf']);
+      final ahead = FakeReads([pay, netflix]);
+      expect(
+        offered(
+          2026,
+          10,
+          book: ahead,
+          next: {'pay': DateTime.utc(2026, 9, 25)},
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  test('the first earlier month with a day to book, when one waits', () {
+    final start = DateTime.utc(2026, 8, 1);
+    FakeBook book({Set<DateTime> skipped = const {}}) => FakeBook(
+      [rent.copyWith(skipped: skipped), netflix],
+      opens: {'rent': start, 'nf': DateTime.utc(2026, 9, 1)},
+    );
+    expect(earlierMonthWaiting(book(), today), (2026, 8));
+    expect(
+      earlierMonthWaiting(book(skipped: {DateTime.utc(2026, 8, 1)}), today),
+      (2026, 9),
+    );
+    // This month's own days are on the page already.
+    final now = FakeBook([rent], opens: {'rent': DateTime.utc(2026, 10, 1)});
+    expect(now.due, [rent]);
+    expect(earlierMonthWaiting(now, today), isNull);
+    expect(earlierMonthWaiting(FakeBook([]), today), isNull);
   });
 
   test('nextTimes: the next days however far apart', () {
@@ -71,7 +146,7 @@ void main() {
   });
 
   test('R87-1: a day before the item\'s first open month is not asked for: '
-      'never 到期, not still to come, not the day shown first', () {
+      'never 到期, not still to come, not among the days to book', () {
     // Rent's first month asked for is November; Netflix is asked always.
     final book = FakeReads(
       [rent, netflix],
@@ -88,9 +163,9 @@ void main() {
     expect(RecurringTotals(book, today: today).toCome(september), 480);
     // October: rent on the 1st is not asked for, so Netflix's 25th is
     // the day with something to book.
-    final october = monthPlan(book, 2026, 10);
-    final late = DateTime.utc(2026, 10, 28);
-    expect(firstShown(october, late, 2026, 10), 25);
+    final october = MonthAgenda(monthPlan(book, 2026, 10));
+    expect(october.openDays.keys, [DateTime.utc(2026, 10, 25)]);
+    expect(october.notAsked.single.item, rent);
     expect(monthPlan(book, 2026, 11)[1]!.single.asked, isTrue);
   });
 }

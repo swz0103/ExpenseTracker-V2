@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/app/settings_search.dart';
 import 'package:design/findable.dart';
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/messages/flow_messages.dart';
 import 'package:design/setting_topic.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
@@ -9,6 +10,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
+
+/// Opens 設定, presses its magnifier and types [words].
+Future<void> search(WidgetTester tester, String words) async {
+  await go(tester, ['更多', '設定']);
+  await tester.tap(find.byKey(Keys.searchSettings));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), words);
+  await tester.pumpAndSettle();
+}
 
 /// A setting four taps away, found by typing a word of it.
 void main() {
@@ -70,9 +80,7 @@ void main() {
       '自動檢查新版本 (review 39 #4)', (tester) async {
     await loadFonts();
     await show(tester, 360, 1);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '自動檢查');
-    await tester.pumpAndSettle();
+    await search(tester, '自動檢查');
     expect(find.text('找不到這個設定'), findsOneWidget);
   });
 
@@ -87,9 +95,7 @@ void main() {
   ) async {
     await loadFonts();
     await show(tester, 360, 1);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '震動');
-    await tester.pumpAndSettle();
+    await search(tester, '震動');
     expect(find.bySemanticsLabel('震動，在外觀與操作'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('震動，在外觀與操作'));
     await tester.pumpAndSettle();
@@ -98,10 +104,43 @@ void main() {
 
     await go(tester, []);
     await show(tester, 360, 1);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '沒有這個');
-    await tester.pumpAndSettle();
+    await search(tester, '沒有這個');
     expect(find.text('找不到這個設定'), findsOneWidget);
+  });
+
+  testWidgets('the magnifier opens the field, ready to type, over the page; '
+      'the ✕ in its place puts it away with what was typed', (tester) async {
+    await loadFonts();
+    final handle = tester.ensureSemantics();
+    await show(tester, 360, 1);
+    await go(tester, ['更多', '設定']);
+    final button = find.byKey(Keys.searchSettings);
+    final card = find.byKey(Keys.tool(SettingsDestination.about.label));
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('搜尋設定'), findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('關閉搜尋'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'ready to type');
+    expect(card, findsOneWidget, reason: 'nothing typed yet');
+    await tester.enterText(find.byType(TextField), '震動');
+    await tester.pumpAndSettle();
+    expect(card, findsNothing);
+    expect(find.bySemanticsLabel('震動，在外觀與操作'), findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(card, findsOneWidget);
+    // Opened again, it is empty.
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    handle.dispose();
   });
 
   test('search folds 臺 and 台, full and half width, case and spaces (N8)', () {
@@ -165,9 +204,7 @@ void main() {
     // Short and with large text, so 券商手續費折扣, the last card of
     // 外觀與操作, starts below the screen.
     await show(tester, 360, 2, height: 640);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '券商');
-    await tester.pumpAndSettle();
+    await search(tester, '券商');
     await tester.tap(find.bySemanticsLabel('券商手續費折扣，在外觀與操作'));
     await tester.pump();
     await tester.pump();
@@ -192,9 +229,7 @@ void main() {
     await loadFonts();
     listen(tester);
     await show(tester, 360, 1, still: true);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '觸感');
-    await tester.pumpAndSettle();
+    await search(tester, '觸感');
     await tester.tap(find.bySemanticsLabel('震動，在外觀與操作'));
     await tester.pumpAndSettle();
     expect(frameOn(tester, '震動'), isNotNull);
@@ -217,9 +252,7 @@ void main() {
     await loadFonts();
     listen(tester);
     await show(tester, 360, 1);
-    await go(tester, ['更多', '設定']);
-    await tester.enterText(find.byType(TextField).first, '觸感');
-    await tester.pumpAndSettle();
+    await search(tester, '觸感');
     await tester.tap(find.bySemanticsLabel('震動，在外觀與操作'));
     await tester.pump();
     await tester.pump(findGrace);

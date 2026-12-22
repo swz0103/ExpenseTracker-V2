@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/features/entries/ui/trash_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/layout_checks.dart';
 import '../../../support/places.dart';
 
 void main() {
@@ -174,5 +175,35 @@ void main() {
       findsOneWidget,
       reason: 'read out in its own money',
     );
+  });
+
+  testWidgets('a row says its name, its amount and the days left whole, on a '
+      'small phone with larger text too', (tester) async {
+    await loadFonts();
+    final ledger = demoLedger();
+    final entry = anExpense(ledger);
+    ledger.entryCommands.remove(entry.id);
+    for (final (width, text) in [
+      (360.0, 1.0),
+      (320.0, 1.3),
+      (320.0, 1.5),
+      (360.0, 2.0),
+    ]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, ledger);
+      final where = '$width at $text';
+      expect(cutShort(tester), isEmpty, reason: where);
+      expect(wrapped(tester, figuresOnly: true), isEmpty, reason: where);
+      expect(
+        tester.getSize(find.text(entry.title)).width,
+        greaterThan(40),
+        reason: where,
+      );
+    }
   });
 }

@@ -64,7 +64,7 @@ void main() {
     RecordRows rowsOf(EntryFilter filter, {String words = ''}) => recordRows(
       recordSource(
         ledger.entries,
-        ledger.entryQueryService,
+        ledger.searchService,
         month: (ledger.today.year, ledger.today.month),
         words: words,
       ),
@@ -154,7 +154,7 @@ void main() {
             final sums = recordRows(
               recordSource(
                 ledger.entries,
-                ledger.entryQueryService,
+                ledger.searchService,
                 month: (month.year, month.month),
                 words: '',
               ),
@@ -167,7 +167,7 @@ void main() {
           final whole = recordRows(
             recordSource(
               ledger.entries,
-              ledger.entryQueryService,
+              ledger.searchService,
               month: (today.year, today.month),
               words: '',
               from: DateTime.utc(2026, 4),

@@ -9,7 +9,6 @@ import '../repositories/market_data_repository.dart';
 import 'dated_worth.dart';
 import 'running_balance.dart';
 
-import 'package:core/foundation_values.dart' show BusinessDate, startOfWeek;
 import 'package:core/time/utc_days.dart';
 
 /// Balances and worth: each account's on any day, what is owned and owed
@@ -452,37 +451,63 @@ final class BalanceService {
     );
   }
 
+  /// How many stocks held at the end of [day] have no close kept so
+  /// early: [netWorth] counts them at today's price, so what they gained
+  /// or lost since is not in it.
+  int unpricedOn(DateTime day) => _holdings.every
+      .where(
+        (h) =>
+            _holdings.sharesCountedOn(h.code, day) > 0 &&
+            _market.closeOn(h.code, day) == null,
+      )
+      .length;
+
   /// [netWorth] at the end of [day], as one sum.
   int netWorthAt(DateTime day) => netWorth(day).net;
 
-  /// The change of [account] in each of the [weeks] calendar weeks
-  /// ending with this one, oldest first, with the Sunday each starts on.
-  List<(DateTime, int)> weeklyChanges(String account, {int weeks = 4}) =>
-      _cache.remember((
-        'weekly',
-        account,
-        weeks,
-        _today(),
-      ), () => _weeklyChanges(account, weeks));
+  /// The day of [account]'s first change of balance; null when it has
+  /// none by today.
+  DateTime? firstChange(String account) {
+    final day = _runningOf(account).days.firstOrNull;
+    if (day == null) return null;
+    final first = DateTime.fromMicrosecondsSinceEpoch(day, isUtc: true);
+    return countsOn(first, _today()) ? first : null;
+  }
 
-  /// How [account]'s balance moved in each week: from the end of the day
-  /// before it to the end of its last day, or of today for this week.
-  List<(DateTime, int)> _weeklyChanges(String account, int weeks) {
+  /// [account]'s balance at the end of each day from [from] to today, as
+  /// the points a line needs: both ends, each day it changed on and the
+  /// day before that, so the line stays level between two changes rather
+  /// than sloping from one to the next.
+  List<({DateTime day, int value})> trend(
+    String account, {
+    required DateTime from,
+  }) => _cache.remember((
+    'trend',
+    account,
+    from,
+    _today(),
+  ), () => _trend(account, from));
+
+  List<({DateTime day, int value})> _trend(String account, DateTime from) {
     final today = _today();
-    final first = startOfWeek(BusinessDate.of(today)).asUtcMidnight
-        .subtract(Duration(days: 7 * (weeks - 1)));
-    final running = _runningOf(account);
-    final result = <(DateTime, int)>[];
-    for (var w = 0; w < weeks; w++) {
-      final start = first.add(Duration(days: 7 * w));
-      final last = start.add(const Duration(days: 6));
-      final end = last.isAfter(today) ? today : last;
-      final change =
-          running.until(end) -
-          running.until(start.subtract(const Duration(days: 1)));
-      result.add((start, change));
+    var value = balance(account, until: from);
+    final points = [(day: from, value: value)];
+    for (final (day, change) in _runningOf(
+      account,
+    ).changesIn(from.add(const Duration(days: 1)), today)) {
+      value += change;
+      if (points.last.day == day) {
+        points.last = (day: day, value: value);
+        continue;
+      }
+      final before = day.subtract(const Duration(days: 1));
+      if (points.last.day.isBefore(before)) {
+        points.add((day: before, value: points.last.value));
+      }
+      points.add((day: day, value: value));
     }
-    return result;
+    if (points.last.day.isBefore(today)) points.add((day: today, value: value));
+    return points;
   }
 }
 

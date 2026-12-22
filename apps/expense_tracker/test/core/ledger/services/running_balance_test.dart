@@ -58,7 +58,7 @@ void main() {
           b.balance(id, until: d),
         for (var m = 0; m < 12; m++)
           b.flowOf(id, DateTime.utc(2026, 5 + m)).toString(),
-        b.weeklyChanges(id, weeks: 8).toString(),
+        b.trend(id, from: first).toString(),
       ],
       b.netWorth(now).net,
     ];

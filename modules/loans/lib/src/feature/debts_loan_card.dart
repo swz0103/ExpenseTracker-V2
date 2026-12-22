@@ -2,153 +2,222 @@ import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/progress_words.dart';
 import 'package:flutter/material.dart';
-import 'package:shell/book.dart';
 
-import '../model/debts_reads.dart';
 import '../model/words.dart';
+import 'loan_reading.dart';
 
-/// How much of a loan is paid, as a ring with the share in the middle.
-class PaidRing extends StatelessWidget {
-  const PaidRing({
+/// How far a loan is paid back: a bar in the loans' own violet, and under
+/// it the periods paid (or the share, without a count of them) and the
+/// next payment. No bar without the amount taken out, and nothing at all
+/// when none of it is known.
+class LoanBar extends StatelessWidget {
+  const LoanBar({
     super.key,
     required this.share,
-    required this.color,
-    this.size = 64,
+    required this.reading,
+    required this.shown,
   });
 
-  final double share;
-  final Color color;
-  final double size;
+  /// How much of it is paid, 0 to 1; null when that is not known.
+  final double? share;
+  final LoanReading reading;
+  final Shown shown;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: Stack(
-      fit: StackFit.expand,
+  Widget build(BuildContext context) {
+    final share = this.share;
+    final paid =
+        reading.periodsLine ??
+        (share == null ? null : LoansWords.repaid(ratioWholePercent(share)));
+    final next = reading.nextLine(shown.money);
+    if (share == null && paid == null && next == null) {
+      return const SizedBox.shrink();
+    }
+    final style = TextStyle(
+      fontSize: TextSize.small,
+      color: deepOf(ToolColors.loans),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CircularProgressIndicator(
-          value: share,
-          // Read once, as words and a percent: 已還 1%, not 1, 1%.
-          semanticsLabel: ProgressWords.repaid,
-          semanticsValue: ratioWholePercent(share),
-          strokeWidth: size / 9,
-          strokeCap: StrokeCap.round,
-          color: markOf(color),
-          backgroundColor: tintOf(color, 0.3),
-        ),
-        Center(
-          child: Text(
-            ratioWholePercent(share),
-            semanticsLabel: '',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              fontSize: size / 4,
-              fontWeight: FontWeight.w800,
-              color: deepOf(color),
-            ),
+        const SizedBox(height: Space.s2),
+        if (share != null)
+          LinearProgressIndicator(
+            value: share,
+            // Read once, as words and a percent: 已還 1%, not 1, 1%.
+            semanticsLabel: ProgressWords.repaid,
+            semanticsValue: ratioWholePercent(share),
+            minHeight: Space.s2,
+            borderRadius: BorderRadius.circular(Radii.full),
+            color: markOf(ToolColors.loans),
+            backgroundColor: trackOf(ToolColors.loans, 0.36),
           ),
-        ),
+        if (paid != null || next != null) ...[
+          const SizedBox(height: Space.s1),
+          // Apart at the two ends of a line, or on two when they do not
+          // fit one.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: Space.s3,
+            children: [
+              if (paid != null) KeepFigures(child: Text(paid, style: style)),
+              if (next != null)
+                KeepFigures(
+                  child: Text(
+                    next,
+                    semanticsLabel: reading.nextLine(_spoken),
+                    style: style,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
-    ),
-  );
+    );
+  }
+
+  String _spoken(int amount) => shown.spoken(amount, sense: AmountSense.plain);
 }
 
-/// A loan: how much is paid as a ring, its name and amount taken out,
-/// and what is left, on its colour's tint.
+/// A loan on 代墊與借貸: its name and what is left, how it is paid back,
+/// and how far ([LoanBar]), on the loans' violet tint.
 class DebtLoanCard extends StatelessWidget {
   const DebtLoanCard({
     super.key,
     required this.shown,
-    required this.debts,
-    required this.loan,
+    required this.share,
+    required this.reading,
     required this.onTap,
   });
 
   final Shown shown;
-  final DebtsReads debts;
-  final BookAccount loan;
+
+  /// How much of it is paid, 0 to 1; null when that is not known.
+  final double? share;
+  final LoanReading reading;
   final VoidCallback onTap;
+
+  static const _name = TextStyle(
+    fontSize: TextSize.title,
+    fontWeight: FontWeight.w800,
+  );
+
+  String _spoken(int amount) => shown.spoken(amount, sense: AmountSense.plain);
+
+  /// How it is paid back, or, without the terms to say it, what was
+  /// borrowed.
+  String? _terms(String Function(int amount) money) =>
+      reading.repayLine(money) ??
+      switch (reading.loan.principal) {
+        final principal? => LoansWords.borrowedAmount(money(principal)),
+        null => null,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final share = debts.paidShare(loan.id);
-    final principal = loan.principal;
-    final color = nameColor(loan.name);
+    const color = ToolColors.loans;
     final ink = deepOf(color);
-    final owed = shown.money(debts.owedOn(loan.id));
-    // With large text what is left goes under the name: beside it, it
-    // leaves 原借 400,000 no room on a small phone (review 128).
-    final whole = largeText(context);
-    final left = Column(
-      crossAxisAlignment: whole
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.end,
-      children: [
-        Text(
-          LoansWords.left,
-          style: TextStyle(fontSize: TextSize.caption, color: ink),
-        ),
-        Text(
-          owed,
-          style: const TextStyle(
-            fontSize: TextSize.heading,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
+    final share = this.share;
+    final terms = _terms(shown.money);
     return ColorCard(
       color: color,
+      radius: Radii.large,
       onTap: onTap,
       // Its name first, then what is owed, as a screen reader should say
-      // it; the ring's share last.
-      label: [
-        loan.name,
-        if (principal != null) LoansWords.borrowed(shown.money(principal)),
-        '${LoansWords.left} $owed',
+      // it; the bar's share and the next payment last.
+      label: LoansWords.said(reading.loan.name, [
+        LoansWords.leftAmount(_spoken(reading.owed)),
+        _terms(_spoken),
         if (share != null) LoansWords.repaid(ratioWholePercent(share)),
-      ].join('，'),
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s4,
-        Space.s4,
-      ),
-      child: Row(
+        reading.periodsLine,
+        reading.nextLine(_spoken),
+      ]),
+      padding: const EdgeInsets.all(Space.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (share != null)
-            PaidRing(share: share, color: color)
-          else
-            SquareIcon(Glyph.loan, color, size: 52),
-          const SizedBox(width: Space.s4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                WholeText(
-                  loan.name,
-                  style: TextStyle(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w800,
-                    color: ink,
-                  ),
+          Row(
+            children: [
+              const SquareIcon(Glyph.loan, color, size: IconTile.row),
+              const SizedBox(width: Space.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _NameAndLeft(
+                      name: reading.loan.name,
+                      left: LoansWords.leftAmount(shown.money(reading.owed)),
+                      ink: ink,
+                    ),
+                    if (terms != null)
+                      KeepFigures(
+                        child: Text(
+                          terms,
+                          style: TextStyle(
+                            fontSize: TextSize.small,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                if (principal != null)
-                  OneLine(
-                    LoansWords.borrowed(shown.money(principal)),
-                    style: TextStyle(fontSize: TextSize.small, color: ink),
-                  ),
-                if (whole) ...[const SizedBox(height: Space.s2), left],
-              ],
-            ),
+              ),
+            ],
           ),
-          if (!whole) left,
+          LoanBar(share: share, reading: reading, shown: shown),
         ],
       ),
     );
   }
+}
+
+/// A loan's name and, at the end of its line, what is left on it; under
+/// the name when both do not fit whole.
+class _NameAndLeft extends StatelessWidget {
+  const _NameAndLeft({
+    required this.name,
+    required this.left,
+    required this.ink,
+  });
+
+  final String name;
+  final String left;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final title = DebtLoanCard._name.copyWith(color: ink);
+      const figure = DebtLoanCard._name;
+      final beside =
+          wordsWidth(context, name, title) +
+              Space.s2 +
+              wordsWidth(context, left, figure) <=
+          box.maxWidth;
+      if (!beside) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WholeText(name, style: title),
+            OneLine(left, style: figure),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(
+            child: Text(name, maxLines: 1, softWrap: false, style: title),
+          ),
+          const SizedBox(width: Space.s2),
+          Text(left, style: figure),
+        ],
+      );
+    },
+  );
 }

@@ -38,7 +38,7 @@ void main() {
     ));
     expect(reads.revision, ledger.revision);
     expect(reads.firstDay, ledger.reportService.firstDay);
-    expect(reads.tagStats, ledger.reportService.tagStats);
+    expect(reads.tagStats, ledger.nameService.tagStats);
     expect(reads.hasHoldings, ledger.holdings.all.isNotEmpty);
     final name = ledger.categories.all.first.name;
     final category = reads.category(name);

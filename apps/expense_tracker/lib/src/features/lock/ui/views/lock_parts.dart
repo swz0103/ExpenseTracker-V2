@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:design/app_mark.dart';
 import 'package:design/theme.dart';
 import 'package:design/components/buttons.dart';
+import 'package:design/components/colours.dart';
 import 'package:design/keys.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
 import '../../../../core/widgets/diagnostics_button.dart';
@@ -93,7 +95,7 @@ class LockForm extends StatelessWidget {
           onPressed: busy || waiting != null ? null : onSubmit,
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(Space.target),
+            minimumSize: Size.fromHeight(Controls.button),
             radius: Radii.large,
           ),
           child: busy ? const BusyMark() : Text(action),
@@ -164,13 +166,12 @@ class BusyMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.square(
+    return SizedBox.square(
       dimension: 20,
       child: CircularProgressIndicator(
         strokeWidth: 2,
-        // Exception to words on a fill: it turns on a solidButton of the
-        // accent or a kind colour.
-        color: AppColors.onAccent,
+        // It turns on a solidButton of the accent or a kind colour.
+        color: solidInk(AppColors.accent),
       ),
     );
   }

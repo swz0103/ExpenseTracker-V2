@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 
 import '../../../core/widgets/entry_tile.dart';
@@ -23,7 +24,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import 'tags_page.dart';
+import 'merchant_bars.dart' show merchantColor;
+import 'tag_summary_blocks.dart';
 
 /// How many entries a tag's or a merchant's page lists, newest first:
 /// past it, the page says where the rest are.
@@ -72,8 +74,8 @@ class TagPage extends StatelessWidget {
   List<String> _others() => [
     for (final other
         in merchant
-            ? ledger.reportService.merchantNames
-            : ledger.reportService.tags)
+            ? ledger.nameService.merchantNames
+            : ledger.nameService.tags)
       if (other != name) other,
   ];
 
@@ -160,9 +162,9 @@ class TagPage extends StatelessWidget {
         // Each is kept per change of the entries (review 86, R86-3).
         final project = merchant
             ? null
-            : tagSummaryOf(ledger.reportService, name, ledger.today);
+            : tagSummaryOf(ledger.nameService, name, ledger.today);
         final entries = merchant
-            ? ledger.reportService.visitsTo(name)
+            ? ledger.nameService.visitsTo(name)
             : project?.entries ?? const <Entry>[];
         final menu = DotsMenu([
           DotsItem(Glyph.edit, '改名', () => _rename(context)),
@@ -194,7 +196,14 @@ class TagPage extends StatelessWidget {
                   menu: menu,
                 )
               else
-                TagSummaryCard(ledger: ledger, project: project!, menu: menu),
+                TagSummaryCard(
+                  project: project!,
+                  shown: Shown(ledger.amounts.hidden),
+                  today: ledger.today,
+                  colorOf: (name) =>
+                      shownColor(Color(ledger.category(name).color)),
+                  menu: menu,
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   Space.s2,
@@ -445,10 +454,11 @@ class _RenameSheetState extends State<_RenameSheet> {
                       fontWeight: FontWeight.w800,
                       color: ink,
                     ),
+                    // With this much over and under the words, 48 dp to tap.
                     decoration: const InputDecoration.collapsed(hintText: '')
                         .copyWith(
                           contentPadding: const EdgeInsets.symmetric(
-                            vertical: Space.s2,
+                            vertical: Space.s3,
                           ),
                         ),
                   ),

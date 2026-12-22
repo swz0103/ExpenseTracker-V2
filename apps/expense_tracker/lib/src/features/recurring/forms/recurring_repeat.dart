@@ -38,27 +38,16 @@ class _RepeatSheetState extends State<RepeatSheet> {
   Widget _cell(String label, bool chosen, VoidCallback onTap) => Semantics(
     button: true,
     selected: chosen,
-    child: Material(
-      color: chosen ? AppColors.accent : AppColors.surface,
-      borderRadius: BorderRadius.circular(Radii.medium),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.medium),
-        onTap: () => setState(onTap),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: Space.target,
-            minWidth: Space.target,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w800,
-                color: chosen ? AppColors.onAccent : AppColors.ink,
-              ),
-            ),
-          ),
+    child: ButtonFace(
+      color: chosen ? solidFill(AppColors.accent) : PressColors.choice,
+      padding: EdgeInsets.zero,
+      onTap: () => setState(onTap),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: TextSize.body,
+          fontWeight: FontWeight.w800,
+          color: chosen ? solidInk(AppColors.accent) : AppColors.ink,
         ),
       ),
     ),
@@ -406,7 +395,7 @@ class _OtherSheetState extends State<RecurringOtherSheet> {
           // line on every phone.
           _toggle('到期自動入帳', '到期就自動記一筆', _f.auto, (v) => _f.auto = v),
           const SizedBox(height: Space.s2),
-          _toggle('暫停', '先不出現在月曆', !_f.active, (v) => _f.active = !v),
+          _toggle('暫停', '先不列在本月', !_f.active, (v) => _f.active = !v),
           const SizedBox(height: Space.s4),
           PanelButton(
             Words.done,

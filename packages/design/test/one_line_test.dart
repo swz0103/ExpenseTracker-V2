@@ -68,10 +68,10 @@ void main() {
     final paragraph = await lay(
       tester,
       const OneLine('123', style: style),
-      text: 2,
+      text: 2.3,
     );
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
-    final lines = paragraph.size.height / (TextSize.body * 2);
+    final lines = paragraph.size.height / (TextSize.body * 2.3);
     expect(lines, lessThan(1.6), reason: 'one line');
     expect(paragraph.didExceedMaxLines, isFalse);
     expect(drawn, inInclusiveRange(FigureScale.least, FigureScale.beside));
@@ -428,16 +428,16 @@ void main() {
 
     testWidgets('the unit above the figure, rather than both shrunk '
         'below three quarters', (tester) async {
-      // Beside, 15 glyphs of 20 and 44: over 500 wide; the figure alone
-      // 11 of 44, 484.
-      final (words, drawn) = await amount(tester, 400, 1);
+      // The room is under three quarters of the unit and the figure
+      // beside each other, and over it of the figure alone: 11 glyphs.
+      final (words, drawn) = await amount(tester, TextSize.hero * 9, 1);
       expect(words, 'NT\$\n126,000,000');
       expect(drawn, greaterThanOrEqualTo(FigureScale.least));
     });
 
     testWidgets('a size smaller where the figure alone would go below six '
         'tenths', (tester) async {
-      final (words, drawn) = await amount(tester, 360, 1.5);
+      final (words, drawn) = await amount(tester, TextSize.hero * 8.2, 1.5);
       expect(words, 'NT\$\n126,000,000');
       expect(drawn, greaterThanOrEqualTo(FigureScale.least));
       final figure = tester

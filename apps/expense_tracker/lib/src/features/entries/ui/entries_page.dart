@@ -20,29 +20,38 @@ import '../model/record_rows.dart';
 import 'day_heading_words.dart';
 import 'entries_filter_sheet.dart';
 import 'entries_search.dart';
+import 'record_lines.dart';
+import 'entry_menu.dart';
+import 'pick_bar.dart';
+import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
+import '../../../core/widgets/search_box.dart';
 
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
+import '../../../core/messages/record_menu_messages.dart';
 
 import 'package:core/time/month_arithmetic.dart';
-
-/// How long the search waits after the last letter typed before the list
-/// is searched again: typing a word searches once, not once per letter.
-// Exception to the motion scale: a wait (a Timer's), not a movement.
-const searchPause = Duration(milliseconds: 250);
 
 /// 紀錄: the month's income against spending, then every entry by
 /// day, with search and filters; 設定 exports it.
 class EntriesPage extends StatefulWidget {
-  const EntriesPage({super.key, required this.ledger, required this.nav});
+  const EntriesPage({
+    super.key,
+    required this.ledger,
+    required this.nav,
+    this.search = '',
+  });
 
   final Ledger ledger;
   final Nav nav;
+
+  /// The words the page opens searching for, from 看全部 on 搜尋; none
+  /// when opened from its tab.
+  final String search;
 
   @override
   State<EntriesPage> createState() => _EntriesPageState();
@@ -53,7 +62,7 @@ class _EntriesPageState extends State<EntriesPage> {
   var _filter = const EntryFilter();
 
   /// The words searched for, once typing has paused.
-  String? _search;
+  late String? _search = widget.search;
 
   /// Waits for a pause in typing before searching, so each letter does
   /// not go through every entry.
@@ -62,7 +71,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// What is typed in the search field, kept here rather than in the
   /// field: the field is a line of the list, and lines scrolled far away
   /// are let go and built again.
-  final _searchText = TextEditingController();
+  late final _searchText = TextEditingController(text: widget.search);
 
   /// The search field's focus: asked for once when the search opens, not
   /// each time the field is built again.
@@ -70,6 +79,10 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// The entries picked for a change at once; a long press starts it.
   final _picked = <String>{};
+
+  /// The weeks before this one opened by a tap on their line, by their
+  /// Sunday; a new month starts with them folded again.
+  final _opened = <DateTime>{};
 
   String get _words => (_search ?? '').trim();
 
@@ -107,10 +120,9 @@ class _EntriesPageState extends State<EntriesPage> {
     for (final id in _picked) ?widget.ledger.entries.byId(id),
   ];
 
-  /// Says how many of the picked entries a change reached, and ends the
+  /// Says how many of [total] entries a change reached, and ends the
   /// picking.
-  void _done(String what, int changed) {
-    final total = _picked.length;
+  void _done(String what, int changed, int total) {
     setState(_picked.clear);
     showNote(
       context,
@@ -120,9 +132,10 @@ class _EntriesPageState extends State<EntriesPage> {
     );
   }
 
-  Future<void> _pickCategory() async {
+  /// Puts [picked] under a category chosen: those picked, or the one a
+  /// long press opened the menu of.
+  Future<void> _pickCategory(List<Entry> picked) async {
     final ledger = widget.ledger;
-    final picked = _pickedEntries;
     final income = picked.every((e) => e.type == EntryType.income);
     final name = await pickOption<String>(
       context,
@@ -131,12 +144,16 @@ class _EntriesPageState extends State<EntriesPage> {
       options: categoryOptions(ledger, income: income),
     );
     if (name == null || !mounted) return;
-    _done('改分類', ledger.entryCommands.recategorize(picked, name));
+    _done(
+      RecordMenuWords.changeCategory,
+      ledger.entryCommands.recategorize(picked, name),
+      picked.length,
+    );
   }
 
-  Future<void> _pickAccount() async {
+  /// Moves [picked] to an account chosen, as [_pickCategory].
+  Future<void> _pickAccount(List<Entry> picked) async {
     final ledger = widget.ledger;
-    final picked = _pickedEntries;
     final id = await pickOption<String>(
       context,
       title: '改到哪個帳戶',
@@ -145,7 +162,11 @@ class _EntriesPageState extends State<EntriesPage> {
       options: accountOptions(ledger),
     );
     if (id == null || !mounted) return;
-    _done('改帳戶', ledger.entryCommands.moveToAccount(picked, id));
+    _done(
+      RecordMenuWords.changeAccount,
+      ledger.entryCommands.moveToAccount(picked, id),
+      picked.length,
+    );
   }
 
   /// Deletes every picked entry as one change, with one way back for all
@@ -212,7 +233,7 @@ class _EntriesPageState extends State<EntriesPage> {
     return recordRows(
       recordSource(
         ledger.entries,
-        ledger.entryQueryService,
+        ledger.searchService,
         month: _month,
         words: _words,
         from: range?.start,
@@ -234,7 +255,15 @@ class _EntriesPageState extends State<EntriesPage> {
       listenable: _changes,
       builder: (context, _) {
         final shown = _shownNow();
-        final lines = shown.lines;
+        // A search or a filter lists every match, by day; the month
+        // alone goes by week, the weeks before this one folded.
+        final narrowed = _words.isNotEmpty || _filter.count > 0;
+        final lines = recordLines(
+          shown.rows,
+          daySums: shown.daySums,
+          today: narrowed ? null : widget.ledger.today,
+          opened: _opened,
+        );
         // The title and month stay on top; the rest scrolls under them.
         final [title, ...head] = _head(shown);
         return Column(
@@ -288,37 +317,17 @@ class _EntriesPageState extends State<EntriesPage> {
     final (year, month) = shiftMonth(_month.$1, _month.$2, by);
     if (monthIndex(year, month) > monthIndex(lastYear, lastMonth)) return;
     Haptics.selection();
-    setState(() => _month = (year, month));
+    setState(() {
+      _month = (year, month);
+      _opened.clear();
+    });
   }
 
-  /// The search box's look: a white pill with a magnifier, and a clear
-  /// button once something is typed.
-  InputDecoration _searchDecoration() => InputDecoration(
-    hintText: '搜尋備註、商家、分類、標籤、金額',
-    hintMaxLines: hintLines(context),
-    isDense: true,
-    filled: true,
-    fillColor: AppColors.white,
-    contentPadding: const EdgeInsets.symmetric(vertical: Space.s4),
-    prefixIcon: const Padding(
-      padding: EdgeInsets.all(Space.s3),
-      child: GlyphIcon(Glyph.search, size: 18, color: AppColors.muted),
-    ),
-    suffixIcon: _searchText.text.isEmpty
-        ? null
-        : IconButton(
-            tooltip: '清除搜尋',
-            onPressed: _clearSearch,
-            icon: const GlyphIcon(
-              Glyph.close,
-              size: 16,
-              color: AppColors.muted,
-            ),
-          ),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(Radii.large),
-      borderSide: BorderSide.none,
-    ),
+  /// The search box's look, with a clear button once something is typed.
+  InputDecoration _searchDecoration() => searchBoxLook(
+    context,
+    hint: '搜尋備註、商家、分類、標籤、金額',
+    onClear: _searchText.text.isEmpty ? null : _clearSearch,
   );
 
   /// What sits above the entries: the title and month, the month's sums
@@ -332,19 +341,22 @@ class _EntriesPageState extends State<EntriesPage> {
     final account = filter.account;
     return [
       // Named as its tab is (UX-08).
-      PageHeader(
-        Words.records,
-        trailing: MonthSwitch(
-          month: _month,
-          latest: _latest,
-          onChanged: (m) => setState(() => _month = m),
-        ),
+      const PageHeader(Words.records),
+      // On a row of its own, in words (2026-12-20).
+      MonthSwitch(
+        month: _month,
+        latest: _latest,
+        full: true,
+        onChanged: (m) => setState(() {
+          _month = m;
+          _opened.clear();
+        }),
       ),
       if (_picked.isNotEmpty)
-        _PickBar(
+        PickBar(
           count: _picked.length,
-          onCategory: _pickCategory,
-          onAccount: _pickAccount,
+          onCategory: () => _pickCategory(_pickedEntries),
+          onAccount: () => _pickAccount(_pickedEntries),
           onRemove: _removePicked,
           onCancel: () => setState(_picked.clear),
         )
@@ -382,7 +394,7 @@ class _EntriesPageState extends State<EntriesPage> {
           accountName: account == null ? null : ledger.account(account).name,
           onChange: (change) => setState(() => _filter = change(_filter)),
         ),
-      if (shown.lines.isEmpty) _empty(searching || filter.count > 0),
+      if (shown.rows.isEmpty) _empty(searching || filter.count > 0),
     ];
   }
 
@@ -417,14 +429,22 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// A line of the list: a day's heading with what was spent, or one of
   /// the day's entries, a slice of the day's card.
-  Widget _line(_Line line) => switch (line) {
-    _Heading(:final day, :final sums) => _heading(day, sums),
-    _Row(:final entry, :final merge, :final first, :final last) => GroupBox(
-      // None: a row's 編輯 and 刪除 reach the card's edges.
-      padding: EdgeInsets.zero,
-      top: first,
-      bottom: last,
-      child: _tile(entry, merge: merge, last: last),
+  Widget _line(RecordLine line) => switch (line) {
+    WeekLine() => WeekFold(
+      line,
+      today: widget.ledger.today,
+      onTap: line.current
+          ? null
+          : () => setState(() {
+              if (!_opened.remove(line.start)) _opened.add(line.start);
+            }),
+    ),
+    DayLine(:final day, :final sums) => _heading(day, sums),
+    EntryLine(:final entry, :final merge, :final first, :final last) => _tile(
+      entry,
+      merge: merge,
+      first: first,
+      last: last,
     ),
   };
 
@@ -435,8 +455,14 @@ class _EntriesPageState extends State<EntriesPage> {
     return DayHeading(day, total: words);
   }
 
-  Widget _tile(Entry e, {required bool merge, required bool last}) {
+  Widget _tile(
+    Entry e, {
+    required bool merge,
+    required bool first,
+    required bool last,
+  }) {
     final ledger = widget.ledger;
+    final line = (above: !first, below: !last);
     if (_picked.isNotEmpty) {
       return Container(
         color: _picked.contains(e.id)
@@ -447,6 +473,7 @@ class _EntriesPageState extends State<EntriesPage> {
           entry: e,
           divider: !last,
           merge: merge,
+          line: line,
           onTap: () => _toggle(e),
         ),
       );
@@ -456,142 +483,51 @@ class _EntriesPageState extends State<EntriesPage> {
       entry: e,
       divider: !last,
       merge: merge,
+      line: line,
       onOpen: widget.nav.showEntry,
-      onLongPress: () => _toggle(e),
+      onLongPress: (at) => _menu(e, at),
+    );
+  }
+
+  /// The quick menu of [e] where it was long pressed, [at] (H2).
+  void _menu(Entry e, Offset at) {
+    Haptics.selection();
+    final ledger = widget.ledger;
+    final change = widget.nav.changeEntry;
+    final plain = e.type == EntryType.expense || e.type == EntryType.income;
+    unawaited(
+      showDotsMenu(
+        context,
+        at,
+        entryMenu(
+          onCategory: plain ? () => _pickCategory([e]) : null,
+          onAccount: plain ? () => _pickAccount([e]) : null,
+          onDate: change == null ? null : () => change(e, ComposeStart.date),
+          onLend: change == null || !canLend(ledger.accounts, e)
+              ? null
+              : () => change(e, ComposeStart.lend),
+          onPick: () => _toggle(e),
+          onDelete: () => deleteEntries(context, ledger, [e]),
+        ),
+      ),
     );
   }
 }
 
 /// What the record list shows for one month, filter, search and day,
-/// with the [key] they make: the rows, as lines, and their sums.
+/// with the [key] they make: the rows and their sums.
 final class _Shown {
   _Shown(
     this.key,
-    List<RecordRow> shown,
+    this.rows,
     ({int income, int expense}) totals, {
-    Map<DateTime, ({int income, int expense})>? daySums,
-  }) : lines = _linesOf(shown, daySums),
-       income = totals.income,
+    this.daySums,
+  }) : income = totals.income,
        expense = totals.expense;
 
   final Record key;
-  final List<_Line> lines;
+  final List<RecordRow> rows;
+  final Map<DateTime, ({int income, int expense})>? daySums;
   final int income;
   final int expense;
-
-  /// Each day's heading, then its rows, newest first, one line each;
-  /// with [daySums], each heading carries what its listed entries sum to.
-  static List<_Line> _linesOf(
-    List<RecordRow> shown,
-    Map<DateTime, ({int income, int expense})>? daySums,
-  ) => [
-    for (final (i, (:entry, :merge)) in shown.indexed) ...[
-      if (i == 0 || shown[i - 1].entry.date != entry.date)
-        _Heading(
-          entry.date,
-          daySums == null
-              ? null
-              : daySums[entry.date] ?? (income: 0, expense: 0),
-        ),
-      _Row(
-        entry,
-        merge: merge,
-        first: i == 0 || shown[i - 1].entry.date != entry.date,
-        last: i == shown.length - 1 || shown[i + 1].entry.date != entry.date,
-      ),
-    ],
-  ];
-}
-
-/// One line of the record list.
-sealed class _Line {}
-
-/// A day's date, and while the list is narrowed what its listed entries
-/// came to ([sums]); null when it is headed with the day's whole
-/// spending.
-final class _Heading extends _Line {
-  _Heading(this.day, this.sums);
-
-  final DateTime day;
-  final ({int income, int expense})? sums;
-}
-
-/// One of a day's rows: a slice of the day's card, the [first] with
-/// its top corners and the [last] with its bottom ones; [merge] as
-/// `RecordRow`'s `merge`.
-final class _Row extends _Line {
-  _Row(
-    this.entry, {
-    required this.merge,
-    required this.first,
-    required this.last,
-  });
-
-  final Entry entry;
-  final bool merge;
-  final bool first;
-  final bool last;
-}
-
-/// What can be done to the picked entries at once.
-class _PickBar extends StatelessWidget {
-  const _PickBar({
-    required this.count,
-    required this.onCategory,
-    required this.onAccount,
-    required this.onRemove,
-    required this.onCancel,
-  });
-
-  final int count;
-  final VoidCallback onCategory;
-  final VoidCallback onAccount;
-  final VoidCallback onRemove;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget action(String label, VoidCallback onTap, {Color? color, Key? key}) =>
-        TextButton(
-          key: key,
-          onPressed: onTap,
-          style: wordButton(color ?? AppColors.accent),
-          child: Text(label),
-        );
-    return GroupBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '已選 ${countOf(count, CountUnit.entries)} · 點紀錄可加選或取消',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              IconButton(
-                tooltip: Words.cancel,
-                onPressed: onCancel,
-                icon: const GlyphIcon(Glyph.close, size: 18),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 4,
-            children: [
-              action('改分類', onCategory),
-              action('改帳戶', onAccount),
-              action(
-                Words.delete,
-                onRemove,
-                color: AppColors.danger,
-                key: Keys.deletePicked,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -33,6 +33,8 @@ void main() {
       testWidgets('$name, $shade', (tester) async {
         Shade.dark = dark;
         addTearDown(() => Shade.dark = false);
+        // Shadows as on a phone: a test draws them as solid black edges.
+        debugDisableShadows = false;
         final key = GlobalKey();
         final height = double.tryParse(
           Platform.environment['SHOTS_HEIGHT'] ?? '',
@@ -55,6 +57,7 @@ void main() {
           File('${out.path}/$number $name $shade.png')
               .writeAsBytesSync(png!.buffer.asUint8List());
         });
+        debugDisableShadows = true;
       });
     }
   }

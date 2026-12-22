@@ -8,6 +8,8 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
+import '../../../core/ledger/repositories/market_data_repository.dart'
+    show TypesCloses;
 import '../../../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../../../core/messages/market_messages.dart';
 import 'price_months.dart';
@@ -22,7 +24,7 @@ import 'package:core/time/utc_days.dart';
 /// needs is asked: no stock list without shares held, and 臺灣銀行's rates
 /// only while an account is kept in another currency ([_ratesWanted]),
 /// as docs/privacy.md says (review 120, HIGH-1).
-final class MarketFeed extends SyncJob implements PriceHistory {
+final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   /// Fetches for the ledger whose [_holdings] it reads and sets with
   /// [_commands], and whose [_changes] tell it a new stock was bought;
   /// [_ratesWanted] says, each time, whether it keeps an account in
@@ -160,8 +162,17 @@ final class MarketFeed extends SyncJob implements PriceHistory {
       sellRates: market.sellRates,
       quotedOn: market.quotedOn,
       quoteDays: market.days,
+      typedQuotes: market.typed,
       history: market.history,
     );
+  }
+
+  /// Keeps [price], typed by hand, as [code]'s price
+  /// (`MarketSync.typeClose`), and gives the ledger the market anew.
+  @override
+  Future<void> typeClose(String code, double price) async {
+    await _source.typeClose(code, price);
+    if (!_disposed) _publish();
   }
 
   /// The newest months a chart reads day by day before any older one;

@@ -41,44 +41,54 @@ class FieldsFold extends StatelessWidget {
         ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s1),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _heading(),
-          MotionSize(
-            duration: Motion.short4,
-            curve: Curves.easeOut,
-            alignment: Alignment.topCenter,
-            child: open
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: body,
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FoldHeading(closed, key: headingKey, open: open, onTap: onToggle),
+        MotionSize(
+          duration: Motion.short4,
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: open
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: body,
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
+}
 
-  Widget _heading() => InkWell(
-    key: headingKey,
+/// The line that opens a fold of a form, 48 dp to tap: what is in it or
+/// can be, and an arrow, up while it is [open].
+class FoldHeading extends StatelessWidget {
+  const FoldHeading(
+    this.words, {
+    super.key,
+    this.open = false,
+    required this.onTap,
+  });
+
+  final String words;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
     borderRadius: BorderRadius.circular(Radii.medium),
-    onTap: onToggle,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s1,
-        vertical: Space.s3,
-      ),
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: Space.target),
+      padding: const EdgeInsets.symmetric(horizontal: Space.s1),
       child: Row(
         children: [
           const GlyphIcon(Glyph.note, size: 18, color: AppColors.muted),
           const SizedBox(width: Space.s2),
           Expanded(
             child: WholeText(
-              closed,
+              words,
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: open ? FontWeight.w700 : FontWeight.w600,

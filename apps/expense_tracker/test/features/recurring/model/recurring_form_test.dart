@@ -187,7 +187,7 @@ void main() {
   });
 
   test('the strip names only what differs from the defaults', () {
-    final form = RecurringForm(book(), on: DateTime.utc(2026, 10, 5));
+    final form = RecurringForm(book())..start = DateTime.utc(2026, 10, 5);
     expect(form.notes, ['10/5 起', '手動入帳']);
     form
       ..auto = true

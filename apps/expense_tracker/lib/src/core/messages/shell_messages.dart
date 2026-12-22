@@ -3,7 +3,7 @@
 /// booked.
 abstract final class ShellWords {
   /// The tabs of the bar at the foot, besides 紀錄 and 帳戶.
-  static const overview = '總覽';
+  static const overview = '首頁';
   static const more = '更多';
 
   /// The 更多 page's three groups.

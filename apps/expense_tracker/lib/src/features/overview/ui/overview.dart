@@ -6,6 +6,8 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
+import '../../../core/messages/search_messages.dart';
+import '../../../core/messages/shell_messages.dart';
 import '../../../core/navigation/nav.dart';
 import 'sections/assets_section.dart';
 import 'sections/card_due_section.dart';
@@ -15,11 +17,12 @@ import 'sections/market_section.dart';
 import 'sections/plan_section.dart';
 import 'sections/summary_section.dart';
 
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 
 import '../model/home_widget.dart';
 
-/// 總覽: the month in four figures, what falls due, a week of days with
+/// 首頁 (總覽 until 2026-12): the month in four figures, what falls due, a week of days with
 /// the chosen day's entries, the market, spending against the budget,
 /// where the assets are and six months of income and spending.
 ///
@@ -34,6 +37,8 @@ class OverviewPage extends StatefulWidget {
     this.preferences,
     this.summaryKey,
     this.notice,
+    this.foot,
+    this.onRecords,
   });
 
   final Ledger ledger;
@@ -48,6 +53,13 @@ class OverviewPage extends StatefulWidget {
   /// What the app asks attention for under the month's figures, such as
   /// that no backup is on; it draws nothing when there is nothing to say.
   final Widget? notice;
+
+  /// The last thing on the page, past every block, whichever the person
+  /// put last: 開始使用 on a new book. None on any other.
+  final Widget? foot;
+
+  /// Goes to 紀錄, from 全部 by the day's records.
+  final VoidCallback? onRecords;
 
   @override
   State<OverviewPage> createState() => _OverviewPageState();
@@ -95,6 +107,7 @@ class _OverviewPageState extends State<OverviewPage> {
         nav: nav,
         month: _month,
         onMonth: _showMonth,
+        onAll: widget.onRecords,
       ),
       OverviewBlock.market => _market,
       OverviewBlock.assets => _assets,
@@ -122,13 +135,26 @@ class _OverviewPageState extends State<OverviewPage> {
         // The month switch reads only the day, told with every change of the
         // book, as with one of the entries.
         listenable: ledger.watch(const {Topic.entries}),
-        builder: (context, _) => PageHeader(
-          '總覽',
-          trailing: MonthSwitch(
-            month: _month,
-            latest: (ledger.today.year, ledger.today.month),
-            onChanged: _showMonth,
+        // The title and its search follow nothing: not built again.
+        child: PageHeader(
+          ShellWords.overview,
+          trailing: HeaderButton(
+            glyph: Glyph.search,
+            label: SearchWords.title,
+            onTap: () => widget.nav.open(AppRoutes.search),
           ),
+        ),
+        builder: (context, header) => Column(
+          children: [
+            header!,
+            // On a row of its own, in words (2026-12-20).
+            MonthSwitch(
+              month: _month,
+              latest: (ledger.today.year, ledger.today.month),
+              onChanged: _showMonth,
+              full: true,
+            ),
+          ],
         ),
       ),
       children: [
@@ -145,6 +171,7 @@ class _OverviewPageState extends State<OverviewPage> {
         ),
         for (final (:block, :shown) in blocksFrom(preferences?.overview))
           if (shown) _block(block),
+        ?widget.foot,
       ],
     );
   }

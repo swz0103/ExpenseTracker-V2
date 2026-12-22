@@ -9,7 +9,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../model/compose_form.dart';
-import '../../../core/ledger/ledger.dart' show LoanPrepay;
+import '../../../core/ledger/ledger.dart' show AccountKind, LoanPrepay;
 import '../../../core/messages/validation_messages.dart';
 
 import 'package:ledger_loans/ledger_loans.dart' show prepayName;
@@ -20,6 +20,7 @@ import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 
 import 'compose_cards.dart';
+import 'compose_chips.dart';
 import 'extras_fields.dart';
 import 'investment_fields.dart';
 import 'lend_fields.dart';
@@ -31,6 +32,7 @@ import 'package:design/words/words.dart';
 import 'composer_state.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
+import 'composer_ends.dart';
 
 /// The form's fields, one builder each, by kind of entry. Each kind's
 /// list starts at the amount (a trade's at what is traded).
@@ -74,14 +76,100 @@ extension ComposerFields on ComposerState {
     );
   }
 
-  Widget dateCard() {
+  /// [field] with room above it.
+  Widget _spaced(Widget field) => Padding(
+    padding: const EdgeInsets.only(top: Space.s3),
+    child: field,
+  );
+
+  /// The accounts to pay from or into, one row that slides sideways
+  /// (記一筆, 2026-12-20): the last used first, the entry's own picked.
+  /// Loans and what others owe are left to 轉帳 and 代墊.
+  Widget _accountRow() {
+    final label = form.mode == ComposeMode.income ? '收款帳戶' : '付款帳戶';
+    final used = composerLedger.entryQueryService.lastUsedOn;
+    final far = DateTime.utc(0);
+    final accounts = [
+      for (final a in composerLedger.accounts.open)
+        if (a.id == form.account ||
+            (a.kind != AccountKind.loan && a.kind != AccountKind.receivable))
+          a,
+    ]..sort((a, b) => (used[b.id] ?? far).compareTo(used[a.id] ?? far));
+    return _spaced(
+      WordRow([
+        for (final a in accounts)
+          WordChip(
+            a.name,
+            key: ValueKey('account:${a.id}'),
+            () => update(() => form.receiveInto(a.id)),
+            color: color,
+            picked: a.id == form.account,
+            spoken: '$label：${a.name}',
+          ),
+      ]),
+    );
+  }
+
+  /// The day, as a small pill before the amount: 今天, or the day and
+  /// its weekday in the tab's colour when it is another.
+  Widget dateChip() {
+    final today = form.date == composerLedger.today;
+    final words = today
+        ? Words.today
+        : '${formatMd(form.date)} ${formatE(form.date)}';
+    return TapArea(
+      onTap: viewing ? null : chooseDate,
+      // Read as the day's card was: 日期：今天 10/4.
+      label: '${Words.date}：${dayWords()}',
+      child: TintedChip(
+        color: today ? AppColors.muted : color,
+        picked: !today,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s2,
+          vertical: Space.s1,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlyphIcon(
+              Glyph.calendar,
+              size: 14,
+              color: TintedChip.inkOf(
+                today ? AppColors.muted : color,
+                picked: !today,
+              ),
+            ),
+            const SizedBox(width: Space.s1),
+            Text(
+              words,
+              style: TextStyle(
+                fontSize: TextSize.small,
+                fontWeight: FontWeight.w700,
+                color: TintedChip.inkOf(
+                  today ? AppColors.muted : color,
+                  picked: !today,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The day as the form says it: 今天 10/4, or 10/3 週六.
+  String dayWords() {
     final day = formatMd(form.date);
+    return form.date == composerLedger.today
+        ? '今天 $day'
+        : '$day ${formatE(form.date)}';
+  }
+
+  Widget dateCard() {
     return PickCard(
       icon: Glyph.calendar,
       label: Words.date,
-      value: form.date == composerLedger.today
-          ? '今天 $day'
-          : '$day ${formatE(form.date)}',
+      value: dayWords(),
       onTap: viewing ? null : chooseDate,
     );
   }
@@ -98,11 +186,7 @@ extension ComposerFields on ComposerState {
     // A refund, new or opened again, shows only what it keeps: no
     // category or tags of its own, they are its purchase's (review 43 10).
     if (form.refundedPurchase != null) {
-      return [
-        amountHero(),
-        pairCards(accountCard('退回到'), dateCard()),
-        _noteRow(),
-      ];
+      return [amountHero(), _spaced(accountCard('退回到')), _noteRow()];
     }
     switch (form.mode) {
       case ComposeMode.expense || ComposeMode.income:
@@ -125,7 +209,7 @@ extension ComposerFields on ComposerState {
               onTap: editPart,
             ),
           CategoryFields(this).row(expense: expense),
-          pairCards(accountCard(expense ? '付款帳戶' : '收款帳戶'), dateCard()),
+          _accountRow(),
           if (form.foreign) CurrencyFields(this).home(),
           if (form.onCard)
             Padding(
@@ -148,13 +232,8 @@ extension ComposerFields on ComposerState {
           amountHero(under: UsualFields(this).transfers()),
           _ends(),
           if (form.crossing) CurrencyFields(this).received(),
-          if (!form.takesFee)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s3),
-              child: dateCard(),
-            )
-          else
-            pairCards(
+          if (form.takesFee)
+            _spaced(
               PickCard(
                 icon: Glyph.coins,
                 label: form.feeLabel,
@@ -167,7 +246,6 @@ extension ComposerFields on ComposerState {
                   }
                 },
               ),
-              dateCard(),
             ),
           if (form.repaysLoan) ..._loanRows(),
           _noteRow(),
@@ -240,14 +318,8 @@ extension ComposerFields on ComposerState {
     amount: form.amount,
     fromAfter: form.fromAfter,
     toAfter: form.toAfter,
-    onPickFrom: () async {
-      final picked = await chooseAccount('轉出帳戶', form.account);
-      if (picked != null) update(() => form.setFrom(picked));
-    },
-    onPickTo: () async {
-      final picked = await chooseAccount('轉入帳戶', form.to);
-      if (picked != null) update(() => form.setTo(picked));
-    },
+    onPickFrom: () => pickEnd(from: true),
+    onPickTo: () => pickEnd(from: false),
     onSwap: () => update(form.swapEnds),
   );
 }

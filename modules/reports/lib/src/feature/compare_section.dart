@@ -118,50 +118,15 @@ class _CompareSectionState extends State<CompareSection> {
 
   /// The choice of what to set the period against: 上一期, 去年同期 or
   /// 自訂, the custom one reading its [second] days once picked.
-  Widget _againstChoices((DateTime, DateTime) second) => Container(
-    padding: const EdgeInsets.all(Space.s1),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(Radii.large),
-    ),
-    child: Row(
-      children: [
-        for (final against in _Against.values)
-          Expanded(
-            child: Semantics(
-              selected: against == _against,
-              button: true,
-              child: Material(
-                color: against == _against
-                    ? AppColors.white
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(Radii.medium),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(Radii.medium),
-                  onTap: () => _choose(against),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: Space.target),
-                    child: Center(
-                      child: Text(
-                        against == _Against.custom && _custom != null
-                            ? _span(second)
-                            : against.label,
-                        style: TextStyle(
-                          fontSize: TextSize.body,
-                          fontWeight: FontWeight.w800,
-                          color: against == _against
-                              ? AppColors.ink
-                              : AppColors.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
+  Widget _againstChoices((DateTime, DateTime) second) => Segments(
+    labels: [
+      for (final against in _Against.values)
+        against == _Against.custom && _custom != null
+            ? _span(second)
+            : against.label,
+    ],
+    selected: _against.index,
+    onChanged: (i) => _choose(_Against.values[i]),
   );
 
   @override
@@ -315,9 +280,9 @@ class _Pair extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s2),
-          bar(now, color),
+          bar(now, markOf(color)),
           const SizedBox(height: Space.s1),
-          bar(then, tintOf(color, 0.4)),
+          bar(then, pastMarkOf(color)),
         ],
       ),
     );

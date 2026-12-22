@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/spacing.dart';
+import 'package:design/sizes.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -137,7 +137,7 @@ class RestoreView extends StatelessWidget {
 
 /// A way to find the backup: a quiet button the width of the form.
 final _choice = solidButton(
-  AppColors.surface,
-  ink: AppColors.accent,
-  minimumSize: const Size.fromHeight(Space.target),
+  PressColors.choice,
+  ink: PressColors.accent,
+  minimumSize: const Size.fromHeight(Controls.button),
 );

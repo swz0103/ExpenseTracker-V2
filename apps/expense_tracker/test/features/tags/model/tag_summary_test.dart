@@ -51,8 +51,7 @@ void main() {
       spent('n2', DateTime.utc(2026, 1, 5), 400, const ['台南']),
       refund('r', DateTime.utc(2026, 1, 15), 500, 't1', '東京'),
     ]);
-    final reports = ledger.reportService;
-    final tokyo = tagSummaryOf(reports, '東京', ledger.today)!;
+    final tokyo = tagSummaryOf(ledger.nameService, '東京', ledger.today)!;
     expect(tokyo.from, DateTime.utc(2025, 12, 1));
     expect(tokyo.to, DateTime.utc(2025, 12, 5));
     expect(tokyo.days, 5);
@@ -60,8 +59,8 @@ void main() {
     expect(tokyo.perDay, 900);
     // The refund stays in its list.
     expect([for (final e in tokyo.entries) e.id], ['r', 't2', 't1']);
-    expect(reports.latestTag, '台南');
-    expect(years(reports.tagsByYear), [
+    expect(ledger.nameService.latestTag, '台南');
+    expect(years(ledger.nameService.tagsByYear), [
       [2026, '台南'],
       [2025, '東京'],
     ]);
@@ -72,12 +71,11 @@ void main() {
       spent('t1', DateTime.utc(2025, 12, 1), 3000, const []),
       refund('r', DateTime.utc(2026, 1, 15), 500, 't1', '退貨'),
     ]);
-    final reports = ledger.reportService;
-    final back = tagSummaryOf(reports, '退貨', ledger.today)!;
+    final back = tagSummaryOf(ledger.nameService, '退貨', ledger.today)!;
     expect(back.from, DateTime.utc(2026, 1, 15));
     expect(back.to, DateTime.utc(2026, 1, 15));
-    expect(reports.latestTag, isNull);
-    expect(years(reports.tagsByYear), [
+    expect(ledger.nameService.latestTag, isNull);
+    expect(years(ledger.nameService.tagsByYear), [
       [2026, '退貨'],
     ]);
   });
@@ -89,7 +87,7 @@ void main() {
       for (var i = 0; i < 40; i++) spent('e$i', day, 100, ['t$i']),
       spent('later', DateTime.utc(2026, 1, 12), 100, const ['t20']),
     ]);
-    expect(years(ledger.reportService.tagsByYear), [
+    expect(years(ledger.nameService.tagsByYear), [
       [
         2026,
         't20',

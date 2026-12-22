@@ -60,12 +60,12 @@ void main() {
         merchant: '店1',
       ),
     );
-    final reports = ledger.reportService;
-    // What _tagList of tags_page.dart reads on a build.
+    // What the cover and the years of tags_page.dart read on a build; the
+    // squares sum each tag shown the same way as the cover (tagSummaryOf).
     void build() {
-      final latest = reports.latestTag;
-      if (latest != null) tagSummaryOf(reports, latest, today);
-      reports.tagsByYear;
+      final latest = ledger.nameService.latestTag;
+      if (latest != null) tagSummaryOf(ledger.nameService, latest, today);
+      ledger.nameService.tagsByYear;
     }
 
     Future<int> timed(void Function() run, {bool saving = false}) =>
@@ -91,8 +91,11 @@ void main() {
       final kept = await timed(build);
       // A build with nothing changed gives the very lists the last one
       // did.
-      expect(identical(reports.tagsByYear, reports.tagsByYear), isTrue);
-      expect(reports.latestTag, before.latestTag());
+      expect(
+        identical(ledger.nameService.tagsByYear, ledger.nameService.tagsByYear),
+        isTrue,
+      );
+      expect(ledger.nameService.latestTag, before.latestTag());
       if (bench) {
         // ignore: avoid_print
         print(

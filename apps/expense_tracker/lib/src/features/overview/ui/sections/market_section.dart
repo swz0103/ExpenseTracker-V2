@@ -214,7 +214,7 @@ class _MarketSectionState extends State<MarketSection> {
 
   /// What [h]'s row writes for its move, and the colour it is written in:
   /// dots in ink while amounts are hidden, as their colour would tell
-  /// the move (R136-4); a dash before its first close.
+  /// the move (R136-4); a dash where it is not known ([_quoted]).
   (String, Color) _moveOf(Holding h) {
     final ledger = widget.ledger;
     if (!_quoted(h)) return ('—', AppColors.muted);
@@ -224,9 +224,16 @@ class _MarketSectionState extends State<MarketSection> {
     );
   }
 
-  bool _quoted(Holding h) =>
-      widget.ledger.holdings.hasQuote(h.code) &&
-      widget.ledger.marketData.quotedOn != null;
+  /// Whether what [h] moved on the day over the rows is known: not before
+  /// its first close, nor when its close is of an earlier day or was typed
+  /// by hand.
+  bool _quoted(Holding h) {
+    final market = widget.ledger.marketData;
+    return widget.ledger.holdings.hasQuote(h.code) &&
+        market.quotedOn != null &&
+        market.olderQuote(h.code) == null &&
+        !market.typedQuotes.contains(h.code);
+  }
 
   /// One holding as a row of a bar chart: its name, today's move as a bar
   /// from a shared axis, and the amount, [figure] wide; with [under], the
@@ -244,10 +251,19 @@ class _MarketSectionState extends State<MarketSection> {
     final picked = h.code == _holding;
     final title = WholeText(
       h.name,
-      style: const TextStyle(fontSize: TextSize.small),
+      style: TextStyle(
+        fontSize: TextSize.small,
+        color: pickedInk(AppColors.accent, picked: picked),
+      ),
     );
-    final chart = Expanded(child: _moveBar(h, largest, axis, bar: bar));
-    final amount = _moveAmount(h, move, figure);
+    final chart = Expanded(
+      child: _moveBar(h, largest, axis, bar: bar, picked: picked),
+    );
+    final (words, tone) = move;
+    final amount = _moveAmount(h, (
+      words,
+      pickedInk(AppColors.accent, picked: picked, rest: tone),
+    ), figure);
     return InkWell(
       onTap: () => setState(() => _holding = picked ? null : h.code),
       borderRadius: BorderRadius.circular(Radii.small),
@@ -255,7 +271,13 @@ class _MarketSectionState extends State<MarketSection> {
         constraints: const BoxConstraints(minHeight: Space.target),
         padding: const EdgeInsets.symmetric(horizontal: Space.s1),
         decoration: BoxDecoration(
-          color: picked ? AppColors.selected.withValues(alpha: 0.6) : null,
+          color: !picked
+              ? null
+              : pickedFill(
+                  AppColors.accent,
+                  picked: true,
+                  rest: AppColors.selected.withValues(alpha: 0.6),
+                ),
           borderRadius: BorderRadius.circular(Radii.small),
         ),
         child: under
@@ -283,8 +305,13 @@ class _MarketSectionState extends State<MarketSection> {
   /// single holding's bar would only ever be full; with the amounts
   /// hidden, its side, colour and length would tell which way each
   /// moved, and by how much against the others (R140-3).
-  Widget _moveBar(Holding h, int largest, double axis, {required bool bar}) =>
-      bar && _quoted(h) && !widget.ledger.amounts.hidden
+  Widget _moveBar(
+    Holding h,
+    int largest,
+    double axis, {
+    required bool bar,
+    required bool picked,
+  }) => bar && _quoted(h) && !widget.ledger.amounts.hidden
       ? AxisBar(
           value: h.change,
           largest: largest,
@@ -293,6 +320,7 @@ class _MarketSectionState extends State<MarketSection> {
           minimum: 0.08,
           positive: AppColors.rise,
           negative: AppColors.fall,
+          ink: picked && Shade.dark ? solidInk(AppColors.accent) : null,
         )
       : const SizedBox.shrink();
 

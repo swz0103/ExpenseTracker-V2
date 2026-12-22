@@ -9,21 +9,33 @@ void main() {
   Color colourOf(WidgetTester tester, String text) =>
       tester.widget<Text>(find.text(text)).style!.color!;
 
-  Future<void> showHero(WidgetTester tester, {required bool empty}) =>
-      tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AmountHero(
-              label: '金額',
-              unit: r'NT$',
-              value: empty ? '0' : '200',
-              color: AppColors.negative,
-              onTap: () {},
-              empty: empty,
-            ),
-          ),
+  Future<void> showHero(
+    WidgetTester tester, {
+    required bool empty,
+    Widget? lead,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: AmountHero(
+          label: '金額',
+          unit: r'NT$',
+          value: empty ? '0' : '200',
+          color: AppColors.negative,
+          onTap: () {},
+          empty: empty,
+          lead: lead,
         ),
-      );
+      ),
+    ),
+  );
+
+  testWidgets('the day before the amount is level with it', (tester) async {
+    await showHero(tester, empty: false, lead: const Text('今天'));
+    expect(
+      tester.getCenter(find.text('今天')).dy,
+      moreOrLessEquals(tester.getCenter(find.text('200')).dy, epsilon: 3),
+    );
+  });
 
   testWidgets('the unit beside a typed amount is in hint', (tester) async {
     await showHero(tester, empty: false);

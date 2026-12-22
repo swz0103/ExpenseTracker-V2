@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
 
-/// 調整總覽: hiding a block and showing it again, dragging one to another
+/// 調整首頁: hiding a block and showing it again, dragging one to another
 /// place, and 恢復預設, each kept in the preferences at once.
 void main() {
   setUpAll(loadFonts);
@@ -48,9 +48,9 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.text('調整總覽'), findsOneWidget);
-    expect(listed(tester), ['預算與即將扣款', '每日紀錄', '投資行情', '財務分布', '收支對照']);
-    await go(tester, ['每日紀錄']);
+    expect(find.text('調整首頁'), findsOneWidget);
+    expect(listed(tester), ['預算與扣款', '今天的紀錄', '投資行情', '財務分布', '收支對照']);
+    await go(tester, ['今天的紀錄']);
     expect(preferences.overview, [
       'plan',
       '!daily',
@@ -58,7 +58,7 @@ void main() {
       'assets',
       'flow',
     ]);
-    await go(tester, ['每日紀錄']);
+    await go(tester, ['今天的紀錄']);
     expect(preferences.overview, contains('daily'));
     expect(preferences.overview, isNot(contains('!daily')));
   });
@@ -80,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     // Moved down past the rows it was dragged over (two and a half, so
     // past three midpoints), the others keeping their order, and kept so.
-    expect(listed(tester), ['每日紀錄', '投資行情', '財務分布', '預算與即將扣款', '收支對照']);
+    expect(listed(tester), ['今天的紀錄', '投資行情', '財務分布', '預算與扣款', '收支對照']);
     expect(preferences.overview, ['daily', 'market', 'assets', 'plan', 'flow']);
   });
 
@@ -92,7 +92,7 @@ void main() {
     expect(listed(tester).first, '收支對照');
     await go(tester, ['恢復預設']);
     expect(preferences.overview, isNull);
-    expect(listed(tester), ['預算與即將扣款', '每日紀錄', '投資行情', '財務分布', '收支對照']);
+    expect(listed(tester), ['預算與扣款', '今天的紀錄', '投資行情', '財務分布', '收支對照']);
 
     // 復原 takes its place (D82) and brings back the order kept before.
     await go(tester, ['復原']);

@@ -21,13 +21,15 @@ void main() {
     final RecurringBook book = FakeBook([rent]);
     expect(book.due, [rent]);
     expect(book.upcoming, isEmpty);
-    expect(book.nextDate(rent), DateTime.utc(2026, 11, 5));
+    // Come and not booked, so still the one to book.
+    expect(book.nextDate(rent), DateTime.utc(2026, 10, 5));
     expect(book.booking(rent).date, DateTime.utc(2026, 10, 20));
     expect(book.accountOf('usd').currency, 'USD');
-    expect(book.categoryOf('home').icon, 'home');
+    expect(book.iconOf('home'), 'home');
     book.skip(rent, DateTime.utc(2026, 10, 5));
     expect(book.items.single.skipped, {DateTime.utc(2026, 10, 5)});
     expect(book.due, isEmpty);
+    expect(book.nextDate(book.items.single), DateTime.utc(2026, 11, 5));
     book.unskip(rent, DateTime.utc(2026, 10, 5));
     expect(book.items.single.skipped, isEmpty);
   });

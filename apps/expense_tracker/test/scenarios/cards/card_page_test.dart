@@ -40,8 +40,9 @@ List<(String?, String?)> _bars(WidgetTester tester) => [
 ];
 
 void main() {
-  testWidgets('F21: a bar is read as words and a percent, not a bare '
-      'number first', (tester) async {
+  testWidgets('the line of its days says where today stands in the cycle', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -76,8 +77,9 @@ void main() {
     );
     await _show(tester, ledger);
     // 25,000 of a 100,000 limit is 25% taken; the cycle from Sep 26 to
-    // Oct 25 is 15 of 30 days gone, 50%.
-    expect(_bars(tester), containsAll([('本期已過', '50%'), ('額度已用', '25%')]));
+    // Oct 25 is 15 of 30 days gone.
+    expect(find.text('已用 25%'), findsOneWidget);
+    expect(find.bySemanticsLabel('今天，10/10，這一期的第 15 天，共 30 天'), findsOneWidget);
     handle.dispose();
   });
 
@@ -108,9 +110,8 @@ void main() {
     );
     await _show(tester, ledger);
     // Closed Nov 30 (no 31st), next close Dec 31: 31 days, 5 gone on
-    // Dec 5; 5 / 31 = 16.1%, read as 16%.
-    expect(find.textContaining('第 5 / 31 天'), findsOneWidget);
-    expect(_bars(tester), contains(('本期已過', '16%')));
+    // Dec 5.
+    expect(find.bySemanticsLabel(RegExp('這一期的第 5 天，共 31 天')), findsOneWidget);
     handle.dispose();
   });
 
@@ -183,10 +184,12 @@ void main() {
       budgets: const [],
       recurring: const [],
     );
+    final handle = tester.ensureSemantics();
     await _show(tester, ledger);
     // Closed 8 Feb (moved from the 15th), next close 22 Mar (moved from
     // the 15th): 28 + 14 = 42 days, 21 gone on 1 Mar.
-    expect(find.textContaining('第 21 / 42 天'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('這一期的第 21 天，共 42 天')), findsOneWidget);
+    handle.dispose();
     await tester.tap(find.byKey(Keys.moveClose));
     await tester.pumpAndSettle();
     final picker = tester.widget<DayChoices>(find.byType(DayChoices));

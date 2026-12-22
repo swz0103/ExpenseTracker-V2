@@ -60,6 +60,11 @@ final class AccountRoute extends AppRoute {
   int get hashCode => Object.hash(AccountRoute, id);
 }
 
+/// 淨資產: how the net worth moved, from its card on 帳戶.
+final class NetWorthRoute extends AppRoute {
+  const NetWorthRoute();
+}
+
 /// A page a module adds (`ShellPoints.pages`), on the record [id] when
 /// it shows one, returning to the module's page [up], or to the tab
 /// underneath when none.
@@ -84,7 +89,7 @@ final class ModuleRoute extends AppRoute {
   int get hashCode => Object.hash(ModuleRoute, page, id);
 }
 
-/// 標籤與商家 on its 商家 half: where a merchant's page goes back to.
+/// 標籤與商家: where a merchant's page goes back to.
 final class MerchantsRoute extends AppRoute {
   const MerchantsRoute();
 }
@@ -127,6 +132,60 @@ final class SettingsRoute extends AppRoute {
   int get hashCode => Object.hash(SettingsRoute, part, sought);
 }
 
+/// What 搜尋 looks among, as the pills over what it found choose: all of
+/// it, or one kind.
+enum SearchKind { all, records, merchants, recurring, settings }
+
+/// 搜尋, from the magnifier on 首頁: on [words] already looked for, among
+/// [kind], when come back to from something it found.
+final class SearchRoute extends AppRoute {
+  const SearchRoute({this.words = '', this.kind = SearchKind.all});
+
+  final String words;
+  final SearchKind kind;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchRoute && other.words == words && other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(SearchRoute, words, kind);
+}
+
+/// 紀錄 on what a [search] finds, as 看全部 on 搜尋 opens it: the tab
+/// itself opens on the month.
+final class RecordsRoute extends AppRoute {
+  const RecordsRoute({required this.search});
+
+  final String search;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecordsRoute && other.search == search;
+
+  @override
+  int get hashCode => Object.hash(RecordsRoute, search);
+}
+
+/// The [page] of something a search found, which returns to that search
+/// rather than to where the page is usually opened from.
+final class FoundRoute extends AppRoute {
+  const FoundRoute(this.page, {required this.from});
+
+  final AppRoute page;
+  final SearchRoute from;
+
+  @override
+  AppRoute get parent => from;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FoundRoute && other.page == page && other.from == from;
+
+  @override
+  int get hashCode => Object.hash(FoundRoute, page, from);
+}
+
 /// The places pages open, by name.
 abstract final class AppRoutes {
   // Each module page by its key alone, so core needs no module (review
@@ -148,6 +207,12 @@ abstract final class AppRoutes {
   /// 待檢查紀錄 (D153), from 更多 while it lists any.
   static const review = SectionRoute(MoreDestination.review);
 
+  /// 搜尋 over the whole book and the settings, from 首頁.
+  static const search = SearchRoute();
+
+  /// 淨資產's own page, under 帳戶.
+  static const netWorth = NetWorthRoute();
+
   static AppRoute account(String id) => AccountRoute(id);
 
   static AppRoute tag(String name) => TagRoute(name);
@@ -158,6 +223,10 @@ abstract final class AppRoutes {
   }) => SettingsRoute(part, sought: sought);
 }
 
+/// What an entry opened straight to be changed starts on, from the quick
+/// menu a long press on it opens (H2): its day, or whom it was paid for.
+enum ComposeStart { date, lend }
+
 /// What a page may ask of the app frame.
 final class Nav {
   const Nav({
@@ -165,6 +234,7 @@ final class Nav {
     required this.back,
     required this.compose,
     required this.showEntry,
+    this.changeEntry,
     this.market,
     this.saveFile,
   });
@@ -182,6 +252,10 @@ final class Nav {
 
   /// Shows an entry's details, with delete and edit.
   final ValueChanged<Entry> showEntry;
+
+  /// Opens an entry straight to be changed, on what the start asks for;
+  /// none where entries are only looked at.
+  final void Function(Entry entry, ComposeStart start)? changeEntry;
 
   /// Closing prices and rates, to refresh and to say how they stand; none
   /// in the preview.

@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../spacing.dart';
+import '../shape.dart';
+import '../sizes.dart';
 import '../theme.dart';
 import 'colours.dart';
 
 /// The look of a filled button. With no [ink], the page's own action in
-/// [fill]: solid on the light theme, its tint and ring on the dark one,
-/// the words in its contrast. With [ink], a quiet button: [fill] behind
+/// [fill] ([solidFill]), the words in its contrast. With [ink], a quiet button: [fill] behind
 /// words in [ink], the same on both themes, such as 恢復 on white.
 ButtonStyle solidButton(
   Color fill, {
   Color? ink,
-  Size minimumSize = const Size(0, Space.target),
-  double radius = 14,
+  Size minimumSize = const Size(0, Controls.button),
+  double radius = Radii.medium,
   EdgeInsetsGeometry? padding,
   TextStyle? words,
 }) {
   final quiet = ink != null;
   return FilledButton.styleFrom(
-    backgroundColor: quiet ? fill : chosenFill(fill),
-    foregroundColor: ink ?? chosenInk(fill),
+    backgroundColor: quiet ? fill : solidFill(fill),
+    foregroundColor: ink ?? solidInk(fill),
     disabledBackgroundColor: AppColors.surface,
-    side: quiet ? null : chosenEdge(fill),
     minimumSize: minimumSize,
     padding: padding,
     textStyle: words,

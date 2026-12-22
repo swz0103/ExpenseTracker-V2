@@ -10,6 +10,7 @@ import '../../../../core/messages/flow_messages.dart' show FlowWords;
 import 'lock_parts.dart';
 
 import 'package:design/components/buttons.dart';
+import 'package:design/components/colours.dart';
 import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
@@ -17,7 +18,7 @@ import 'package:design/shape.dart';
 import 'package:design/motion.dart';
 
 /// The first screen of a new ledger: the opening animation, then the page
-/// takes on the tint of 總覽's main tile, the mark rises a little with the
+/// takes on the tint of 首頁's main tile, the mark rises a little with the
 /// name under it, and at the foot 建立新帳本 and, for a new phone,
 /// 已經有帳本？還原備份. When Android brought this ledger's backup back
 /// ([found]: reinstalled, or a new phone), the foot offers that backup in
@@ -222,22 +223,22 @@ class _WelcomeViewState extends State<WelcomeView>
               onPressed: busy ? null : widget.onStart,
               style: solidButton(
                 AppColors.accent,
-                minimumSize: Size.fromHeight(Controls.row),
+                minimumSize: Size.fromHeight(Controls.button),
                 radius: Radii.large,
               ),
               child: busy
                   ? const BusyMark()
-                  : const Row(
+                  : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         GlyphIcon(
                           Glyph.add,
                           size: 18,
                           weight: 2.2,
-                          color: AppColors.onAccent,
+                          color: solidInk(AppColors.accent),
                         ),
-                        SizedBox(width: Space.s2),
-                        Text(
+                        const SizedBox(width: Space.s2),
+                        const Text(
                           '建立新帳本',
                           style: TextStyle(
                             fontSize: TextSize.title,
@@ -259,7 +260,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onRestore,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size.square(Space.target),
+                    minimumSize: const Size(Space.target, Controls.button),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -306,7 +307,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onStart,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size.square(Space.target),
+                    minimumSize: const Size(Space.target, Controls.button),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -409,17 +410,17 @@ class _FoundBackupPill extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
-                    color: AppColors.accent,
+                  decoration: BoxDecoration(
+                    color: solidFill(AppColors.accent),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: busy
                       ? const BusyMark()
-                      : const GlyphIcon(
+                      : GlyphIcon(
                           Glyph.arrow,
                           size: 20,
-                          color: AppColors.onAccent,
+                          color: solidInk(AppColors.accent),
                         ),
                 ),
               ],

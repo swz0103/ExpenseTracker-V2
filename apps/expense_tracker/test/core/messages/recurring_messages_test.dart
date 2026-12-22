@@ -117,7 +117,7 @@ void main() {
         '已記下 60 筆定期交易，2 期無法記下，還有 10 期下次開啟時再問',
       );
       expect(heldSkipAll, '全部略過');
-      expect(heldSkipped(3), '已略過 3 期，可在月曆上恢復');
+      expect(heldSkipped(3), '已略過 3 期，可在「定期交易」恢復');
     });
   });
 }

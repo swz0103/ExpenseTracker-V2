@@ -46,6 +46,8 @@ import 'services/entry_validator.dart';
 import 'services/integrity_service.dart';
 import 'services/recurring_service.dart';
 import 'services/report_service.dart';
+import 'services/name_service.dart';
+import 'services/search_service.dart';
 import 'review/review_index.dart';
 import 'services/statement_service.dart';
 
@@ -87,9 +89,10 @@ export 'repositories/book_settings_repository.dart' show BookSettingsReader;
 export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
 export 'services/balance_service.dart' show BalanceService, NetWorth;
-
 export 'services/entry_query_service.dart' show EntryQueryService;
 export 'services/entry_validator.dart' show EntryValidator;
+export 'services/name_service.dart' show NameService;
+export 'services/search_service.dart' show SearchService;
 export 'services/recurring_service.dart' show RecurringService;
 export 'services/statement_service.dart'
     show StatementService, entriesAfter, payByOf;
@@ -123,6 +126,7 @@ final class Ledger extends ChangeNotifier {
     Map<String, double> moves = const {},
     DateTime? quotedOn,
     Map<String, DateTime> quoteDays = const {},
+    Set<String> typedQuotes = const {},
     MarketHistory? history,
     Map<String, String> receipts = const {},
     Map<String, String> drafts = const {},
@@ -142,6 +146,7 @@ final class Ledger extends ChangeNotifier {
          moves: moves,
          quotedOn: quotedOn,
          quoteDays: quoteDays,
+         typedQuotes: typedQuotes,
          history: history,
          today: clock ?? (() => today),
        ),
@@ -155,8 +160,8 @@ final class Ledger extends ChangeNotifier {
        _recurring = RecurringRepository(recurring) {
     _holdings = HoldingRepository(
       holdings,
-      moveOf: _market.moveOf,
-      quoteDayOf: (code) => _market.quoteDays[code] ?? _market.quotedOn,
+      moveOf: _market.latestMoveOf,
+      quoteDayOf: _market.quoteDayOf,
     );
     // Worked out on the book's worker as it opened, else here.
     if (readHoldings != null) {
@@ -383,10 +388,21 @@ final class Ledger extends ChangeNotifier {
   late final reportService = ReportService(
     entries: _entries,
     accounts: _accounts,
-    categories: _categories,
     balances: balanceService,
     cache: _cache,
     today: _clock,
+  );
+
+  late final nameService = NameService(
+    entries: _entries,
+    categories: _categories,
+    cache: _cache,
+    today: _clock,
+  );
+  late final searchService = SearchService(
+    entries: _entries,
+    accounts: _accounts,
+    cache: _cache,
   );
   late final entryQueryService = EntryQueryService(
     entries: _entries,

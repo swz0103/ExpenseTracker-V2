@@ -209,12 +209,16 @@ class _OptionCell<T> extends StatelessWidget {
 
   Widget _cell(Color? edge, BorderRadius radius) {
     return Material(
-      color: picked
-          ? (edge == null ? AppColors.selected : edge.withValues(alpha: 0.12))
-          : Colors.transparent,
+      color: pickedFill(
+        edge ?? AppColors.accent,
+        picked: picked,
+        rest: !picked
+            ? Colors.transparent
+            : edge?.withValues(alpha: 0.12) ?? AppColors.selected,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: picked && edge != null
+        side: picked && edge != null && !Shade.dark
             ? BorderSide(color: edge, width: 1.5)
             : BorderSide.none,
       ),
@@ -239,7 +243,7 @@ class _OptionCell<T> extends StatelessWidget {
                   // The ring and its tint mark the pick; the words stay
                   // in ink, which reads on the tint (review 76, 8: a
                   // category's own colour on its 12% tint fell to 4.1:1).
-                  color: AppColors.ink,
+                  color: pickedInk(edge ?? AppColors.accent, picked: picked),
                 ),
               ),
             ],
@@ -290,6 +294,7 @@ class AccountChoices extends StatelessWidget {
     this.currency,
     this.among,
     this.ring = AppColors.accent,
+    this.off,
   });
 
   final Ledger ledger;
@@ -298,6 +303,9 @@ class AccountChoices extends StatelessWidget {
   final String? currency;
   final List<Account>? among;
   final Color ring;
+
+  /// Shown faded and not to be picked, such as a transfer's other end.
+  final String? off;
 
   @override
   Widget build(BuildContext context) {
@@ -344,7 +352,7 @@ class AccountChoices extends StatelessWidget {
                     ),
                     picked: a.id == selected,
                     ring: ring,
-                    onTap: () => onPick(a.id),
+                    onTap: a.id == off ? null : () => onPick(a.id),
                   ),
             ]),
           ],
@@ -410,25 +418,34 @@ class _AccountChoice extends StatelessWidget {
   final String balance;
   final bool picked;
   final Color ring;
-  final VoidCallback onTap;
+
+  /// Null for one that cannot be picked, shown faded.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     return Semantics(
       button: true,
+      enabled: onTap != null,
       selected: picked,
       inMutuallyExclusiveGroup: true,
-      child: _cell(radius),
+      child: Opacity(opacity: onTap == null ? 0.4 : 1, child: _cell(radius)),
     );
   }
 
   Widget _cell(BorderRadius radius) {
     return Material(
-      color: picked ? ring.withValues(alpha: 0.12) : AppColors.surface,
+      color: pickedFill(
+        ring,
+        picked: picked,
+        rest: picked ? ring.withValues(alpha: 0.12) : PressColors.choice,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: picked ? BorderSide(color: ring, width: 1.5) : BorderSide.none,
+        side: picked && !Shade.dark
+            ? BorderSide(color: ring, width: 1.5)
+            : BorderSide.none,
       ),
       child: InkWell(
         borderRadius: radius,
@@ -453,7 +470,7 @@ class _AccountChoice extends StatelessWidget {
                   child: GlyphIcon(
                     accountIcon(account),
                     size: 17,
-                    color: picked ? ring : AppColors.muted,
+                    color: picked && !Shade.dark ? ring : AppColors.muted,
                   ),
                 ),
                 const SizedBox(width: Space.s2),
@@ -463,12 +480,23 @@ class _AccountChoice extends StatelessWidget {
                     children: [
                       WholeText(
                         account.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w700,
+                          color: pickedInk(ring, picked: picked),
                         ),
                       ),
-                      OneLine(balance, style: mutedCaption),
+                      OneLine(
+                        balance,
+                        style: TextStyle(
+                          fontSize: TextSize.caption,
+                          color: pickedInk(
+                            ring,
+                            picked: picked,
+                            rest: PressColors.quiet,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

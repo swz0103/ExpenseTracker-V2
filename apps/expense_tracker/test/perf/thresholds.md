@@ -207,7 +207,12 @@ emulator gives. The gate counts the same frame on the demo book
 rows: 783 widgets built there, against the 775 here. Two books, not a
 drift. It gates the render objects painted (91) and the frame's timeline
 blocks (115, the paints with the frame's phases) apart, and reports
-every count that moved at once (review 132).
+every count that moved at once (review 132). Since 紀錄 folds the weeks
+before this one (2026-12-21) the demo's frame builds 687, paints 89 and
+has 113 blocks: fewer rows on screen; 688, 90 and 114 since the month
+has a row of its own under the title. 690, 95 and 120 since the lower
+rows and buttons of 2026-12-22: one more folded week is on screen, and
+the filter button draws its face apart from what is pressed.
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
@@ -763,7 +768,12 @@ trades give the same cost as all of them is proved in
 
 `rebuild_gate_test.dart`: 總覽 builds 79 widgets after a budget changes
 (was 153), its title row following the entries rather than the whole
-ledger.
+ledger; 111 since 首頁's three cards (2026-12-21), the row of 還能花 also
+holding 投資今日 and choosing its layout by all three (an entry and the
+amounts shown 33 more too: 900 and 876); an entry and the amounts 596
+since 今天 lists the day's records as rows rather than cards. 114 and 599
+since the three cards stand in one row at every usual text size
+(2026-12-22): a name and its day are a line each.
 
 ## Review 32: whole-book work after a save (work package PERF-2)
 
@@ -1222,9 +1232,9 @@ day is 4 October, so this month holds 382–384 entries, 54 of them tagged.
 
 | action | before | after | limit |
 |---|---|---|---|
-| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 2 an entry of this month |
-| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 2 an entry of this month |
-| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 2 an entry of this month |
+| 記一筆 after a save (WP7-C: what is usual grouped a month at a time in `MonthTallies`' kept counts, `alikeSince`; the month the 90 days start in kept from that day on; `categoriesByUse` from each month's kept counts; a month's newest day read once with its counts) | 35,966 (90 days walked again, each date read three or four times) | 507 (this month's grouping, 385; the rest the form and this month's other counts) | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
+| 記一筆 › 收入 after a save | 56,760 (spending's and income's usual each walking 90 days) | 518 | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
+| 記一筆 › 轉帳 after a save | 53,648 (spending's usual and the transfers' each walking 90 days) | 528 | 3 an entry of this month (2 before 記一筆's account row, 2026-12-21, read when each account was last used) |
 | 標籤與商家 after a save (WP7-D: the latest tag's card summed a month at a time, `TagSums`, merged newest month first; `latestTagged` reads a date once) | 58,350 (14,300 entries of 家用 summed again, four reads each) | 698 (the tag's card for this month, about 216; the merchant card's spending of this month, 371; the rest this month's tag counts) | 4 a tagged entry of this month, 1 an entry of this month, and 500 |
 
 The 標籤與商家 limit (1,098 on this book: 54 tagged of 382 entries this
@@ -1579,3 +1589,9 @@ on the screen's isolate as one undoable change rather than a book built
 on a worker and swapped in (decisions D208). No limit is set, for the
 same reason as above.
 
+
+## 淨資產走勢 before its page (`net_worth_trend_gate_test.dart`, D209)
+
+The page planned for roadmap stage 4 reads the net worth of 150 days at once: each month's end over ten years (全部) and each day of the last 31 (1月). Before the page is built, the gate holds what that costs after an ordinary save on the trade books, 100,000 entries against 3,600, as a ratio under ×4.
+
+On this container (2026-12-21) the 150 points after a save took 3.7–5.8 ms at 100,000 and 3.2–3.7 ms at 3,600 (×1.0–×1.8), and about 190 ms the first time on a cold 100,000 book, which the running balances built for the overview pay anyway. No cache of its own is needed: each point is answered from the running balances and the holdings kept by day, and a save works out again only what it touched. The page keeps to these reads (`BalanceService.netWorthAt`); one that summed the entries per point would grow with the book and fail the ratio.

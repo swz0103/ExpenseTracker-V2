@@ -112,7 +112,8 @@ abstract interface class HoldingReader {
   /// What the shares still held cost.
   int get costBasis;
 
-  /// The holdings' change in value on their last trading day.
+  /// The holdings' change in value on the latest trading day: nothing of
+  /// a stock whose kept close is older (`MarketDataReader.olderQuote`).
   int get dayChange;
 
   /// Profit or loss of shares no longer held, of every stock

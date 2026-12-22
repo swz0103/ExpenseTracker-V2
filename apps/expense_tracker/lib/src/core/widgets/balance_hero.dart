@@ -58,7 +58,8 @@ class BalanceHero extends StatelessWidget {
   /// A few words at the right of the label, such as 轉帳 2 筆.
   final String? note;
 
-  /// Whether 結餘率 shows at the right of the label, when there is income.
+  /// Whether 存下 N% (多花 N% when more went out) shows at the right of the
+  /// figure, when there is income.
   final bool rate;
 
   /// The figure's size; [TextSize.big] when null.
@@ -116,11 +117,11 @@ class BalanceHero extends StatelessWidget {
     );
   }
 
-  /// What is left as the figure, with 結餘率 at the right on its line.
+  /// What is left as the figure, with 存下 N% at the right on its line.
   Widget _figure() {
     final left = income - expense;
     final kept = percent(left, income);
-    // 結餘率 goes under the figure when both do not fit on the line, as
+    // 存下 goes under the figure when both do not fit on the line, as
     // with a large book's nine digits (R111-4).
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -141,8 +142,20 @@ class BalanceHero extends StatelessWidget {
             ),
           ),
         ),
-        // No income, no rate: not 結餘率 0% (UX-04).
-        if (rate && income > 0) Pill('結餘率 ${percentShown(kept)}'),
+        // What was kept of the income, or how much more than it went
+        // out; none with no income: not 存下 0% (UX-04).
+        if (rate && income > 0)
+          left >= 0
+              ? Pill(
+                  '${Words.kept} ${percentShown(kept)}',
+                  color: AppColors.positive,
+                  tinted: true,
+                )
+              : Pill(
+                  '${Words.overspent} ${percentShown(-kept)}',
+                  color: AppColors.negative,
+                  tinted: true,
+                ),
       ],
     );
   }

@@ -49,17 +49,17 @@ void main() {
 
   test('a budget change keeps what rests on entries only', () async {
     final ledger = book();
-    final merchants = ledger.entryQueryService.merchants;
+    final merchants = ledger.nameService.merchantPicks;
     final entriesBefore = ledger.revisionOf(Topic.entries);
     ledger.budgetCommands.setBudget('飲食', 5000);
     expect(ledger.revisionOf(Topic.budgets), 1);
     expect(ledger.revisionOf(Topic.entries), entriesBefore);
-    expect(identical(ledger.entryQueryService.merchants, merchants), isTrue);
+    expect(identical(ledger.nameService.merchantPicks, merchants), isTrue);
 
     ledger.entryCommands.add(spend('tea'));
     expect(ledger.revisionOf(Topic.entries), entriesBefore + 1);
-    expect(identical(ledger.entryQueryService.merchants, merchants), isFalse);
-    expect(ledger.entryQueryService.merchants, containsAll(['便當店', '飲料店']));
+    expect(identical(ledger.nameService.merchantPicks, merchants), isFalse);
+    expect(ledger.nameService.merchantPicks, containsAll(['便當店', '飲料店']));
     await ledger.settled;
   });
 
@@ -82,7 +82,7 @@ void main() {
 
   test('hiding amounts is a change of display and leaves every sum', () async {
     final ledger = book();
-    final merchants = ledger.entryQueryService.merchants;
+    final merchants = ledger.nameService.merchantPicks;
     final revision = ledger.revision;
     var all = 0;
     var display = 0;
@@ -97,7 +97,7 @@ void main() {
     expect(ledger.amounts.hidden, isTrue);
     expect((all, display, budgets), (1, 1, 1));
     expect(ledger.revision, revision);
-    expect(identical(ledger.entryQueryService.merchants, merchants), isTrue);
+    expect(identical(ledger.nameService.merchantPicks, merchants), isTrue);
 
     ledger.amounts.toggle();
     expect(ledger.amounts.hidden, isFalse);

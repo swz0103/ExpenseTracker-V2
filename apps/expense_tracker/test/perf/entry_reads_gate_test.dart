@@ -86,7 +86,7 @@ void main() {
     final ledger = large();
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['更多', '預算管理']);
-    final picked = await reads('預算 選月份', () => go(tester, ['10 月']));
+    final picked = await reads('預算 選月份', () => go(tester, ['2026 年 10 月']));
     // Before review 148: 101,724, the spending of each month worked out
     // again by the whole budget and by each month's budget.
     expect(picked, lessThanOrEqualTo(_monthPicker));
@@ -108,7 +108,7 @@ void main() {
     // Before review 148: every entry mapped as 更多 opened (200,896 of
     // the reads).
     expect(more, lessThanOrEqualTo(_moreOpened));
-    await go(tester, ['總覽']);
+    await go(tester, ['首頁']);
     ledger.categoryCommands.addCategory(Category('寵物', 'other', 0xFF5B8DB0));
     final card = ledger.accounts.all.first;
     ledger.accountCommands.updateAccount(card.copyWith(name: '改名'));
@@ -218,8 +218,10 @@ const _moreOpened = 60000;
 const _moreAgain = 100;
 
 /// The most reads 記一筆 (each tab) may take after a save, an entry of
-/// this month: what is usual counted again for this month alone.
-const _composeAfterSave = 2;
+/// this month: what is usual counted again for this month alone, and
+/// since its account row (2026-12-21) when each account was last used,
+/// a pass of this month too (measured 2.33 passes).
+const _composeAfterSave = 3;
 
 /// The most reads 標籤 may take after a save, a tagged entry of this
 /// month (and one an entry of the month, and 500 more): the tag's card

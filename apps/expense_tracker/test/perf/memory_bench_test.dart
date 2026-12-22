@@ -83,11 +83,11 @@ void main() {
             ledger.statementService.statementDue(ledger.account('card')),
         'month': () => ledger.reportService.expense(2026, 10),
         'net worth': () => ledger.balanceService.netWorthAt(today),
-        'search': () => ledger.entryQueryService.search('店12'),
+        'search': () => ledger.searchService.search('店12'),
         'usual': () => ledger.entryQueryService.usual(),
         'year spending': () =>
             ledger.reportService.spendingBetween(DateTime.utc(2026), today),
-        'merchant stats': () => ledger.reportService.merchantStats,
+        'merchant stats': () => ledger.nameService.merchantStats,
         'add': change,
       };
       for (final MapEntry(:key, :value) in rows.entries) {

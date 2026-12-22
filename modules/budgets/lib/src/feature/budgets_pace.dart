@@ -337,14 +337,22 @@ class _LimitHead extends StatelessWidget {
                 strokeWidth: 4,
                 strokeCap: StrokeCap.round,
                 color: markOf(tone),
-                backgroundColor: tintOf(tone, 0.3),
+                backgroundColor: trackOf(tone, 0.3),
               ),
               Center(child: GlyphIcon(glyph, size: 16, color: tone)),
             ],
           ),
         ),
-        const Spacer(),
-        if (alert != null) StatusBadge(alert),
+        // Beside the ring on a narrow card with the largest text it draws a
+        // little smaller rather than run off.
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.topEnd,
+            child: alert == null
+                ? null
+                : FittedBox(fit: BoxFit.scaleDown, child: StatusBadge(alert)),
+          ),
+        ),
       ],
     );
   }

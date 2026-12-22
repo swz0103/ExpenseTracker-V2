@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/sizes.dart';
 import 'package:design/findable.dart';
 
 import 'package:design/setting_topic.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';
+import 'package:design/theme.dart';
 
 import '../../../core/messages/backup_messages.dart';
 
@@ -18,7 +18,6 @@ import 'package:design/shape.dart';
 class BackupCardRow extends StatelessWidget {
   const BackupCardRow({
     super.key,
-    required this.color,
     required this.title,
     this.detail,
     this.value,
@@ -26,7 +25,6 @@ class BackupCardRow extends StatelessWidget {
     this.onTap,
   });
 
-  final Color color;
   final String title;
   final String? detail;
   final String? value;
@@ -35,7 +33,6 @@ class BackupCardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = deepOf(color);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.medium),
@@ -50,17 +47,12 @@ class BackupCardRow extends StatelessWidget {
                 children: [
                   OneLine(
                     title,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: TextSize.body,
                       fontWeight: FontWeight.w700,
-                      color: ink,
                     ),
                   ),
-                  if (detail != null)
-                    Text(
-                      detail!,
-                      style: TextStyle(fontSize: TextSize.caption, color: ink),
-                    ),
+                  if (detail != null) Text(detail!, style: mutedCaption),
                 ],
               ),
             ),
@@ -69,7 +61,10 @@ class BackupCardRow extends StatelessWidget {
                 padding: const EdgeInsets.only(right: Space.s2),
                 child: OneLine(
                   '${value!} ›',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
             ?trailing,
@@ -102,10 +97,9 @@ class FolderDeniedRow extends StatelessWidget {
           Expanded(
             child: Text(
               BackupWords.folderDenied,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,
-                color: ink,
               ),
             ),
           ),
@@ -121,7 +115,7 @@ class FolderDeniedRow extends StatelessWidget {
   }
 }
 
-/// A way of backing up as a tinted card: its icon, name and tick, then
+/// A way of backing up as a card of the settings: its icon, name and tick, then
 /// its settings below thin rules, each with its value on the right.
 class BackupCard extends StatelessWidget {
   const BackupCard({
@@ -151,12 +145,9 @@ class BackupCard extends StatelessWidget {
       child: ColorCard(
         controlsInside: true,
         color: color,
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s3,
-          Space.s2,
-          Space.s3,
-        ),
+        ground: AppColors.surface,
+        radius: Radii.largeIncreased,
+        padding: const EdgeInsets.all(Space.s3).copyWith(right: Space.s2),
         child: Column(
           children: [
             ToggleRow(
@@ -165,18 +156,9 @@ class BackupCard extends StatelessWidget {
               label: title,
               child: Row(
                 children: [
-                  SquareIcon(glyph, color, size: IconTile.row),
-                  const SizedBox(width: Space.s4),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w800,
-                        color: deepOf(color),
-                      ),
-                    ),
-                  ),
+                  TintedIcon(glyph, value ? color : AppColors.faint),
+                  const SizedBox(width: Space.s3),
+                  Expanded(child: OneLine(title, style: AcrossCard.titleStyle)),
                   TickSwitch(
                     value: value,
                     color: color,
@@ -187,9 +169,9 @@ class BackupCard extends StatelessWidget {
               ),
             ),
             for (final row in rows) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: Space.s2),
-                child: Divider(height: 12, color: tintOf(color, 0.4)),
+              const Padding(
+                padding: EdgeInsets.only(right: Space.s2),
+                child: Divider(height: 12),
               ),
               row,
             ],

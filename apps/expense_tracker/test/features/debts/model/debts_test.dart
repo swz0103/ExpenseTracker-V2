@@ -105,4 +105,26 @@ void main() {
     expect(owedByPeople(ledger.accounts, ledger.balanceService), 8200);
     expect([for (final a in openLoans(ledger.accounts)) a.id], ['loan']);
   });
+
+  test('someone new to pay for has an account of their own, owing '
+      'nothing', () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [friend],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    final id = addPerson(ledger.accountCommands, () => 'ben', 'Ben');
+    expect(id, 'ben');
+    final added = ledger.account(id);
+    expect((added.name, added.kind), ('Ben', AccountKind.receivable));
+    expect(ledger.balanceService.balance(id), 0);
+    expect(peopleOwing(ledger.accounts, ledger.balanceService), [
+      friend,
+      added,
+    ]);
+  });
 }

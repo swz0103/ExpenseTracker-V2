@@ -191,7 +191,7 @@ void main() {
           ..statementService.instalmentsOn(card);
       }, under: 2000);
 
-      timed('search', () => ledger.entryQueryService.search('午餐'), under: 2000);
+      timed('search', () => ledger.searchService.search('午餐'), under: 2000);
 
       // One entry saved, then the month it is in, the balances and the
       // card shown again: the work redone for one change.

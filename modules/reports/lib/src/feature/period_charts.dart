@@ -324,11 +324,12 @@ class _BarsPainter extends CustomPainter {
         if (v != null)
           Offset(slot * (i + 0.5), 8 + plot * 0.55 * (1 - (v - low) / span)),
     ];
+    // In the tone of words, not of the bars it is drawn over.
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round
-      ..color = markOf(AppColors.investment).withValues(alpha: grow);
+      ..color = AppColors.investment.withValues(alpha: grow);
     canvas.drawPath(Path()..addPolygon(points, false), paint);
     for (final p in points) {
       canvas.drawCircle(p, 3, Paint()..color = AppColors.white);
@@ -338,7 +339,7 @@ class _BarsPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6
-          ..color = markOf(AppColors.investment).withValues(alpha: grow),
+          ..color = AppColors.investment.withValues(alpha: grow),
       );
     }
   }

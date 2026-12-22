@@ -13,6 +13,9 @@ import '../../../core/ledger/trading.dart';
 import '../../../core/widgets/calculator.dart';
 import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/pickers_days.dart';
+
+import 'package:design/popover.dart';
+
 import '../model/compose_form.dart';
 import '../../../core/messages/installment_messages.dart';
 import '../../../core/messages/problem_messages.dart';
@@ -84,21 +87,31 @@ extension ComposerPickers on ComposerState {
       // written on, in each month it pages to (review 50 7).
       for (final e in composerLedger.entries.inMonth(year, month)) e.date,
     };
-    final day = await openPage<DateTime>(
-      Words.date,
-      (done) => DayChoices(
-        selected: form.date,
-        // Spending, income and transfers may be 預定, up to the write
-        // rules' limit; shares change hands on the day they do (D25).
-        latest: form.mode == ComposeMode.investment
-            ? composerLedger.today
-            : latestEntryDay(composerLedger.today),
-        today: composerLedger.today,
-        marksOf: marksOf,
-        color: color,
-        onPick: done,
-      ),
+    DayChoices choices(void Function(DateTime) done) => DayChoices(
+      selected: form.date,
+      // Spending, income and transfers may be 預定, up to the write
+      // rules' limit; shares change hands on the day they do (D25).
+      latest: form.mode == ComposeMode.investment
+          ? composerLedger.today
+          : latestEntryDay(composerLedger.today),
+      today: composerLedger.today,
+      marksOf: marksOf,
+      color: color,
+      onPick: done,
     );
+    // Over the form, just above the keypad, while there is one; a trade
+    // opens the calendar in the form's place.
+    // Opened with the sheet, as 改日期 does, it waits for the sheet to
+    // be in place, so the calendar stands above where the keypad stops.
+    if (padShown) await settled(context);
+    if (!mounted) return;
+    final day = padShown
+        ? await showPopover<DateTime>(
+            context,
+            above: typing.heightIn(context),
+            build: choices,
+          )
+        : await openPage<DateTime>(Words.date, choices);
     if (day != null) update(() => form.date = day);
   }
 
@@ -171,7 +184,7 @@ extension ComposerPickers on ComposerState {
     final picked = await openPage<String>(
       Words.merchant,
       (done) => MerchantPicker(
-        known: composerLedger.entryQueryService.merchants,
+        known: composerLedger.nameService.merchantPicks,
         initial: form.merchant,
         onDone: done,
       ),
@@ -184,7 +197,7 @@ extension ComposerPickers on ComposerState {
     final picked = await openPage<List<String>>(
       Words.tag,
       (done) => TagPicker(
-        known: composerLedger.reportService.tags,
+        known: composerLedger.nameService.tags,
         initial: form.tags,
         onDone: done,
       ),

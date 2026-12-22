@@ -1,0 +1,51 @@
+import 'package:design/words/words.dart';
+
+/// The words of 帳戶 and of an account's page.
+abstract final class AccountWords {
+  /// Under the cards' group: what every card's last statement still asks.
+  static String due(String money) => '應繳 $money';
+
+  /// The day a card's bill is due, at the foot of its card: 10/15 繳.
+  static String dueOn(String day) => '$day 繳';
+
+  /// A foreign balance's worth: 約 NT$ 3,210.
+  static String about(String money) => '約 NT\$ $money';
+
+  /// A group of accounts as a screen reader says it.
+  static String group(String kind, String count, String sum) =>
+      '$kind，$count，$sum';
+  static String sum(String money) => '小計 $money';
+
+  // How an account's balance is said before its figure.
+  static const balance = '餘額';
+  static const dueNow = '本期應繳';
+
+  // The ranges of an account's line.
+  static const month1 = Words.range1Month;
+  static const month3 = Words.range3Months;
+  static const month6 = Words.range6Months;
+  static const year = Words.range1Year;
+  static const all = Words.all;
+
+  /// What the change beside the balance is over.
+  static const lastMonth = '近 1 個月';
+  static const last3 = '近 3 個月';
+  static const last6 = '近 6 個月';
+  static const lastYear = '近 1 年';
+  static const sinceStart = '從開始到現在';
+  static String lastDays(String days) => '近 $days';
+
+  static const flowIn = '本月流入';
+  static const flowOut = '本月流出';
+  static const noneThisMonth = '這個月沒有紀錄';
+
+  /// The line as a screen reader says it: over what, from how much to
+  /// how much, the highest and the lowest.
+  static String line({
+    required String range,
+    required String from,
+    required String to,
+    required String high,
+    required String low,
+  }) => '餘額走勢，$range，從 $from 到 $to，最高 $high，最低 $low';
+}

@@ -9,16 +9,19 @@ import 'package:ledger_entries/model/recurring.dart';
 
 import '../model/recurring_reads.dart';
 
-/// The pages of 定期交易, by key.
+/// 定期交易 by key: the page, and the page opened on another of its tabs.
+/// The last three were pages of their own before the page took them in
+/// (2026-12-20), and keep their keys, so whatever names one still opens
+/// what it held.
 abstract final class RecurringPages {
-  /// 定期交易: the month's calendar, which the app also opens from
-  /// elsewhere (總覽's 定期交易 block) by this key alone.
+  /// 定期交易 on the month, which the app also opens from elsewhere
+  /// (首頁's next charge) by this key alone.
   static const main = PageKey('recurring.recurring');
 
-  /// 管理固定項目.
+  /// 全部項目, once 管理固定項目.
   static const manage = PageKey('recurring.manage');
 
-  /// 訂閱與固定支出.
+  /// 全部項目 too, with what each costs a year: once 訂閱與固定支出.
   static const subscriptions = PageKey('recurring.subscriptions');
 
   /// 已暫停.
@@ -42,13 +45,12 @@ final class RecurringLooks {
   final bool Function(BuildContext context, void Function() command)
   refusalShown;
 
-  /// Adds an item (on the day `on` when given), or changes `item`, after
-  /// making sure there is an account to book it to.
+  /// Adds an item, or changes `item`, after making sure there is an
+  /// account to book it to.
   final Future<void> Function(
     BuildContext context,
     BookView book, {
     Recurring? item,
-    DateTime? on,
   })
   edit;
 }
@@ -81,16 +83,14 @@ final class RecurringScope {
     if (market) BookTopic.market,
   });
 
-  /// An item's colour and mark: its category's.
-  (Glyph, Color) markOf(Recurring item) {
-    final c = book.categoryOf(item.category);
-    return (looks.glyphOf(c.icon), shownColor(Color(c.color)));
-  }
+  /// An item's mark: its category's. Its colour is the page's own orange
+  /// ([ToolColors.recurring]), one for every item.
+  Glyph glyphOf(Recurring item) => looks.glyphOf(book.iconOf(item.category));
 
-  /// [item]'s amount in its account's currency, or dots while hidden.
-  String amountOf(Recurring item) => shown.orDots(
-    amountIn(item.amount, book.accountOf(item.account).currency),
-  );
+  /// [item]'s amount in its account's currency, an income with its +; or
+  /// dots while hidden.
+  String amountOf(Recurring item) =>
+      '${item.income ? '+' : ''}${shown.moneyIn(item.amount, book.accountOf(item.account).currency)}';
 
   /// What a screen reader says for [item]'s amount.
   String spokenOf(Recurring item) => shown.spoken(
@@ -99,7 +99,7 @@ final class RecurringScope {
     sense: item.income ? AmountSense.income : AmountSense.spending,
   );
 
-  /// Opens the app's form on [item], or a new one (on [on]).
-  Future<void> edit(BuildContext context, {Recurring? item, DateTime? on}) =>
-      looks.edit(context, page.book, item: item, on: on);
+  /// Opens the app's form on [item], or a new one.
+  Future<void> edit(BuildContext context, {Recurring? item}) =>
+      looks.edit(context, page.book, item: item);
 }

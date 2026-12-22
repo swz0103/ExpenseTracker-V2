@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+
+import '../../../core/widgets/amount_pad.dart' show SaveTick;
 
 import '../model/compose_form.dart';
 import 'compose_actions.dart';
@@ -33,7 +36,8 @@ final class ExtrasFields {
     final photos = _a.photos;
     final withPhoto = photos != null || _f.receipt != null;
     if (_a.viewing && filled.isEmpty) return const SizedBox.shrink();
-    final open = _f.more || _a.viewing;
+    // With the keypad under the form they open in its place (panel).
+    final open = (_f.more && !_a.padShown) || _a.viewing;
     final names = [
       if (expense) Words.merchant,
       Words.tag,
@@ -98,4 +102,90 @@ final class ExtrasFields {
       ],
     );
   }
+
+  /// 商家、標籤、備註 opened in the keypad's place (2026-12-20): the
+  /// merchants and tags each a row with its name before it, then the
+  /// note on one line, the receipt and ✓, read as [done], doing [onDone].
+  Widget panel({
+    required bool expense,
+    required String done,
+    required VoidCallback onDone,
+  }) {
+    final photos = _a.photos;
+    return ColoredBox(
+      color: PressColors.pad,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.s4,
+          Space.s2,
+          Space.s4,
+          Space.s4,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (expense)
+              _named(Words.merchant, [
+                for (final name in _f.merchantChoices())
+                  WordChip(
+                    name,
+                    () => _a.update(() => _f.toggleMerchant(name)),
+                    color: _a.color,
+                    fill: _key,
+                    picked: name == _f.merchant,
+                  ),
+                WordChip('＋', _a.pickMerchant, color: _a.color, fill: _key),
+              ]),
+            _named(Words.tag, [
+              for (final tag in _f.tagChoices())
+                WordChip(
+                  '#$tag',
+                  () => _a.update(() => _f.toggleTag(tag)),
+                  color: _a.color,
+                  fill: _key,
+                  picked: _f.tags.contains(tag),
+                ),
+              WordChip('＋', _a.pickTags, color: _a.color, fill: _key),
+            ]),
+            const SizedBox(height: Space.s2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: NoteField(
+                    controller: _a.note,
+                    viewing: false,
+                    fill: _key,
+                  ),
+                ),
+                if (photos != null) ...[
+                  const SizedBox(width: Space.s2),
+                  _a.receiptSquare(photos),
+                ],
+                const SizedBox(width: Space.s2),
+                SaveTick(color: _a.color, label: done, onTap: onDone),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A row of words to pick with its [name] before it.
+  Widget _named(String name, List<Widget> words) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: Row(
+      children: [
+        Text(name, style: mutedSmall),
+        const SizedBox(width: Space.s3),
+        Expanded(child: WordRow(words)),
+      ],
+    ),
+  );
+
+  /// The fill of what is picked or typed in the panel: the keypad's
+  /// keys', which shows on the panel's grey.
+  static const _key = PressColors.padKey;
 }

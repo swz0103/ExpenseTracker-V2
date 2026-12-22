@@ -3,7 +3,7 @@
 /// the scrolling part, at 100% and 200% text.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:design/components/button_face.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/android_text_scale.dart';
@@ -32,7 +32,7 @@ void main() {
       await go(t, [
         '更多',
         '定期交易',
-        '~管理',
+        '全部項目',
         'Netflix',
         '^每月 5 日',
         mode,
@@ -54,7 +54,10 @@ void main() {
         // Each cell is still a full-height target.
         final tap = t.getRect(
           find
-              .ancestor(of: find.text('日').last, matching: find.byType(InkWell))
+              .ancestor(
+                of: find.text('日').last,
+                matching: find.byType(ButtonFace),
+              )
               .first,
         );
         expect(tap.height, greaterThanOrEqualTo(48));

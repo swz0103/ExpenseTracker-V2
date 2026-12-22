@@ -1,33 +1,56 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../theme.dart';
+import 'tones.dart';
 
 // Tints, deeper words and colours picked from a name.
 
-/// [color] mixed into the paper: the flat tint of a card in that colour.
-/// The same mix on the dark paper gives the dark card, as deep as an
-/// account's card (a little under a fifth of the colour); stronger tints
-/// grow much more slowly there, so nothing on the dark theme glows.
-Color tintOf(Color color, [double amount = 0.2]) => Color.lerp(
-  AppColors.paper,
-  color,
-  Shade.dark ? _darkAmount(amount) : amount,
-)!;
+/// The flat tint of a card in [color], [amount] of it on the paper. On
+/// the dark theme every hue as light and as coloured as the next
+/// ([toneOf]): as light as a grey card ([AppColors.surface]) however weak
+/// the tint, so a card shows on a page and on a sheet alike, and stronger
+/// tints only a little lighter, so nothing glows.
+Color tintOf(Color color, [double amount = 0.2]) {
+  if (!Shade.dark) return Color.lerp(AppColors.paper, color, amount)!;
+  final more = math.max(amount - 0.2, 0.0);
+  return toneOf(
+    color,
+    light: Tone.card.light + more * 0.06,
+    most: Tone.card.most * math.min(amount / 0.2, 1.0) + more * 0.1,
+  );
+}
 
-double _darkAmount(double amount) =>
-    amount <= 0.2 ? amount * 0.95 : 0.19 + (amount - 0.2) * 0.4;
+/// The empty part of a bar or a ring in [color]: [amount] of it on the
+/// paper; on the dark theme a groove, darker than the card it is let into.
+Color trackOf(Color color, double amount) => Shade.dark
+    ? toneOf(color, light: 0.325, most: 0.02)
+    : tintOf(color, amount);
 
-/// [color] a step deeper for words on its own tint, or a step lighter on
-/// the dark theme: as little as reads at 4.5:1 on a tint of up to 0.3.
+/// A bar beside a [markOf] one that stands for what was before, such as
+/// 比較's last month: the same colour, quieter.
+Color pastMarkOf(Color color) =>
+    Shade.dark ? toneOf(color, light: 0.45, most: 0.045) : tintOf(color, 0.4);
+
+/// [color] a step deeper for words on its own tint, as little as reads at
+/// 4.5:1 on a tint of up to 0.3; on the dark theme lighter, and as light
+/// in every hue.
 Color deepOf(Color color) {
-  final toward = Shade.dark ? const Color(0xFFFFFFFF) : _darkWords;
   final under = tintOf(color, 0.3);
-  for (var amount = Shade.dark ? 0.2 : 0.3; amount < 1; amount += 0.05) {
-    final words = Color.lerp(color, toward, amount)!;
+  if (Shade.dark) {
+    for (var light = Tone.words.light; light < 1; light += 0.01) {
+      final words = toneOf(color, light: light, most: Tone.words.most);
+      if (contrastOf(words, under) >= 4.5) return words;
+    }
+    return const Color(0xFFFFFFFF);
+  }
+  for (var amount = 0.3; amount < 1; amount += 0.05) {
+    final words = Color.lerp(color, _darkWords, amount)!;
     if (contrastOf(words, under) >= 4.5) return words;
   }
-  return toward;
+  return _darkWords;
 }
 
 /// Words on a solid [fill]: white where white reads at 4.5:1, otherwise
@@ -83,14 +106,32 @@ const nameColors = [
   Palette.blue,
 ];
 
-/// A chosen button's fill, among others of its kind: solid on the light
-/// theme; on the dark one a quiet tint of it, outlined ([chosenEdge]) and
-/// with words in its own hue ([chosenInk]), not a bright block.
-Color chosenFill(Color color) => Shade.dark ? tintOf(color, 0.3) : color;
+/// What is filled with [color] itself: the page's own action, a switch
+/// that is on, an icon's square. The colour on the light theme; on the
+/// dark one [Tone.solid] of it, so white reads on it and nothing glares.
+Color solidFill(Color color) => Shade.dark ? Tone.solid.of(color) : color;
 
-/// Words and marks on a chosen button.
-Color chosenInk(Color color) => Shade.dark ? deepOf(color) : wordsOn(color);
+/// Words and marks on a [solidFill].
+Color solidInk(Color color) => Shade.dark ? _onSolid : wordsOn(color);
 
-/// The outline of a chosen button: only on the dark theme.
-BorderSide chosenEdge(Color color) =>
-    Shade.dark ? BorderSide(color: color, width: 1.5) : BorderSide.none;
+/// A glyph on a [solidFill]: as [marksOn], white wherever it reads.
+Color solidMark(Color color) => Shade.dark ? _onSolid : marksOn(color);
+
+/// Not quite white, which glares on the dark theme.
+const _onSolid = Color(0xFFE7ECEE);
+
+/// The ground of one that may be [picked] among others, such as a day, an
+/// account or a page's tab. On the dark theme every picked one looks the
+/// same (2026-12-22): filled with [solidFill] of [color], with no outline,
+/// everything written on it in one ink ([pickedInk]). Otherwise [rest],
+/// which on the light theme is told whether it is picked by its caller.
+Color pickedFill(Color color, {required bool picked, required Color rest}) =>
+    picked && Shade.dark ? solidFill(color) : rest;
+
+/// Words and marks on a [pickedFill]; [rest] unless it is picked on the
+/// dark theme.
+Color pickedInk(
+  Color color, {
+  required bool picked,
+  Color rest = AppColors.ink,
+}) => picked && Shade.dark ? solidInk(color) : rest;

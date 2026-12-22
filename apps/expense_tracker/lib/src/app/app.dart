@@ -86,12 +86,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       Appearance.light => false,
       Appearance.dark => true,
     };
+    final contrast = preferences?.highContrast ?? false;
     if (first) {
       Shade.dark = dark;
+      Shade.contrast = contrast;
       return;
     }
-    if (dark == Shade.dark) return;
-    Shade.show(dark: dark);
+    if (dark == Shade.dark && contrast == Shade.contrast) return;
+    Shade.show(dark: dark, contrast: contrast);
     // The Material theme and the status bar follow on the next build.
     setState(() {});
   }

@@ -96,7 +96,7 @@ class _RangePanelState extends State<_RangePanel> {
     final lastMonth = _make(today.year, today.month - 1, 1);
     return [
       (Words.today, today, today),
-      ('本週', weekStart, today),
+      (Words.thisWeek, weekStart, today),
       ('本月', _make(today.year, today.month, 1), today),
       ('上月', lastMonth, _make(today.year, today.month, 0)),
       ('今年', _make(today.year, 1, 1), today),
@@ -245,11 +245,8 @@ class _RangePanelState extends State<_RangePanel> {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: edge ? chosenFill(color) : null,
+                  color: edge ? solidFill(color) : null,
                   shape: BoxShape.circle,
-                  border: edge && Shade.dark
-                      ? Border.all(color: color, width: 1.5)
-                      : null,
                 ),
                 // Grows with the phone's text until the circle is full, then
                 // keeps to it, as the seven days must share the width.
@@ -263,7 +260,7 @@ class _RangePanelState extends State<_RangePanel> {
                       color: out
                           ? AppColors.hint
                           : edge
-                          ? chosenInk(color)
+                          ? solidInk(color)
                           : AppColors.ink,
                     ),
                   ),

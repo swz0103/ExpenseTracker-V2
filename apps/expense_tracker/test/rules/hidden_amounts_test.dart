@@ -3,6 +3,7 @@ import 'package:design/display/amount.dart'
 import 'package:design/display/shown.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/search_messages.dart';
 import 'package:expense_tracker/src/features/entries/forms/entry_view_card.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter/material.dart';
@@ -52,6 +53,7 @@ void main() {
     // be (each of them has three digits or more).
     for (final words in [
       '2026 / 10',
+      '2026 年 10 月',
       '2025/1/8',
       '21:00',
       '12.0%',
@@ -60,6 +62,8 @@ void main() {
       '37 次',
       '▲ 4.00',
       '3 期 · 首期 ••••',
+      '紀錄 135',
+      '找到 135 項',
       '45',
     ]) {
       expect(writesAmount(words, const []), isFalse, reason: words);
@@ -95,8 +99,8 @@ void main() {
         }
         // A line read out that says one hidden figure in words says each
         // of them so, the dots never left beside: a line with two read the
-        // gain in place of the shares (a holding's row, 2330 · 正 金額已隱藏
-        // 股 · 損益 ••••).
+        // gain in place of the shares (a holding's row before the cards, 2330
+        // · 正 金額已隱藏 股 · 損益 ••••).
         if (what == _readsOut &&
             words
                 .split('\n')
@@ -198,6 +202,9 @@ const _samples = <String, Set<String>>{
   '桌面小工具': {'7,660'},
   // A line of a file to import, as an example.
   '匯入 CSV': {'268', '2026-11-03'},
+  // 每 100萬: a choice of how far apart milestones are, the same on every
+  // book.
+  '淨資產 改目標': {'100'},
   // The calculator's key.
   '記一筆 計算機': {'000'},
 };
@@ -226,8 +233,17 @@ final _notAmounts = [
   RegExp(r'^\d{4}$'),
   RegExp(r'\d{1,2}:\d{2}'),
   RegExp(r'[+\-−]?\d[\d,.]*\s*%'),
-  RegExp(r'\d[\d,]*\s*(天|筆|次|個|期|月|日)'),
+  RegExp(r'\d[\d,]*\s*(天|筆|次|個|項|期|月|日)'),
   RegExp(r'[▲▼]\s*[\d,.]+'),
+  // A pill of 搜尋: a kind and how many of it were found.
+  for (final kind in [
+    SearchWords.all,
+    SearchWords.records,
+    SearchWords.merchants,
+    SearchWords.recurring,
+    SearchWords.settings,
+  ])
+    RegExp('^$kind \\d+\\+?\$'),
 ];
 
 /// Entries looked at with every detail that holds an amount: its parts,

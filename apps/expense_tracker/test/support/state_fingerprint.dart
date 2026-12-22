@@ -89,7 +89,7 @@ Map<String, String> stats(Ledger l) {
   for (final a in l.accounts.all) {
     out['bal:${a.id}'] = '${b.balance(a.id)}';
     out['bal:${a.id}@8/31'] = '${b.balance(a.id, until: last(8))}';
-    out['weekly:${a.id}'] = '${b.weeklyChanges(a.id)}';
+    out['trend:${a.id}'] = '${b.trend(a.id, from: last(5))}';
   }
   for (var m = 6; m <= 10; m++) {
     out['nw:$m'] = '${b.netWorthAt(last(m))}';
@@ -115,16 +115,16 @@ Map<String, String> stats(Ledger l) {
     out['tagBudget:$m'] =
         '${BudgetService.of(l.budgetSpending).spentOnTag('旅遊', 2026, m)}';
   }
-  for (final (n, c, v) in r.merchantStats) {
+  for (final (n, c, v) in l.nameService.merchantStats) {
     out['merchAll:$n'] = '$c/$v';
   }
-  for (final (n, c, v) in r.tagStats) {
+  for (final (n, c, v) in l.nameService.tagStats) {
     out['tagAll:$n'] = '$c/$v';
   }
-  out['tags'] = _l(r.tags);
-  out['merchants'] = _l(l.entryQueryService.merchants);
-  for (final m in l.entryQueryService.merchants) {
-    out['lastAt:$m'] = '${l.entryQueryService.categoryAt(m)}';
+  out['tags'] = _l(l.nameService.tags);
+  out['merchants'] = _l(l.nameService.merchantPicks);
+  for (final m in l.nameService.merchantPicks) {
+    out['lastAt:$m'] = '${l.nameService.categoryAt(m)}';
   }
   out['usual'] = _l([for (final e in l.entryQueryService.usual()) show(e)]);
   out['usualIncome'] = _l([
@@ -133,7 +133,7 @@ Map<String, String> stats(Ledger l) {
   out['usualTransfers'] = _l([
     for (final e in l.entryQueryService.usualTransfers()) show(e),
   ]);
-  out['catsByUse'] = _l(r.categoriesByUse(income: false));
+  out['catsByUse'] = _l(l.nameService.categoriesByUse(income: false));
   for (final a in l.accounts.all.where((a) => a.kind == AccountKind.card)) {
     out['card:${a.id}:due'] = '${l.statementService.statementDue(a)}';
     out['card:${a.id}:unbilled'] =

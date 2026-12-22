@@ -1,7 +1,7 @@
 // ENT-04: what the calculator shows is what it keeps. A sum that is not
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
-import 'package:design/theme.dart' show AppColors, appTheme;
+import 'package:design/theme.dart' show PressColors, appTheme;
 import 'package:design/type.dart' show FigureScale;
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
@@ -73,7 +73,7 @@ void main() {
     final semantics = tester.widget<Semantics>(
       find.descendant(of: key, matching: find.byType(Semantics)).first,
     );
-    final greyed = material.color == AppColors.tile;
+    final greyed = material.color == PressColors.pill;
     expect(semantics.properties.enabled, !greyed);
     return greyed;
   }
@@ -235,7 +235,11 @@ void main() {
     final paragraph = tester.renderObject<RenderParagraph>(
       find.byType(RichText).first,
     );
-    expect(paragraph.text.toPlainText(), 'NT\$\n999,999,999');
+    // Whole, the unit beside it or over it.
+    expect(
+      paragraph.text.toPlainText().replaceAll('\n', ' '),
+      'NT\$ 999,999,999',
+    );
     // Inside the room beside the mark, and not below six tenths.
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
     expect(drawn, greaterThanOrEqualTo(FigureScale.least));

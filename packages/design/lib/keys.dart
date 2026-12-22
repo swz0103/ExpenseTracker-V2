@@ -16,8 +16,14 @@ abstract final class Keys {
   /// The button of a note at the foot of the screen, such as 復原.
   static Key snack(String name) => ValueKey('snack:$name');
 
+  /// A choice of a small menu, such as a record's long-press menu.
+  static Key menu(String name) => ValueKey('menu:$name');
+
   /// A key of the amount calculator: a digit, an operation or 完成.
   static Key calc(String name) => ValueKey('calc:$name');
+
+  /// A key of 記一筆's keypad under the form, by what it types.
+  static Key pad(String name) => ValueKey('pad:$name');
 
   /// Why the calculator's sum cannot be kept, under its figure.
   static const calcProblem = ValueKey('calc-problem');
@@ -37,7 +43,7 @@ abstract final class Keys {
   /// The composer's 刪除 (an entry looked at) or 暫存 (a new one).
   static const discard = ValueKey('compose:discard');
 
-  /// 略過 beside 入帳 on the recurring calendar: the item [id]'s [day].
+  /// 略過 beside 入帳 on 定期交易: the item [id]'s [day].
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
 
@@ -92,14 +98,14 @@ abstract final class Keys {
   /// The composer's fold of merchant, tags, note and receipt.
   static const extras = ValueKey('compose:extras');
 
-  /// 完成 over the account wallet while its cards turn.
-  static const walletDone = ValueKey('wallet:done');
-
   /// 完成 at the top of a whole-screen task, such as 排序帳戶.
   static const done = ValueKey('flow:done');
 
   /// 關於's card with the version: tapped, it looks for a newer one.
   static const checkUpdate = ValueKey('update:check');
+
+  /// 設定's magnifier, and the ✕ it turns to.
+  static const searchSettings = ValueKey('settings:search');
 
   /// The switch that keeps backups with photos to Wi-Fi.
   static const photosOnWifi = ValueKey('backup:photos-on-wifi');

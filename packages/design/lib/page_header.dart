@@ -6,6 +6,7 @@ import 'components/one_line.dart';
 import 'theme.dart';
 import 'shape.dart';
 import 'spacing.dart';
+import 'display/date.dart';
 import 'words/words.dart';
 
 import 'package:core/time/month_arithmetic.dart';
@@ -47,20 +48,34 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// 「‹ 2026 / 10 ›」.
+/// 「‹ 2026 / 10 ›」 beside a page's title, or 「‹ 2026 年 10 月 ›」 on a
+/// row of its own when [full], as the redesigned pages show it (首頁,
+/// 紀錄, 帳戶, 預算, 定期交易; 2026-12-20). With the phone's text large
+/// the short form is kept: the full one does not fit 320 dp at 200%.
 class MonthSwitch extends StatelessWidget {
   const MonthSwitch({
     super.key,
     required this.month,
     required this.onChanged,
+    this.earliest,
     this.latest,
+    this.full = false,
+    this.onPick,
   });
+
+  /// Whether the month is written in words, on a row of its own.
+  final bool full;
 
   final (int, int) month;
   final ValueChanged<(int, int)> onChanged;
 
-  /// The last month that may be chosen.
+  /// The first and the last month that may be chosen.
+  final (int, int)? earliest;
   final (int, int)? latest;
+
+  /// Opens the page's own list of months, such as 預算管理's year of them;
+  /// none leaves the month as words.
+  final VoidCallback? onPick;
 
   (int, int) _step(int by) {
     return shiftMonth(month.$1, month.$2, by);
@@ -69,17 +84,34 @@ class MonthSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (year, m) = month;
+    final first = earliest;
     final last = latest;
+    final atStart =
+        first != null && monthIndex(year, m) <= monthIndex(first.$1, first.$2);
     final atEnd =
         last != null && monthIndex(year, m) >= monthIndex(last.$1, last.$2);
     return StepSwitch(
-      label: '$year / $m',
+      label: full && !largeText(context)
+          ? formatYMMM(DateTime.utc(year, m))
+          : '$year / $m',
+      // Read out in words however short it is written.
+      spoken: full ? formatYMMM(DateTime.utc(year, m)) : null,
       previousLabel: Words.previousMonth,
       nextLabel: Words.nextMonth,
-      onPrevious: () => onChanged(_step(-1)),
+      onLabelTap: onPick,
+      labelHint: Words.pickMonth,
+      onPrevious: atStart ? null : () => onChanged(_step(-1)),
       onNext: atEnd ? null : () => onChanged(_step(1)),
+      // On its own row: across it, the arrows at its ends, the month bold.
+      expand: full,
+      style: full ? _fullStyle : StepSwitch.wordsStyle,
     );
   }
+
+  static const _fullStyle = TextStyle(
+    fontSize: TextSize.title,
+    fontWeight: FontWeight.w800,
+  );
 }
 
 /// Words between a back and a forward arrow, such as a month, a week or
@@ -90,21 +122,28 @@ class StepSwitch extends StatelessWidget {
   const StepSwitch({
     super.key,
     required this.label,
+    this.spoken,
     required this.previousLabel,
     required this.nextLabel,
     this.onPrevious,
     this.onNext,
     this.onLabelTap,
     this.labelHint = '選擇範圍',
-    this.style = const TextStyle(
-      fontSize: TextSize.title,
-      fontWeight: FontWeight.w600,
-    ),
+    this.style = wordsStyle,
     this.iconSize = 18,
     this.expand = false,
   });
 
   final String label;
+
+  /// [label] as a screen reader says it, when not as written.
+  final String? spoken;
+
+  /// How the words are written unless asked otherwise.
+  static const wordsStyle = TextStyle(
+    fontSize: TextSize.title,
+    fontWeight: FontWeight.w600,
+  );
 
   /// What the arrows are called, such as 上個月 and 下個月.
   final String previousLabel;
@@ -133,6 +172,7 @@ class StepSwitch extends StatelessWidget {
       label,
       alignment: Alignment.center,
       textAlign: TextAlign.center,
+      semanticsLabel: spoken,
       style: style,
     );
     if (tap != null) {

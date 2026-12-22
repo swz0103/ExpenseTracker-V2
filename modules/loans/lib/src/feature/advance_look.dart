@@ -20,6 +20,18 @@ String? oldestAge(DateTime today, Entry oldest) {
   };
 }
 
+/// The one lent first of [owed], sums still owed by one person or more;
+/// null without any. What was owed from the start came before every
+/// other, though no day is known for it (R136-2).
+Entry? oldestOwed(Iterable<Entry> owed) {
+  Entry? oldest;
+  for (final sum in owed) {
+    if (TransferDrafts.isOpeningOwed(sum)) return sum;
+    if (oldest == null || sum.date.isBefore(oldest.date)) oldest = sum;
+  }
+  return oldest;
+}
+
 /// A sum paid for someone on screen.
 StatusLook advanceLook(AdvanceStatus status) => switch (status) {
   AdvanceStatus.open => const StatusLook(

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
@@ -22,26 +21,26 @@ import 'phone_broker.dart';
 import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
-import '../features/categories/ui/categories_page.dart';
-import 'review_page.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
+import 'search_everything.dart';
 import 'settings_page.dart';
-import '../core/widgets/shown_amounts.dart';
+import 'shell_pages.dart';
+import 'shell_stops.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
-import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 import '../core/messages/shell_messages.dart';
+import 'kept_note.dart';
 
 enum _Tab { overview, ledger, accounts, more }
 
-/// The app frame: the page, and 總覽、紀錄、記一筆、帳戶、更多 along the
+/// The app frame: the page, and 首頁、紀錄、記一筆、帳戶、更多 along the
 /// bottom. Pages under 更多 and each account open in
 /// place with a back arrow; the system back closes them first.
 class AppShell extends StatefulWidget {
@@ -85,41 +84,21 @@ class _AppShellState extends State<AppShell> {
 
   Widget _tour() => Tour(
     onDone: _toured,
-    stops: [
-      TourStop(
-        target: _recordKey,
-        round: true,
-        pad: 10,
-        glyph: Glyph.add,
-        title: TourWords.recordTitle,
-        detail: TourWords.recordDetail,
-      ),
-      TourStop(
-        target: _summaryKey,
-        pad: 6,
-        glyph: Glyph.eye,
-        title: TourWords.summaryTitle,
-        detail: TourWords.summaryDetail,
-      ),
-      TourStop(
-        target: _moreKey,
-        round: true,
-        pad: 8,
-        glyph: Glyph.safe,
-        title: TourWords.backupTitle,
-        detail: TourWords.backupDetail,
-      ),
-    ],
+    stops: shellStops(record: _recordKey, summary: _summaryKey, more: _moreKey),
   );
 
   /// What the modules add to the screens.
-  late final _modules = ModulePages.installed(widget.services.modules);
+  late final _modules = ModulePages.installed(
+    widget.services.modules,
+    widget.services.preferences?.holdingNames,
+  );
 
   late final Nav _nav = Nav(
     open: _open,
     back: () => setState(() => _page = _parent),
     compose: _compose,
     showEntry: (entry) => _compose(entry: entry),
+    changeEntry: (entry, start) => _compose(entry: entry, start: start),
     market: widget.services.market,
     saveFile: widget.services.backupManager?.exportBytes,
   );
@@ -147,7 +126,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _prepare() async {
     final ledger = widget.ledger;
     await ledger.entryValidator.prepare(_betweenFrames.next);
-    await ledger.entryQueryService.prepareSearch(_betweenFrames.next);
+    await ledger.searchService.prepareSearch(_betweenFrames.next);
     await ledger.prepareReview(_betweenFrames.next);
   }
 
@@ -205,6 +184,7 @@ class _AppShellState extends State<AppShell> {
     Entry? entry,
     Entry? draft,
     Entry? refundOf,
+    ComposeStart? start,
   }) async {
     final ledger = widget.ledger;
     // What each holding had realized, so a sale can say what it made.
@@ -219,6 +199,7 @@ class _AppShellState extends State<AppShell> {
       entry: entry,
       draft: draft,
       refundOf: refundOf,
+      start: start,
       photos: widget.services.receipts,
       scan: widget.services.scanQr,
       brokerDiscount: ledger.settings.broker.discount,
@@ -235,11 +216,9 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     // A firmer knock when this put a budget over its allowance.
-    if (ledger.budgetSpending.budgetService.overAfter(saved)) {
-      Haptics.medium();
-    } else {
-      Haptics.light();
-    }
+    ledger.budgetSpending.budgetService.overAfter(saved)
+        ? Haptics.medium()
+        : Haptics.light();
     // A new expense or income offers 再記一筆: the same again, on today,
     // to change what differs; anything else, to look at what was saved.
     final again =
@@ -255,37 +234,18 @@ class _AppShellState extends State<AppShell> {
                       ?.realized ??
                   0) -
               (realizedBefore[sold] ?? 0);
-    final note = ShellWords.kept(
-      updated: entry != null,
-      realized: made == null || made == 0 ? null : ledger.orDots(signed(made)),
-    );
-    showNote(
+    tellKept(
       context,
-      note,
-      spoken: made == null
-          ? null
-          : ledger.readAloud(note, made, sense: AmountSense.gain),
-      action: again ? ShellWords.recordAgain : ShellWords.look,
-      onAction: again
-          ? () => _compose(type: saved.type, draft: _again(saved))
-          : () => _compose(entry: saved),
+      ledger,
+      saved,
+      updated: entry != null,
+      again: again,
+      made: made,
+      onAgain: () =>
+          _compose(type: saved.type, draft: sameAgain(saved, ledger.today)),
+      onLook: () => _compose(entry: saved),
     );
   }
-
-  /// A new entry like [saved]: its category, account, merchant, amount and
-  /// tags, on today, without its note, receipt or instalments.
-  Entry _again(Entry saved) => Entry(
-    id: '',
-    date: widget.ledger.today,
-    type: saved.type,
-    amount: saved.amount,
-    account: saved.account,
-    category: saved.category,
-    merchant: saved.merchant,
-    tags: saved.tags,
-    parts: saved.parts,
-    home: saved.home,
-  );
 
   /// A page whose account is gone closes after this frame.
   Widget _gone() {
@@ -294,19 +254,6 @@ class _AppShellState extends State<AppShell> {
     });
     return const SizedBox.shrink();
   }
-
-  /// A page under 更多.
-  Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
-    MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
-    MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),
-    MoreDestination.review => ReviewPage(ledger: ledger, nav: _nav),
-    MoreDestination.settings => SettingsPage(
-      ledger: ledger,
-      nav: _nav,
-      services: widget.services,
-      modules: _modules,
-    ),
-  };
 
   Widget _body() {
     final page = _page;
@@ -317,14 +264,18 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
+        onRecords: () => setState(() => _tab = _Tab.ledger),
         notice: overviewNotices(
           widget.services,
           widget.ledger,
+          nav: _nav,
           onAccounts: () => setState(() => _tab = _Tab.accounts),
-          onSecurity: () =>
-              _open(AppRoutes.settingsPart(SettingsDestination.security)),
-          onBackup: () =>
-              _open(AppRoutes.settingsPart(SettingsDestination.backup)),
+        ),
+        foot: overviewStart(
+          widget.services,
+          widget.ledger,
+          nav: _nav,
+          onAccounts: () => setState(() => _tab = _Tab.accounts),
         ),
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
@@ -378,16 +329,39 @@ class _AppShellState extends State<AppShell> {
       modules: _modules,
     ),
     MerchantsRoute() => TagsPage(ledger: ledger, nav: _nav, merchants: true),
-    SectionRoute(:final section) => _morePage(ledger, section),
+    SearchRoute() => SearchEverything(
+      ledger: ledger,
+      nav: _nav,
+      services: widget.services,
+      modules: _modules,
+      start: page,
+    ),
+    RecordsRoute(:final search) => EntriesPage(
+      ledger: ledger,
+      nav: _nav,
+      search: search,
+    ),
+    FoundRoute(page: final found) => _routed(ledger, found),
+    SectionRoute(:final section) => sectionPage(
+      ledger,
+      _nav,
+      section,
+      services: widget.services,
+      modules: _modules,
+    ),
+    NetWorthRoute() => netWorthPage(
+      ledger,
+      _nav,
+      widget.services.preferences?.accounts,
+    ),
   };
 
   @override
   Widget build(BuildContext context) {
     widget.services.onPlace?.call(_page);
-    // Back on the first screen (總覽, no page open) leaves the app as the
-    // home button does, on a phone: it stays open behind, so coming back
-    // within the auto-lock time needs no unlocking. Where the app cannot
-    // be put behind, back closes it.
+    // Back on 首頁 with no page open leaves the app as home does: it stays
+    // open behind, so coming back within the auto-lock time needs no
+    // unlocking. Where the app cannot be put behind, back closes it.
     final first = _page == null && _tab == _Tab.overview;
     final leave = widget.services.leave;
     return PopScope(
@@ -440,7 +414,11 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
       bottomNavigationBar: _BottomBar(
-        tab: _tab,
+        // 紀錄 opened on a search is 紀錄 all the same.
+        tab: switch (_page) {
+          FoundRoute(page: RecordsRoute()) => _Tab.ledger,
+          _ => _tab,
+        },
         onTab: (tab) {
           if (tab != _tab || _page != null) Haptics.selection();
           setState(() {
@@ -490,7 +468,7 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 58,
+          height: 56,
           child: Row(
             children: [
               for (final (i, (item, icon, label)) in _items.indexed) ...[
@@ -521,7 +499,7 @@ class _BottomBar extends StatelessWidget {
           ],
         ),
         child: Material(
-          color: AppColors.accent,
+          color: solidFill(AppColors.accent),
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -531,12 +509,12 @@ class _BottomBar extends StatelessWidget {
             },
             child: SizedBox(
               key: recordKey,
-              width: 50,
-              height: 50,
-              child: const Center(
+              width: Space.target,
+              height: Space.target,
+              child: Center(
                 child: GlyphIcon(
                   Glyph.add,
-                  color: AppColors.onAccent,
+                  color: solidInk(AppColors.accent),
                   weight: 2,
                 ),
               ),

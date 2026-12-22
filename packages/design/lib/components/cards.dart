@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../sizes.dart';
 import '../controls.dart';
-import '../findable.dart';
 import '../glyphs.dart';
 import '../haptics.dart';
 import '../theme.dart';
 import '../components.dart';
 import '../shape.dart';
-import '../setting_topic.dart';
 import '../spacing.dart';
 
 // Flat tinted cards, their grid, the main card and the big segment buttons.
@@ -25,6 +23,7 @@ class ColorCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(Space.s4),
     this.radius = 22,
     this.amount = 0.2,
+    this.ground,
     this.label,
     this.spoken,
     this.controlsInside = false,
@@ -39,6 +38,10 @@ class ColorCard extends StatelessWidget {
 
   /// How much of [color] is in the tint.
   final double amount;
+
+  /// The card's fill itself, in place of a tint of [color]: the grey every
+  /// card of the settings stands on.
+  final Color? ground;
 
   /// What the screen reader says for the whole card, in place of the
   /// words inside, so they are not read twice.
@@ -58,7 +61,7 @@ class ColorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
     final card = Material(
-      color: tintOf(color, amount),
+      color: ground ?? tintOf(color, amount),
       borderRadius: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -82,96 +85,14 @@ class ColorCard extends StatelessWidget {
         ? card
         : Semantics(
             container: true,
+            // A card not pressed itself would take in the one button inside
+            // and be read as that button; a card pressed keeps it apart.
+            explicitChildNodes: controlsInside && onTap == null,
             button: onTap != null,
             label: spoken == null ? label : '$label，$spoken',
             child: card,
           );
     return onTap == null ? framed : Pressable(depth: 0.98, child: framed);
-  }
-}
-
-/// A setting as a card: its icon on a solid square at the top left, a
-/// [TickSwitch] (or nothing) at the top right, its name and one line of
-/// state below. A tap opens its details in a [showCenterPanel]. Search
-/// finds it by [topic], declared where the card is built (N8).
-class SettingCard extends StatelessWidget {
-  const SettingCard({
-    super.key,
-    required this.topic,
-    required this.glyph,
-    required this.color,
-    required this.title,
-    required this.detail,
-    this.value,
-    this.onChanged,
-    this.onTap,
-  });
-
-  final SettingTopic topic;
-  final Glyph glyph;
-  final Color color;
-  final String title;
-  final String detail;
-
-  /// Whether it is on; null when the card has no switch.
-  final bool? value;
-  final ValueChanged<bool>? onChanged;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = value;
-    // Switched off, the card fades to a light grey: on and off read at a
-    // glance, not only by the small tick.
-    final off = on == false;
-    final tone = off ? AppColors.faint : color;
-    final words = off ? AppColors.muted : deepOf(color);
-    return Findable(
-      topic: topic,
-      child: ColorCard(
-        color: tone,
-        onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s4,
-          Space.s2,
-          Space.s4,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SquareIcon(glyph, tone, size: IconTile.large),
-                const Spacer(),
-                if (on != null)
-                  TickSwitch(
-                    value: on,
-                    color: tone,
-                    label: title,
-                    onChanged: onChanged,
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.s4),
-            OneLine(
-              title,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
-                color: words,
-              ),
-            ),
-            const SizedBox(height: Space.half),
-            OneLine(
-              detail,
-              style: TextStyle(fontSize: TextSize.small, color: words),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -193,14 +114,17 @@ final class FigureFit {
   /// stands beside the figure.
   final double across;
 
-  /// Whether every figure fits a card [width] wide, shrunk by a tenth at
-  /// most ([FigureScale.card]). Asked at every text size, 100% too: a
+  /// Whether every figure fits a card [width] wide, shrunk to [scale] of
+  /// its size at most: by a tenth unless said ([FigureScale.card]). Asked at every text size, 100% too: a
   /// large book's figures do not fit two to a row on a small phone even
   /// then. [wordsWidth] keeps what it measured, so a row built again
   /// with the same figures measures nothing (review 140, R140-7).
-  bool within(BuildContext context, double width) => figures.every(
-    (figure) =>
-        wordsWidth(context, figure, style) * FigureScale.card + across <= width,
+  bool within(
+    BuildContext context,
+    double width, {
+    double scale = FigureScale.card,
+  }) => figures.every(
+    (figure) => wordsWidth(context, figure, style) * scale + across <= width,
   );
 }
 
@@ -330,12 +254,12 @@ class _BigSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? chosenInk(color) : deepOf(color);
-    final icon = GlyphIcon(glyph, size: stacked ? 24 : 20, color: ink);
+    final ink = chosen ? solidInk(color) : deepOf(color);
+    final icon = GlyphIcon(glyph, size: stacked ? 20 : 18, color: ink);
     final word = Text(
       label,
       style: TextStyle(
-        fontSize: stacked ? TextSize.body : TextSize.title,
+        fontSize: stacked ? TextSize.small : TextSize.body,
         fontWeight: FontWeight.w800,
         color: ink,
       ),
@@ -347,13 +271,12 @@ class _BigSegment extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Radii.large),
-          boxShadow: chosen ? AppColors.tileShadow : null,
+          boxShadow: chosen && !Shade.dark ? AppColors.tileShadow : null,
         ),
         child: Material(
-          color: chosen ? chosenFill(color) : tintOf(color, 0.2),
+          color: chosen ? solidFill(color) : tintOf(color),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.large),
-            side: chosen ? chosenEdge(color) : BorderSide.none,
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(Radii.large),
@@ -361,9 +284,7 @@ class _BigSegment extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Controls.row),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: stacked ? Space.s3 : Space.s2,
-                ),
+                padding: EdgeInsets.symmetric(vertical: Space.s2),
                 child: stacked
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
@@ -391,38 +312,81 @@ class _BigSegment extends StatelessWidget {
 }
 
 /// A page's main card: its figures on the soft blue that runs from
-/// [AppColors.hero] to [AppColors.tile], with round corners; the same on every page.
+/// [AppColors.hero] to [AppColors.tile], with round corners; the same on
+/// every page. With [onTap] the whole of it is one button, read out as
+/// [spoken].
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(
-      Space.s5,
       Space.s4,
-      Space.s5,
+      Space.s3,
       Space.s4,
+      Space.s3,
     ),
     this.margin,
+    this.onTap,
+    this.spoken,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
+  final VoidCallback? onTap;
+
+  /// What a screen reader says for the card when it is a button, in place
+  /// of the words inside: its figures in words.
+  final String? spoken;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: margin,
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.largeIncreased),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.hero, AppColors.tile],
+    final radius = BorderRadius.circular(Radii.largeIncreased);
+    final look = BoxDecoration(
+      borderRadius: radius,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.hero, AppColors.tile],
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) {
+      return Container(
+        margin: margin,
+        padding: padding,
+        decoration: look,
+        child: child,
+      );
+    }
+    void press() {
+      Haptics.selection();
+      tap();
+    }
+
+    return Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: Pressable(
+        depth: 0.98,
+        child: Semantics(
+          container: true,
+          button: true,
+          label: spoken,
+          onTap: press,
+          excludeSemantics: spoken != null,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Ink(
+              decoration: look,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: press,
+                child: Padding(padding: padding, child: child),
+              ),
+            ),
+          ),
         ),
       ),
-      child: child,
     );
   }
 }

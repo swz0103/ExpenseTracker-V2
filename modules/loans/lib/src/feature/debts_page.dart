@@ -1,65 +1,118 @@
 import 'package:design/design_system.dart';
+import 'package:design/dialogs.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
+import 'package:ledger_entries/model.dart' show EntryType;
 import 'package:shell/book.dart';
 
 import '../model/debts_reads.dart';
 import '../model/words.dart';
-import 'advance_look.dart' show oldestAge;
+import 'advance_look.dart';
 import 'debts_loan_card.dart';
+import 'loan_reading.dart';
+import 'loans_looks.dart';
+import 'person_row.dart';
 
-/// The first letter of a name, for its circle.
-String _initial(String name) {
-  final runes = name.trim().runes;
-  return runes.isEmpty ? '?' : String.fromCharCode(runes.first);
-}
-
-/// The module's pages, by key: 代墊與借貸 itself, and the page of one
-/// person paid for or one loan, which returns to it.
+/// The module's pages, by key: 代墊與借貸 itself, the page of one person
+/// paid for or one loan, and the people who owe nothing now; each returns
+/// to the first.
 abstract final class LoansPages {
   static const debts = PageKey('loans.debts');
   static const account = PageKey('loans.account');
+  static const settled = PageKey('loans.settled');
 }
+
+/// Whether nothing is owed either way between the person and the book,
+/// now or once what is dated ahead has come: one with money still to go
+/// out is not done with.
+bool isSettled(BookView book, String person) =>
+    book.balance(person) == 0 && book.finalBalance(person) == 0;
 
 /// 代墊與借貸: money paid for people and loans, kept apart from 帳戶
 /// as investments are. On top, both ways apart (別人欠你 | 你還欠: a small
-/// sum lent and a mortgage do not add up to anything); then a square for
-/// each person, and a card for each loan with how much is paid as a ring.
+/// sum lent and a mortgage do not add up to anything); then a row for
+/// each person with 收回 on it, and a card for each loan with how far it
+/// is paid and when it asks for money next.
 class DebtsPage extends StatelessWidget {
-  const DebtsPage({super.key, required this.page, required this.debts});
+  const DebtsPage({
+    super.key,
+    required this.page,
+    required this.debts,
+    required this.looks,
+  });
 
   final PageContext page;
   final DebtsReads debts;
+  final LoansLooks looks;
+
+  BookView get _book => page.book;
+  ShellNav get _nav => page.nav;
+
+  /// Opens the composer on what [person] pays back: all they owe, to
+  /// change when it is less.
+  void _collect(String person) => _nav.compose(
+    type: EntryType.transfer,
+    draft: _book.transferDrafts.payBack(person, owed: _book.balance(person)),
+  );
+
+  /// Asks whom money is paid for, one of the people or someone new, and
+  /// opens the composer on it. A name typed that a person already has is
+  /// that person, not a second of the name.
+  Future<void> _payForSomeone(BuildContext context) async {
+    const adding = '';
+    final people = debts.peopleOwing();
+    var person = people.isEmpty
+        ? adding
+        : await chooseOne<String>(
+            context,
+            [...people, adding],
+            title: LoansWords.payForWhom,
+            label: (id) =>
+                id == adding ? Words.addPerson : _book.account(id).name,
+          );
+    if (person == null || !context.mounted) return;
+    if (person == adding) {
+      final name = await askText(context, LoansWords.newPersonName);
+      if (name == null || !context.mounted) return;
+      person =
+          people.where((id) => _book.account(id).name == name).firstOrNull ??
+          looks.addPerson(_book, name);
+    }
+    await _nav.compose(
+      type: EntryType.transfer,
+      draft: _book.transferDrafts.lend(person),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final book = page.book;
-    final nav = page.nav;
     return ListenableBuilder(
       // Balances of people and loans, foreign ones valued at the rates.
-      listenable: book.watch(const {
+      listenable: _book.watch(const {
         BookTopic.entries,
         BookTopic.accounts,
         BookTopic.market,
       }),
       builder: (context, _) {
-        final people = [for (final id in debts.peopleOwing()) book.account(id)];
-        final loans = [for (final id in debts.openLoans()) book.account(id)];
-        // In NT$: people and loans kept in other currencies at home.
-        final lent = debts.owedByPeople();
-        final borrowed = debts.owedOnLoans();
-        final shown = Shown(book.amountsHidden);
+        final everyone = debts.peopleOwing();
+        // The rest are settled, on a page of their own.
+        final people = [
+          for (final id in everyone)
+            if (!isSettled(_book, id)) id,
+        ];
+        final settled = everyone.length - people.length;
+        final archived = debts.archived().length;
+        final loans = debts.openLoans();
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
           header: CenterHeader(
             LoansWords.title,
-            onBack: nav.back,
+            onBack: _nav.back,
             actions: [
               HeaderButton(
                 glyph: Glyph.add,
@@ -69,36 +122,33 @@ class DebtsPage extends StatelessWidget {
             ],
           ),
           children: [
-            _BothWays(
-              shown: shown,
-              lent: lent,
-              people: people.where((p) => debts.owedFrom(p.id) > 0).length,
-              borrowed: borrowed,
-              loans: loans.length,
+            _bothWays(people, loans.length),
+            _peopleTitle(people.length, settled, archived),
+            if (people.isEmpty) const EmptyState.inline(LoansWords.noPeopleYet),
+            for (final id in people) ...[
+              _person(id),
+              const SizedBox(height: Space.s2),
+            ],
+            DashedButton(
+              label: LoansWords.payForSomeone,
+              onTap: () => _payForSomeone(context),
             ),
-            const RuleHead(Words.lend),
-            if (people.isEmpty)
-              const EmptyState.inline(LoansWords.noPeopleYet)
-            else
-              CardGrid(columns: 3, gap: 10, [
-                for (final person in people)
-                  _PersonSquare(
-                    book: book,
-                    debts: debts,
-                    person: person,
-                    onTap: () => nav.open(LoansPages.account, id: person.id),
-                  ),
-              ]),
-            const RuleHead(LoansWords.loans),
+            SectionTitle(
+              LoansWords.loansHeading(countOf(loans.length, CountUnit.entries)),
+            ),
             if (loans.isEmpty) const EmptyState.inline(LoansWords.noLoansYet),
-            for (final loan in loans)
+            for (final id in loans)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s2),
                 child: DebtLoanCard(
-                  shown: shown,
-                  debts: debts,
-                  loan: loan,
-                  onTap: () => nav.open(LoansPages.account, id: loan.id),
+                  shown: Shown(_book.amountsHidden),
+                  share: debts.paidShare(id),
+                  reading: LoanReading(
+                    _book.account(id),
+                    owed: debts.owedOn(id),
+                    today: _book.today,
+                  ),
+                  onTap: () => _nav.open(LoansPages.account, id: id),
                 ),
               ),
           ],
@@ -106,388 +156,100 @@ class DebtsPage extends StatelessWidget {
       },
     );
   }
-}
 
-/// 別人欠你 | 你還欠 on the page's main card, a thin rule between.
-class _BothWays extends StatelessWidget {
-  const _BothWays({
-    required this.shown,
-    required this.lent,
-    required this.people,
-    required this.borrowed,
-    required this.loans,
-  });
-
-  final Shown shown;
-  final int lent;
-  final int people;
-  final int borrowed;
-  final int loans;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget half(String label, String value, String sub, Color color) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: TextSize.small,
-            fontWeight: FontWeight.w700,
-            color: AppColors.muted,
-          ),
-        ),
-        // Both figures in full on a line of the same height, so the two
-        // halves stay level even when one shrinks to fit.
-        SizedBox(
-          height: TextSize.figure * FigureScale.figureLine,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: TextSize.figure,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+  /// 代墊 · N 人, with the way to the [settled] and the [archived] ones at
+  /// its end.
+  Widget _peopleTitle(int people, int settled, int archived) => SectionTitle(
+    LoansWords.peopleHeading(countOf(people, CountUnit.people)),
+    trailing: settled + archived == 0
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(left: Space.s2),
+            child: SmallLink(
+              settled > 0
+                  ? LoansWords.settledPeople(countOf(settled, CountUnit.people))
+                  : LoansWords.archivedOnes(countOf(archived, CountUnit.items)),
+              () => _nav.open(LoansPages.settled),
+              inset: 0,
             ),
           ),
-        ),
-        Text(sub, style: mutedSmall),
-      ],
-    );
-    return HeroCard(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s5,
-        Space.s4,
-        Space.s5,
-        Space.s4,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Expanded(
-              child: half(
-                LoansWords.owedToYou,
-                shown.money(lent),
-                countOf(people, CountUnit.people),
-                lent > 0 ? AppColors.positive : AppColors.ink,
-              ),
-            ),
-            const VerticalDivider(width: 32, color: AppColors.accentRule),
-            Expanded(
-              child: half(
-                LoansWords.youOwe,
-                shown.money(borrowed),
-                LoansWords.loanCount(countOf(loans, CountUnit.entries)),
-                AppColors.ink,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The first letter of a name in a solid circle of its colour.
-class PersonInitial extends StatelessWidget {
-  const PersonInitial(this.name, {super.key, this.size = 46});
-
-  final String name;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: nameColor(name), shape: BoxShape.circle),
-    alignment: Alignment.center,
-    child: Text(
-      _initial(name),
-      textScaler: TextScaler.noScaling,
-      style: TextStyle(
-        fontSize: size * 0.42,
-        fontWeight: FontWeight.w800,
-        color: wordsOn(nameColor(name)),
-      ),
-    ),
   );
-}
 
-/// A person paid for: their initial, name, what they owe and how long
-/// the oldest of it has waited, on their colour's tint.
-class _PersonSquare extends StatelessWidget {
-  const _PersonSquare({
-    required this.book,
-    required this.debts,
-    required this.person,
-    required this.onTap,
-  });
+  /// 別人欠你 | 你還欠, in NT$: people and loans kept in other currencies
+  /// at home.
+  Widget _bothWays(List<String> people, int loans) {
+    final shown = Shown(_book.amountsHidden);
+    final lent = debts.owedByPeople();
+    final borrowed = debts.owedOnLoans();
+    final owing = [
+      for (final id in people)
+        if (debts.owedFrom(id) > 0) id,
+    ];
+    return FigureColumns([
+      FigureColumn(
+        label: LoansWords.owedToYou,
+        value: shown.money(lent),
+        spoken: shown.spoken(lent, sense: AmountSense.plain),
+        color: lent > 0 ? AppColors.positive : null,
+        sub: owing.isEmpty
+            ? LoansWords.nothingOwed
+            : LoansWords.together([
+                countOf(owing.length, CountUnit.people),
+                _age(owing),
+              ]),
+      ),
+      FigureColumn(
+        label: LoansWords.youOwe,
+        value: shown.money(borrowed),
+        spoken: shown.spoken(borrowed, sense: AmountSense.plain),
+        color: borrowed > 0 ? AppColors.negative : null,
+        sub: LoansWords.loanCount(countOf(loans, CountUnit.entries)),
+      ),
+    ]);
+  }
 
-  final BookView book;
-  final DebtsReads debts;
-  final BookAccount person;
-  final VoidCallback onTap;
+  /// How long the oldest sum any of [people] owes has waited.
+  String? _age(List<String> people) {
+    final oldest = oldestOwed([
+      for (final id in people)
+        for (final (sum, _) in debts.owedBy(id)) sum,
+    ]);
+    return oldest == null ? null : oldestAge(_book.today, oldest);
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final owed = debts.owedBy(person.id);
-    final color = nameColor(person.name);
-    final ink = deepOf(color);
-    // In the person's own currency (review 41): US\$125 is not 12,500.
-    final left = debts.owedFrom(person.id);
-    final amount = Shown(book.amountsHidden).moneyIn(left, person.currency);
-    // Owing with no sum of its own to date (a balance they started with)
-    // still owes: not 沒有欠款 beside 欠你 1,200.
-    final age = switch (owed) {
-      [] when left > 0 => LoansWords.stillOwed,
-      [] => LoansWords.nothingOwed,
-      [..., final last] =>
-        oldestAge(book.today, last.$1) ?? LoansWords.stillOwed,
+  Widget _person(String id) {
+    final shown = Shown(_book.amountsHidden);
+    final person = _book.account(id);
+    final balance = _book.balance(id);
+    final age = _age([id]);
+    // In the person's own currency (review 41): US$125 is not 12,500.
+    String owed(String amount) => switch (balance) {
+      > 0 => LoansWords.owesAmount(amount),
+      < 0 => LoansWords.youOweAmount(amount),
+      // Only what is dated ahead.
+      _ => LoansWords.nothingOwed,
     };
-    return ColorCard(
-      color: color,
-      radius: Radii.largeIncreased,
-      onTap: onTap,
-      // Read from the name on, not the initial on the round mark.
-      label: LoansWords.personSaid(person.name, amount, age),
-      padding: const EdgeInsets.fromLTRB(
-        Space.s2,
-        Space.s4,
-        Space.s2,
-        Space.s3,
-      ),
-      child: Column(
-        children: [
-          PersonInitial(person.name),
-          const SizedBox(height: Space.s2),
-          WholeText(
-            person.name,
-            style: TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              amount,
-              style: const TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          WholeText(
-            age,
-            style: TextStyle(fontSize: TextSize.caption, color: ink),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A big card in [color]: [lead] on the left, then a small label, the
-/// figure and a line, with the ⋯ menu in the corner.
-class DebtHero extends StatelessWidget {
-  const DebtHero({
-    super.key,
-    required this.color,
-    required this.lead,
-    required this.label,
-    required this.value,
-    required this.lines,
-    required this.menu,
-  });
-
-  final Color color;
-  final Widget lead;
-  final String label;
-  final String value;
-  final List<String> lines;
-  final Widget menu;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = deepOf(color);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s3,
-        Space.s4,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.extraLarge),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [tintOf(color, 0.4), tintOf(color, 0.2)],
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final words = _HeroWords(
-            label: label,
-            value: value,
-            lines: lines,
-            ink: ink,
-          );
-          // Large text on a narrow phone: the words go under the mark,
-          // where the figure has the whole width.
-          final grow = textGrowth(context);
-          if (box.maxWidth / grow < 230) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [lead, const Spacer(), menu],
-                ),
-                const SizedBox(height: Space.s2),
-                words,
-              ],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              lead,
-              const SizedBox(width: Space.s4),
-              Expanded(child: words),
-              menu,
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// The words of [DebtHero]: [label] over the large [value], then each
-/// of [lines], in [ink].
-class _HeroWords extends StatelessWidget {
-  const _HeroWords({
-    required this.label,
-    required this.value,
-    required this.lines,
-    required this.ink,
-  });
-
-  final String label;
-  final String value;
-  final List<String> lines;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: TextSize.small,
-            fontWeight: FontWeight.w700,
-            color: ink,
+    return PersonRow(
+      name: person.name,
+      lines: [owed(shown.moneyIn(balance.abs(), person.currency)), ?age],
+      spoken: [
+        owed(
+          shown.spoken(
+            balance.abs(),
+            currency: person.currency,
+            sense: AmountSense.plain,
           ),
         ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: TextSize.big,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        for (final line in lines)
-          OneLine(
-            line,
-            style: TextStyle(
-              fontSize: TextSize.small,
-              fontWeight: FontWeight.w700,
-              color: ink,
-            ),
-          ),
+        ?age,
       ],
+      onTap: () => _nav.open(LoansPages.account, id: id),
+      action: balance > 0
+          ? (
+              word: LoansWords.collect,
+              spoken: LoansWords.collectFrom(person.name),
+              onTap: () => _collect(id),
+            )
+          : null,
     );
   }
 }
-
-/// A wide button with an icon: tinted, or solid in [color] when [solid].
-class DebtAction extends StatelessWidget {
-  const DebtAction({
-    super.key,
-    required this.glyph,
-    required this.label,
-    required this.color,
-    required this.onTap,
-    this.solid = false,
-  });
-
-  final Glyph glyph;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool solid;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = solid ? chosenInk(color) : deepOf(color);
-    return Material(
-      color: solid ? chosenFill(color) : tintOf(color, 0.2),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.large),
-        side: solid ? chosenEdge(color) : BorderSide.none,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.large),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 54),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GlyphIcon(glyph, size: 18, color: ink, tinted: false),
-              const SizedBox(width: Space.s2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: TextSize.title,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A small heading over a grey board of [count] rows, each [row] built
-/// as it comes on screen on a slice of the board, or a line when it is
-/// empty: lines of a lazy [HeadedList].
-List<LineRun> debtBoardRuns(
-  String title,
-  int count,
-  Widget Function(int i) row, {
-  String empty = LoansWords.noRecords,
-}) => [
-  LineRun.one(RuleHead(title)),
-  if (count == 0)
-    LineRun.one(EmptyState.inline(empty))
-  else
-    LineRun(
-      count,
-      (i) => QuoteSlice(first: i == 0, last: i == count - 1, child: row(i)),
-    ),
-];

@@ -93,7 +93,7 @@ abstract final class ReportWords {
   static String monthOf(String month) => '$month 月';
   static const nothingLastYear = '去年同期沒有紀錄';
   static String onLastYear(String change) => '較去年同期 $change';
-  static const kept = '存下';
+  static const kept = Words.kept;
   static String keptOfIncome(String kept, String share) => '$kept（收入的 $share）';
   static const recorded = '記帳';
   static String daysAndEntries(String days, String entries) => '$days、$entries';

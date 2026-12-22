@@ -25,4 +25,21 @@ void main() {
     final opening = TransferDrafts.openingOwed('amy', date: today, amount: 500);
     expect(oldestAge(today, opening), '期初就欠');
   });
+
+  test('the one lent first of many: by its day, but what was owed from the '
+      'start before any', () {
+    Entry lent(String id, DateTime day) =>
+        TransferDrafts.between(id: id, date: day, from: 'bank', to: 'amy');
+    final june = lent('june', DateTime.utc(2026, 6, 1));
+    final may = lent('may', DateTime.utc(2026, 5, 1));
+    // Dated later than either, for its order in one person's list only.
+    final opening = TransferDrafts.openingOwed(
+      'ben',
+      date: DateTime.utc(2026, 7, 1),
+      amount: 500,
+    );
+    expect(oldestOwed([june, may])?.id, 'may');
+    expect(oldestOwed([june, opening, may]), same(opening));
+    expect(oldestOwed(const []), isNull);
+  });
 }

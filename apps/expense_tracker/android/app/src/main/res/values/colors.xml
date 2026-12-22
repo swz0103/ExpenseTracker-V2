@@ -8,11 +8,14 @@
     <color name="widget_day">#9AA4A9</color>
     <color name="widget_track">#EEF1EF</color>
     <color name="widget_accent">#35657A</color>
+    <color name="widget_fill">#35657A</color>
     <color name="widget_bar">#A9C0C8</color>
     <color name="widget_pace">#C9A34A</color>
     <color name="widget_dot">#D5DAD7</color>
     <color name="widget_expense">#9F4535</color>
     <color name="widget_income">#276B58</color>
+    <color name="widget_expense_button">#9F4535</color>
+    <color name="widget_income_button">#276B58</color>
     <color name="widget_on_button">#FFFFFF</color>
     <color name="widget_expense_tint">#F3E3DF</color>
     <color name="widget_income_tint">#DCEBE5</color>

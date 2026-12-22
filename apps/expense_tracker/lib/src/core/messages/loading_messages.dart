@@ -79,9 +79,12 @@ const upgradeHeldRetry = Words.retry;
 const upgradeHeldSkip = '不備份，仍要升級';
 
 /// The second question before going on without the copy.
-const upgradeHeldConfirm = '確定不備份就升級？';
+const upgradeHeldConfirm = '不備份就升級？';
 const upgradeHeldConfirmBody = '升級後，這本帳本只能由這個版本以後的 App 打開；如果升級出了問題，只能從更早的備份還原';
 const upgradeHeldConfirmAction = '仍要升級';
+
+/// What is typed before [upgradeHeldConfirmAction] can be pressed.
+const upgradeHeldConfirmWord = '升級';
 
 /// The app could not start at all; what failed is in the diagnostics it
 /// copies, never said on the page (D84).

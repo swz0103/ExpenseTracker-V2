@@ -15,7 +15,7 @@ import '../spacing.dart';
 /// A small card with a figure, in the tint of [color]: its mark on a
 /// solid square at the top left with [label] beside it, then the figure
 /// ([value]) and a line ([sub]) under it; [lead] goes to its left and
-/// [child] underneath. The 預算, 即將扣款 and 行情 cards of 總覽.
+/// [child] underneath. The 還能花, 下一筆扣款 and 投資今日 cards of 首頁.
 class FigureCard extends StatelessWidget {
   const FigureCard({
     super.key,
@@ -156,6 +156,9 @@ class HeroFigure extends StatelessWidget {
     this.trailing,
     this.lead,
     this.child,
+    this.end,
+    this.onTap,
+    this.spoken,
   });
 
   final Glyph icon;
@@ -179,9 +182,19 @@ class HeroFigure extends StatelessWidget {
   final Widget? lead;
   final Widget? child;
 
+  /// At the top right, such as what a tap on the card opens (走勢 ›).
+  final Widget? end;
+
+  /// What a tap anywhere on the card opens; [spoken] is then what a
+  /// screen reader says for the whole of it, its figures in words.
+  final VoidCallback? onTap;
+  final String? spoken;
+
   @override
   Widget build(BuildContext context) {
     return HeroCard(
+      onTap: onTap,
+      spoken: spoken,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s4,
@@ -195,8 +208,21 @@ class HeroFigure extends StatelessWidget {
             children: [
               SquareIcon(icon, AppColors.accent, size: IconTile.small),
               const SizedBox(width: Space.s2),
-              Flexible(child: OneLine(label, style: accentLabel)),
-              ?beside,
+              if (end case final end?) ...[
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: OneLine(label, style: accentLabel)),
+                      ?beside,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.s2),
+                end,
+              ] else ...[
+                Flexible(child: OneLine(label, style: accentLabel)),
+                ?beside,
+              ],
             ],
           ),
           const SizedBox(height: Space.s2),
@@ -359,11 +385,15 @@ class GroupBox extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(Space.s4),
     this.onTap,
+    this.color = AppColors.group,
     this.top = true,
     this.bottom = true,
   });
 
   final Widget child;
+
+  /// The box's fill; white for a button on the page itself.
+  final Color color;
   final EdgeInsets padding;
   final VoidCallback? onTap;
 
@@ -384,7 +414,7 @@ class GroupBox extends StatelessWidget {
     );
     final tap = onTap;
     final group = Material(
-      color: AppColors.group,
+      color: color,
       borderRadius: radius,
       clipBehavior: top || bottom ? Clip.antiAlias : Clip.hardEdge,
       child: tap == null
@@ -413,7 +443,7 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s6, bottom: Space.s2),
+      padding: const EdgeInsets.only(top: Space.s5, bottom: Space.s1),
       child: Row(
         children: [
           Expanded(

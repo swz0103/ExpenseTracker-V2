@@ -10,13 +10,12 @@ void main() {
   test('a merchant takes the category the book used last, else the one '
       'its name hints at, else 其他支出', () {
     final ledger = demoLedger();
-    final queries = ledger.entryQueryService;
     Iterable<Category> spending() =>
         ledger.categories.forEntries(income: false);
     final known = ledger.entries.all.firstWhere((e) => e.merchant.isNotEmpty);
     expect(
       guessCategory(
-        queries.categoryAt(known.merchant),
+        ledger.nameService.categoryAt(known.merchant),
         spending,
         known.merchant,
         '',
@@ -24,11 +23,21 @@ void main() {
       ledger.category(known.category).name,
     );
     expect(
-      guessCategory(queries.categoryAt('台塑石油 某某站'), spending, '台塑石油 某某站', ''),
+      guessCategory(
+        ledger.nameService.categoryAt('台塑石油 某某站'),
+        spending,
+        '台塑石油 某某站',
+        '',
+      ),
       '交通通勤',
     );
     expect(
-      guessCategory(queries.categoryAt('某間小店'), spending, '某間小店', '貼紙'),
+      guessCategory(
+        ledger.nameService.categoryAt('某間小店'),
+        spending,
+        '某間小店',
+        '貼紙',
+      ),
       feeCategory,
     );
   });

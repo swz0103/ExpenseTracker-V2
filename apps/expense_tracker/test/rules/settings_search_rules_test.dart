@@ -36,7 +36,7 @@ void main() {
 
   /// What a person can press or type into: each must be in a [Findable].
   bool control(Widget w) =>
-      (w is InkWell && w.onTap != null) ||
+      (w is InkResponse && w.onTap != null) ||
       w is TickSwitch ||
       w is TextField ||
       (w is GestureDetector && w.onTap != null);

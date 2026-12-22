@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
-import 'package:design/shape.dart';
 import 'package:design/words/words.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
@@ -59,7 +58,8 @@ class SubpageFrame extends StatelessWidget {
 
 /// The foot of the entry form: [discard] (刪除 or 暫存) in words, 退款
 /// when [onRefund] is given, 取消 while it is being written ([cancel],
-/// D83), and the main button, [action] in [actionColor].
+/// D83), and the main button, [action] in [actionColor]; none without
+/// [onAction], where the keypad's ✓ under it does that (記一筆, 2026-12-21).
 class FormFooter extends StatelessWidget {
   const FormFooter({
     super.key,
@@ -81,21 +81,24 @@ class FormFooter extends StatelessWidget {
   final VoidCallback? onRefund;
   final String action;
   final Color actionColor;
-  final VoidCallback onAction;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    final main = onAction != null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         Space.s3,
-        Space.s2,
+        main ? Space.s2 : 0,
         Space.s5,
-        Space.s4,
+        main ? Space.s4 : 0,
       ),
       // With 取消 as well and the text grown large, the words take a row
       // of their own over the main button, which would not fit beside
       // them on a narrow phone.
-      child: cancel && textGrowth(context) > 1.3
+      child: !main
+          ? Row(children: _words())
+          : cancel && textGrowth(context) > 1.3
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +126,7 @@ class FormFooter extends StatelessWidget {
         onPressed: onDiscard,
         style: wordButton(
           discardColor,
-          minimumSize: Size(Controls.wordWidth, Space.target),
+          minimumSize: Size(Controls.wordWidth, Controls.button),
         ),
         child: Text(discard),
       ),
@@ -132,7 +135,7 @@ class FormFooter extends StatelessWidget {
           onPressed: refund,
           style: wordButton(
             AppColors.positive,
-            minimumSize: Size(Controls.wordWidth, Space.target),
+            minimumSize: Size(Controls.wordWidth, Controls.button),
           ),
           child: const Text(Words.refund),
         ),
@@ -140,20 +143,16 @@ class FormFooter extends StatelessWidget {
     ];
   }
 
-  Widget _main() => SizedBox(
-    height: 54,
-    child: FilledButton(
-      onPressed: onAction,
-      key: Keys.save,
-      style: solidButton(
-        actionColor,
-        radius: Radii.large,
-        words: appFont.copyWith(
-          fontSize: TextSize.title,
-          fontWeight: FontWeight.w700,
-        ),
+  Widget _main() => FilledButton(
+    onPressed: onAction,
+    key: Keys.save,
+    style: solidButton(
+      actionColor,
+      words: appFont.copyWith(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w700,
       ),
-      child: Text(action),
     ),
+    child: Text(action),
   );
 }

@@ -68,22 +68,29 @@ class AppearanceSection extends StatelessWidget {
       title: AppearanceWords.look,
       body: (context) => ListenableBuilder(
         listenable: preferences.watch(const {PreferenceTopic.look}),
-        builder: (context, _) => Row(
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, a) in const [
-              Appearance.light,
-              Appearance.dark,
-              Appearance.system,
-            ].indexed) ...[
-              if (i > 0) const SizedBox(width: Space.s2),
-              Expanded(
-                child: _LookChoice(
-                  look: a,
-                  chosen: a == preferences.appearance,
-                  onTap: () => preferences.update(appearance: a),
-                ),
-              ),
-            ],
+            Row(
+              children: [
+                for (final (i, a) in const [
+                  Appearance.light,
+                  Appearance.dark,
+                  Appearance.system,
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.s2),
+                  Expanded(
+                    child: _LookChoice(
+                      look: a,
+                      chosen: a == preferences.appearance,
+                      onTap: () => preferences.update(appearance: a),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: Space.s3),
+            _HighContrast(preferences),
           ],
         ),
       ),
@@ -187,47 +194,53 @@ class AppearanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CardGrid([
-      SettingCard(
-        topic: AppearanceTopics.look,
-        glyph: Glyph.moon,
-        color: SettingsColors.appearance,
-        title: AppearanceWords.look,
-        detail: preferences.appearance.label,
-        onTap: () => _pickAppearance(context),
-      ),
-      SettingCard(
-        topic: AppearanceTopics.vibration,
-        glyph: Glyph.vibrate,
-        color: SettingsColors.haptics,
-        title: AppearanceWords.vibration,
-        detail: preferences.vibration.label,
-        value: preferences.vibration != Vibration.off,
-        // The tick turns it off, or back on as 標準; the card offers all
-        // three.
-        onChanged: (on) => preferences.update(
-          vibration: on ? Vibration.standard : Vibration.off,
+    return CardGrid(
+      [
+        SettingCard(
+          topic: AppearanceTopics.look,
+          glyph: Glyph.moon,
+          color: SettingsColors.appearance,
+          title: AppearanceWords.look,
+          detail: preferences.highContrast
+              ? '${preferences.appearance.label} · ${AppearanceWords.highContrast}'
+              : preferences.appearance.label,
+          onTap: () => _pickAppearance(context),
         ),
-        onTap: () => _pickVibration(context),
-      ),
-      ...overviewCards,
-      SettingCard(
-        topic: AppearanceTopics.discount,
-        glyph: Glyph.percent,
-        color: SettingsColors.brokerDiscount,
-        title: BrokerDiscountText.title,
-        detail: discountName(_broker.discount),
-        onTap: () => _pickDiscount(context),
-      ),
-      SettingCard(
-        topic: AppearanceTopics.minimumFee,
-        glyph: Glyph.percent,
-        color: SettingsColors.brokerDiscount,
-        title: BrokerMinimumText.title,
-        detail: BrokerMinimumText.summary(_broker.minimums),
-        onTap: () => _pickMinimums(context),
-      ),
-    ]);
+        SettingCard(
+          topic: AppearanceTopics.vibration,
+          glyph: Glyph.vibrate,
+          color: SettingsColors.haptics,
+          title: AppearanceWords.vibration,
+          detail: preferences.vibration.label,
+          value: preferences.vibration != Vibration.off,
+          // The tick turns it off, or back on as 標準; the card offers all
+          // three.
+          onChanged: (on) => preferences.update(
+            vibration: on ? Vibration.standard : Vibration.off,
+          ),
+          onTap: () => _pickVibration(context),
+        ),
+        ...overviewCards,
+        SettingCard(
+          topic: AppearanceTopics.discount,
+          glyph: Glyph.percent,
+          color: SettingsColors.brokerDiscount,
+          title: BrokerDiscountText.title,
+          detail: discountName(_broker.discount),
+          onTap: () => _pickDiscount(context),
+        ),
+        SettingCard(
+          topic: AppearanceTopics.minimumFee,
+          glyph: Glyph.percent,
+          color: SettingsColors.brokerDiscount,
+          title: BrokerMinimumText.title,
+          detail: BrokerMinimumText.summary(_broker.minimums),
+          onTap: () => _pickMinimums(context),
+        ),
+      ],
+      columns: 1,
+      gap: 10,
+    );
   }
 }
 
@@ -264,7 +277,7 @@ class _LookChoice extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,
-                color: chosen ? deepOf(_color) : AppColors.ink,
+                color: chosen ? pressInk(deepOf(_color)) : AppColors.ink,
               ),
             ),
           ],
@@ -273,8 +286,8 @@ class _LookChoice extends StatelessWidget {
     );
   }
 
-  /// [picture] in a rounded frame, thick and ticked when chosen, faded
-  /// when not.
+  /// [picture] in a rounded frame, ticked when chosen, and thick on the
+  /// light theme. One not chosen is not faded: half faded, dark was shown as a mid grey.
   Widget _frame(Widget picture) {
     // The frame is drawn over the picture: under it, the picture's
     // corners covered the frame's.
@@ -285,16 +298,15 @@ class _LookChoice extends StatelessWidget {
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.large),
         border: Border.all(
-          color: chosen ? _color : AppColors.line,
-          width: chosen ? 3 : 1.5,
+          color: chosen && !Shade.dark ? _color : AppColors.line,
+          width: chosen && !Shade.dark ? 3 : 1.5,
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // The ones not chosen are faded, so the chosen one stands out.
-          Opacity(opacity: chosen ? 1 : 0.5, child: picture),
+          picture,
           if (chosen)
             const Positioned(
               right: 6,
@@ -368,4 +380,54 @@ class _LookChoice extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// 高對比, on or off, under the three looks: deeper grey words and
+/// clearer lines, light or dark (2026-12-20).
+class _HighContrast extends StatelessWidget {
+  const _HighContrast(this.preferences);
+
+  final Preferences preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = preferences.highContrast;
+    void change(bool value) => preferences.update(highContrast: value);
+    return ToggleRow(
+      key: const ValueKey('look:high-contrast'),
+      value: on,
+      onChanged: change,
+      label: AppearanceWords.highContrast,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppearanceWords.highContrast,
+                    style: TextStyle(
+                      fontSize: TextSize.body,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(AppearanceWords.highContrastDetail, style: mutedSmall),
+                ],
+              ),
+            ),
+            ExcludeSemantics(
+              child: TickSwitch(
+                value: on,
+                onChanged: change,
+                label: AppearanceWords.highContrast,
+                color: SettingsColors.appearance,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

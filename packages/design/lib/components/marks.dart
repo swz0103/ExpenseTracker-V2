@@ -26,32 +26,21 @@ class SquareIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ground = Shade.dark ? tintOf(color, 0.34) : color;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: ground,
+        color: solidFill(color),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         glyph,
         size: size * 0.5,
-        color: Shade.dark ? _lightEnough(color, ground) : marksOn(color),
+        color: solidMark(color),
         tinted: false,
       ),
     );
-  }
-
-  /// [mark] a step lighter, as little as reads at 3:1 on [ground].
-  static Color _lightEnough(Color mark, Color ground) {
-    const white = Color(0xFFFFFFFF);
-    for (var amount = 0.0; amount < 1; amount += 0.05) {
-      final shown = Color.lerp(mark, white, amount)!;
-      if (contrastOf(shown, ground) >= 3) return shown;
-    }
-    return white;
   }
 }
 
@@ -91,10 +80,12 @@ class TickSwitch extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            // On, solid on the light theme; on the dark one a deep tint
-            // with the tick in [color], not a bright dot.
+            // Off is a grey that shows on a card and on a sheet of the dark
+            // theme, where a tint would be lost on both.
             color: value
-                ? (Shade.dark ? tintOf(color, 0.6) : color)
+                ? solidFill(color)
+                : Shade.dark
+                ? AppColors.line
                 : tintOf(color, 0.3),
             shape: BoxShape.circle,
           ),
@@ -105,7 +96,9 @@ class TickSwitch extends StatelessWidget {
             weight: 2.2,
             tinted: false,
             color: value
-                ? (Shade.dark ? color : marksOn(color))
+                ? solidMark(color)
+                : Shade.dark
+                ? AppColors.faint
                 : Color.lerp(tintOf(color, 0.3), color, 0.35),
           ),
         ),
@@ -196,7 +189,7 @@ class RoundIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: filled ? color : softOf(color),
+        color: filled ? solidFill(color) : tintOf(color, 0.18),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -217,36 +210,48 @@ class RoundIcon extends StatelessWidget {
         null => GlyphIcon(
           icon,
           size: size * 0.55,
-          color: filled
-              ? (Shade.dark ? AppColors.onAccent : marksOn(color))
-              : color,
+          color: filled ? solidMark(color) : color,
         ),
       },
     );
   }
 }
 
-/// A legend mark, a dot or a short line, with its label.
+/// A legend mark, a dot, a short line or two dashes, with its label.
 class LegendKey extends StatelessWidget {
-  const LegendKey(this.color, this.label, {super.key, this.line = false});
+  const LegendKey(
+    this.color,
+    this.label, {
+    super.key,
+    this.line = false,
+    this.dashed = false,
+  });
 
   final Color color;
   final String label;
   final bool line;
+
+  /// Whether it names a dashed line, as a `TrendLine`'s goal.
+  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: line ? 12 : 8,
-          height: line ? 2.5 : 8,
-          decoration: BoxDecoration(
-            color: markOf(color),
-            borderRadius: BorderRadius.circular(Radii.extraSmall),
+        for (final (i, width)
+            in (dashed ? const [5.0, 5.0] : [line ? 12.0 : 8.0]).indexed) ...[
+          if (i > 0) const SizedBox(width: Space.half),
+          Container(
+            width: width,
+            height: line || dashed ? 2.5 : 8,
+            decoration: BoxDecoration(
+              // A line over bars is lighter than they are when dark.
+              color: line ? color : markOf(color),
+              borderRadius: BorderRadius.circular(Radii.extraSmall),
+            ),
           ),
-        ),
+        ],
         const SizedBox(width: Space.s1),
         // Wraps under itself rather than running past a narrow line.
         Flexible(child: Text(label, style: mutedSmall)),
@@ -313,7 +318,8 @@ class Pill extends StatelessWidget {
 
 /// One segment for each of [days], the month's days: the [passed] ones
 /// filled in [color], the last of them darker when it is [today], the
-/// rest pale. 預算's main card and its card on 總覽.
+/// rest pale. 預算's main card; 首頁's 還能花 draws ten, filled as far as
+/// the budget is used.
 class DayBar extends StatelessWidget {
   const DayBar({
     super.key,

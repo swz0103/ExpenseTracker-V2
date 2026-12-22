@@ -50,7 +50,6 @@ void main() {
         budgets: const [],
         recurring: const [],
       );
-      final reports = ledger.reportService;
       List<String> ids(Iterable<Entry> es) => [for (final e in es) e.id];
       List<String> expected(bool Function(Entry) keep) => ids(
         ledger.entries.all.where(keep).toList()
@@ -59,14 +58,14 @@ void main() {
       void same(String reason) {
         for (final tag in tags) {
           expect(
-            ids(reports.tagged(tag)),
+            ids(ledger.nameService.tagged(tag)),
             expected((e) => e.tags.contains(tag)),
             reason: '$reason tagged $tag',
           );
         }
         for (final m in merchants) {
           expect(
-            ids(reports.visitsTo(m)),
+            ids(ledger.nameService.visitsTo(m)),
             expected((e) => e.merchant == m),
             reason: '$reason visitsTo $m',
           );

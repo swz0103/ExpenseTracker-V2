@@ -14,6 +14,7 @@ import 'swipe_actions.dart';
 import 'shown_amounts.dart';
 
 import 'package:design/display/date.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -212,11 +213,22 @@ class EntryTile extends StatelessWidget {
     required this.onTap,
     this.divider = true,
     this.merge = false,
+    this.line,
+    this.merged = true,
   });
 
   final Ledger ledger;
   final Entry entry;
   final VoidCallback onTap;
+
+  /// Whether a row [line] draws is one node to a screen reader by itself;
+  /// [EntryRow] merges it with its 編輯 and 刪除 instead.
+  final bool merged;
+
+  /// Drawn as a card in its category's tint on a line of marks (紀錄,
+  /// 2026-12-20): whether the line goes on up to the row before and down
+  /// to the next. Null for the plain row, on a white board.
+  final ({bool above, bool below})? line;
 
   /// Shows an entry written as one with what was paid in it for others
   /// as the whole: in the record list, which leaves the others out.
@@ -263,6 +275,18 @@ class EntryTile extends StatelessWidget {
     final forOthers = group.length < 2
         ? null
         : '代墊 ${[for (final m in lent) '${ledger.account(m.to ?? m.account).name} ${ledger.orDots(amountIn(m.amount, ledger.account(m.account).currency))}'].join('、')}';
+    if (line case (:final above, :final below)) {
+      return TimelineRecord.custom(
+        leading: entryBadge(ledger, entry, size: IconTile.small),
+        color: entryMark(ledger, entry).$2,
+        body: _words(forOthers),
+        amount: _amount(shown, spoken, back, currency),
+        onTap: onTap,
+        above: above,
+        below: below,
+        merge: merged,
+      );
+    }
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -337,9 +361,9 @@ class EntryTile extends StatelessWidget {
       );
 }
 
-/// An entry as a list row that slides open to 編輯 and 刪除; a delete can
-/// be undone from the note it leaves. While `onPick` is set, a long press
-/// picks the entry instead.
+/// An entry as a list row that slides open to 編輯 and 刪除, or slid all
+/// the way deletes it; a delete can be undone from the note it leaves.
+/// A long press calls [onLongPress], with where it was.
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,
@@ -349,6 +373,7 @@ class EntryRow extends StatelessWidget {
     this.divider = true,
     this.onLongPress,
     this.merge = false,
+    this.line,
   });
 
   final Ledger ledger;
@@ -357,35 +382,67 @@ class EntryRow extends StatelessWidget {
   /// Shows the entry to edit it, from a tap or 編輯.
   final ValueChanged<Entry> onOpen;
   final bool divider;
-  final VoidCallback? onLongPress;
+
+  /// A long press, with where on the screen it was: the middle of the row
+  /// when a screen reader's long press gives no place.
+  final ValueChanged<Offset>? onLongPress;
 
   /// As [EntryTile.merge].
   final bool merge;
 
+  /// As [EntryTile.line].
+  final ({bool above, bool below})? line;
+
   @override
   Widget build(BuildContext context) {
-    return SwipeActions(
+    final delete = SwipeAction(
+      Words.delete,
+      AppColors.danger,
+      () => deleteEntries(context, ledger, [entry]).isNotEmpty,
+    );
+    final row = SwipeActions(
       key: ValueKey(entry.id),
+      // On the page itself, not a white board, when drawn on a line.
+      background: line == null ? AppColors.group : AppColors.paper,
       actions: [
         SwipeAction(Words.edit, AppColors.accent, () => onOpen(entry)),
-        SwipeAction(
-          Words.delete,
-          AppColors.danger,
-          () => deleteEntries(context, ledger, [entry]).isNotEmpty,
-        ),
+        delete,
       ],
+      // Slid all the way, it is deleted with no question; 復原 brings it
+      // back (H1).
+      full: delete,
       child: GestureDetector(
-        onLongPress: onLongPress,
+        onLongPressStart: switch (onLongPress) {
+          final pressed? => (details) => pressed(
+            details.globalPosition == Offset.zero
+                ? _middle(context)
+                : details.globalPosition,
+          ),
+          null => null,
+        },
         child: EntryTile(
           ledger: ledger,
           entry: entry,
           divider: divider,
           merge: merge,
+          line: line,
+          merged: false,
           onTap: () => onOpen(entry),
         ),
       ),
     );
+    // On a line, the row is one thing to a screen reader: its words, its
+    // amount, a tap, and 編輯 and 刪除 as its actions (2026-12-20).
+    return line == null ? row : MergeSemantics(child: row);
   }
+}
+
+/// The middle of the box [context] is drawn in, on the screen.
+Offset _middle(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  return box == null || !box.hasSize
+      ? Offset.zero
+      : box.localToGlobal(box.size.center(Offset.zero));
 }
 
 /// Deletes [entries] as one change, each with the entries written as one
@@ -441,15 +498,38 @@ class DayHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sum = total;
+    // The day large, its weekday beside it (2026-12-20); read out whole.
+    final day = Semantics(
+      header: true,
+      label: formatMMMEd(date),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            '${date.day}',
+            style: const TextStyle(
+              fontSize: TextSize.large,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: Space.s2),
+          Text(formatE(date), style: mutedSmall),
+        ],
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s4, bottom: Space.s1),
+      padding: const EdgeInsets.only(top: Space.s3, bottom: Space.s1),
       // At the two ends, or the total under the day when both do not
       // fit, as with the phone's largest text.
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
         runSpacing: Space.half,
         children: [
-          Text(formatMMMEd(date), style: mutedSmall),
+          day,
           if (sum != null) Text(sum, style: mutedSmall),
         ],
       ),

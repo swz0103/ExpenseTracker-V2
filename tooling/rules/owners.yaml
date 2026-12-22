@@ -231,17 +231,20 @@ items:
   # worthOf / ratedWorthOf are an account's part of it, at the rates of
   # the day (today's by the dated table too, not the rates map alone);
   # sharesWorth (dated_worth.dart) is the one valuation of shares on a
-  # day.
+  # day. Why it moved over a stretch of days, and how fast, is
+  # worth_trend.dart's, which asks netWorth for every value.
   - id: balance-net-worth
     what: 餘額與淨資產
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/balance_service.dart
       - apps/expense_tracker/lib/src/core/ledger/services/dated_worth.dart
+      - apps/expense_tracker/lib/src/core/ledger/services/worth_trend.dart
     target: apps/expense_tracker/lib/src/core/ledger/services/
     status: owned
     guard:
       - apps/expense_tracker/test/scenarios/ledger/single_worth_property_test.dart
+      - apps/expense_tracker/test/core/ledger/services/worth_trend_test.dart
       - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
   # Decision D24: T+2 counts the exchanges' open days: core's official
@@ -493,9 +496,18 @@ items:
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/entry_query_service.dart
       - apps/expense_tracker/lib/src/core/ledger/services/report_service.dart
+      # The names in use: tags, merchants, categories by use (2026-12-21,
+      # gathered from report_service and entry_query_service, whose two
+      # merchant lists shared one cache key).
+      - apps/expense_tracker/lib/src/core/ledger/services/name_service.dart
+      # The search over every entry written (2026-12-21, from
+      # entry_query_service).
+      - apps/expense_tracker/lib/src/core/ledger/services/search_service.dart
     target: apps/expense_tracker/lib/src/core/ledger/services/
     status: scattered
-    plan: "entry_query_service splits by topic behind QueryCache readers (PERF-2); report_service keeps only the report shapes."
+    guard:
+      - apps/expense_tracker/test/scenarios/ledger/cache_keys_test.dart
+    plan: "Names are name_service's and the search search_service's (done); left: report_service keeps only the report shapes (owedBy to the debts), entry_query_service an entry's relations (groups, trades, refunds) and what is usual."
   - id: cache-invalidation
     what: 快取何時失效
     layer: app

@@ -65,3 +65,31 @@ List<(String, String)> entryDetails(
     if (e.note.isNotEmpty && e.note != title) (Words.note, e.note),
   ];
 }
+
+/// The details of an entry looked at, put where its view shows them:
+/// account, day, merchant and tags as chips on its card, the note beside
+/// the receipt, and the rest as cells under them.
+typedef EntryParts = ({
+  List<(String, String)> chips,
+  String? note,
+  List<(String, String)> cells,
+});
+
+/// [details], from [entryDetails], put where an entry looked at shows
+/// them, each part in the same order.
+EntryParts entryParts(List<(String, String)> details) {
+  String? note;
+  final chips = <(String, String)>[];
+  final cells = <(String, String)>[];
+  for (final detail in details) {
+    switch (detail.$1) {
+      case Words.note:
+        note = detail.$2;
+      case Words.account || Words.date || Words.merchant || Words.tag:
+        chips.add(detail);
+      default:
+        cells.add(detail);
+    }
+  }
+  return (chips: chips, note: note, cells: cells);
+}

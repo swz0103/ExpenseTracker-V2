@@ -2,7 +2,6 @@ import '../core/messages/diagnostics_messages.dart';
 
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
-import 'package:design/sizes.dart';
 
 import 'package:design/display/amount.dart';
 
@@ -32,6 +31,7 @@ import 'package:design/settings_colors.dart';
 import 'package:design/app_mark.dart';
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
 import '../features/settings/model/update_settings.dart';
@@ -209,7 +209,7 @@ class AboutSection extends StatelessWidget {
           CardGrid(
             [
               if (preferences != null && (update?.possible ?? false))
-                _ActionRow(
+                SettingCard(
                   topic: AboutTopics.updates,
                   glyph: Glyph.reset,
                   color: SettingsColors.main,
@@ -218,24 +218,20 @@ class AboutSection extends StatelessWidget {
                   // own choice (Android lets no app from outside the store
                   // update itself).
                   detail: AboutWords.updatesDetail,
-                  trailing: TickSwitch(
-                    value: preferences.updateChecks,
-                    color: SettingsColors.main,
-                    label: AboutWords.updates,
-                    onChanged: (on) => preferences.update(updateChecks: on),
-                  ),
+                  value: preferences.updateChecks,
+                  onChanged: (on) => preferences.update(updateChecks: on),
                   onTap: () => preferences.update(
                     updateChecks: !preferences.updateChecks,
                   ),
                 ),
-              _ActionRow(
+              SettingCard(
                 topic: AboutTopics.diagnostics,
                 glyph: Glyph.bolt,
                 color: SettingsColors.about,
                 title: AboutWords.diagnostics,
                 onTap: () => _diagnostics(context),
               ),
-              _ActionRow(
+              SettingCard(
                 topic: AboutTopics.privacy,
                 glyph: Glyph.lock,
                 color: SettingsColors.about,
@@ -243,7 +239,7 @@ class AboutSection extends StatelessWidget {
                 detail: PrivacyWords.detail,
                 onTap: () => showPrivacy(context),
               ),
-              _ActionRow(
+              SettingCard(
                 topic: AboutTopics.licenses,
                 glyph: Glyph.note,
                 color: SettingsColors.about,
@@ -270,76 +266,6 @@ class AboutSection extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A short card with its icon, name and a control on the right.
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({
-    required this.topic,
-    required this.glyph,
-    required this.color,
-    required this.title,
-    required this.onTap,
-    this.detail,
-    this.trailing,
-  });
-
-  final SettingTopic topic;
-  final Glyph glyph;
-  final Color color;
-  final String title;
-
-  /// A line under [title] saying what it does; none for a plain action.
-  final String? detail;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => Findable(
-    topic: topic,
-    child: ColorCard(
-      color: color,
-      onTap: onTap,
-      radius: Radii.largeIncreased,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s3,
-        Space.s2,
-        Space.s2,
-        Space.s2,
-      ),
-      child: Row(
-        children: [
-          SquareIcon(glyph, color, size: IconTile.row),
-          const SizedBox(width: Space.s3),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w800,
-                    color: deepOf(color),
-                  ),
-                ),
-                if (detail case final detail?)
-                  Text(
-                    detail,
-                    style: TextStyle(
-                      fontSize: TextSize.small,
-                      color: deepOf(color),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          ?trailing,
-        ],
-      ),
-    ),
-  );
 }
 
 /// The version and how it stands: 已是最新; 有新版 0.9.1 with 更新 in
@@ -468,7 +394,7 @@ class _VersionCardState extends State<_VersionCard> {
               onPressed: () => _tap(context, update!),
               style: solidButton(
                 AppColors.positive,
-                minimumSize: Size(0, Space.target),
+                minimumSize: Size(0, Controls.button),
                 radius: Radii.large,
               ),
               child: const Text(

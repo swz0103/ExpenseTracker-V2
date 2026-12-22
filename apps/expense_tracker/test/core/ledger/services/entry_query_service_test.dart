@@ -16,7 +16,7 @@ void main() {
       ],
     );
     List<String> found(String words) => [
-      for (final e in book.queries.search(words)) e.id,
+      for (final e in book.searches.search(words)) e.id,
     ];
     for (final words in ['臺北', '台北', '臺北午餐', '台北 午餐']) {
       expect(found(words), ['a'], reason: words);
@@ -73,10 +73,26 @@ void main() {
         entry('priced', amount: 4321),
       ],
     );
-    expect(book.queries.search('便當').map((e) => e.id), ['new', 'old']);
-    expect(book.queries.search('家用').map((e) => e.id), ['tagged']);
-    expect(book.queries.search('4321').map((e) => e.id), ['priced']);
-    expect(book.queries.search('沒有'), isEmpty);
+    expect(book.searches.search('便當').map((e) => e.id), ['new', 'old']);
+    expect(book.searches.search('家用').map((e) => e.id), ['tagged']);
+    expect(book.searches.search('4321').map((e) => e.id), ['priced']);
+    expect(book.searches.search('沒有'), isEmpty);
+  });
+
+  test('without amounts the words alone are looked in, also right after '
+      'the same words found an amount', () {
+    final book = Book(
+      entries: [
+        entry('priced', amount: 4321),
+        entry('named', merchant: '4321 咖啡'),
+      ],
+    );
+    List<String> found({required bool amounts}) => [
+      for (final e in book.searches.search('4321', amounts: amounts)) e.id,
+    ];
+    expect(found(amounts: true), ['named', 'priced']);
+    expect(found(amounts: false), ['named']);
+    expect(found(amounts: true), ['named', 'priced']);
   });
 
   test('typing on narrows what was found; a change is searched afresh', () {
@@ -93,7 +109,7 @@ void main() {
       budgets: const [],
       recurring: const [],
     );
-    final queries = ledger.entryQueryService;
+    final queries = ledger.searchService;
     List<String> found(String words) => [
       for (final e in queries.search(words)) e.id,
     ];
@@ -151,9 +167,9 @@ void main() {
         entry('c', merchant: '咖啡'),
       ],
     );
-    expect(book.queries.merchants, ['捷運', '咖啡']);
-    expect(book.queries.categoryAt('捷運'), '通勤');
-    expect(book.queries.categoryAt('沒去過'), isNull);
+    expect(book.names.merchantPicks, ['捷運', '咖啡']);
+    expect(book.names.categoryAt('捷運'), '通勤');
+    expect(book.names.categoryAt('沒去過'), isNull);
   });
 
   group('a 預定 entry is not recent nor the latest (D71)', () {
@@ -222,12 +238,12 @@ void main() {
           entry('c', merchant: '書店', date: later),
         ],
       );
-      expect(book.queries.lastAt('捷運')?.id, 'a');
-      expect(book.queries.categoryAt('捷運'), '交通');
+      expect(book.names.lastAt('捷運')?.id, 'a');
+      expect(book.names.categoryAt('捷運'), '交通');
       // 書店 is known, to pick, though used only on a 預定 entry: last.
-      expect(book.queries.merchants, ['捷運', '書店']);
+      expect(book.names.merchantPicks, ['捷運', '書店']);
       book.today = soon;
-      expect(book.queries.categoryAt('捷運'), '通勤');
+      expect(book.names.categoryAt('捷運'), '通勤');
     });
   });
 
@@ -291,7 +307,7 @@ void main() {
       budgets: const [],
       recurring: const [],
     );
-    final queries = ledger.entryQueryService;
+    final queries = ledger.searchService;
     var asked = 0;
     // A slice of no time: a pause before every entry.
     await queries.prepareSearch(slice: Duration.zero, () async {
@@ -317,7 +333,7 @@ void main() {
 
     // Told to stop at once: nothing worked out, and a search still finds.
     var stops = 0;
-    await ledger.entryQueryService.prepareSearch(() async {
+    await ledger.searchService.prepareSearch(() async {
       stops++;
       return false;
     });

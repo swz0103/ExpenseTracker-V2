@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'components/colours.dart';
+import 'components/tones.dart';
 import 'type.dart';
 import 'shape.dart';
 
 import 'package:core/constants/category_colors.dart';
 
+export 'press_colors.dart';
 export 'type.dart';
 
 /// A colour with a light and a dark value, read when painted: the whole
 /// palette follows [Shade.dark] without a const widget changing.
 final class Shade extends Color {
-  const Shade(this.light, this.darkValue) : super(light);
+  const Shade(this.light, this.darkValue, {this.lightHigh, this.darkHigh})
+    : super(light);
 
   final int light;
   final int darkValue;
 
+  /// The value under 高對比 (2026-12-20: grey words deeper, lines
+  /// clearer), light and dark; none keeps [light] and [darkValue].
+  final int? lightHigh;
+  final int? darkHigh;
+
   /// Whether the app shows its dark colours; [show] changes it.
   static bool dark = false;
+
+  /// Whether the app shows its high-contrast colours; [show] changes it.
+  static bool contrast = false;
 
   /// Turns the palette light or dark and draws every screen again in
   /// place, so open pages, sheets and what was typed in them stay as they
@@ -25,7 +37,7 @@ final class Shade extends Color {
   ///
   /// A [Shade] is the same colour object in both modes, so the framework
   /// sees nothing new and keeps what it painted: every widget is built
-  /// again (colours worked out while building, such as [softOf], change),
+  /// again (colours worked out while building, such as a tint, change),
   /// and every box drops the paint and the laid-out words it holds on to
   /// before it is painted again, custom painters too.
   ///
@@ -36,9 +48,13 @@ final class Shade extends Color {
   /// `selectedTileColor`, which become ink on the nearest [Material]. Give
   /// those no [AppColors] colour; colour the [Material] itself, or use a
   /// [DecoratedBox] or [Container] instead.
-  static void show({required bool dark}) {
-    if (dark == Shade.dark) return;
+  ///
+  /// [contrast], when given, turns 高對比 on or off the same way.
+  static void show({required bool dark, bool? contrast}) {
+    final high = contrast ?? Shade.contrast;
+    if (dark == Shade.dark && high == Shade.contrast) return;
     Shade.dark = dark;
+    Shade.contrast = high;
     final root = WidgetsBinding.instance.rootElement;
     if (root == null) return;
     void visit(Element element) {
@@ -77,7 +93,9 @@ final class Shade extends Color {
       ..markNeedsPaint();
   }
 
-  int get _value => dark ? darkValue : light;
+  int get _value => dark
+      ? (contrast ? darkHigh ?? darkValue : darkValue)
+      : (contrast ? lightHigh ?? light : light);
 
   @override
   double get a => (_value >> 24 & 0xFF) / 255;
@@ -90,36 +108,73 @@ final class Shade extends Color {
 
   @override
   bool operator ==(Object other) =>
-      other is Shade && other.light == light && other.darkValue == darkValue;
+      other is Shade &&
+      other.light == light &&
+      other.darkValue == darkValue &&
+      other.lightHigh == lightHigh &&
+      other.darkHigh == darkHigh;
 
   @override
-  int get hashCode => Object.hash(light, darkValue);
+  int get hashCode => Object.hash(light, darkValue, lightHigh, darkHigh);
 }
 
 /// The colours of the app, style 一「霧藍北歐」: misty off-white paper,
 /// white cards, slate blue for the interface, teal green for income and
 /// gains, brick red for spending and losses.
 abstract final class AppColors {
-  static const paper = Shade(0xFFF3F4F1, 0xFF2A3237);
+  /// The dark theme's greys are four, one hue, each a step lighter than
+  /// what it lies on (2026-12-22): the page ([paper]), sheets and what is
+  /// let into a card ([white], [track]), cards ([surface], [group],
+  /// [tile]), and lines ([line]). What can be pressed is `PressColors`'.
+  /// Words are no brighter than reads at 4.5:1 on all of them.
+  static const paper = Shade(0xFFF3F4F1, 0xFF252D31);
 
   /// White cards and fills on the paper; a mid grey on the dark theme,
   /// lighter than the paper (2026-11-13: dark is a clear dark grey, not
   /// near-black).
-  static const white = Shade(0xFFFFFFFF, 0xFF343F45);
+  static const white = Shade(0xFFFFFFFF, 0xFF2F373C);
 
-  /// Dialogs, sheets and the tab bar: the same colour as [white], under
+  /// Sheets and the tab bar: the same colour as [white], under
   /// its own name for where it is used.
   static const panel = white;
-  static const surface = Shade(0xFFE9ECEA, 0xFF38434A);
-  static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
-  static const ink = Shade(0xFF26323A, 0xFFCDD4D7);
-  static const muted = Shade(0xFF525D63, 0xFFB8C2C6);
+
+  /// A panel in the middle of the screen: the paper on the light theme; a
+  /// sheet's grey on the dark one, where the paper would be lost in the
+  /// dimmed page behind it.
+  static const dialog = Shade(0xFFF3F4F1, 0xFF2F373C);
+
+  /// Fills on the paper and on a sheet: cards of a form, fields. On the
+  /// dark theme as light as the words in a colour allow (4.5:1).
+  static const surface = Shade(0xFFE9ECEA, 0xFF384045);
+  static const selected = Shade(0xFFDCE8EC, 0xFF224451);
+  static const ink = Shade(
+    0xFF26323A,
+    0xFFB9C3C7,
+    lightHigh: 0xFF141C21,
+    darkHigh: 0xFFEEF2F3,
+  );
+  static const muted = Shade(
+    0xFF525D63,
+    0xFFA6B0B4,
+    lightHigh: 0xFF363F44,
+    darkHigh: 0xFFDCE2E5,
+  );
 
   /// Thin rules, connectors and what cannot be pressed now (a disabled
   /// arrow, a day still to come): under 3:1 on the paper, so never words
   /// or a mark that must be read; those take [hint].
-  static const faint = Shade(0xFFA7B0B3, 0xFF7E8A90);
-  static const line = Shade(0xFFE1E4E0, 0xFF46535A);
+  static const faint = Shade(
+    0xFFA7B0B3,
+    0xFF7E8A90,
+    lightHigh: 0xFF768186,
+    darkHigh: 0xFFA3AEB3,
+  );
+  static const line = Shade(
+    0xFFE1E4E0,
+    0xFF4B5459,
+    lightHigh: 0xFFAEB5B1,
+    darkHigh: 0xFF7A878D,
+  );
 
   /// Text and icons on a coloured fill: white on the light theme's deep
   /// colours, near-black on the dark theme's light ones (4.5:1 or more).
@@ -127,7 +182,12 @@ abstract final class AppColors {
 
   /// Words that wait to be filled in, such as 未填: quieter than [muted],
   /// still 4.5:1 on every surface.
-  static const hint = Shade(0xFF586369, 0xFFB4BEC2);
+  static const hint = Shade(
+    0xFF586369,
+    0xFFA5AEB2,
+    lightHigh: 0xFF3B454B,
+    darkHigh: 0xFFD8DFE2,
+  );
 
   /// Green for a gain, red for a loss; nothing changed reads as a gain.
   static Shade ofChange(num change) => change < 0 ? negative : positive;
@@ -145,47 +205,52 @@ abstract final class AppColors {
   static Shade ofBalance(num balance) => balance < 0 ? negative : ink;
 
   /// Gold as words, darker than [cash], which is for marks and fills.
-  static const goldText = Shade(0xFF7A5E18, 0xFFCAAF68);
+  static const goldText = Shade(0xFF7A5E18, 0xFFC2AB7B);
 
   /// Summary blocks: the page's main block and the smaller ones, both a
   /// tint of [accent] on the paper.
-  static const hero = Shade(0xFFD8E1E2, 0xFF32464F);
-  static const tile = Shade(0xFFE0E6E5, 0xFF313C42);
+  static const hero = Shade(0xFFD8E1E2, 0xFF2A424C);
+  static const tile = Shade(0xFFE0E6E5, 0xFF384045);
 
   /// The flat grey under a group of rows (`GroupBox`): a step off the
-  /// paper, as deep as an account's card on the dark theme.
-  static const group = Shade(0xFFE8EBE7, 0xFF323C42);
+  /// paper, as deep as a coloured card on the dark theme.
+  static const group = Shade(0xFFE8EBE7, 0xFF384045);
 
-  /// Empty track behind bars.
-  static const track = Shade(0xFFE9ECEA, 0xFF46535A);
+  /// Empty track behind bars: on the dark theme a groove, darker than the
+  /// card it is let into.
+  static const track = Shade(0xFFE9ECEA, 0xFF2F373C);
+
+  /// A field straight on the page, such as a search box: white, or a
+  /// card's grey.
+  static const field = Shade(0xFFFFFFFF, 0xFF384045);
 
   /// The interface colour: tabs, buttons, links, the chosen day.
-  static const accent = Shade(0xFF35657A, 0xFF98B7C3);
+  static const accent = Shade(0xFF35657A, 0xFF81B7D0);
 
   /// Income, gains and refunds.
-  static const positive = Shade(0xFF276B58, 0xFF84BDA8);
+  static const positive = Shade(0xFF276B58, 0xFF7FBDA8);
 
   /// Spending and losses.
-  static const negative = Shade(0xFF9F4535, 0xFFE0A495);
+  static const negative = Shade(0xFF9F4535, 0xFFD79E92);
 
   /// A market's rise and fall as Taiwan's exchanges and brokers show
   /// them: red up, green down, the reverse of income and spending.
   static const rise = negative;
   static const fall = positive;
-  static const transfer = Shade(0xFF356672, 0xFF94B8C1);
-  static const investment = Shade(0xFF4A5D99, 0xFFA5B1D7);
+  static const transfer = Shade(0xFF356672, 0xFF81B8C6);
+  static const investment = Shade(0xFF4A5D99, 0xFF9CADDB);
 
   /// Deleting and what went wrong: the spending colour, [negative], under
   /// its own name for where it is used.
   static const danger = negative;
 
   /// Account groups.
-  static const cash = Shade(0xFFC9A34A, 0xFFB19146);
-  static const bank = Shade(0xFF5C9A83, 0xFF6E9F8D);
-  static const wallet = Shade(0xFF5B8DB0, 0xFF7699B2);
-  static const card = Shade(0xFFB5523E, 0xFFC48579);
-  static const holdings = Shade(0xFFD08B5B, 0xFFC28860);
-  static const receivable = Shade(0xFF625199, 0xFFC2BADE);
+  static const cash = Shade(0xFFC9A34A, 0xFFC2AB7B);
+  static const bank = Shade(0xFF5C9A83, 0xFF81BDA6);
+  static const wallet = Shade(0xFF5B8DB0, 0xFF85B4D6);
+  static const card = Shade(0xFFB5523E, 0xFFD69E92);
+  static const holdings = Shade(0xFFD08B5B, 0xFFD1A384);
+  static const receivable = Shade(0xFF625199, 0xFFAFA6D7);
 
   /// Thin rules and empty tracks on the tinted blocks, in the interface
   /// colour: the rule over a hero tile's figures, the ring behind a
@@ -210,9 +275,10 @@ abstract final class AppColors {
   /// Nothing: a border or a fade's far end that should not show.
   static const none = Color(0x00000000);
 
-  /// A frosted fill on a tinted card, such as an icon's circle or a small
-  /// label: white mist on the light theme, a whisper on the dark one.
-  static const glass = Shade(0xC0FFFFFF, 0x1FFFFFFF);
+  /// A fill let into a tinted card, such as an icon's circle or a small
+  /// label: [white] with a little of the card showing through, so on the
+  /// dark theme darker than its card, as everything let into one is.
+  static const glass = Shade(0xC0FFFFFF, 0xC02F373C);
 
   /// The soft light behind the lock screen's mark.
   static const halo = Shade(0xBFFFFFFF, 0x1A72A8BC);
@@ -226,10 +292,6 @@ abstract final class AppColors {
   /// The soft shadow under a floating card, such as the widget's face.
   static const float = Color(0x1F1E2832);
 
-  /// The shadows of a card in a stack: far above it, and close under it.
-  static const stackFar = Shade(0x141E2832, 0x00000000);
-  static const stackNear = Shade(0x0F1E2832, 0x00000000);
-
   /// The glow under the round 記一筆 button.
   static const accentGlow = Shade(0x553B6C80, 0x66000000);
 
@@ -238,20 +300,20 @@ abstract final class AppColors {
   static const pressSplash = Shade(0x1F3B6C80, 0x2972A8BC);
 
   /// Colours for parts of a whole in the charts, in order: the second
-  /// level of 財務分布. Dark values follow [darkFill].
+  /// level of 財務分布. Dark values follow [darkOf].
   static const shades = [
-    Shade(0xFF5B8DB0, 0xFF7699B2),
-    Shade(0xFFD08B5B, 0xFFC28860),
-    Shade(0xFF5C9A83, 0xFF6E9F8D),
-    Shade(0xFF8E7CC0, 0xFF9B8EBF),
-    Shade(0xFFC9A34A, 0xFFB19146),
-    Shade(0xFFB07A8C, 0xFFB28A98),
-    Shade(0xFF4E8A9A, 0xFF6C9CA9),
-    Shade(0xFFA0866A, 0xFFA5927E),
-    Shade(0xFF7686B8, 0xFF8894B8),
-    Shade(0xFF9AA35E, 0xFF929963),
-    Shade(0xFF6E9C93, 0xFF799C95),
-    Shade(0xFFB08AA6, 0xFFAB8CA3),
+    Shade(0xFF5B8DB0, 0xFF85B4D6),
+    Shade(0xFFD08B5B, 0xFFD1A384),
+    Shade(0xFF5C9A83, 0xFF81BDA6),
+    Shade(0xFF8E7CC0, 0xFFB1A6D6),
+    Shade(0xFFC9A34A, 0xFFC2AB7B),
+    Shade(0xFFB07A8C, 0xFFD39CAE),
+    Shade(0xFF4E8A9A, 0xFF79B9CB),
+    Shade(0xFFA0866A, 0xFFC5A889),
+    Shade(0xFF7686B8, 0xFF9DACDB),
+    Shade(0xFF9AA35E, 0xFFACB481),
+    Shade(0xFF6E9C93, 0xFF87BAB0),
+    Shade(0xFFB08AA6, 0xFFC99FBE),
   ];
 
   /// The colours a category may be given, in the order new ones take
@@ -273,9 +335,6 @@ abstract final class AppColors {
     ),
   ];
 }
-
-/// A light version of [color] for icon backgrounds.
-Color softOf(Color color) => Color.lerp(color, AppColors.paper, 0.82)!;
 
 /// Secondary words in 13 px, such as a count or a date beside a heading.
 const mutedSmall = TextStyle(fontSize: TextSize.small, color: AppColors.muted);
@@ -337,40 +396,40 @@ const ruleBelow = BoxDecoration(border: Border(bottom: rowRule));
 /// the same blue everywhere. Words on their tints use deepOf (components.dart).
 abstract final class Palette {
   /// 金：股息、預算快用完、救援碼
-  static const gold = Shade(0xFFC9A34A, 0xFFB19146);
+  static const gold = Shade(0xFFC9A34A, 0xFFC2AB7B);
 
   /// 橘：飲食、提醒
-  static const orange = Shade(0xFFD08B5B, 0xFFC28860);
+  static const orange = Shade(0xFFD08B5B, 0xFFD1A384);
 
   /// 綠：居家、預算、安全
-  static const green = Shade(0xFF5C9A83, 0xFF6E9F8D);
+  static const green = Shade(0xFF5C9A83, 0xFF81BDA6);
 
   /// 靛：持股、買進、密碼
-  static const indigo = Shade(0xFF4A5D99, 0xFF8794BC);
+  static const indigo = Shade(0xFF4A5D99, 0xFF9CADDB);
 
   /// 玫瑰
-  static const rose = Shade(0xFFB07A8C, 0xFFB28A98);
+  static const rose = Shade(0xFFB07A8C, 0xFFD39CAE);
 
   /// 紫：外觀、每日記帳
-  static const violet = Shade(0xFF8E7CC0, 0xFF9B8EBF);
+  static const violet = Shade(0xFF8E7CC0, 0xFFB1A6D6);
 
   /// 藍紫：資料夾、匯入
-  static const periwinkle = Shade(0xFF7686B8, 0xFF8894B8);
+  static const periwinkle = Shade(0xFF7686B8, 0xFF9DACDB);
 
   /// 藍：交通
-  static const blue = Shade(0xFF5B8DB0, 0xFF7699B2);
+  static const blue = Shade(0xFF5B8DB0, 0xFF85B4D6);
 
   /// 青：備份、日曆
-  static const teal = Shade(0xFF4E8A9A, 0xFF6C9CA9);
+  static const teal = Shade(0xFF4E8A9A, 0xFF79B9CB);
 
   /// 磚紅：賣出
-  static const brick = Shade(0xFF9F4535, 0xFFC68579);
+  static const brick = Shade(0xFF9F4535, 0xFFD79E92);
 
   /// 灰藍：關於
-  static const slate = Shade(0xFF6B767C, 0xFF8E969B);
+  static const slate = Shade(0xFF6B767C, 0xFFA3B0B7);
 
   /// 橄欖
-  static const olive = Shade(0xFF9AA35E, 0xFF929963);
+  static const olive = Shade(0xFF9AA35E, 0xFFACB481);
 
   /// Every one of them, by name, as the contrast check reads them.
   static const all = {
@@ -390,46 +449,28 @@ abstract final class Palette {
 }
 
 /// A colour kept with a record, such as a category's, as the screen
-/// shows it: itself on the light theme, [darkFill] of it on the dark one,
-/// as bright as every other fill there. What is saved stays [color] itself.
+/// shows it: itself on the light theme, [darkOf] it on the dark one. What
+/// is saved stays [color] itself.
 Color shownColor(Color color) {
   if (color is Shade) return color;
   final argb = color.toARGB32();
-  return Shade(argb, darkFill(argb));
+  return Shade(argb, darkOf(argb));
 }
 
 /// A colour drawn as a mark — a chart's bars and lines, a legend's key, a
-/// progress bar — on the dark theme as [darkFill] of its light value, a
-/// step under the words in the same colour; itself on the light theme.
+/// progress bar: the colour itself on the light theme; on the dark one
+/// what buttons are filled with ([Tone.solid]), and lighter under 高對比.
 Color markOf(Color color) {
   if (!Shade.dark) return color;
-  return Color(darkFill(color is Shade ? color.light : color.toARGB32()));
+  if (!Shade.contrast) return Tone.solid.of(color);
+  return toneOf(color, light: 0.68, most: Tone.solid.most);
 }
 
-/// The one rule for colours drawn as fills on the dark theme (the
-/// palette, account groups, categories, charts): the light value's hue
-/// at 80% of its saturation, as light as reads at 3.6:1 on a card, so all
-/// of them are equally bright. Words keep their own, brighter values
-/// (4.5:1 on every surface).
-int darkFill(int argb) {
-  final hsl = HSLColor.fromColor(Color(argb));
-  final quiet = hsl.withSaturation(hsl.saturation * 0.8);
-  final card = Color(AppColors.white.darkValue).computeLuminance() + 0.05;
-  var (low, high) = (0.0, 1.0);
-  for (var i = 0; i < 30; i++) {
-    final middle = (low + high) / 2;
-    final shown = quiet.withLightness(middle).toColor().computeLuminance();
-    if ((shown + 0.05) / card < darkFillContrast) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-  return quiet.withLightness(high).toColor().toARGB32();
-}
-
-/// How far a [darkFill] stands off a card on the dark theme.
-const darkFillContrast = 3.6;
+/// The one rule for the dark value of a colour: its hue in the tone words
+/// and icons are written in ([Tone.words]), as light in every hue. What
+/// is filled with it goes through [markOf] or `solidFill`, a card's
+/// ground through `tintOf`.
+int darkOf(int argb) => Tone.words.of(Color(argb)).toARGB32();
 
 /// The app's own fonts, for a style that replaces the theme's own, as a
 /// button's `textStyle` does: without them the phone draws its own font.
@@ -457,6 +498,11 @@ const appLocale = Locale.fromSubtags(
 /// Every style of a theme's text, in [appLocale]: for text measured or
 /// drawn by the theme's style outside a widget that knows the language.
 const _inAppLocale = TextStyle(locale: appLocale);
+
+/// What Material sets by itself, a field's words among them, on the
+/// app's own scale.
+const _body = TextStyle(locale: appLocale, fontSize: TextSize.body);
+const _title = TextStyle(locale: appLocale, fontSize: TextSize.title);
 const _textInAppLocale = TextTheme(
   displayLarge: _inAppLocale,
   displayMedium: _inAppLocale,
@@ -465,12 +511,12 @@ const _textInAppLocale = TextTheme(
   headlineMedium: _inAppLocale,
   headlineSmall: _inAppLocale,
   titleLarge: _inAppLocale,
-  titleMedium: _inAppLocale,
+  titleMedium: _title,
   titleSmall: _inAppLocale,
-  bodyLarge: _inAppLocale,
-  bodyMedium: _inAppLocale,
+  bodyLarge: _title,
+  bodyMedium: _body,
   bodySmall: _inAppLocale,
-  labelLarge: _inAppLocale,
+  labelLarge: _body,
   labelMedium: _inAppLocale,
   labelSmall: _inAppLocale,
 );
@@ -514,6 +560,13 @@ ThemeData appTheme() {
   return base.copyWith(
     // Every field's hint in one colour that reads (A11Y-03).
     inputDecorationTheme: const InputDecorationThemeData(hintStyle: hintText),
+    // A button filled with nothing said is filled as every other one is.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: solidFill(AppColors.accent),
+        foregroundColor: solidInk(AppColors.accent),
+      ),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.line, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

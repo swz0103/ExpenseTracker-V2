@@ -45,7 +45,30 @@ final class FakeQuotes extends ChangeNotifier implements Quotes {
   @override
   Future<void> refresh({bool force = false}) async => refreshed.add(force);
 
+  /// The prices typed, by code, in the order typed.
+  final typed = <(String, double)>[];
+
+  @override
+  Future<void> typeClose(String code, double price) async =>
+      typed.add((code, price));
+
   void tell() => notifyListeners();
+}
+
+/// The short names kept, as the app would keep them.
+final class FakeShortNames extends ChangeNotifier implements ShortNamesKept {
+  FakeShortNames([Map<String, String> names = const {}]) : names = {...names};
+
+  final Map<String, String> names;
+
+  @override
+  String? of(String code) => names[code];
+
+  @override
+  void keep(String code, String? name) {
+    name == null ? names.remove(code) : names[code] = name;
+    notifyListeners();
+  }
 }
 
 /// A stock's closes: [line] at once, or [partial] first and then [line]
@@ -88,7 +111,10 @@ final class FakeInvestments implements InvestmentsBook {
     this.etfs = const {},
     this.paid = const {},
     this.quotedOn,
+    this.typedDays = const {},
+    this.olderDays = const {},
     this.quotes,
+    this.shortNames,
     this.prices,
     this.hidden = false,
     DateTime? day,
@@ -115,8 +141,23 @@ final class FakeInvestments implements InvestmentsBook {
   @override
   final DateTime? quotedOn;
 
+  /// The day of each price typed by hand that stands, by code.
+  final Map<String, DateTime> typedDays;
+
+  /// The day of each close that is older than [quotedOn], by code.
+  final Map<String, DateTime> olderDays;
+
+  @override
+  DateTime? olderClose(String code) => olderDays[code];
+
+  @override
+  DateTime? typedOn(String code) => typedDays[code];
+
   @override
   final Quotes? quotes;
+
+  @override
+  final ShortNamesKept? shortNames;
 
   @override
   final PriceHistory? prices;
@@ -289,6 +330,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   ) async => false;
 
   @override
+  VoidCallback? unarchive(String id) => throw UnimplementedError();
+
+  @override
   Future<void> addLoan(BuildContext context) async {}
 
   @override
@@ -319,8 +363,9 @@ Future<void> onScreen(
   WidgetTester tester,
   Widget child, {
   double height = 2400,
+  double width = 420,
 }) async {
-  tester.view.physicalSize = Size(420, height);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

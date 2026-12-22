@@ -140,4 +140,18 @@ void main() {
       '2025/12/31',
     );
   });
+
+  test('a recent day is named 今天, 昨天, its weekday, or its date', () {
+    final today = DateTime.utc(2026, 10, 8); // a Thursday
+    String name(int back) =>
+        recentDay(today.subtract(Duration(days: back)), today: today);
+    expect(name(0), '今天');
+    expect(name(1), '昨天');
+    expect(name(2), '週二');
+    expect(name(6), '週五');
+    expect(name(7), '10/1');
+    expect(recentDay(DateTime.utc(2025, 10, 1), today: today), '2025/10/1');
+    // A day still to come is its date, not a weekday.
+    expect(recentDay(DateTime.utc(2026, 10, 10), today: today), '10/10');
+  });
 }
