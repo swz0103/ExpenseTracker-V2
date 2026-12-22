@@ -272,6 +272,7 @@ class _TypedConfirmState extends State<_TypedConfirm> {
             hintText: widget.word,
             filled: true,
             fillColor: AppColors.surface,
+            constraints: const BoxConstraints(minHeight: Space.target),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.large),
               borderSide: BorderSide.none,
@@ -463,6 +464,7 @@ class _TextDialogState extends State<_TextDialog> {
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.surface,
+        constraints: const BoxConstraints(minHeight: Space.target),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.large),
           borderSide: BorderSide.none,

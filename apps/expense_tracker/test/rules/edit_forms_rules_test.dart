@@ -111,7 +111,7 @@ const _notForms = <String, String>{
   'features/lock/ui/views/new_password_view.dart':
       'a password set before anything else; no way to leave it',
   'features/lock/ui/views/unlock_view.dart': 'the password, not an edit',
-  'features/lock/ui/security_section.dart':
+  'features/lock/ui/secret_panel.dart':
       'password panels with 取消; a secret is not kept to ask about',
   'packages/design/lib/dialogs.dart': 'askText: a dialog with 取消',
   'packages/design/lib/password_field.dart': 'a field of the lock screens',

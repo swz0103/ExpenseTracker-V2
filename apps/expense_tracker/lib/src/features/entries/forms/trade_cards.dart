@@ -210,8 +210,11 @@ class HoldingCodePill extends StatelessWidget {
         color: AppColors.investment,
         picked: picked,
         edge: 2,
-        height: Controls.chip,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+        minHeight: Controls.chip,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s3,
+          vertical: Space.s1,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
