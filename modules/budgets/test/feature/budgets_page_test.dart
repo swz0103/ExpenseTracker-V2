@@ -42,16 +42,16 @@ void main() {
       'most used first', (tester) async {
     final nav = await _show(tester, _book());
     expect(find.text('預算管理'), findsOneWidget);
-    expect(find.text('10 月'), findsOneWidget);
+    expect(find.text('2026 年 10 月'), findsOneWidget);
     expect(find.text('飲食'), findsOneWidget);
     expect(find.text('#旅行'), findsOneWidget);
     await tester.tap(find.byTooltip(Words.previousMonth).first);
     await tester.pumpAndSettle();
-    expect(find.text('9 月'), findsWidgets);
+    expect(find.text('2026 年 9 月'), findsOneWidget);
     expect(find.text('回到本月'), findsOneWidget);
     await tester.tap(find.byTooltip(Words.nextMonth).first);
     await tester.pumpAndSettle();
-    expect(find.text('10 月'), findsOneWidget);
+    expect(find.text('2026 年 10 月'), findsOneWidget);
     await tester.tap(find.byTooltip(Words.previousMonth).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('回到本月'));
@@ -140,7 +140,7 @@ void main() {
       today: DateTime.utc(2026, 10, 10),
     );
     await _show(tester, book);
-    await tester.tap(find.bySemanticsLabel('10 月，選月份'));
+    await tester.tap(find.bySemanticsLabel('2026 年 10 月'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('前一年'));
     await tester.pumpAndSettle();
@@ -212,11 +212,11 @@ void main() {
 
   testWidgets('a month is picked from the year it is in', (tester) async {
     await _show(tester, _book());
-    await tester.tap(find.bySemanticsLabel('10 月，選月份'));
+    await tester.tap(find.bySemanticsLabel('2026 年 10 月'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('8 月').last);
     await tester.pumpAndSettle();
-    expect(find.text('8 月'), findsWidgets);
+    expect(find.text('2026 年 8 月'), findsOneWidget);
     expect(find.text('回到本月'), findsOneWidget);
   });
 
