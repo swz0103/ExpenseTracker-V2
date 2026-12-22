@@ -3,8 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/model/listed_days.dart';
-import 'package:expense_tracker/src/features/entries/ui/entries_page.dart'
-    show searchPause;
+import 'package:expense_tracker/src/core/widgets/search_box.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
