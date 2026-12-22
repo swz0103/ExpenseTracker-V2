@@ -247,7 +247,7 @@ class TitleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.s1, 0, Space.s1, Space.s2),
+      padding: const EdgeInsets.only(bottom: Space.s2),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,

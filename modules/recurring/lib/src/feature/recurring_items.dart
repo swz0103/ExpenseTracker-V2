@@ -130,7 +130,7 @@ class RecurringPaused extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Padding(
-          padding: EdgeInsets.fromLTRB(Space.s1, Space.s4, Space.s1, Space.s3),
+          padding: EdgeInsets.only(top: Space.s4, bottom: Space.s3),
           child: Text(RecurringWords.pausedHint, style: mutedSmall),
         ),
         for (final (i, r) in paused.indexed) ...[
