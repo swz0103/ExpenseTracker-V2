@@ -326,7 +326,8 @@ class Pill extends StatelessWidget {
 
 /// One segment for each of [days], the month's days: the [passed] ones
 /// filled in [color], the last of them darker when it is [today], the
-/// rest pale. 預算's main card and its card on 總覽.
+/// rest pale. 預算's main card; 首頁's 還能花 draws ten, filled as far as
+/// the budget is used.
 class DayBar extends StatelessWidget {
   const DayBar({
     super.key,

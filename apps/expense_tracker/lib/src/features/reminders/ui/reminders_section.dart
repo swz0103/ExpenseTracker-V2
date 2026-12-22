@@ -257,6 +257,7 @@ class _RemindersSectionState extends State<RemindersSection>
           for (final r in reminderBookOf(_ledger).reminders().take(4))
             hidden ? r.withoutAmount : r,
         ];
+        final chips = [for (final r in coming) (r.day, r.halves)];
         return ReminderLabelled(
           ReminderMessages.dueComing,
           coming.isEmpty
@@ -266,15 +267,17 @@ class _RemindersSectionState extends State<RemindersSection>
                 )
               : CardGrid(
                   [
-                    for (final r in coming)
+                    for (final (day, (what, about)) in chips)
                       ReminderChip(
                         color: SettingsColors.reminders,
-                        top: formatMd(r.day),
-                        bottom: r.title,
+                        top: '${formatMd(day)} $what',
+                        bottom: about,
                       ),
                   ],
                   gap: 10,
-                  fit: ReminderChip.fitOf([for (final r in coming) r.title]),
+                  fit: ReminderChip.fitOf([
+                    for (final (_, (_, about)) in chips) about,
+                  ]),
                 ),
         );
       },

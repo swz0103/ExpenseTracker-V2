@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
+import '../../../core/widgets/grip.dart';
 import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
 
@@ -129,14 +129,7 @@ class _OverviewEditorState extends State<_OverviewEditor> {
                       index: i,
                       child: Padding(
                         padding: const EdgeInsets.all(Space.s3),
-                        child: Semantics(
-                          label: '拖曳排序',
-                          child: const GlyphIcon(
-                            Glyph.sliders,
-                            size: 20,
-                            color: AppColors.muted,
-                          ),
-                        ),
+                        child: Semantics(label: '拖曳排序', child: const Grip()),
                       ),
                     ),
                   ),

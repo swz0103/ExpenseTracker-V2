@@ -439,18 +439,19 @@ class ComposerState extends State<Composer>
           padding: const EdgeInsets.symmetric(horizontal: Space.s5),
           child: IgnorePointer(
             ignoring: viewing,
-            child: withDay(
-              AmountHero(
-                label: hero.label,
-                unit: hero.unit,
-                value: hero.value,
-                color: hero.color,
-                onTap: hero.onTap,
-                sub: hero.sub,
-                // Kept from the tab's own hero: the untouched 0 stays faint.
-                empty: hero.empty,
-                spoken: hero.spoken,
-              ),
+            child: AmountHero(
+              // While the keypad stands under the form; a trade keeps the
+              // day among its fields.
+              lead: padShown ? dateChip() : null,
+              label: hero.label,
+              unit: hero.unit,
+              value: hero.value,
+              color: hero.color,
+              onTap: hero.onTap,
+              sub: hero.sub,
+              // Kept from the tab's own hero: the untouched 0 stays faint.
+              empty: hero.empty,
+              spoken: hero.spoken,
             ),
           ),
         ),

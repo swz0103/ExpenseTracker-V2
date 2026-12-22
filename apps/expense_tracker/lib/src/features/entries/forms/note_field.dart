@@ -18,12 +18,14 @@ class NoteField extends StatelessWidget {
     required this.viewing,
     this.lines = 1,
     this.hint = '寫點備註…',
+    this.fill = AppColors.surface,
   });
 
   final TextEditingController controller;
   final bool viewing;
   final int lines;
   final String hint;
+  final Color fill;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,7 @@ class NoteField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: fill,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(Radii.large),
             borderSide: BorderSide.none,

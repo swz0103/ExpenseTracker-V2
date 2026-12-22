@@ -169,11 +169,16 @@ class TintedChip extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.width,
     this.minHeight = 0,
+    this.fill = AppColors.surface,
   });
 
   final Color color;
   final bool picked;
   final Widget child;
+
+  /// What it stands on while not picked: [AppColors.paper] on a grey
+  /// panel, where the usual grey does not show.
+  final Color fill;
   final double radius;
 
   /// The ring's width when picked.
@@ -200,7 +205,7 @@ class TintedChip extends StatelessWidget {
       width: width,
       constraints: BoxConstraints(minHeight: minHeight),
       child: Material(
-        color: picked ? fillOf(color) : AppColors.surface,
+        color: picked ? fillOf(color) : fill,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
           side: picked
