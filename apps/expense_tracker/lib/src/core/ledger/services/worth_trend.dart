@@ -156,6 +156,7 @@ final class WorthTrend {
           balances.netWorth(today).invested -
           balances.netWorth(from).invested +
           flows.traded,
+      unpriced: balances.unpricedOn(from),
       reconciled: flows.reconciled,
       exchange: exchange,
       instalments: instalments,
@@ -224,6 +225,7 @@ final class WorthChange {
   const WorthChange({
     required this.saved,
     required this.prices,
+    this.unpriced = 0,
     required this.reconciled,
     required this.exchange,
     required this.instalments,
@@ -238,6 +240,10 @@ final class WorthChange {
   /// 股價漲跌: what the shares held gained or lost, sold ones included,
   /// less the fees and taxes of the trades.
   final int prices;
+
+  /// How many stocks held when the days start had no close kept by then:
+  /// what they gained or lost is not in [prices], which says so.
+  final int unpriced;
 
   /// 對帳調整: what reconciling put right.
   final int reconciled;

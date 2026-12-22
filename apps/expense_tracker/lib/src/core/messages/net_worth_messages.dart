@@ -72,6 +72,10 @@ abstract final class NetWorthWords {
   static const savedNote = '收入減支出，含股息和手續費';
   static const prices = '股價漲跌';
   static const pricesNote = '已扣掉買賣股票的費用和稅';
+
+  /// Under 股價漲跌 when [count] stocks have no close from the start of
+  /// the range, so what they moved is not known.
+  static String pricesUnknown(int count) => '有 $count 檔沒有當時的收盤價，漲跌沒算進來';
   static const reconciled = '對帳調整';
   static const reconciledNote = '對帳時補上的差額';
   static const exchange = '匯率變動';

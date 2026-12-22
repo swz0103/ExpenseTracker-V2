@@ -201,6 +201,17 @@ void main() {
     expect(find.text('離 10萬 還差'), findsOneWidget);
   });
 
+  testWidgets('股價漲跌 says so when there is no close from the start of the '
+      'range', (tester) async {
+    final ledger = demoLedger();
+    final from = monthsAfter(ledger.today, -1);
+    final held = ledger.balanceService.unpricedOn(from);
+    expect(held, greaterThan(0));
+    await open(tester, ledger);
+    expect(find.textContaining('有 $held 檔沒有當時的收盤價'), findsOneWidget);
+    expect(find.textContaining('已扣掉買賣股票'), findsNothing);
+  });
+
   testWidgets('the three parts always show; the others only when they '
       'moved something', (tester) async {
     await open(tester, saver());
