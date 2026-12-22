@@ -79,8 +79,8 @@ class SubcategoryTile extends StatelessWidget {
         children: [
           add
               ? Container(
-                  width: 36,
-                  height: 36,
+                  width: IconTile.row,
+                  height: IconTile.row,
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(Radii.medium),

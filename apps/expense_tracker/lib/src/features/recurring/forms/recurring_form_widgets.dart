@@ -153,8 +153,8 @@ class CategoryChoiceRow extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: IconTile.large,
+                    height: IconTile.large,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(Radii.large),
@@ -162,7 +162,7 @@ class CategoryChoiceRow extends StatelessWidget {
                     alignment: Alignment.center,
                     child: const GlyphIcon(
                       Glyph.grid,
-                      size: 22,
+                      size: 20,
                       color: AppColors.muted,
                     ),
                   ),
@@ -213,8 +213,8 @@ class CategoryChoice extends StatelessWidget {
                         size: IconTile.large,
                       )
                     : Container(
-                        width: 48,
-                        height: 48,
+                        width: IconTile.large,
+                        height: IconTile.large,
                         decoration: BoxDecoration(
                           color: tintOf(color, 0.22),
                           borderRadius: BorderRadius.circular(Radii.large),
@@ -222,7 +222,7 @@ class CategoryChoice extends StatelessWidget {
                         alignment: Alignment.center,
                         child: GlyphIcon(
                           iconFor(category.icon),
-                          size: 22,
+                          size: 20,
                           color: color,
                         ),
                       ),
