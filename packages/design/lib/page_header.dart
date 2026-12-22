@@ -57,8 +57,10 @@ class MonthSwitch extends StatelessWidget {
     super.key,
     required this.month,
     required this.onChanged,
+    this.earliest,
     this.latest,
     this.full = false,
+    this.onPick,
   });
 
   /// Whether the month is written in words, on a row of its own.
@@ -67,8 +69,13 @@ class MonthSwitch extends StatelessWidget {
   final (int, int) month;
   final ValueChanged<(int, int)> onChanged;
 
-  /// The last month that may be chosen.
+  /// The first and the last month that may be chosen.
+  final (int, int)? earliest;
   final (int, int)? latest;
+
+  /// Opens the page's own list of months, such as 預算管理's year of them;
+  /// none leaves the month as words.
+  final VoidCallback? onPick;
 
   (int, int) _step(int by) {
     return shiftMonth(month.$1, month.$2, by);
@@ -77,16 +84,23 @@ class MonthSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (year, m) = month;
+    final first = earliest;
     final last = latest;
+    final atStart =
+        first != null && monthIndex(year, m) <= monthIndex(first.$1, first.$2);
     final atEnd =
         last != null && monthIndex(year, m) >= monthIndex(last.$1, last.$2);
     return StepSwitch(
       label: full && !largeText(context)
           ? formatYMMM(DateTime.utc(year, m))
           : '$year / $m',
+      // Read out in words however short it is written.
+      spoken: full ? formatYMMM(DateTime.utc(year, m)) : null,
       previousLabel: Words.previousMonth,
       nextLabel: Words.nextMonth,
-      onPrevious: () => onChanged(_step(-1)),
+      onLabelTap: onPick,
+      labelHint: Words.pickMonth,
+      onPrevious: atStart ? null : () => onChanged(_step(-1)),
       onNext: atEnd ? null : () => onChanged(_step(1)),
       // On its own row: across it, the arrows at its ends, the month bold.
       expand: full,
@@ -108,6 +122,7 @@ class StepSwitch extends StatelessWidget {
   const StepSwitch({
     super.key,
     required this.label,
+    this.spoken,
     required this.previousLabel,
     required this.nextLabel,
     this.onPrevious,
@@ -120,6 +135,9 @@ class StepSwitch extends StatelessWidget {
   });
 
   final String label;
+
+  /// [label] as a screen reader says it, when not as written.
+  final String? spoken;
 
   /// How the words are written unless asked otherwise.
   static const wordsStyle = TextStyle(
@@ -154,6 +172,7 @@ class StepSwitch extends StatelessWidget {
       label,
       alignment: Alignment.center,
       textAlign: TextAlign.center,
+      semanticsLabel: spoken,
       style: style,
     );
     if (tap != null) {
