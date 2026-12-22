@@ -76,4 +76,14 @@ void main() {
     expect(moved, 1);
     semantics.dispose();
   });
+
+  testWidgets('each day is read on its own, today with its place in the '
+      'cycle', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _show(tester, DateTime.utc(2026, 10, 25));
+    for (final words in ['結帳，10/20', '今天，10/25，這一期的第 5 天，共 31 天', '繳款，11/5']) {
+      expect(find.semantics.byLabel(words), findsOneWidget, reason: words);
+    }
+    semantics.dispose();
+  });
 }
