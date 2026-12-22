@@ -113,14 +113,8 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       _ when busy => InvestWords.updating,
       (_, final day?) => InvestWords.pullToUpdate(formatMd(day)),
     };
-    final large = largeText(context);
-    final said = WholeText(
-      words,
-      lines: 2,
-      textAlign: large ? TextAlign.start : TextAlign.end,
-      style: mutedSmall,
-    );
-    final Widget closes = market == null
+    final said = WholeText(words, lines: 2, style: mutedSmall);
+    final closes = market == null
         ? said
         : Semantics(
             button: true,
@@ -131,8 +125,9 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: Space.target),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(child: said),
+                    Flexible(child: said),
                     const SizedBox(width: Space.s1),
                     const GlyphIcon(
                       Glyph.reset,
@@ -146,20 +141,15 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           );
     return Padding(
       padding: const EdgeInsets.only(top: Space.s2),
-      // With large text a large book's 成本 left the closes' day too little
-      // room beside it, and 10/2 broke (review 143): one under another.
-      child: large
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [cost, closes],
-            )
-          : Row(
-              children: [
-                cost,
-                const SizedBox(width: Space.s2),
-                Expanded(child: closes),
-              ],
-            ),
+      // Beside each other, or one under another when both do not fit: a
+      // large book's 成本 left the closes' day too little room beside it,
+      // and 10/2 broke (review 143).
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.s2,
+        children: [cost, closes],
+      ),
     );
   }
 

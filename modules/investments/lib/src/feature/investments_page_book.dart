@@ -21,7 +21,7 @@ import '../calc/short_names.dart' as names show shortNames;
 import '../model/investments_book.dart';
 import '../model/words.dart';
 
-/// The book as 投資與股息, a holding's page and the button on 更多 draw
+/// The book as 投資, a holding's page and the button on 更多 draw
 /// it: [reads], what they read of the book, and [view], the page's book
 /// (what it follows, its day and whether amounts are hidden). Each is
 /// read from the one that answers it: nothing is forwarded (review 101,

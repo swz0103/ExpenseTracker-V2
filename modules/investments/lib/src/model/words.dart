@@ -30,10 +30,6 @@ abstract final class InvestWords {
   static const noHoldings = '還沒有持股';
   static const firstBuy = '記一筆買進';
 
-  /// The dividends tab: this month's and all of them.
-  static String paidIn(int month) => '$month 月領到';
-  static const paidInAll = '累計';
-
   /// The hero's figures.
   static const marketValue = '市值';
   static const unrealized = '未實現';
@@ -47,31 +43,9 @@ abstract final class InvestWords {
   /// their cost is not known.
   static const withoutStarting = '不含期初持股';
 
-  /// A holding's row: its shares and its gain.
-  static String sharesAndGain(String shares, String gain) =>
-      '$shares 股 · 損益 $gain';
-
   /// The dividends expected over the next twelve months.
-  static const outlook = '預計配息';
-  static const outlookChart = '預計配息長條圖，點一個月份看那個月';
   static const noOutlook = '記下領到的股息後，這裡會推估接下來 12 個月的配息';
   static const guessNote = '依去年同月的配息推估，實際以公司公告為準';
-
-  /// The outlook's total: what is expected within a year from today,
-  /// this month's unpaid dividends included (D156).
-  static const aboutInAll = '一年內合計約';
-  static String monthlyAverage(String amount) => '- - - 每月平均 $amount';
-  static String nextMonth(int month) => '$month 月是下一次';
-
-  /// A month under the outlook's bars, as a screen reader says it.
-  static String monthSpoken(int month, {required bool nextYear}) =>
-      '${nextYear ? '明年 ' : ''}$month 月';
-  static String monthAbout(int month, String amount) => '$month 月 · 約 $amount';
-
-  /// The months the outlook spans, the last one's year named when it is
-  /// next year.
-  static String span(int first, int last, {required bool nextYear}) =>
-      '$first 月 – ${nextYear ? '明年 ' : ''}$last 月';
 
   /// A holding's gain, and what it is worth now.
   static const lost = '賠了';
@@ -213,7 +187,7 @@ abstract final class ListWords {
   static String shares(Iterable<String> each) => '佔比：${each.join('、')}';
   static const seeHoldings = '看全部持股';
 
-  /// A group of holdings, after its name: how many.
+  /// The ETFs, apart from the 個股.
   static const etf = 'ETF';
 
   /// Beside the cost: what fetches the closes now.

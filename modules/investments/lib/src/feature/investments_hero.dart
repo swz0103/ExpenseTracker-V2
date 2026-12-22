@@ -58,45 +58,52 @@ class InvestHero extends StatelessWidget {
   }
 
   /// The ring and its key, side by side; one under another with large
-  /// text. The worth stands in the ring, or over it when it would be
-  /// shrunk to fit, as a large book's is.
+  /// text, or when long names leave the ring too little room. The worth
+  /// stands in the ring, or over it when it would be shrunk to fit, as a
+  /// large book's is.
   Widget _ring(BuildContext context, double width, List<HoldingShare> shares) {
-    final large = largeText(context);
-    final size = math.min(152.0, width * 0.46);
-    final fits =
-        !large &&
-        wordsWidth(context, book.money(book.reads.marketValue), _inRing) *
-                FigureScale.card <=
-            ShareRing.roomIn(size);
-    final ring = ShareRing(
-      shares: shares,
-      size: size,
-      child: fits ? _worth(_inRing) : null,
-    );
     final key = ShareKey(
       shares: shares,
       names: book.shortNames(),
       onOthers: onOthers,
     );
+    final left = width - key.widthIn(context) - Space.s4;
+    final beside = !largeText(context) && left >= _smallest;
+    final size = beside ? math.min(left, _largest) : _largest;
+    final fits =
+        wordsWidth(context, book.money(book.reads.marketValue), _inRing) *
+            FigureScale.card <=
+        ShareRing.roomIn(size);
+    final ring = ShareRing(
+      shares: shares,
+      size: size,
+      child: fits ? _worth(_inRing) : null,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!fits) ...[_worth(_alone), const SizedBox(height: Space.s3)],
-        if (large) ...[
-          Center(child: ring),
-          const SizedBox(height: Space.s3),
-          key,
-        ] else
+        if (beside)
           Row(
             children: [
               ring,
               const SizedBox(width: Space.s4),
               Expanded(child: key),
             ],
-          ),
+          )
+        else ...[
+          Center(child: ring),
+          const SizedBox(height: Space.s3),
+          key,
+        ],
       ],
     );
   }
+
+  /// How wide the ring may be: large enough to tell its parts by, and no
+  /// larger than leaves the page to the holdings.
+  static const _smallest = 96.0;
+  static const _largest = 152.0;
 
   /// 市值 over what the holdings are worth.
   Widget _worth(TextStyle style) {
