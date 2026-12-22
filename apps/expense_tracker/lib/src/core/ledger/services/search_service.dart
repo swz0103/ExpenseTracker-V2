@@ -36,22 +36,33 @@ final class SearchService {
   ].join('\n');
 
   /// Entries of any month whose note, merchant, category or tags hold
-  /// [words], or whose amount is [words]; newest first.
-  List<Entry> search(String words) => _cache.remember(
-    ('search', words),
-    () => _search(words),
-    reads: const {Topic.entries, Topic.accounts},
-  );
+  /// [words], or whose amount is [words]; newest first. Without [amounts]
+  /// the words alone are looked in: while amounts are hidden, an entry
+  /// found by its amount would tell it.
+  List<Entry> search(String words, {bool amounts = true}) {
+    final byAmount = amounts && couldBeAmount(words);
+    return _cache.remember(
+      ('search', words, byAmount),
+      () => _search(words, byAmount: byAmount),
+      reads: const {Topic.entries, Topic.accounts},
+    );
+  }
 
-  /// The words last searched for and what they found.
-  (String, List<Entry>)? _last;
+  /// Whether [words] are looked for among the amounts too: figures, with
+  /// a sign, a point or commas or without, full-width ones as well.
+  static bool couldBeAmount(String words) =>
+      _amountLike.hasMatch(halfWidth(words).trim());
+
+  /// The words last searched for, whether among the amounts too, and what
+  /// they found.
+  (String, bool, List<Entry>)? _last;
 
   /// Each month's search text, kept with the month's list it was made
   /// from: a change makes a new list of the months it touches only, so a
   /// search after a save works out the text of those months alone.
   static final _texts = Expando<_MonthText>('searchText');
 
-  List<Entry> _search(String typed) {
+  List<Entry> _search(String typed, {required bool byAmount}) {
     // What is typed read as the entries' words are ([searchKey]), and as
     // an amount with full-width figures in ASCII (review 50 4).
     final lower = searchKey(typed);
@@ -59,14 +70,14 @@ final class SearchService {
     final last = _last;
     final List<Entry> found;
     if (last != null &&
-        _cache.readsOf(('search', last.$1)) != null &&
+        _cache.readsOf(('search', last.$1, last.$2)) != null &&
         lower.contains(searchKey(last.$1)) &&
-        !_amountLike.hasMatch(words)) {
+        !byAmount) {
       // Typing on, with nothing changed since: whatever text holds the
-      // longer words holds the words before, and these cannot be an
-      // amount, so what they find is among what those found.
+      // longer words holds the words before, and these are not looked for
+      // among the amounts, so what they find is among what those found.
       found = [
-        for (final e in last.$2)
+        for (final e in last.$3)
           if (_wordsOf(e).contains(lower)) e,
       ];
     } else {
@@ -76,14 +87,13 @@ final class SearchService {
         for (final MapEntry(:key, :value) in currencies.entries)
           '$key:${Currency.scaleOf(value)}',
       ].join('\n');
-      final amount = _amountLike.hasMatch(words);
       found = [];
       // Exception to as-of-today: a search runs over every entry written.
       // Newest month first, each newest first: the order shown.
       for (final month in _entries.newestMonths) {
         final text = _texts[month] ??= _MonthText(month);
         final texts = text.words;
-        if (!amount) {
+        if (!byAmount) {
           for (var i = 0; i < month.length; i++) {
             if (texts[i].contains(lower)) found.add(month[i]);
           }
@@ -99,7 +109,7 @@ final class SearchService {
         }
       }
     }
-    _last = (typed, found);
+    _last = (typed, byAmount, found);
     return found;
   }
 

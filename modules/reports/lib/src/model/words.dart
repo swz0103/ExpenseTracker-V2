@@ -118,7 +118,7 @@ abstract final class ReportWords {
   static String withDividends(String amount) => '含股息 $amount';
 
   /// The block of the smallest categories together (D53).
-  static const rest = '其他';
+  static const rest = Words.other;
 
   // The 習慣 tab.
   static const busiestDay = '花最多的一天';

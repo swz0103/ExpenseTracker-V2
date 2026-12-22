@@ -26,8 +26,8 @@ import 'pick_bar.dart';
 import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
 import '../../../core/widgets/balance_hero.dart';
+import '../../../core/widgets/search_box.dart';
 
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -36,18 +36,22 @@ import '../../../core/messages/record_menu_messages.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
-/// How long the search waits after the last letter typed before the list
-/// is searched again: typing a word searches once, not once per letter.
-// Exception to the motion scale: a wait (a Timer's), not a movement.
-const searchPause = Duration(milliseconds: 250);
-
 /// 紀錄: the month's income against spending, then every entry by
 /// day, with search and filters; 設定 exports it.
 class EntriesPage extends StatefulWidget {
-  const EntriesPage({super.key, required this.ledger, required this.nav});
+  const EntriesPage({
+    super.key,
+    required this.ledger,
+    required this.nav,
+    this.search = '',
+  });
 
   final Ledger ledger;
   final Nav nav;
+
+  /// The words the page opens searching for, from 看全部 on 搜尋; none
+  /// when opened from its tab.
+  final String search;
 
   @override
   State<EntriesPage> createState() => _EntriesPageState();
@@ -58,7 +62,7 @@ class _EntriesPageState extends State<EntriesPage> {
   var _filter = const EntryFilter();
 
   /// The words searched for, once typing has paused.
-  String? _search;
+  late String? _search = widget.search;
 
   /// Waits for a pause in typing before searching, so each letter does
   /// not go through every entry.
@@ -67,7 +71,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// What is typed in the search field, kept here rather than in the
   /// field: the field is a line of the list, and lines scrolled far away
   /// are let go and built again.
-  final _searchText = TextEditingController();
+  late final _searchText = TextEditingController(text: widget.search);
 
   /// The search field's focus: asked for once when the search opens, not
   /// each time the field is built again.
@@ -319,34 +323,11 @@ class _EntriesPageState extends State<EntriesPage> {
     });
   }
 
-  /// The search box's look: a white pill with a magnifier, and a clear
-  /// button once something is typed.
-  InputDecoration _searchDecoration() => InputDecoration(
-    hintText: '搜尋備註、商家、分類、標籤、金額',
-    hintMaxLines: hintLines(context),
-    isDense: true,
-    filled: true,
-    fillColor: AppColors.white,
-    contentPadding: const EdgeInsets.symmetric(vertical: Space.s4),
-    prefixIcon: const Padding(
-      padding: EdgeInsets.all(Space.s3),
-      child: GlyphIcon(Glyph.search, size: 18, color: AppColors.muted),
-    ),
-    suffixIcon: _searchText.text.isEmpty
-        ? null
-        : IconButton(
-            tooltip: '清除搜尋',
-            onPressed: _clearSearch,
-            icon: const GlyphIcon(
-              Glyph.close,
-              size: 16,
-              color: AppColors.muted,
-            ),
-          ),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(Radii.large),
-      borderSide: BorderSide.none,
-    ),
+  /// The search box's look, with a clear button once something is typed.
+  InputDecoration _searchDecoration() => searchBoxLook(
+    context,
+    hint: '搜尋備註、商家、分類、標籤、金額',
+    onClear: _searchText.text.isEmpty ? null : _clearSearch,
   );
 
   /// What sits above the entries: the title and month, the month's sums

@@ -181,6 +181,10 @@ abstract final class Words {
   /// hand (review 138 R138-7: each was written in two modules).
   static const all = '全部';
 
+  /// What is left after the named ones: a report's smaller shares, what a
+  /// search found besides records and merchants.
+  static const other = '其他';
+
   // How far back a line over time goes, on its segments.
   static const range1Month = '1月';
   static const range3Months = '3月';
