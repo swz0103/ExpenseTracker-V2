@@ -177,14 +177,13 @@ class _Month extends StatelessWidget {
     );
   }
 
-  /// What each holding pays in the month, the month's total over them
-  /// when there are several.
+  /// What each holding pays in the month, the most first, the month's
+  /// total over them when there are several.
   List<Widget> _lines() {
     final month = outlook.byMonth[place];
     final paying = [
-      for (final code in outlook.order)
-        if (month[code] case final sum?) (code, sum),
-    ];
+      for (final MapEntry(key: code, value: sum) in month.entries) (code, sum),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
     return [
       if (paying.length > 1)
         _line(

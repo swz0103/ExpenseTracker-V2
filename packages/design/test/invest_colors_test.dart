@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// The words on a holding's card read on it in every look: 4.5:1 (WCAG
 /// 1.4.3), and 7:1 under 高對比 for the ink and the muted words.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   tearDown(() => Shade.show(dark: false, contrast: false));
 
   for (final dark in [false, true]) {

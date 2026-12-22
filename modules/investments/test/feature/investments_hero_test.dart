@@ -132,12 +132,12 @@ void main() {
       InvestHero(book: pageBook(many(1)), onOthers: () {}),
     );
     expect(said(), contains(startsWith('市值\n999 元')));
-    expect(said().join('|'), contains('未實現 賺 99 元'));
+    expect(said().join('|'), contains('未實現\n賺 99 元'));
     await onScreen(
       tester,
       InvestHero(book: pageBook(many(1, hidden: true)), onOthers: () {}),
     );
-    expect(said().join('|'), contains('未實現 金額已隱藏'));
+    expect(said().join('|'), contains('未實現\n金額已隱藏'));
     expect(said().join('|'), isNot(contains('•')));
     semantics.dispose();
   });

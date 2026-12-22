@@ -81,6 +81,7 @@ void main() {
     final frame = await open(tester, book);
     expect(find.text('投資'), findsOneWidget);
     expect(find.text('還沒有持股'), findsOneWidget);
+    expect(find.textContaining('成本'), findsNothing);
     expect(find.text('連上網路後更新收盤價'), findsOneWidget);
     expect(find.byType(InvestHero), findsNothing);
     await tester.tap(find.text('記一筆買進'));

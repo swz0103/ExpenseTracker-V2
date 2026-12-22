@@ -135,11 +135,16 @@ class StockCard extends StatelessWidget {
   static String figureOf(InvestmentsPageBook book, Holding held) =>
       _soldOut(held) ? book.orDots(signed(held.made)) : stockPrice(held.price);
 
-  Color get _tone => _soldOut(held)
-      ? book.tone(held.made)
-      : book.reads.hasQuote(held.code)
-      ? book.tone(held.change)
-      : AppColors.ink;
+  /// Red or green for the close's way, or what a stock sold out made; ink
+  /// for neither, and before a close came.
+  Color get _tone {
+    final way = _soldOut(held)
+        ? held.made
+        : book.reads.hasQuote(held.code)
+        ? held.change
+        : 0;
+    return way == 0 ? AppColors.ink : book.tone(way);
+  }
 
   /// The card in one breath.
   String get _said => [
