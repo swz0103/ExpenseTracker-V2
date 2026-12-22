@@ -13,8 +13,10 @@ import 'commands/attachment_commands.dart';
 import 'commands/budget_commands.dart';
 import 'commands/category_commands.dart';
 import 'commands/command_context.dart';
+import 'commands/ledger_context.dart';
 import 'commands/command_exceptions.dart';
 import 'commands/entry_commands.dart';
+import 'commands/goal_commands.dart';
 import 'commands/holding_commands.dart';
 import 'commands/recurring_commands.dart';
 import 'review/review.dart' as review;
@@ -26,6 +28,7 @@ import 'repositories/category_repository.dart';
 import 'repositories/draft_repository.dart';
 import 'repositories/book_settings_repository.dart';
 import 'commands/book_settings_commands.dart';
+import 'repositories/goal_repository.dart';
 import 'repositories/holding_repository.dart';
 import 'repositories/market_data_repository.dart';
 import 'repositories/receipt_repository.dart';
@@ -78,6 +81,7 @@ export 'commands/entry_commands.dart'
         OriginalGone,
         OriginalInTrash,
         RestoreHold;
+export 'commands/goal_commands.dart' show GoalCommands;
 export 'commands/holding_commands.dart' show HoldingCommands;
 export 'commands/recurring_commands.dart'
     show AutoBooking, HeldBooking, RecurringCommands;
@@ -85,6 +89,7 @@ export 'repositories/account_repository.dart' show AccountReader;
 export 'repositories/budget_repository.dart' show BudgetReader;
 export 'repositories/category_repository.dart' show CategoryReader;
 export 'repositories/draft_repository.dart' show DraftReader;
+export 'repositories/goal_repository.dart' show GoalReader;
 export 'repositories/book_settings_repository.dart' show BookSettingsReader;
 export 'commands/book_settings_commands.dart' show BookSettingsCommands;
 export 'repositories/recurring_repository.dart' show RecurringReader;
@@ -118,6 +123,7 @@ final class Ledger extends ChangeNotifier {
     required List<Holding> holdings,
     required List<Budget> budgets,
     required List<Recurring> recurring,
+    List<Goal> goals = const [],
     this.dataSource,
     Map<String, double> rates = const {},
     Map<String, double> sellRates = const {},
@@ -157,7 +163,8 @@ final class Ledger extends ChangeNotifier {
            ? EntryRepository(entries)
            : EntryRepository.placed(entries, entryPlaces),
        _budgets = BudgetRepository(budgets),
-       _recurring = RecurringRepository(recurring) {
+       _recurring = RecurringRepository(recurring),
+       _goals = GoalRepository(goals) {
     _holdings = HoldingRepository(
       holdings,
       moveOf: _market.latestMoveOf,
@@ -233,6 +240,7 @@ final class Ledger extends ChangeNotifier {
   late final HoldingRepository _holdings;
   final BudgetRepository _budgets;
   final RecurringRepository _recurring;
+  final GoalRepository _goals;
 
   /// Entries deleted lately, newest first, until restored.
   final TrashRepository _trash;
@@ -259,6 +267,7 @@ final class Ledger extends ChangeNotifier {
   HoldingReader get holdings => _holdings;
   BudgetReader get budgets => _budgets;
   RecurringReader get recurring => _recurring;
+  GoalReader get goals => _goals;
   TrashReader get trash => _trash;
   MarketDataReader get marketData => _market;
   ReceiptReader get receipts => _receipts;
@@ -445,7 +454,17 @@ final class Ledger extends ChangeNotifier {
     today: _clock,
   );
 
-  late final CommandContext _context = _LedgerContext(this);
+  late final CommandContext _context = LedgerContext(
+    today: () => today,
+    stampTrash: () => _trashClock.stamp(),
+    trashLetsGo: (since) => _trashClock.letsGo(since),
+    problem: problem,
+    newId: newId,
+    changed: _changed,
+    forget: _forget,
+    signal: _signal,
+    keep: _keep,
+  );
 
   late final entryCommands = EntryCommands(
     context: _context,
@@ -480,6 +499,10 @@ final class Ledger extends ChangeNotifier {
   late final budgetCommands = BudgetCommands(
     context: _context,
     budgetRepository: _budgets,
+  );
+  late final goalCommands = GoalCommands(
+    context: _context,
+    goalRepository: _goals,
   );
   late final recurringCommands = RecurringCommands(
     context: _context,
@@ -547,6 +570,7 @@ final class Ledger extends ChangeNotifier {
     _holdings.replaceStart(fresh._holdings.start);
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
+    _goals.replaceWith(fresh._goals.all);
     _trash.replaceWith(fresh._trash.all);
     // The book read again counts on with the same clock
     // (`keptTrashClock`), or one of its own where its count is another.
@@ -560,41 +584,4 @@ final class Ledger extends ChangeNotifier {
     notifyListeners();
     _settings.tell();
   }
-}
-
-/// The ledger as its commands see it.
-final class _LedgerContext implements CommandContext {
-  _LedgerContext(this._ledger);
-
-  final Ledger _ledger;
-
-  @override
-  DateTime get today => _ledger.today;
-
-  @override
-  TrashStamp stampTrash() => _ledger._trashClock.stamp();
-
-  @override
-  bool trashLetsGo(TrashStamp? since) => _ledger._trashClock.letsGo(since);
-
-  @override
-  ValueNotifier<LedgerProblem?> get problem => _ledger.problem;
-
-  @override
-  void report(LedgerProblem refused) => _ledger.problem.value = refused;
-
-  @override
-  String newId() => _ledger.newId();
-
-  @override
-  void changed(Set<Topic> topics) => _ledger._changed(topics);
-
-  @override
-  void forget(Set<Topic> topics) => _ledger._forget(topics);
-
-  @override
-  void signal() => _ledger._signal();
-
-  @override
-  void keep(WriteBatch batch) => _ledger._keep(batch);
 }

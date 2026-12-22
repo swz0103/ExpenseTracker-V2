@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 /// The words of the net worth's page (淨資產), opened from its card on
 /// 帳戶.
 abstract final class NetWorthWords {
@@ -30,7 +32,7 @@ abstract final class NetWorthWords {
 
   /// A milestone under 10 萬: 5萬.
   static String tenThousands(String units) => '$units萬';
-  static const milestones = '里程碑';
+  static const milestones = Words.milestones;
   static const changeGoal = '改目標';
 
   /// Over how much is left to the next milestone: 離 50萬 還差.

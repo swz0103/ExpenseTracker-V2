@@ -8,6 +8,7 @@ import 'category_names.dart';
 import 'codec/book_settings_json.dart';
 import 'codec/category_refs.dart';
 import 'codec/record_fields.dart';
+import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
 import 'codec/row_decoding.dart';
 import 'quarantine.dart';
@@ -23,6 +24,7 @@ const _noted = {
   Collection.entry,
   Collection.budget,
   Collection.recurring,
+  Collection.goal,
 };
 
 /// The collections an undo puts records back into, at the place they
@@ -33,6 +35,7 @@ const _putBackable = {
   Collection.category,
   Collection.budget,
   Collection.recurring,
+  Collection.goal,
 };
 
 /// The rows a [WriteBatch] puts, moves and drops in the store: made by
@@ -279,6 +282,10 @@ final class _BatchWrite {
     }
     for (final r in _batch.recurring) {
       _keep(Collection.recurring, r.id, recurringToJson(r, refs));
+      yield null;
+    }
+    for (final g in _batch.goals) {
+      _keep(Collection.goal, g.id, goalToJson(g));
       yield null;
     }
     for (final t in _batch.trash) {

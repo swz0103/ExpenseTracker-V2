@@ -1,4 +1,5 @@
 import '../model/account_kind.dart';
+import '../model/goal.dart';
 import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf;
 import 'issues.dart';
 
@@ -123,3 +124,34 @@ List<RecordIssue> budgetIssues({
   if (limit > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
   if (warning < 1 || warning > 100) const WarningOutOfRange(),
 ];
+
+/// Why a savings goal named [name] cannot be kept: its [name] blank, or
+/// what [goalShapeIssues] finds.
+List<RecordIssue> goalIssues(Goal goal, {String? currency}) => [
+  if (goal.name.trim().isEmpty) const BlankGoalName(),
+  ...goalShapeIssues(goal, currency: currency),
+];
+
+/// [goalIssues] less the name: what a goal read back must be. Its target
+/// is above nothing and no more than an amount of [currency] may be (any
+/// currency's when none is given, as a record read back is checked); its
+/// month is not before the one it was set in; and it never holds less
+/// than nothing, on any day.
+List<RecordIssue> goalShapeIssues(Goal goal, {String? currency}) {
+  final most = _mostIn(currency);
+  var held = goal.opening;
+  var least = held;
+  var largest = held;
+  for (final put in goal.puts) {
+    held += put.amount;
+    if (held < least) least = held;
+    if (held > largest) largest = held;
+  }
+  final due = goal.due;
+  return [
+    if (goal.target <= 0) const MissingGoalTarget(),
+    if (goal.target > most || largest > most) AmountTooLarge(most),
+    if (due != null && due.isBefore(goal.since)) const GoalDueBeforeStart(),
+    if (least < 0) const GoalOverdrawn(),
+  ];
+}

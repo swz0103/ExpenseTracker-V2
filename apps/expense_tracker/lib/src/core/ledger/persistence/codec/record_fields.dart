@@ -90,6 +90,18 @@ const recordFields = <String, Set<String>>{
     'since',
     'earlier',
   },
+  'goal': {
+    'id',
+    'name',
+    'icon',
+    'color',
+    'target',
+    'since',
+    'due',
+    'opening',
+    'puts',
+    'closedOn',
+  },
   'recurring': {
     'id',
     'name',

@@ -16,6 +16,7 @@ AREAS = {
  # module's (modules/reports/lib/src/calc), read by the app's report tests.
  'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
  'budget':  ('modules/budgets', 'flutter test'),
+ 'goals':   ('modules/goals', 'flutter test test/calc'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -32,7 +33,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 MUTANTS = []
@@ -276,7 +277,7 @@ M('entries',RR,'if (every < 1) const IntervalTooSmall(),','if (every < 0) const 
 M('entries',RR,'if (day < 1 || day > 31) const DayOutOfRange(),','if (day < 0 || day > 31) const DayOutOfRange(),')
 M('entries',RR,'if (day < 1 || day > 31) const DayOutOfRange(),','if (day < 1 || day > 32) const DayOutOfRange(),')
 M('entries',RR,'if (amount < 0) const MissingAmount(trade: false),\n  if (amount > max','if (amount <= 0) const MissingAmount(trade: false),\n  if (amount > max')
-M('entries',RR,'name.trim().isEmpty','name.isEmpty')
+M('entries',RR,'name != null && name.trim().isEmpty','name != null && name.isEmpty')
 M('entries',RR,'(closingDay < 1 || closingDay > 31)','(closingDay < 1 || closingDay > 30)')
 M('entries',RR,'(dueDay < 1 || dueDay > 31)','(dueDay < 2 || dueDay > 31)')
 M('entries',RR,'limit != null && limit < 0','limit != null && limit <= 0')
@@ -480,6 +481,31 @@ M('budget',BU,'return spendingUnder(entry, budget.category, _book.parentOf) != 0
 M('budget',BU,'if (entry.spending <= 0) return false;','if (false) return false;')
 M('budget',BU,'(spent / allowance).clamp(0.0, 1.0)','(spent / allowance)')
 M('budget',BU,'? allowance(budget, year, month) - budget.limitIn(year, month)','? allowance(budget, year, month)')
+
+# ---------------- goals ----------------
+# The savings goals' calc, in the goals module.
+GP = 'modules/goals/lib/src/calc/goal_plan.dart'
+GM = 'modules/goals/lib/src/calc/goals_month.dart'
+M('goals',GP,'(target - _base + months - 1) ~/ months : 0','(target - _base) ~/ months : 0')
+M('goals',GP,'(target - _base + months - 1) ~/ months : 0','(target - saved + months - 1) ~/ months : 0')
+M('goals',GP,'_atLeastNone(now.monthsUntil(due) + 1)','_atLeastNone(now.monthsUntil(due))')
+M('goals',GP,'bool get asks => !goal.closed && _base < target;','bool get asks => _base < target;')
+M('goals',GP,'bool get asks => !goal.closed && _base < target;','bool get asks => !goal.closed && saved < target;')
+M('goals',GP,'int get _putIn => _atLeastNone(putThisMonth);','int get _putIn => putThisMonth;')
+M('goals',GP,'final months = over < paceMonths ? over : paceMonths;','final months = paceMonths;')
+M('goals',GP,'sum += _sumOf(now.addMonths(-i));','sum += _sumOf(now.addMonths(1 - i));')
+M('goals',GP,'(perMonth > _putIn ? perMonth : _putIn)','perMonth')
+M('goals',GP,'if (left == 0 || perMonth <= 0) return null;','if (perMonth <= 0) return null;')
+M('goals',GP,'final months = since.monthsUntil(due) + 1;','final months = since.monthsUntil(due);')
+M('goals',GP,'return goal.opening + (target - goal.opening) * over ~/ months;','return target * over ~/ months;')
+M('goals',GP,'final planned = plannedBy(now.previous);','final planned = plannedBy(now);')
+M('goals',GP,'return saved < planned ? GoalBehind','return saved <= planned ? GoalBehind')
+M('goals',GP,'final level = (target * percent + 99) ~/ 100;','final level = target * percent ~/ 100;')
+M('goals',GP,'late: !reached && planned != null && planned.monthsUntil(now) > 0,','late: !reached && planned != null && planned.monthsUntil(now) >= 0,')
+M('goals',GM,'int get put => need - left;','int get put => need + left;')
+M('goals',GM,'final over = p.putThisMonth - (p.monthly ?? 0);','final over = p.putThisMonth;')
+M('goals',GM,'if (plan.leftThisMonth > 0) (plan, plan.leftThisMonth),','(plan, plan.leftThisMonth),')
+M('goals',GM,'static bool _over(GoalPlan plan) => plan.goal.closed || plan.left == 0;','static bool _over(GoalPlan plan) => plan.goal.closed;')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'

@@ -20,6 +20,7 @@ updates:
       - /infrastructure/vault
       - /modules/budgets
       - /modules/cards
+      - /modules/goals
       - /modules/import_export
       - /modules/investments
       - /modules/loans
