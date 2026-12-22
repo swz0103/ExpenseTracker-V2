@@ -406,7 +406,7 @@ class _OtherSheetState extends State<RecurringOtherSheet> {
           // line on every phone.
           _toggle('到期自動入帳', '到期就自動記一筆', _f.auto, (v) => _f.auto = v),
           const SizedBox(height: Space.s2),
-          _toggle('暫停', '先不出現在月曆', !_f.active, (v) => _f.active = !v),
+          _toggle('暫停', '先不列在本月', !_f.active, (v) => _f.active = !v),
           const SizedBox(height: Space.s4),
           PanelButton(
             Words.done,

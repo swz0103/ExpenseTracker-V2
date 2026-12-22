@@ -102,16 +102,35 @@ final class FakeBook extends FakeReads
   // The recurring reads besides the sums.
   @override
   DateTime? nextDate(Recurring item) =>
-      item.datesFrom(today, count: 1).firstOrNull;
+      _waiting(item) ??
+      item
+          .datesFrom(today, count: 2)
+          .where(
+            (d) => !item.skipped.contains(d) && bookedDays(item)[d] == null,
+          )
+          .firstOrNull;
+
+  /// The first day of [item] come and not booked, from its first open
+  /// month ([opens]) on; from this month on when that is not named.
+  DateTime? _waiting(Recurring item) => !item.active
+      ? null
+      : item
+            .datesFrom(
+              opens[item.id] ?? DateTime.utc(today.year, today.month),
+              count: 24,
+            )
+            .where(
+              (d) =>
+                  !d.isAfter(today) &&
+                  !item.skipped.contains(d) &&
+                  bookedDays(item)[d] == null,
+            )
+            .firstOrNull;
 
   @override
   List<Recurring> get due => [
     for (final r in items)
-      if (r.active &&
-          r
-              .dueIn(today.year, today.month)
-              .any((d) => !d.isAfter(today) && bookedDays(r)[d] == null))
-        r,
+      if (_waiting(r) != null) r,
   ];
 
   @override
@@ -131,8 +150,7 @@ final class FakeBook extends FakeReads
   };
 
   @override
-  ({String icon, int color}) categoryOf(String id) =>
-      (icon: id, color: 0xFF3366CC);
+  String iconOf(String id) => id;
 
   void _change(String what, Recurring item, List<Recurring> Function() to) {
     asked.add(what);
@@ -183,8 +201,7 @@ final class FakeBook extends FakeReads
         return false;
       }
     },
-    edit: (context, book, {item, on}) async =>
-        asked.add('edit ${item?.id} ${on?.day}'),
+    edit: (context, book, {item}) async => asked.add('edit ${item?.id}'),
   );
 
   /// The page as the module's pages are given it.

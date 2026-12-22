@@ -3,8 +3,8 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:ledger_recurring/ledger_recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 定期交易's calendar: each day with what falls due, matched to its
-/// bookings, and the day shown first.
+/// 定期交易's month: each day with what falls due, matched to its
+/// bookings, and what can be booked.
 void main() {
   test('a month lays every active item on its days, booked or not', () {
     final ledger = demoLedger();
@@ -29,13 +29,16 @@ void main() {
     }
   });
 
-  test('it opens on the next day with something to book', () {
+  test('its nearest day can be booked, and no day already done with', () {
     final ledger = demoLedger();
     final today = ledger.today;
     final plan = monthPlan(LedgerRecurring(ledger), today.year, today.month);
-    final day = firstShown(plan, today, today.year, today.month);
-    expect(day, isNotNull);
-    expect(plan[day]!.any((d) => d.booked == null), isTrue);
+    final agenda = MonthAgenda(plan);
+    final next = ledger.recurringService.nextDate;
+    expect(agenda.offers(agenda.open.first, today, next: next), isTrue);
+    for (final x in [...agenda.booked, ...agenda.skipped]) {
+      expect(agenda.offers(x, today, next: next), isFalse);
+    }
   });
 
   test('the next three times follow the item\'s rhythm', () {

@@ -45,6 +45,40 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('buttons under the words are pressed and read on their own, '
+      'beside the row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final pressed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TimelineRecord(
+            glyph: Glyph.food,
+            color: Palette.orange,
+            title: '房租',
+            amount: const Text('300'),
+            tint: 0.28,
+            onTap: () => pressed.add('row'),
+            actions: TextButton(
+              onPressed: () => pressed.add('button'),
+              child: const Text('入帳'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('入帳'));
+    await tester.tap(find.text('房租'));
+    expect(pressed, ['button', 'row']);
+    expect(find.bySemanticsLabel('入帳'), findsOneWidget);
+    expect(find.bySemanticsLabel('房租\n300'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('入帳')).dy,
+      greaterThan(tester.getBottomLeft(find.text('房租')).dy),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('at twice the text size the words still fit', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;

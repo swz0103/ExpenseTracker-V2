@@ -32,7 +32,7 @@ void main() {
       await go(t, [
         '更多',
         '定期交易',
-        '~管理',
+        '全部項目',
         'Netflix',
         '^每月 5 日',
         mode,

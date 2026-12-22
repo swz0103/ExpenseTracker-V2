@@ -50,8 +50,8 @@ abstract interface class RecurringBook implements RecurringReads {
   /// The name and currency of the account [id].
   ({String name, String currency}) accountOf(String id);
 
-  /// The icon and colour of the category [id]: an item's mark.
-  ({String icon, int color}) categoryOf(String id);
+  /// The icon of the category [id]: an item's mark.
+  String iconOf(String id);
 
   /// Lets [day] of [item] go without booking it.
   void skip(Recurring item, DateTime day);

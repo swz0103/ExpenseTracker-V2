@@ -25,28 +25,33 @@ class TimelineRecord extends StatelessWidget {
     required this.color,
     required String this.title,
     this.detail,
-    required this.amount,
+    required Widget this.amount,
     this.onTap,
     this.onLongPress,
     this.above = false,
     this.below = false,
     this.merge = true,
+    this.tint = 0.16,
+    this.actions,
   }) : leading = null,
        body = null;
 
   /// A row whose mark and words are drawn by the page: [leading] on the
-  /// line (a letter or an icon), [body] the words beside [amount].
+  /// line (a letter or an icon), [body] the words beside [amount], or all
+  /// the row says when that is null.
   const TimelineRecord.custom({
     super.key,
     required Widget this.leading,
     required this.color,
     required Widget this.body,
-    required this.amount,
+    this.amount,
     this.onTap,
     this.onLongPress,
     this.above = false,
     this.below = false,
     this.merge = true,
+    this.tint = 0.16,
+    this.actions,
   }) : glyph = null,
        title = null,
        detail = null;
@@ -61,7 +66,7 @@ class TimelineRecord extends StatelessWidget {
   final String? detail;
 
   /// The amount, usually an `AmountText` in the colour of its direction.
-  final Widget amount;
+  final Widget? amount;
   final VoidCallback? onTap;
 
   /// Opens the row's quick menu (H2); every choice there has a button
@@ -76,9 +81,17 @@ class TimelineRecord extends StatelessWidget {
   /// what holds it merges it with more, such as the actions a slide opens.
   final bool merge;
 
+  /// How much of [color] is in the card's tint: more for the one row to
+  /// act on now.
+  final double tint;
+
+  /// Buttons in the card under the words and the amount, such as 略過 and
+  /// 入帳. Each is read and pressed on its own, so a row with them is not
+  /// merged, whatever [merge] says.
+  final Widget? actions;
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(Radii.large);
     final words =
         body ??
         Column(
@@ -95,30 +108,14 @@ class TimelineRecord extends StatelessWidget {
             if (detail case final detail?) OneLine(detail, style: mutedSmall),
           ],
         );
-    final card = Material(
-      color: tintOf(color, 0.16),
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Controls.tall),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s3,
-              vertical: Space.s2,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: words),
-                const SizedBox(width: Space.s2),
-                amount,
-              ],
-            ),
-          ),
-        ),
-      ),
+    final line = Row(
+      children: [
+        Expanded(child: words),
+        if (amount case final amount?) ...[
+          const SizedBox(width: Space.s2),
+          amount,
+        ],
+      ],
     );
     final row = IntrinsicHeight(
       child: Row(
@@ -140,13 +137,46 @@ class TimelineRecord extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.s1),
-              child: card,
+              child: _card(line),
             ),
           ),
         ],
       ),
     );
-    return merge ? MergeSemantics(child: row) : row;
+    return merge && actions == null ? MergeSemantics(child: row) : row;
+  }
+
+  /// The card in the tint, holding [line] and any [actions] under it.
+  Widget _card(Widget line) {
+    final radius = BorderRadius.circular(Radii.large);
+    return Material(
+      color: tintOf(color, tint),
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Controls.tall),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s3,
+              vertical: Space.s2,
+            ),
+            child: actions == null
+                ? line
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      line,
+                      const SizedBox(height: Space.s2),
+                      actions!,
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
