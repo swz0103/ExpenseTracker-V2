@@ -215,7 +215,7 @@ class _LimitsHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.s1, Space.s6, Space.s1, Space.s3),
+    padding: const EdgeInsets.only(top: Space.s6, bottom: Space.s3),
     child: Row(
       children: [
         const Expanded(

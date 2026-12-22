@@ -347,7 +347,7 @@ class _SearchPageState extends State<SearchPage> {
     if (found.amountsLeftOut)
       LineRun.one(
         const Padding(
-          padding: EdgeInsets.only(top: Space.s2, left: Space.s1),
+          padding: EdgeInsets.only(top: Space.s2),
           child: Text(SearchWords.amountsLeftOut, style: mutedSmall),
         ),
       ),
