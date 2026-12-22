@@ -105,9 +105,7 @@
     "apps/expense_tracker/lib/src/features/reminders/model/reminder_alerts.dart": 6,
     "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 6,
     "apps/expense_tracker/lib/src/features/reminders/ui/reminders_phone.dart": 6,
-    "apps/expense_tracker/lib/src/features/tags/ui/tag_page.dart": 9,
-    "apps/expense_tracker/lib/src/features/tags/ui/tag_summary_blocks.dart": 1,
-    "apps/expense_tracker/lib/src/features/tags/ui/tags_page.dart": 8
+    "apps/expense_tracker/lib/src/features/tags/ui/tag_page.dart": 9
   },
   "C1-tests-exist": {},
   "D2-no-part": {},
