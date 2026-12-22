@@ -7,6 +7,7 @@ import '../core/messages/problem_messages.dart' show QuietStep;
 import '../core/ledger/persistence/quarantine.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../features/reminders/model/inbox_apply.dart';
+import 'inbox_book.dart';
 
 /// The inbox of confirmations written while the ledger was locked
 /// (「確認入帳」 on notifications): what is in it, and taking one out.
@@ -206,14 +207,3 @@ final class LedgerSession {
     }
   }
 }
-
-/// [ledger] as the inbox is applied to it.
-InboxBook inboxBookOf(Ledger ledger) => (
-  recurring: ledger.recurring,
-  service: ledger.recurringService,
-  commands: ledger.recurringCommands,
-  entries: ledger.entries,
-  refusal: ledger.entryValidator.validate,
-  record: ledger.entryCommands.addAll,
-  isOpen: (account) => !(ledger.accounts.byId(account)?.archived ?? true),
-);

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:expense_tracker/src/app/ledger_session.dart' show inboxBookOf;
+import 'package:expense_tracker/src/app/inbox_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reminders/model/inbox_apply.dart';
 import 'package:flutter_test/flutter_test.dart';
