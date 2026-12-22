@@ -653,9 +653,10 @@ void main() {
       final keystore = _FormerRefusing();
       await open(keystore: keystore);
       expect(plain('backup')[StateFiles.elsewhereKey], isTrue);
+      // Every part with private keys, whether or not it had any there.
       expect(
         jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
-        containsPair('elsewhere', ['reminders', 'backup']),
+        containsPair('elsewhere', ['reminders', 'backup', 'investments']),
       );
       await IOOverrides.runWithIOOverrides(() async {
         final c = await open(keystore: keystore);

@@ -71,9 +71,10 @@ void main() {
     await show(tester, 360, 1, height: 1600, book: ledger);
     await go(tester, ['更多', '投資與股息']);
     // 2330 and 1101 held: 個股; 0050: ETF; 2317, all sold, in neither.
-    for (final heading in ['個股 · 2 檔', 'ETF · 1 檔', '已賣光 · 1 檔']) {
+    for (final heading in ['個股 · 2 檔', 'ETF · 1 檔']) {
       expect(find.semantics.byLabel(heading), findsOne, reason: heading);
     }
+    expect(find.text('2317'), findsNothing);
     semantics.dispose();
   });
 }
