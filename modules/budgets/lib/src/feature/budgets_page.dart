@@ -386,18 +386,10 @@ class _Main extends StatelessWidget {
             ],
           ),
         ),
-        Material(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(Radii.large),
-          child: IconButton(
-            tooltip: BudgetWords.editTotal,
-            onPressed: onEdit,
-            icon: const GlyphIcon(
-              Glyph.edit,
-              size: 18,
-              color: AppColors.accent,
-            ),
-          ),
+        FaceIconButton(
+          glyph: Glyph.edit,
+          label: BudgetWords.editTotal,
+          onPressed: onEdit,
         ),
       ],
     );

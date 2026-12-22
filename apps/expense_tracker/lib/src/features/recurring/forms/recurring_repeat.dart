@@ -38,27 +38,16 @@ class _RepeatSheetState extends State<RepeatSheet> {
   Widget _cell(String label, bool chosen, VoidCallback onTap) => Semantics(
     button: true,
     selected: chosen,
-    child: Material(
+    child: ButtonFace(
       color: chosen ? AppColors.accent : AppColors.surface,
-      borderRadius: BorderRadius.circular(Radii.medium),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.medium),
-        onTap: () => setState(onTap),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: Space.target,
-            minWidth: Space.target,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w800,
-                color: chosen ? AppColors.onAccent : AppColors.ink,
-              ),
-            ),
-          ),
+      padding: EdgeInsets.zero,
+      onTap: () => setState(onTap),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: TextSize.body,
+          fontWeight: FontWeight.w800,
+          color: chosen ? AppColors.onAccent : AppColors.ink,
         ),
       ),
     ),

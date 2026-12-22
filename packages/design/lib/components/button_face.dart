@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../glyphs.dart';
 import '../shape.dart';
 import '../sizes.dart';
 import '../spacing.dart';
+import '../theme.dart';
 
 /// A button that looks [Controls.button] high and is pressed anywhere in
 /// the [Space.target] it stands in: the few dp above and under the face
@@ -78,4 +80,51 @@ class _FaceInk extends InkResponse {
       () =>
           EdgeInsets.symmetric(vertical: ButtonFace.inset)
               .deflateRect(Offset.zero & referenceBox.size);
+}
+
+/// A mark alone to press, such as the pencil on a coloured card: a small
+/// block as high as a button, pressed anywhere in 48 dp round it.
+class FaceIconButton extends StatelessWidget {
+  const FaceIconButton({
+    super.key,
+    required this.glyph,
+    required this.label,
+    required this.onPressed,
+    this.color = AppColors.accent,
+    this.face = AppColors.white,
+    this.radius = Radii.medium,
+  });
+
+  final Glyph glyph;
+
+  /// What it does, for a long press and a screen reader.
+  final String label;
+
+  /// Pale and not pressed when null.
+  final VoidCallback? onPressed;
+  final Color color;
+  final Color face;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: face,
+      disabledBackgroundColor: face,
+      minimumSize: const Size.square(Controls.button),
+      fixedSize: const Size.square(Controls.button),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    ),
+    icon: GlyphIcon(
+      glyph,
+      size: 16,
+      color: onPressed == null ? AppColors.faint : color,
+    ),
+  );
 }

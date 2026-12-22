@@ -6,11 +6,11 @@ import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 
+import '../../../core/widgets/search_box.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/tags_messages.dart';
 import '../../../core/navigation/nav.dart';
@@ -171,22 +171,8 @@ class _TagsPageState extends State<TagsPage> {
       if (_scroll.hasClients) _scroll.jumpTo(0);
       setState(() {});
     },
-    decoration: InputDecoration(
-      hintText: TagsWords.search,
-      hintMaxLines: hintLines(context),
-      isDense: true,
-      filled: true,
-      fillColor: AppColors.white,
-      contentPadding: const EdgeInsets.symmetric(vertical: Space.s4),
-      prefixIcon: const Padding(
-        padding: EdgeInsets.all(Space.s3),
-        child: GlyphIcon(Glyph.search, size: 18, color: AppColors.muted),
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.large),
-        borderSide: BorderSide.none,
-      ),
-    ),
+    // The ✕ of the title closes it: no second one in the box.
+    decoration: searchBoxLook(context, hint: TagsWords.search, onClear: null),
   );
 
   /// The merchants in the order [_by] puts them, those only on 預定

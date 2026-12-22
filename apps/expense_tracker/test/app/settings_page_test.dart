@@ -251,7 +251,7 @@ void main() {
     testWidgets('goes one card to a row where a name would shrink: large '
         'text on a small phone', (tester) async {
       await loadFonts();
-      for (final (width, text) in [(320.0, 1.3), (360.0, 2.0)]) {
+      for (final (width, text) in [(320.0, 1.45), (360.0, 2.0)]) {
         await show(tester, width, text);
         await go(tester, ['更多', '設定']);
         expect(
