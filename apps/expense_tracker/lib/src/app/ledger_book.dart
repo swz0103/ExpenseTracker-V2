@@ -145,6 +145,11 @@ final class LedgerBook implements BookView, BookEdits {
       );
 
   @override
+  VoidCallback? unarchive(String id) =>
+      // Exception to undo rule: the module's page tells it with 復原.
+      ledger.accountCommands.setArchived(id, archived: false);
+
+  @override
   Future<void> addLoan(BuildContext context) =>
       accounts.editLoan(context, ledger);
 

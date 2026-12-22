@@ -15,7 +15,9 @@ void main() {
     lines: lines,
     spoken: const ['欠你 1,200 元', '最久 3 天'],
     onTap: onTap ?? () {},
-    onCollect: onCollect,
+    action: onCollect == null
+        ? null
+        : (word: '收回', spoken: '收回 $name 欠的錢', onTap: onCollect),
   );
 
   Widget at(double width, double text, Widget child) => MediaQuery(

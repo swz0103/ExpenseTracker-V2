@@ -132,6 +132,7 @@ abstract final class Words {
 
   /// Put away, to come back (D81: 封存), and brought back (恢復).
   static const archive = '封存';
+  static const archivedHead = '已封存';
   static const unarchive = '恢復';
 
   /// A change just made taken back, from its note (D81: 復原; D82).

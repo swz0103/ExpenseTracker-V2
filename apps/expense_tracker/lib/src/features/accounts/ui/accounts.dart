@@ -139,7 +139,7 @@ class AccountsPage extends StatelessWidget {
                   onOpen: (a) => nav.open(AppRoutes.account(a.id)),
                 ),
             if (archived.isNotEmpty) ...[
-              const SectionTitle('已封存'),
+              const SectionTitle(Words.archivedHead),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

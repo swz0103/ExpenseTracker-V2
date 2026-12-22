@@ -82,6 +82,9 @@ class ColorCard extends StatelessWidget {
         ? card
         : Semantics(
             container: true,
+            // A card not pressed itself would take in the one button inside
+            // and be read as that button; a card pressed keeps it apart.
+            explicitChildNodes: controlsInside && onTap == null,
             button: onTap != null,
             label: spoken == null ? label : '$label，$spoken',
             child: card,
