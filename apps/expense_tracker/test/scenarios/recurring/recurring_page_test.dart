@@ -196,7 +196,9 @@ void main() {
       ],
     );
     await show(tester, 360, 1, book: ledger);
-    await go(tester, ['更多', '定期交易', '入帳', Words.save]);
+    await go(tester, ['更多', '定期交易', '入帳']);
+    await tester.tap(find.byKey(Keys.save));
+    await tester.pumpAndSettle();
     final booked = ledger.entries.all.single;
     expect((booked.recurring, booked.date), ('tv', day(2026, 10, 4)));
     expect(
