@@ -455,7 +455,8 @@ class CardPage extends StatelessWidget {
 
   /// A line of the settings, [end] after its value.
   Widget _setting(String label, String value, {Widget? end}) {
-    return Padding(
+    return Container(
+      constraints: const BoxConstraints(minHeight: Space.target),
       padding: const EdgeInsets.symmetric(vertical: Space.s3),
       child: Row(
         children: [
