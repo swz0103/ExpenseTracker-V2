@@ -102,9 +102,10 @@ class TrashSection extends StatelessWidget {
       children: [
         ColorCard(
           color: SettingsColors.trash,
+          ground: AppColors.surface,
           child: Row(
             children: [
-              const SquareIcon(
+              const TintedIcon(
                 Glyph.reset,
                 SettingsColors.trash,
                 size: IconTile.hero,
@@ -122,10 +123,7 @@ class TrashSection extends StatelessWidget {
                   ),
                   Text(
                     '保留 ${countOf(trashRetentionDays, CountUnit.days)}',
-                    style: TextStyle(
-                      fontSize: TextSize.body,
-                      color: deepOf(SettingsColors.trash),
-                    ),
+                    style: mutedBody,
                   ),
                 ],
               ),
@@ -160,39 +158,80 @@ class TrashSection extends StatelessWidget {
     final (glyph, color) = entryMark(ledger, e);
     final left = ledger.trashDaysLeft(t);
     final account = ledger.account(e.account).name;
-    return QuoteRow(
-      lead: SquareIcon(glyph, color, size: IconTile.medium),
-      title: [
-        e.title,
-        if (e.merchant.isNotEmpty && e.merchant != e.title) e.merchant,
-      ].join(' · '),
-      detail: [
-        if (e.category.isNotEmpty) e.category,
-        account,
-        // By the time that passed, not the day the clock says (COR-03).
-        '還剩 ${countOf(left, CountUnit.days)}',
-      ].join(' · '),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    final title = [
+      e.title,
+      if (e.merchant.isNotEmpty && e.merchant != e.title) e.merchant,
+    ].join(' · ');
+    final detail = [if (e.category.isNotEmpty) e.category, account].join(' · ');
+    // On two lines: beside both the amount and 放回, a name had no room at
+    // all on a small phone at 130%, and the days left were cut on any.
+    return Padding(
+      padding: const EdgeInsets.all(Space.s3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EntryFigure(ledger, e),
-          const SizedBox(width: Space.s2),
-          FilledButton(
-            onPressed: () => unawaited(_restore(context, t)),
-            style: solidButton(
-              AppColors.selected,
-              ink: AppColors.accent,
-              minimumSize: Size(Controls.wordWidth, Space.target),
-              radius: Radii.large,
-              padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-            ),
-            child: const Text(
-              '放回',
-              style: TextStyle(fontWeight: FontWeight.w800),
+          SquareIcon(glyph, color, size: IconTile.medium),
+          const SizedBox(width: Space.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The amount goes under a name that leaves it no room.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Space.s2,
+                  children: [
+                    OneLine(
+                      title,
+                      style: const TextStyle(
+                        fontSize: TextSize.title,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: EntryFigure(ledger, e),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          OneLine(detail, style: mutedSmall),
+                          // By the time that passed, not the day the clock
+                          // says (COR-03).
+                          OneLine(
+                            '還剩 ${countOf(left, CountUnit.days)}',
+                            style: mutedSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Space.s2),
+                    _putBack(context, t),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _putBack(BuildContext context, Trashed t) => FilledButton(
+    onPressed: () => unawaited(_restore(context, t)),
+    style: solidButton(
+      AppColors.selected,
+      ink: AppColors.accent,
+      minimumSize: Size(Controls.wordWidth, Space.target),
+      radius: Radii.large,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+    ),
+    child: const Text('放回', style: TextStyle(fontWeight: FontWeight.w800)),
+  );
 }
