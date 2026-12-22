@@ -56,9 +56,9 @@ class PlanSection extends StatelessWidget {
         Topic.market,
       }),
       builder: (context, _) {
-        final (budgetSum, budgetWords, budget) = _budgetTile();
-        final (dueFigure, dueWords, due) = _dueTile();
-        final market = _marketTile();
+        final (budgetSum, budgetWords, budget) = _budgetTile(context);
+        final (dueFigure, dueWords, due) = _dueTile(context);
+        final market = _marketTile(context);
         // One under the other when a figure would be shrunk by more than
         // a tenth beside the other, as a large book's nine digits on a
         // small phone, at 100% too, rather than shrunk towards six tenths
@@ -158,7 +158,7 @@ class PlanSection extends StatelessWidget {
   /// share in its colour near the limit, the figure in red past it.
   /// Without a total budget, what the month has cost and 設定預算. With
   /// its figure.
-  (String, List<_Words>, Widget) _budgetTile() {
+  (String, List<_Words>, Widget) _budgetTile(BuildContext context) {
     final (year, m) = month;
     final budgets = ledger.budgetSpending.budgetService;
     // What is spent, allowed and warned at, read once from the service
@@ -198,6 +198,7 @@ class PlanSection extends StatelessWidget {
       figure,
       [(lead, true), (share, false)],
       _card(
+        context,
         color: ToolColors.budgets,
         onTap: () => nav.open(AppRoutes.budgets),
         label: ['預算', '$lead $figure', if (status != null) share].join('，'),
@@ -207,10 +208,11 @@ class PlanSection extends StatelessWidget {
         tone: status is BudgetOver ? AppColors.negative : AppColors.ink,
         under: [
           if (status == null)
-            _line(share, accentSmall)
+            _line(context, share, accentSmall)
           else ...[
-            _UsedBar(used, color: alert ?? AppColors.accent),
+            _usedBar(context, used, alert ?? AppColors.accent),
             _line(
+              context,
               share,
               alert == null
                   ? mutedCaption
@@ -225,7 +227,7 @@ class PlanSection extends StatelessWidget {
   /// 下一筆扣款: the next item's amount, and under it its name and when it
   /// falls due (今天, 明天, N 天後); 已到期 N 筆 in red for those due and
   /// not yet booked. With its figure.
-  (String, List<_Words>, Widget) _dueTile() {
+  (String, List<_Words>, Widget) _dueTile(BuildContext context) {
     final due = ledger.recurringService.due;
     final items = [...due, ...ledger.recurringService.upcoming];
     final next = items.isEmpty ? null : items.first;
@@ -248,6 +250,7 @@ class PlanSection extends StatelessWidget {
       figure,
       [(Words.nextDue, true), (name, false), if (when != null) (when, false)],
       _card(
+        context,
         color: ToolColors.recurring,
         onTap: () => nav.open(AppRoutes.recurring),
         label: [Words.nextDue, figure, name, ?when].join('，'),
@@ -255,9 +258,10 @@ class PlanSection extends StatelessWidget {
         title: Words.nextDue,
         figure: figure,
         under: [
-          _line(name, _underStyle),
+          _line(context, name, _underStyle),
           if (when != null)
             _line(
+              context,
               when,
               due.isEmpty
                   ? mutedCaption
@@ -272,7 +276,7 @@ class PlanSection extends StatelessWidget {
   /// colours with ▲▼, and under it the share and the day of the close;
   /// none before the first trade. Hidden amounts hide the way it moved
   /// too, as on 投資行情 (R136-4). With its figure.
-  (String, List<_Words>, Widget)? _marketTile() {
+  (String, List<_Words>, Widget)? _marketTile(BuildContext context) {
     if (ledger.holdings.held.isEmpty) return null;
     final change = ledger.holdings.dayChange;
     final before = ledger.holdings.marketValue - change;
@@ -290,6 +294,7 @@ class PlanSection extends StatelessWidget {
         if (day != null) (day, false),
       ],
       _card(
+        context,
         color: ToolColors.investments,
         onTap: () => nav.open(AppRoutes.investments),
         label: quoted == null
@@ -304,8 +309,8 @@ class PlanSection extends StatelessWidget {
             ? AppColors.ink
             : AppColors.ofMarket(change),
         under: [
-          _line(share, _underStyle),
-          if (day != null) _line(day, mutedCaption),
+          _line(context, share, _underStyle),
+          if (day != null) _line(context, day, mutedCaption),
         ],
       ),
     );
@@ -316,7 +321,8 @@ class PlanSection extends StatelessWidget {
   /// One of the three cards, all laid out alike so they read across: the
   /// mark and [title], the [figure] in [tone], and the lines [under] it,
   /// each row as tall on one card as on the next.
-  Widget _card({
+  Widget _card(
+    BuildContext context, {
     required Color color,
     required VoidCallback onTap,
     required String label,
@@ -339,39 +345,98 @@ class PlanSection extends StatelessWidget {
             GlyphIcon(glyph, size: _mark, tinted: false, color: deepOf(color)),
             const SizedBox(width: Space.s1),
             Expanded(
-              child: _line(title, _titleStyle.copyWith(color: deepOf(color))),
+              child: _line(
+                context,
+                title,
+                _titleStyle.copyWith(color: deepOf(color)),
+              ),
             ),
           ],
         ),
         const SizedBox(height: Space.s1),
-        _Figure(figure, _figureStyle.copyWith(color: tone)),
+        _figure(context, figure, _figureStyle.copyWith(color: tone)),
         const SizedBox(height: Space.s1),
         ...under,
       ],
     ),
   );
 
+  /// A card's figure on one line, drawn smaller when its card is too
+  /// narrow, but its row as tall as beside it: a ▲ before it smaller than
+  /// its digits, so they start near the edge and stand on the same line as
+  /// the figures of the other cards.
+  static Widget _figure(BuildContext context, String figure, TextStyle style) {
+    final arrow = figure.startsWith(RegExp('[▲▼]')) ? 1 : 0;
+    return SizedBox(
+      height:
+          MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+          _figureHeight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (arrow > 0)
+                TextSpan(
+                  text: figure.substring(0, arrow),
+                  style: const TextStyle(fontSize: TextSize.caption),
+                ),
+              TextSpan(text: figure.substring(arrow)),
+            ],
+          ),
+          style: style,
+          strutStyle: _strut(context, style, _figureHeight),
+        ),
+      ),
+    );
+  }
+
+  static const _figureHeight = 1.3;
+
+  /// Ten segments as far filled as [used], a percent of the budget: one
+  /// once anything is spent, all ten only when all of it is. As tall as a
+  /// line of words, so what stands under it lines up with the next card.
+  static Widget _usedBar(BuildContext context, int used, Color color) =>
+      SizedBox(
+        height:
+            MediaQuery.textScalerOf(context).scale(TextSize.caption) *
+            _lineHeight,
+        child: Center(
+          child: DayBar(
+            passed: switch (used) {
+              <= 0 => 0,
+              >= 100 => 10,
+              _ => (used / 10).round().clamp(1, 9),
+            },
+            days: 10,
+            today: false,
+            color: color,
+            height: 8,
+          ),
+        ),
+      );
+
   /// Words on one line, as tall whatever is in them and however far they
   /// are shrunk: 明天, Netflix and 10/2 are drawn from different fonts,
   /// whose lines are not.
-  static Widget _line(String words, TextStyle style) => Builder(
-    builder: (context) => ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight:
-            MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-            _lineHeight,
-      ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        heightFactor: 1,
-        child: OneLine(
-          words,
-          style: style,
-          strutStyle: _strut(context, style, _lineHeight),
+  static Widget _line(BuildContext context, String words, TextStyle style) =>
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight:
+              MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+              _lineHeight,
         ),
-      ),
-    ),
-  );
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: OneLine(
+            words,
+            style: style,
+            strutStyle: _strut(context, style, _lineHeight),
+          ),
+        ),
+      );
 
   /// Holds a line set in [style] to [height] times its size, whichever
   /// font its words come from.
@@ -403,72 +468,3 @@ class PlanSection extends StatelessWidget {
 
 /// Words on a card, and whether they are its title.
 typedef _Words = (String, bool);
-
-/// A card's figure on one line, drawn smaller when its card is too
-/// narrow, but its row as tall as beside it: a ▲ before it smaller than
-/// its digits, so they start near the edge and stand on the same line as
-/// the figures of the other cards.
-class _Figure extends StatelessWidget {
-  const _Figure(this.figure, this.style);
-
-  final String figure;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final arrow = figure.startsWith(RegExp('[▲▼]')) ? 1 : 0;
-    return SizedBox(
-      height: MediaQuery.textScalerOf(context).scale(style.fontSize!) * _height,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text.rich(
-          TextSpan(
-            children: [
-              if (arrow > 0)
-                TextSpan(
-                  text: figure.substring(0, arrow),
-                  style: const TextStyle(fontSize: TextSize.caption),
-                ),
-              TextSpan(text: figure.substring(arrow)),
-            ],
-          ),
-          style: style,
-          strutStyle: PlanSection._strut(context, style, _height),
-        ),
-      ),
-    );
-  }
-
-  static const _height = 1.3;
-}
-
-/// Ten segments as far filled as [used], a percent of the budget: one
-/// once anything is spent, all ten only when all of it is. As tall as a
-/// line of words, so what stands under it lines up with the next card.
-class _UsedBar extends StatelessWidget {
-  const _UsedBar(this.used, {required this.color});
-
-  final int used;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height:
-        MediaQuery.textScalerOf(context).scale(TextSize.caption) *
-        PlanSection._lineHeight,
-    child: Center(
-      child: DayBar(
-        passed: switch (used) {
-          <= 0 => 0,
-          >= 100 => 10,
-          _ => (used / 10).round().clamp(1, 9),
-        },
-        days: 10,
-        today: false,
-        color: color,
-        height: 8,
-      ),
-    ),
-  );
-}
