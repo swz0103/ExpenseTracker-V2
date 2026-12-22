@@ -166,13 +166,13 @@ class SwipeActionsState extends State<SwipeActions>
 
   /// What shows past the line: let go and [full] runs.
   Widget _letGo(SwipeAction full) => ColoredBox(
-    color: chosenFill(full.color),
+    color: solidFill(full.color),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.s5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          GlyphIcon(Glyph.close, size: 18, color: chosenInk(full.color)),
+          GlyphIcon(Glyph.close, size: 18, color: solidInk(full.color)),
           const SizedBox(width: Space.s2),
           Flexible(
             child: Text(
@@ -180,7 +180,7 @@ class SwipeActionsState extends State<SwipeActions>
               maxLines: 1,
               softWrap: false,
               style: TextStyle(
-                color: chosenInk(full.color),
+                color: solidInk(full.color),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -191,7 +191,7 @@ class SwipeActionsState extends State<SwipeActions>
   );
 
   Widget _button(SwipeAction a) => Material(
-    color: chosenFill(a.color),
+    color: solidFill(a.color),
     child: InkWell(
       key: Keys.swipe(a.label),
       onTap: () {
@@ -203,7 +203,7 @@ class SwipeActionsState extends State<SwipeActions>
           child: Text(
             a.label,
             style: TextStyle(
-              color: chosenInk(a.color),
+              color: solidInk(a.color),
               fontWeight: FontWeight.w700,
             ),
           ),

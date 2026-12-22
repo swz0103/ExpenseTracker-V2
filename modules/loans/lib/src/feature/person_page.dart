@@ -347,7 +347,7 @@ class _DaysTag extends StatelessWidget {
     final long = days > 14;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: long ? chosenFill(Palette.gold) : AppColors.surface,
+        color: long ? solidFill(Palette.gold) : AppColors.surface,
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Padding(
@@ -357,7 +357,7 @@ class _DaysTag extends StatelessWidget {
           style: TextStyle(
             fontSize: TextSize.caption,
             fontWeight: FontWeight.w800,
-            color: long ? chosenInk(Palette.gold) : AppColors.muted,
+            color: long ? solidInk(Palette.gold) : AppColors.muted,
           ),
         ),
       ),

@@ -253,14 +253,14 @@ class _ExportSheetState extends State<_ExportSheet> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: chosenFill(_color),
+              color: solidFill(_color),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: GlyphIcon(
               Glyph.arrow,
               size: 18,
-              color: chosenInk(_color),
+              color: solidInk(_color),
               tinted: false,
             ),
           ),
@@ -330,11 +330,11 @@ class _SpanChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? chosenInk(color) : deepOf(color);
+    final ink = chosen ? solidInk(color) : deepOf(color);
     return Semantics(
       selected: chosen,
       child: Material(
-        color: chosen ? chosenFill(color) : tintOf(color, 0.16),
+        color: chosen ? solidFill(color) : tintOf(color, 0.16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
         ),

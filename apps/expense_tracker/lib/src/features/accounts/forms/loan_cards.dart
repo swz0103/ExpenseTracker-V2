@@ -245,7 +245,7 @@ class LoanBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.glass,
+      color: PressColors.glass,
       borderRadius: BorderRadius.circular(Radii.large),
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.large),
@@ -266,7 +266,10 @@ class LoanBlock extends StatelessWidget {
                 children: [
                   WholeText(
                     label,
-                    style: TextStyle(fontSize: TextSize.caption, color: ink),
+                    style: TextStyle(
+                      fontSize: TextSize.caption,
+                      color: pressInk(ink),
+                    ),
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,

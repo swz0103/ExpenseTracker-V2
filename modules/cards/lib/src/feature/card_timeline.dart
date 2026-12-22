@@ -178,7 +178,7 @@ class _Stop extends StatelessWidget {
     height: 3,
     color: switch (gone) {
       null => AppColors.none,
-      true => color,
+      true => markOf(color),
       false => tintOf(color, 0.3),
     },
   );
@@ -193,7 +193,7 @@ class _Stop extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: reached ? color : tintOf(color, 0.3),
+            color: reached ? markOf(color) : tintOf(color, 0.3),
             shape: BoxShape.circle,
           ),
         ),

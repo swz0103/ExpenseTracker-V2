@@ -278,8 +278,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         Expanded(
           child: ButtonFace(
             color: p == _warning
-                ? chosenFill(AppColors.accent)
-                : AppColors.surface,
+                ? solidFill(AppColors.accent)
+                : PressColors.choice,
             padding: const EdgeInsets.all(Space.s1),
             onTap: () => setState(() => _warning = p),
             // Shrinks a little with the phone's largest text, so 100%
@@ -292,7 +292,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
                   color: p == _warning
-                      ? chosenInk(AppColors.accent)
+                      ? solidInk(AppColors.accent)
                       : AppColors.ink,
                 ),
               ),
@@ -368,7 +368,10 @@ class _UsageBar extends StatelessWidget {
             alignment: Alignment.centerLeft,
             children: [
               _track(AppColors.white),
-              FractionallySizedBox(widthFactor: share, child: _track(color)),
+              FractionallySizedBox(
+                widthFactor: share,
+                child: _track(markOf(color)),
+              ),
               Positioned(
                 left: (line - 1).clamp(0, box.maxWidth - 2),
                 top: 0,

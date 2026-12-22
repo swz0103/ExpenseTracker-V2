@@ -291,7 +291,7 @@ class DotsMenu extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: bare ? null : AppColors.mist,
+              color: bare ? null : PressColors.mist,
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
@@ -380,8 +380,8 @@ class EmptyState extends StatelessWidget {
               key: actionKey,
               onPressed: act,
               style: FilledButton.styleFrom(
-                backgroundColor: chosenFill(color),
-                foregroundColor: chosenInk(color),
+                backgroundColor: solidFill(color),
+                foregroundColor: solidInk(color),
                 minimumSize: const Size(0, Controls.button),
                 padding: const EdgeInsets.symmetric(horizontal: Space.s6),
                 shape: RoundedRectangleBorder(

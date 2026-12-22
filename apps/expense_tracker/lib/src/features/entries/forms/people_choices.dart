@@ -80,7 +80,7 @@ class _PeopleChoicesState extends State<PeopleChoices> {
           // With nobody picked it only closes the panel: a quiet button,
           // so 不代墊 does not read as the thing to press.
           style: _picked.isEmpty
-              ? solidButton(AppColors.surface, ink: widget.color)
+              ? solidButton(PressColors.choice, ink: pressInk(widget.color))
               : solidButton(widget.color),
           child: Text(
             _picked.isEmpty

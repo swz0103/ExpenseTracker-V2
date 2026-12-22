@@ -262,7 +262,7 @@ class _MadeOf extends StatelessWidget {
                     flex: max(1, (portions[i] * 1000).round()),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: color,
+                        color: markOf(color),
                         borderRadius: BorderRadius.circular(Radii.extraSmall),
                       ),
                     ),

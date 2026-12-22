@@ -153,7 +153,7 @@ class _WidgetChoice extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
           side: BorderSide(
-            color: chosen ? color : Colors.transparent,
+            color: chosen && !Shade.dark ? color : Colors.transparent,
             width: 2,
           ),
         ),

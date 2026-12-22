@@ -36,39 +36,51 @@ class TradeFigureCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool current;
 
+  Color _inkOf(Color rest) =>
+      pickedInk(AppColors.investment, picked: current, rest: rest);
+
+  /// Its name, and its figure, shrunk where the room is less.
+  (Widget, Widget) _words() => (
+    Text(
+      label,
+      style: TextStyle(
+        fontSize: TextSize.caption,
+        fontWeight: FontWeight.w700,
+        color: _inkOf(PressColors.quiet),
+      ),
+    ),
+    FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        value,
+        style: TextStyle(
+          fontSize: TextSize.large,
+          fontWeight: FontWeight.w700,
+          color: _inkOf(AppColors.ink),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
-    final name = Text(
-      label,
-      style: const TextStyle(
-        fontSize: TextSize.caption,
-        fontWeight: FontWeight.w700,
-        color: AppColors.muted,
-      ),
-    );
-    final figure = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: Text(
-        value,
-        style: const TextStyle(
-          fontSize: TextSize.large,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-    );
+    final (name, figure) = _words();
     return ReadAsButton(
       label: '$label：$value',
       onTap: onTap,
       child: Material(
-        color: AppColors.group,
+        color: pickedFill(
+          AppColors.investment,
+          picked: current,
+          rest: PressColors.figure,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: current
+          side: current && !Shade.dark
               ? const BorderSide(color: AppColors.investment, width: 2)
               : BorderSide.none,
         ),
@@ -137,7 +149,7 @@ class SettlementBox extends StatelessWidget {
       onTap: tap,
       excludeSemantics: true,
       child: Material(
-        color: tap == null ? AppColors.surface : AppColors.white,
+        color: tap == null ? AppColors.surface : PressColors.button,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: tap == null
@@ -162,7 +174,7 @@ class SettlementBox extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: TextSize.tiny,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.muted,
+                      color: PressColors.quiet,
                     ),
                   ),
                   FittedBox(
@@ -276,6 +288,9 @@ class HoldingCard extends StatelessWidget {
   final bool picked;
   final VoidCallback onTap;
 
+  Color _inkOf(Color rest) =>
+      pickedInk(AppColors.investment, picked: picked, rest: rest);
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
@@ -302,12 +317,19 @@ class HoldingCard extends StatelessWidget {
               ),
               WholeText(
                 name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: FontWeight.w700,
+                  color: _inkOf(AppColors.ink),
                 ),
               ),
-              WholeText(held, style: mutedSmall),
+              WholeText(
+                held,
+                style: TextStyle(
+                  fontSize: TextSize.small,
+                  color: _inkOf(PressColors.quiet),
+                ),
+              ),
             ],
           ),
         ),
@@ -339,7 +361,7 @@ class SquareIconButton extends StatelessWidget {
         height: Controls.chip,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: PressColors.choice,
           borderRadius: BorderRadius.circular(Radii.medium),
         ),
         child: GlyphIcon(icon, size: 19, color: AppColors.muted),

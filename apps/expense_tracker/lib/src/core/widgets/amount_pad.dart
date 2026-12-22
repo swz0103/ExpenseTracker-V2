@@ -59,7 +59,7 @@ class AmountPad extends StatelessWidget {
       ['+', '0', if (decimal) '.' else '00'],
     ];
     return ColoredBox(
-      color: AppColors.pad,
+      color: PressColors.pad,
       child: Padding(
         padding: padding,
         child: SizedBox(
@@ -113,7 +113,7 @@ class AmountPad extends StatelessWidget {
     return _Key(
       key: Keys.pad(key),
       label: spokenKey(key),
-      fill: side ? AppColors.hero : AppColors.padKey,
+      fill: side ? PressColors.padSide : PressColors.padKey,
       onTap: () {
         Haptics.selection();
         onKey(key);
@@ -137,9 +137,9 @@ class AmountPad extends StatelessWidget {
   Widget _done() => _Key(
     key: Keys.save,
     label: done,
-    fill: chosenFill(color),
+    fill: solidFill(color),
     onTap: onDone,
-    child: GlyphIcon(Glyph.check, size: 28, color: chosenInk(color)),
+    child: GlyphIcon(Glyph.check, size: 28, color: solidInk(color)),
   );
 }
 
@@ -200,9 +200,9 @@ class SaveTick extends StatelessWidget {
     child: _Key(
       key: Keys.save,
       label: label,
-      fill: chosenFill(color),
+      fill: solidFill(color),
       onTap: onTap,
-      child: GlyphIcon(Glyph.check, size: 24, color: chosenInk(color)),
+      child: GlyphIcon(Glyph.check, size: 24, color: solidInk(color)),
     ),
   );
 }

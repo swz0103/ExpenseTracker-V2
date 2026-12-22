@@ -29,7 +29,7 @@ class ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = solid ? chosenInk(AppColors.accent) : AppColors.ink;
+    final ink = solid ? solidInk(AppColors.accent) : AppColors.ink;
     final glyph = GlyphIcon(
       icon,
       size: 16,
@@ -47,7 +47,7 @@ class ActionButton extends StatelessWidget {
       ),
     );
     return ButtonFace(
-      color: solid ? chosenFill(AppColors.accent) : AppColors.button,
+      color: solid ? solidFill(AppColors.accent) : PressColors.button,
       padding: const EdgeInsets.all(Space.s1),
       onTap: () {
         Haptics.selection();

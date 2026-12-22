@@ -142,7 +142,7 @@ class _DayChoicesState extends State<DayChoices> {
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
     final ink = picked
-        ? chosenInk(widget.color)
+        ? solidInk(widget.color)
         : future
         ? AppColors.hint
         : AppColors.ink;
@@ -188,7 +188,7 @@ class _DayChoicesState extends State<DayChoices> {
               minHeight: Space.s10,
             ),
             decoration: BoxDecoration(
-              color: picked ? chosenFill(widget.color) : null,
+              color: picked ? solidFill(widget.color) : null,
               shape: BoxShape.circle,
             ),
             child: Column(
@@ -281,7 +281,17 @@ class _QuickDay extends StatelessWidget {
                         : TintedChip.inkOf(color, picked: picked),
                   ),
                 ),
-                Text(formatMEd(day), style: mutedCaption),
+                Text(
+                  formatMEd(day),
+                  style: TextStyle(
+                    fontSize: TextSize.caption,
+                    color: pickedInk(
+                      color,
+                      picked: picked,
+                      rest: PressColors.quiet,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

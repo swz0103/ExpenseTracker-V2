@@ -108,7 +108,7 @@ class AccountEditCard extends StatelessWidget {
                   width: 26,
                   height: 26,
                   decoration: BoxDecoration(
-                    color: color,
+                    color: markOf(color),
                     shape: BoxShape.circle,
                     border: _ring,
                   ),
@@ -220,14 +220,14 @@ class AccountDayKey extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: picked ? chosenFill(AppColors.accent) : AppColors.tile,
+          color: picked ? solidFill(AppColors.accent) : PressColors.pill,
           borderRadius: BorderRadius.circular(Radii.small),
         ),
         child: Text(
           '$day',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: picked ? chosenInk(AppColors.accent) : AppColors.ink,
+            color: picked ? solidInk(AppColors.accent) : AppColors.ink,
           ),
         ),
       ),

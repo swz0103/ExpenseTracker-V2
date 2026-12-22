@@ -112,7 +112,7 @@ void main() {
           for (final MapEntry(:key, :value) in colours.entries)
             if (contrastOf(
                   TintedChip.inkOf(value, picked: true),
-                  TintedChip.fillOf(value),
+                  dark ? solidFill(value) : tintOf(value, 0.14),
                 ) <
                 4.5)
               key,

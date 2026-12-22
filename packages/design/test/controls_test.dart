@@ -25,21 +25,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        Color? fillUnder(String label) =>
-            (tester
-                        .widget<AnimatedContainer>(
-                          find.ancestor(
-                            of: find.text(label),
-                            matching: find.byType(AnimatedContainer),
-                          ),
-                        )
-                        .decoration!
-                    as BoxDecoration)
-                .color;
-        final fill = fillUnder('年')!;
-        expect(fillUnder('月'), isNull);
-        expect(contrastOf(fill, AppColors.tile), greaterThan(1.2));
+        AnimatedContainer box(String label) => tester.widget(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
         final words = tester.widget<Text>(find.text('年')).style!.color!;
+        final rest = box('月');
+        expect((rest.decoration! as BoxDecoration).color, isNull);
+        final fill = (box('年').decoration! as BoxDecoration).color!;
+        expect(contrastOf(fill, AppColors.tile), greaterThan(1.2));
         expect(contrastOf(words, fill), greaterThanOrEqualTo(4.5));
       }
     });

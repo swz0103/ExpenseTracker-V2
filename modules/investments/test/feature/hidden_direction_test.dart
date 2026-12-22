@@ -1,4 +1,4 @@
-import 'package:design/design_system.dart' show Pill, chosenFill;
+import 'package:design/design_system.dart' show Pill, solidFill;
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
@@ -171,7 +171,7 @@ void main() {
       }
       for (final colour in [AppColors.rise, AppColors.fall]) {
         expect(rose.where((s) => s.contains('$colour')), isEmpty);
-        expect(rose.where((s) => s.contains('${chosenFill(colour)}')), isEmpty);
+        expect(rose.where((s) => s.contains('${solidFill(colour)}')), isEmpty);
       }
       semantics.dispose();
     });

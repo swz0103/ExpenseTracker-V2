@@ -91,7 +91,7 @@ class FaceIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color = AppColors.accent,
-    this.face = AppColors.white,
+    this.face = PressColors.raised,
     this.radius = Radii.medium,
   });
 

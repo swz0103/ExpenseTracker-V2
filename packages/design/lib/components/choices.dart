@@ -45,15 +45,16 @@ class SwatchButton extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: color,
+              color: markOf(color),
               shape: BoxShape.circle,
               border: Border.all(
-                color: selected ? AppColors.ink : const Color(0x00000000),
+                // The ✓ alone on the dark theme, which rings nothing.
+                color: selected && !Shade.dark ? AppColors.ink : AppColors.none,
                 width: 3,
               ),
             ),
             child: selected
-                ? GlyphIcon(Glyph.check, size: 20, color: wordsOn(color))
+                ? GlyphIcon(Glyph.check, size: 20, color: solidInk(color))
                 : null,
           ),
         ),
@@ -134,18 +135,19 @@ class IconChoiceSquare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rest = background ?? PressColors.choice;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: selected ? chosenFill(color) : (background ?? AppColors.surface),
+        color: selected ? solidFill(color) : rest,
         borderRadius: BorderRadius.circular(Radii.medium),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         icon,
         size: size * 0.5,
-        color: selected ? chosenInk(color) : AppColors.muted,
+        color: selected ? solidInk(color) : AppColors.muted,
         tinted: !selected,
       ),
     );
@@ -153,11 +155,10 @@ class IconChoiceSquare extends StatelessWidget {
 }
 
 /// A chip chosen among others of [color], such as a merchant, a day or a
-/// holding: grey when not [picked]; when picked a quiet tint of [color]
-/// ([tintOf]), ringed in it, with words a step deeper ([inkOf], from
-/// [deepOf]) that read at 4.5:1 on both themes. The colour itself as
-/// words on its own 12% tint read 4.1:1 on the dark theme, and a person's
-/// colour 2.2-3.4:1 (review 55 #3).
+/// holding: grey when not [picked]; when picked ringed in [color] on a
+/// quiet tint of it ([tintOf]), with words a step deeper ([inkOf], from
+/// [deepOf]) that read at 4.5:1 (review 55 #3). On the dark theme it is
+/// filled as every picked one there is ([pickedFill]).
 class TintedChip extends StatelessWidget {
   const TintedChip({
     super.key,
@@ -169,14 +170,14 @@ class TintedChip extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.width,
     this.minHeight = 0,
-    this.fill = AppColors.surface,
+    this.fill = PressColors.choice,
   });
 
   final Color color;
   final bool picked;
   final Widget child;
 
-  /// What it stands on while not picked: [AppColors.padKey] on a grey
+  /// What it stands on while not picked: [PressColors.padKey] on a grey
   /// panel, where the usual grey does not show.
   final Color fill;
   final double radius;
@@ -189,15 +190,17 @@ class TintedChip extends StatelessWidget {
   /// No lower than this; larger words make it taller.
   final double minHeight;
 
-  /// The fill of a picked chip of [color].
-  static Color fillOf(Color color) => tintOf(color, 0.14);
-
-  /// Words on a chip of [color]: [deepOf] it when [picked], else [rest].
+  /// Words on a chip of [color]: [deepOf] it when [picked], the one ink of
+  /// a solid fill on the dark theme; else [rest].
   static Color inkOf(
     Color color, {
     required bool picked,
     Color rest = AppColors.ink,
-  }) => picked ? deepOf(color) : rest;
+  }) => !picked
+      ? pressInk(rest)
+      : Shade.dark
+      ? solidInk(color)
+      : deepOf(color);
 
   @override
   Widget build(BuildContext context) {
@@ -205,10 +208,14 @@ class TintedChip extends StatelessWidget {
       width: width,
       constraints: BoxConstraints(minHeight: minHeight),
       child: Material(
-        color: picked ? fillOf(color) : fill,
+        color: !picked
+            ? fill
+            : Shade.dark
+            ? solidFill(color)
+            : tintOf(color, 0.14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: picked
+          side: picked && !Shade.dark
               ? BorderSide(color: color, width: edge)
               : BorderSide.none,
         ),

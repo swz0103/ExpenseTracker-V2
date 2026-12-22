@@ -476,6 +476,7 @@ class _KindTile extends StatelessWidget {
       KindFilter.transfer => (Glyph.transfer, AppColors.transfer),
       KindFilter.investment => (Glyph.investment, AppColors.investment),
     };
+    final ink = selected ? solidInk(color) : deepOf(color);
     return Semantics(
       button: true,
       selected: selected,
@@ -484,7 +485,7 @@ class _KindTile extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: selected ? chosenFill(color) : tintOf(color, 0.2),
+        color: selected ? solidFill(color) : tintOf(color),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
         ),
@@ -495,11 +496,7 @@ class _KindTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: Space.s2),
             child: Column(
               children: [
-                GlyphIcon(
-                  glyph,
-                  size: 20,
-                  color: selected ? chosenInk(color) : deepOf(color),
-                ),
+                GlyphIcon(glyph, size: 20, color: ink),
                 const SizedBox(height: Space.s1),
                 Text(
                   kind.label,
@@ -507,7 +504,7 @@ class _KindTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: TextSize.caption,
                     fontWeight: FontWeight.w800,
-                    color: selected ? chosenInk(color) : deepOf(color),
+                    color: ink,
                   ),
                 ),
               ],

@@ -298,7 +298,7 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filled = chosenFill(AppColors.accent);
+    final filled = solidFill(AppColors.accent);
     return Container(
       width: size,
       height: size,
@@ -315,7 +315,7 @@ class _Dot extends StatelessWidget {
         _Kind.reached => GlyphIcon(
           Glyph.check,
           size: 14,
-          color: chosenMark(AppColors.accent),
+          color: solidMark(AppColors.accent),
         ),
         _Kind.next => GlyphIcon(
           Glyph.flag,
@@ -419,7 +419,7 @@ class _Way extends StatelessWidget {
         child: FractionallySizedBox(
           alignment: Alignment.centerLeft,
           widthFactor: done,
-          child: ColoredBox(color: chosenFill(AppColors.accent)),
+          child: ColoredBox(color: solidFill(AppColors.accent)),
         ),
       ),
     ),

@@ -137,7 +137,7 @@ class RestoreView extends StatelessWidget {
 
 /// A way to find the backup: a quiet button the width of the form.
 final _choice = solidButton(
-  AppColors.surface,
-  ink: AppColors.accent,
+  PressColors.choice,
+  ink: PressColors.accent,
   minimumSize: const Size.fromHeight(Controls.button),
 );

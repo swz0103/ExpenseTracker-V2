@@ -233,7 +233,7 @@ class _RecentBadge extends StatelessWidget {
         vertical: Space.half,
       ),
       decoration: BoxDecoration(
-        color: chosenFill(color),
+        color: solidFill(color),
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
@@ -241,7 +241,7 @@ class _RecentBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: chosenInk(color),
+          color: solidInk(color),
         ),
       ),
     );
@@ -283,7 +283,7 @@ class TagCategoryShares extends StatelessWidget {
                   Expanded(
                     flex: (amount * 1000 ~/ spent).clamp(1, 1000),
                     child: ColoredBox(
-                      color: color,
+                      color: markOf(color),
                       child: const SizedBox.expand(),
                     ),
                   ),
@@ -307,7 +307,7 @@ class TagCategoryShares extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: color,
+                      color: markOf(color),
                       shape: BoxShape.circle,
                     ),
                   ),

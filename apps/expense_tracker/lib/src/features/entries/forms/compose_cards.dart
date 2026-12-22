@@ -131,7 +131,7 @@ class AllocationBar extends StatelessWidget {
   /// is narrow, never clipped to 12,5 for 12,500.
   Widget _part(int i, Category category, String amount, {required bool row}) {
     final color = Color(category.color);
-    final ink = chosenInk(color);
+    final ink = solidInk(color);
     final name = OneLine(
       category.name,
       style: TextStyle(
@@ -149,7 +149,7 @@ class AllocationBar extends StatelessWidget {
       style: _figure.copyWith(color: ink),
     );
     return Material(
-      color: chosenFill(color),
+      color: solidFill(color),
       borderRadius: BorderRadius.circular(Radii.medium),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -207,7 +207,7 @@ class PickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     final card = Material(
-      color: AppColors.group,
+      color: onTap == null ? AppColors.group : PressColors.figure,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -229,7 +229,7 @@ class PickCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: TextSize.title,
                       fontWeight: FontWeight.w700,
-                      color: valueColor,
+                      color: onTap == null ? valueColor : pressInk(valueColor),
                     ),
                   ),
                 ),
@@ -277,7 +277,7 @@ class TransferEndCard extends StatelessWidget {
       label: '$label：${account.name}，$after',
       onTap: onTap,
       child: Material(
-        color: AppColors.surface,
+        color: PressColors.choice,
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
@@ -319,7 +319,13 @@ class TransferEndCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        WholeText(after, style: mutedCaption),
+                        WholeText(
+                          after,
+                          style: const TextStyle(
+                            fontSize: TextSize.caption,
+                            color: PressColors.quiet,
+                          ),
+                        ),
                       ],
                     ),
                   ),

@@ -254,7 +254,7 @@ class _BigSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? chosenInk(color) : deepOf(color);
+    final ink = chosen ? solidInk(color) : deepOf(color);
     final icon = GlyphIcon(glyph, size: stacked ? 20 : 18, color: ink);
     final word = Text(
       label,
@@ -271,10 +271,10 @@ class _BigSegment extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Radii.large),
-          boxShadow: chosen ? AppColors.tileShadow : null,
+          boxShadow: chosen && !Shade.dark ? AppColors.tileShadow : null,
         ),
         child: Material(
-          color: chosen ? chosenFill(color) : tintOf(color, 0.2),
+          color: chosen ? solidFill(color) : tintOf(color),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.large),
           ),

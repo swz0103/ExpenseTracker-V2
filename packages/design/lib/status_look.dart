@@ -37,7 +37,7 @@ final class StatusLook {
 
 /// The one visual treatment of a status that asks for attention: its
 /// words on a small block of its colour, in the ink that reads on it at
-/// 4.5:1 ([chosenInk]: near black on gold), as large as the system's text
+/// 4.5:1 ([solidInk]: near black on gold), as large as the system's text
 /// size makes them.
 class StatusBadge extends StatelessWidget {
   const StatusBadge(this.look, {super.key});
@@ -52,7 +52,7 @@ class StatusBadge extends StatelessWidget {
         vertical: Space.half,
       ),
       decoration: BoxDecoration(
-        color: chosenFill(look.color),
+        color: solidFill(look.color),
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
@@ -61,7 +61,7 @@ class StatusBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: chosenInk(look.color),
+          color: solidInk(look.color),
         ),
       ),
     );
