@@ -138,14 +138,14 @@ class IconChoiceSquare extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: selected ? color : (background ?? AppColors.surface),
+        color: selected ? chosenFill(color) : (background ?? AppColors.surface),
         borderRadius: BorderRadius.circular(Radii.medium),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         icon,
         size: size * 0.5,
-        color: selected ? wordsOn(color) : AppColors.muted,
+        color: selected ? chosenInk(color) : AppColors.muted,
         tinted: !selected,
       ),
     );
@@ -176,7 +176,7 @@ class TintedChip extends StatelessWidget {
   final bool picked;
   final Widget child;
 
-  /// What it stands on while not picked: [AppColors.paper] on a grey
+  /// What it stands on while not picked: [AppColors.padKey] on a grey
   /// panel, where the usual grey does not show.
   final Color fill;
   final double radius;

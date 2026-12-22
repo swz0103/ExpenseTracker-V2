@@ -333,7 +333,7 @@ class _NoteCell extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.s3),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.group,
         borderRadius: BorderRadius.circular(Radii.large),
       ),
       child: Row(

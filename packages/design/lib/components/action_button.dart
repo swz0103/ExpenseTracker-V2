@@ -47,7 +47,7 @@ class ActionButton extends StatelessWidget {
       ),
     );
     return ButtonFace(
-      color: solid ? chosenFill(AppColors.accent) : AppColors.white,
+      color: solid ? chosenFill(AppColors.accent) : AppColors.button,
       padding: const EdgeInsets.all(Space.s1),
       onTap: () {
         Haptics.selection();

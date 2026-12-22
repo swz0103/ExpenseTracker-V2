@@ -232,9 +232,6 @@ class _WeekStrip extends StatelessWidget {
           decoration: BoxDecoration(
             color: picked ? chosenFill(AppColors.accent) : null,
             borderRadius: BorderRadius.circular(Radii.medium),
-            border: picked && Shade.dark
-                ? Border.fromBorderSide(chosenEdge(AppColors.accent))
-                : null,
           ),
           child: Column(
             children: [

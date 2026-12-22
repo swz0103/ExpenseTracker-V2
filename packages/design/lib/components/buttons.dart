@@ -6,8 +6,7 @@ import '../theme.dart';
 import 'colours.dart';
 
 /// The look of a filled button. With no [ink], the page's own action in
-/// [fill]: solid on the light theme, its tint and ring on the dark one,
-/// the words in its contrast. With [ink], a quiet button: [fill] behind
+/// [fill] ([chosenFill]), the words in its contrast. With [ink], a quiet button: [fill] behind
 /// words in [ink], the same on both themes, such as 恢復 on white.
 ButtonStyle solidButton(
   Color fill, {
@@ -22,7 +21,6 @@ ButtonStyle solidButton(
     backgroundColor: quiet ? fill : chosenFill(fill),
     foregroundColor: ink ?? chosenInk(fill),
     disabledBackgroundColor: AppColors.surface,
-    side: quiet ? null : chosenEdge(fill),
     minimumSize: minimumSize,
     padding: padding,
     textStyle: words,

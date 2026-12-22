@@ -190,9 +190,6 @@ class _DayChoicesState extends State<DayChoices> {
             decoration: BoxDecoration(
               color: picked ? chosenFill(widget.color) : null,
               shape: BoxShape.circle,
-              border: picked && Shade.dark
-                  ? Border.fromBorderSide(chosenEdge(widget.color))
-                  : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

@@ -111,7 +111,7 @@ class MerchantBar extends StatelessWidget {
     borderRadius: BorderRadius.circular(Radii.small),
     child: Stack(
       children: [
-        Positioned.fill(child: ColoredBox(color: tintOf(color, 0.1))),
+        Positioned.fill(child: ColoredBox(color: trackOf(color, 0.1))),
         Positioned.fill(
           child: FractionallySizedBox(
             alignment: AlignmentDirectional.centerStart,

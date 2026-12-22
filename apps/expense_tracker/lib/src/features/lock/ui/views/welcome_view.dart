@@ -10,6 +10,7 @@ import '../../../../core/messages/flow_messages.dart' show FlowWords;
 import 'lock_parts.dart';
 
 import 'package:design/components/buttons.dart';
+import 'package:design/components/colours.dart';
 import 'package:design/keys.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
@@ -227,17 +228,17 @@ class _WelcomeViewState extends State<WelcomeView>
               ),
               child: busy
                   ? const BusyMark()
-                  : const Row(
+                  : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         GlyphIcon(
                           Glyph.add,
                           size: 18,
                           weight: 2.2,
-                          color: AppColors.onAccent,
+                          color: chosenInk(AppColors.accent),
                         ),
-                        SizedBox(width: Space.s2),
-                        Text(
+                        const SizedBox(width: Space.s2),
+                        const Text(
                           '建立新帳本',
                           style: TextStyle(
                             fontSize: TextSize.title,
@@ -409,17 +410,17 @@ class _FoundBackupPill extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
-                    color: AppColors.accent,
+                  decoration: BoxDecoration(
+                    color: chosenFill(AppColors.accent),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: busy
                       ? const BusyMark()
-                      : const GlyphIcon(
+                      : GlyphIcon(
                           Glyph.arrow,
                           size: 20,
-                          color: AppColors.onAccent,
+                          color: chosenInk(AppColors.accent),
                         ),
                 ),
               ],

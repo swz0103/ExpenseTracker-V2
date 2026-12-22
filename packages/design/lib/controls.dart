@@ -28,8 +28,8 @@ class Segments extends StatelessWidget {
   /// What of the target is left above and under the track.
   static const _outside = (Space.target - Controls.button) / 2;
 
-  /// The chosen one's fill: white on the light theme; on the dark one, whose
-  /// white is all but the track's own grey, the tint a chosen button has.
+  /// The chosen one's fill: white on the light theme; on the dark one,
+  /// where nothing is white, solid as every other chosen one.
   Color get _chosen => Shade.dark ? chosenFill(selectedColor) : AppColors.white;
 
   Color get _chosenWords =>
@@ -307,9 +307,6 @@ class ChoicePill extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? chosenFill(AppColors.accent) : background,
           borderRadius: BorderRadius.circular(Radii.large),
-          border: selected && Shade.dark
-              ? Border.all(color: AppColors.accent, width: 1.5)
-              : null,
         ),
         // As wide as its words in a wrap of pills, centred when a row
         // makes it wider.
@@ -321,10 +318,10 @@ class ChoicePill extends StatelessWidget {
                   children: [
                     words,
                     const SizedBox(width: Space.s1),
-                    const GlyphIcon(
+                    GlyphIcon(
                       Glyph.close,
                       size: 14,
-                      color: AppColors.onAccent,
+                      color: chosenInk(AppColors.accent),
                     ),
                   ],
                 )

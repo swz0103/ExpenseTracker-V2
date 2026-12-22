@@ -113,7 +113,7 @@ final class ExtrasFields {
   }) {
     final photos = _a.photos;
     return ColoredBox(
-      color: AppColors.group,
+      color: AppColors.pad,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           Space.s4,
@@ -187,5 +187,5 @@ final class ExtrasFields {
 
   /// The fill of what is picked or typed in the panel: the keypad's
   /// keys', which shows on the panel's grey.
-  static const _key = AppColors.paper;
+  static const _key = AppColors.padKey;
 }

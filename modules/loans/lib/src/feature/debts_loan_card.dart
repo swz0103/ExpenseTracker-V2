@@ -56,7 +56,7 @@ class LoanBar extends StatelessWidget {
             minHeight: Space.s2,
             borderRadius: BorderRadius.circular(Radii.full),
             color: markOf(ToolColors.loans),
-            backgroundColor: tintOf(ToolColors.loans, 0.36),
+            backgroundColor: trackOf(ToolColors.loans, 0.36),
           ),
         if (paid != null || next != null) ...[
           const SizedBox(height: Space.s1),

@@ -26,32 +26,21 @@ class SquareIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ground = Shade.dark ? tintOf(color, 0.34) : color;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: ground,
+        color: chosenFill(color),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         glyph,
         size: size * 0.5,
-        color: Shade.dark ? _lightEnough(color, ground) : marksOn(color),
+        color: chosenMark(color),
         tinted: false,
       ),
     );
-  }
-
-  /// [mark] a step lighter, as little as reads at 3:1 on [ground].
-  static Color _lightEnough(Color mark, Color ground) {
-    const white = Color(0xFFFFFFFF);
-    for (var amount = 0.0; amount < 1; amount += 0.05) {
-      final shown = Color.lerp(mark, white, amount)!;
-      if (contrastOf(shown, ground) >= 3) return shown;
-    }
-    return white;
   }
 }
 
@@ -91,11 +80,7 @@ class TickSwitch extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            // On, solid on the light theme; on the dark one a deep tint
-            // with the tick in [color], not a bright dot.
-            color: value
-                ? (Shade.dark ? tintOf(color, 0.6) : color)
-                : tintOf(color, 0.3),
+            color: value ? chosenFill(color) : tintOf(color, 0.3),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -105,7 +90,7 @@ class TickSwitch extends StatelessWidget {
             weight: 2.2,
             tinted: false,
             color: value
-                ? (Shade.dark ? color : marksOn(color))
+                ? chosenMark(color)
                 : Color.lerp(tintOf(color, 0.3), color, 0.35),
           ),
         ),
@@ -196,7 +181,7 @@ class RoundIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: filled ? color : softOf(color),
+        color: filled ? chosenFill(color) : tintOf(color, 0.18),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -217,9 +202,7 @@ class RoundIcon extends StatelessWidget {
         null => GlyphIcon(
           icon,
           size: size * 0.55,
-          color: filled
-              ? (Shade.dark ? AppColors.onAccent : marksOn(color))
-              : color,
+          color: filled ? chosenMark(color) : color,
         ),
       },
     );

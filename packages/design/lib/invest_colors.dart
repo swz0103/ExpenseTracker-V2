@@ -7,12 +7,12 @@ abstract final class InvestColors {
   /// A holding's card, a solid quiet violet grey: a close in red or green
   /// and the muted words under it read at 4.5:1 on it, and the words at
   /// 7:1 under 高對比, where they are the ones that deepen.
-  static const card = Shade(0xFFDCE0EA, 0xFF384152);
+  static const card = Shade(0xFFDCE0EA, 0xFF3B4153);
 
   /// The rest of a bar's row, after the bar; clearer under 高對比.
   static const track = Shade(
     0xFFE6E9EE,
-    0xFF3B464E,
+    0xFF4B5459,
     lightHigh: 0xFFCDD3DB,
     darkHigh: 0xFF55626B,
   );

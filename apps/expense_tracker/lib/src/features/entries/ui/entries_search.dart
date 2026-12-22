@@ -128,7 +128,7 @@ class _FilterButton extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: Space.target),
         child: ButtonFace(
-          color: on ? AppColors.accent : AppColors.white,
+          color: on ? chosenFill(AppColors.accent) : AppColors.button,
           onTap: onTap,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -137,15 +137,15 @@ class _FilterButton extends StatelessWidget {
               GlyphIcon(
                 Glyph.sliders,
                 size: 16,
-                color: on ? AppColors.onAccent : AppColors.accent,
+                color: on ? chosenInk(AppColors.accent) : AppColors.accent,
               ),
               if (on) ...[
                 const SizedBox(width: Space.s2),
                 Text(
                   '$count',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onAccent,
+                    color: chosenInk(AppColors.accent),
                   ),
                 ),
               ],

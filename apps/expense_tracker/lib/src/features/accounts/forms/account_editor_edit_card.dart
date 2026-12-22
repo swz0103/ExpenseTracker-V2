@@ -48,7 +48,7 @@ class AccountEditCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: softOf(color),
+      color: tintOf(color, 0.18),
       borderRadius: BorderRadius.circular(Radii.largeIncreased),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -220,14 +220,14 @@ class AccountDayKey extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: picked ? AppColors.accent : AppColors.tile,
+          color: picked ? chosenFill(AppColors.accent) : AppColors.tile,
           borderRadius: BorderRadius.circular(Radii.small),
         ),
         child: Text(
           '$day',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: picked ? AppColors.onAccent : AppColors.ink,
+            color: picked ? chosenInk(AppColors.accent) : AppColors.ink,
           ),
         ),
       ),

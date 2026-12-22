@@ -85,7 +85,7 @@ class _Popover<T> extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: Material(
-                        color: AppColors.paper,
+                        color: AppColors.dialog,
                         elevation: 6,
                         borderRadius: BorderRadius.circular(Radii.large),
                         child: Padding(

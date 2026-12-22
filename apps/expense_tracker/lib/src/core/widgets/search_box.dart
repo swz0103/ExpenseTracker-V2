@@ -28,7 +28,7 @@ InputDecoration searchBoxLook(
   hintMaxLines: hintLines(context),
   isDense: true,
   filled: true,
-  fillColor: AppColors.white,
+  fillColor: AppColors.button,
   contentPadding: const EdgeInsets.symmetric(vertical: Space.s3),
   prefixIcon: const Padding(
     padding: EdgeInsets.all(Space.s3),

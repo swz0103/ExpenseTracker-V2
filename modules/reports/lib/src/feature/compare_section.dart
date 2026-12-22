@@ -282,7 +282,8 @@ class _Pair extends StatelessWidget {
           const SizedBox(height: Space.s2),
           bar(now, color),
           const SizedBox(height: Space.s1),
-          bar(then, tintOf(color, 0.4)),
+          // On a grey card a dark tint would be lost.
+          bar(then, Shade.dark ? chosenFill(color) : tintOf(color, 0.4)),
         ],
       ),
     );

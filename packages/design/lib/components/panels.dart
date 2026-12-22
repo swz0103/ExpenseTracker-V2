@@ -40,7 +40,7 @@ class CenterPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.dialog,
       insetPadding: const EdgeInsets.symmetric(
         horizontal: Space.s5,
         vertical: Space.s6,
@@ -192,7 +192,6 @@ class PanelButton extends StatelessWidget {
             : tinted
             ? tintOf(solid, 0.22)
             : chosenFill(solid),
-        side: solid == null || tinted ? BorderSide.none : chosenEdge(solid),
         child: OneLine(
           label,
           alignment: Alignment.center,

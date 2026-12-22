@@ -247,9 +247,6 @@ class _RangePanelState extends State<_RangePanel> {
                 decoration: BoxDecoration(
                   color: edge ? chosenFill(color) : null,
                   shape: BoxShape.circle,
-                  border: edge && Shade.dark
-                      ? Border.all(color: color, width: 1.5)
-                      : null,
                 ),
                 // Grows with the phone's text until the circle is full, then
                 // keeps to it, as the seven days must share the width.

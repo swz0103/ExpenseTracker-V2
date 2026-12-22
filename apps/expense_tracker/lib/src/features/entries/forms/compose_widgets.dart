@@ -431,7 +431,7 @@ class ChoiceStripItem extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: solid
-            ? color
+            ? chosenFill(color)
             : picked
             ? color.withValues(alpha: 0.14)
             : AppColors.surface,
@@ -442,7 +442,7 @@ class ChoiceStripItem extends StatelessWidget {
         icon,
         size: 22,
         color: solid
-            ? wordsOn(color)
+            ? chosenInk(color)
             : picked
             ? color
             : AppColors.muted,

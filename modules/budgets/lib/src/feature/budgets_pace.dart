@@ -337,7 +337,7 @@ class _LimitHead extends StatelessWidget {
                 strokeWidth: 4,
                 strokeCap: StrokeCap.round,
                 color: markOf(tone),
-                backgroundColor: tintOf(tone, 0.3),
+                backgroundColor: trackOf(tone, 0.3),
               ),
               Center(child: GlyphIcon(glyph, size: 16, color: tone)),
             ],
