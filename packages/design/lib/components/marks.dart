@@ -226,27 +226,40 @@ class RoundIcon extends StatelessWidget {
   }
 }
 
-/// A legend mark, a dot or a short line, with its label.
+/// A legend mark, a dot, a short line or two dashes, with its label.
 class LegendKey extends StatelessWidget {
-  const LegendKey(this.color, this.label, {super.key, this.line = false});
+  const LegendKey(
+    this.color,
+    this.label, {
+    super.key,
+    this.line = false,
+    this.dashed = false,
+  });
 
   final Color color;
   final String label;
   final bool line;
+
+  /// Whether it names a dashed line, as a `TrendLine`'s goal.
+  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: line ? 12 : 8,
-          height: line ? 2.5 : 8,
-          decoration: BoxDecoration(
-            color: markOf(color),
-            borderRadius: BorderRadius.circular(Radii.extraSmall),
+        for (final (i, width)
+            in (dashed ? const [5.0, 5.0] : [line ? 12.0 : 8.0]).indexed) ...[
+          if (i > 0) const SizedBox(width: Space.half),
+          Container(
+            width: width,
+            height: line || dashed ? 2.5 : 8,
+            decoration: BoxDecoration(
+              color: markOf(color),
+              borderRadius: BorderRadius.circular(Radii.extraSmall),
+            ),
           ),
-        ),
+        ],
         const SizedBox(width: Space.s1),
         // Wraps under itself rather than running past a narrow line.
         Flexible(child: Text(label, style: mutedSmall)),
