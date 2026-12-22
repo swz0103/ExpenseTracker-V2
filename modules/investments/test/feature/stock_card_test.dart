@@ -96,6 +96,7 @@ void main() {
       const Holding('1', '平', shares: 10, price: 9, cost: 1, change: 0),
     );
     expect(find.text('0.00 · 10 股'), findsOneWidget);
+    expect(colorOf(tester, '9'), AppColors.ink);
   });
 
   testWidgets('no close yet: no way and no move', (tester) async {

@@ -148,7 +148,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: Space.s2,
-        children: [cost, closes],
+        children: [if (_book.reads.holdings.isNotEmpty) cost, closes],
       ),
     );
   }
