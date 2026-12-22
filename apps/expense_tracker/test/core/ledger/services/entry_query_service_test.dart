@@ -79,6 +79,22 @@ void main() {
     expect(book.searches.search('沒有'), isEmpty);
   });
 
+  test('without amounts the words alone are looked in, also right after '
+      'the same words found an amount', () {
+    final book = Book(
+      entries: [
+        entry('priced', amount: 4321),
+        entry('named', merchant: '4321 咖啡'),
+      ],
+    );
+    List<String> found({required bool amounts}) => [
+      for (final e in book.searches.search('4321', amounts: amounts)) e.id,
+    ];
+    expect(found(amounts: true), ['named', 'priced']);
+    expect(found(amounts: false), ['named']);
+    expect(found(amounts: true), ['named', 'priced']);
+  });
+
   test('typing on narrows what was found; a change is searched afresh', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),
