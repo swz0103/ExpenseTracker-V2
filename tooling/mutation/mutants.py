@@ -430,7 +430,7 @@ M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e i
 M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today (R159-1)
 M('report',RSV,'int spentOn(DateTime day, {DateTime? asOf}) => countedOn(\n    _entries.onDay(day),\n    asOf ?? _today(),\n  ).fold','int spentOn(DateTime day, {DateTime? asOf}) => _entries.onDay(day).fold')
 M('report',NSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
-M('report',NSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
+M('report',NSV,'final byVisits = b.$2.compareTo(a.$2);','final byVisits = a.$2.compareTo(b.$2);')  # merchantStats order
 M('report',RSV,"'owedBy',\n          person,\n          _today(),","'owedBy',\n          person,")
 M('report',NSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
 M('report',NSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
