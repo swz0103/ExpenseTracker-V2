@@ -104,6 +104,9 @@ abstract final class Keys {
   /// 關於's card with the version: tapped, it looks for a newer one.
   static const checkUpdate = ValueKey('update:check');
 
+  /// 設定's magnifier, and the ✕ it turns to.
+  static const searchSettings = ValueKey('settings:search');
+
   /// The switch that keeps backups with photos to Wi-Fi.
   static const photosOnWifi = ValueKey('backup:photos-on-wifi');
 

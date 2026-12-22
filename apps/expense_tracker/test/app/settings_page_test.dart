@@ -4,7 +4,11 @@ import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/app/settings_page.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
+import 'package:design/design_system.dart' show TintedIcon;
+import 'package:design/keys.dart';
+import 'package:design/theme.dart' show AppColors;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,5 +210,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('資料夾未設定'), findsOneWidget);
     expect(find.textContaining('!'), findsNothing);
+  });
+
+  group('the first page', () {
+    /// Each card of [names]: where it is.
+    Map<String, Rect> cards(WidgetTester tester) => {
+      for (final page in SettingsDestination.values)
+        if (page != SettingsDestination.backup)
+          page.label: tester.getRect(find.byKey(Keys.tool(page.label))),
+    };
+
+    testWidgets('has six cards two to a row, each the icon on the left with '
+        'the name and state at its right, all on one grey', (tester) async {
+      await loadFonts();
+      await show(tester, 360, 1);
+      await go(tester, ['更多', '設定']);
+      final at = cards(tester);
+      expect(at, hasLength(6));
+      final lefts = {for (final card in at.values) card.left};
+      expect(lefts, hasLength(2));
+      expect({for (final card in at.values) card.top}, hasLength(3));
+      for (final MapEntry(key: name, value: rect) in at.entries) {
+        final card = find.byKey(Keys.tool(name));
+        final icon = tester.getRect(
+          find.descendant(of: card, matching: find.byType(TintedIcon)),
+        );
+        final title = tester.getRect(
+          find.descendant(of: card, matching: find.text(name)),
+        );
+        expect(icon.right, lessThan(title.left), reason: name);
+        expect(icon.center.dy, closeTo(rect.center.dy, 1), reason: name);
+        expect(rect.height, greaterThanOrEqualTo(48), reason: name);
+        final ground = tester.widget<Material>(
+          find.descendant(of: card, matching: find.byType(Material)).first,
+        );
+        expect(ground.color, AppColors.surface, reason: name);
+      }
+    });
+
+    testWidgets('goes one card to a row where a name would shrink: large '
+        'text on a small phone', (tester) async {
+      await loadFonts();
+      for (final (width, text) in [(320.0, 1.3), (360.0, 2.0)]) {
+        await show(tester, width, text);
+        await go(tester, ['更多', '設定']);
+        expect(
+          {for (final card in cards(tester).values) card.left},
+          hasLength(1),
+          reason: '$width at $text',
+        );
+      }
+    });
+
+    testWidgets('reads each card out once, its name and how it stands', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await show(tester, 360, 1);
+      await go(tester, ['更多', '設定']);
+      expect(find.bySemanticsLabel('安全，目前不用密碼'), findsOneWidget);
+      expect(find.bySemanticsLabel('通知與提醒，都沒開'), findsOneWidget);
+      expect(find.bySemanticsLabel('目前不用密碼'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('says no automatic backup is on in full on a small phone at '
+        '130%, not 沒有自…', (tester) async {
+      await loadFonts();
+      await show(tester, 320, 1.3);
+      await go(tester, ['更多', '設定']);
+      final words = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('沒有自動備份'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(words.didExceedMaxLines, isFalse);
+      expect(words.size.width, greaterThan(0));
+    });
   });
 }
