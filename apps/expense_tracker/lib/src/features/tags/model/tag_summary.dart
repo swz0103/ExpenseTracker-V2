@@ -32,6 +32,10 @@ final class TagSummary {
 
   /// Spending a day over [days].
   int get perDay => spent ~/ days;
+
+  /// Whether it brought money in and spent none, such as a side job's:
+  /// its square then shows the income, not 0.
+  bool get earnedOnly => spent == 0 && income > 0;
 }
 
 /// [tag] as a project on [today]; null when no entry carries it. Its
