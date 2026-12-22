@@ -21,8 +21,6 @@ import 'phone_broker.dart';
 import 'platform_services.dart';
 import '../features/accounts/ui/account_page.dart';
 import '../features/accounts/ui/accounts.dart';
-import '../features/categories/ui/categories_page.dart';
-import 'review_page.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
@@ -31,6 +29,7 @@ import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'search_everything.dart';
 import 'settings_page.dart';
+import 'shell_pages.dart';
 import 'shell_stops.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
@@ -256,19 +255,6 @@ class _AppShellState extends State<AppShell> {
     return const SizedBox.shrink();
   }
 
-  /// A page under 更多.
-  Widget _morePage(Ledger ledger, MoreDestination page) => switch (page) {
-    MoreDestination.categories => CategoriesPage(ledger: ledger, nav: _nav),
-    MoreDestination.tags => TagsPage(ledger: ledger, nav: _nav),
-    MoreDestination.review => ReviewPage(ledger: ledger, nav: _nav),
-    MoreDestination.settings => SettingsPage(
-      ledger: ledger,
-      nav: _nav,
-      services: widget.services,
-      modules: _modules,
-    ),
-  };
-
   Widget _body() {
     final page = _page;
     if (page != null) return _routed(widget.ledger, page);
@@ -356,7 +342,18 @@ class _AppShellState extends State<AppShell> {
       search: search,
     ),
     FoundRoute(page: final found) => _routed(ledger, found),
-    SectionRoute(:final section) => _morePage(ledger, section),
+    SectionRoute(:final section) => sectionPage(
+      ledger,
+      _nav,
+      section,
+      services: widget.services,
+      modules: _modules,
+    ),
+    NetWorthRoute() => netWorthPage(
+      ledger,
+      _nav,
+      widget.services.preferences?.accounts,
+    ),
   };
 
   @override

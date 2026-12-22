@@ -422,59 +422,65 @@ class _RemindersSectionState extends State<RemindersSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CardGrid([
-          if (notifier != null && preferences != null) ...[
-            SettingCard(
-              topic: ReminderTopics.due,
-              glyph: Glyph.bell,
-              color: SettingsColors.reminders,
-              title: ReminderMessages.due,
-              detail: ReminderMessages.dueCard,
-              value: _shownOn(preferences.dueAlerts),
-              onChanged: (on) => _notify(notifier, due: on),
-              onTap: () => _dueDetails(notifier),
-            ),
-            SettingCard(
-              topic: ReminderTopics.budget,
-              glyph: Glyph.pie,
-              color: SettingsColors.budget,
-              title: ReminderMessages.budget,
-              detail: ReminderMessages.budgetCard,
-              value: _shownOn(preferences.budgetAlerts),
-              onChanged: (on) => _notify(notifier, budget: on),
-              onTap: () => _budgetDetails(notifier),
-            ),
-            SettingCard(
-              topic: ReminderTopics.daily,
-              glyph: Glyph.calendar,
-              color: SettingsColors.daily,
-              title: ReminderMessages.daily,
-              detail: ReminderMessages.dailyCard(
-                formatHm(preferences.nudgeHour, preferences.nudgeMinute),
-                _nudgeTiming(preferences),
+        CardGrid(
+          [
+            if (notifier != null && preferences != null) ...[
+              SettingCard(
+                topic: ReminderTopics.due,
+                glyph: Glyph.bell,
+                color: SettingsColors.reminders,
+                title: ReminderMessages.due,
+                detail: ReminderMessages.dueCard,
+                value: _shownOn(preferences.dueAlerts),
+                onChanged: (on) => _notify(notifier, due: on),
+                onTap: () => _dueDetails(notifier),
               ),
-              value: _shownOn(preferences.dailyNudge),
-              onChanged: (on) => _notify(notifier, nudge: on),
-              onTap: () => _dailyDetails(notifier),
-            ),
+              SettingCard(
+                topic: ReminderTopics.budget,
+                glyph: Glyph.pie,
+                color: SettingsColors.budget,
+                title: ReminderMessages.budget,
+                detail: ReminderMessages.budgetCard,
+                value: _shownOn(preferences.budgetAlerts),
+                onChanged: (on) => _notify(notifier, budget: on),
+                onTap: () => _budgetDetails(notifier),
+              ),
+              SettingCard(
+                topic: ReminderTopics.daily,
+                glyph: Glyph.calendar,
+                color: SettingsColors.daily,
+                title: ReminderMessages.daily,
+                detail: ReminderMessages.dailyCard(
+                  formatHm(preferences.nudgeHour, preferences.nudgeMinute),
+                  _nudgeTiming(preferences),
+                ),
+                value: _shownOn(preferences.dailyNudge),
+                onChanged: (on) => _notify(notifier, nudge: on),
+                onTap: () => _dailyDetails(notifier),
+              ),
+            ],
+            if (calendar != null)
+              SettingCard(
+                topic: ReminderTopics.linkCalendar,
+                glyph: Glyph.calendar,
+                color: SettingsColors.calendar,
+                title: ReminderMessages.calendarTitle,
+                detail: calendar.chosen == null
+                    ? ReminderMessages.calendarAbout
+                    : ReminderMessages.calendarLinked(
+                        amounts: calendar.amounts,
+                      ),
+                value: calendar.chosen != null,
+                onChanged: (on) =>
+                    on ? linkCalendar(calendar) : forgetCalendar(calendar),
+                onTap: () => calendar.chosen == null
+                    ? linkCalendar(calendar)
+                    : calendarDetails(calendar),
+              ),
           ],
-          if (calendar != null)
-            SettingCard(
-              topic: ReminderTopics.linkCalendar,
-              glyph: Glyph.calendar,
-              color: SettingsColors.calendar,
-              title: ReminderMessages.calendarTitle,
-              detail: calendar.chosen == null
-                  ? ReminderMessages.calendarAbout
-                  : ReminderMessages.calendarLinked(amounts: calendar.amounts),
-              value: calendar.chosen != null,
-              onChanged: (on) =>
-                  on ? linkCalendar(calendar) : forgetCalendar(calendar),
-              onTap: () => calendar.chosen == null
-                  ? linkCalendar(calendar)
-                  : calendarDetails(calendar),
-            ),
-        ]),
+          columns: 1,
+          gap: 10,
+        ),
         if (notifier != null && asked && status != null) ...[
           const SizedBox(height: Space.s3),
           Findable(

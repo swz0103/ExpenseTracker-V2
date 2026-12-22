@@ -156,6 +156,9 @@ class HeroFigure extends StatelessWidget {
     this.trailing,
     this.lead,
     this.child,
+    this.end,
+    this.onTap,
+    this.spoken,
   });
 
   final Glyph icon;
@@ -179,9 +182,19 @@ class HeroFigure extends StatelessWidget {
   final Widget? lead;
   final Widget? child;
 
+  /// At the top right, such as what a tap on the card opens (走勢 ›).
+  final Widget? end;
+
+  /// What a tap anywhere on the card opens; [spoken] is then what a
+  /// screen reader says for the whole of it, its figures in words.
+  final VoidCallback? onTap;
+  final String? spoken;
+
   @override
   Widget build(BuildContext context) {
     return HeroCard(
+      onTap: onTap,
+      spoken: spoken,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s4,
@@ -195,8 +208,21 @@ class HeroFigure extends StatelessWidget {
             children: [
               SquareIcon(icon, AppColors.accent, size: IconTile.small),
               const SizedBox(width: Space.s2),
-              Flexible(child: OneLine(label, style: accentLabel)),
-              ?beside,
+              if (end case final end?) ...[
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: OneLine(label, style: accentLabel)),
+                      ?beside,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.s2),
+                end,
+              ] else ...[
+                Flexible(child: OneLine(label, style: accentLabel)),
+                ?beside,
+              ],
             ],
           ),
           const SizedBox(height: Space.s2),

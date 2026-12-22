@@ -259,7 +259,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onRestore,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size.square(Space.target),
+                    minimumSize: const Size(Space.target, Controls.button),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
@@ -306,7 +306,7 @@ class _WelcomeViewState extends State<WelcomeView>
                   onPressed: busy ? null : widget.onStart,
                   style: wordButton(
                     AppColors.accent,
-                    minimumSize: Size.square(Space.target),
+                    minimumSize: const Size(Space.target, Controls.button),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s2),
                   ),
                   child: const Text(
