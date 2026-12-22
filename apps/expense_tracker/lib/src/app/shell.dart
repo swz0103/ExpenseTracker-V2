@@ -29,10 +29,11 @@ import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
+import 'search_everything.dart';
 import 'settings_page.dart';
+import 'shell_stops.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
-import '../core/messages/tour_messages.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 import '../core/messages/shell_messages.dart';
@@ -84,31 +85,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _tour() => Tour(
     onDone: _toured,
-    stops: [
-      TourStop(
-        target: _recordKey,
-        round: true,
-        pad: 10,
-        glyph: Glyph.add,
-        title: TourWords.recordTitle,
-        detail: TourWords.recordDetail,
-      ),
-      TourStop(
-        target: _summaryKey,
-        pad: 6,
-        glyph: Glyph.eye,
-        title: TourWords.summaryTitle,
-        detail: TourWords.summaryDetail,
-      ),
-      TourStop(
-        target: _moreKey,
-        round: true,
-        pad: 8,
-        glyph: Glyph.safe,
-        title: TourWords.backupTitle,
-        detail: TourWords.backupDetail,
-      ),
-    ],
+    stops: shellStops(record: _recordKey, summary: _summaryKey, more: _moreKey),
   );
 
   /// What the modules add to the screens.
@@ -262,25 +239,11 @@ class _AppShellState extends State<AppShell> {
       updated: entry != null,
       again: again,
       made: made,
-      onAgain: () => _compose(type: saved.type, draft: _again(saved)),
+      onAgain: () =>
+          _compose(type: saved.type, draft: sameAgain(saved, ledger.today)),
       onLook: () => _compose(entry: saved),
     );
   }
-
-  /// A new entry like [saved]: its category, account, merchant, amount and
-  /// tags, on today, without its note, receipt or instalments.
-  Entry _again(Entry saved) => Entry(
-    id: '',
-    date: widget.ledger.today,
-    type: saved.type,
-    amount: saved.amount,
-    account: saved.account,
-    category: saved.category,
-    merchant: saved.merchant,
-    tags: saved.tags,
-    parts: saved.parts,
-    home: saved.home,
-  );
 
   /// A page whose account is gone closes after this frame.
   Widget _gone() {
@@ -374,6 +337,19 @@ class _AppShellState extends State<AppShell> {
       modules: _modules,
     ),
     MerchantsRoute() => TagsPage(ledger: ledger, nav: _nav, merchants: true),
+    SearchRoute() => SearchEverything(
+      ledger: ledger,
+      nav: _nav,
+      services: widget.services,
+      modules: _modules,
+      start: page,
+    ),
+    RecordsRoute(:final search) => EntriesPage(
+      ledger: ledger,
+      nav: _nav,
+      search: search,
+    ),
+    FoundRoute(page: final found) => _routed(ledger, found),
     SectionRoute(:final section) => _morePage(ledger, section),
   };
 
@@ -435,7 +411,11 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
       bottomNavigationBar: _BottomBar(
-        tab: _tab,
+        // 紀錄 opened on a search is 紀錄 all the same.
+        tab: switch (_page) {
+          FoundRoute(page: RecordsRoute()) => _Tab.ledger,
+          _ => _tab,
+        },
         onTab: (tab) {
           if (tab != _tab || _page != null) Haptics.selection();
           setState(() {
