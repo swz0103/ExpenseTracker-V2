@@ -27,8 +27,8 @@ class HoldingFigures extends StatelessWidget {
   /// What a share held cost.
   final double average;
 
-  /// Whether a close was fetched for it: without one there is no day's
-  /// change to tell.
+  /// Whether the latest day's close of it is kept: without one there is no
+  /// day's change to tell (`InvestmentsPageBook.moveKnown`).
   final bool quoted;
 
   @override

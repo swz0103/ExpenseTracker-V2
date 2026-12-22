@@ -16,6 +16,7 @@ void main() {
     FakeQuotes? quotes,
     DateTime? closed,
     Map<String, DateTime> typed = const {},
+    Map<String, DateTime> older = const {},
   }) => FakeInvestments(
     holdings: [
       Holding(
@@ -30,6 +31,7 @@ void main() {
     quoted: {if (quoted) '2330'},
     quotedOn: closed ?? DateTime.utc(2026, 10, 8),
     typedDays: typed,
+    olderDays: older,
     quotes: quotes,
     hidden: hidden,
   );
@@ -124,6 +126,16 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('[漲跌]')), findsNothing);
     }
     semantics.dispose();
+  });
+
+  testWidgets('a close older than the latest day says its own day, and no '
+      'move of the latest', (tester) async {
+    await open(
+      tester,
+      book(change: 0, older: {'2330': DateTime.utc(2026, 9, 26)}),
+    );
+    expect(find.text('現價 · 9/26 收盤'), findsOneWidget);
+    expect(find.byType(Pill), findsNothing);
   });
 
   testWidgets("the change's day: 今天, the day itself, or none", (tester) async {

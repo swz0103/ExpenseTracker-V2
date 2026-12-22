@@ -106,7 +106,12 @@ class HoldingPage extends StatelessWidget {
         record: book.reads.record,
       ),
       const SizedBox(height: Space.s1),
-      HoldingFigures(book: book, held: held, average: average, quoted: quoted),
+      HoldingFigures(
+        book: book,
+        held: held,
+        average: average,
+        quoted: book.moveKnown(code),
+      ),
       const SizedBox(height: Space.s1),
       HoldingDividendCard(
         book: book,

@@ -17,7 +17,10 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:expense_tracker/src/app/composer_editors.dart';
+import 'package:expense_tracker/src/features/entries/forms/compose_chips.dart'
+    show WordChip;
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/note_field.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -429,6 +432,23 @@ void main() {
     await tester.tap(find.byKey(Keys.receiptSource(camera: true)));
     await tester.pumpAndSettle();
     expect(find.text('無法開啟相機'), findsOneWidget);
+  });
+
+  testWidgets("the folded fields' chips and note show on the panel's grey", (
+    tester,
+  ) async {
+    await open(tester);
+    await go(tester, ['商家、標籤、備註']);
+    // The panel's own, not the accounts' on the form's white.
+    final chips = tester
+        .widgetList<WordChip>(find.byType(WordChip))
+        .where((c) => c.label == '＋' || c.label.startsWith('#'));
+    expect(chips, isNotEmpty);
+    expect({for (final c in chips) c.fill}, {AppColors.paper});
+    expect(
+      tester.widget<NoteField>(find.byType(NoteField)).fill,
+      AppColors.paper,
+    );
   });
 
   testWidgets('a card spending is spread over the instalments picked', (

@@ -52,6 +52,8 @@ void main() {
     final found = reminderBookOf(ledger).reminders();
     final titles = [for (final r in found) r.title];
     expect(titles, ['扣款：Netflix 390', '繳卡費：信用卡 1,000', '扣款：Netflix 390']);
+    expect(found.first.halves, ('扣款', 'Netflix 390'));
+    expect(found[1].withoutAmount.halves, ('繳卡費', '信用卡'));
     expect(found[1].day, DateTime.utc(2026, 4, 10));
     expect(found[1].daysAhead, 2);
     expect(found.last.day, DateTime.utc(2026, 5, 5));

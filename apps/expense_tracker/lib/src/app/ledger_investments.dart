@@ -126,6 +126,9 @@ final class LedgerInvestments implements InvestmentsBook {
   DateTime? get quotedOn => ledger.marketData.quotedOn;
 
   @override
+  DateTime? olderClose(String code) => ledger.marketData.olderQuote(code);
+
+  @override
   DateTime? typedOn(String code) => ledger.marketData.typedQuotes.contains(code)
       ? ledger.marketData.quoteDays[code]
       : null;

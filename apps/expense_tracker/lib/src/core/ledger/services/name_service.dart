@@ -137,9 +137,12 @@ final class NameService {
   List<(String, int, int)> get merchantStats => _cache.remember(
     ('merchantStats', _today()),
     () => List.unmodifiable(
-      _tallies.merchantSpending(_today())
-        ..sort((a, b) => b.$3.compareTo(a.$3))
-        ..sort((a, b) => b.$2.compareTo(a.$2)),
+      // In one sort: of more than 32, a second is not sure to leave those
+      // used alike in the order of the first.
+      _tallies.merchantSpending(_today())..sort((a, b) {
+        final byVisits = b.$2.compareTo(a.$2);
+        return byVisits != 0 ? byVisits : b.$3.compareTo(a.$3);
+      }),
     ),
   );
 

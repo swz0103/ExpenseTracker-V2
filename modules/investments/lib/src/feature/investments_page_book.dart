@@ -1,5 +1,3 @@
-import 'dart:ui' show Color;
-
 import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:design/display/amount.dart'
     show
@@ -9,8 +7,8 @@ import 'package:design/display/amount.dart'
         priceMove,
         ratioPercent,
         tenthsPercent;
+import 'package:design/display/date.dart' show formatMd;
 import 'package:design/display/shown.dart';
-import 'package:design/components.dart' show chosenFill, chosenInk;
 import 'package:design/theme.dart' show AppColors, Shade;
 import 'package:design/words/words.dart' show Words;
 import 'package:domain/investments.dart'
@@ -87,31 +85,29 @@ final class InvestmentsPageBook {
   Shade tone(num value) =>
       view.amountsHidden ? AppColors.ink : AppColors.ofMarket(value);
 
-  /// The block a holding's move today [change] is shown on, and the ink
-  /// on it: red up, green down (D165); plain, in ink, while amounts are
-  /// hidden. Each holding's way is the book's own then, as on 總覽: with
-  /// one holding, or all moving alike, it is the book's (docs/product.md,
-  /// review 146 LOW-1).
-  ({Color fill, Color ink}) moveBlock(int change) {
-    if (view.amountsHidden) {
-      return (fill: AppColors.surface, ink: AppColors.ink);
-    }
-    final tone = AppColors.ofMarket(change);
-    return (fill: chosenFill(tone), ink: chosenInk(tone));
-  }
-
   /// ▲ or ▼ for a holding's move today [change]; none while amounts are
-  /// hidden, as [moveBlock].
+  /// hidden: each holding's way is the book's own then, with one holding or
+  /// all moving alike (docs/product.md, review 146 LOW-1).
   String arrow(int change) => view.amountsHidden
       ? ''
       : change >= 0
       ? '▲'
       : '▼';
 
+  /// Whether what [code] moved on the latest day is known: not before a
+  /// close of it came, nor when its close is of an earlier day or was
+  /// typed by hand.
+  bool moveKnown(String code) =>
+      reads.hasQuote(code) &&
+      reads.olderClose(code) == null &&
+      reads.typedOn(code) == null;
+
   /// How far a share of [held] moved today, with its arrow ([arrow]), none
-  /// when it did not move; 「—」 while no close of it came.
+  /// when it did not move; the day of its close when that is an earlier
+  /// one, and 「—」 while none came.
   String move(Holding held) => switch (held.change) {
-    _ when !reads.hasQuote(held.code) => '—',
+    _ when reads.olderClose(held.code) != null => _closeDay(held.code),
+    _ when !moveKnown(held.code) => '—',
     0 => priceMove(0),
     final change => '${arrow(change)}${priceMove(_perShare(held))}',
   };
@@ -119,7 +115,11 @@ final class InvestmentsPageBook {
   /// [move] as a screen reader says it, the way in words: 漲 8.00; only how
   /// far while amounts are hidden.
   String spokenMove(Holding held) {
-    if (!reads.hasQuote(held.code)) return InvestWords.noClose;
+    if (reads.olderClose(held.code) != null) return _closeDay(held.code);
+    if (reads.typedOn(held.code) case final day?) {
+      return InvestWords.typedOn(formatMd(day));
+    }
+    if (!moveKnown(held.code)) return InvestWords.noClose;
     final size = priceMove(_perShare(held));
     if (view.amountsHidden) return ListWords.moved(size);
     return switch (held.change) {
@@ -128,6 +128,10 @@ final class InvestmentsPageBook {
       _ => '${Words.fall} $size',
     };
   }
+
+  /// 9/26 收盤: the day of [code]'s older close.
+  String _closeDay(String code) =>
+      InvestWords.closeOn(formatMd(reads.olderClose(code)!));
 
   static double _perShare(Holding held) =>
       held.shares == 0 ? 0 : held.change / held.shares;

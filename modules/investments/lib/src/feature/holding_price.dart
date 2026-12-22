@@ -68,7 +68,7 @@ class HoldingPrice extends StatelessWidget {
     if (_typed case final day?) {
       return HoldingWords.priceFrom(InvestWords.typedOn(formatMd(day)));
     }
-    return switch (book.reads.quotedOn) {
+    return switch (book.reads.olderClose(held.code) ?? book.reads.quotedOn) {
       final day? when quoted => HoldingWords.priceFrom(
         InvestWords.closeOn(formatMd(day)),
       ),
@@ -111,7 +111,10 @@ class HoldingPrice extends StatelessWidget {
             onPressed: () => _typePrice(context),
             child: const Text(InvestWords.typePrice),
           ),
-        if (quoted && !typed) ...[const SizedBox(height: Space.s1), _move()],
+        if (book.moveKnown(held.code)) ...[
+          const SizedBox(height: Space.s1),
+          _move(),
+        ],
       ],
     );
   }

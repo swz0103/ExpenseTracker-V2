@@ -50,6 +50,28 @@ void main() {
     expect(book.spokenMove(moved(-8000)), '漲跌 8.00');
   });
 
+  test('a close of an earlier day, or a price typed by hand, tells no move '
+      'of the latest day', () {
+    final book = pageBook(
+      FakeInvestments(
+        quoted: const {'2330', '2317', '0050'},
+        quotedOn: DateTime.utc(2026, 10, 8),
+        olderDays: {'2317': DateTime.utc(2026, 9, 26)},
+        typedDays: {'0050': DateTime.utc(2026, 10, 9)},
+      ),
+    );
+    Holding of(String code) =>
+        Holding(code, code, shares: 1000, price: 50, cost: 40000, change: 0);
+    expect(book.moveKnown('2330'), isTrue);
+    expect(book.moveKnown('2317'), isFalse);
+    expect(book.move(of('2317')), '9/26 收盤');
+    expect(book.spokenMove(of('2317')), '9/26 收盤');
+    expect(book.moveKnown('0050'), isFalse);
+    expect(book.move(of('0050')), '—');
+    expect(book.spokenMove(of('0050')), '手動 · 10/9');
+    expect(book.moveKnown('9999'), isFalse);
+  });
+
   test('the dividends that came this year and this month', () {
     final book = pageBook(
       FakeInvestments(

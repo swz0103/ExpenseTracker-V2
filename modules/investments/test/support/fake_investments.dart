@@ -112,6 +112,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.paid = const {},
     this.quotedOn,
     this.typedDays = const {},
+    this.olderDays = const {},
     this.quotes,
     this.shortNames,
     this.prices,
@@ -142,6 +143,12 @@ final class FakeInvestments implements InvestmentsBook {
 
   /// The day of each price typed by hand that stands, by code.
   final Map<String, DateTime> typedDays;
+
+  /// The day of each close that is older than [quotedOn], by code.
+  final Map<String, DateTime> olderDays;
+
+  @override
+  DateTime? olderClose(String code) => olderDays[code];
 
   @override
   DateTime? typedOn(String code) => typedDays[code];

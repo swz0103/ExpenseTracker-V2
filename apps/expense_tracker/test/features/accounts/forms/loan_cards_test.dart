@@ -4,6 +4,7 @@ library;
 
 import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:design/design_system.dart' show ColorCard;
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/features/accounts/forms/loan_cards.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,19 @@ void main() {
     expect(find.text('5,059'), findsOneWidget);
     expect(find.text('最後 5,010'), findsOneWidget);
     expect(find.text('214,111'), findsOneWidget);
+  });
+
+  testWidgets('the two blocks are as tall as each other, with a line under '
+      'one of them only', (tester) async {
+    await show(tester, LoanRepay.even, amount: 1000000, rate: 200, months: 240);
+    Rect block(String label) => tester.getRect(
+      find
+          .ancestor(of: find.text(label), matching: find.byType(ColorCard))
+          .first,
+    );
+    final (monthly, interest) = (block('每月繳'), block('總利息'));
+    expect(interest.height, monthly.height);
+    expect(interest.top, monthly.top);
   });
 
   testWidgets('equal payments that never differ name no last month', (
