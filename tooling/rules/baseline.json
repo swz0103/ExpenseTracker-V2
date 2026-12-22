@@ -131,7 +131,6 @@
     "apps/expense_tracker/lib/src/features/tags/ui/tag_page.dart": 3,
     "infrastructure/vault/lib/src/ledger_backup/ledger_backup.dart": 1,
     "modules/budgets/lib/src/feature/budget_editor.dart": 1,
-    "modules/budgets/lib/src/feature/budgets_page.dart": 1,
     "modules/import_export/lib/src/calc/import_accounts.dart": 2,
     "modules/import_export/lib/src/calc/import_file.dart": 1,
     "modules/import_export/lib/src/calc/import_reader.dart": 4,
