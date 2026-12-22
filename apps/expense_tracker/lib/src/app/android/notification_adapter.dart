@@ -42,12 +42,40 @@ final class AndroidNotifications implements NotifyPort {
       'text': alert.text,
       'quick': alert.quick?.name ?? '',
       'tag': alert.tag,
-      if (alert.confirms case (final id, final day)) ...{
-        'recurring': id,
-        'day': BusinessDate.of(day).toString(),
-      },
+      'quiet': alert.kind.keepsQuiet,
+      'actions': [for (final action in alert.actions) actionFields(action)],
     };
   }
+
+  /// [action] as the phone keeps it: `do` says what its button does
+  /// (`Reminders.kt`). Items to book are listed as their ids and their
+  /// days, a comma between.
+  static Map<String, String> actionFields(AlertAction action) => {
+    'label': action.label,
+    ...switch (action) {
+      BookItems(:final items) => {
+        'do': 'book',
+        'recurring': [for (final (id, _) in items) id].join(','),
+        'day': [for (final (_, day) in items) BusinessDate.of(day)].join(','),
+      },
+      OpenApp(:final quick) => {'do': 'open', 'quick': quick?.name ?? ''},
+      RecordAgain(
+        :final entry,
+        :final day,
+        :final done,
+        :final doneText,
+        :final undo,
+      ) =>
+        {
+          'do': 'record',
+          'entry': entry,
+          'day': '${BusinessDate.of(day)}',
+          'done': done,
+          'doneText': doneText,
+          'undo': undo,
+        },
+    },
+  };
 
   @override
   Future<bool> access() async =>
@@ -63,6 +91,8 @@ final class AndroidNotifications implements NotifyPort {
     'channels': channels,
     'retired': ReminderChannel.retired,
     'words': NativeWords.reminders,
+    'quietFrom': ReminderTiming.quietFrom,
+    'quietUntil': ReminderTiming.quietUntil,
     'alerts': [for (final a in plan.alerts) alertFields(a)],
   };
 
@@ -88,19 +118,6 @@ final class AndroidNotifications implements NotifyPort {
         'channel': ReminderKind.test.channel.name,
         'title': ReminderMessages.testTitle,
         'text': ReminderMessages.testText,
-      });
-
-  @override
-  Future<void> post(Alert alert, int id) =>
-      platformChannel.invokeMethod<void>('showNotification', {
-        'id': id,
-        'words': NativeWords.reminders,
-        'channels': channels,
-        'channel': alert.kind.channel.name,
-        'title': alert.title,
-        'text': alert.text,
-        'tag': alert.tag,
-        'quick': alert.quick?.name ?? '',
       });
 
   @override

@@ -476,10 +476,13 @@ items:
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/features/reminders/model/reminders.dart
-      - apps/expense_tracker/lib/src/features/reminders/model/reminder_alerts.dart
+      - apps/expense_tracker/lib/src/features/reminders/model/morning_notices.dart
+      - apps/expense_tracker/lib/src/features/reminders/model/budget_notices.dart
+      - apps/expense_tracker/lib/src/features/reminders/model/evening_nudges.dart
+      - apps/expense_tracker/lib/src/app/lottery_mornings.dart
     target: apps/expense_tracker/lib/src/features/reminders/model/
     status: scattered
-    plan: "reminders.dart decides what is due; reminder_alerts.dart only words and times it: its remaining checks move to reminders.dart."
+    plan: "reminders.dart decides what is due; the notices only word and time it. The lottery's mornings are the app's until a module can tell of a day itself."
 
   # ---- app ----
   - id: ledger-writes
@@ -562,7 +565,9 @@ items:
     status: owned
   # Dart writes the whole plan (reminder_alerts.dart: planFor), the
   # adapter hands it over, and the phone only keeps it, re-arms it and
-  # applies each alert's grace (Reminders.kt, ReminderGrace.kt).
+  # applies each alert's grace and the quiet hours (Reminders.kt,
+  # ReminderGrace.kt); a button only writes to the ledger's inbox
+  # (AlertButtons.kt).
   - id: reminder-scheduling
     what: 向系統排程提醒
     layer: app

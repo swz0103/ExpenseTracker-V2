@@ -1,5 +1,8 @@
 package io.github.swz0103.expensetracker
 
+import java.util.Calendar
+import java.util.TimeZone
+
 /**
  * What becomes of a kept alert at a given moment: the one rule applied
  * when the plan is handed over, at each re-arm (restart, app update,
@@ -15,6 +18,10 @@ object ReminderGrace {
         /** Its time passed no longer ago than its grace: posted now, once. */
         POST_NOW,
 
+        /** As [POST_NOW], but in the quiet hours: its alarm is set for
+         *  their end. */
+        WAIT,
+
         /** Its time passed longer ago than its grace: dropped. */
         DROP,
 
@@ -24,13 +31,34 @@ object ReminderGrace {
 
     /**
      * The step for an alert due at [at] with a grace of [grace]
-     * milliseconds, at [now]; [posted] when it was posted before.
+     * milliseconds, at [now]; [posted] when it was posted before, and
+     * [quiet] when nothing of its kind is posted at this hour.
      */
-    fun step(at: Long, grace: Long, now: Long, posted: Boolean): Step = when {
+    fun step(at: Long, grace: Long, now: Long, posted: Boolean, quiet: Boolean = false): Step = when {
         posted -> Step.DONE
         at > now -> Step.ARM
-        now - at <= grace -> Step.POST_NOW
-        else -> Step.DROP
+        now - at > grace -> Step.DROP
+        quiet -> Step.WAIT
+        else -> Step.POST_NOW
+    }
+
+    /**
+     * When the quiet hours [now] is in are over: the next time the clock
+     * in [zone] reads the hour [until]. They begin at the hour [from], and
+     * may go past midnight. Null outside them, and with none.
+     */
+    fun quietEnd(now: Long, from: Int, until: Int, zone: TimeZone = TimeZone.getDefault()): Long? {
+        if (from == until) return null
+        val clock = Calendar.getInstance(zone).apply { timeInMillis = now }
+        val hour = clock.get(Calendar.HOUR_OF_DAY)
+        val inside = if (from < until) hour in from until until else hour >= from || hour < until
+        if (!inside) return null
+        clock.set(Calendar.HOUR_OF_DAY, until)
+        clock.set(Calendar.MINUTE, 0)
+        clock.set(Calendar.SECOND, 0)
+        clock.set(Calendar.MILLISECOND, 0)
+        if (clock.timeInMillis <= now) clock.add(Calendar.DAY_OF_MONTH, 1)
+        return clock.timeInMillis
     }
 
     /**

@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -46,11 +45,15 @@ import java.util.TimeZone
  * is posted at once when that was within its grace window, and dropped
  * when longer ago ([ReminderGrace]); one posted is remembered by its id,
  * so it is posted once however often the plan is armed or handed over.
+ * One that keeps the quiet hours the app hands over (`quiet`) waits for
+ * their end.
  *
- * Each alert carries a tag (`nudge`, `due:<key>`). A notification already
+ * Each alert carries a tag (`nudge`, `due:<day>`). A notification already
  * showing whose tag the app no longer lists as wanted is taken away: the
- * daily nudge once something was recorded, a due date once it was booked
- * or paid.
+ * daily nudge once something was recorded, a morning's once all it tells
+ * was booked or paid. One still wanted that the new plan words another way
+ * (one of two things was booked) is changed where it stands, without a
+ * sound.
  *
  * What is kept is what the notification shows (its title and text, which
  * can name an amount) and which screen tapping it opens, sealed with a
@@ -67,6 +70,8 @@ object Reminders {
     private const val POSTED = "posted"
     private const val CHANNELS = "channels"
     private const val WORDS = "words"
+    private const val QUIET_FROM = "quietFrom"
+    private const val QUIET_UNTIL = "quietUntil"
 
     /** The one channel of versions before each kind had its own; alerts
      *  kept by them post there until the app hands over its plan. */
@@ -78,7 +83,7 @@ object Reminders {
 
     /**
      * The tags of the reminders' notifications, as the app writes them
-     * (reminder_alerts.dart): the daily nudge, a due item, a budget. Only
+     * (alert.dart): the daily nudge, a morning's things, a budget. Only
      * a notification so tagged is the plan's to take away ([clearShown]);
      * any other the app posts with a tag, such as the sideload build's
      * 「新版本」 (`updates`), and the test notification (`test`) stay.
@@ -101,7 +106,7 @@ object Reminders {
     private val CLOCK_FIELDS = listOf("y", "m", "d", "hour", "minute")
 
     /** The words of an alert, as kept. */
-    private val TEXT_FIELDS = listOf("id", "channel", "title", "text", "quick", "tag", "recurring", "day")
+    private val TEXT_FIELDS = listOf("id", "channel", "title", "text", "quick", "tag")
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -130,6 +135,7 @@ object Reminders {
      * [exact]; makes the [channels] they post in (and takes away those
      * [retired]); arms the alerts, posting at once those just past within
      * their grace; and takes away those showing whose tag is not [wanted].
+     * From [quietFrom] to [quietUntil] o'clock those that keep quiet wait.
      * The app asks for at most [most] alerts; past them, or past Android's
      * limit ([ReminderAlarms.armable]), the rest are left out, logged, and
      * their number returned for the app to record.
@@ -143,6 +149,8 @@ object Reminders {
         channels: List<Map<String, Any?>> = emptyList(),
         retired: List<String> = emptyList(),
         most: Int = ReminderAlarms.MOST_ALERTS,
+        quietFrom: Int = 0,
+        quietUntil: Int = 0,
     ): Int {
         ensureChannels(context, channels, retired)
         val kept = JSONArray()
@@ -156,6 +164,10 @@ object Reminders {
             val entry = JSONObject().put("at", at)
             for (name in TEXT_FIELDS) entry.put(name, alert[name] as? String ?: "")
             entry.put("grace", (alert["grace"] as? Number)?.toLong() ?: 0L)
+            entry.put("quiet", alert["quiet"] == true)
+            (alert["actions"] as? List<*>)?.let { actions ->
+                entry.put("actions", JSONArray(actions.map { JSONObject(it as Map<*, *>) }))
+            }
             // The wall-clock time, when the app sends it (it always does
             // now); without it the alert keeps its instant [at].
             val clock = CLOCK_FIELDS.mapNotNull { name ->
@@ -173,10 +185,13 @@ object Reminders {
         val posted = ReminderGrace.keptPosted(posted(context), ids)
         prefs(context).edit()
             .putBoolean(EXACT, exact)
+            .putInt(QUIET_FROM, quietFrom)
+            .putInt(QUIET_UNTIL, quietUntil)
             .putStringSet(POSTED, posted)
             .apply()
         scheduleKept(context)
         if (wanted != null) clearShown(context, wanted)
+        rewordShown(context, kept, posted)
         return left
     }
 
@@ -264,6 +279,27 @@ object Reminders {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         for (shown in manager.activeNotifications) {
             if (clears(shown.tag, wanted)) manager.cancel(shown.tag, shown.id)
+        }
+    }
+
+    /**
+     * Words the reminders showing again as [kept] now has them, where they
+     * stand and without a sound: only those posted before ([posted]), and
+     * only when what they say has changed.
+     */
+    private fun rewordShown(context: Context, kept: JSONArray, posted: Set<String>) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val alerts = (0 until kept.length()).map { kept.getJSONObject(it) }
+        for (shown in manager.activeNotifications) {
+            val tag = shown.tag ?: continue
+            val alert = alerts.firstOrNull { it.optString("tag") == tag && it.optString("id") in posted } ?: continue
+            val extras = shown.notification.extras
+            if (extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString() == alert.optString("title") &&
+                extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT)?.toString() == alert.optString("text")
+            ) {
+                continue
+            }
+            show(context, shown.id, alert, alert.optString("id"), silent = true)
         }
     }
 
@@ -361,12 +397,14 @@ object Reminders {
         val now = System.currentTimeMillis()
         val exact = prefs(context).getBoolean(EXACT, false)
         val posted = posted(context)
+        val quietEnd = quietEnd(context, now)
         for (i in 0 until kept.length()) {
             val alert = kept.getJSONObject(i)
             val at = dueAt(alert)
             val id = idOf(alert, i)
-            when (ReminderGrace.step(at, alert.optLong("grace"), now, id in posted)) {
+            when (ReminderGrace.step(at, alert.optLong("grace"), now, id in posted, quiet(alert, quietEnd))) {
                 ReminderGrace.Step.ARM -> arm(context, i, at, exact)
+                ReminderGrace.Step.WAIT -> arm(context, i, quietEnd ?: at, exact)
                 ReminderGrace.Step.POST_NOW -> {
                     cancel(context, i)
                     postKept(context, i, alert)
@@ -376,42 +414,66 @@ object Reminders {
         }
     }
 
+    /** When the quiet hours [now] is in are over; null outside them. */
+    private fun quietEnd(context: Context, now: Long): Long? =
+        ReminderGrace.quietEnd(now, prefs(context).getInt(QUIET_FROM, 0), prefs(context).getInt(QUIET_UNTIL, 0))
+
+    /** Whether [alert] waits now, in quiet hours that end at [quietEnd]. */
+    private fun quiet(alert: JSONObject, quietEnd: Long?) = quietEnd != null && alert.optBoolean("quiet")
+
     /**
      * Posts the kept alert numbered [index], and remembers it was only
      * once it is showing: one that could not be posted (notifications off,
      * no channel) is posted when the plan is armed again within its grace.
+     * Another about the same thing still showing, from an earlier plan,
+     * goes: a budget near its end, once it is used up.
      */
     fun postKept(context: Context, index: Int, alert: JSONObject) {
         ReminderGrace.postOnce(
-            show = {
-                show(
-                    context,
-                    index,
-                    alert.optString("title"),
-                    alert.optString("text"),
-                    alert.optString("quick"),
-                    alert.optString("tag"),
-                    alert.optString("recurring"),
-                    alert.optString("day"),
-                    alert.optString("channel"),
-                    key = idOf(alert, index),
-                )
+            show = { show(context, index, alert, idOf(alert, index)) },
+            markPosted = {
+                markPosted(context, idOf(alert, index))
+                val tag = alert.optString("tag")
+                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                for (shown in manager.activeNotifications) {
+                    if (tag.isNotEmpty() && shown.tag == tag && shown.id != index) manager.cancel(tag, shown.id)
+                }
             },
-            markPosted = { markPosted(context, idOf(alert, index)) },
         )
     }
 
+    /** Shows the kept [alert], known by [key], as notification [id]. */
+    private fun show(context: Context, id: Int, alert: JSONObject, key: String, silent: Boolean = false): Boolean =
+        show(
+            context,
+            id,
+            alert.optString("title"),
+            alert.optString("text"),
+            alert.optString("quick"),
+            alert.optString("tag"),
+            alert.optString("recurring"),
+            alert.optString("day"),
+            alert.optString("channel"),
+            key = key,
+            actions = alert.optJSONArray("actions"),
+            silent = silent,
+        )
+
     /** The alarm of the kept alert numbered [index] going off at [now]:
      *  posted when its time has come within its grace, set again when
-     *  the clock moved so it is not due yet, dropped otherwise. */
+     *  the clock moved so it is not due yet or the hours are quiet,
+     *  dropped otherwise. */
     @Synchronized
     fun alarmWentOff(context: Context, index: Int, now: Long = System.currentTimeMillis()) {
         val alert = ReminderStore.read(context).optJSONObject(index) ?: return
         val at = dueAt(alert)
         val id = idOf(alert, index)
-        when (ReminderGrace.step(at, alert.optLong("grace"), now, id in posted(context))) {
+        val quietEnd = quietEnd(context, now)
+        when (ReminderGrace.step(at, alert.optLong("grace"), now, id in posted(context), quiet(alert, quietEnd))) {
             ReminderGrace.Step.ARM ->
                 arm(context, index, at, prefs(context).getBoolean(EXACT, false))
+            ReminderGrace.Step.WAIT ->
+                arm(context, index, quietEnd ?: at, prefs(context).getBoolean(EXACT, false))
             ReminderGrace.Step.POST_NOW -> {
                 // The other alarm of the pair has nothing left to do.
                 cancel(context, index)
@@ -470,35 +532,14 @@ object Reminders {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    private fun confirming(
-        context: Context,
-        id: Int,
-        tag: String,
-        recurring: String,
-        day: String,
-        key: String,
-    ): PendingIntent {
-        // Keyed to the alert, not only to its slot ([ReminderAlarms.alertUri]).
-        val intent = Intent(context, ConfirmReceiver::class.java)
-            .setData(Uri.parse(ReminderAlarms.alertUri(ReminderAlarms.CONFIRM, key)))
-            .putExtra(EXTRA_ID, id)
-            .putExtra(EXTRA_TAG, tag)
-            .putExtra(EXTRA_RECURRING, recurring)
-            .putExtra(EXTRA_DAY, day)
-        // Apart from the alarms and taps (ReminderAlarms.CONFIRM_BASE).
-        return PendingIntent.getBroadcast(
-            context,
-            ReminderAlarms.confirmCode(id),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-    }
-
     /** Posts one alert in [channel]; tapping it opens the app, or the
      *  composer. False when nothing was posted: notifications are off, or
      *  there is no channel to post in. [key] names the alert (a kept
-     *  alert's id): its tap and 「確認入帳」 are its own, whichever slot
-     *  [id] it holds. */
+     *  alert's id): its tap and buttons are its own, whichever slot [id]
+     *  it holds. Its [actions] are its buttons ([AlertButtons]); an alert
+     *  kept by an earlier version has [recurring] and [day] instead, for
+     *  the one 「確認入帳」. [text] is a line for each thing it tells;
+     *  [silent] makes no sound. */
     fun show(
         context: Context,
         id: Int,
@@ -510,6 +551,8 @@ object Reminders {
         day: String = "",
         channel: String = "",
         key: String = "",
+        actions: JSONArray? = null,
+        silent: Boolean = false,
     ): Boolean {
         if (!allowed(context)) return false
         val alertKey = ReminderAlarms.alertKey(key, tag, recurring, day)
@@ -525,34 +568,72 @@ object Reminders {
         val notification = NotificationCompat.Builder(context, postIn)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(text)
+            // One line until it is opened out.
+            .setContentText(text.replace("\n", " · "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(tap)
             .setAutoCancel(true)
+            .setSilent(silent)
             .apply {
-                // A recurring item due can be confirmed from here: booked
-                // when the ledger is next opened or comes back.
-                if (recurring.isNotEmpty() && day.isNotEmpty()) {
+                if (actions != null) {
+                    AlertButtons.addTo(this, context, id, tag, postIn, alertKey, actions)
+                } else if (recurring.isNotEmpty() && day.isNotEmpty()) {
                     addAction(
                         0,
                         word(context, "confirm", NativeWords.REMINDER_CONFIRM),
-                        confirming(context, id, tag, recurring, day, alertKey),
+                        AlertButtons.booking(context, id, tag, recurring, day, alertKey),
                     )
                 }
             }
-            // Amounts stay off the lock screen.
+            .let { hideWhenLocked(context, it, postIn) }
+            .build()
+        // Tagged, so one no longer wanted can be taken away.
+        manager.notify(tag.ifEmpty { null }, id, notification)
+        return true
+    }
+
+    /** Amounts stay off the lock screen: there [builder]'s notification in
+     *  [channel] says only that there is one. */
+    private fun hideWhenLocked(context: Context, builder: NotificationCompat.Builder, channel: String) =
+        builder
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(
-                NotificationCompat.Builder(context, postIn)
+                NotificationCompat.Builder(context, channel)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(word(context, "publicTitle", NativeWords.REMINDER_PUBLIC_TITLE))
                     .setContentText(word(context, "publicText", NativeWords.REMINDER_PUBLIC_TEXT))
                     .build(),
             )
-            .build()
-        // Tagged, so one no longer wanted can be taken away.
-        manager.notify(tag.ifEmpty { null }, id, notification)
-        return true
+
+    /** Says, without a sound, that the inbox's item [name] is recorded:
+     *  [title] and [text], and [undo] to take it back. */
+    fun showRecorded(
+        context: Context,
+        id: Int,
+        name: String,
+        channel: String,
+        title: String,
+        text: String,
+        undo: String,
+    ) {
+        val postIn = channelFor(context, channel) ?: return
+        val builder = NotificationCompat.Builder(context, postIn)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(
+                MainActivity.opening(
+                    context,
+                    "",
+                    ReminderAlarms.tapCode(id),
+                    ReminderAlarms.alertUri(ReminderAlarms.TAP, name),
+                ),
+            )
+            .setAutoCancel(true)
+            .setSilent(true)
+            .addAction(0, undo, AlertButtons.undoing(context, id, name))
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(AlertButtons.DONE_TAG, id, hideWhenLocked(context, builder, postIn).build())
     }
 }
 
@@ -579,37 +660,6 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
         Reminders.alarmWentOff(context, id)
-    }
-}
-
-/**
- * 「確認入帳」 on a due notification: the item and its day go into the
- * ledger's inbox, sealed, to be booked when the ledger is next opened or
- * comes back to the front; the notification goes. Nothing is booked here:
- * the ledger stays locked.
- */
-class ConfirmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = ReceiverWork.of(this) { receive(context, intent) }
-
-    private fun receive(context: Context, intent: Intent) {
-        val recurring = intent.getStringExtra(Reminders.EXTRA_RECURRING) ?: return
-        val day = intent.getStringExtra(Reminders.EXTRA_DAY) ?: return
-        // Ids and days only: no character JSON would need to escape.
-        if (!Regex("^[A-Za-z0-9_-]{1,64}$").matches(recurring) ||
-            !Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(day)
-        ) {
-            return
-        }
-        val plain = "{\"kind\":\"confirm\",\"recurring\":\"$recurring\",\"day\":\"$day\"}"
-        val posted = try {
-            InboxWriter.post(context, plain.toByteArray(Charsets.UTF_8))
-        } catch (e: Exception) {
-            false
-        }
-        if (!posted) return
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val tag = intent.getStringExtra(Reminders.EXTRA_TAG) ?: ""
-        manager.cancel(tag.ifEmpty { null }, intent.getIntExtra(Reminders.EXTRA_ID, 0))
     }
 }
 

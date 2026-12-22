@@ -21,9 +21,12 @@
 
 ## 收件匣
 
-到期通知的「確認入帳」在帳本鎖著時也能按（`InboxWriter.kt`）：
+通知上的按鈕在帳本鎖著時也能按（`AlertButtons.kt`、`InboxWriter.kt`）：
 
-- `ConfirmReceiver`（`Reminders.kt`）收下後，用 `filesDir/inbox.pub` 的公鑰加密，寫進 `filesDir/inbox/`；下次打開帳本時才讀出入帳。
+- 「全部入帳」（只有一筆時是「確認入帳」，`ConfirmReceiver`）每一筆各寫一項；「記 早餐店 65」（`RecordReceiver`）寫一項「照那一筆再記一次」。都用 `filesDir/inbox.pub` 的公鑰加密，寫進 `filesDir/inbox/`；下次打開帳本時才讀出入帳。
+- 按過「記」之後，通知安靜地換成「記好了」和「復原」。「復原」（`UndoReceiver`）把那一項從收件匣拿掉；App 已經讀走了就換 App 裡的「復原」。
+- 同一則通知按兩次只有一項：檔名由那則通知決定。App 讀到一半被關掉、下次再讀一次，也只記一筆（紀錄的 id 由檔名決定）。
+- 收到按鈕的三個 receiver 都不對外開放，別的 App 按不到。
 - 加密用 Tink（`tink-android`）的 X25519 與 HKDF，加上系統的 AES-GCM。
 - `InboxWriterTest.kt` 在 CI 以 `testSideloadDebugUnitTest` 驗證與 Dart 端相同的範例。
 
@@ -32,18 +35,21 @@
 **時間**（`Reminders.kt`）：
 
 - 每則提醒記下手機當地的日期與時、分（另存當時的時間點，給舊版留下的資料用）。
-- 重開機、改時間或改時區時，依現在的時區重新算出時間點，所以 9:00 的提醒到了別的時區仍是當地 9:00；時間已過的則取消。
+- 重開機、改時間或改時區時，依現在的時區重新算出時間點，所以 8:00 的提醒到了別的時區仍是當地 8:00；過了寬限時間的才取消。
+- 什麼時候發什麼由 App 決定（`reminder_rules.dart`）：早上 8:00 一則彙整、預算跨過門檻時一則、晚上在你選的時間一則。手機只負責準時發、補發和收回。
+- 安靜時段（22:00–08:00，隨計畫交給手機）：要發的時候在這段時間裡，就把鬧鐘改設到 8:00（`ReminderGrace.quietEnd`）。每日記帳提醒是你自己選的時間，不受限；測試通知也是。
 - 鬧鐘預設用 `setAndAllowWhileIdle`，不是精準鬧鐘，手機休眠（Doze）時可能晚幾分鐘；打開「準時提醒」且系統允許時改用 `setExactAndAllowWhileIdle`。
 
 **收回與測試**：
 
-- 每則提醒帶標籤（`nudge`、`due:<key>`），重排時把已跳出但不再適用的通知收回：當天記過帳的每日提醒、已入帳或已繳的到期通知（測試通知除外）。
+- 每則提醒帶標籤（`nudge`、`due:<日期>`、`budget:<代碼>`），重排時把已跳出但不再適用的通知收回：當天記過帳的每日提醒、裡面的事都做完的早上那則（測試通知除外）。
+- 還適用、但內容變了的（三件事做完一件）在原地改寫，不再響。同一個預算先後兩則（快用完、超支）只留後面那則。
 - 「傳送測試通知」用另一個鬧鐘在一分鐘後跳出。
 - 設定頁的狀態列讀 `areNotificationsEnabled`、`canScheduleExactAlarms`、`isIgnoringBatteryOptimizations`，並可開 `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`、`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`。
 
 **文字怎麼存**：
 
-- 提醒的標題、內文（可能含金額）與點下去要開的畫面，為了重開機後能重排，存在 App 的 SharedPreferences（`reminders`）。
+- 提醒的標題、內文（可能含金額、常記的店名）、按鈕與點下去要開的畫面，為了重開機後能重排，存在 App 的 SharedPreferences（`reminders`）。
 - 它們用手機 Keystore 裡一把不需生物辨識的金鑰加密（`ReminderStore.kt`）；0.19 以前的明文第一次讀到時就改成加密。
 - 鬧鐘只帶提醒的編號，響的時候才解開文字。關掉通知後下次同步就會清空。
 

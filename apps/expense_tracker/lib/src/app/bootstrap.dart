@@ -26,6 +26,7 @@ import 'package:design/design_system.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/loading_messages.dart';
 import '../features/backup/ui/restore_from_backup.dart';
+import '../core/messages/usual_name.dart';
 import '../core/ledger/ledger.dart';
 import '../features/recurring/ui/held_bookings.dart';
 import '../features/reminders/model/inbox_apply.dart';
@@ -335,7 +336,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
     final tell = await QuarantineNotices(widget.startup.folder.quarantineTold)
         .toTell(start.quarantined);
     _afterFrame(() {
-      if (start.inbox case final inbox?) _tellInbox(inbox);
+      if (start.inbox case final inbox?) _tellInbox(start.ledger, inbox);
       _tellBooked(start.ledger, start.booked, start.held);
       if (tell.isNotEmpty) {
         unawaited(_tellQuarantined(tell, all: start.quarantined));
@@ -409,12 +410,25 @@ class _OpenedLedgerState extends State<OpenedLedger>
       });
 
   /// What the inbox booked, and what it could not, listed once.
-  void _tellInbox(InboxOutcome outcome) {
-    if (outcome.booked > 0) {
-      showNote(
+  void _tellInbox(Ledger ledger, InboxOutcome outcome) {
+    final booked = countOf(outcome.booked, CountUnit.entries);
+    if ((outcome.recorded, outcome.takeBack) case (final all, final undo?)) {
+      showUndo(
         context,
-        ShellWords.inboxBooked(countOf(outcome.booked, CountUnit.entries)),
+        ShellWords.inboxRecorded(
+          all.length == 1
+              ? usualName(
+                  all.single,
+                  currency: ledger.account(all.single.account).currency,
+                  hidden: ledger.amounts.hidden,
+                )
+              : countOf(all.length, CountUnit.entries),
+          outcome.booked > 0 ? booked : null,
+        ),
+        undo,
       );
+    } else if (outcome.booked > 0) {
+      showNote(context, ShellWords.inboxBooked(booked));
     }
     if (outcome.review.isEmpty) return;
     unawaited(_notice(ShellWords.inboxHeading, outcome.review.join('\n')));
@@ -501,7 +515,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       ledger.checkDay();
       _watchMidnight(ledger);
       final back = await _session.resume(ledger);
-      if (back.inbox case final inbox? when mounted) _tellInbox(inbox);
+      if (back.inbox case final inbox? when mounted) _tellInbox(ledger, inbox);
       if (mounted) _tellBooked(ledger, back.booked, back.held);
       if (_writable) _services.resumed();
     }).ignore();

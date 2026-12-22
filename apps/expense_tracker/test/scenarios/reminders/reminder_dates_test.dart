@@ -168,10 +168,10 @@ void main() {
         DateTime(2026, 3, 20, 8),
       );
       expect(
-        [for (final a in alerts) (a.at, a.title)],
+        [for (final a in alerts) (a.at, a.text)],
         [
-          (DateTime(2026, 3, 30, 9), '2 天後 繳卡費：信用卡 1,000'),
-          (DateTime(2026, 4, 1, 9), '繳卡費：信用卡 1,000'),
+          (DateTime(2026, 3, 30, 8), '2 天後 繳卡費：信用卡 1,000'),
+          (DateTime(2026, 4, 1, 8), '繳卡費：信用卡 1,000'),
         ],
       );
     });
@@ -206,35 +206,35 @@ void main() {
       );
       expect(
         [for (final a in alerts) a.at],
-        [DateTime(2026, 12, 30, 9), DateTime(2027, 1, 1, 9)],
+        [DateTime(2026, 12, 30, 8), DateTime(2027, 1, 1, 8)],
       );
     });
 
-    test('nine o\'clock today is still told at ten (the phone posts it at '
+    test('eight o\'clock today is still told at ten (the phone posts it at '
         'once), and tomorrow\'s at its time', () {
       final ledger = book(
         DateTime.utc(2026, 1, 31),
         recurring: [monthly('rent', 31), monthly('phone', 1)],
       );
-      final at9 = alertsFor(
+      final before = alertsFor(
         reminderBookOf(ledger),
         on,
-        DateTime(2026, 1, 31, 8, 59),
+        DateTime(2026, 1, 31, 7, 59),
       );
       final at10 = alertsFor(
         reminderBookOf(ledger),
         on,
         DateTime(2026, 1, 31, 10),
       );
-      expect([for (final a in at9) a.at].take(2), [
-        DateTime(2026, 1, 31, 9),
-        DateTime(2026, 2, 1, 9),
+      expect([for (final a in before) a.at].take(2), [
+        DateTime(2026, 1, 31, 8),
+        DateTime(2026, 2, 1, 8),
       ]);
-      // F48: today's 9:00 went by before the plan was written; within a
+      // F48: today's 8:00 went by before the plan was written; within a
       // due date's grace it is still handed over, to be posted at once.
       expect([for (final a in at10) a.at].take(2), [
-        DateTime(2026, 1, 31, 9),
-        DateTime(2026, 2, 1, 9),
+        DateTime(2026, 1, 31, 8),
+        DateTime(2026, 2, 1, 8),
       ]);
     });
 
