@@ -516,6 +516,38 @@ void main() {
       }),
     );
   });
+  test('Q6c the day offered ahead, the nearest of this month, is the day a '
+      'booking of today settles', () {
+    var offered = 0;
+    expectHolds(
+      runProperty('Q6c', (items, history) {
+        // Through the month, so days still to come are offered too.
+        for (final now in [day(2026, 9, 1), day(2026, 9, 14), today]) {
+          final l = emptyBook(today: now, recurring: items);
+          for (final e in history) {
+            if (!e.date.isAfter(now)) l.entryCommands.add(e);
+          }
+          final book = LedgerRecurring(l);
+          final agenda = MonthAgenda(monthPlan(book, now.year, now.month));
+          for (final x in agenda.open) {
+            if (!x.day.isAfter(now)) continue;
+            if (!agenda.offers(x, now, next: book.nextDate)) continue;
+            offered++;
+            final booked = l.recurringService
+                .booking(x.item, day: x.day)
+                .withId('ahead');
+            l.entryCommands.add(booked);
+            if (book.bookedDays(x.item)[x.day]?.id != booked.id) {
+              return '${x.item.id} on ${d(now)}: 入帳 for ${d(x.day)} dated '
+                  '${d(booked.date)} does not settle it';
+            }
+          }
+        }
+        return null;
+      }),
+    );
+    expect(offered, greaterThan(0));
+  });
   test('Q7 (R87-1) every day the calendar calls 到期 is a day the service '
       'still asks for, whatever today, the first month or movedBack', () {
     expectHolds(

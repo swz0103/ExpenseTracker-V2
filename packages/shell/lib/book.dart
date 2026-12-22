@@ -143,6 +143,10 @@ abstract interface class BookEdits {
   /// account form does; true when archived.
   Future<bool> settleAndArchive(BuildContext context, String id, int left);
 
+  /// Brings the archived account [id] back; how to undo it, or null when
+  /// it was not archived.
+  VoidCallback? unarchive(String id);
+
   /// Opens the form of a new loan.
   Future<void> addLoan(BuildContext context);
 

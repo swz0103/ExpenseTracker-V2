@@ -86,6 +86,27 @@ void main() {
     expect(over(0).markedDays, hasLength(1));
   });
 
+  test('a line of many months is marked at every second or third, one of '
+      'years at its years', () {
+    List<DateTime> over(DateTime from, DateTime to) => TrendPainter(
+      points: [(day: from, value: 1), (day: to, value: 2)],
+      color: Palette.green,
+    ).markedMonths;
+    expect(over(DateTime.utc(2026, 7, 15), DateTime.utc(2026, 10, 4)), [
+      for (final m in [8, 9, 10]) DateTime.utc(2026, m),
+    ]);
+    // 18 months: every third, its January the year.
+    expect(over(DateTime.utc(2025, 3, 12), DateTime.utc(2026, 9, 30)), [
+      for (final m in [4, 7, 10, 13, 16, 19]) DateTime.utc(2025, m),
+    ]);
+    expect(over(DateTime.utc(2023, 5, 2), DateTime.utc(2026, 10, 4)), [
+      for (final y in [2024, 2025, 2026]) DateTime.utc(y),
+    ]);
+    expect(over(DateTime.utc(2016, 5, 2), DateTime.utc(2026, 10, 4)), [
+      for (final y in [2017, 2019, 2021, 2023, 2025]) DateTime.utc(y),
+    ]);
+  });
+
   testWidgets('the chart is one image read as its sentence', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(

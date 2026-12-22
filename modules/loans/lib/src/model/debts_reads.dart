@@ -15,6 +15,9 @@ abstract interface class DebtsReads {
   /// The open loans.
   List<String> openLoans();
 
+  /// The people and then the loans put away (封存), each by name.
+  List<String> archived();
+
   /// What is left on the open loans in all, in whole NT$.
   int owedOnLoans();
 

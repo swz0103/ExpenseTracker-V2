@@ -55,30 +55,47 @@ class BackupNudge extends StatelessWidget {
   final PhoneBackup? phone;
   final VoidCallback onOpen;
 
+  /// Whether either way of backing up is on. Null where that cannot be
+  /// told: the app cannot back up (the preview), or the backup settings'
+  /// sealed part did not open ([unread]: the Keystore busy at the start),
+  /// as the folder chosen is in it, and an unread one is not a folder
+  /// never chosen (review 120 LOW-2).
+  static bool? backupOn({
+    DriveSync? drive,
+    PhoneBackup? phone,
+    bool unread = false,
+  }) {
+    if ((drive?.linked ?? false) || (phone?.on ?? false)) return true;
+    return unread || (drive == null && phone == null) ? null : false;
+  }
+
+  /// What [backupOn] changes with.
+  static Listenable changesOf({
+    BackupSettings? backup,
+    DriveSync? drive,
+    PhoneBackup? phone,
+  }) => Listenable.merge([
+    ?backup?.watch(const {BackupTopic.phoneBackup, BackupTopic.driveBackup}),
+    ?drive,
+    ?phone,
+  ]);
+
   /// Whether to remind: the app can back up, neither way is on, and the
-  /// reminder was not closed. Not while the backup settings' sealed part
-  /// did not open ([unread]: the Keystore busy at the start): the folder
-  /// chosen is in it, and an unread one is not a folder never chosen
-  /// (review 120 LOW-2), so no one closes the reminder for good over it.
+  /// reminder was not closed. Not while that cannot be told ([backupOn]),
+  /// so no one closes the reminder for good over it.
   static bool due({
     required bool closed,
     DriveSync? drive,
     PhoneBackup? phone,
     bool unread = false,
   }) =>
-      !closed &&
-      !unread &&
-      (drive != null || phone != null) &&
-      !(drive?.linked ?? false) &&
-      !(phone?.on ?? false);
+      !closed && backupOn(drive: drive, phone: phone, unread: unread) == false;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       overview.watch(const {OverviewTopic.backupNudge}),
-      ?backup?.watch(const {BackupTopic.phoneBackup, BackupTopic.driveBackup}),
-      ?drive,
-      ?phone,
+      changesOf(backup: backup, drive: drive, phone: phone),
     ]),
     builder: (context, _) {
       if (!due(

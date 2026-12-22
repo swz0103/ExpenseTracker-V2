@@ -1,75 +1,50 @@
-import 'package:ledger_accounts/model/loan_terms.dart';
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
+import 'package:design/words/progress_words.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
-import '../calc/loan_progress.dart';
 import '../model/debts_reads.dart';
 import '../model/words.dart';
+import 'debt_actions.dart';
+import 'debt_head.dart';
+import 'debt_record.dart';
 import 'debts_loan_card.dart';
-import 'debts_page.dart';
+import 'loan_reading.dart';
+import 'loans_looks.dart';
 
-/// How a loan is paid back, by the name the book keeps
-/// ([BookAccount.repay]); 本息平均 when none is kept.
-LoanRepay repayOf(String? name) =>
-    LoanRepay.values.asNameMap()[name] ?? LoanRepay.even;
-
-/// Where [loan], owing [owed], stands on [today] ([LoanProgress]): the one
-/// count its page, its 每月約 and its 記一筆還款 draft read.
-LoanProgress progressOf(BookAccount loan, int owed, DateTime today) =>
-    LoanProgress(
-      owed: owed,
-      rate: loan.rate,
-      months: loan.months,
-      repay: repayOf(loan.repay),
-      start: loan.start,
-      today: today,
-      anchor: switch ((loan.paidPeriods, loan.paidAsOf)) {
-        (final int periods, final DateTime asOf) => (
-          periods: periods,
-          asOf: asOf,
-        ),
-        _ => null,
-      },
-      marks: loan.marks,
-      unmarked: loan.unmarked,
-      paid: loan.paid,
-      whole: loan.paidWhole,
-      since: loan.changedOn,
-      borrowed: loan.principal,
-      prepay: switch (loan.prepay) {
-        final p? => switch (LoanPrepay.values.asNameMap()[p.kind]) {
-          final kind? => (kind: kind, on: p.on, keep: p.keep),
-          null => null,
-        },
-        null => null,
-      },
-    );
-
-/// The page of one loan: how much is paid as a big ring, what is left,
-/// what was taken out and paid; ⋯ with 編輯 and 對帳; 記一筆還款; and
-/// every payment with the account it came from.
+/// The page of one loan: what is left in the middle with the month's
+/// payment under it, how far it is paid as a bar with the next payment,
+/// what was taken out and paid; 記一筆還款 and 對帳; every payment with
+/// the account it came from; and 編輯 at the top.
 class LoanPage extends StatelessWidget {
   const LoanPage({
     super.key,
     required this.page,
     required this.debts,
+    required this.looks,
     required this.loanId,
   });
 
   final PageContext page;
   final DebtsReads debts;
+  final LoansLooks looks;
   final String loanId;
+
+  static const _color = ToolColors.loans;
 
   BookView get _book => page.book;
   ShellNav get _nav => page.nav;
   Shown get _shown => Shown(_book.amountsHidden);
+
+  String _spoken(int amount) => _shown.spoken(amount, sense: AmountSense.plain);
 
   @override
   Widget build(BuildContext context) {
@@ -82,52 +57,67 @@ class LoanPage extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final loan = _book.account(loanId);
-        final owed = debts.owedOn(loan.id);
-        final share = debts.paidShare(loan.id);
-        final color = nameColor(loan.name);
+        final reading = LoanReading(
+          loan,
+          owed: debts.owedOn(loan.id),
+          today: _book.today,
+        );
         final entries = _book.entriesOf(loan.id);
         // Rows built as they come on screen, however many payments.
         return HeadedList.lazy(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-          header: CenterHeader(loan.name, onBack: _nav.back),
+          header: CenterHeader(
+            loan.name,
+            onBack: _nav.back,
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  final gone = await page.edits.editLoan(context, loan.id);
+                  // Deleted or archived there: back to the list.
+                  if (gone) _nav.back();
+                },
+                style: wordButton(AppColors.accent),
+                child: const Text(Words.edit),
+              ),
+            ],
+          ),
           runs: [
             LineRun.each([
-              DebtHero(
-                color: color,
-                lead: share == null
-                    ? SquareIcon(Glyph.loan, color, size: 60)
-                    : PaidRing(share: share, color: color, size: 96),
-                label: LoansWords.left,
-                value: _shown.money(owed),
-                lines: _lines(loan, owed),
-                menu: DotsMenu([
-                  DotsItem(Glyph.edit, Words.edit, () async {
-                    final gone = await page.edits.editLoan(context, loan.id);
-                    if (gone) _nav.back();
-                  }),
-                  DotsItem(
-                    Glyph.check,
-                    Words.reconcile,
-                    () => page.edits.reconcile(context, loan.id),
-                  ),
-                ]),
+              _head(reading),
+              LoanBar(
+                share: debts.paidShare(loan.id),
+                reading: reading,
+                shown: _shown,
               ),
+              ?_figures(reading),
+              if (reading.aheadLine(_shown.money) case final ahead?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s2),
+                  child: KeepFigures(
+                    textAlign: TextAlign.center,
+                    child: Text(
+                      ahead,
+                      semanticsLabel: reading.aheadLine(_spoken),
+                      textAlign: TextAlign.center,
+                      style: mutedSmall,
+                    ),
+                  ),
+                ),
               if (loan.months != null && loan.paidPeriods == null)
-                Align(
-                  alignment: Alignment.centerLeft,
+                Center(
                   child: SmallLink(
                     LoansWords.askPeriods,
                     () => page.edits.editLoan(context, loan.id),
                     inset: 0,
                   ),
                 ),
-              const SizedBox(height: Space.s3),
-              _payButton(loan, color),
+              _actions(context, loan),
+              const SectionTitle(LoansWords.payments),
             ]),
-            ...debtBoardRuns(
-              LoansWords.payments,
+            debtRecords(
               entries.length,
-              (i) => _paymentRow(entries[i], loan, color),
+              (i, line) => _paymentRow(entries[i], loan, line),
+              empty: LoansWords.noRecords,
             ),
           ],
         );
@@ -135,104 +125,102 @@ class LoanPage extends StatelessWidget {
     );
   }
 
-  /// The lines under what is owed: what was borrowed and paid, the
-  /// periods paid by the person's count (D144), and the month's payment
-  /// when the loan's terms give one, with what a prepayment chose (D145).
-  List<String> _lines(BookAccount loan, int owed) {
-    final principal = loan.principal;
-    final repay = repayOf(loan.repay);
-    final progress = progressOf(loan, owed, _book.today);
-    final chosen = progress.prepay?.kind;
-    return [
-      if (principal != null) ...[
-        LoansWords.borrowed(_shown.money(principal)),
-        LoansWords.repaid(
-          _shown.money(principal - owed < 0 ? 0 : principal - owed),
+  /// What is left, and how it is paid back.
+  Widget _head(LoanReading reading) => DebtHead(
+    color: _color,
+    label: LoansWords.left,
+    value: _shown.money(reading.owed),
+    spoken: _spoken(reading.owed),
+    ink: reading.owed > 0 ? AppColors.negative : AppColors.positive,
+    note: reading.repayLine(_shown.money),
+    noteSpoken: reading.repayLine(_spoken),
+  );
+
+  /// 原借 | 已還; none without the amount taken out.
+  Widget? _figures(LoanReading reading) {
+    final share = debts.paidShare(reading.loan.id);
+    return switch ((reading.loan.principal, reading.repaid)) {
+      (final principal?, final repaid?) => FigureColumns([
+        FigureColumn(
+          label: LoansWords.borrowed,
+          value: _shown.money(principal),
+          spoken: _spoken(principal),
         ),
-      ],
-      // A shortened term's months are what its balance leaves (review 82,
-      // 3).
-      if ((loan.paidPeriods, progress.term) case (final int _, final int term))
-        LoansWords.periodsPaid('${progress.periodsPaid}', '$term'),
-      // Paid ahead, held for its payment days (D151).
-      if (progress.paidAhead case final ahead when ahead > 0)
-        switch (progress.prepaidBeside) {
-          0 => LoansWords.paidAhead(ahead),
-          final rest => LoansWords.paidAheadAndPrepaid(
-            ahead,
-            _shown.money(rest),
-          ),
-        },
-      // What is still owed over the months left, once there is a count;
-      // before it, the loan as taken out (review 53, 2): LoanProgress
-      // decides which (review 158, R158-8).
-      if (progress.shownPayment case final payment?)
-        switch ((
-          repay == LoanRepay.principal
-              // The period a repayment made now pays, past those held
-              // ahead, as 記一筆還款 drafts it (review 103).
-              ? LoansWords.thisMonth(repayName(repay), _shown.money(payment))
-              : LoansWords.monthly(repayName(repay), _shown.money(payment)),
-          chosen,
-        )) {
-          (final line, final kind?) => LoansWords.prepaid(line, kind),
-          (final line, null) => line,
-        },
-    ];
+        FigureColumn(
+          label: ProgressWords.repaid,
+          value: _shown.money(repaid),
+          spoken: _spoken(repaid),
+          color: AppColors.positive,
+          sub: share == null ? null : ratioWholePercent(share),
+        ),
+      ]),
+      _ => null,
+    };
   }
 
-  /// 記一筆還款: opens the composer on a payment into [loan], its interest
-  /// and principal as the schedule has them this month (D131), paying the
-  /// first period not yet paid (D144), which the person can change.
-  Widget _payButton(BookAccount loan, Color color) {
-    return DebtAction(
-      glyph: Glyph.add,
+  /// 記一筆還款 and 對帳, side by side.
+  Widget _actions(BuildContext context, BookAccount loan) => DebtActions([
+    looks.action(
+      icon: Glyph.add,
       label: LoansWords.pay,
-      color: color,
       solid: true,
-      onTap: () {
-        final progress = progressOf(loan, debts.owedOn(loan.id), _book.today);
-        _nav.compose(
-          type: EntryType.transfer,
-          draft: switch (progress.thisPeriod) {
-            // The month's interest and principal from the schedule, to
-            // confirm or change (D131).
-            final period? => _book.transferDrafts.repay(
-              loan.id,
-              principal: period.principal,
-              interest: period.interest,
-              // No 第 1 期 for a loan partly paid back whose periods paid
-              // are not known: the person says it, or adds the count.
-              period: loan.months == null ? null : progress.knownNextPeriod,
-            ),
-            null => _book.transferDrafts.payInto(loan.id),
-          },
-        );
+      onTap: () => _pay(loan),
+    ),
+    looks.action(
+      icon: Glyph.calculator,
+      label: Words.reconcile,
+      solid: false,
+      onTap: () => page.edits.reconcile(context, loan.id),
+    ),
+  ]);
+
+  /// Opens the composer on a payment into [loan], its interest and
+  /// principal as the schedule has them this month (D131), paying the
+  /// first period not yet paid (D144), which the person can change.
+  void _pay(BookAccount loan) {
+    final progress = progressOf(loan, debts.owedOn(loan.id), _book.today);
+    _nav.compose(
+      type: EntryType.transfer,
+      draft: switch (progress.thisPeriod) {
+        // The month's interest and principal from the schedule, to
+        // confirm or change (D131).
+        final period? => _book.transferDrafts.repay(
+          loan.id,
+          principal: period.principal,
+          interest: period.interest,
+          // No 第 1 期 for a loan partly paid back whose periods paid
+          // are not known: the person says it, or adds the count.
+          period: loan.months == null ? null : progress.knownNextPeriod,
+        ),
+        null => _book.transferDrafts.payInto(loan.id),
       },
     );
   }
 
   /// A payment into the loan with the account it came from, or the money
   /// taken out.
-  Widget _paymentRow(Entry e, BookAccount loan, Color color) {
-    return QuoteRow(
+  Widget _paymentRow(
+    Entry e,
+    BookAccount loan,
+    ({bool above, bool below}) line,
+  ) {
+    final paid = e.to == loan.id;
+    // Exception to amounts with their currency: a loan is kept in NT$
+    // (an account editor offers no other currency for a debt). A payment
+    // from an account in another currency is what the loan received, not
+    // what left that account.
+    final amount = paid ? e.arrived : e.amount;
+    return DebtRecord(
       onTap: () => _nav.showEntry(e),
-      lead: SquareIcon(
-        e.to == loan.id ? Glyph.check : Glyph.loan,
-        color,
-        size: 40,
-      ),
-      title: e.to == loan.id
+      glyph: paid ? Glyph.check : Glyph.loan,
+      color: _color,
+      title: paid
           ? LoansWords.payment(formatMd(e.date))
           : '${e.title} ${formatMd(e.date)}',
-      detail: e.to == loan.id
-          ? LoansWords.from(_book.account(e.account).name)
-          : null,
-      // Exception to amounts with their currency: a loan is kept in NT$
-      // (an account editor offers no other currency for a debt). A
-      // payment from an account in another currency is what the loan
-      // received, not what left that account.
-      trailing: RowFigure(_shown.money(e.to == loan.id ? e.arrived : e.amount)),
+      details: [if (paid) LoansWords.from(_book.account(e.account).name)],
+      amount: _shown.money(amount),
+      spoken: _spoken(amount),
+      line: line,
     );
   }
 }

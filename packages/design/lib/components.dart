@@ -9,6 +9,7 @@ export 'components/boards.dart';
 export 'components/cards.dart';
 export 'components/choices.dart';
 export 'components/colours.dart';
+export 'components/dashed_button.dart';
 export 'components/figure_card.dart';
 export 'components/figure_columns.dart';
 export 'components/heading.dart';

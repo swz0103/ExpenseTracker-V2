@@ -8,7 +8,6 @@ import 'package:shell/points.dart';
 
 import '../model/recurring_reads.dart';
 import '../model/words.dart';
-import 'recurring_lists.dart';
 import 'recurring_looks.dart';
 import 'recurring_page.dart';
 
@@ -19,14 +18,23 @@ import 'recurring_page.dart';
 ///
 /// Booking an item writes entries through the ledger, so it stays the
 /// app's: the automatic booking as the ledger opens, the form that adds
-/// or changes an item ([RecurringLooks.edit]) and the composer the
-/// calendar's 入帳 opens on [RecurringBook.booking].
+/// or changes an item ([RecurringLooks.edit]) and the composer
+/// 入帳 opens on [RecurringBook.booking].
 abstract final class RecurringModule {
+  /// The tab each of [RecurringPages] opens the page on: the last three
+  /// name pages the tabs took in.
+  static const _tabs = [
+    (RecurringPages.main, RecurringTab.month),
+    (RecurringPages.manage, RecurringTab.items),
+    (RecurringPages.subscriptions, RecurringTab.items),
+    (RecurringPages.paused, RecurringTab.paused),
+  ];
+
   /// Who the module's contributions are from.
   static const owner = OwnerId('recurring');
 
-  /// Adds the module's contributions to [contributions]: 定期交易 and
-  /// the pages under it, and its button on 更多. [reads] reads the
+  /// Adds the module's contributions to [contributions]: 定期交易, by its
+  /// own key and by those of its tabs, and its button on 更多. [reads] reads the
   /// recurring items of the book a page is given, and [looks] is what the
   /// app draws and does for them; [host] is what the app gives every
   /// module.
@@ -38,38 +46,16 @@ abstract final class RecurringModule {
   }) {
     RecurringScope scope(PageContext page) =>
         RecurringScope(page, reads(page.book), looks);
-    contributions.on(ShellPoints.pages)
-      ..add(
+    final pages = contributions.on(ShellPoints.pages);
+    for (final (key, tab) in _tabs) {
+      pages.add(
         owner,
         ShellPage(
-          key: RecurringPages.main,
-          build: (context, page) => RecurringPage(scope: scope(page)),
-        ),
-      )
-      ..add(
-        owner,
-        ShellPage(
-          key: RecurringPages.manage,
-          parent: RecurringPages.main,
-          build: (context, page) => RecurringManage(scope: scope(page)),
-        ),
-      )
-      ..add(
-        owner,
-        ShellPage(
-          key: RecurringPages.subscriptions,
-          parent: RecurringPages.main,
-          build: (context, page) => RecurringSubscriptions(scope: scope(page)),
-        ),
-      )
-      ..add(
-        owner,
-        ShellPage(
-          key: RecurringPages.paused,
-          parent: RecurringPages.main,
-          build: (context, page) => RecurringPaused(scope: scope(page)),
+          key: key,
+          build: (context, page) => RecurringPage(scope: scope(page), tab: tab),
         ),
       );
+    }
     contributions
         .on(ShellPoints.moreEntries)
         .add(

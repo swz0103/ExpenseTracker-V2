@@ -49,10 +49,7 @@ final class LedgerRecurring implements RecurringBook {
   }
 
   @override
-  ({String icon, int color}) categoryOf(String id) {
-    final c = ledger.category(id);
-    return (icon: c.icon, color: c.color);
-  }
+  String iconOf(String id) => ledger.category(id).icon;
 
   @override
   void skip(Recurring item, DateTime day) =>

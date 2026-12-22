@@ -6,8 +6,9 @@ library;
 
 import 'dart:async';
 
-import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:design/charts/trend_line.dart';
 import 'package:design/theme.dart';
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/sync_job.dart';
@@ -282,10 +283,23 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('股價漲跌 · 從第一次買到現在'), findsNothing);
-    // The middle tick is the day halfway in time, not the middle point.
+    // Each point is as far across as its day is in time, not as its place
+    // in the list: a month's average takes a month's width.
+    final drawn = tester.widget<TrendLine>(find.byType(TrendLine));
+    expect([for (final p in drawn.points) p.day], [for (final c in line) c.$1]);
+    final places = TrendPainter(
+      points: drawn.points,
+      color: drawn.color,
+      guide: drawn.guide,
+    ).placesIn(const Size(320, 180));
     final span = line.last.$1.difference(line.first.$1).inDays;
-    final middle = line.first.$1.add(Duration(days: span ~/ 2));
-    expect(find.text('${middle.year}/${middle.month}'), findsOneWidget);
+    for (final (i, (day, _)) in line.indexed) {
+      expect(
+        (places[i].dx - places.first.dx) / (places.last.dx - places.first.dx),
+        closeTo(day.difference(line.first.$1).inDays / span, 1e-6),
+        reason: '$day',
+      );
+    }
     // A finger 5% across, by time well into the averages, reads one.
     final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     final box = tester.getRect(chart);

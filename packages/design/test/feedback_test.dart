@@ -58,6 +58,17 @@ void main() {
     expect(find.text('已刪除 早餐'), findsNothing);
   });
 
+  testWidgets('復原 can be pressed with a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var undone = 0;
+    await open(tester, (c) => showUndo(c, '已刪除 早餐', () => undone++));
+    tester.semantics.tap(find.semantics.byLabel(Words.undoLeft(undoSeconds)));
+    await tester.pumpAndSettle();
+    expect(undone, 1);
+    expect(find.text('已刪除 早餐'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('a second button stands before 復原 and runs its own', (
     tester,
   ) async {
