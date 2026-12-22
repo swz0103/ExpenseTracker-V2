@@ -18,6 +18,9 @@ enum OverviewTopic {
 
   /// The first steps on a new book were closed.
   startSteps,
+
+  /// The card 開始使用 was closed.
+  startCard,
 }
 
 /// What 總覽 and the home-screen widget keep of the person's choices, in
@@ -38,6 +41,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
       'backupNudgeClosed',
       'amountsHidden',
       'startStepsClosed',
+      'startCardClosed',
     ],
   );
 
@@ -55,6 +59,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     _backupNudgeClosed = json.flag('backupNudgeClosed') ?? false;
     _amountsHidden = json.flag('amountsHidden') ?? false;
     _startStepsClosed = json.flag('startStepsClosed') ?? false;
+    _startCardClosed = json.flag('startCardClosed') ?? false;
   }
 
   @override
@@ -65,6 +70,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     'backupNudgeClosed': _backupNudgeClosed,
     'amountsHidden': _amountsHidden,
     'startStepsClosed': _startStepsClosed,
+    'startCardClosed': _startCardClosed,
   };
 
   @override
@@ -74,6 +80,7 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
     OverviewTopic.backupNudge => [_backupNudgeClosed],
     OverviewTopic.amountsHidden => [_amountsHidden],
     OverviewTopic.startSteps => [_startStepsClosed],
+    OverviewTopic.startCard => [_startCardClosed],
   };
 
   /// 總覽's blocks in the order chosen, a hidden one written `!name`;
@@ -108,17 +115,25 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get startStepsClosed => _startStepsClosed;
   var _startStepsClosed = false;
 
+  /// The card 開始使用 at the foot of 首頁 was closed for good (N2). Only
+  /// that is kept: what of it is done is read off the book and the backup
+  /// settings each time (`startItems`).
+  bool get startCardClosed => _startCardClosed;
+  var _startCardClosed = false;
+
   void update({
     WidgetFigures? widgetFigures,
     bool? widgetShown,
     bool? backupNudgeClosed,
     bool? amountsHidden,
     bool? startStepsClosed,
+    bool? startCardClosed,
   }) => change(() {
     _widgetFigures = widgetFigures ?? _widgetFigures;
     _widgetShown = widgetShown ?? _widgetShown;
     _backupNudgeClosed = backupNudgeClosed ?? _backupNudgeClosed;
     _amountsHidden = amountsHidden ?? _amountsHidden;
     _startStepsClosed = startStepsClosed ?? _startStepsClosed;
+    _startCardClosed = startCardClosed ?? _startCardClosed;
   });
 }
