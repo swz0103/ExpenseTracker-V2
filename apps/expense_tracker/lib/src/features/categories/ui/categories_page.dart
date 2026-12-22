@@ -133,7 +133,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             const SizedBox(height: Space.s4),
             CardGrid(columns: 3, gap: 10, _tiles()),
             if (archived.isNotEmpty) ...[
-              const RuleHead('已封存'),
+              const RuleHead(Words.archivedHead),
               _archived(archived),
             ],
           ],
@@ -214,7 +214,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     children: [
       for (final c in archived)
         ActionChip(
-          backgroundColor: AppColors.surface,
+          backgroundColor: PressColors.choice,
           side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.large),
@@ -224,7 +224,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             c.name,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: AppColors.muted,
+              color: PressColors.quiet,
             ),
           ),
           tooltip: '恢復「${c.name}」',
@@ -276,48 +276,31 @@ class _Kind extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? chosenInk(color) : AppColors.muted;
+    final ink = chosen ? solidInk(color) : PressColors.quiet;
     return ReadAsButton(
       selected: chosen,
       label: '$label ${countOf(count, CountUnit.pieces)}',
       onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.large),
-        ),
-        child: Material(
-          color: chosen ? chosenFill(color) : AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.large),
-            side: chosen ? chosenEdge(color) : BorderSide.none,
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.large),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Controls.row),
-              child: Center(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: label,
-                        style: const TextStyle(
-                          fontSize: TextSize.title,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      TextSpan(
-                        text: '  $count',
-                        style: const TextStyle(fontSize: TextSize.small),
-                      ),
-                    ],
-                  ),
-                  style: TextStyle(color: ink),
+      child: ButtonFace(
+        color: chosen ? solidFill(color) : PressColors.choice,
+        onTap: onTap,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: label,
+                style: const TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
+              TextSpan(
+                text: '  $count',
+                style: const TextStyle(fontSize: TextSize.small),
+              ),
+            ],
           ),
+          style: TextStyle(color: ink),
         ),
       ),
     );
@@ -414,14 +397,14 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final mark = plain
         ? Container(
-            width: 50,
-            height: 50,
+            width: IconTile.large,
+            height: IconTile.large,
             decoration: BoxDecoration(
               color: AppColors.white,
-              borderRadius: BorderRadius.circular(Radii.large),
+              borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
-            child: const GlyphIcon(Glyph.add, size: 24, color: AppColors.ink),
+            child: const GlyphIcon(Glyph.add, size: 20, color: AppColors.ink),
           )
         : SquareIcon(glyph, color, size: IconTile.large);
     return ColorCard(

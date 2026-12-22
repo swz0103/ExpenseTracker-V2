@@ -4,9 +4,10 @@
 
 ## 做什麼
 
-- 每種資料只用一個免費、免帳號的來源；價格是十進位文字，不經過 `double`。
+- 每種資料用免費、免帳號的來源；價格是十進位文字，不經過 `double`。
 - 代號只收一般股票（4 碼，可帶一個英文字，如特別股）與 ETF（00 開頭）。
 - 上市：證交所 `STOCK_DAY_ALL`；當天總表沒有時改查 `STOCK_DAY` 本月或上個月最後一個收盤。上櫃：櫃買中心每日收盤。
+- 收盤價的備援：證交所基本市況報導（`mis.twse.com.tw`，證交所自己網頁用的報價，沒有正式文件）。只在每日總表與月報都沒有、或只有舊價時才問，一檔一個請求、上市上櫃一起問；當天收盤（台北 14:30）前的價格是盤中價，不當收盤價。
 - 走勢圖：上市讀 `STOCK_DAY`、上櫃讀 `tradingStock`，一檔一個月；上市股票較早的年份讀證交所 `FMSRFK`，一檔一年一個請求（每月的最高、最低與加權平均價，只畫圖、不進淨值）。
 - 匯率：臺灣銀行牌告 CSV，每個幣別有現金與即期的買入、賣出；外幣帳戶估值用即期買入。牌告的日期取自回應檔名裡的掛牌時間（`ExchangeRate@YYYYMMDDhhmm.csv`）；回應沒寫（例如 App 背景工作存下的副本）才用抓取日期。
 - 結果是 `available`、`stale`、`missing`、`unsupported`、`failed` 之一。缺值不變成 0；收盤日超過 4 天，或更新失敗而沿用上一份，都標為 `stale`。
@@ -16,8 +17,8 @@
 
 | 入口 | 內容 |
 | --- | --- |
-| `market_data.dart` | `MarketDataGateway`：`stockClose`、`listedHistoryClose`、`monthCloses`、`yearFigures`、`bankRates`；結果 `MarketResult` 與 `StockClose`、`DayClose`、`MonthFigure`、`BankRates`。只依賴 `core` 的 `foundation_values` |
-| `market_adapters.dart` | dart:io 傳輸：只連 TWSE、TPEx、臺灣銀行的 HTTPS，不跟隨轉址，每階段 10 秒逾時、整筆 2 分鐘，回應有大小上限（UTF-8 位元組） |
+| `market_data.dart` | `MarketDataGateway`：`stockClose`、`listedHistoryClose`、`misClose`、`monthCloses`、`yearFigures`、`bankRates`；結果 `MarketResult` 與 `StockClose`、`DayClose`、`MonthFigure`、`BankRates`。只依賴 `core` 的 `foundation_values` |
+| `market_adapters.dart` | dart:io 傳輸：只連 TWSE（含基本市況報導）、TPEx、臺灣銀行的 HTTPS，不跟隨轉址，每階段 10 秒逾時、整筆 2 分鐘，回應有大小上限（UTF-8 位元組） |
 
 ## 不做什麼
 

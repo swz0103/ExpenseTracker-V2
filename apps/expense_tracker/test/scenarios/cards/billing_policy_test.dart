@@ -1,6 +1,8 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
+import 'package:design/display/date.dart';
 import 'package:design/theme.dart';
-import 'package:domain/credit_cards.dart' show CardScheduleChange;
+import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
+import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
 import 'package:ledger_cards/testing.dart';
@@ -174,6 +176,7 @@ void main() {
         final ledger = _ledger(DateTime.utc(2026, 12, 2), billing: policy);
         for (final card in _cards) {
           final summary = _summary(ledger, card.id);
+          final status = ledger.statementService.billStatus(card);
           await tester.pumpWidget(
             MaterialApp(
               theme: appTheme(),
@@ -181,12 +184,19 @@ void main() {
                 body: AccountCard(
                   ledger: ledger,
                   account: ledger.account(card.id),
-                  preview: 0,
                 ),
               ),
             ),
           );
-          expect(find.text('每月 ${summary.dueDay} 日繳款'), findsOneWidget);
+          expect(
+            find.textContaining(
+              status is BillDue
+                  ? postponedTo(summary.due, payByOf(summary.due)) ??
+                        formatMd(summary.due)
+                  : cardBillWords(status),
+            ),
+            findsOneWidget,
+          );
         }
       }
     });

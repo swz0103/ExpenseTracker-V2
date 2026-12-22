@@ -1,6 +1,7 @@
 import 'package:design/keys.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/features/recurring/forms/recurring_form_widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,7 +35,7 @@ void main() {
   testWidgets('the 重複 sheet opened and closed as it was leaves on 取消 '
       'without asking', (tester) async {
     await show(tester, 360, 1, book: gym());
-    await go(tester, ['更多', '定期交易', '~管理', '健身房', '^每月 2 日']);
+    await go(tester, ['更多', '定期交易', '全部項目', '健身房', '^每月 2 日']);
     // Back closes the 重複 sheet, nothing chosen.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -48,7 +49,7 @@ void main() {
   testWidgets('a name typed and typed back is no change; one left changed '
       'asks', (tester) async {
     await show(tester, 360, 1, book: gym());
-    await go(tester, ['更多', '定期交易', '~管理', '健身房']);
+    await go(tester, ['更多', '定期交易', '全部項目', '健身房']);
     await tester.enterText(nameField(), '健身房月費');
     await tester.pumpAndSettle();
     await tester.enterText(nameField(), '健身房');
@@ -68,7 +69,7 @@ void main() {
   testWidgets('刪除 takes the item away at once, with 復原 (D82)', (tester) async {
     final ledger = gym();
     await show(tester, 360, 1, book: ledger);
-    await go(tester, ['更多', '定期交易', '~管理', '健身房', '~刪除']);
+    await go(tester, ['更多', '定期交易', '全部項目', '健身房', '~刪除']);
     expect(find.byKey(Keys.confirm), findsNothing);
     expect(ledger.recurring.all, isEmpty);
     expect(find.text('已刪除「健身房」'), findsOneWidget);
@@ -93,7 +94,7 @@ void main() {
       ],
     );
     await show(tester, 360, 1, book: book);
-    await go(tester, ['更多', '定期交易', '~管理', '串流']);
+    await go(tester, ['更多', '定期交易', '全部項目', '串流']);
     await tester.tap(find.bySemanticsLabel(RegExp('^金額')));
     await tester.pumpAndSettle();
     for (final key in ['C', '5', '0', Words.done]) {
@@ -124,8 +125,30 @@ void main() {
       ],
     );
     await show(tester, 360, 1, book: book);
-    await go(tester, ['更多', '定期交易', '~管理', '串流']);
+    await go(tester, ['更多', '定期交易', '全部項目', '串流']);
     expect(find.bySemanticsLabel('金額 美元 15.00'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('1500')), findsNothing);
+  });
+
+  testWidgets('the category chosen is as large as those beside it, the names '
+      'on one line', (tester) async {
+    await loadFonts();
+    await allPlaces
+        .firstWhere((p) => p.name == '編輯定期交易')
+        .open(tester, const Look(360, 1));
+    final choices = find.byType(CategoryChoice);
+    final names = {
+      for (final choice in tester.widgetList<CategoryChoice>(choices))
+        choice.chosen: tester
+            .getRect(
+              find.descendant(
+                of: find.byWidget(choice),
+                matching: find.text(choice.category.name),
+              ),
+            )
+            .top,
+    };
+    expect(names.keys, unorderedEquals([true, false]));
+    expect(names[true], names[false]);
   });
 }

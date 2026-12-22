@@ -42,13 +42,18 @@ void main() {
         ),
       );
 
-  testWidgets('UX-04: with no income there is no 結餘率 to show', (tester) async {
+  testWidgets('UX-04: with no income there is no share kept to show', (
+    tester,
+  ) async {
     await show(tester, 0, 0);
-    expect(find.textContaining('結餘率'), findsNothing);
+    expect(find.textContaining('存下'), findsNothing);
     await show(tester, 0, 300);
-    expect(find.textContaining('結餘率'), findsNothing);
+    expect(find.textContaining('存下'), findsNothing);
+    expect(find.textContaining('多花'), findsNothing);
     await show(tester, 1000, 300);
-    expect(find.text('結餘率 70%'), findsOneWidget);
+    expect(find.text('存下 70%'), findsOneWidget);
+    await show(tester, 1000, 1000);
+    expect(find.text('存下 0%'), findsOneWidget);
   });
 
   testWidgets('what is left is the figure, red when below nothing; what '
@@ -73,15 +78,15 @@ void main() {
     }
   });
 
-  testWidgets('a 結餘率 far below zero is said in words, the balance as it '
-      'is', (tester) async {
+  testWidgets('more out than in is 多花, far past the income said in words, '
+      'the balance as it is', (tester) async {
     await show(tester, 52000, 1000017641);
-    expect(find.text('結餘率 低於 -999%'), findsOneWidget);
+    expect(find.text('多花 超過 999%'), findsOneWidget);
     expect(find.textContaining('1923011'), findsNothing);
     await show(tester, 1000, 20000);
-    expect(find.text('結餘率 -1900%'), findsNothing);
-    expect(find.text('結餘率 低於 -999%'), findsOneWidget);
+    expect(find.text('多花 1900%'), findsNothing);
+    expect(find.text('多花 超過 999%'), findsOneWidget);
     await show(tester, 1000, 1500);
-    expect(find.text('結餘率 -50%'), findsOneWidget);
+    expect(find.text('多花 50%'), findsOneWidget);
   });
 }

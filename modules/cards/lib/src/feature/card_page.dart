@@ -8,20 +8,22 @@ import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/progress_words.dart';
-import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
+import 'package:domain/credit_cards.dart' show BillOverdue, BillPaid;
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
 import '../calc/card_summary.dart';
 import '../model/card_book.dart';
 import '../model/words.dart';
+import 'card_timeline.dart';
 import 'cards_looks.dart';
 
-/// A credit card: the last statement and when it is due, with 繳卡款;
-/// what has been spent since, the credit left, purchases paid in
-/// instalments and the card's closing and payment days. Every sum comes
+/// A credit card: what the last statement asks and when it is due, today
+/// on the line of its days; what has been spent since, the credit left
+/// and the year's cashback; 繳卡款, purchases paid in instalments, the
+/// entries not billed yet and the card's closing and payment days. Every sum comes
 /// from [CardSummary]; the page only shows them and passes on the taps.
 class CardPage extends StatelessWidget {
   const CardPage({
@@ -43,6 +45,8 @@ class CardPage extends StatelessWidget {
   ShellNav get nav => page.nav;
 
   String _money(int value) => Shown(page.book.amountsHidden).money(value);
+  String _spoken(int value) =>
+      Shown(page.book.amountsHidden).spoken(value, sense: AmountSense.plain);
 
   /// Lets the person move the next close by up to a week, as banks do
   /// around holidays, and only between the closes before and after it
@@ -121,22 +125,13 @@ class CardPage extends StatelessWidget {
           ),
           children: [
             _statement(card),
-            _actions(context, card),
-            _figures(card),
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s2),
-              child: FigureCard(
-                key: Keys.moveClose,
-                color: Palette.violet,
-                icon: Glyph.calendar,
-                label: CardWords.nextClose,
-                value: _day(card.nextClose),
-                sub: CardWords.moveCloseHint,
-                trailing: const GlyphIcon(Glyph.edit, size: 16),
-                onTap: () => _moveClose(context, card),
-              ),
+            CardTimeline(
+              card: card,
+              color: _color(card),
+              onMoveClose: () => _moveClose(context, card),
             ),
-            _extras(card),
+            _figures(card),
+            _actions(context, card),
             if (card.plans.isNotEmpty) ..._plans(card),
             ..._unbilled(card),
             const SectionTitle(Words.settings),
@@ -147,174 +142,157 @@ class CardPage extends StatelessWidget {
     );
   }
 
-  /// The last statement, what is owed on it and 繳卡款.
+  /// The card's colour, as its card on 帳戶 is drawn.
+  Color _color(CardSummary card) => switch (card.card.color) {
+    final argb? => shownColor(Color(argb)),
+    null => AppColors.card,
+  };
+
+  /// What the last statement still asks, in the middle of the page: over
+  /// what days, how much, and when it is due.
   Widget _statement(CardSummary card) {
     final owed = card.owed;
-    final payment = card.payment;
-    return HeroFigure(
-      icon: Glyph.card,
-      label: CardWords.statement(_day(card.start), _day(card.end)),
-      trailing: Pill(owed == 0 ? StatusWords.paid : StatusWords.billed),
-      value: _money(owed),
-      valueColor: owed > 0 ? AppColors.negative : AppColors.positive,
-      sub: looks.billWords(
-        card.billStatus,
-        postponed: postponedTo(card.due, card.payBy),
-      ),
-      child: payment == null
-          ? null
-          : Padding(
-              padding: const EdgeInsets.only(top: Space.s3),
-              child: FilledButton(
-                onPressed: () =>
-                    nav.compose(type: EntryType.transfer, draft: payment),
-                style: solidButton(
-                  AppColors.accent,
-                  minimumSize: Size.fromHeight(Space.target),
-                  radius: Radii.medium,
-                ),
-                child: const Text(CardWords.pay),
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s2),
+      child: Column(
+        children: [
+          OneLine(
+            CardWords.statement(_day(card.start), _day(card.end)),
+            alignment: Alignment.center,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w700,
+              color: deepOf(_color(card)),
             ),
+          ),
+          OneLine(
+            _money(owed),
+            alignment: Alignment.center,
+            textAlign: TextAlign.center,
+            semanticsLabel: _spoken(owed),
+            style: TextStyle(
+              fontSize: TextSize.big,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: owed > 0 ? AppColors.negative : AppColors.positive,
+            ),
+          ),
+          const SizedBox(height: Space.s2),
+          _bill(card),
+        ],
+      ),
     );
   }
 
-  /// The same actions as every account's page, under its figure.
-  Widget _actions(BuildContext context, CardSummary card) => Padding(
-    padding: const EdgeInsets.only(top: Space.s2),
-    child: Row(
-      children: [
-        Expanded(
-          child: looks.action(
-            icon: Glyph.add,
-            label: Words.record,
-            onTap: () =>
-                nav.compose(type: EntryType.expense, draft: card.spending),
-          ),
+  /// 10/15 繳款 · 還有 11 天, 今天繳款, 已逾期 2 天 or 已繳清, on a tint of
+  /// how it stands.
+  Widget _bill(CardSummary card) {
+    final color = switch (card.billStatus) {
+      BillOverdue() => AppColors.negative,
+      BillPaid() => AppColors.positive,
+      _ => _color(card),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tintOf(color, 0.3),
+        borderRadius: BorderRadius.circular(Radii.small),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s2,
+          vertical: Space.half,
         ),
-        // 對帳 needs NT$: another currency would need a rate.
-        if (!card.card.foreign) ...[
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: looks.action(
-              icon: Glyph.calculator,
-              label: Words.reconcile,
-              onTap: () => page.edits.reconcile(context, card.card.id),
+        child: KeepFigures(
+          textAlign: TextAlign.center,
+          child: Text(
+            looks.billWords(
+              card.billStatus,
+              postponed: postponedTo(card.due, card.payBy),
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w600,
+              color: deepOf(color),
             ),
           ),
-        ],
-      ],
-    ),
-  );
-
-  /// What has been spent since the close, and the credit left.
-  Widget _figures(CardSummary card) {
-    final limit = card.limit;
-    final available = card.available;
-    final used = card.usedShare;
-    final spent = _money(card.spentSince);
-    final left = available == null ? '—' : _money(available);
-    return CardRow(fit: FigureCard.fitOf([spent, left]), [
-      FigureCard(
-        color: Palette.orange,
-        icon: Glyph.calendar,
-        label: CardWords.unbilled,
-        value: spent,
-        sub: CardWords.dayOf(
-          card.daysGone,
-          countOf(card.cycleDays, CountUnit.days),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: LinearProgressIndicator(
-            value: card.cycleDays == 0 ? 0 : card.daysGone / card.cycleDays,
-            // Read as words and a percent, not a bare number first.
-            semanticsLabel: ProgressWords.cycleGone,
-            semanticsValue: wholePercent(card.daysGone, card.cycleDays),
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(Radii.extraSmall),
-            color: markOf(AppColors.accent),
-            backgroundColor: AppColors.accentTrack,
-          ),
         ),
       ),
-      FigureCard(
-        color: Palette.teal,
-        icon: Glyph.budget,
-        label: CardWords.available,
-        value: left,
-        sub: limit == null
-            ? CardWords.noLimit
-            : card.pending == 0
-            ? CardWords.limit(
-                Shown(page.book.amountsHidden).orDots(shortAmount(limit)),
-              )
-            : CardWords.withPending(_money(card.pending)),
-        // How much of the limit is taken, the instalments still to be
-        // billed included.
-        child: used == null
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(top: Space.s2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LinearProgressIndicator(
-                      value: used,
-                      semanticsLabel: ProgressWords.limitUsed,
-                      semanticsValue: ratioWholePercent(used),
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(Radii.extraSmall),
-                      color: markOf(
-                        card.nearLimit ? AppColors.negative : AppColors.accent,
-                      ),
-                      backgroundColor: AppColors.accentTrack,
-                    ),
-                    const SizedBox(height: Space.s1),
-                    // A large book's share of a small limit (已用 355891%)
-                    // never broken across lines (review 146 MED-2).
-                    KeepFigures(
-                      child: Text(
-                        CardWords.used(card.usedPercent),
-                        style: mutedSmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-      ),
-    ]);
+    );
   }
 
-  /// Cashback and fees this year, each with ＋ to record one.
-  Widget _extras(CardSummary card) {
-    final reward = _money(card.markedThisYear(EntryMark.reward));
-    final fee = _money(card.markedThisYear(EntryMark.annualFee));
-    return CardRow(fit: FigureCard.fitOf([reward, fee]), [
-      FigureCard(
-        color: AppColors.positive,
-        icon: Glyph.sparkle,
-        label: CardWords.rewardThisYear,
-        value: reward,
-        valueColor: AppColors.positive,
-        sub: CardWords.sinceClose(
-          _money(card.markedSinceClose(EntryMark.reward)),
+  /// 繳卡款 while something is owed, 記一筆 and 對帳.
+  Widget _actions(BuildContext context, CardSummary card) {
+    final payment = card.payment;
+    final actions = [
+      if (payment != null)
+        looks.action(
+          icon: Glyph.card,
+          label: CardWords.pay,
+          solid: true,
+          onTap: () => nav.compose(type: EntryType.transfer, draft: payment),
         ),
-        trailing: const GlyphIcon(Glyph.add, size: 16),
+      looks.action(
+        icon: Glyph.add,
+        label: Words.record,
+        solid: false,
+        onTap: () => nav.compose(type: EntryType.expense, draft: card.spending),
+      ),
+      // 對帳 needs NT$: another currency would need a rate.
+      if (!card.card.foreign)
+        looks.action(
+          icon: Glyph.calculator,
+          label: Words.reconcile,
+          solid: false,
+          onTap: () => page.edits.reconcile(context, card.card.id),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      child: Row(
+        children: [
+          for (final (i, action) in actions.indexed) ...[
+            if (i > 0) const SizedBox(width: Space.s2),
+            Expanded(child: action),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// What has been spent since the close, the credit left, and the year's
+  /// cashback with its annual fee; a tap on the cashback records one.
+  Widget _figures(CardSummary card) {
+    final available = card.available;
+    final reward = card.markedThisYear(EntryMark.reward);
+    final fee = card.markedThisYear(EntryMark.annualFee);
+    return FigureColumns([
+      FigureColumn(
+        label: CardWords.unbilled,
+        value: _money(card.spentSince),
+        spoken: _spoken(card.spentSince),
+        sub: CardWords.from(_day(card.end.add(const Duration(days: 1)))),
+      ),
+      FigureColumn(
+        label: CardWords.available,
+        value: available == null ? '—' : _money(available),
+        spoken: available == null ? null : _spoken(available),
+        color: card.nearLimit ? AppColors.negative : null,
+        sub: available == null
+            ? CardWords.noLimit
+            : CardWords.used(card.usedPercent),
+      ),
+      FigureColumn(
+        label: CardWords.rewardThisYear,
+        value: _money(reward),
+        spoken: _spoken(reward),
+        color: AppColors.positive,
+        sub: CardWords.fee(_money(fee)),
+        hint: CardWords.addReward,
         onTap: () => nav.compose(
           type: EntryType.income,
           draft: card.extra(EntryType.income),
-        ),
-      ),
-      FigureCard(
-        color: AppColors.negative,
-        icon: Glyph.ticket,
-        label: CardWords.feeThisYear,
-        value: fee,
-        trailing: const GlyphIcon(Glyph.add, size: 16),
-        onTap: () => nav.compose(
-          type: EntryType.expense,
-          draft: card.extra(EntryType.expense),
         ),
       ),
     ]);
@@ -325,7 +303,7 @@ class CardPage extends StatelessWidget {
     SectionTitle(
       CardWords.plans,
       trailing: Text(
-        countOf(card.plans.length, CountUnit.entries),
+        CardWords.pending(_money(card.pending)),
         style: mutedSmall,
       ),
     ),
@@ -360,21 +338,13 @@ class CardPage extends StatelessWidget {
     if (card.unbilled.isEmpty)
       const EmptyState.inline(CardWords.noneSince)
     else
-      GroupBox(
-        // None: a row's 編輯 and 刪除 reach the card's edges.
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (final e in card.unbilled)
-              looks.entryRow(
-                page.book,
-                e,
-                onOpen: nav.showEntry,
-                divider: !identical(e, card.unbilled.last),
-              ),
-          ],
+      for (final (i, e) in card.unbilled.indexed)
+        looks.entryRow(
+          page.book,
+          e,
+          onOpen: nav.showEntry,
+          line: (above: i > 0, below: i < card.unbilled.length - 1),
         ),
-      ),
   ];
 
   /// The card's billing days and limit.
@@ -394,6 +364,25 @@ class CardPage extends StatelessWidget {
           _setting(
             CardWords.creditLimit,
             limit == null ? CardWords.notSet : _money(limit),
+          ),
+          const Divider(height: 1),
+          // A tap records one.
+          MergeSemantics(
+            child: Semantics(
+              button: true,
+              hint: CardWords.addFee,
+              child: InkWell(
+                onTap: () => nav.compose(
+                  type: EntryType.expense,
+                  draft: card.extra(EntryType.expense),
+                ),
+                child: _setting(
+                  CardWords.feeThisYear,
+                  _money(card.markedThisYear(EntryMark.annualFee)),
+                  end: const GlyphIcon(Glyph.add, size: 16),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -464,8 +453,10 @@ class CardPage extends StatelessWidget {
     );
   }
 
-  Widget _setting(String label, String value) {
-    return Padding(
+  /// A line of the settings, [end] after its value.
+  Widget _setting(String label, String value, {Widget? end}) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: Space.target),
       padding: const EdgeInsets.symmetric(vertical: Space.s3),
       child: Row(
         children: [
@@ -478,6 +469,7 @@ class CardPage extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (end != null) ...[const SizedBox(width: Space.s1), end],
         ],
       ),
     );

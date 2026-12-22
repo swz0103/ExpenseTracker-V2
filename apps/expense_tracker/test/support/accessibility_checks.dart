@@ -15,7 +15,7 @@ import 'ink_contrast.dart';
 
 /// The places with a row of seven day cells (DAY-01): kept seven across
 /// by D107, at least 24 dp each (test/known_defects/r15_day_targets_test).
-const sevenAcross = {'總覽', '總覽 新帳本', '定期交易'};
+const sevenAcross = {'首頁', '首頁 新帳本'};
 
 /// What is wrong with the tap targets of [place] on a phone [width] wide:
 /// each at least 48 dp and named for a screen reader, none read out

@@ -25,6 +25,7 @@ class AxisBar extends StatelessWidget {
     this.axis = 0.5,
     this.positive = AppColors.positive,
     this.negative = AppColors.negative,
+    this.ink,
     this.height = 12,
     this.minimum = 0,
   });
@@ -34,6 +35,10 @@ class AxisBar extends StatelessWidget {
   final double axis;
   final Color positive;
   final Color negative;
+
+  /// The bar as it is drawn, either way it grows, where the two colours
+  /// would be lost: on a row filled because it is chosen.
+  final Color? ink;
   final double height;
 
   /// The share the smallest non-zero value still gets, so every bar
@@ -54,7 +59,7 @@ class AxisBar extends StatelessWidget {
           share: share,
           rising: value >= 0,
           axis: axis,
-          color: markOf(value >= 0 ? positive : negative),
+          color: ink ?? markOf(value >= 0 ? positive : negative),
           height: height,
         ),
       ),

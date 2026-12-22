@@ -29,6 +29,8 @@ void main() {
       choices.backup,
       choices.overview,
       choices.updates,
+      choices.holdingNames,
+      choices.accounts,
     ];
   }
 

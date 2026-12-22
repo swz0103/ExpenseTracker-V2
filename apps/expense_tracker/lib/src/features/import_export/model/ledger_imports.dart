@@ -25,6 +25,7 @@ final class LedgerImports implements ImportBook {
     required this.categoryReader,
     required this.entryReader,
     required this.queries,
+    required this.names,
     required this.validator,
     required this.marketData,
     required this.recurring,
@@ -42,6 +43,7 @@ final class LedgerImports implements ImportBook {
   final CategoryReader categoryReader;
   final EntryReader entryReader;
   final EntryQueryService queries;
+  final NameService names;
   final EntryValidator validator;
   final MarketDataReader marketData;
   final RecurringReader recurring;
@@ -107,10 +109,10 @@ final class LedgerImports implements ImportBook {
   int refundable(Entry original) => queries.refundable(original);
 
   @override
-  Entry? lastAt(String shop) => queries.lastAt(shop);
+  Entry? lastAt(String shop) => names.lastAt(shop);
 
   @override
-  String? categoryAt(String shop) => queries.categoryAt(shop);
+  String? categoryAt(String shop) => names.categoryAt(shop);
 
   @override
   RecordIssue? validate(

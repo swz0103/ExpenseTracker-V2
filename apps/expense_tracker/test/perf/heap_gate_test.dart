@@ -78,7 +78,7 @@ void main() {
       final before = await _heap(vm, id);
       final kept = bookSource(store, today);
       final ledger = await kept.load();
-      await ledger.entryQueryService.prepareSearch(() async => true);
+      await ledger.searchService.prepareSearch(() async => true);
       final rss = ProcessInfo.currentRss >> 20;
       final after = await _heap(vm, id);
       expect(ledger.entries.length, count);

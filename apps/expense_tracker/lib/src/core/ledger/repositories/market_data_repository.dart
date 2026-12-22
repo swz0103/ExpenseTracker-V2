@@ -6,6 +6,16 @@ import 'package:core/fx/dated_figures.dart'
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 
 /// What the screens and queries may ask of the market data.
+/// What keeps a close the person typed for a stock the market lists
+/// none for (the third layer after the day lists and the board): the
+/// market feed, which the screens reach through the book without
+/// knowing the store it writes to.
+abstract interface class TypesCloses {
+  /// Keeps [price] as [code]'s close for today until a fetched close
+  /// for that day or later replaces it.
+  Future<void> typeClose(String code, double price);
+}
+
 abstract interface class MarketDataReader {
   /// The trading day of the newest close the holdings are valued at;
   /// null when none was fetched yet.
@@ -43,6 +53,10 @@ abstract interface class MarketDataReader {
 
   /// The rates and closes kept by day (D58).
   MarketHistory get history;
+
+  /// The codes whose price was typed by hand, no source having a close of
+  /// it for that day or later: shown as typed, with [quoteDays]' day.
+  Set<String> get typedQuotes;
 
   /// [currency]'s rate on the [side] of the board for [day], by the one
   /// rule (`DatedFigures.on`, D58): that day's board, else the nearest
@@ -85,9 +99,11 @@ final class MarketDataRepository implements MarketDataReader {
     Map<String, double> moves = const {},
     this._quotedOn,
     Map<String, DateTime> quoteDays = const {},
+    Set<String> typedQuotes = const {},
     MarketHistory? history,
     this._today,
   }) : _history = history ?? MarketHistory(),
+       _typed = {...typedQuotes},
        _rates = {...rates},
        _sellRates = {...sellRates},
        _moves = {...moves},
@@ -102,7 +118,11 @@ final class MarketDataRepository implements MarketDataReader {
   final Map<String, double> _moves;
   DateTime? _quotedOn;
   final Map<String, DateTime> _quoteDays;
+  final Set<String> _typed;
   MarketHistory _history;
+
+  @override
+  Set<String> get typedQuotes => Set.unmodifiable(_typed);
 
   @override
   DateTime? get quotedOn => _quotedOn;
@@ -213,6 +233,15 @@ final class MarketDataRepository implements MarketDataReader {
     return day;
   }
 
+  /// [moveOf] for the sum of the latest day: null for a close older than
+  /// that day's, whose move was its own day's and no part of what the
+  /// book moved on the latest.
+  double? latestMoveOf(String code) =>
+      olderQuote(code) == null ? moveOf(code) : null;
+
+  /// The day of [code]'s kept close: the latest day when not known apart.
+  DateTime? quoteDayOf(String code) => _quoteDays[code] ?? _quotedOn;
+
   /// Takes everything fetched anew, in place of what was kept.
   void replace({
     required Map<String, double> rates,
@@ -220,15 +249,20 @@ final class MarketDataRepository implements MarketDataReader {
     required Map<String, double> moves,
     required DateTime? quotedOn,
     required Map<String, DateTime> quoteDays,
+    Set<String> typedQuotes = const {},
     MarketHistory? history,
   }) {
     // Copied first: the maps given may be this repository's own.
-    final (r, s, m, d) = (
+    final (r, s, m, d, t) = (
       {...rates},
       {...sellRates},
       {...moves},
       {...quoteDays},
+      {...typedQuotes},
     );
+    _typed
+      ..clear()
+      ..addAll(t);
     _rates
       ..clear()
       ..addAll(r);
@@ -252,6 +286,7 @@ final class MarketDataRepository implements MarketDataReader {
     moves: other.moves,
     quotedOn: other.quotedOn,
     quoteDays: other.quoteDays,
+    typedQuotes: other.typedQuotes,
     history: other.history,
   );
 }

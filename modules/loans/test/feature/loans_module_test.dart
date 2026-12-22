@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:ledger_loans/src/feature/debts_page.dart';
+import 'package:ledger_loans/src/feature/loans_looks.dart';
 import 'package:ledger_loans/src/model/debts_reads.dart';
 import 'package:shell/points.dart';
 
@@ -11,22 +12,37 @@ import '../support/fake_book.dart';
 
 DebtsReads _reads(BookView book) => book as FakeBook;
 
+final LoansLooks _looks = FakeBook(accounts: const []).looks;
+
 void main() {
   test('installed twice into one registry, it is refused; into two, each '
       'holds it once', () {
     final one = Contributions();
-    LoansModule.install(one, const ModuleHost(), debts: _reads);
+    LoansModule.install(one, const ModuleHost(), debts: _reads, looks: _looks);
     expect(
-      () => LoansModule.install(one, const ModuleHost(), debts: _reads),
+      () => LoansModule.install(
+        one,
+        const ModuleHost(),
+        debts: _reads,
+        looks: _looks,
+      ),
       throwsA(isA<DuplicateContribution>()),
     );
     final other = Contributions();
-    LoansModule.install(other, const ModuleHost(), debts: _reads);
+    LoansModule.install(
+      other,
+      const ModuleHost(),
+      debts: _reads,
+      looks: _looks,
+    );
     expect(
       [for (final p in other.of(ShellPoints.pages)) p.key],
-      [LoansPages.debts, LoansPages.account],
+      [LoansPages.debts, LoansPages.account, LoansPages.settled],
     );
-    expect(other.of(ShellPoints.pages).last.parent, LoansPages.debts);
+    expect(
+      [for (final p in other.of(ShellPoints.pages)) p.parent],
+      [null, LoansPages.debts, LoansPages.debts],
+    );
     expect(
       {for (final a in other.of(ShellPoints.accountPages)) a.kind: a.page},
       {
@@ -45,7 +61,7 @@ void main() {
     tester,
   ) async {
     final c = Contributions();
-    LoansModule.install(c, const ModuleHost(), debts: _reads);
+    LoansModule.install(c, const ModuleHost(), debts: _reads, looks: _looks);
     final book = FakeBook(
       accounts: const [
         BookAccount(
@@ -92,12 +108,12 @@ void main() {
     );
     for (final (id, name) in [('amy', 'Amy'), ('car', '車貸')]) {
       await tester.pumpWidget(
-        onPhone(LoansModule.accountPage(book.page(id: id), book)),
+        onPhone(LoansModule.accountPage(book.page(id: id), book, book.looks)),
       );
       expect(find.text(name), findsWidgets);
     }
     await tester.pumpWidget(
-      onPhone(LoansModule.accountPage(book.page(id: 'gone'), book)),
+      onPhone(LoansModule.accountPage(book.page(id: 'gone'), book, book.looks)),
     );
     await tester.pump();
     expect(book.asked, contains('back'));
@@ -107,7 +123,7 @@ void main() {
     tester,
   ) async {
     final c = Contributions();
-    LoansModule.install(c, const ModuleHost(), debts: _reads);
+    LoansModule.install(c, const ModuleHost(), debts: _reads, looks: _looks);
     final book = FakeBook(
       accounts: const [
         BookAccount(
@@ -116,11 +132,18 @@ void main() {
           kind: AccountKind.loan,
           currency: 'TWD',
         ),
+        BookAccount(
+          id: 'amy',
+          name: 'Amy',
+          kind: AccountKind.receivable,
+          currency: 'TWD',
+        ),
       ],
     );
-    for (final (page, id) in [
-      (LoansPages.debts, null),
-      (LoansPages.account, 'car'),
+    for (final (page, id, name) in [
+      (LoansPages.debts, null, '車貸'),
+      (LoansPages.account, 'car', '車貸'),
+      (LoansPages.settled, null, 'Amy'),
     ]) {
       final shellPage = c
           .of(ShellPoints.pages)
@@ -132,7 +155,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('車貸'), findsWidgets);
+      expect(find.text(name), findsWidgets);
     }
   });
 }

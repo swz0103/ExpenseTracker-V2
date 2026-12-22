@@ -47,9 +47,9 @@ class UsualChip extends StatelessWidget {
           Space.s1,
         ),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: PressColors.button,
           borderRadius: BorderRadius.circular(Radii.full),
-          border: Border.all(color: AppColors.line),
+          border: Shade.dark ? null : Border.all(color: AppColors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -71,7 +71,7 @@ class UsualChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.small,
                 fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-                color: strong ? AppColors.ink : AppColors.muted,
+                color: strong ? AppColors.ink : PressColors.quiet,
               ),
             ),
             if (figure != null) ...[
@@ -122,9 +122,15 @@ class LentShareChip extends StatelessWidget {
           Space.s1,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+          color: pickedFill(
+            color,
+            picked: true,
+            rest: color.withValues(alpha: 0.1),
+          ),
           borderRadius: BorderRadius.circular(Radii.full),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
+          border: Shade.dark
+              ? null
+              : Border.all(color: color.withValues(alpha: 0.4)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -146,7 +152,7 @@ class LentShareChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.small,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: pickedInk(color, picked: true, rest: color),
               ),
             ),
             const SizedBox(width: Space.s2),
@@ -156,7 +162,7 @@ class LentShareChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: pickedInk(color, picked: true, rest: color),
               ),
             ),
           ],
@@ -220,6 +226,10 @@ class PersonPill extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onClear;
 
+  /// Words on it: [rest], or on the dark theme, where it is filled as
+  /// what is chosen is, the one ink there.
+  Color _inkOf(Color rest) => pickedInk(color, picked: true, rest: rest);
+
   @override
   Widget build(BuildContext context) {
     final clear = onClear;
@@ -230,9 +240,13 @@ class PersonPill extends StatelessWidget {
           right: clear == null ? Space.s3 : 0,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: pickedFill(
+            color,
+            picked: true,
+            rest: color.withValues(alpha: 0.12),
+          ),
           borderRadius: BorderRadius.circular(Radii.full),
-          border: Border.all(color: color, width: 1.5),
+          border: Shade.dark ? null : Border.all(color: color, width: 1.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -261,12 +275,20 @@ class PersonPill extends StatelessWidget {
                         style: TextStyle(
                           fontSize: TextSize.small,
                           fontWeight: FontWeight.w700,
-                          color: color,
+                          color: _inkOf(color),
                         ),
                       ),
                     ),
                     const SizedBox(width: Space.s2),
-                    Flexible(child: WholeText(sub, style: mutedCaption)),
+                    Flexible(
+                      child: WholeText(
+                        sub,
+                        style: TextStyle(
+                          fontSize: TextSize.caption,
+                          color: _inkOf(AppColors.muted),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -275,7 +297,7 @@ class PersonPill extends StatelessWidget {
               IconButton(
                 tooltip: '不是代墊',
                 onPressed: clear,
-                icon: GlyphIcon(Glyph.close, size: 14, color: color),
+                icon: GlyphIcon(Glyph.close, size: 14, color: _inkOf(color)),
               ),
           ],
         ),
@@ -338,13 +360,25 @@ class OwedCard extends StatelessWidget {
                     children: [
                       WholeText(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: TextSize.body,
                           fontWeight: FontWeight.w700,
+                          color: pickedInk(color, picked: picked),
                         ),
                       ),
                       // Blank, not gone, so it is as tall as the others.
-                      Text(when ?? '', maxLines: 1, style: mutedTiny),
+                      Text(
+                        when ?? '',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: TextSize.tiny,
+                          color: pickedInk(
+                            color,
+                            picked: picked,
+                            rest: PressColors.quiet,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: Space.half),
                       Text(
                         amount,
@@ -369,7 +403,8 @@ class OwedCard extends StatelessWidget {
 }
 
 /// The round mark in an [OwedCard]'s corner: white, or filled in
-/// [color] with a ✓ in [wordsOn] it when [picked].
+/// [color] with a ✓ in [solidInk] when [picked]; the ✓ alone on the dark
+/// theme, where the whole card is filled.
 class _TickMark extends StatelessWidget {
   const _TickMark({required this.picked, required this.color});
 
@@ -382,7 +417,7 @@ class _TickMark extends StatelessWidget {
     height: 20,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: picked ? color : AppColors.white,
+      color: picked ? solidFill(color) : AppColors.white,
       shape: BoxShape.circle,
     ),
     child: picked
@@ -391,7 +426,7 @@ class _TickMark extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
-              color: wordsOn(color),
+              color: solidInk(color),
             ),
           )
         : null,
@@ -407,21 +442,30 @@ class WordChip extends StatelessWidget {
     super.key,
     required this.color,
     this.picked = false,
+    this.spoken,
+    this.fill = PressColors.choice,
   });
 
   final String label;
   final VoidCallback onTap;
   final Color color;
   final bool picked;
+  final Color fill;
+
+  /// What a screen reader calls it, when more than [label], such as
+  /// 付款帳戶：隨身現金.
+  final String? spoken;
 
   @override
   Widget build(BuildContext context) {
     return TapArea(
       onTap: onTap,
       selected: picked,
+      label: spoken,
       child: TintedChip(
         color: color,
         picked: picked,
+        fill: fill,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s3,
           vertical: Space.s2,

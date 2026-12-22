@@ -20,6 +20,7 @@ void main() {
       'www.tpex.org.tw',
       'rate.bot.com.tw',
       'www.twse.com.tw',
+      'mis.twse.com.tw',
     });
   });
 

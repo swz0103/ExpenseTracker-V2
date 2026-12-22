@@ -7,6 +7,7 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -47,7 +48,7 @@ class AccountEditCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: softOf(color),
+      color: tintOf(color, 0.18),
       borderRadius: BorderRadius.circular(Radii.largeIncreased),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -107,7 +108,7 @@ class AccountEditCard extends StatelessWidget {
                   width: 26,
                   height: 26,
                   decoration: BoxDecoration(
-                    color: color,
+                    color: markOf(color),
                     shape: BoxShape.circle,
                     border: _ring,
                   ),
@@ -219,14 +220,14 @@ class AccountDayKey extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: picked ? AppColors.accent : AppColors.tile,
+          color: picked ? solidFill(AppColors.accent) : PressColors.pill,
           borderRadius: BorderRadius.circular(Radii.small),
         ),
         child: Text(
           '$day',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: picked ? AppColors.onAccent : AppColors.ink,
+            color: picked ? solidInk(AppColors.accent) : AppColors.ink,
           ),
         ),
       ),
@@ -308,7 +309,7 @@ extension AccountEditorActions on AccountEditorState {
                   removable || !old.archived
                       ? AppColors.danger
                       : AppColors.accent,
-                  minimumSize: Size(64, 46),
+                  minimumSize: Size(Controls.wordWidth, Controls.button),
                 ),
                 child: Text(
                   removable
@@ -327,7 +328,7 @@ extension AccountEditorActions on AccountEditorState {
                 onPressed: saveAccount,
                 style: solidButton(
                   AppColors.accent,
-                  minimumSize: Size.fromHeight(46),
+                  minimumSize: Size.fromHeight(Controls.button),
                   radius: Radii.medium,
                 ),
                 child: const Text(Words.save),

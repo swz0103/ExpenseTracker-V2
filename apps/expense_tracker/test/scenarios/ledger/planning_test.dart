@@ -125,6 +125,39 @@ void main() {
     expect(ledger.holdings.dayChange, -5500);
   });
 
+  test("a stock whose last close is of an earlier day moved nothing on the "
+      "latest: neither its row nor the book's sum has what it moved then", () {
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 10, 9),
+      accounts: const [],
+      categories: [],
+      entries: const [],
+      holdings: const [
+        Holding(
+          '2330',
+          '台積電',
+          shares: 1000,
+          price: 1000,
+          cost: 900000,
+          change: 0,
+        ),
+        Holding('2317', '鴻海', shares: 100, price: 200, cost: 900, change: 0),
+      ],
+      budgets: const [],
+      recurring: const [],
+      moves: const {'2330': -5.5, '2317': 9},
+      quotedOn: DateTime.utc(2026, 10, 8),
+      quoteDays: {
+        '2330': DateTime.utc(2026, 10, 8),
+        '2317': DateTime.utc(2026, 9, 26),
+      },
+    );
+    expect(ledger.holding('2317')!.change, 0);
+    expect(ledger.holdings.dayChange, -5500);
+    // Its close is still what it is valued at.
+    expect(ledger.holdings.marketValue, 1020000);
+  });
+
   test('items marked to book themselves are booked once, on their day', () {
     Recurring item(String id, int day, {bool auto = true}) => Recurring(
       id: id,

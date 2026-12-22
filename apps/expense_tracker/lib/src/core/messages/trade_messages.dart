@@ -105,12 +105,14 @@ abstract final class BrokerMinimumText {
 /// say under their titles.
 abstract final class AppearanceWords {
   static const look = '外觀';
+  static const highContrast = '高對比';
+  static const highContrastDetail = '灰字更深、線更清楚';
   static const vibration = '震動';
   static const vibrationDetail = '標準比輕重一級';
   static const homeWidget = '桌面小工具';
   static const homeWidgetDetail =
-      '桌面上任何人都看得到，帳本鎖定時也一樣。開著「隱藏金額」（總覽的眼睛）時，小工具與通知都不寫金額，重開 App 也一樣';
-  static const blocks = '總覽區塊';
+      '桌面上任何人都看得到，帳本鎖定時也一樣。開著「隱藏金額」（首頁的眼睛）時，小工具與通知都不寫金額，重開 App 也一樣';
+  static const blocks = '首頁區塊';
   static const blocksDetail = '排序、隱藏';
 
   /// The made-up figures 本月概況's choices are drawn with: what is left
@@ -123,7 +125,7 @@ abstract final class AppearanceWords {
 abstract final class AppearanceTopics {
   static const look = SettingTopic(
     AppearanceWords.look,
-    words: ['深色', '淺色', '主題'],
+    words: ['深色', '淺色', '主題', '高對比'],
   );
 
   static const vibration = SettingTopic(

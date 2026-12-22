@@ -2,6 +2,7 @@
 library;
 
 import 'package:design/words/status_words.dart';
+import 'package:design/words/words.dart';
 
 /// What a card's page says.
 abstract final class CardWords {
@@ -13,22 +14,24 @@ abstract final class CardWords {
   static const pay = '繳卡款';
 
   /// The statement's heading, from its first to its last day.
-  static String statement(String start, String end) => '本期帳單 · $start–$end';
+  static String statement(String start, String end) => '本期應繳 · $start–$end';
+
+  /// The days on the line under it.
+  static const closed = '結帳';
+  static const today = Words.today;
+  static const dueDate = payment;
 
   /// The next close and moving it.
   static const nextClose = '下次結帳';
   static const moveCloseHint = '遇假日可以前後調整 7 天內';
   static const moveCloseTitle = '這期改在哪天結帳';
 
-  /// What has been spent since the close: the day of the cycle, of how
-  /// many.
-  static String dayOf(int day, String days) => '第 $day / $days';
+  /// Today's place in the cycle, as a screen reader says it.
+  static String todayOf(int day, String days) => '這一期的第 $day 天，共 $days';
 
   /// The credit left.
   static const available = '可用額度';
   static const noLimit = '未設定額度';
-  static String limit(String amount) => '總額度 $amount';
-  static String withPending(String amount) => '含分期未繳 $amount';
 
   /// The share of the limit taken; past 999%, as a book far larger than
   /// its card's limit has (已用 355891%), only that it is over: a figure
@@ -41,10 +44,13 @@ abstract final class CardWords {
   /// Cashback and fees this year.
   static const rewardThisYear = '今年回饋';
   static const feeThisYear = '今年年費';
-  static String sinceClose(String amount) => '本期 $amount';
+  static const addReward = '記一筆回饋';
+  static const addFee = '記一筆年費';
+  static String fee(String amount) => '年費 $amount';
 
   /// The purchases paid in instalments.
   static const plans = '分期中';
+  static String pending(String amount) => '還沒入帳 $amount';
   static String nextInstalment(String amount) => '下期 $amount';
   static String planLine(int periods, String count, String left) =>
       '第 $periods / $count · 剩 $left';

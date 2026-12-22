@@ -68,19 +68,39 @@ final class MarketSync {
     Map<String, double> sellRates,
     DateTime? quotedOn,
     Map<String, DateTime> days,
+    Set<String> typed,
     MarketHistory history,
   })
   market() {
-    final kept = readMarketRows(_store.rows(shelf: _market));
+    final kept = readMarketRows(marketRowsOf(_store));
     return (
       holdings: holdingsOf(kept),
-      moves: kept.moves,
+      moves: movesOf(kept),
       rates: kept.rates,
       sellRates: kept.sellRates,
       quotedOn: kept.quotedOn,
-      days: kept.days,
+      days: quoteDaysOf(kept),
+      typed: typedCodesOf(kept),
       history: datedOfMarket(kept),
     );
+  }
+
+  /// Keeps [price], typed by hand, as [code]'s close for the market's
+  /// today until a fetched close replaces it (`typedLeft`); the doubt
+  /// rules do not weigh it. Throws for a price not positive.
+  Future<void> typeClose(String code, double price) async {
+    if (!price.isFinite || price <= 0) {
+      throw ArgumentError.value(price, 'price', 'Not a price');
+    }
+    final on = _marketDay().asUtcMidnight;
+    await _whenQuiet(() {
+      final kept = readMarketRows(marketRowsOf(_store));
+      final typed = {...kept.typed, code: (price: price, on: on)};
+      return _store.write(
+        (w) => w.put(typedShelf, typedRow, typedJson(typed)),
+        counts: false,
+      );
+    });
   }
 
   /// Fetches 臺灣銀行's board: each currency's spot buying and selling
@@ -102,7 +122,7 @@ final class MarketSync {
     }
     final boardDay = board.asOf.asUtcMidnight;
     return _whenQuiet(() {
-      final kept = readMarketRows(_store.rows(shelf: _market));
+      final kept = readMarketRows(marketRowsOf(_store));
       // A rate too far from the one kept is doubted (D95) unless there is
       // reason to take it (D101: found again, or the one kept old): the
       // one kept stays, the doubted one is kept to weigh the next fetch
@@ -322,11 +342,39 @@ final class MarketSync {
         final fallback = await gateway.listedHistoryClose(code);
         if (fallback.value != null) result = fallback;
       }
+      // Still no close, or only an old one: TWSE's quote board, the
+      // second layer. A close it gives over an exchange's is taken only
+      // when newer and near it ([boardAgrees]); the doubt rules then
+      // weigh it against the one kept like any other (D95).
+      if (result.value == null || result.state == MarketState.stale) {
+        final board = await gateway.misClose(code);
+        final official = result.value;
+        final live = board.value;
+        if (live != null && (official == null || boardAgrees(live, official))) {
+          result = board;
+        }
+      }
       return (close: result.value, failed: result.value == null && failed);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
       return (close: null, failed: true);
     }
+  }
+
+  /// How far the quote board's close may stand from an exchange's older
+  /// one and still be taken over it: 15%, as the first version of the
+  /// app weighed the two (`mergePriceSources`).
+  static const boardTolerance = 0.15;
+
+  /// Whether the quote board's [live] close may stand in for an
+  /// exchange's older [official] one: dated after it, and within
+  /// [boardTolerance] of it. Otherwise the exchange's stands.
+  static bool boardAgrees(StockClose live, StockClose official) {
+    if (live.asOf.compareTo(official.asOf) <= 0) return false;
+    final a = parseDecimal(live.decimalPrice);
+    final b = parseDecimal(official.decimalPrice);
+    if (a == null || b == null || b <= 0) return false;
+    return (a - b).abs() / b <= boardTolerance;
   }
 
   /// Keeps the closes of [code] a month report gave ([closes], oldest or
@@ -339,9 +387,7 @@ final class MarketSync {
     Iterable<(DateTime, double)> closes, {
     double? Function(String code, DateTime? day) reshapedBy = neverReshaped,
   }) async {
-    final kept = await _whenQuiet(
-      () => readMarketRows(_store.rows(shelf: _market)),
-    );
+    final kept = await _whenQuiet(() => readMarketRows(marketRowsOf(_store)));
     final latest = kept.days[code];
     if (latest == null) return false;
     final writes = MarketDayWrites(datedOfMarket(kept));
@@ -378,9 +424,7 @@ final class MarketSync {
   }) async {
     final gateway = _gateway;
     if (gateway == null) return false;
-    final kept = await _whenQuiet(
-      () => readMarketRows(_store.rows(shelf: _market)),
-    );
+    final kept = await _whenQuiet(() => readMarketRows(marketRowsOf(_store)));
     final prices = {...kept.prices};
     final moves = {...kept.moves};
     final names = {...kept.names};
@@ -514,10 +558,14 @@ final class MarketSync {
       }
       changed = true;
     }
+    final typed = typedLeft(kept.typed, prices, days);
+    final typedGone = typed.length != kept.typed.length;
+    if (typedGone) changed = true;
     final dayRows = closesByDay.rows;
     if (changed || dayRows.isNotEmpty) {
       await _whenQuiet(
         () => _store.write((w) {
+          if (typedGone) w.put(typedShelf, typedRow, typedJson(typed));
           // Each day's closes beside them (D58), in the same write, over
           // the rows as kept now: a board kept since this read stays.
           closesByDay

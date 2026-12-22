@@ -266,6 +266,9 @@ int _duesBefore(DateTime first, DateTime day) {
 int dueDaysBy(DateTime first, DateTime day) =>
     _duesBefore(dayOf(first), dayOf(day).add(const Duration(days: 1)));
 
+/// The [n]th payment day, counted from 1, of a loan first paid on [first].
+DateTime paymentDay(DateTime first, int n) => _due(dayOf(first), n - 1);
+
 /// How many of a loan's payments, the first due on [start] and one each
 /// month on its day after, are made by [today], for a loan with no count
 /// of its own (D144), from the repayments booked into it by then: [paid],

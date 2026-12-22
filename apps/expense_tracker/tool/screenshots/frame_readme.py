@@ -7,19 +7,20 @@ C1, C2 (the ground, top left to bottom right) and BEZEL as r,g,b; each
 SHOT a page of `flutter test tool/screenshots` (SHOTS_ONLY, SHOTS_OUT).
 
 The README's images (docs/images), from apps/expense_tracker, with
-R=build/screenshots and `light`/`dark` the shade of each page:
+R=build/screenshots, each page's file being its number, its name here and
+its shade (`light`, but for dark.png):
   hero.png      1800 772  217,226,226 230,233,229 30,37,41
-                01 總覽, 60 記一筆, 13 報表 收支, 17 投資 持股, 25 預算管理
+                首頁, 記一筆, 報表 收支, 投資 持股, 預算管理
   daily.png     1400 984  232,222,213 242,237,230 30,37,41
-                02 紀錄, 14 報表 分類, 16 報表 習慣
+                紀錄, 報表 分類, 報表 習慣
   accounts.png  1400 984  215,224,232 234,239,242 30,37,41
-                06 帳戶, 07 信用卡, 20 代墊與借貸
+                帳戶, 信用卡, 代墊與借貸
   investing.png 1400 984  221,222,238 237,239,245 30,37,41
-                17 投資 持股, 19 一檔持股, 18 投資 股息
+                投資 持股, 一檔持股, 投資 股息
   planning.png  1400 984  217,232,224 235,242,238 30,37,41
-                25 預算管理, 28 定期交易, 34 訂閱與固定支出
-  dark.png      1400 984  42,50,55 30,37,41 14,18,21 (the dark pages)
-                01 總覽, 13 報表 收支, 19 一檔持股
+                預算管理, 定期交易, 定期交易 全部項目
+  dark.png      1400 984  96,112,121 74,88,96 14,18,21 (the dark pages)
+                首頁, 報表 收支, 一檔持股
 Needs Pillow.
 """
 import sys

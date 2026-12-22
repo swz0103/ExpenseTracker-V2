@@ -206,14 +206,14 @@ class WidgetRow extends StatelessWidget {
           _Round(
             mark: '−',
             label: '記支出',
-            color: WidgetColors.expense,
+            color: WidgetColors.expenseButton,
             onTap: onExpense,
           ),
           const SizedBox(width: Space.s2),
           _Round(
             mark: '＋',
             label: '記收入',
-            color: WidgetColors.income,
+            color: WidgetColors.incomeButton,
             onTap: onIncome,
           ),
         ],
@@ -300,7 +300,7 @@ class _BudgetBar extends StatelessWidget {
                   width: width * progress.clamp(0, 100) / 100,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: WidgetColors.accent,
+                      color: WidgetColors.fill,
                       borderRadius: round,
                     ),
                   ),
@@ -337,7 +337,9 @@ class _Week extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('本週', style: _text(11, WidgetColors.muted))),
+            Expanded(
+              child: Text(Words.thisWeek, style: _text(11, WidgetColors.muted)),
+            ),
             if (total.isNotEmpty)
               Text(total, style: _text(11, WidgetColors.ink)),
           ],
@@ -373,7 +375,7 @@ class _Week extends StatelessWidget {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: i == today
-                                    ? WidgetColors.accent
+                                    ? WidgetColors.fill
                                     : WidgetColors.bar,
                                 borderRadius: BorderRadius.circular(
                                   Radii.small,

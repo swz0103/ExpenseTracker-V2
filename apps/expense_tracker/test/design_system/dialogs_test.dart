@@ -1,3 +1,4 @@
+import 'package:design/components/button_face.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
@@ -75,9 +76,9 @@ void main() {
     ),
   );
 
-  /// The material behind the choice of [key].
-  Material fill(WidgetTester tester, Key key) => tester.widget<Material>(
-    find.descendant(of: find.byKey(key), matching: find.byType(Material)),
+  /// The face of the choice of [key].
+  ButtonFace fill(WidgetTester tester, Key key) => tester.widget<ButtonFace>(
+    find.descendant(of: find.byKey(key), matching: find.byType(ButtonFace)),
   );
 
   testWidgets('askText is the confirm block: its title, a field, 取消 and '
@@ -141,7 +142,7 @@ void main() {
       expect(find.text('已經在雲端的備份會留著'), findsOneWidget);
       // The light theme: a solid block of the colour.
       expect(fill(tester, Keys.confirm).color, colour, reason: '$danger');
-      expect(fill(tester, Keys.confirmCancel).color, AppColors.surface);
+      expect(fill(tester, Keys.confirmCancel).color, PressColors.choice);
       await tester.tap(find.byKey(Keys.confirmCancel));
       await tester.pumpAndSettle();
     }

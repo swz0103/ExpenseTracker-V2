@@ -6,6 +6,7 @@ import 'components/colours.dart';
 import 'components/one_line.dart';
 import 'theme.dart';
 import 'shape.dart';
+import 'sizes.dart';
 import 'spacing.dart';
 import 'motion.dart';
 
@@ -24,55 +25,81 @@ class Segments extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final Color selectedColor;
 
+  /// What of the target is left above and under the track.
+  static const _outside = (Space.target - Controls.button) / 2;
+
+  /// The chosen one: white on the light theme; filled on the dark one, as
+  /// every other chosen one there.
+  Color get _chosen =>
+      pickedFill(selectedColor, picked: true, rest: AppColors.white);
+
+  Color get _chosenWords =>
+      pickedInk(selectedColor, picked: true, rest: selectedColor);
+
   @override
   Widget build(BuildContext context) {
-    // Each choice is a 48 dp target inside a thin track.
-    return Container(
-      padding: const EdgeInsets.all(Space.half),
-      decoration: BoxDecoration(
-        color: AppColors.tile,
-        borderRadius: BorderRadius.circular(Radii.large),
-      ),
-      child: Row(
-        children: [
-          for (final (i, label) in labels.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                inMutuallyExclusiveGroup: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    if (i != selected) Haptics.selection();
-                    onChanged(i);
-                  },
-                  child: AnimatedContainer(
-                    duration: Motion.of(context, Motion.short4),
-                    constraints: const BoxConstraints(minHeight: Space.target),
-                    padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                    decoration: BoxDecoration(
-                      color: i == selected ? AppColors.white : null,
-                      borderRadius: BorderRadius.circular(Radii.medium),
-                    ),
-                    alignment: Alignment.center,
-                    child: OneLine(
-                      label,
+    // Each choice is a 48 dp target; the track and the chosen one's white
+    // are drawn lower inside it, taller only with larger words.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: _outside),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.tile,
+                borderRadius: BorderRadius.circular(Radii.medium),
+              ),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            for (final (i, label) in labels.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (i != selected) Haptics.selection();
+                      onChanged(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: Motion.of(context, Motion.short4),
+                      margin: const EdgeInsets.symmetric(
+                        vertical: _outside + Space.half,
+                        horizontal: Space.half,
+                      ),
+                      constraints: const BoxConstraints(
+                        minHeight: Controls.button - Space.half * 2,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: Space.s1),
+                      decoration: BoxDecoration(
+                        color: i == selected ? _chosen : null,
+                        borderRadius: BorderRadius.circular(Radii.medium - 2),
+                      ),
                       alignment: Alignment.center,
-                      style: TextStyle(
-                        fontSize: TextSize.small,
-                        fontWeight: i == selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: i == selected ? selectedColor : AppColors.muted,
+                      child: OneLine(
+                        label,
+                        alignment: Alignment.center,
+                        style: TextStyle(
+                          fontSize: TextSize.small,
+                          fontWeight: i == selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: i == selected ? _chosenWords : AppColors.muted,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -207,7 +234,7 @@ class TapArea extends StatelessWidget {
 }
 
 /// A rounded choice in a row of them, such as 買進 or 支出, filled with the
-/// interface colour when chosen. Small to look at, a full 48 dp to tap.
+/// interface colour when chosen, or ringed in it on the dark theme. Small to look at, a full 48 dp to tap.
 ///
 /// A [removable] pill is a filter in force, such as a date range over the
 /// records: it carries a cross, and a tap takes the filter away.
@@ -217,7 +244,7 @@ class ChoicePill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.background = AppColors.tile,
+    this.background = PressColors.pill,
   }) : removable = false;
 
   /// A filter in force, chosen-looking with a cross; [onRemove] takes it
@@ -229,7 +256,7 @@ class ChoicePill extends StatelessWidget {
   }) : selected = true,
        onTap = onRemove,
        removable = true,
-       background = AppColors.tile;
+       background = PressColors.pill;
 
   final String label;
   final bool selected;
@@ -252,7 +279,9 @@ class ChoicePill extends StatelessWidget {
       style: TextStyle(
         fontSize: TextSize.small,
         fontWeight: FontWeight.w600,
-        color: selected ? chosenInk(AppColors.accent) : AppColors.accent,
+        color: selected
+            ? solidInk(AppColors.accent)
+            : pressInk(AppColors.accent),
       ),
     );
     // Given a set width, as in a row of Expanded, it fills it; in a wrap
@@ -267,23 +296,20 @@ class ChoicePill extends StatelessWidget {
       selected: removable ? null : selected,
       label: removable ? '清除這個篩選' : null,
       onTap: onTap,
-      // 36 high, taller when large text puts its words on two lines.
+      // 30 high, taller when large text puts its words on two lines.
       child: Container(
         width: fill ? double.infinity : null,
         constraints: const BoxConstraints(
           minWidth: Space.target,
-          minHeight: 36,
+          minHeight: 30,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s2,
           vertical: Space.s1,
         ),
         decoration: BoxDecoration(
-          color: selected ? chosenFill(AppColors.accent) : background,
+          color: selected ? solidFill(AppColors.accent) : background,
           borderRadius: BorderRadius.circular(Radii.large),
-          border: selected && Shade.dark
-              ? Border.all(color: AppColors.accent, width: 1.5)
-              : null,
         ),
         // As wide as its words in a wrap of pills, centred when a row
         // makes it wider.
@@ -295,10 +321,12 @@ class ChoicePill extends StatelessWidget {
                   children: [
                     words,
                     const SizedBox(width: Space.s1),
-                    const GlyphIcon(
+                    GlyphIcon(
                       Glyph.close,
                       size: 14,
-                      color: AppColors.onAccent,
+                      color: selected
+                          ? solidInk(AppColors.accent)
+                          : pressInk(AppColors.accent),
                     ),
                   ],
                 )

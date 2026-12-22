@@ -270,7 +270,7 @@ void main() {
     });
 
     test('tag stats count 1,000 in one entry, not 1,300 in two', () {
-      expect(book.reportService.tagStats, [('旅行', 1, 1000)]);
+      expect(book.nameService.tagStats, [('旅行', 1, 1000)]);
       expect(
         book.reportService.tagsBetween(
           DateTime.utc(2026, 11),
@@ -281,18 +281,18 @@ void main() {
       // At midnight of 11/28 the 300 joins: 1,000 + 300 = 1,300.
       today = DateTime.utc(2026, 11, 28);
       book.checkDay();
-      expect(book.reportService.tagStats, [('旅行', 2, 1300)]);
+      expect(book.nameService.tagStats, [('旅行', 2, 1300)]);
     });
 
     test('a tag as a project sums what counts and lists every entry', () {
-      final trip = tagSummaryOf(book.reportService, '旅行', today)!;
+      final trip = tagSummaryOf(book.nameService, '旅行', today)!;
       expect(trip.spent, 1000);
       expect(
         (trip.from, trip.to),
         (DateTime.utc(2026, 11, 20), DateTime.utc(2026, 11, 20)),
       );
       expect([for (final e in trip.entries) e.id], ['p', 'a']);
-      expect(book.reportService.latestTag, '旅行');
+      expect(book.nameService.latestTag, '旅行');
     });
 
     test("the card's unbilled purchases leave the 預定 one out", () {

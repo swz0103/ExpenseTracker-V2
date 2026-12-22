@@ -373,10 +373,10 @@ M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, unt
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
 M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return a.foreign && _market.rateOf(a.currency) == null ? null : _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);')  # 12 ARC-06: a currency the rates map dropped is unrated, though the dated table keeps it (cardDebt gone; the undated valueAtHome gone, WP9-E2)
 M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
-M('balance',BS,'Duration(days: 7 * (weeks - 1))','Duration(days: 7 * weeks)')
-M('balance',BS,'final end = last.isAfter(today) ? today : last;','final end = last;')  # 15 planned this week
-M('balance',BS,'running.until(start.subtract(const Duration(days: 1)));','running.until(start);')  # 16
-M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = start.add(const Duration(days: 7));')  # 17
+M('balance',BS,'var value = balance(account, until: from);','var value = balance(account);')  # 14 the trend's first value
+M('balance',BS,').changesIn(from.add(const Duration(days: 1)), today)',').changesIn(from, today)')  # 15 the first day twice
+M('balance',BS,'if (points.last.day.isBefore(before)) {','if (points.last.day.isBefore(day)) {')  # 16
+M('balance',BS,'points.add((day: before, value: points.last.value));','points.add((day: before, value: value));')  # 17 level between changes
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
 M('balance',BS,'ratedWorthOf(a) == null &&','ratedWorthOf(a) != null &&')
 M('balance',BS,'        when identical(from, own)) {','        ) {')
@@ -387,13 +387,17 @@ M('balance',RB,'if (!countsOn(at, day)) {','if (at.isAfter(day.add(const Duratio
 M('balance',BS,'counted: _holdings.sharesCountedOn(h.code, day),','counted: _holdings.sharesCountedOn(h.code, _today()),')  # 25
 M('balance',RB,'final to = _firstAtOrAfter(last.microsecondsSinceEpoch + 1);','final to = _firstAtOrAfter(last.microsecondsSinceEpoch);')
 M('balance',BS,"('flow', account, month.year, month.month, today),","('flow', account, month.year, month.month),")
-M('balance',BS,"        weeks,\n        _today(),\n      ), () => _weeklyChanges","        weeks,\n      ), () => _weeklyChanges")
+M('balance',BS,"    from,\n    _today(),\n  ), () => _trend","    from,\n  ), () => _trend")
 M('balance',BS,'owed -= worth;','owed += worth;')
 M('balance',RB,'if (cancels.isNotEmpty) {','if (cancels.isNotEmpty && false) {')
 M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
+M('balance',BS,'points.last = (day: day, value: value);','')  # the day\'s first change only
+M('balance',BS,'return countsOn(first, _today()) ? first : null;','return first;')  # one dated ahead
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
+# The names and their uses moved to the name service (ledger reads).
+NSV = SVC + 'name_service.dart'
 MTS = SVC + 'month_tallies.dart'
 M('report',RSV,'month, {String? account}) => account == null','month, {String? account}) => account != null')
 M('report',RSV,'e.account == account)','e.account != account)')
@@ -412,12 +416,12 @@ M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','
 M('report',RSV,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
 M('report',RSV,'for (final id in lent.reversed)','for (final id in lent)')
 M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source (R148-3)
-M('report',RSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
-M('report',RSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
-M('report',RSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
+M('report',NSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
+M('report',NSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
+M('report',NSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
 M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
 M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time (R152-2)
-M('report',RSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
+M('report',NSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
 M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expense')
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
@@ -425,11 +429,11 @@ M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateT
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
 M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today (R159-1)
 M('report',RSV,'int spentOn(DateTime day, {DateTime? asOf}) => countedOn(\n    _entries.onDay(day),\n    asOf ?? _today(),\n  ).fold','int spentOn(DateTime day, {DateTime? asOf}) => _entries.onDay(day).fold')
-M('report',RSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
-M('report',RSV,'..sort((a, b) => b.$2.compareTo(a.$2)),','..sort((a, b) => a.$2.compareTo(b.$2)),')  # merchantStats order
+M('report',NSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
+M('report',NSV,'final byVisits = b.$2.compareTo(a.$2);','final byVisits = a.$2.compareTo(b.$2);')  # merchantStats order
 M('report',RSV,"'owedBy',\n          person,\n          _today(),","'owedBy',\n          person,")
-M('report',RSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
-M('report',RSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
+M('report',NSV,"_cache.remember(('tagStats', _today()), _tagStats);","_cache.remember(('tagStats'), _tagStats);")
+M('report',NSV,'if (!counted.contains(tag)) tag,','if (false) tag,')  # 34 tags only on 預定 entries dropped
 M('report',RSV,'counts[e.merchant] = (counts[e.merchant] ?? 0) + 1;','counts[e.merchant] = (counts[e.merchant] ?? 0) + 2;')
 # The report's calc, in the reports module (P4-2).
 RC = 'modules/reports/lib/src/calc/'

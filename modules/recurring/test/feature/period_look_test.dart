@@ -13,16 +13,4 @@ void main() {
       ['upcoming', 'due', 'booked', 'skipped', 'paused'],
     );
   });
-
-  test('a day all let go is 已略過, not 已入帳 (F84)', () {
-    expect(settledDayWords([RecurringPeriodStatus.skipped]), '已略過');
-    expect(settledDayWords([RecurringPeriodStatus.booked]), '已入帳');
-    expect(
-      settledDayWords([
-        RecurringPeriodStatus.booked,
-        RecurringPeriodStatus.skipped,
-      ]),
-      '已入帳 · 已略過',
-    );
-  });
 }

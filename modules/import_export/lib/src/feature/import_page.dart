@@ -667,7 +667,7 @@ class _ImportPageState extends State<ImportPage> {
     final color = deepOf(_color);
     Widget again(String label, VoidCallback onTap) => TextButton(
       onPressed: onTap,
-      style: wordButton(color, minimumSize: Size(0, Space.target)),
+      style: wordButton(color, minimumSize: Size(0, Controls.button)),
       child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
     return Padding(
@@ -749,7 +749,7 @@ class _ImportPageState extends State<ImportPage> {
               onPressed: () => _skipped(found),
               style: wordButton(
                 deepOf(color),
-                minimumSize: Size(0, Space.target),
+                minimumSize: Size(0, Controls.button),
               ),
               child: Text(
                 ImportPageWords.skipped(found.skipped),

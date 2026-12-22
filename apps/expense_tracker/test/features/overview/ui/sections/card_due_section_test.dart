@@ -124,11 +124,10 @@ void main() {
       tester,
       AccountCard(ledger: book, account: book.account('card')),
     );
-    // 10/12 - 10/5 = 7 days to pay.
-    expect(find.text('10/10 繳款 · 順延至 10/12 · 還有 7 天'), findsOneWidget);
+    expect(find.text('順延至 10/12'), findsOneWidget);
   });
 
-  group('D22: the days left read the same on the card page and the list', () {
+  group('D22: the due day reads the same on the card page and the list', () {
     Widget page(Ledger book) =>
         SizedBox(height: 2400, child: cardPage(book, _nav, 'card'));
     Widget card(Ledger book) =>
@@ -137,10 +136,11 @@ void main() {
     testWidgets('due in ten days', (tester) async {
       // 10/15 - 10/5 = 10 days.
       final book = _book(DateTime.utc(2026, 10, 5));
-      for (final shown in [page(book), card(book)]) {
-        await _show(tester, shown);
-        expect(find.text('10/15 繳款 · 還有 10 天'), findsOneWidget);
-      }
+      await _show(tester, page(book));
+      expect(find.text('10/15 繳款 · 還有 10 天'), findsOneWidget);
+      // A card of 帳戶 is half as wide: the day alone.
+      await _show(tester, card(book));
+      expect(find.text('10/15 繳'), findsOneWidget);
     });
 
     testWidgets('due today', (tester) async {
@@ -156,10 +156,10 @@ void main() {
       // Due Saturday 10/10 (國慶日), payable Monday 10/12: on 10/9 that is
       // 12 - 9 = 3 days, not the 1 day to 10/10.
       final book = _book(DateTime.utc(2026, 10, 9), dueDay: 10);
-      for (final shown in [page(book), card(book)]) {
-        await _show(tester, shown);
-        expect(find.text('10/10 繳款 · 順延至 10/12 · 還有 3 天'), findsOneWidget);
-      }
+      await _show(tester, page(book));
+      expect(find.text('10/10 繳款 · 順延至 10/12 · 還有 3 天'), findsOneWidget);
+      await _show(tester, card(book));
+      expect(find.text('順延至 10/12'), findsOneWidget);
     });
 
     testWidgets('late: no days left, the days late', (tester) async {

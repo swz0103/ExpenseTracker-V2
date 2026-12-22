@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ledger_investments/ledger_investments.dart' show shortNameOf;
 import 'package:design/sizes.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
@@ -35,39 +36,51 @@ class TradeFigureCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool current;
 
+  Color _inkOf(Color rest) =>
+      pickedInk(AppColors.investment, picked: current, rest: rest);
+
+  /// Its name, and its figure, shrunk where the room is less.
+  (Widget, Widget) _words() => (
+    Text(
+      label,
+      style: TextStyle(
+        fontSize: TextSize.caption,
+        fontWeight: FontWeight.w700,
+        color: _inkOf(PressColors.quiet),
+      ),
+    ),
+    FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        value,
+        style: TextStyle(
+          fontSize: TextSize.large,
+          fontWeight: FontWeight.w700,
+          color: _inkOf(AppColors.ink),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
-    final name = Text(
-      label,
-      style: const TextStyle(
-        fontSize: TextSize.caption,
-        fontWeight: FontWeight.w700,
-        color: AppColors.muted,
-      ),
-    );
-    final figure = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: Text(
-        value,
-        style: const TextStyle(
-          fontSize: TextSize.large,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-    );
+    final (name, figure) = _words();
     return ReadAsButton(
       label: '$label：$value',
       onTap: onTap,
       child: Material(
-        color: AppColors.group,
+        color: pickedFill(
+          AppColors.investment,
+          picked: current,
+          rest: PressColors.figure,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: current
+          side: current && !Shade.dark
               ? const BorderSide(color: AppColors.investment, width: 2)
               : BorderSide.none,
         ),
@@ -136,7 +149,7 @@ class SettlementBox extends StatelessWidget {
       onTap: tap,
       excludeSemantics: true,
       child: Material(
-        color: tap == null ? AppColors.surface : AppColors.white,
+        color: tap == null ? AppColors.surface : PressColors.button,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: tap == null
@@ -161,7 +174,7 @@ class SettlementBox extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: TextSize.tiny,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.muted,
+                      color: PressColors.quiet,
                     ),
                   ),
                   FittedBox(
@@ -210,8 +223,11 @@ class HoldingCodePill extends StatelessWidget {
         color: AppColors.investment,
         picked: picked,
         edge: 2,
-        height: Controls.chip,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+        minHeight: Controls.chip,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s3,
+          vertical: Space.s1,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -244,49 +260,15 @@ class HoldingCodePill extends StatelessWidget {
   }
 }
 
-/// [h]'s name cut to four characters at most, a fund's without the
-/// house it starts with, such as 台灣50 for 元大台灣50; empty while its
-/// name is not known, when the name is only its code again.
-String shortHoldingName(Holding h) {
-  final name = h.name;
-  if (name.isEmpty || name == h.code) return '';
-  const houses = [
-    '元大',
-    '國泰',
-    '富邦',
-    '群益',
-    '中信',
-    '永豐',
-    '凱基',
-    '復華',
-    '統一',
-    '新光',
-    '兆豐',
-    '第一金',
-    '台新',
-    '華南永昌',
-    '國票',
-    '元富',
-    '大華銀',
-    '野村',
-    '街口',
-    '安聯',
-    '摩根',
-    '日盛',
-    '台灣人壽',
-  ];
-  var short = name;
-  // Only a fund is named for its house; a company such as 中信金 is not
-  // 金.
-  for (final house in isEtf(h.code) ? houses : const <String>[]) {
-    if (short.startsWith(house) && short.length > house.length) {
-      short = short.substring(house.length);
-      break;
-    }
-  }
-  final chars = short.characters;
-  return chars.length <= 4 ? short : chars.take(4).toString();
-}
+/// [h]'s name as 投資's cards write it, a fund's without the house it
+/// starts with when it is long, such as 永續高股息 for 國泰永續高股息;
+/// empty while its name is not known, when the name is only its code
+/// again.
+String shortHoldingName(Holding h) => h.name.isEmpty || h.name == h.code
+    ? ''
+    : isEtf(h.code)
+    ? shortNameOf(h.name)
+    : h.name;
 
 /// One holding in the page of them all: its code large, its short name
 /// and how many shares are held; tinted and ringed when [picked].
@@ -305,6 +287,9 @@ class HoldingCard extends StatelessWidget {
   final String held;
   final bool picked;
   final VoidCallback onTap;
+
+  Color _inkOf(Color rest) =>
+      pickedInk(AppColors.investment, picked: picked, rest: rest);
 
   @override
   Widget build(BuildContext context) {
@@ -332,12 +317,19 @@ class HoldingCard extends StatelessWidget {
               ),
               WholeText(
                 name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: TextSize.small,
                   fontWeight: FontWeight.w700,
+                  color: _inkOf(AppColors.ink),
                 ),
               ),
-              WholeText(held, style: mutedSmall),
+              WholeText(
+                held,
+                style: TextStyle(
+                  fontSize: TextSize.small,
+                  color: _inkOf(PressColors.quiet),
+                ),
+              ),
             ],
           ),
         ),
@@ -369,7 +361,7 @@ class SquareIconButton extends StatelessWidget {
         height: Controls.chip,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: PressColors.choice,
           borderRadius: BorderRadius.circular(Radii.medium),
         ),
         child: GlyphIcon(icon, size: 19, color: AppColors.muted),

@@ -51,7 +51,15 @@ void main() {
           ),
         );
         final words = tester.widget<Text>(find.text('今天繳款')).style!.color!;
-        final ratio = contrastOf(words, fill);
+        // The ground as it is drawn: the colour's middle tone when dark.
+        final badge = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(StatusBadge),
+            matching: find.byType(Container),
+          ),
+        );
+        final ground = (badge.decoration! as BoxDecoration).color!;
+        final ratio = contrastOf(words, ground);
         if (ratio < 4.5) faults.add('$name: ${ratio.toStringAsFixed(2)}');
       }
       expect(faults, isEmpty, reason: faults.join('\n'));
@@ -116,5 +124,55 @@ void main() {
     expect(marksOn(Color(Palette.gold.light)), isNot(white));
     // White on the light theme's green reads 3.28:1: kept.
     expect(marksOn(Color(Palette.green.light)), white);
+  });
+
+  // 高對比 (2026-12-20): grey words deeper, lines clearer, light or dark.
+  for (final dark in [false, true]) {
+    final theme = dark ? 'dark' : 'light';
+    test('高對比 grey words read at 7:1 on every surface, $theme', () {
+      Shade.dark = dark;
+      Shade.contrast = true;
+      addTearDown(() => Shade.dark = Shade.contrast = false);
+      final faults = <String>[];
+      for (final (name, words) in [
+        ('ink', AppColors.ink),
+        ('muted', AppColors.muted),
+        ('hint', AppColors.hint),
+      ]) {
+        for (final (under, fill) in [
+          ('paper', AppColors.paper),
+          ('white', AppColors.white),
+          ('surface', AppColors.surface),
+        ]) {
+          final ratio = contrastOf(words, fill);
+          if (ratio < 7) {
+            faults.add('$name on $under: ${ratio.toStringAsFixed(2)}');
+          }
+        }
+      }
+      expect(faults, isEmpty, reason: faults.join('\n'));
+    });
+
+    test('高對比 lines stand out further than the usual ones, $theme', () {
+      Shade.dark = dark;
+      addTearDown(() => Shade.dark = Shade.contrast = false);
+      double ratio(Shade line) => contrastOf(line, AppColors.paper);
+      Shade.contrast = false;
+      final usual = (ratio(AppColors.line), ratio(AppColors.faint));
+      Shade.contrast = true;
+      final high = (ratio(AppColors.line), ratio(AppColors.faint));
+      expect(high.$1, greaterThan(usual.$1));
+      expect(high.$2, greaterThan(usual.$2));
+      // A rule must still read as a thin line (3:1, WCAG 1.4.11) on the
+      // page it divides, under 高對比.
+      expect(high.$2, greaterThanOrEqualTo(3));
+    });
+  }
+
+  test('a colour with no 高對比 value keeps its own', () {
+    addTearDown(() => Shade.contrast = false);
+    final before = AppColors.paper.toARGB32();
+    Shade.contrast = true;
+    expect(AppColors.paper.toARGB32(), before);
   });
 }

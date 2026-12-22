@@ -1,6 +1,7 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/model/entry_details.dart';
 import 'package:design/display/shown.dart';
+import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Ledger _book() => Ledger(
@@ -166,5 +167,27 @@ void main() {
         ('轉入金額', '••••'),
       ],
     );
+  });
+
+  test('account, day, merchant and tags go on the card, the note beside '
+      'the receipt, the rest under them', () {
+    final parts = entryParts([
+      (Words.account, '銀行'),
+      (Words.date, '10 月 4 日'),
+      (Words.merchant, '八方雲集'),
+      ('分期', '3 期'),
+      (Words.tag, '#公司'),
+      (Words.fee, '15'),
+      (Words.note, '加一碗酸辣湯'),
+    ]);
+    expect(parts.chips, [
+      (Words.account, '銀行'),
+      (Words.date, '10 月 4 日'),
+      (Words.merchant, '八方雲集'),
+      (Words.tag, '#公司'),
+    ]);
+    expect(parts.note, '加一碗酸辣湯');
+    expect(parts.cells, [('分期', '3 期'), (Words.fee, '15')]);
+    expect(entryParts(const []).note, isNull);
   });
 }

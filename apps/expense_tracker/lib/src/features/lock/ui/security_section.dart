@@ -19,6 +19,7 @@ import '../../../core/messages/problem_messages.dart';
 import '../../../core/platform/screen_privacy.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import 'secret_panel.dart';
 
 /// 安全: the password, the fingerprint, the recovery code, the backup
 /// passphrase, how soon the ledger locks by itself, hiding the screens,
@@ -79,7 +80,7 @@ class _SecuritySectionState extends State<SecuritySection> {
     final first = !keys.hasPassword;
     final done = await showPanel<bool>(
       context,
-      (_) => _SecretPanel(
+      (_) => SecretPanel(
         glyph: Glyph.key,
         color: SettingsColors.password,
         title: first ? KeyWords.setPassword : KeyWords.changePassword,
@@ -141,7 +142,7 @@ class _SecuritySectionState extends State<SecuritySection> {
     final has = keys.hasBackupPassphrase;
     final done = await showPanel<bool>(
       context,
-      (context) => _SecretPanel(
+      (context) => SecretPanel(
         glyph: Glyph.safe,
         color: SettingsColors.backup,
         title: KeyWords.passphrase,
@@ -179,7 +180,7 @@ class _SecuritySectionState extends State<SecuritySection> {
       showNote(context, KeyWords.passphraseRemoved);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.backupPassphrase, error, stack);
-      if (mounted) showNote(context, _said(error));
+      if (mounted) showNote(context, refusalWords(error));
     }
   }
 
@@ -189,7 +190,7 @@ class _SecuritySectionState extends State<SecuritySection> {
   Future<void> _resetKeys(LedgerKeys keys) async {
     final done = await showPanel<bool>(
       context,
-      (_) => _SecretPanel(
+      (_) => SecretPanel(
         glyph: Glyph.shield,
         color: SettingsColors.warning,
         title: KeyWords.reset,
@@ -277,109 +278,115 @@ class _SecuritySectionState extends State<SecuritySection> {
     final keys = widget.keys;
     final privacy = widget.privacy;
     final preferences = widget.preferences;
-    return CardGrid([
-      if (keys != null) ...[
-        SettingCard(
-          topic: SecurityTopics.password,
-          key: Keys.password,
-          glyph: Glyph.key,
-          color: keys.passwordBelowRule
-              ? SettingsColors.warning
-              : SettingsColors.password,
-          title: KeyWords.password,
-          detail: !keys.hasPassword
-              ? KeyWords.passwordNotSet
-              : keys.passwordBelowRule
-              ? KeyWords.passwordBelowRule
-              : KeyWords.passwordSetTap,
-          onTap: () => _changePassword(keys),
-        ),
-        // Only where the phone can confirm one and there is a password
-        // for it to stand in for.
-        if (keys.canUseFingerprint)
+    return CardGrid(
+      [
+        if (keys != null) ...[
           SettingCard(
-            topic: SecurityTopics.fingerprint,
-            key: Keys.fingerprintSwitch,
-            glyph: Glyph.shield,
-            color: SettingsColors.security,
-            title: LockWords.fingerprint,
-            detail: keys.fingerprintOn
-                ? LockWords.fingerprintOn
-                : LockWords.fingerprintOff,
-            value: keys.fingerprintOn,
-            onChanged: (on) => _fingerprint(keys, on),
-            onTap: () => _fingerprint(keys, !keys.fingerprintOn),
+            topic: SecurityTopics.password,
+            key: Keys.password,
+            glyph: Glyph.key,
+            color: keys.passwordBelowRule
+                ? SettingsColors.warning
+                : SettingsColors.password,
+            title: KeyWords.password,
+            detail: !keys.hasPassword
+                ? KeyWords.passwordNotSet
+                : keys.passwordBelowRule
+                ? KeyWords.passwordBelowRule
+                : KeyWords.passwordSetTap,
+            onTap: () => _changePassword(keys),
           ),
-        // A ledger without a password never locks.
-        if (preferences != null && keys.hasPassword)
-          ListenableBuilder(
-            listenable: preferences.watch(const {LockTopic.lock}),
-            builder: (context, _) => SettingCard(
-              topic: SecurityTopics.autoLock,
-              key: Keys.autoLock,
-              glyph: Glyph.hourglass,
+          // Only where the phone can confirm one and there is a password
+          // for it to stand in for.
+          if (keys.canUseFingerprint)
+            SettingCard(
+              topic: SecurityTopics.fingerprint,
+              key: Keys.fingerprintSwitch,
+              glyph: Glyph.shield,
               color: SettingsColors.security,
-              title: LockWords.autoLock,
-              detail: LockWords.autoLockDetail(preferences.autoLock),
-              onTap: () => _pickAutoLock(preferences),
+              title: LockWords.fingerprint,
+              detail: keys.fingerprintOn
+                  ? LockWords.fingerprintOn
+                  : LockWords.fingerprintOff,
+              value: keys.fingerprintOn,
+              onChanged: (on) => _fingerprint(keys, on),
+              onTap: () => _fingerprint(keys, !keys.fingerprintOn),
             ),
+          // A ledger without a password never locks.
+          if (preferences != null && keys.hasPassword)
+            ListenableBuilder(
+              listenable: preferences.watch(const {LockTopic.lock}),
+              builder: (context, _) => SettingCard(
+                topic: SecurityTopics.autoLock,
+                key: Keys.autoLock,
+                glyph: Glyph.hourglass,
+                color: SettingsColors.security,
+                title: LockWords.autoLock,
+                detail: LockWords.autoLockDetail(preferences.autoLock),
+                onTap: () => _pickAutoLock(preferences),
+              ),
+            ),
+          SettingCard(
+            topic: SecurityTopics.recovery,
+            glyph: Glyph.lifebuoy,
+            color: SettingsColors.recovery,
+            title: KeyWords.recoveryCode,
+            detail: KeyWords.recoveryAbout,
+            onTap: () => _newRecovery(keys),
           ),
-        SettingCard(
-          topic: SecurityTopics.recovery,
-          glyph: Glyph.lifebuoy,
-          color: SettingsColors.recovery,
-          title: KeyWords.recoveryCode,
-          detail: KeyWords.recoveryAbout,
-          onTap: () => _newRecovery(keys),
-        ),
-        SettingCard(
-          topic: SecurityTopics.passphrase,
-          key: Keys.passphrase,
-          glyph: Glyph.safe,
-          color: SettingsColors.backup,
-          title: KeyWords.passphrase,
-          detail: keys.hasBackupPassphrase
-              ? KeyWords.passphraseOn
-              : KeyWords.passphraseOff,
-          onTap: () => _passphrase(keys),
-        ),
+          SettingCard(
+            topic: SecurityTopics.passphrase,
+            key: Keys.passphrase,
+            glyph: Glyph.safe,
+            color: SettingsColors.backup,
+            title: KeyWords.passphrase,
+            detail: keys.hasBackupPassphrase
+                ? KeyWords.passphraseOn
+                : KeyWords.passphraseOff,
+            onTap: () => _passphrase(keys),
+          ),
+        ],
+        if (privacy != null)
+          SettingCard(
+            topic: SecurityTopics.hideScreen,
+            key: Keys.hideScreen,
+            glyph: Glyph.eyeOff,
+            color: SettingsColors.appearance,
+            // The recent apps list never shows the ledger, and the lock
+            // screen is never in a screenshot, switched on or not: this
+            // stops screenshots and recordings of the open ledger too.
+            title: LockWords.hideScreen,
+            detail: privacy.on
+                ? LockWords.hideScreenOn
+                : LockWords.hideScreenOff,
+            value: privacy.on,
+            onChanged: (on) => _hideScreen(privacy, on),
+            onTap: () => _hideScreen(privacy, !privacy.on),
+          ),
+        if (keys != null)
+          SettingCard(
+            topic: SecurityTopics.reset,
+            key: Keys.resetKeys,
+            glyph: Glyph.shield,
+            color: SettingsColors.warning,
+            title: KeyWords.reset,
+            detail: KeyWords.resetDetail,
+            onTap: () => _resetKeys(keys),
+          ),
+        if (keys != null && keys.hasPassword)
+          SettingCard(
+            topic: SecurityTopics.lockNow,
+            key: Keys.lockNow,
+            glyph: Glyph.lock,
+            color: SettingsColors.about,
+            title: KeyWords.lockNow,
+            detail: KeyWords.lockNowAbout,
+            onTap: keys.lock,
+          ),
       ],
-      if (privacy != null)
-        SettingCard(
-          topic: SecurityTopics.hideScreen,
-          key: Keys.hideScreen,
-          glyph: Glyph.eyeOff,
-          color: SettingsColors.appearance,
-          // The recent apps list never shows the ledger, and the lock
-          // screen is never in a screenshot, switched on or not: this
-          // stops screenshots and recordings of the open ledger too.
-          title: LockWords.hideScreen,
-          detail: privacy.on ? LockWords.hideScreenOn : LockWords.hideScreenOff,
-          value: privacy.on,
-          onChanged: (on) => _hideScreen(privacy, on),
-          onTap: () => _hideScreen(privacy, !privacy.on),
-        ),
-      if (keys != null)
-        SettingCard(
-          topic: SecurityTopics.reset,
-          key: Keys.resetKeys,
-          glyph: Glyph.shield,
-          color: SettingsColors.warning,
-          title: KeyWords.reset,
-          detail: KeyWords.resetDetail,
-          onTap: () => _resetKeys(keys),
-        ),
-      if (keys != null && keys.hasPassword)
-        SettingCard(
-          topic: SecurityTopics.lockNow,
-          key: Keys.lockNow,
-          glyph: Glyph.lock,
-          color: SettingsColors.about,
-          title: KeyWords.lockNow,
-          detail: KeyWords.lockNowAbout,
-          onTap: keys.lock,
-        ),
-    ]);
+      columns: 1,
+      gap: 10,
+    );
   }
 }
 
@@ -430,168 +437,3 @@ class _Choice extends StatelessWidget {
     ),
   );
 }
-
-/// Asks for a secret to set (twice), the current password first when
-/// [askCurrent], or only the current password when not [askNew]. The
-/// panel itself calls [submit] and stays open with every field as typed
-/// when something is wrong, saying what under the fields: the new ones
-/// differ, a new one is against the password rule, the current one is
-/// wrong. Pops true once [submit] went through.
-class _SecretPanel extends StatefulWidget {
-  const _SecretPanel({
-    required this.glyph,
-    required this.color,
-    required this.title,
-    required this.detail,
-    required this.askCurrent,
-    required this.action,
-    required this.submit,
-    required this.refuse,
-    this.askNew = true,
-    this.actionKey,
-    this.extra,
-  });
-
-  final Glyph glyph;
-  final Color color;
-  final String title;
-  final String detail;
-  final bool askCurrent;
-  final bool askNew;
-  final String action;
-  final Key? actionKey;
-
-  /// Does the change with the current and the new secret; throws when it
-  /// cannot ([KeyRefused] says why in words).
-  final Future<void> Function(String current, String next) submit;
-
-  /// Why a new secret cannot be set, or null (the password rule).
-  final String? Function(String secret) refuse;
-
-  /// Another button beside the main one, such as 停用.
-  final Widget? extra;
-
-  @override
-  State<_SecretPanel> createState() => _SecretPanelState();
-}
-
-class _SecretPanelState extends State<_SecretPanel> {
-  final _current = TextEditingController();
-  final _next = TextEditingController();
-  final _again = TextEditingController();
-  String? _problem;
-  var _busy = false;
-
-  @override
-  void dispose() {
-    _current.dispose();
-    _next.dispose();
-    _again.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    if (widget.askNew) {
-      if (_next.text != _again.text) {
-        setState(() => _problem = KeyWords.mismatch);
-        return;
-      }
-      if (widget.refuse(_next.text) case final refusal?) {
-        setState(() => _problem = refusal);
-        return;
-      }
-    }
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
-    try {
-      await widget.submit(_current.text, _next.text);
-      if (mounted) Navigator.of(context).pop(true);
-    } on Object catch (error, stack) {
-      ErrorLog.instance.record(widget.title, error, stack);
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _problem = _said(error);
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = widget.color;
-    Widget field(TextEditingController controller, String label) => Padding(
-      padding: const EdgeInsets.only(bottom: Space.s2),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s2,
-          Space.s4,
-          Space.s1,
-        ),
-        decoration: BoxDecoration(
-          color: tintOf(color, 0.14),
-          borderRadius: BorderRadius.circular(Radii.large),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Read once, as the field's name: its hint carries the words.
-            ExcludeSemantics(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w700,
-                  color: deepOf(color),
-                ),
-              ),
-            ),
-            PasswordField(controller: controller, hint: label, plain: true),
-          ],
-        ),
-      ),
-    );
-    final extra = widget.extra;
-    return CenterPanel(
-      glyph: widget.glyph,
-      color: color,
-      title: widget.title,
-      detail: widget.detail,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.askCurrent) field(_current, KeyWords.currentPassword),
-          if (widget.askNew) ...[
-            field(_next, KeyWords.newPassword),
-            field(_again, KeyWords.again),
-          ],
-          if (_problem case final problem?) Text(problem, style: dangerText),
-        ],
-      ),
-      actions: [
-        PanelButton(
-          Words.cancel,
-          onTap: _busy ? null : () => Navigator.of(context).pop(),
-        ),
-        ?extra,
-        PanelButton(
-          widget.action,
-          key: widget.actionKey,
-          color: color,
-          onTap: _busy ? null : _submit,
-        ),
-      ],
-    );
-  }
-}
-
-/// What the person is told of [error]: the keys' own words when they
-/// refused, general ones otherwise.
-String _said(Object error) =>
-    // Exception to error words: a KeyRefused's message is the app's own
-    // sentence (backup_manager.dart).
-    error is KeyRefused ? error.message : KeyWords.notDone;

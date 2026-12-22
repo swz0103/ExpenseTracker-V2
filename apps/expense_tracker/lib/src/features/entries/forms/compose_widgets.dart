@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
@@ -210,10 +212,13 @@ class AmountHero extends StatelessWidget {
     required this.onTap,
     this.sub,
     this.under,
+    this.lead,
     this.empty = false,
     this.spoken,
   });
 
+  /// What stands on the amount's left, level with it, such as the day.
+  final Widget? lead;
   final String label;
   final String unit;
   final String value;
@@ -273,7 +278,7 @@ class AmountHero extends StatelessWidget {
         const SizedBox(height: Space.s4),
         Row(
           children: [
-            const SizedBox(width: 48),
+            lead ?? const SizedBox(width: 48),
             Expanded(
               // Read as its name and the figure, 應付 0, not the unit
               // drawn beside the figure as well.
@@ -286,7 +291,10 @@ class AmountHero extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: tap,
-                  child: FittedBox(fit: BoxFit.scaleDown, child: figure),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Space.target),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: figure),
+                  ),
                 ),
               ),
             ),
@@ -329,7 +337,7 @@ class Bubble extends StatelessWidget {
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: color ?? AppColors.surface,
+          color: color ?? PressColors.choice,
           borderRadius: BorderRadius.circular(Radii.full),
         ),
         child: Padding(
@@ -343,7 +351,7 @@ class Bubble extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w600,
-              color: ink ?? AppColors.muted,
+              color: ink ?? PressColors.quiet,
             ),
           ),
         ),
@@ -397,27 +405,48 @@ class ChoiceStripItem extends StatelessWidget {
   final VoidCallback? onTap;
   final bool solid;
 
+  /// The narrowest it is laid out: its square's width.
+  static const least = 50.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => largeText(context)
+      // Measured whole in a list's line, which a layout callback is not.
+      ? _item(context, least)
+      : LayoutBuilder(
+          // Sharing a row's width, a square a little narrower than its
+          // room, so the squares and their names stand apart.
+          builder: (context, room) => _item(
+            context,
+            room.maxWidth < 58
+                ? math.max(44.0, room.maxWidth - Space.s2)
+                : least,
+          ),
+        );
+
+  Widget _item(BuildContext context, double side) {
     final lit = picked || solid;
+    // Picked it is filled on the dark theme, as every other one there.
+    final full = solid || (picked && Shade.dark);
     final mark = Container(
-      width: 50,
-      height: 50,
+      width: side,
+      height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: solid
-            ? color
+        color: full
+            ? solidFill(color)
             : picked
             ? color.withValues(alpha: 0.14)
-            : AppColors.surface,
+            : PressColors.choice,
         borderRadius: BorderRadius.circular(Radii.large),
-        border: picked ? Border.all(color: color, width: 2) : null,
+        border: picked && !Shade.dark
+            ? Border.all(color: color, width: 2)
+            : null,
       ),
       child: GlyphIcon(
         icon,
         size: 22,
-        color: solid
-            ? wordsOn(color)
+        color: full
+            ? solidInk(color)
             : picked
             ? color
             : AppColors.muted,
@@ -426,7 +455,7 @@ class ChoiceStripItem extends StatelessWidget {
     final style = TextStyle(
       fontSize: TextSize.caption,
       fontWeight: lit ? FontWeight.w700 : FontWeight.w500,
-      color: lit ? color : AppColors.muted,
+      color: lit ? pressInk(color) : AppColors.muted,
     );
     // With large text, a line of the list [ChoiceStrip] lays out: the
     // mark beside the whole name, which a square 58 wide cuts to 「飲…」.

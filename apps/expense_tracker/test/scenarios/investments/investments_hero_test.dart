@@ -1,4 +1,4 @@
-/// The investments hero's 未實現 and 已實現, and the sold-out row, for a
+/// The investments hero's 未實現 and 已實現, and the sold-out card, for a
 /// stock a capital reduction left with cost and no shares (review 42 #3).
 library;
 
@@ -65,9 +65,15 @@ void main() {
     // No shares: 市值 0 against no cost, so nothing unrealised.
     expect(find.text('−40,000'), findsNothing);
     expect(find.text('−100.0%'), findsNothing);
-    // 70,000 + 10,000 − 100,000 = −20,000, all realised.
-    expect(find.text('−20,000'), findsOneWidget);
-    // The sold-out row: what the stock made in all, as its page says.
-    expect(find.textContaining('0 股 · 損益 −20,000'), findsOneWidget);
+    // 70,000 + 10,000 − 100,000 = −20,000, all realised: 已實現, and what
+    // the stock made in all on its card, as its page says.
+    expect(find.text('−20,000'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('2330')),
+        matching: find.text('−20,000'),
+      ),
+      findsOneWidget,
+    );
   });
 }

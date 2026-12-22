@@ -2,13 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'package:design/display/amount.dart';
-
 import '../forms/account_editor.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart' show AmountSense;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
@@ -19,19 +18,20 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
+import '../../../core/messages/net_worth_messages.dart';
 
 import 'package:core/time/utc_days.dart';
 
 import '../model/stale_rates.dart';
+import 'account_groups.dart';
 import 'sort_accounts.dart';
-import 'wallet.dart';
 
 /// The kinds 帳戶 holds, in the order 依類型重新排 puts them. Money
 /// paid for someone and loans have a page of their own.
 const walletKinds = [
-  AccountKind.bank,
-  AccountKind.wallet,
   AccountKind.cash,
+  AccountKind.wallet,
+  AccountKind.bank,
   AccountKind.card,
 ];
 
@@ -54,26 +54,13 @@ List<Account> walletAccounts(Ledger ledger) {
   });
 }
 
-/// 帳戶: the net worth and what it is made of, then every account as
-/// a card in one stack, one in front. A tap on a card behind slides it to
-/// the front, and held and moved up or down the cards turn through the
-/// front; a tap on the front card opens its account. 排序 sets the order.
-class AccountsPage extends StatefulWidget {
+/// 帳戶: the net worth and what it is made of, then every account as a
+/// card under its kind, two to a row; a tap opens it. 排序 sets the order.
+class AccountsPage extends StatelessWidget {
   const AccountsPage({super.key, required this.ledger, required this.nav});
 
   final Ledger ledger;
   final Nav nav;
-
-  @override
-  State<AccountsPage> createState() => _AccountsPageState();
-}
-
-class _AccountsPageState extends State<AccountsPage> {
-  Ledger get ledger => widget.ledger;
-  Nav get nav => widget.nav;
-
-  /// The account in front, kept while the app runs; null for the last.
-  static String? _shown;
 
   Future<void> _sort(BuildContext context) =>
       openFullScreen<void>(context, (_) => SortAccountsPage(ledger: ledger));
@@ -94,8 +81,6 @@ class _AccountsPageState extends State<AccountsPage> {
           for (final a in ledger.accounts.all)
             if (a.archived && walletKinds.contains(a.kind)) a,
         ];
-        final at = accounts.indexWhere((a) => a.id == _shown);
-        final index = at < 0 ? accounts.length - 1 : at;
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
           // Named as its tab is (UX-08).
@@ -120,7 +105,10 @@ class _AccountsPageState extends State<AccountsPage> {
             ),
           ),
           children: [
-            _NetWorth(ledger: ledger),
+            _NetWorth(
+              ledger: ledger,
+              onOpen: () => nav.open(AppRoutes.netWorth),
+            ),
             if (ledger.balanceService.unrated.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s2),
@@ -139,25 +127,24 @@ class _AccountsPageState extends State<AccountsPage> {
                 padding: const EdgeInsets.only(top: Space.s2),
                 child: Text(note, style: mutedSmall),
               ),
-            SectionTitle(
-              Words.account,
-              trailing: Text(
-                countOf(accounts.length, CountUnit.pieces),
-                style: mutedSmall,
-              ),
-            ),
             if (accounts.isEmpty)
-              const Text(FlowWords.noAccountsYet, style: mutedSmall)
+              const Padding(
+                padding: EdgeInsets.only(top: Space.s5),
+                child: Text(FlowWords.noAccountsYet, style: mutedSmall),
+              )
             else
-              Wallet(
-                ledger: ledger,
-                accounts: accounts,
-                index: index,
-                onShow: (a) => setState(() => _shown = a.id),
-                onOpen: (a) => nav.open(AppRoutes.account(a.id)),
-              ),
+              for (final MapEntry(key: kind, value: group) in accountGroups(
+                accounts,
+              ).entries)
+                AccountGroup(
+                  key: ValueKey(kind),
+                  ledger: ledger,
+                  kind: kind,
+                  accounts: group,
+                  onOpen: (a) => nav.open(AppRoutes.account(a.id)),
+                ),
             if (archived.isNotEmpty) ...[
-              const SectionTitle('已封存'),
+              const SectionTitle(Words.archivedHead),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -178,11 +165,13 @@ class _AccountsPageState extends State<AccountsPage> {
 }
 
 /// The net worth on the page's tinted block, how it moved since the end
-/// of last month, and one bar of what it is made of.
+/// of last month, and one bar of what it is made of. All of it opens how
+/// it moved over time (走勢).
 class _NetWorth extends StatelessWidget {
-  const _NetWorth({required this.ledger});
+  const _NetWorth({required this.ledger, required this.onOpen});
 
   final Ledger ledger;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -207,6 +196,16 @@ class _NetWorth extends StatelessWidget {
       label: Words.netWorth,
       value: ledger.money(net),
       valueColor: AppColors.ofBalance(net),
+      onTap: onOpen,
+      end: const _Open(),
+      spoken: NetWorthWords.card(
+        [
+          ledger.spoken(net, sense: AmountSense.plain),
+          if (moved != 0) NetWorthWords.sinceLastMonth(ledger.spoken(moved)),
+          for (final (name, value, _) in shown)
+            '$name ${ledger.spoken(value, sense: AmountSense.plain)}',
+        ].join('，'),
+      ),
       trailing: moved == 0
           ? null
           : Pill(
@@ -216,6 +215,20 @@ class _NetWorth extends StatelessWidget {
       child: shown.isEmpty ? null : _MadeOf(ledger: ledger, shown: shown),
     );
   }
+}
+
+/// 走勢 ›, at the card's top right: what a tap on it opens.
+class _Open extends StatelessWidget {
+  const _Open();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(NetWorthWords.open, style: accentSmall),
+      GlyphIcon(Glyph.next, size: 16, color: AppColors.accent),
+    ],
+  );
 }
 
 /// What the net worth is made of under it: one bar of [shown]'s shares,
@@ -249,7 +262,7 @@ class _MadeOf extends StatelessWidget {
                     flex: max(1, (portions[i] * 1000).round()),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: color,
+                        color: markOf(color),
                         borderRadius: BorderRadius.circular(Radii.extraSmall),
                       ),
                     ),

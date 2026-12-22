@@ -1,15 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:design/spacing.dart';
 
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/navigation/nav.dart' show ComposeStart;
 import '../../../core/ledger/trading.dart';
 import '../../../core/platform/scan.dart';
 import 'receipt_images.dart';
 
 export '../model/compose_form.dart' show ComposeMode;
+export '../../../core/navigation/nav.dart' show ComposeStart;
 
 export 'compose_mode_look.dart';
 import 'composer_state.dart';
@@ -55,7 +58,8 @@ enum ComposeOutcome { saved, deleted, refund }
 
 /// Opens the composer as a bottom sheet for a new entry of [type] (filled
 /// in from [draft] if given), to show and change [entry], or to refund
-/// [refundOf]. A trade's fee is suggested at [brokerDiscount]. Returns
+/// [refundOf]; [entry] opens to be changed, not looked at, with a [start].
+/// A trade's fee is suggested at [brokerDiscount]. Returns
 /// what happened and the entry, or null when closed.
 Future<(ComposeOutcome, Entry)?> openComposer(
   BuildContext context,
@@ -70,24 +74,33 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   int brokerDiscount = defaultBrokerDiscount,
   BrokerMinimums brokerMinimums = BrokerMinimums.standard,
   String? note,
+  ComposeStart? start,
 }) async {
   if (!await editors.ensureAccount(context, ledger) || !context.mounted) {
     return null;
   }
+  // No handle (2026-12-20): the tabs start the sheet, which takes more of
+  // the screen with the keypad under the form.
   return showSheet<(ComposeOutcome, Entry)>(
     context,
-    (_) => Composer(
-      ledger: ledger,
-      type: entry?.type ?? draft?.type ?? type,
-      entry: entry,
-      draft: draft,
-      refundOf: refundOf ?? _original(ledger, entry),
-      categoryEditor: editors.categoryEditor,
-      photos: photos,
-      scan: scan,
-      brokerDiscount: brokerDiscount,
-      brokerMinimums: brokerMinimums,
-      note: note,
+    handle: false,
+    cap: 0.92,
+    (_) => Padding(
+      padding: const EdgeInsets.only(top: Space.s3),
+      child: Composer(
+        ledger: ledger,
+        type: entry?.type ?? draft?.type ?? type,
+        entry: entry,
+        draft: draft,
+        refundOf: refundOf ?? _original(ledger, entry),
+        categoryEditor: editors.categoryEditor,
+        photos: photos,
+        scan: scan,
+        brokerDiscount: brokerDiscount,
+        brokerMinimums: brokerMinimums,
+        note: note,
+        start: start,
+      ),
     ),
     capHeight: true,
   );
@@ -113,7 +126,11 @@ class Composer extends StatefulWidget {
     this.brokerMinimums = BrokerMinimums.standard,
     required this.categoryEditor,
     this.note,
+    this.start,
   });
+
+  /// Where [entry] opens straight to be changed, if it does.
+  final ComposeStart? start;
 
   /// What is said below the form as it opens, where a problem is said:
   /// why a record listed for review needs putting right (D153).

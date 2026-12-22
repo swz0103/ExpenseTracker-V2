@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/findable.dart';
 import 'package:design/glyphs.dart';
@@ -44,11 +43,10 @@ import '../features/overview/forms/overview_cards.dart';
 import '../features/overview/model/overview_settings.dart';
 import '../features/reminders/model/reminder_settings.dart';
 
-/// 設定: a search box for any setting by name, the main card saying
-/// when the ledger was last backed up and which ways are on (gold after
-/// three days without one), then six cards two to a row, each saying how
-/// its page stands. With [part], one of
-/// those pages.
+/// 設定: the main card saying when the ledger was last backed up and which
+/// ways are on (gold after three days without one), then six cards two to
+/// a row on one grey, each saying how its page stands; a magnifier at the
+/// top right finds any setting by name. With [part], one of those pages.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
@@ -112,27 +110,26 @@ class SettingsPage extends StatelessWidget {
           // Found in the search, but this phone does not offer it (yet):
           // said, rather than a page with nothing framed.
           onMissing: () => showNote(context, FlowWords.notOnThisPhone),
-          child: HeadedList(
-            padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6),
-            header: CenterHeader(
-              part?.label ?? SettingsWords.title,
-              onBack: nav.back,
-            ),
-            children: part == null
-                ? [
-                    SettingsSearch(
-                      onOpen: _find,
-                      services: services,
-                      contributions: _modules.contributions,
-                      child: _index(context),
-                    ),
-                  ]
-                : _page(context, part),
-          ),
+          child: part == null
+              ? SettingsSearch(
+                  onBack: nav.back,
+                  onOpen: _find,
+                  services: services,
+                  contributions: _modules.contributions,
+                  padding: _padding,
+                  children: _index(),
+                )
+              : HeadedList(
+                  padding: _padding,
+                  header: CenterHeader(part.label, onBack: nav.back),
+                  children: _page(context, part),
+                ),
         );
       },
     );
   }
+
+  static const _padding = EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s6);
 
   void _open(SettingsDestination part) =>
       nav.open(AppRoutes.settingsPart(part));
@@ -141,7 +138,7 @@ class SettingsPage extends StatelessWidget {
   void _find(FoundSetting found) =>
       nav.open(AppRoutes.settingsPart(found.page, sought: found.topic));
 
-  List<Widget> _index(BuildContext context) {
+  List<Widget> _index() {
     return [
       if (services.backupManager != null) ...[
         _backup(),
@@ -212,13 +209,32 @@ class SettingsPage extends StatelessWidget {
     ),
   );
 
-  /// The cards two to a row, each saying how its page stands.
+  /// The cards two to a row, each saying how its page stands; one to a
+  /// row where a name would have to shrink for it: large text, or a small
+  /// phone.
   Widget _cards() {
+    const gap = 10.0;
+    final cards = _cardList();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final half = AcrossCard.twoFit(context, box.maxWidth, [
+          for (final card in cards) (card.title, card.detail),
+        ], gap: gap);
+        return CardGrid(
+          [for (final card in cards) card.build(half: half)],
+          columns: half ? 2 : 1,
+          gap: gap,
+        );
+      },
+    );
+  }
+
+  List<_IndexCard> _cardList() {
     final backupManager = services.backupManager;
     final update = services.update;
-    return CardGrid([
+    return [
       if (services.notifier != null || services.calendar != null)
-        _Row(
+        _IndexCard(
           glyph: Glyph.bell,
           color: SettingsColors.reminders,
           title: SettingsDestination.reminders.label,
@@ -226,7 +242,7 @@ class SettingsPage extends StatelessWidget {
           onTap: () => _open(SettingsDestination.reminders),
         ),
       if (backupManager != null || services.privacy != null)
-        _Row(
+        _IndexCard(
           glyph: Glyph.shield,
           color: SettingsColors.security,
           title: SettingsDestination.security.label,
@@ -238,21 +254,21 @@ class SettingsPage extends StatelessWidget {
           onTap: () => _open(SettingsDestination.security),
         ),
       if (services.preferences case final preferences?)
-        _Row(
+        _IndexCard(
           glyph: Glyph.moon,
           color: SettingsColors.appearance,
           title: SettingsDestination.appearance.label,
           detail: preferences.app.appearance.label,
           onTap: () => _open(SettingsDestination.appearance),
         ),
-      _Row(
+      _IndexCard(
         glyph: Glyph.swap,
         color: SettingsColors.importExport,
         title: SettingsDestination.importExport.label,
         detail: SettingsWords.importKinds,
         onTap: () => _open(SettingsDestination.importExport),
       ),
-      _Row(
+      _IndexCard(
         glyph: Glyph.reset,
         color: SettingsColors.trash,
         title: SettingsDestination.trash.label,
@@ -263,7 +279,7 @@ class SettingsPage extends StatelessWidget {
               ),
         onTap: () => _open(SettingsDestination.trash),
       ),
-      _Row(
+      _IndexCard(
         glyph: Glyph.info,
         color: SettingsColors.about,
         title: SettingsDestination.about.label,
@@ -276,7 +292,7 @@ class SettingsPage extends StatelessWidget {
         ].join(' · '),
         onTap: () => _open(SettingsDestination.about),
       ),
-    ], gap: 10);
+    ];
   }
 
   /// How many kinds of reminder are on.
@@ -361,10 +377,10 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// A card on the settings' first page: icon on the left, its name and
-/// one line of how it stands.
-class _Row extends StatelessWidget {
-  const _Row({
+/// A card on the settings' first page: what it is of, how that page
+/// stands, and its opening.
+final class _IndexCard {
+  const _IndexCard({
     required this.glyph,
     required this.color,
     required this.title,
@@ -378,39 +394,15 @@ class _Row extends StatelessWidget {
   final String detail;
   final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    return ColorCard(
-      key: Keys.tool(title),
-      color: color,
-      onTap: onTap,
-      label: SettingsWords.cardLabel(title, detail),
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s2,
-        Space.s4,
-      ),
-      radius: Radii.largeIncreased,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SquareIcon(glyph, color, size: IconTile.row),
-          const SizedBox(height: Space.s2),
-          OneLine(
-            title,
-            style: TextStyle(
-              fontSize: TextSize.title,
-              fontWeight: FontWeight.w800,
-              color: deepOf(color),
-            ),
-          ),
-          OneLine(
-            detail,
-            style: TextStyle(fontSize: TextSize.small, color: deepOf(color)),
-          ),
-        ],
-      ),
-    );
-  }
+  /// The card, [half] a row wide or the whole of it.
+  Widget build({required bool half}) => AcrossCard(
+    key: Keys.tool(title),
+    glyph: glyph,
+    color: color,
+    title: title,
+    detail: detail,
+    onTap: onTap,
+    label: SettingsWords.cardLabel(title, detail),
+    half: half,
+  );
 }

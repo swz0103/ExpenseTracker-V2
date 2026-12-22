@@ -11,7 +11,9 @@ import '../model/debts_reads.dart';
 import '../model/words.dart';
 import 'debts_page.dart';
 import 'loan_page.dart';
+import 'loans_looks.dart';
 import 'person_page.dart';
+import 'settled_page.dart';
 
 /// The loans and debts module as the app's composition root takes it in:
 /// what it adds to the contribution points, and nothing else. The app
@@ -26,12 +28,14 @@ abstract final class LoansModule {
   static const kinds = {AccountKind.loan, AccountKind.receivable};
 
   /// Adds the module's contributions to [contributions]: its pages, its
-  /// button on 更多 and the pages of its accounts. [debts] reads people and loans from the
-  /// book a page is given; [host] is what the app gives every module.
+  /// button on 更多 and the pages of its accounts. [debts] reads people
+  /// and loans from the book a page is given; [looks] is what the app
+  /// draws on the pages; [host] is what the app gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required DebtsReads Function(BookView book) debts,
+    required LoansLooks looks,
   }) {
     contributions.on(ShellPoints.pages)
       ..add(
@@ -39,7 +43,7 @@ abstract final class LoansModule {
         ShellPage(
           key: LoansPages.debts,
           build: (context, page) =>
-              DebtsPage(page: page, debts: debts(page.book)),
+              DebtsPage(page: page, debts: debts(page.book), looks: looks),
         ),
       )
       ..add(
@@ -47,7 +51,16 @@ abstract final class LoansModule {
         ShellPage(
           key: LoansPages.account,
           parent: LoansPages.debts,
-          build: (context, page) => accountPage(page, debts(page.book)),
+          build: (context, page) => accountPage(page, debts(page.book), looks),
+        ),
+      )
+      ..add(
+        owner,
+        ShellPage(
+          key: LoansPages.settled,
+          parent: LoansPages.debts,
+          build: (context, page) =>
+              SettledPage(page: page, debts: debts(page.book)),
         ),
       );
     for (final kind in kinds) {
@@ -71,7 +84,7 @@ abstract final class LoansModule {
                 label: LoansWords.title,
                 detail: lent == 0
                     ? LoansWords.nothingOwed
-                    : LoansWords.owedOnMore(
+                    : LoansWords.owesAmount(
                         Shown(more.book.amountsHidden).money(lent),
                       ),
                 onTap: () => more.open(LoansPages.debts),
@@ -83,7 +96,11 @@ abstract final class LoansModule {
 
   /// The page of the account [PageContext.id]: a person's, or a loan's;
   /// nothing for an account gone (the page closes) or of another kind.
-  static Widget accountPage(PageContext page, DebtsReads debts) {
+  static Widget accountPage(
+    PageContext page,
+    DebtsReads debts,
+    LoansLooks looks,
+  ) {
     final id = page.id;
     if (id == null || !page.book.contains(id)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => page.nav.back());
@@ -94,12 +111,14 @@ abstract final class LoansModule {
         key: ValueKey(('person', id)),
         page: page,
         debts: debts,
+        looks: looks,
         personId: id,
       ),
       AccountKind.loan => LoanPage(
         key: ValueKey(('loan', id)),
         page: page,
         debts: debts,
+        looks: looks,
         loanId: id,
       ),
       _ => const SizedBox.shrink(),

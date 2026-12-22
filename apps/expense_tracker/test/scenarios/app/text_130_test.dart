@@ -1,5 +1,4 @@
-import 'package:design/components.dart';
-import 'package:flutter/material.dart';
+import 'package:expense_tracker/src/features/tags/ui/merchant_bars.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
@@ -12,45 +11,21 @@ import '../../support/places.dart';
 void main() {
   setUpAll(loadFonts);
 
-  /// The width of the first card of 總覽's day row.
-  Future<double> dayCard(WidgetTester tester, double text) async {
+  /// Whether a merchant's name and what a visit comes to share a line.
+  Future<bool> onOneLine(WidgetTester tester, double text) async {
     await show(tester, 360, text, height: 1600);
-    await tester.pumpAndSettle();
-    // A list at the standard sizes; with large text a row as tall as its
-    // tallest card, for a title on more lines (review 140).
-    final row = find.byWidgetPredicate(
-      (w) => switch (w) {
-        ListView(:final scrollDirection) ||
-        SingleChildScrollView(
-          :final scrollDirection,
-        ) => scrollDirection == Axis.horizontal,
-        _ => false,
-      },
-    );
-    final card = find.descendant(of: row, matching: find.byType(ColorCard));
-    return tester.getSize(card.first).width;
+    await go(tester, ['更多', '標籤與商家']);
+    final bar = find.byType(MerchantBar).first;
+    final name = tester.widget<MerchantBar>(bar).merchant.name;
+    Finder within(Finder words) => find.descendant(of: bar, matching: words);
+    final top = tester.getCenter(within(find.text(name))).dy;
+    final each = tester.getCenter(within(find.textContaining('每次約'))).dy;
+    return (top - each).abs() < 6;
   }
 
-  testWidgets('總覽\'s day cards are as wide at 130% as at 100%', (tester) async {
-    final standard = await dayCard(tester, 1.0);
-    expect(await dayCard(tester, 1.3), standard);
-    expect(await dayCard(tester, 1.5), greaterThan(standard));
-  });
-
-  /// Whether the 商家 podium stands at its standard height.
-  Future<bool> standardPodium(WidgetTester tester, double text) async {
-    await show(tester, 360, text, height: 1600);
-    await tester.pumpAndSettle();
-    await go(tester, ['更多', '標籤與商家', '商家']);
-    return find
-        .byWidgetPredicate((w) => w is SizedBox && w.height == 220)
-        .evaluate()
-        .isNotEmpty;
-  }
-
-  testWidgets('the 商家 podium is as tall at 130% as at 100%', (tester) async {
-    expect(await standardPodium(tester, 1.0), isTrue);
-    expect(await standardPodium(tester, 1.3), isTrue);
-    expect(await standardPodium(tester, 1.5), isFalse);
+  testWidgets('常去的商家 is laid out at 130% as at 100%', (tester) async {
+    expect(await onOneLine(tester, 1.0), isTrue);
+    expect(await onOneLine(tester, 1.3), isTrue);
+    expect(await onOneLine(tester, 1.5), isFalse);
   });
 }

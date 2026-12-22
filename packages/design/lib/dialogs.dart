@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'sizes.dart';
+import 'components/button_face.dart';
 import 'keys.dart';
 import 'components/colours.dart';
 import 'components/panels.dart';
@@ -26,7 +26,7 @@ class DialogFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.paper,
+    backgroundColor: AppColors.dialog,
     insetPadding: const EdgeInsets.symmetric(
       horizontal: Space.s4,
       vertical: Space.s6,
@@ -146,29 +146,24 @@ class DialogChoice extends StatelessWidget {
       ChoiceTone.danger => AppColors.danger,
     };
     final off = onTap == null;
-    return Material(
-      color: mark == null || off ? AppColors.surface : chosenFill(mark),
-      borderRadius: BorderRadius.circular(Radii.large),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.large),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Controls.row),
-          child: Center(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: off
-                    ? AppColors.muted
-                    : mark == null
-                    ? AppColors.ink
-                    : chosenInk(mark),
-              ),
-            ),
-          ),
+    return ButtonFace(
+      color: off
+          ? AppColors.surface
+          : mark == null
+          ? PressColors.choice
+          : solidFill(mark),
+      onTap: onTap,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: TextSize.title,
+          fontWeight: FontWeight.w800,
+          color: off
+              ? AppColors.muted
+              : mark == null
+              ? AppColors.ink
+              : solidInk(mark),
         ),
       ),
     );
@@ -207,6 +202,103 @@ Future<bool> confirm(
     ),
   );
   return ok == true;
+}
+
+/// Asks to go ahead with something that changes the whole book and cannot
+/// be taken back (confirmation level 3), such as clearing the book or
+/// putting a backup in its place: a short [title], [body] saying what is
+/// lost (how many records, when it was last backed up), and a field where
+/// [word] must be typed before the red [action] can be pressed.
+Future<bool> confirmByTyping(
+  BuildContext context,
+  String title,
+  String action, {
+  required String body,
+  required String word,
+}) async {
+  final ok = await showPanel<bool>(
+    context,
+    (context) =>
+        _TypedConfirm(title: title, body: body, word: word, action: action),
+  );
+  return ok == true;
+}
+
+/// [confirmByTyping]'s panel; it owns its text controller.
+class _TypedConfirm extends StatefulWidget {
+  const _TypedConfirm({
+    required this.title,
+    required this.body,
+    required this.word,
+    required this.action,
+  });
+
+  final String title;
+  final String body;
+  final String word;
+  final String action;
+
+  @override
+  State<_TypedConfirm> createState() => _TypedConfirmState();
+}
+
+class _TypedConfirmState extends State<_TypedConfirm> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _typed => _controller.text.trim() == widget.word;
+
+  @override
+  Widget build(BuildContext context) => DialogBlock(
+    title: widget.title,
+    body: widget.body,
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          Words.typeToGoAhead(widget.word),
+          textAlign: TextAlign.center,
+          style: mutedSmall,
+        ),
+        const SizedBox(height: Space.s2),
+        TextField(
+          key: Keys.askedText,
+          controller: _controller,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: widget.word,
+            filled: true,
+            fillColor: AppColors.surface,
+            constraints: const BoxConstraints(minHeight: Space.target),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(Radii.large),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+      ],
+    ),
+    choices: [
+      DialogChoice(
+        Words.cancel,
+        key: Keys.confirmCancel,
+        onTap: () => Navigator.of(context).pop(false),
+      ),
+      DialogChoice(
+        widget.action,
+        key: Keys.confirm,
+        tone: ChoiceTone.danger,
+        onTap: _typed ? () => Navigator.of(context).pop(true) : null,
+      ),
+    ],
+  );
 }
 
 /// Tells [title] and, under it, [body], with one [Words.gotIt] to close.
@@ -280,7 +372,7 @@ class _ItemChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
+    color: PressColors.choice,
     borderRadius: BorderRadius.circular(Radii.large),
     child: InkWell(
       borderRadius: BorderRadius.circular(Radii.large),
@@ -310,16 +402,23 @@ class _ItemChoice extends StatelessWidget {
 
 /// Asks for a line of text under a short [title], [body] saying what it
 /// is for when given; null when cancelled or left empty. 取消 and 完成, as
-/// [confirm]'s, and the keyboard's own done too.
+/// [confirm]'s, and the keyboard's own done too. [keyboard] is the
+/// keyboard shown, such as one for a number.
 Future<String?> askText(
   BuildContext context,
   String title, {
   String initial = '',
   String? body,
+  TextInputType? keyboard,
 }) async {
   final text = await showPanel<String>(
     context,
-    (context) => _TextDialog(title: title, body: body, initial: initial),
+    (context) => _TextDialog(
+      title: title,
+      body: body,
+      initial: initial,
+      keyboard: keyboard,
+    ),
   );
   final trimmed = text?.trim() ?? '';
   return trimmed.isEmpty ? null : trimmed;
@@ -332,11 +431,13 @@ class _TextDialog extends StatefulWidget {
     required this.title,
     required this.body,
     required this.initial,
+    this.keyboard,
   });
 
   final String title;
   final String? body;
   final String initial;
+  final TextInputType? keyboard;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
@@ -361,11 +462,13 @@ class _TextDialogState extends State<_TextDialog> {
       key: Keys.askedText,
       controller: _controller,
       autofocus: true,
+      keyboardType: widget.keyboard,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _done(),
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.surface,
+        constraints: const BoxConstraints(minHeight: Space.target),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.large),
           borderSide: BorderSide.none,

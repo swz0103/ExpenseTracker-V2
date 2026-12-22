@@ -35,12 +35,14 @@ class UpgradeHeldPage extends StatelessWidget {
   final VoidCallback onWithoutBackup;
 
   Future<void> _skip(BuildContext context) async {
-    final sure = await confirm(
+    // Confirmation level 3 (2026-12-20): the whole book, and no way
+    // back but an older backup, so the word is typed first.
+    final sure = await confirmByTyping(
       context,
       upgradeHeldConfirm,
       upgradeHeldConfirmAction,
-      danger: true,
       body: upgradeHeldConfirmBody,
+      word: upgradeHeldConfirmWord,
     );
     if (sure) onWithoutBackup();
   }

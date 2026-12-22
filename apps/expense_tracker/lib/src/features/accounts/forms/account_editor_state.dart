@@ -259,6 +259,9 @@ class AccountEditorState extends State<AccountEditor> {
 
   /// A centre panel of colours: the kind's own first, then the others.
   Future<void> _pickColor() async {
+    final own = accountKindColor(accountForm.kind);
+    // As a colour is kept: its value on the light theme.
+    final kept = own is Shade ? own.light : own.toARGB32();
     final picked = await showPanel<int>(
       context,
       (context) => CenterPanel(
@@ -269,20 +272,21 @@ class AccountEditorState extends State<AccountEditor> {
         body: Wrap(
           spacing: 8,
           runSpacing: 8,
-          alignment: WrapAlignment.center,
           children: [
             SwatchButton(
-              color: accountKindColor(accountForm.kind),
+              color: own,
               label: '預設',
-              selected: accountForm.color == null,
+              selected: accountForm.color == null || accountForm.color == kept,
               onTap: () => Navigator.of(context).pop(-1),
             ),
+            // The kind's own once, not again among the others.
             for (final c in AppColors.categoryColors)
-              SwatchButton(
-                color: shownColor(c),
-                selected: accountForm.color == c.toARGB32(),
-                onTap: () => Navigator.of(context).pop(c.toARGB32()),
-              ),
+              if (c.toARGB32() != kept)
+                SwatchButton(
+                  color: shownColor(c),
+                  selected: accountForm.color == c.toARGB32(),
+                  onTap: () => Navigator.of(context).pop(c.toARGB32()),
+                ),
           ],
         ),
         actions: [
@@ -432,7 +436,7 @@ class AccountEditorState extends State<AccountEditor> {
                 color: color,
                 selected: key == shownIcon,
                 size: 40,
-                background: AppColors.white,
+                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.icon = key),
               ),
             ),
@@ -445,12 +449,11 @@ class AccountEditorState extends State<AccountEditor> {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: PressColors.raised,
                   borderRadius: BorderRadius.circular(Radii.medium),
                 ),
                 padding: const EdgeInsets.all(Space.half),
-                // As large as the phone's text, until the square beside the
-                // icons is full.
+                // As large as the phone's text, until the square is full.
                 child: const FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -485,7 +488,7 @@ class AccountEditorState extends State<AccountEditor> {
               ChoicePill(
                 label: code == homeCode ? currencyName(code) : code,
                 selected: code == accountForm.currency,
-                background: AppColors.white,
+                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.currency = code),
               ),
               const SizedBox(width: Space.s2),
@@ -493,7 +496,7 @@ class AccountEditorState extends State<AccountEditor> {
             ChoicePill(
               label: '更多',
               selected: false,
-              background: AppColors.white,
+              background: PressColors.raised,
               onTap: _moreCurrencies,
             ),
           ],

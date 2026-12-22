@@ -195,7 +195,7 @@ void main() {
   testWidgets('a merchant\'s page says how often, when last and first', (
     tester,
   ) async {
-    await open(tester, ['商家', '星巴克']);
+    await open(tester, ['星巴克']);
     final visits = at('星巴克').length;
     expect(find.text('去過'), findsOneWidget);
     expect(find.text('$visits 次', findRichText: true), findsOneWidget);
@@ -208,7 +208,7 @@ void main() {
   });
 
   testWidgets('改名 a merchant to another merges them at once', (tester) async {
-    await open(tester, ['商家', '星巴克']);
+    await open(tester, ['星巴克']);
     final both = {...at('星巴克'), ...at('家樂福')};
     await rename(tester, '家樂福');
     expect(find.byKey(Keys.confirm), findsNothing);
@@ -219,7 +219,7 @@ void main() {
 
   testWidgets('刪除商家 takes the merchant off its entries; 復原 puts it '
       'back', (tester) async {
-    await open(tester, ['商家', 'Apple']);
+    await open(tester, ['看全部', 'Apple']);
     final apple = at('Apple');
     await go(tester, ['~更多選項', '刪除商家']);
     expect(find.byKey(Keys.confirm), findsNothing);
@@ -257,7 +257,7 @@ void main() {
     );
     for (final path in [
       ['#美國行'],
-      ['商家', 'Diner'],
+      ['看全部', 'Diner'],
     ]) {
       await show(tester, 390, 1, book: ledger);
       await go(tester, ['更多', '標籤與商家', ...path]);
@@ -269,7 +269,7 @@ void main() {
   testWidgets('review 88, R88-5: a tag only on 預定 entries is listed, '
       'counted, opened and offered to merge into', (tester) async {
     ledger = book();
-    for (final tag in ledger.reportService.tags) {
+    for (final tag in ledger.nameService.tags) {
       ledger.entryCommands.renameTag(tag, '');
     }
     ledger.entryCommands.add(
@@ -284,7 +284,7 @@ void main() {
         tags: const ['日本'],
       ),
     );
-    expect(ledger.reportService.tagStats, isEmpty);
+    expect(ledger.nameService.tagStats, isEmpty);
     await show(tester, 390, 1, book: ledger);
     await go(tester, ['更多', '標籤與商家']);
     expect(find.textContaining('同一趟旅行或計畫'), findsNothing);
@@ -307,13 +307,10 @@ void main() {
         merchant: '台電',
       ),
     );
-    expect(
-      ledger.reportService.merchantStats.any((m) => m.$1 == '台電'),
-      isFalse,
-    );
-    expect(ledger.reportService.merchants, contains('台電'));
+    expect(ledger.nameService.merchantStats.any((m) => m.$1 == '台電'), isFalse);
+    expect(ledger.nameService.merchants, contains('台電'));
     await show(tester, 390, 1, book: ledger);
-    await go(tester, ['更多', '標籤與商家', '商家', '台電']);
+    await go(tester, ['更多', '標籤與商家', '看全部', '台電']);
     expect(find.text('紀錄'), findsWidgets);
     expect(find.textContaining('1,800'), findsWidgets);
     // Not been yet: 0 visits and the day it is planned for (R97-3).
@@ -343,7 +340,7 @@ void main() {
     final mine = at('#1 咖啡');
     expect(mine, isNotEmpty);
     await show(tester, 390, 1, book: ledger);
-    await go(tester, ['更多', '標籤與商家', '商家', '#1 咖啡']);
+    await go(tester, ['更多', '標籤與商家', '#1 咖啡']);
     await go(tester, ['~更多選項', '改名']);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -367,7 +364,7 @@ void main() {
     );
     final both = {...at('星巴克'), ...at('公司')};
     await show(tester, 390, 1, book: ledger);
-    await go(tester, ['更多', '標籤與商家', '商家', '星巴克']);
+    await go(tester, ['更多', '標籤與商家', '星巴克']);
     await rename(tester, '公司');
     expect(at('公司'), both);
     expect(find.text('已把「星巴克」合併到「公司」'), findsOneWidget);

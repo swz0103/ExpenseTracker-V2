@@ -11,7 +11,6 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
 // The page of people a spending is paid for, opened from the entry form.
@@ -76,27 +75,20 @@ class _PeopleChoicesState extends State<PeopleChoices> {
           },
         ),
         const SizedBox(height: Space.s2),
-        SizedBox(
-          height: 52,
-          child: FilledButton(
-            onPressed: () => widget.onDone(_picked),
-            // With nobody picked it only closes the panel: a quiet button,
-            // so 不代墊 does not read as the thing to press.
-            style: _picked.isEmpty
-                ? solidButton(
-                    AppColors.surface,
-                    ink: widget.color,
-                    radius: Radii.large,
-                  )
-                : solidButton(widget.color, radius: Radii.large),
-            child: Text(
-              _picked.isEmpty
-                  ? '不代墊'
-                  : '${Words.done}（${countOf(_picked.length, CountUnit.people)}）',
-              style: const TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
-              ),
+        FilledButton(
+          onPressed: () => widget.onDone(_picked),
+          // With nobody picked it only closes the panel: a quiet button,
+          // so 不代墊 does not read as the thing to press.
+          style: _picked.isEmpty
+              ? solidButton(PressColors.choice, ink: pressInk(widget.color))
+              : solidButton(widget.color),
+          child: Text(
+            _picked.isEmpty
+                ? '不代墊'
+                : '${Words.done}（${countOf(_picked.length, CountUnit.people)}）',
+            style: const TextStyle(
+              fontSize: TextSize.title,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

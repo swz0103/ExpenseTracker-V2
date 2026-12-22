@@ -6,18 +6,27 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/widgets/search_box.dart'
+    show searchPause;
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/start_section.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'built_places.dart';
 import 'fake_calendar.dart';
+import 'fake_folder.dart';
 import 'large_book.dart';
 import 'place.dart';
 import 'review_book.dart';
@@ -46,12 +55,21 @@ Future<void> loadFonts() async {
 /// the thing to press ([go]); a card that also holds a switch named as it
 /// is is reached by its own words, so the switch is not pressed instead.
 const places = <(String, List<String>)>[
-  ('總覽', []),
+  ('首頁', []),
+  ('搜尋', ['~搜尋']),
+  // 家 is in a merchant and a recurring item, 每 in a setting too.
+  ('搜尋 結果', ['~搜尋', '=家']),
+  ('搜尋 含設定', ['~搜尋', '=每']),
+  ('搜尋 一種', ['~搜尋', '=家', '^紀錄 ']),
+  ('搜尋 這種沒有', ['~搜尋', '=超市', '固定收支 0']),
+  ('搜尋 找不到', ['~搜尋', '=沒有這種東西']),
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
   ('篩選', ['紀錄', '~篩選']),
   ('選日期區間', ['紀錄', '~篩選', '自訂']),
   ('帳戶', ['帳戶']),
+  ('淨資產走勢', ['帳戶', '淨資產走勢']),
+  ('淨資產 改目標', ['帳戶', '淨資產走勢', '改目標']),
   ('信用卡', ['帳戶', '日常信用卡']),
   ('新增帳戶', ['帳戶', '新增']),
   ('帳戶 卡片顏色', ['帳戶', '新增', '@卡片顏色']),
@@ -68,27 +86,32 @@ const places = <(String, List<String>)>[
   ('代墊與借貸', ['更多', '代墊與借貸']),
   ('貸款', ['更多', '代墊與借貸', '車貸']),
   ('代墊對象', ['更多', '代墊與借貸', '代墊朋友']),
+  ('幫某人付錢', ['更多', '代墊與借貸', '幫某人付錢']),
   ('新增貸款', ['更多', '代墊與借貸', '~新增貸款']),
-  ('編輯貸款', ['更多', '代墊與借貸', '車貸', '~更多選項', '編輯']),
+  ('編輯貸款', ['更多', '代墊與借貸', '車貸', '編輯']),
   ('預算管理', ['更多', '預算管理']),
-  ('預算 選月份', ['更多', '預算管理', '10 月']),
+  ('預算 選月份', ['更多', '預算管理', '2026 年 10 月']),
   ('預算 編輯', ['更多', '預算管理', '居家生活']),
   ('定期交易', ['更多', '定期交易']),
-  ('管理固定項目', ['更多', '定期交易', '~管理']),
-  ('編輯定期交易', ['更多', '定期交易', '~管理', 'Netflix']),
-  ('定期交易 重複', ['更多', '定期交易', '~管理', 'Netflix', '^每月 5 日']),
-  ('定期交易 重複 每週', ['更多', '定期交易', '~管理', 'Netflix', '^每月 5 日', '每週']),
-  ('定期交易 其他設定', ['更多', '定期交易', '~管理', 'Netflix', '其他設定']),
-  ('訂閱與固定支出', ['更多', '定期交易', '固定支出/年 ›']),
+  ('定期交易 全部項目', ['更多', '定期交易', '全部項目']),
+  ('編輯定期交易', ['更多', '定期交易', '全部項目', 'Netflix']),
+  ('定期交易 重複', ['更多', '定期交易', '全部項目', 'Netflix', '^每月 5 日']),
+  ('定期交易 重複 每週', ['更多', '定期交易', '全部項目', 'Netflix', '^每月 5 日', '每週']),
+  ('定期交易 其他設定', ['更多', '定期交易', '全部項目', 'Netflix', '其他設定']),
+  ('定期交易 已暫停', ['更多', '定期交易', '已暫停']),
   ('分類', ['更多', '分類']),
   ('編輯分類', ['更多', '分類', '居家生活']),
   ('新增分類', ['更多', '分類', '新增']),
   ('分類 換圖示', ['更多', '分類', '居家生活', '@換圖示']),
   ('新增子分類', ['更多', '分類', '居家生活', '^子分類']),
-  ('標籤', ['更多', '標籤與商家']),
-  ('商家', ['更多', '標籤與商家', '商家']),
-  ('一個商家', ['更多', '標籤與商家', '商家', '星巴克']),
-  ('商家改名', ['更多', '標籤與商家', '商家', '星巴克', '~更多選項', '改名']),
+  ('標籤與商家', ['更多', '標籤與商家']),
+  ('往年的標籤', ['更多', '標籤與商家', '看 2025 年的標籤']),
+  ('全部商家', ['更多', '標籤與商家', '看全部']),
+  ('商家 依金額', ['更多', '標籤與商家', '金額']),
+  ('找標籤和商家', ['更多', '標籤與商家', '~搜尋標籤和商家']),
+  ('一個標籤', ['更多', '標籤與商家', '#家用']),
+  ('一個商家', ['更多', '標籤與商家', '星巴克']),
+  ('商家改名', ['更多', '標籤與商家', '星巴克', '~更多選項', '改名']),
   ('設定', ['更多', '設定']),
   ('匯入與匯出', ['更多', '設定', '匯入與匯出']),
   ('匯入 CSV', ['更多', '設定', '匯入與匯出', 'CSV 檔案']),
@@ -102,7 +125,7 @@ const places = <(String, List<String>)>[
   ('外觀與操作', ['更多', '設定', '外觀與操作']),
   ('外觀', ['更多', '設定', '外觀與操作', '外觀']),
   ('桌面小工具', ['更多', '設定', '外觀與操作', '桌面小工具']),
-  ('總覽區塊', ['更多', '設定', '外觀與操作', '總覽區塊']),
+  ('首頁區塊', ['更多', '設定', '外觀與操作', '首頁區塊']),
   ('最近刪除', ['更多', '設定', '最近刪除']),
   ('備份與還原', ['更多', '設定', '沒有自動備份']),
   ('記一筆', ['~記一筆']),
@@ -116,14 +139,17 @@ const places = <(String, List<String>)>[
   ('記一筆 選日期', ['~記一筆', '今天']),
   ('記一筆 全部分類', ['~記一筆', '全部']),
   ('記一筆 計算機', ['~記一筆', '~金額']),
+  ('定期交易 已入帳', ['更多', '定期交易', '已入帳']),
 ];
 
 /// More places, reached on [reviewLedger] with a password, a fingerprint,
 /// a phone with a calendar to link: what the demo ledger has none of.
 const reviewPaths = <(String, List<String>)>[
-  ('紀錄 預定與退款', ['紀錄']),
+  // The refund is on 10/3, last week of the review book's 10/8: its
+  // week is opened first (紀錄 folds the weeks before this one).
+  ('紀錄 預定與退款', ['紀錄', '10/1 – 10/3']),
   ('檢視預定', ['紀錄', '朋友聚餐訂位']),
-  ('檢視退款', ['紀錄', '退款']),
+  ('檢視退款', ['紀錄', '10/1 – 10/3', '退款']),
   ('預算 預估', ['更多', '預算管理']),
   ('信用卡 順延', ['帳戶', '國慶信用卡']),
   ('券商帳戶', ['帳戶', '永豐證券']),
@@ -184,12 +210,13 @@ List<Place> placesOn([Ledger Function()? book]) => [
 
 /// Every place, to check: the paths of [places] on the demo ledger, the
 /// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
-/// first steps ([newBookPlace]), and what is built where it stands
-/// ([builtPlaces]).
+/// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
+/// what is built where it stands ([builtPlaces]).
 final allPlaces = <Place>[
   ...placesOn(),
   ...reviewPlaces,
   newBookPlace,
+  settledPlace,
   ...builtPlaces,
 ];
 
@@ -208,9 +235,19 @@ Ledger newLedger() => Ledger(
   recurring: const [],
 );
 
-/// 總覽 of a [newLedger]: the first steps over the rest (UX-12), which
-/// no other book shows, as each has entries from long ago.
-final newBookPlace = Place('總覽 新帳本', (tester, look) async {
+/// A phone that can back up into a folder, none chosen yet.
+PhoneBackup noFolderYet(BackupSettings settings) => PhoneBackup(
+  FakeFolder(),
+  settings,
+  withBackup: (use) async {},
+  revision: () => 1,
+  ledger: 'L1',
+);
+
+/// 首頁 of a [newLedger]: the first steps over the rest (UX-12) and
+/// 開始使用 under it (N2), which no other book shows, as each has entries
+/// from long ago; on a phone that can back up, so all four are listed.
+final newBookPlace = Place('首頁 新帳本', (tester, look) async {
   await show(
     tester,
     look.width,
@@ -219,8 +256,35 @@ final newBookPlace = Place('總覽 新帳本', (tester, look) async {
     still: look.still,
     scaler: look.scaler,
     book: newLedger(),
+    phone: noFolderYet,
   );
   expect(find.byType(StartSteps), findsOneWidget);
+  expect(find.byType(StartSection), findsOneWidget);
+});
+
+/// 代墊與借貸's people who owe nothing now: the demo ledger's one person
+/// owes, so on a book where they paid it all back.
+final settledPlace = Place('代墊 已結清', (tester, look) async {
+  final book = demoLedger();
+  book.entryCommands.add(
+    TransferDrafts.between(
+      id: 'paid-back',
+      date: book.today,
+      from: 'lent',
+      to: 'bank',
+      amount: book.balanceService.balance('lent'),
+    ),
+  );
+  await show(
+    tester,
+    look.width,
+    look.text,
+    height: look.height,
+    still: look.still,
+    scaler: look.scaler,
+    book: book,
+  );
+  await go(tester, const ['更多', '代墊與借貸', '已結清 1 人'], scroll: true);
 });
 
 /// The paths of [places] and [reviewPaths] again, on their books with
@@ -255,6 +319,7 @@ Future<void> show(
   TextScaler? scaler,
   BackupManager? keys,
   CalendarSync? calendar,
+  PhoneBackup Function(BackupSettings settings)? phone,
   Stopwatch? built,
   Stopwatch? settled,
 }) async {
@@ -290,6 +355,7 @@ Future<void> show(
             market: stand.market,
             backupManager: keys ?? stand.backupManager,
             calendar: calendar,
+            phone: phone?.call(preferences.backup),
           ),
         ),
       ),
@@ -308,7 +374,8 @@ Future<void> show(
 /// screen reader's own tap, so a place a screen reader cannot reach
 /// fails here. `@` before the words is the same, kept for paths written
 /// so; `~` presses a button by its tooltip instead; `^` takes the last
-/// one found, as a sheet over a page that holds the same words.
+/// one found, as a sheet over a page that holds the same words; `=` types
+/// the words into the page's box and waits for the search to be done.
 ///
 /// With [scroll], a step not on the screen is scrolled to, down the page
 /// on top, as a screen reader user swipes on: on a large book a demo
@@ -360,7 +427,10 @@ Future<void> _go(
   for (final step in taps) {
     final last = step.startsWith('^');
     final words = last ? step.substring(1) : step;
-    if (words.startsWith('~')) {
+    if (words.startsWith('=')) {
+      await tester.enterText(find.byType(EditableText), words.substring(1));
+      await tester.pump(searchPause);
+    } else if (words.startsWith('~')) {
       final button = find.byTooltip(words.substring(1));
       expect(button, findsWidgets, reason: 'no button 「$words」');
       await tester.ensureVisible(button.first);
@@ -403,3 +473,13 @@ Future<bool> _scrollOn(WidgetTester tester) async {
   }
   return false;
 }
+
+/// Whether what a screen reader calls [label] is the one chosen, such as
+/// an account among the chips of 記一筆.
+bool picked(WidgetTester tester, String label) =>
+    tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .getSemanticsData()
+        .flagsCollection
+        .isSelected ==
+    Tristate.isTrue;

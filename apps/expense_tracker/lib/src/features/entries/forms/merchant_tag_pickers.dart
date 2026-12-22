@@ -5,6 +5,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -210,7 +211,7 @@ class _TagPickerState extends State<TagPicker> {
           onPressed: () => widget.onDone(_picked),
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(Space.target),
+            minimumSize: Size.fromHeight(Controls.button),
           ),
           child: const Text(Words.done),
         ),

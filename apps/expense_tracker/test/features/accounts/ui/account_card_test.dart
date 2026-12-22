@@ -1,83 +1,74 @@
-import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Batches implements LedgerDataSource {
-  @override
-  Future<void> keep(WriteBatch batch) async {}
+import '../../../baseline/baseline_ledger.dart';
 
-  @override
-  Future<Ledger> load() => throw UnimplementedError();
-}
+Future<void> _show(WidgetTester tester, Ledger ledger, String id) =>
+    tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 154,
+              child: AccountCard(ledger: ledger, account: ledger.account(id)),
+            ),
+          ),
+        ),
+      ),
+    );
 
 void main() {
-  final day = DateTime.utc(2026, 11, 10);
-  const bank = Account('bank', '銀行', AccountKind.bank, 100000);
-
-  Entry move(String id, String to, int amount, {int fee = 0}) => Entry(
-    id: id,
-    date: day,
-    type: EntryType.transfer,
-    amount: amount,
-    account: 'bank',
-    category: transferCategory,
-    to: to,
-    fee: fee,
+  final ledger = ledgerOf(
+    today: day(2026, 10, 4),
+    accounts: const [
+      Account('bank', '銀行', AccountKind.bank, 5000),
+      Account('over', '透支', AccountKind.bank, -300),
+      Account('card', '卡', AccountKind.card, 0, closingDay: 25, dueDay: 15),
+      Account('usd', '美元', AccountKind.bank, 12345, currency: 'USD'),
+    ],
+    entries: [
+      // Billed by the statement closing 9/25, due 10/15.
+      entryOf('billed', day(2026, 9, 20), EntryType.expense, 7680, 'card'),
+      // After it closed: owed, not asked for yet.
+      entryOf('since', day(2026, 9, 28), EntryType.expense, 3149, 'card'),
+    ],
   );
 
-  test('D20: 本月支出 counts spending as the reports do, not money moved', () {
-    final ledger = Ledger(
-      today: day,
-      accounts: const [
-        bank,
-        Account('cash', '現金', AccountKind.cash, 0),
-        Account('card', '信用卡', AccountKind.card, 0, closingDay: 5, dueDay: 20),
-        Account('amy', '小美', AccountKind.receivable, 0),
-      ],
-      categories: [Category('飲食', 'food', 0xFF5C9A83)],
-      entries: [
-        Entry(
-          id: 'lunch',
-          date: day,
-          type: EntryType.expense,
-          amount: 1000,
-          account: 'bank',
-          category: '飲食',
-        ),
-        Entry(
-          id: 'back',
-          date: day,
-          type: EntryType.income,
-          amount: 200,
-          account: 'bank',
-          category: '飲食',
-          refundOf: 'lunch',
-        ),
-        // A card payment, money lent and a move to cash with its fee.
-        move('pay', 'card', 5000),
-        move('lend', 'amy', 300),
-        move('atm', 'cash', 400, fee: 15),
-        // Last month's spending is not this month's.
-        Entry(
-          id: 'old',
-          date: DateTime.utc(2026, 10, 31),
-          type: EntryType.expense,
-          amount: 70,
-          account: 'bank',
-          category: '飲食',
-        ),
-      ],
-      holdings: const [],
-      budgets: const [],
-      recurring: const [],
-      dataSource: _Batches(),
+  testWidgets('a credit card shows what its last statement asks, not all it '
+      'owes, and the day it is due', (tester) async {
+    await _show(tester, ledger, 'card');
+    expect(find.text('7,680'), findsOneWidget);
+    expect(find.text('10/15 繳'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('7,680')).label,
+      contains('本期應繳 7,680 元'),
     );
-    // 1000 spent - 200 refunded + 15 transfer fee = 815; the 5,000 paid
-    // to the card, the 300 lent and the 400 moved are not spending.
-    expect(spentThisMonth(ledger, bank), 815);
-    expect(ledger.reportService.expense(2026, 11, account: 'cash'), 0);
-    // The month's whole spending is the same sum: one account spent it.
-    expect(ledger.reportService.expense(2026, 11), 815);
+  });
+
+  testWidgets('an account shows its balance, red below nothing', (
+    tester,
+  ) async {
+    await _show(tester, ledger, 'bank');
+    expect(tester.widget<Text>(find.text('5,000')).style!.color, AppColors.ink);
+    await _show(tester, ledger, 'over');
+    expect(
+      tester.widget<Text>(find.textContaining('300')).style!.color,
+      AppColors.negative,
+    );
+  });
+
+  testWidgets('a foreign one without a rate says no worth', (tester) async {
+    await _show(tester, ledger, 'usd');
+    expect(find.textContaining('123.45'), findsOneWidget);
+    expect(find.textContaining('約'), findsNothing);
+  });
+
+  test('the kinds as the cards write them', () {
+    expect(cardKindLabel(ledger.account('usd')), '銀行 · USD');
+    expect(cardKindLabel(ledger.account('card')), '信用卡');
   });
 }

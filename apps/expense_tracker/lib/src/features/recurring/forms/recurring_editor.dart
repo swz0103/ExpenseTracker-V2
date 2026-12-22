@@ -23,18 +23,16 @@ import 'package:design/words/words.dart';
 
 import 'recurring_repeat.dart';
 
-/// Opens the form of a recurring item as a bottom sheet: a new one
-/// (starting [on] that day, when given), or [item] to change. Saving
-/// writes to [ledger] directly.
+/// Opens the form of a recurring item as a bottom sheet: a new one, or
+/// [item] to change. Saving writes to [ledger] directly.
 Future<void> editRecurring(
   BuildContext context,
   Ledger ledger, {
   Recurring? item,
-  DateTime? on,
 }) {
   return showSheet<void>(
     context,
-    (_) => _RecurringEditor(ledger: ledger, item: item, on: on),
+    (_) => _RecurringEditor(ledger: ledger, item: item),
   );
 }
 
@@ -45,11 +43,10 @@ Future<void> editRecurring(
 /// defaults (when it starts, booked by itself, an end, paused); and the
 /// save button in the side's colour.
 class _RecurringEditor extends StatefulWidget {
-  const _RecurringEditor({required this.ledger, this.item, this.on});
+  const _RecurringEditor({required this.ledger, this.item});
 
   final Ledger ledger;
   final Recurring? item;
-  final DateTime? on;
 
   @override
   State<_RecurringEditor> createState() => _RecurringEditorState();
@@ -57,7 +54,7 @@ class _RecurringEditor extends StatefulWidget {
 
 class _RecurringEditorState extends State<_RecurringEditor> {
   /// The fields and what saving does.
-  late final _f = RecurringForm(widget.ledger, old: widget.item, on: widget.on);
+  late final _f = RecurringForm(widget.ledger, old: widget.item);
   late final TextEditingController _name = TextEditingController(text: _f.name)
     ..addListener(() => _f.name = _name.text);
   String? _problem;
@@ -287,18 +284,11 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           ),
         ),
         if (editing)
-          Material(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(Radii.large),
-            child: IconButton(
-              tooltip: Words.delete,
-              onPressed: _remove,
-              icon: const GlyphIcon(
-                Glyph.trash,
-                size: 18,
-                color: AppColors.danger,
-              ),
-            ),
+          FaceIconButton(
+            glyph: Glyph.trash,
+            label: Words.delete,
+            color: AppColors.danger,
+            onPressed: _remove,
           )
         else
           GlyphIcon(Glyph.edit, size: 16, color: ink),

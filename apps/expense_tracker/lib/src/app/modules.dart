@@ -1,3 +1,4 @@
+import 'package:design/design_system.dart' show ActionButton;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
 import 'package:ledger_import_export/feature.dart';
@@ -23,8 +24,8 @@ import '../core/widgets/pickers.dart';
 import '../core/widgets/problem_note.dart';
 import '../features/accounts/forms/account_editor.dart'
     show editAccount, ensureAccount;
-import '../features/accounts/ui/account_action.dart';
 import '../features/backup/model/backup_manager.dart';
+import '../features/debts/model/debts.dart' show addPerson;
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
 import 'ledger_budgets.dart';
@@ -57,6 +58,18 @@ void installModules(Contributions contributions, ModuleHost host) {
         reports: ledger.reportService,
       );
     },
+    looks: LoansLooks(
+      action: ({
+        required icon,
+        required label,
+        required onTap,
+        required solid,
+      }) => ActionButton(icon: icon, label: label, onTap: onTap, solid: solid),
+      addPerson: (book, name) {
+        final ledger = (book as LedgerBook).ledger;
+        return addPerson(ledger.accountCommands, ledger.newId, name);
+      },
+    ),
   );
   CardsModule.install(
     contributions,
@@ -65,13 +78,17 @@ void installModules(Contributions contributions, ModuleHost host) {
     reads: (book) => LedgerCards((book as LedgerBook).ledger),
     looks: CardsLooks(
       glyphOf: iconFor,
-      action: ({required icon, required label, required onTap}) =>
-          AccountAction(icon: icon, label: label, onTap: onTap),
-      entryRow: (book, entry, {required onOpen, required divider}) => EntryRow(
+      action: ({
+        required icon,
+        required label,
+        required onTap,
+        required solid,
+      }) => ActionButton(icon: icon, label: label, onTap: onTap, solid: solid),
+      entryRow: (book, entry, {required onOpen, required line}) => EntryRow(
         ledger: (book as LedgerBook).ledger,
         entry: entry,
         onOpen: onOpen,
-        divider: divider,
+        line: line,
       ),
       billWords: cardBillWords,
       pickDate: pickDate,
@@ -118,10 +135,10 @@ void installModules(Contributions contributions, ModuleHost host) {
       refusalShown: refusalShown,
       // The app's form, as an item is booked through the ledger; first
       // making sure there is an account to book it to.
-      edit: (context, book, {item, on}) async {
+      edit: (context, book, {item}) async {
         final ledger = (book as LedgerBook).ledger;
         if (!await ensureAccount(context, ledger) || !context.mounted) return;
-        await editRecurring(context, ledger, item: item, on: on);
+        await editRecurring(context, ledger, item: item);
       },
     ),
   );
@@ -129,11 +146,12 @@ void installModules(Contributions contributions, ModuleHost host) {
     contributions,
     host,
     // The pages are given the app's book, LedgerBook, and its frame,
-    // AppShellNav, with the market feed (module_pages.dart); 更多 gives
-    // no frame.
+    // AppShellNav, with the market feed and the short names given to
+    // stocks (module_pages.dart); 更多 gives no frame.
     reads: (book, nav) => LedgerInvestments(
       (book as LedgerBook).ledger,
       market: nav is AppShellNav ? nav.market : null,
+      names: nav is AppShellNav ? nav.holdingNames : null,
     ),
   );
   ReportsModule.install(

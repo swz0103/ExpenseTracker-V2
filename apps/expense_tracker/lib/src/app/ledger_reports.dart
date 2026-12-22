@@ -126,7 +126,7 @@ final class LedgerReports implements ReportReads {
   DateTime get firstDay => ledger.reportService.firstDay;
 
   @override
-  List<(String, int, int)> get tagStats => ledger.reportService.tagStats;
+  List<(String, int, int)> get tagStats => ledger.nameService.tagStats;
 
   @override
   bool get hasHoldings => ledger.holdings.all.isNotEmpty;

@@ -4,6 +4,7 @@
 library;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:design/components/button_face.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/recurring/forms/recurring_editor.dart';
@@ -146,7 +147,7 @@ void main() {
             of: find.byType(RepeatSheet),
             matching: find.textContaining(RegExp(r'^(\d+|[日一二三四五六])$')),
           ),
-          matching: find.byType(InkWell),
+          matching: find.byType(ButtonFace),
         );
         expect(cells, findsWidgets);
         for (final cell in cells.evaluate()) {
@@ -159,6 +160,13 @@ void main() {
           );
           expect(size.height, greaterThanOrEqualTo(48), reason: '$size');
         }
+        // The face is lower than the cell: its edge is pressed as well.
+        final last = cells.last;
+        ButtonFace face() => tester.widget<ButtonFace>(last);
+        expect(face().color, PressColors.choice);
+        await tester.tapAt(tester.getRect(last).topCenter + const Offset(0, 2));
+        await tester.pumpAndSettle();
+        expect(face().color, AppColors.accent);
       });
     }
   }

@@ -2,6 +2,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
+import 'package:ledger_loans/src/feature/loans_looks.dart';
 import 'package:ledger_loans/src/model/debts_reads.dart';
 import 'package:shell/book.dart';
 
@@ -11,16 +12,22 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   FakeBook({
     required List<BookAccount> accounts,
     this.balances = const {},
+    this.finals = const {},
     this.entries = const {},
     this.owed = const {},
     this.hidden = false,
     this.leads = const {},
     this.trashed = 0,
     this.gone = false,
+    this.away = const [],
   }) : _accounts = {for (final a in accounts) a.id: a};
 
   final Map<String, BookAccount> _accounts;
   final Map<String, int> balances;
+
+  /// What an account holds once what is dated ahead has come, where that
+  /// is not its balance.
+  final Map<String, int> finals;
   final Map<String, List<Entry>> entries;
   final Map<String, List<(Entry, int)>> owed;
   bool hidden;
@@ -33,6 +40,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
 
   /// What the loan form says: deleted or archived there.
   final bool gone;
+
+  /// The accounts put away.
+  final List<String> away;
   final changes = ChangeNotifier();
 
   /// What the pages asked for, in order.
@@ -50,7 +60,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   @override
   List<BookAccount> openAccounts(AccountKind kind) => [
     for (final a in _accounts.values)
-      if (a.kind == kind) a,
+      if (a.kind == kind && !away.contains(a.id)) a,
   ];
 
   @override
@@ -63,7 +73,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   int balance(String id) => balances[id] ?? 0;
 
   @override
-  int finalBalance(String id) => balance(id);
+  int finalBalance(String id) => finals[id] ?? balance(id);
 
   @override
   int worthOf(String account) => balance(account);
@@ -111,6 +121,12 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   ) async {
     asked.add('settle $id $left');
     return true;
+  }
+
+  @override
+  VoidCallback? unarchive(String id) {
+    asked.add('unarchive $id');
+    return () => asked.add('undo $id');
   }
 
   @override
@@ -163,6 +179,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   ];
 
   @override
+  List<String> archived() => away;
+
+  @override
   int owedOnLoans() => openLoans().fold(0, (sum, id) => sum + owedOn(id));
 
   @override
@@ -180,6 +199,26 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
 
   @override
   List<(Entry, int)> owedBy(String person) => owed[person] ?? const [];
+
+  /// The app's looks, drawn plainly: an action's words, solid or not, and
+  /// a new person of the name asked for.
+  LoansLooks get looks => LoansLooks(
+    action: ({required icon, required label, required onTap, required solid}) =>
+        solid
+        ? FilledButton(onPressed: onTap, child: Text(label))
+        : TextButton(onPressed: onTap, child: Text(label)),
+    addPerson: (book, name) {
+      final id = 'new-$name';
+      asked.add('addPerson $name');
+      _accounts[id] = BookAccount(
+        id: id,
+        name: name,
+        kind: AccountKind.receivable,
+        currency: 'TWD',
+      );
+      return id;
+    },
+  );
 
   /// [page] as a module's page is given it, on the record [id].
   PageContext page({String? id}) =>

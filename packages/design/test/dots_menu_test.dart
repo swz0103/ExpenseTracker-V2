@@ -1,3 +1,4 @@
+import 'package:design/keys.dart';
 import 'package:design/components.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
@@ -37,5 +38,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, 1);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  });
+
+  testWidgets('in a page\'s header it has no block behind it', (tester) async {
+    Color? behind() => tester
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byType(DotsMenu),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((c) => (c.decoration as BoxDecoration?)?.color)
+        .nonNulls
+        .firstOrNull;
+    Future<void> show({required bool bare}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DotsMenu(bare: bare, [DotsItem(Glyph.edit, '編輯', () {})]),
+        ),
+      ),
+    );
+    await show(bare: false);
+    expect(behind(), isNotNull);
+    await show(bare: true);
+    expect(behind(), isNull);
+  });
+
+  testWidgets('the menu opens where it is asked, and runs the item picked', (
+    tester,
+  ) async {
+    var deleted = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              key: const ValueKey('open'),
+              onPressed: () => showDotsMenu(context, const Offset(200, 300), [
+                DotsItem(Glyph.edit, '編輯', () {}),
+                DotsItem(Glyph.trash, '刪除', () => deleted++, danger: true),
+              ]),
+              child: const Text('開'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open')));
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(find.byKey(Keys.menu('編輯')));
+    expect(top.dx, closeTo(200, 24));
+    expect(top.dy, closeTo(300, 24));
+    await tester.tap(find.byKey(Keys.menu('刪除')));
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+    expect(find.byKey(Keys.menu('編輯')), findsNothing);
   });
 }

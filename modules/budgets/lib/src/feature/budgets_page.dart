@@ -18,17 +18,16 @@ import 'budget_editor.dart';
 import 'package:shell/book.dart' show ShellNav;
 
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
-import 'package:design/words/words.dart';
 
 import 'budgets_pace.dart';
 import 'budgets_month_picker.dart';
-import 'month_line.dart';
 
 /// The colour of 預算管理, as on 更多.
 const _budgetColor = Palette.green;
 
-/// 預算管理: the month in big words (tapped to pick another), the main
+/// 預算管理: the month between its arrows (tapped to pick another), the main
 /// card with what is left, what is used of the total and a bar of the
 /// month's days (swiped to change month), what can be spent a day and
 /// where the month is heading, and each category's and tag's allowance as
@@ -83,6 +82,23 @@ class _BudgetsPageState extends State<BudgetsPage> {
     if (picked != null && mounted) setState(() => _month = picked);
   }
 
+  /// 回到本月, under the month while another one is shown.
+  Widget _backToNow() => Center(
+    child: TextButton(
+      onPressed: () => setState(() => _month = _now),
+      style: wordButton(
+        AppColors.accent,
+        fill: AppColors.selected,
+        minimumSize: const Size(0, Controls.button),
+        radius: Radii.largeIncreased,
+      ),
+      child: const Text(
+        BudgetWords.backToThisMonth,
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
+    ),
+  );
+
   /// The month's main card, or what to do when it has no budget; swiped
   /// sideways, it goes to the month before or after.
   Widget _monthCard(
@@ -135,15 +151,16 @@ class _BudgetsPageState extends State<BudgetsPage> {
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
           header: CenterHeader(BudgetWords.title, onBack: widget.nav.back),
           children: [
-            _MonthRow(
-              month: month,
-              current: current,
-              canBack: _months.canGoBack(_month),
+            MonthSwitch(
+              full: true,
+              month: (year, month),
+              earliest: (_first.year, _first.month),
+              latest: (_now.year, _now.month),
+              onChanged: (picked) =>
+                  setState(() => _month = YearMonth(picked.$1, picked.$2)),
               onPick: _pickMonth,
-              onBack: () => _step(-1),
-              onNext: () => _step(1),
-              onToday: () => setState(() => _month = _now),
             ),
+            if (!current) _backToNow(),
             const SizedBox(height: Space.s2),
             _monthCard(shown, year: year, month: month, current: current),
             if (total > 0) ...[
@@ -199,7 +216,7 @@ class _LimitsHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.s1, Space.s6, Space.s1, Space.s3),
+    padding: const EdgeInsets.only(top: Space.s6, bottom: Space.s3),
     child: Row(
       children: [
         const Expanded(
@@ -249,116 +266,6 @@ class _AddLimitCard extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// 「11 月 ⌄」 big on the left, tapped to pick a month, and two round
-/// buttons to step on the right, on one line as on 定期交易; 回到本月, when
-/// another month is shown, between them, or under the month when the line
-/// has no room for it (a narrow phone, large text): the arrows stay on the
-/// month's line. At large text the month itself may wrap, never cut.
-class _MonthRow extends StatelessWidget {
-  const _MonthRow({
-    required this.month,
-    required this.current,
-    required this.canBack,
-    required this.onPick,
-    required this.onBack,
-    required this.onNext,
-    required this.onToday,
-  });
-
-  final int month;
-  final bool current;
-  final bool canBack;
-  final VoidCallback onPick;
-  final VoidCallback onBack;
-  final VoidCallback onNext;
-  final VoidCallback onToday;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget round(Glyph glyph, String label, VoidCallback? onTap) => Padding(
-      padding: const EdgeInsets.only(left: Space.s2),
-      child: Material(
-        color: onTap == null ? AppColors.paper : AppColors.surface,
-        shape: const CircleBorder(),
-        child: IconButton(
-          tooltip: label,
-          onPressed: onTap,
-          icon: GlyphIcon(
-            glyph,
-            size: 20,
-            color: onTap == null ? AppColors.faint : AppColors.ink,
-          ),
-        ),
-      ),
-    );
-    // The arrows on the month's line, their middles lined up; 回到本月
-    // between, or under them when the line has no room (MonthLine).
-    return MonthLine(
-      gap: Space.s2,
-      month: ReadAsButton(
-        label: BudgetWords.pickMonth(month),
-        onTap: onPick,
-        child: InkWell(
-          onTap: onPick,
-          borderRadius: BorderRadius.circular(Radii.medium),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: Space.s1,
-              horizontal: Space.s1,
-            ),
-            // As wide as its words, so 回到本月 has the rest of the line.
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    BudgetWords.monthName(month),
-                    style: const TextStyle(
-                      fontSize: TextSize.big,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.s2),
-                Transform.rotate(
-                  angle: 1.5708,
-                  child: const GlyphIcon(
-                    Glyph.next,
-                    size: 16,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      aside: current
-          ? null
-          : TextButton(
-              onPressed: onToday,
-              style: wordButton(
-                AppColors.accent,
-                fill: AppColors.selected,
-                minimumSize: Size(0, Space.target),
-                radius: Radii.largeIncreased,
-              ),
-              child: const Text(
-                BudgetWords.backToThisMonth,
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-      arrows: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          round(Glyph.back, Words.previousMonth, canBack ? onBack : null),
-          round(Glyph.next, Words.nextMonth, current ? null : onNext),
-        ],
-      ),
-    );
-  }
 }
 
 /// The main card: what is left, what is used of the total (with what came
@@ -479,18 +386,10 @@ class _Main extends StatelessWidget {
             ],
           ),
         ),
-        Material(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(Radii.large),
-          child: IconButton(
-            tooltip: BudgetWords.editTotal,
-            onPressed: onEdit,
-            icon: const GlyphIcon(
-              Glyph.edit,
-              size: 18,
-              color: AppColors.accent,
-            ),
-          ),
+        FaceIconButton(
+          glyph: Glyph.edit,
+          label: BudgetWords.editTotal,
+          onPressed: onEdit,
         ),
       ],
     );
@@ -574,7 +473,7 @@ class _NoBudget extends StatelessWidget {
             onPressed: onSet,
             style: solidButton(
               _budgetColor,
-              minimumSize: Size(0, Space.target),
+              minimumSize: Size(0, Controls.button),
               radius: Radii.large,
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),

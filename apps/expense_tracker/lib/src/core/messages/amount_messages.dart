@@ -36,7 +36,7 @@ String percentShown(int value) => value > percentShownMost
     : '$value%';
 
 /// The share of a budget spent, said as spent: 已用 55%, so it is not
-/// read as what is left beside 本月剩.
+/// read as what is left beside 還能花.
 String usedShare(int value) => '已用 ${percentShown(value)}';
 
 /// Why what was typed into an amount field is not an amount, said under

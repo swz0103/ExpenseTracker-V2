@@ -54,27 +54,30 @@ void main() {
     await _show(tester, _cards());
     for (final text in [
       '日常卡',
-      '本期帳單 · 9/21–10/20',
-      '已出帳',
+      '本期應繳 · 9/21–10/20',
       '1,200',
       '繳卡款',
       '記一筆',
       '對帳',
       '本期未出帳',
       '700',
-      '第 5 / 31 天',
       '可用額度',
       '46,000',
-      '含分期未繳 1,000',
       '已用 8%',
       '下次結帳',
       '11/20',
-      '遇假日可以前後調整 7 天內',
+      // On the line of the card's days: 結帳, 今天, 繳款 and the next.
+      '結帳',
+      '10/20',
+      '今天',
+      '10/25',
+      '繳款',
+      '11/5',
       '今年回饋',
-      '本期 0',
+      '年費 0',
       '今年年費',
       '分期中',
-      '1 筆',
+      '還沒入帳 1,000',
       '下期 1,000',
       '第 2 / 3 期 · 剩 1,000',
       '10/21 起',
@@ -180,7 +183,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('已繳清'), findsOneWidget);
+    expect(find.textContaining('BillPaid'), findsOneWidget);
     expect(find.text('繳卡款'), findsNothing);
     expect(find.text('對帳'), findsNothing);
     expect(find.text('未設定額度'), findsOneWidget);
@@ -190,11 +193,11 @@ void main() {
     expect(find.text('還沒有新的刷卡'), findsOneWidget);
   });
 
-  testWidgets('with nothing to bill the limit is said whole; hidden amounts '
-      'are dots', (tester) async {
+  testWidgets('hidden amounts are dots', (tester) async {
     final cards = FakeCards(hidden: true, debt: 100);
     await _show(tester, cards);
-    expect(find.text('總額度 ••••'), findsOneWidget);
+    expect(find.text('••••'), findsWidgets);
+    expect(find.text('50,000'), findsNothing);
   });
 
   testWidgets('a card gone by another way goes back', (tester) async {

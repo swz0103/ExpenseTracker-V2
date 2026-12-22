@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_form.dart';
+import 'pad_typing.dart';
 import 'receipt_images.dart';
 
 /// What a section of the entry form, such as its investment fields, asks of
@@ -14,6 +15,14 @@ abstract interface class ComposeActions {
 
   /// Whether the entry is only looked at, nothing to change.
   bool get viewing;
+
+  /// Whether the keypad stands under the form, where 商家、標籤、備註
+  /// open in its place.
+  bool get padShown;
+
+  /// What the keypad has typed, and which of a trade's figures it types
+  /// into.
+  PadTyping get typing;
 
   /// The colour of the tab.
   Color get color;

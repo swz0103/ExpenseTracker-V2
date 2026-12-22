@@ -16,6 +16,7 @@ import 'compose_chips.dart';
 import 'compose_widgets.dart';
 import 'fields_fold.dart';
 import 'note_field.dart';
+import 'pad_typing.dart';
 import 'trade_cards.dart';
 
 import 'package:design/words/words.dart';
@@ -67,18 +68,18 @@ final class InvestmentFields {
             icon: Glyph.briefcase,
             label: '股數',
             value: groupDigits(_f.shares),
-            current: _f.shares == 0,
-            onTap: () async {
+            current: _boxed(PadField.shares, _f.shares == 0),
+            onTap: () => _figure(PadField.shares, () async {
               final value = await _a.ask('股數', _f.shares, unit: '股');
               if (value != null) _a.update(() => _f.setShares(value));
-            },
+            }),
           ),
           TradeFigureCard(
             icon: Glyph.coins,
             label: '成交價',
             value: plainPrice(_f.price),
-            current: _f.shares > 0 && _f.price == 0,
-            onTap: () async {
+            current: _boxed(PadField.price, _f.shares > 0 && _f.price == 0),
+            onTap: () => _figure(PadField.price, () async {
               final value = await showPriceCalculator(
                 context,
                 title: '成交價',
@@ -86,7 +87,7 @@ final class InvestmentFields {
                 color: _a.color,
               );
               if (value != null) _a.update(() => _f.setPrice(value));
-            },
+            }),
           ),
         ),
       _a.pair(
@@ -267,6 +268,21 @@ final class InvestmentFields {
         NoteField(controller: _a.note, viewing: _a.viewing, lines: 2),
       ],
     );
+  }
+
+  /// Whether [field]'s card is boxed: the one the keypad types into, or
+  /// without the keypad the one to fill next, as [next] says.
+  bool _boxed(PadField field, bool next) =>
+      _a.padShown ? _a.typing.tradeField == field : next;
+
+  /// A figure's card tapped: with the keypad, the keys move to it; tapped
+  /// again, or without the keypad, [ask] opens the calculator for it.
+  Future<void> _figure(PadField field, Future<void> Function() ask) async {
+    if (_a.padShown && _a.typing.tradeField != field) {
+      _a.update(() => _a.typing.tradeField = field);
+      return;
+    }
+    await ask();
   }
 
   /// The holdings as one row of pills, and the square that opens them all.

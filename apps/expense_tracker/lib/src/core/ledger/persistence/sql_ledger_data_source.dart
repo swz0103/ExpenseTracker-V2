@@ -218,9 +218,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       recurring: book.recurring,
       rates: market.rates,
       sellRates: market.sellRates,
-      moves: market.moves,
+      moves: movesOf(market),
       quotedOn: market.quotedOn,
-      quoteDays: market.days,
+      quoteDays: quoteDaysOf(market),
+      typedQuotes: typedCodesOf(market),
       history: datedOfMarket(market),
       trash: book.trash,
       trashClock: _trash.clock,
@@ -460,9 +461,14 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     Map<String, double> sellRates,
     DateTime? quotedOn,
     Map<String, DateTime> days,
+    Set<String> typed,
     MarketHistory history,
   })
   market() => _marketSync.market();
+
+  /// See [MarketSync.typeClose].
+  Future<void> typeClose(String code, double price) =>
+      _marketSync.typeClose(code, price);
 
   /// See [MarketSync.refreshRates].
   Future<bool> refreshRates() => _marketSync.refreshRates();

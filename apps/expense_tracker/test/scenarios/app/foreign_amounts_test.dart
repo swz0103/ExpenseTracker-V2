@@ -32,7 +32,7 @@ void main() {
 
   testWidgets('a recurring item names a foreign currency once', (tester) async {
     await show(tester, 360, 1, book: book());
-    await go(tester, ['更多', '定期交易', '~管理', 'Netflix']);
+    await go(tester, ['更多', '定期交易', '全部項目', 'Netflix']);
     await go(tester, ['^帳戶']);
     await go(tester, ['^美元']);
     final texts = _texts(tester);

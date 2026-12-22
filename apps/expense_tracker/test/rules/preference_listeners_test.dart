@@ -27,6 +27,8 @@ void main() {
       choices.backup,
       choices.overview,
       choices.updates,
+      choices.holdingNames,
+      choices.accounts,
     ]) {
       expect(part, isNot(isA<Listenable>()), reason: '${part.runtimeType}');
     }
@@ -73,7 +75,7 @@ void main() {
 /// The topics of each part of the saved choices.
 final _topicUse = RegExp(
   r'\b(PreferenceTopic|LockTopic|ReminderTopic|BackupTopic|OverviewTopic|'
-  r'UpdateTopic)\.(\w+)',
+  r'UpdateTopic|HoldingNamesTopic|AccountTopic)\.(\w+)',
 );
 
 /// Who follows which parts of the settings, and why.
@@ -91,6 +93,10 @@ const _following = <String, (Set<String>, String)>{
     {'startSteps'},
     '總覽\'s first steps on a new book: closed for good.',
   ),
+  'lib/src/app/ledger_investments.dart': (
+    {'names'},
+    '投資: the short names given to stocks, shown on their cards.',
+  ),
   'lib/src/app/saved_choices.dart': (
     {'phoneBackup', 'driveBackup', 'updates'},
     'What the background jobs are handed: Drive, the folder, the look '
@@ -100,6 +106,10 @@ const _following = <String, (Set<String>, String)>{
     {'look', 'reminders', 'phoneBackup', 'driveBackup', 'homeWidget'},
     'The index cards say the look, the reminders on and the backups; '
         '外觀與操作 says the widget.',
+  ),
+  'lib/src/features/accounts/ui/net_worth_page.dart': (
+    {'milestones'},
+    '淨資產: how far apart its milestones are, set on the page itself.',
   ),
   'lib/src/features/backup/ui/backup_section.dart': (
     {'phoneBackup', 'driveBackup'},
@@ -111,6 +121,10 @@ const _following = <String, (Set<String>, String)>{
     'The figures the widget shows, its one setting.',
   ),
   'lib/src/features/overview/ui/overview.dart': ({'overview'}, "總覽's blocks."),
+  'lib/src/features/overview/ui/sections/start_section.dart': (
+    {'startCard'},
+    '開始使用 on a new book: closed for good.',
+  ),
   'lib/src/features/reminders/model/reminder_alerts.dart': (
     {'reminders'},
     'The plan of reminders: what is on, and when.',

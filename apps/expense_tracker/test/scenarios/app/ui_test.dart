@@ -7,12 +7,15 @@ import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/features/accounts/ui/account_trend.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:ledger_reports/testing.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:expense_tracker/src/core/widgets/swipe_actions.dart';
+import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
+import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:design/page_header.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,11 +76,13 @@ void main() {
       expect(ledger.recurringService.due, isEmpty);
     });
 
-    test('four weeks of an account end on its balance', () {
-      final weeks = ledger.balanceService.weeklyChanges('cash');
-      expect(weeks, hasLength(4));
-      expect(weeks.last.$1, DateTime.utc(2026, 10, 4));
-      expect(weeks.last.$2, -1390);
+    test('the line of an account ends on its balance', () {
+      final line = ledger.balanceService.trend(
+        'cash',
+        from: DateTime.utc(2026, 9, 10),
+      );
+      expect(line.last.day, ledger.today);
+      expect(line.last.value, ledger.balanceService.balance('cash'));
     });
   });
 
@@ -280,7 +285,7 @@ void main() {
 
   testWidgets('every place opens', (tester) async {
     await show(tester);
-    expect(find.text('總覽'), findsWidgets);
+    expect(find.text('首頁'), findsWidgets);
     expect(find.text('17,519'), findsOneWidget);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
@@ -288,13 +293,9 @@ void main() {
     await tester.tap(find.byKey(Keys.tab('帳戶')));
     await tester.pumpAndSettle();
     expect(titled('帳戶'), findsOneWidget);
-    // A card behind slides to the front first; a tap on it then opens it.
     await tester.tap(find.text('日常銀行'));
     await tester.pumpAndSettle();
-    expect(find.text('近四週'), findsNothing);
-    await tester.tap(find.text('日常銀行'));
-    await tester.pumpAndSettle();
-    expect(find.text('近四週'), findsOneWidget);
+    expect(find.byType(AccountTrend), findsOneWidget);
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Keys.tab('更多')));
@@ -456,6 +457,79 @@ void main() {
     expect(ledger.reportService.expense(2026, 10), 17519);
   });
 
+  testWidgets('a row slid all the way is deleted at once, and comes back '
+      'with 復原 (H1)', (tester) async {
+    final ledger = await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('週末點心')),
+    );
+    for (var i = 0; i < 20; i++) {
+      await gesture.moveBy(const Offset(-40, 0));
+      await tester.pump();
+    }
+    expect(find.text(Words.releaseToDelete), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    // No question first.
+    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(ledger.reportService.expense(2026, 10), 17519 - 200);
+    await tester.tap(find.byKey(Keys.snack('復原')));
+    await tester.pumpAndSettle();
+    expect(ledger.reportService.expense(2026, 10), 17519);
+  });
+
+  testWidgets('a long press opens the quick menu; 刪除 there deletes at '
+      'once (H2)', (tester) async {
+    final ledger = await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      RecordMenuWords.changeCategory,
+      RecordMenuWords.changeAccount,
+      RecordMenuWords.changeDate,
+      RecordMenuWords.makeLend,
+      RecordMenuWords.pickMany,
+      Words.delete,
+    ]) {
+      expect(find.byKey(Keys.menu(label)), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.byKey(Keys.menu(Words.delete)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(ledger.reportService.expense(2026, 10), 17519 - 200);
+    await tester.tap(find.byKey(Keys.snack('復原')));
+    await tester.pumpAndSettle();
+    expect(ledger.reportService.expense(2026, 10), 17519);
+  });
+
+  testWidgets('改日期 and 變成代墊 open the record to change, on its day or '
+      'on whom it was paid for (H2)', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(Keys.tab('紀錄')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.changeDate)));
+    await tester.pumpAndSettle();
+    expect(find.byType(Composer), findsOneWidget);
+    expect(find.byType(DayChoices), findsOneWidget);
+    // The calendar floats over the form: a tap off it, then the form.
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayChoices), findsNothing);
+    Navigator.of(tester.element(find.byType(Composer))).pop();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.makeLend)));
+    await tester.pumpAndSettle();
+    expect(find.text('代墊給誰'), findsOneWidget);
+  });
+
   testWidgets('picked entries are deleted at once and come back', (
     tester,
   ) async {
@@ -463,6 +537,9 @@ void main() {
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
     await tester.longPress(find.text('週末點心'));
+    await tester.pumpAndSettle();
+    // A long press opens the menu; 多選 picks the record (H2).
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
     await tester.pumpAndSettle();
     expect(find.textContaining('已選 1 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.deletePicked));

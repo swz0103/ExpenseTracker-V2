@@ -17,9 +17,9 @@ void main() {
 
     Finder split() =>
         find.text('拆分').evaluate().isEmpty ? find.text('拆分中') : find.text('拆分');
-    // From the category strip down to the button at the sheet's foot.
+    // From the category strip down to the keypad's ✓ at the sheet's foot.
     double foot() =>
-        tester.getTopLeft(find.text('記下支出').last).dy -
+        tester.getTopLeft(find.byKey(Keys.save)).dy -
         tester.getTopLeft(split()).dy;
 
     await go(tester, ['~記一筆']);

@@ -71,7 +71,11 @@ class _DayChoicesState extends State<DayChoices> {
     final today = widget.today;
     final quick = [
       if (today != null)
-        for (final (i, name) in const [Words.today, '昨天', '前天'].indexed)
+        for (final (i, name) in const [
+          Words.today,
+          Words.yesterday,
+          '前天',
+        ].indexed)
           (name, today.subtract(Duration(days: i))),
     ];
     return Column(
@@ -138,7 +142,7 @@ class _DayChoicesState extends State<DayChoices> {
     final picked = day == widget.selected;
     // Only the chosen day is filled; a day with entries has a dot.
     final ink = picked
-        ? chosenInk(widget.color)
+        ? solidInk(widget.color)
         : future
         ? AppColors.hint
         : AppColors.ink;
@@ -184,11 +188,8 @@ class _DayChoicesState extends State<DayChoices> {
               minHeight: Space.s10,
             ),
             decoration: BoxDecoration(
-              color: picked ? chosenFill(widget.color) : null,
+              color: picked ? solidFill(widget.color) : null,
               shape: BoxShape.circle,
-              border: picked && Shade.dark
-                  ? Border.fromBorderSide(chosenEdge(widget.color))
-                  : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -280,7 +281,17 @@ class _QuickDay extends StatelessWidget {
                         : TintedChip.inkOf(color, picked: picked),
                   ),
                 ),
-                Text(formatMEd(day), style: mutedCaption),
+                Text(
+                  formatMEd(day),
+                  style: TextStyle(
+                    fontSize: TextSize.caption,
+                    color: pickedInk(
+                      color,
+                      picked: picked,
+                      rest: PressColors.quiet,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

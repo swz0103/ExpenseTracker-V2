@@ -13,15 +13,15 @@ import 'investments.dart';
 
 /// The investments module's pages.
 abstract final class InvestmentsPages {
-  /// 投資與股息.
+  /// 投資.
   static const investments = PageKey('investments.investments');
 
-  /// A holding's page, on its code, which returns to 投資與股息.
+  /// A holding's page, on its code, which returns to 投資.
   static const holding = PageKey('investments.holding');
 }
 
 /// The investments module as the app's composition root takes it in:
-/// 投資與股息 and a holding's page, and their button on 更多. The app
+/// 投資 and a holding's page, and their button on 更多. The app
 /// reaches the module's feature only through those points
 /// (`lib/src/app/modules.dart` is the one place that names it).
 abstract final class InvestmentsModule {

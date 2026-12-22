@@ -640,10 +640,10 @@ void main() {
       final l = plain();
       final old = l.entries.byId('old')!;
       l.entryCommands.replace(old.withLabels(tags: const ['旅行', '家用']));
-      expect(l.reportService.latestTag, '旅行');
+      expect(l.nameService.latestTag, '旅行');
       l.entryCommands.renameTag('旅行', '日本');
       expect(l.entries.byId('old')!.tags, ['日本', '家用']);
-      expect(l.reportService.latestTag, '日本');
+      expect(l.nameService.latestTag, '日本');
       // Merged into one already there: once, where first.
       l.entryCommands.renameTag('家用', '日本');
       expect(l.entries.byId('old')!.tags, ['日本']);

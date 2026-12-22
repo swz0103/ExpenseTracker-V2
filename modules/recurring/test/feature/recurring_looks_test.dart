@@ -43,12 +43,14 @@ void main() {
     final book = FakeBook([netflix, pay]);
     final scope = book.scope();
     expect(scope.amountOf(netflix), 'USD 15.99');
+    expect(scope.amountOf(pay), '+50,000');
     expect(scope.spokenOf(netflix), contains('支出'));
     expect(scope.spokenOf(pay), '收入 50,000 元');
-    expect(scope.markOf(pay).$1, Glyph.other);
+    expect(scope.glyphOf(pay), Glyph.other);
     expect(scope.today, DateTime.utc(2026, 10, 20));
     book.hidden = true;
-    expect(scope.amountOf(pay), '••••');
+    expect(scope.amountOf(netflix), '••••');
+    expect(scope.amountOf(pay), '+••••');
     expect(scope.shown.money(1), '••••');
   });
 
@@ -67,7 +69,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('edit'));
-    expect(book.asked, ['edit pay null']);
+    expect(book.asked, ['edit pay']);
     expect(book.scope().watch(market: true), book.changes);
     expect(book.watched, contains(BookTopic.market));
   });

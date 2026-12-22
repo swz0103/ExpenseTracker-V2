@@ -51,6 +51,7 @@ void checkRestoredBook(EncryptedDatabase staging) {
 final knownShelves = {
   for (final c in Collection.values) c.name,
   marketShelf,
+  typedShelf,
   goneShelf,
   draftShelf,
   settingShelf,
@@ -116,6 +117,11 @@ void _check(String collection, String id, String body, Object? json) {
     if (id != 'quotes' && id != 'rates' && marketDayOf(id) == null) {
       throw FormatException(id);
     }
+    checkMarketRow(id, json);
+    return;
+  }
+  if (collection == typedShelf) {
+    if (id != typedRow) throw FormatException(id);
     checkMarketRow(id, json);
     return;
   }

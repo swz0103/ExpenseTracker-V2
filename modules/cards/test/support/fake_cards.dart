@@ -328,6 +328,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   ) async => false;
 
   @override
+  VoidCallback? unarchive(String id) => throw UnimplementedError();
+
+  @override
   Future<void> addLoan(BuildContext context) async {}
 
   @override
@@ -361,9 +364,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
 /// them; the account's form says [edited] (deleted or archived).
 CardsLooks looks(List<String> asked, {bool edited = false}) => CardsLooks(
   glyphOf: (_) => Glyph.card,
-  action: ({required icon, required label, required onTap}) =>
+  action: ({required icon, required label, required onTap, required solid}) =>
       TextButton(onPressed: onTap, child: Text(label)),
-  entryRow: (book, entry, {required onOpen, required divider}) =>
+  entryRow: (book, entry, {required onOpen, required line}) =>
       TextButton(onPressed: () => onOpen(entry), child: Text(entry.id)),
   billWords: (status, {postponed}) =>
       '${status.runtimeType}${postponed == null ? '' : ' $postponed'}',

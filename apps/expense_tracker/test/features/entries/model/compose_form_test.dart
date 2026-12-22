@@ -622,7 +622,7 @@ void main() {
     expect(first.more, isTrue);
 
     // One beyond the four takes the last place.
-    final last = ledger.reportService.categoriesByUse(income: false).last;
+    final last = ledger.nameService.categoriesByUse(income: false).last;
     form.category = last;
     final row = form.categoryRow();
     expect(row.shown, [...first.shown.take(3), last]);

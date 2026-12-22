@@ -30,7 +30,8 @@ typedef Ink = ({String words, Color ink, Color ground, double size, bool bold});
 /// The colour painted behind [element]: the nearest opaque colour with
 /// every see-through tint between it and the text laid over it, as they
 /// are painted (review 76, 8); null when no opaque colour is found up to
-/// the root.
+/// the root. A [Container] is not counted: it paints nothing itself, and
+/// the box it builds is, or its tint would be laid on twice.
 Color? groundOf(Element element) {
   Color? found;
   final tints = <Color>[];
@@ -39,12 +40,6 @@ Color? groundOf(Element element) {
     Color? c;
     if (w is DecoratedBox && w.decoration is BoxDecoration) {
       c = (w.decoration as BoxDecoration).color;
-    } else if (w is Container) {
-      c =
-          w.color ??
-          (w.decoration is BoxDecoration
-              ? (w.decoration as BoxDecoration).color
-              : null);
     } else if (w is ColoredBox) {
       c = w.color;
     } else if (w is Material && w.type != MaterialType.transparency) {

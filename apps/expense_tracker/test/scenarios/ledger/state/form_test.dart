@@ -217,10 +217,10 @@ void main() {
         merchant: '全家',
       ),
     );
-    final before = l.entryQueryService.categoryAt('全家');
+    final before = l.nameService.categoryAt('全家');
     final removed = l.entryCommands.remove('a')!;
     l.entryCommands.restore(removed);
-    final after = l.entryQueryService.categoryAt('全家');
+    final after = l.nameService.categoryAt('全家');
     // ignore: avoid_print
     print(
       '[K1 suggestion after undo] categoryAt(全家) before $before, after delete+undo of the first entry $after',

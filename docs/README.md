@@ -64,3 +64,4 @@ ADR 寫大的決定與理由；較小的決定逐條列在 [decisions.md](decisi
 | [0014](adr/0014-journal-beside-records.md) | 分錄是紀錄算出的索引；畫面改讀它的條件與期限 | 已移除（2026-12-18；原採用於 2026-12-10，[D169](decisions.md#d169)） |
 | [0015](adr/0015-persistence-what-leaves-the-app.md) | 帳本的資料層哪些搬出 App、何時搬；`sql_ledger_data_source.dart` 拆檔 | 採用（2026-12-16，第一步已做；第三步隨分錄移除了結） |
 | [0016](adr/0016-module-entry-files.md) | 模組的公開面只剩入口檔，內部放 `lib/src` | 採用（2026-12-17，ARC-05；已搬完） |
+| [0017](adr/0017-new-data-for-the-redesign.md) | 改版要加的資料放哪裡、怎麼升級、怎麼驗 | 採用（2026-12-21） |

@@ -16,33 +16,39 @@
 
 | 類別 | 名稱 | 用在 |
 | --- | --- | --- |
-| 底與面 | `AppColors.paper` `white` `surface` `group` `tile` `hero` `line` | 頁面底、輸入框、按鈕底、清單分組、主卡、分隔線 |
+| 底與面 | `AppColors.paper` `dialog` `white` `surface` `group` `tile` `button` `pad` `padKey` `hero` `line` `track` | 頁面底、中間的面板、底部面板與輸入框、選項與表單卡、清單分組、小卡、頁面上的按鈕與搜尋框、數字鍵盤的底與鍵、主卡、分隔線、長條的空軌 |
 | 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
-| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（[D165](decisions.md#d165)）。和支出同畫面（如總覽）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
+| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（[D165](decisions.md#d165)）。和支出同畫面（如首頁）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
-| 疊加 | `AppColors.glass` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
-| 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與總覽卡片的顏色 |
+| 疊加 | `AppColors.glass` `mist` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
+| 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與首頁卡片的顏色 |
 | 色盤 | `Palette.*`、`AppColors.categoryColors`、`AppColors.shades` | 工具與設定的色塊、分類可選的顏色、圖表 |
 
 配色函式（`components/colours.dart`）：
 
 | 函式 | 做什麼 |
 | --- | --- |
-| `tintOf(c, a)` | `c` 混進底色的淡色塊（深色下與帳戶卡一樣深） |
-| `deepOf(c)` | 淡色塊上的字，自動加深到 4.5:1 |
-| `wordsOn(c)` | 實色底上的字（白或黑） |
-| `chosenFill` `chosenInk` `chosenEdge` | 選中狀態：淺色實心；深色改成淡底加同色框與字 |
+| `tintOf(c, a)` | 色塊卡的淡底：淺色把 `c` 混進底色 `a` 成；深色每個色相一樣亮、一樣濃（見下） |
+| `trackOf(c, a)` | 長條、圓環還沒填到的部分；深色比所在的卡片暗，像一道凹槽 |
+| `deepOf(c)` | 淡色塊上的字，自動調到 4.5:1（淺色加深、深色加亮） |
+| `wordsOn(c)` `marksOn(c)` | 實色底上的字、圖形（白或黑） |
+| `solidFill` `solidInk` `solidMark` | 主要按鈕、打開的開關、方塊圖示：淺色是那個顏色本身；深色是同色相的中間亮度，上面一律同一種淺色字與圖形 |
+| `markOf(c)` `pastMarkOf(c)` | 圖表的長條與線、圖例、進度條；深色和按鈕同一個亮度，`pastMarkOf` 是旁邊「上一期」的淡色 |
+| `pickedFill` `pickedInk` | 幾個裡面選中的那一個：深色一律 `solidFill`、不加外框；淺色照各元件自己的畫法 |
+| `PressColors` `pressInk(c)` | 能按的底色（`press_colors.dart`）：深色比它躺的地方亮一階，字用主要文字色 |
 | `shownColor(c)` | 使用者選的分類色在深色下的柔和版（存的值不變） |
 
-深色規則：不出現比帳戶卡更亮的色塊（`tintOf` 在深色下越濃增加越慢）；選中與實心按鈕用 `chosenFill`；圖示用「深底＋淡色圖示」（`SquareIcon`）；層次靠底、卡、按鈕三階亮度，不靠陰影。
+深色是一整套，只有色相不同（2026-12-22）：
 
-深色的顏色分三層，都由淺色值推出來（`theme.dart`）：
-- **字**：文字與有顏色的數字（`AppColors.ink`、`positive`、`negative` 等），在每種底色上至少 4.5:1。
-- **色**：色盤、分類、帳戶群組、圖表的長條與線、圖例（`darkFill`、`markOf`）：同色相、飽和度 80%，亮度一律調到在卡片上 3.6:1，所以所有色塊一樣亮、比字暗一階。
-- **底**：色塊卡的淡底，由「色」混進底色（`tintOf`）。
+- **灰只有四階**，同一個色相，每階比它下面那層亮一點：頁面 #252D31（`paper`）→ 面板與卡片裡的凹格 #2F373C（`white`、`panel`、`dialog`、`track`）→ 卡片 #384045（`surface`、`group`、`tile`、`field`）→ 線 #4B5459（`line`）。層次靠這四階，不靠陰影；要新的灰，先從這四個挑。
+- **顏色只有三種亮度**（`components/tones.dart` 的 `Tone`，用 OKLCH 算），每個色相都一樣亮、一樣濃：`card` 色塊卡的底、`solid` 填滿的（按鈕、方塊圖示、選中的、圖表的長條）、`words` 寫的與細線（有顏色的字、圖示）。不把顏色混進深底：那樣橘、磚紅會變成混濁的褐灰，金色偏綠，藍色卻還很藍。
+- **選中只有一種畫法**：`solidFill` 填滿、`solidInk` 的字，不加外框，也不另外加重。卡片裡放的是縮圖、不能填滿的（外觀預覽、桌面小工具的選項），用打開的 `TickSwitch` 表示。
+- **能按的比底色亮一階**（`PressColors`）：頁面與面板上的按鈕、選項、鍵盤的鍵是 #3E4D54；放在彩色卡片裡的按鈕是一層薄薄的亮光（`raised`），留著卡片的顏色。反過來，標籤、空的軌道這些不能按的，比卡片暗。按鈕上的字用主要文字色，灰字與彩色字在上面不到 4.5:1。
+- **字不超過需要的亮度**：主要文字 #B9C3C7、次要文字 #A6B0B4、彩色字都是同一階，剛好在每種卡片上有 4.5:1；實心底上的字是 #E7ECEE，不用純白。「高對比」打開時才再亮。
+- 桌面小工具用同一組值（`widget_colors.dart` 與 `res/values-night/colors.xml` 兩邊一起改）。
 
-`packages/design/test/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
+`packages/design/test/theme_test.dart` 檢查每種文字在每種底色上讀得清楚，`components/tones_test.dart` 檢查三種亮度每個色相一致、色相沒跑掉、選中的只有一種畫法、能按的比底色亮、字沒有過亮，以及灰的四階。
 
 ## 字級
 
@@ -50,17 +56,19 @@
 
 | 角色 | 大小 | 用在 |
 | --- | --- | --- |
-| `tiny` | 11 | 日曆格裡的「到期」 |
-| `caption` | 12 | 圖例、小標籤 |
-| `small` | 13 | 次要說明、數量、日期 |
-| `body` | 15 | 一般文字、列名、欄位 |
-| `title` | 17 | 卡片與區塊標題 |
-| `heading` | 20 | 頁面與面板標題 |
-| `large` | 24 | 卡片上的數字 |
-| `figure` | 28 | 主卡的數字 |
-| `big` | 34 | 頁面的主角數字 |
-| `hero` | 44 | 最大的數字 |
-| `display` | 56 | 解鎖與救援碼的數字 |
+| `tiny` | 10 | 日曆格裡的「到期」 |
+| `caption` | 11 | 圖例、小標籤 |
+| `small` | 12 | 次要說明、數量、日期 |
+| `body` | 13 | 一般文字、列名、欄位 |
+| `title` | 14 | 卡片與區塊標題 |
+| `heading` | 17 | 頁面與面板標題 |
+| `large` | 18 | 卡片上的數字 |
+| `figure` | 22 | 主卡的數字 |
+| `big` | 26 | 頁面的主角數字 |
+| `hero` | 32 | 最大的數字 |
+| `display` | 44 | 解鎖與救援碼的數字 |
+
+輸入框與 Material 元件自己的字也用同一組（`appTheme` 的 `textTheme`）。
 
 字型：Nunito（數字與英文）＋ Noto Sans TC（中文），畫面上的字只用 App 自帶的字型（`font_coverage_test`）。
 
@@ -80,12 +88,13 @@
 | 大的分段選擇 | `BigSegments` | `components/cards.dart` |
 | 小的選項 | `ChoicePill`、`Segments` | `controls.dart` |
 | 開關 | `ToggleRow` ＋ `TickSwitch`（整列可點） | `components/marks.dart` |
-| 設定格 | `SettingCard` | `components/cards.dart` |
+| 設定格 | `SettingCard` | `components/setting_card.dart` |
 | 中間面板 | `showPanel`、`CenterPanel`、`PanelButton` | `components/panels.dart` |
 | 底部面板、整頁工作 | `showSheet`、`openFullScreen` | `feedback.dart` |
 | 確認、輸入文字 | `confirm`、`askText` | `dialogs.dart` |
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
-| 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton` | `components/buttons.dart` |
+| 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton`；自己畫底色的用 `ButtonFace`，只有圖示的用 `FaceIconButton`：看起來 34 高（`Controls.button`），按得到 48 | `components/buttons.dart`、`components/button_face.dart` |
+| 頁面數字下的動作鈕（記一筆、對帳、買進…） | `ActionButton` | `components/action_button.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
 | 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
 | 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
@@ -113,7 +122,7 @@
   - 排不下就換排法：記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列。
   - 版面測試的 `cutShort` 檢查：以…截斷、超過行數，或不換行的字被外框裁掉（`softWrap: false` 配 clip／fade）都算。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
-  - `wordsWidth` 在每個字級都量（100% 的大帳本在小手機上也會放不下）。量過的寬度依（文字、樣式、字級）記住，字型變了就清掉，所以總覽每次重建不會重量。
+  - `wordsWidth` 在每個字級都量（100% 的大帳本在小手機上也會放不下）。量過的寬度依（文字、樣式、字級）記住，字型變了就清掉，所以首頁每次重建不會重量。
   - 手機開了「粗體文字」時和 `Text` 一樣量粗體；樣式的顏色與裝飾線不影響寬度，不算進記住的鍵。
   - 縮放比例只定義在 `FigureScale`（`type.dart`）：六成 `least`、四分之三 `beside`、九成 `card`、行高 `figureLine`／`wordsLine`；版面測試的六成也引用它。
 - 並排的數字卡（`CardRow`、`CardGrid`）一律給 `fit: FigureFit(...)`（每個字級都給，不在呼叫端自己判斷 100% 略過）：
@@ -121,10 +130,9 @@
   - `test/rules/layout_large_amounts_test.dart`（360 dp，100／150／200%）與 `layout_large_amounts_small_test.dart`（320 dp，130／150／200%）用八、九位數的帳本檢查，縮小的下限一樣是六成。
   - 兩個檔案也各跑一組開了隱藏金額的同一本帳（360 dp 100／150／200%，320 dp 100／130／150／200%）：點點比數字窄，版面可能走另一條路。報表分類方塊隱藏時也照數字的寬度分配，版面和顯示金額時一樣。
 - 數字縮到六成以下才放得下時，不放寬下限，改成上下排：
-  - 卡片一張一列（`ReportBlock.fitOf`、`ReminderChip.fitOf`、總覽的預算與即將扣款）。
+  - 卡片一張一列（`ReportBlock.fitOf`、`ReminderChip.fitOf`、首頁的還能花、下一筆扣款與投資今日）。
   - 帳戶卡的條帶、排序帳戶的列把金額放在名稱下面；淨資產的變化放在句子下面。
   - 可點的大金額用 `AmountFigure`（幣別移到數字上面，還放不下才小一級字）；要打開計算機的金額用 `AmountTap`，它只收幣別和數字、自己排成 `AmountFigure`，不收任意 widget。
-  - 總覽每日紀錄的小卡在大字級時整排跟著最高的一張長高，標題不截斷。
 - 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
 - 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置。
 - 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱：400 dp 在 `accessibility_test`，320／360 dp 在 `layout_small_test`、`layout_common_test` 字級 100% 那一輪（同一個樣子只打開一次，版面與無障礙一起檢查）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`；每個畫面在 360 dp 淺色與深色的實際像素，由 `layout_common_test`、`layout_common_dark_test` 的 100% 那一輪檢查）。

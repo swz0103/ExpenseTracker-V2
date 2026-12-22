@@ -116,7 +116,10 @@ final class WholeBookReads {
       ledger.reportService.merchantsBetween(
         ledger.reportService.firstDay,
         today,
-      )..sort((a, b) => b.$2.compareTo(a.$2));
+      )..sort((a, b) {
+        final byVisits = b.$2.compareTo(a.$2);
+        return byVisits != 0 ? byVisits : b.$3.compareTo(a.$3);
+      });
 
   List<String> tags() {
     final used = [for (final (tag, _, _) in tagStats()) tag];

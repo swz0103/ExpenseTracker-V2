@@ -10,13 +10,17 @@ import 'dart:typed_data';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:design/keys.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:expense_tracker/src/app/composer_editors.dart';
+import 'package:expense_tracker/src/features/entries/forms/compose_chips.dart'
+    show WordChip;
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/note_field.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,9 +154,30 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await go(tester, ['日期']);
+    await go(tester, ['全部']);
     await tester.tap(find.byTooltip(Words.back).last);
     await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+  });
+
+  testWidgets('the calendar floats just above the keypad, and a tap off '
+      'it closes it with the day as it was', (tester) async {
+    await open(tester);
+    await go(tester, ['日期']);
+    final card = tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(DayChoices),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final pad = tester.getRect(find.byKey(Keys.pad('7')));
+    expect(card.bottom, lessThanOrEqualTo(pad.top));
+    expect(pad.top - card.bottom, lessThan(Space.target));
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayChoices), findsNothing);
     expect(find.bySemanticsLabel('日期：今天 10/4'), findsOneWidget);
   });
 
@@ -171,11 +196,61 @@ void main() {
     expect(made.tags, ['日本旅遊', '禮物']);
   });
 
+  testWidgets('更多 takes the keypad\'s place, and its ✓ records the note '
+      'and merchant; folded again the keypad is back', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester);
+    await amount(tester, '80');
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    expect(find.byKey(Keys.save), findsOneWidget);
+    await go(tester, ['台灣中油']);
+    await tester.enterText(find.byType(TextField).last, '加滿');
+    await tester.pump();
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    await tester.tap(find.byKey(Keys.extras));
+    await tester.pumpAndSettle();
+    await save(tester);
+    final made = added(count).single;
+    expect((made.amount, made.merchant, made.note), (80, '台灣中油', '加滿'));
+  });
+
+  testWidgets('a transfer\'s end tapped opens the accounts in the keypad\'s '
+      'place, the other end faded; one picked brings the keypad back', (
+    tester,
+  ) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.transfer);
+    await go(tester, ['轉入帳戶']);
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    final from = find.ancestor(
+      of: find.text('日常銀行'),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(from.first).opacity, lessThan(1));
+    await tester.tap(from.first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.pad('7')), findsNothing);
+    await go(tester, ['數位帳戶']);
+    expect(find.byKey(Keys.pad('7')), findsOneWidget);
+    for (final key in ['5', '0', '0']) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    await save(tester);
+    final made = added(count).single;
+    expect((made.account, made.to, made.amount), ('bank', 'digital', 500));
+  });
+
   testWidgets('a merchant used before brings its category and account', (
     tester,
   ) async {
     final count = ledger.entries.length;
-    final last = ledger.entryQueryService.lastAt('台灣中油')!;
+    final last = ledger.nameService.lastAt('台灣中油')!;
     await open(tester);
     await amount(tester, '1000');
     await go(tester, ['商家、標籤、備註', '台灣中油']);
@@ -190,18 +265,18 @@ void main() {
         'picked when the form put aside comes back'
         '${viaTab ? ', a tab switched to and back' : ''}', (tester) async {
       final count = ledger.entries.length;
-      final last = ledger.entryQueryService.lastAt('台灣中油')!;
+      final last = ledger.nameService.lastAt('台灣中油')!;
       expect((last.category, last.account), isNot(('購物休閒', 'cash')));
       await open(tester);
       await amount(tester, '1000');
-      await go(tester, ['全部', '購物休閒', '付款帳戶', '隨身現金']);
+      await go(tester, ['全部', '購物休閒', '付款帳戶：隨身現金']);
       // Put aside, and opened again: the draft comes back.
       await tester.tap(find.byKey(Keys.discard));
       await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       if (viaTab) await go(tester, ['收入', '支出']);
-      expect(find.bySemanticsLabel('付款帳戶：隨身現金'), findsOneWidget);
+      expect(picked(tester, '付款帳戶：隨身現金'), isTrue);
       // A merchant picked now leaves both as the person picked them.
       await go(tester, ['商家、標籤、備註', '台灣中油']);
       await save(tester);
@@ -357,6 +432,23 @@ void main() {
     await tester.tap(find.byKey(Keys.receiptSource(camera: true)));
     await tester.pumpAndSettle();
     expect(find.text('無法開啟相機'), findsOneWidget);
+  });
+
+  testWidgets("the folded fields' chips and note show on the panel's grey", (
+    tester,
+  ) async {
+    await open(tester);
+    await go(tester, ['商家、標籤、備註']);
+    // The panel's own, not the accounts' on the form's white.
+    final chips = tester
+        .widgetList<WordChip>(find.byType(WordChip))
+        .where((c) => c.label == '＋' || c.label.startsWith('#'));
+    expect(chips, isNotEmpty);
+    expect({for (final c in chips) c.fill}, {PressColors.padKey});
+    expect(
+      tester.widget<NoteField>(find.byType(NoteField)).fill,
+      PressColors.padKey,
+    );
   });
 
   testWidgets('a card spending is spread over the instalments picked', (

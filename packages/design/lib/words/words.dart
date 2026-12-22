@@ -94,6 +94,9 @@ abstract final class Words {
   static const addPerson = '新增對象';
   static const back = '返回';
 
+  /// The ✕ that puts a page's search away, what was typed with it.
+  static const closeSearch = '關閉搜尋';
+
   /// What writes an entry: the bar's round button, an account's and a
   /// card's action, and an empty list's way on (review 111 #7).
   static const record = '記一筆';
@@ -117,12 +120,47 @@ abstract final class Words {
   /// A form's main button (D81: 儲存).
   static const save = '儲存';
 
+  /// 復原 with the seconds its note has left, as read out.
+  static String undoLeft(int seconds) => '$undo，還有 $seconds 秒';
+
+  /// Over the field of a change to the whole book that cannot be taken
+  /// back (confirmation level 3): [word] must be typed first.
+  static String typeToGoAhead(String word) => '輸入「$word」才能繼續';
+
+  /// What an estimate is written after: 約 1,200.
+  static const about = '約';
+
+  /// Yesterday, as a day is named in a list.
+  static const yesterday = '昨天';
+
   /// Put away, to come back (D81: 封存), and brought back (恢復).
   static const archive = '封存';
+  static const archivedHead = '已封存';
   static const unarchive = '恢復';
 
   /// A change just made taken back, from its note (D81: 復原; D82).
   static const undo = '復原';
+
+  /// The day after today, as a date is said: 明天.
+  static const tomorrow = '明天';
+
+  /// 首頁's card of what is left of this month's budget.
+  static const canSpend = '還能花';
+
+  /// 首頁's card of the next recurring item to fall due.
+  static const nextDue = '下一筆扣款';
+
+  /// 首頁's card of how the holdings moved on the last close.
+  static const marketToday = '投資今日';
+
+  /// What was kept of the income, as a share: 存下 66%.
+  static const kept = '存下';
+
+  /// How much more than the income went out, as a share: 多花 50%.
+  static const overspent = '多花';
+
+  /// Shown as a row slides past the line where a let-go deletes it.
+  static const releaseToDelete = '放開就刪除';
 
   /// An account with money left, settled into another as it is put away.
   static const settleArchive = '結清封存';
@@ -146,6 +184,12 @@ abstract final class Words {
   /// Every one, as a filter's choice (a period, a list); and one picked by
   /// hand (review 138 R138-7: each was written in two modules).
   static const all = '全部';
+
+  // How far back a line over time goes, on its segments.
+  static const range1Month = '1月';
+  static const range3Months = '3月';
+  static const range6Months = '6月';
+  static const range1Year = '1年';
   static const custom = '自訂';
 
   /// A list with nothing in it yet (the app's 紀錄, a loan's payments, an
@@ -160,8 +204,10 @@ abstract final class Words {
 
   // Days and months.
   static const today = '今天';
+  static const thisWeek = '本週';
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
+  static const pickMonth = '選月份';
 
   /// What a screen reader says as a page opens on the setting [name]
   /// that search found (`SettingTopic.foundSaid`).

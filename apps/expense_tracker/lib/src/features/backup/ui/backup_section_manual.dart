@@ -7,14 +7,13 @@ import 'package:design/setting_topic.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
-import 'package:design/shape.dart';
 import 'package:design/display/amount.dart' show megabytes;
 import 'package:design/theme.dart' show mutedSmall;
 
 import '../../../core/messages/backup_messages.dart';
 import '../model/backup_manager.dart';
 
-/// 匯出一份 or 還原: a tinted button with an icon.
+/// 匯出一份 or 還原: half a row, an icon and its name.
 class ManualBackup extends StatelessWidget {
   const ManualBackup({
     super.key,
@@ -32,40 +31,17 @@ class ManualBackup extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final ink = deepOf(color);
-    return Findable(
-      topic: topic,
-      child: ColorCard(
-        color: color,
-        radius: Radii.large,
-        amount: 0.18,
-        label: label,
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(
-          vertical: Space.s4,
-          horizontal: Space.s2,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            GlyphIcon(glyph, size: 20, color: ink, tinted: false),
-            const SizedBox(width: Space.s2),
-            Flexible(
-              child: OneLine(
-                label,
-                style: TextStyle(
-                  fontSize: TextSize.title,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Findable(
+    topic: topic,
+    child: AcrossCard(
+      glyph: glyph,
+      color: color,
+      title: label,
+      onTap: onTap,
+      label: label,
+      half: true,
+    ),
+  );
 }
 
 /// How many backups the app keeps on the phone, and how big (review 134

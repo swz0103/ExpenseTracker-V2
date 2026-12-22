@@ -3,10 +3,10 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/model/listed_days.dart';
-import 'package:expense_tracker/src/features/entries/ui/entries_page.dart'
-    show searchPause;
+import 'package:expense_tracker/src/core/widgets/search_box.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
+import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
@@ -166,6 +166,8 @@ void main() {
     // reader presses it.
     await tester.longPress(find.byKey(const ValueKey('paid0')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
+    await tester.pumpAndSettle();
     await go(tester, ['聚餐1']);
     expect(find.textContaining('已選 2 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.deletePicked));
@@ -188,10 +190,7 @@ void main() {
     final spending = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense && e.category.isNotEmpty,
     );
-    expect(
-      ledger.entryQueryService.search(spending.category),
-      contains(spending),
-    );
+    expect(ledger.searchService.search(spending.category), contains(spending));
   });
 
   testWidgets('a search or filter heads each day with the sum of the '
@@ -246,7 +245,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(next);
     await tester.pumpAndSettle();
-    expect(find.text('2026 / 12'), findsOneWidget);
+    expect(find.text('2026 年 12 月'), findsOneWidget);
     expect(find.text('房租'), findsOneWidget);
     final arrow = find.ancestor(of: next, matching: find.byType(IconButton));
     expect(tester.widget<IconButton>(arrow.first).onPressed, isNull);
@@ -254,5 +253,23 @@ void main() {
       lastListedDay(ledger.entries, ledger.today),
       DateTime.utc(2026, 12, 5),
     );
+  });
+
+  testWidgets('the weeks before this one fold to a line; a tap opens one', (
+    tester,
+  ) async {
+    await show(tester, 360, 1, height: 1400);
+    await go(tester, ['紀錄']);
+    // The demo book's today is Sunday 10/4: 10/1 – 10/3 is last week.
+    expect(find.text('Spotify Premium'), findsNothing);
+    await go(tester, ['10/1 – 10/3']);
+    expect(find.text('Spotify Premium'), findsOneWidget);
+    await go(tester, ['10/1 – 10/3']);
+    expect(find.text('Spotify Premium'), findsNothing);
+    // A search lists every match, whatever its week.
+    await tester.enterText(find.byType(TextField).first, 'Spotify');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Spotify Premium'), findsWidgets);
   });
 }

@@ -24,6 +24,7 @@ import 'composer_lend.dart';
 import 'composer_extras.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
+import 'pad_typing.dart';
 
 class ComposerState extends State<Composer>
     with WidgetsBindingObserver
@@ -46,7 +47,8 @@ class ComposerState extends State<Composer>
 
   /// Shown first, 編輯 unlocking it; opened with a note (D153), to change.
   @override
-  late var viewing = widget.entry != null && widget.note == null;
+  late var viewing =
+      widget.entry != null && widget.note == null && widget.start == null;
 
   Ledger get composerLedger => widget.ledger;
 
@@ -80,6 +82,23 @@ class ComposerState extends State<Composer>
       ..text = form.note
       ..addListener(() => form.note = note.text);
     _opened = formPrint(form);
+    if (widget.start case final start?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_begin(start));
+      });
+    }
+  }
+
+  /// Opens what [start] asks for, as its card in the form would.
+  Future<void> _begin(ComposeStart start) async {
+    switch (start) {
+      case ComposeStart.date:
+        await chooseDate();
+      case ComposeStart.lend:
+        if (form.mode == ComposeMode.expense && !form.foreign) {
+          await chooseLent();
+        }
+    }
   }
 
   /// The form as it opened (a draft taken back included), to ask before
@@ -201,21 +220,12 @@ class ComposerState extends State<Composer>
     if (widget.entry != null && !viewing) ('編輯中', AppColors.accent),
   ];
 
-  String get _action {
-    if (widget.entry != null) return '儲存修改';
-    if (form.refunded != null) return '記下${Words.refund}';
-    if (form.lending && form.own <= 0) return '記下代墊';
-    return switch (form.type) {
-      EntryType.expense => '記下支出',
-      EntryType.income => '記下收入',
-      EntryType.transfer when form.mode == ComposeMode.lend =>
-        form.back ? '記下還款' : '記下代墊',
-      EntryType.transfer => '記下轉帳',
-      EntryType.buy => '記下買進',
-      EntryType.sell => '記下賣出',
-      EntryType.dividend => '記下股息',
-    };
-  }
+  @override
+  final typing = PadTyping();
+
+  /// Whether the keypad stands under the form: while an entry is written.
+  @override
+  bool get padShown => !viewing;
 
   @override
   Future<String?> newCategory() => makeCategory();
@@ -312,8 +322,7 @@ class ComposerState extends State<Composer>
     EditGuard.close(context);
   }
 
-  /// Closes the form for the entry to be deleted, not asked first: the
-  /// deletion is told with 復原 (D82, `deleteEntries`).
+  /// Closes for the entry to be deleted, told with 復原 (D82).
   void _delete() {
     final entry = widget.entry;
     if (entry == null) return;
@@ -377,11 +386,16 @@ class ComposerState extends State<Composer>
           onRefund: canRefund
               ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
               : null,
-          action: viewing ? Words.edit : _action,
+          action: viewing ? Words.edit : actionWord,
           actionColor: viewing ? AppColors.accent : color,
-          onAction: viewing ? () => setState(() => viewing = false) : _submit,
+          onAction: viewing
+              ? () => setState(() => viewing = false)
+              : padShown
+              ? null
+              : _submit,
           cancel: !viewing,
         ),
+        if (padShown) lowerPanel(actionWord, _submit),
       ],
     );
   }
@@ -426,6 +440,9 @@ class ComposerState extends State<Composer>
           child: IgnorePointer(
             ignoring: viewing,
             child: AmountHero(
+              // While the keypad stands under the form; a trade keeps the
+              // day among its fields.
+              lead: padShown ? dateChip() : null,
               label: hero.label,
               unit: hero.unit,
               value: hero.value,
