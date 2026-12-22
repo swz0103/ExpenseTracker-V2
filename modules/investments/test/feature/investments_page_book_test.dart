@@ -81,5 +81,14 @@ void main() {
       ).shortNames()['2330'],
       '護國神山',
     );
+    expect(
+      pageBook(
+        FakeInvestments(
+          holdings: holdings,
+          shortNames: FakeShortNames({'2330': '護國神山'}),
+        ),
+      ).shortNames(given: false)['2330'],
+      '台積電',
+    );
   });
 }

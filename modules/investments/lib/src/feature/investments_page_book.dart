@@ -45,11 +45,11 @@ final class InvestmentsPageBook {
   ];
 
   /// What each stock is called on 投資, by code: the name the person gave
-  /// it, else its short one.
-  Map<String, String> shortNames() => names.shortNames(
+  /// it, else its short one; without those [given], every one's own.
+  Map<String, String> shortNames({bool given = true}) => names.shortNames(
     reads.holdings,
     isEtf: reads.isEtf,
-    kept: (code) => reads.shortNames?.of(code),
+    kept: (code) => given ? reads.shortNames?.of(code) : null,
   );
 
   /// The dividends that came this year so far.

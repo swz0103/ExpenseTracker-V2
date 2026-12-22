@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart' show EntryType;
 import 'package:shell/book.dart' show BookTopic, ShellNav;
 
-import '../calc/short_names.dart' show longestGivenName, shortNameOf;
+import '../calc/short_names.dart' show longestGivenName;
 import '../model/investments_book.dart';
 import '../model/words.dart';
 import 'investments_hero.dart';
@@ -62,22 +62,21 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   }
 
   /// Asks what to call [held] on this page, and keeps it; the name it
-  /// comes with, whole or short, takes the person's away.
+  /// goes by on its own takes the person's away.
   Future<void> _rename(Holding held) async {
     final kept = _book.reads.shortNames;
     if (kept == null) return;
-    final whole = held.name.isEmpty ? held.code : held.name;
+    final own = _book.shortNames(given: false)[held.code] ?? held.code;
     final name = await askText(
       context,
       ListWords.rename,
-      initial: _book.shortNames()[held.code] ?? whole,
-      body: ListWords.renameWhy(whole, longestGivenName),
+      initial: _book.shortNames()[held.code] ?? own,
+      body: ListWords.renameWhy(own, longestGivenName),
     );
     if (name == null) return;
-    final cut = name.characters.take(longestGivenName).toString();
     kept.keep(
       held.code,
-      name == whole || cut == shortNameOf(whole) ? null : cut,
+      name == own ? null : name.characters.take(longestGivenName).toString(),
     );
   }
 
