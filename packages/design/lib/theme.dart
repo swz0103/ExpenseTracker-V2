@@ -129,7 +129,11 @@ abstract final class AppColors {
   /// Dialogs, sheets and the tab bar: the same colour as [white], under
   /// its own name for where it is used.
   static const panel = white;
-  static const surface = Shade(0xFFE9ECEA, 0xFF38434A);
+
+  /// Fills on the paper and on a sheet: choices, cards of a form, fields.
+  /// On the dark theme as light as the words in a colour allow (4.5:1),
+  /// so what can be tapped shows on a sheet (2026-12-22).
+  static const surface = Shade(0xFFE9ECEA, 0xFF3A464D);
   static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
   static const ink = Shade(
     0xFF26323A,
