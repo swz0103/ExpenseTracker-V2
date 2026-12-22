@@ -132,19 +132,25 @@ class _Stop extends StatelessWidget {
               ),
               const SizedBox(height: Space.s1),
               OneLine(label, alignment: Alignment.center, style: style),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(date, style: style),
-                  if (pencil != null) ...[
-                    const SizedBox(width: Space.half),
-                    pencil,
+              // Shrunk by a hair rather than past its quarter of the line.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(date, style: style),
+                    if (pencil != null) ...[
+                      const SizedBox(width: Space.half),
+                      pencil,
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
           );
     final said = Semantics(
+      // Each day its own stop, not one long line of all four.
+      container: true,
       label: [label, date, ?spoken].join('，'),
       hint: onTap == null ? null : CardWords.moveCloseHint,
       button: onTap != null,

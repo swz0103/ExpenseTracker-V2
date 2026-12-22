@@ -373,10 +373,10 @@ M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, unt
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
 M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return a.foreign && _market.rateOf(a.currency) == null ? null : _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);')  # 12 ARC-06: a currency the rates map dropped is unrated, though the dated table keeps it (cardDebt gone; the undated valueAtHome gone, WP9-E2)
 M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
-M('balance',BS,'Duration(days: 7 * (weeks - 1))','Duration(days: 7 * weeks)')
-M('balance',BS,'final end = last.isAfter(today) ? today : last;','final end = last;')  # 15 planned this week
-M('balance',BS,'running.until(start.subtract(const Duration(days: 1)));','running.until(start);')  # 16
-M('balance',BS,'final last = start.add(const Duration(days: 6));','final last = start.add(const Duration(days: 7));')  # 17
+M('balance',BS,'var value = balance(account, until: from);','var value = balance(account);')  # 14 the trend's first value
+M('balance',BS,').changesIn(from.add(const Duration(days: 1)), today)',').changesIn(from, today)')  # 15 the first day twice
+M('balance',BS,'if (points.last.day.isBefore(before)) {','if (points.last.day.isBefore(day)) {')  # 16
+M('balance',BS,'points.add((day: before, value: points.last.value));','points.add((day: before, value: value));')  # 17 level between changes
 M('balance',BS,'final worth = worthOf(a, until: day);','final worth = worthOf(a);')  # 18
 M('balance',BS,'ratedWorthOf(a) == null &&','ratedWorthOf(a) != null &&')
 M('balance',BS,'        when identical(from, own)) {','        ) {')
@@ -391,6 +391,8 @@ M('balance',BS,"    from,\n    _today(),\n  ), () => _trend","    from,\n  ), ()
 M('balance',BS,'owed -= worth;','owed += worth;')
 M('balance',RB,'if (cancels.isNotEmpty) {','if (cancels.isNotEmpty && false) {')
 M('balance',BS,'if (countsOn(day, at)) change -= billed;','change -= billed;')
+M('balance',BS,'points.last = (day: day, value: value);','')  # the day\'s first change only
+M('balance',BS,'return countsOn(first, _today()) ? first : null;','return first;')  # one dated ahead
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
