@@ -23,7 +23,7 @@ abstract final class AccountWords {
   // The ranges of an account's line.
   static const month1 = Words.range1Month;
   static const month3 = Words.range3Months;
-  static const month6 = '6月';
+  static const month6 = Words.range6Months;
   static const year = Words.range1Year;
   static const all = Words.all;
 

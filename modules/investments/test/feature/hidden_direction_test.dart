@@ -12,7 +12,7 @@ import 'package:ledger_investments/src/feature/investments_page_book.dart';
 import '../support/fake_investments.dart';
 
 /// Review 143 MED-1: with 隱藏金額 on, the book's own direction is hidden
-/// on 投資與股息 and a holding's page as on 總覽 (docs/product.md): a book
+/// on 投資 and a holding's page as on 總覽 (docs/product.md): a book
 /// that gained and one that lost, their stocks moving alike, look and read
 /// the same but for the sizes of their percents. The stocks' own moves
 /// are the market's and are shown as ever.
@@ -114,7 +114,7 @@ void main() {
   }
 
   for (final page in [null, '2330', '2317']) {
-    final name = page ?? '投資與股息';
+    final name = page ?? '投資';
     testWidgets('$name, amounts hidden: a gain and a loss look and read the '
         'same', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -149,12 +149,12 @@ void main() {
     });
   }
 
-  // Review 146 LOW-1: 總覽 hid each holding's way while 投資與股息 and a
+  // Review 146 LOW-1: 總覽 hid each holding's way while 投資 and a
   // holding's page showed it in red or green with its sign, and with one
   // holding that is the book's own. Hidden, a stock that rose today and
   // one that fell look and read the same on both pages too.
   for (final page in [null, '2330']) {
-    final name = page ?? '投資與股息';
+    final name = page ?? '投資';
     testWidgets('$name, amounts hidden: a holding up today and one down look '
         'and read the same', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -200,7 +200,7 @@ void main() {
     });
   }
 
-  testWidgets("hidden, today's move of the book on 投資與股息 says neither "
+  testWidgets("hidden, today's move of the book on 投資 says neither "
       'way: no colour, no sign', (tester) async {
     final semantics = tester.ensureSemantics();
     final days = <List<String>>[];
@@ -222,16 +222,15 @@ void main() {
     expect(pill.text, contains('−0.5%'));
   });
 
-  testWidgets('a holding gaining, shown: 賺了 on its block; hidden: 損益', (
-    tester,
-  ) async {
+  testWidgets("a holding gaining, shown: its gain's arrow and sign; hidden: "
+      'its size alone', (tester) async {
     await open(tester, book(up: true, hidden: false), page: '2330');
-    expect(find.text('賺了'), findsOneWidget);
-    expect(find.textContaining('+20.0%'), findsOneWidget);
+    expect(find.text('+100,000'), findsOneWidget);
+    expect(find.text('▲\u00A020.0%'), findsOneWidget);
     await open(tester, book(up: true, hidden: true), page: '2330');
-    expect(find.text('賺了'), findsNothing);
     expect(find.text('損益'), findsOneWidget);
-    expect(find.textContaining('20.0%'), findsOneWidget);
-    expect(find.textContaining('+20.0%'), findsNothing);
+    expect(find.text('+100,000'), findsNothing);
+    expect(find.text('20.0%'), findsOneWidget);
+    expect(find.textContaining('▲'), findsNothing);
   });
 }

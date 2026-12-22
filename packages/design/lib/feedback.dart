@@ -148,6 +148,9 @@ class _UndoNoteState extends State<UndoNote> {
           container: true,
           label: Words.undoLeft(_left),
           button: true,
+          // Its own tap is excluded with its words: without this one a
+          // screen reader said a button it could not press.
+          onTap: widget.undo,
           excludeSemantics: true,
           child: button(Words.undo, widget.undo, after: Text(' · $_left')),
         ),

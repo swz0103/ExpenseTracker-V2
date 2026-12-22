@@ -1,14 +1,14 @@
 # ledger_recurring
 
-> 定期交易模組（Flutter 套件）：一個定期項目哪幾天到期、每一期的狀態、固定支出一年與一個月合計多少，以及「定期交易」的各頁。依賴 `core`、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
+> 定期交易模組（Flutter 套件）：一個定期項目哪幾天到期、每一期的狀態、固定支出一年與一個月合計多少，以及「定期交易」頁。依賴 `core`、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
 
 ## 做什麼
 
-- `calc/recurring_schedule.dart`：某個月每一天有哪些項目到期（`monthPlan`、`Due`）、接下來的日期 `nextTimes`。
+- `calc/recurring_schedule.dart`：某個月每一天有哪些項目到期（`monthPlan`、`Due`）、那個月還要入帳與處理好的（`MonthAgenda`，含哪幾筆現在可以入帳）、接下來的日期 `nextTimes`。
 - `calc/period_status.dart`：每一期的狀態（已入帳、已略過、到期、未到、暫停）只在這裡判斷。
-- `calc/recurring_totals.dart`、`calc/subscriptions.dart`：畫面上的合計（外幣依今天的匯率換成新台幣）、訂閱總覽每月折算 `perMonth`。
+- `calc/recurring_totals.dart`、`calc/subscriptions.dart`：畫面上的合計（外幣依今天的匯率換成新台幣）、一年折成每月 `perMonth`。
 - `model/`：`RecurringReads`、`RecurringBook` 是讀寫帳本的窄介面（項目、對應的入帳、入帳、略過、恢復），由 App 實作；`RecurringWords` 是用詞。
-- `feature/`：定期交易頁、月曆、清單與暫停中的項目；`RecurringModule.install` 加頁面與「更多」的按鈕。
+- `feature/`：定期交易一頁（`RecurringPage`），三個分頁：本月（`RecurringMonth`、`RecurringSettled`）、全部項目與已暫停（`recurring_items.dart`）；`RecurringModule.install` 加頁面（原本子頁的 key 開到對應的分頁）與「更多」的按鈕。
 
 ## 對外入口
 

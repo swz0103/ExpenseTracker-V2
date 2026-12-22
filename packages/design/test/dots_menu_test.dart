@@ -40,6 +40,30 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   });
 
+  testWidgets('in a page\'s header it has no block behind it', (tester) async {
+    Color? behind() => tester
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byType(DotsMenu),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((c) => (c.decoration as BoxDecoration?)?.color)
+        .nonNulls
+        .firstOrNull;
+    Future<void> show({required bool bare}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DotsMenu(bare: bare, [DotsItem(Glyph.edit, '編輯', () {})]),
+        ),
+      ),
+    );
+    await show(bare: false);
+    expect(behind(), isNotNull);
+    await show(bare: true);
+    expect(behind(), isNull);
+  });
+
   testWidgets('the menu opens where it is asked, and runs the item picked', (
     tester,
   ) async {

@@ -121,7 +121,7 @@ void main() {
       DateTime.utc(2026, 11, 1),
     });
     expect(ledger.recurringService.due, isEmpty);
-    expect(find.text('已略過 3 期，可在月曆上恢復'), findsOneWidget);
+    expect(find.text('已略過 3 期，可在「定期交易」恢復'), findsOneWidget);
   });
 
   testWidgets('R95-4: a daily item with 550 days waiting says it books 62 at '

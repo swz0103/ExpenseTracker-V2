@@ -112,8 +112,8 @@ void main() {
     // The oldest is paid back first: 300 of the ticket's 800.
     // 800 - 300 = 500 left: partly settled, in the list still owed and
     // in the history alike.
-    expect(find.text('9/4 · 部分收回 · 共 800'), findsOneWidget);
-    expect(find.text('9/4 · 部分收回'), findsOneWidget);
+    expect(find.text('9/4 · 部分收回'), findsNWidgets(2));
+    expect(find.text('共 800'), findsOneWidget);
     expect(find.text('500'), findsWidgets);
     expect(find.text('1,500'), findsOneWidget);
   });
@@ -411,16 +411,18 @@ void main() {
       );
     await show(tester, 390, 1, book: start);
     await go(tester, ['更多', '代墊與借貸']);
-    // The square: 10,000 - 6,000 = 4,000 cents, US\$40.00, not 4,000.
+    // The row: 10,000 - 6,000 = 4,000 cents, US\$40.00, not 4,000.
+    expect(find.textContaining('欠你 USD 40.00'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('^AmyUSD，欠你 USD 40.00，')),
+      find.bySemanticsLabel(RegExp('^AmyUSD，欠你 美元 40.00，')),
       findsOneWidget,
     );
     await go(tester, ['AmyUSD']);
-    expect(find.text('USD 40.00'), findsWidgets); // the hero, the owed row
+    expect(find.text('USD 40.00'), findsWidgets); // the head, the owed row
     // 4,000 of her 10,000 cents left: 部分收回 (comparing the NT\$3,200
     // paid with the 4,000 cents left once read 未收回), of US\$100.00.
-    expect(find.textContaining('部分收回 · 共 USD 100.00'), findsOneWidget);
+    expect(find.textContaining('部分收回'), findsWidgets);
+    expect(find.text('共 USD 100.00'), findsOneWidget);
     expect(find.text('−USD 60.00'), findsOneWidget); // paid back, hers
     expect(find.text('3,200'), findsOneWidget); // paid from the bank, NT\$
     expect(find.text('4,000'), findsNothing);

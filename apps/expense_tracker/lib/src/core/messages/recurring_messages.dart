@@ -62,11 +62,11 @@ const heldCapWords = '每項一次最多記 ${RecurringCommands.bookedAtOnce} �
 const heldConfirm = '全部入帳';
 
 /// The other answer of [heldTitle]: let every day it asks about go
-/// (R95-4), each one brought back on the calendar if wanted.
+/// (R95-4), each one brought back on 定期交易 if wanted.
 const heldSkipAll = '全部略過';
 
-/// What 全部略過 did: 已略過 488 期，可在月曆上恢復.
-String heldSkipped(int count) => '${StatusWords.skipped} $count 期，可在月曆上恢復';
+/// What 全部略過 did: 已略過 488 期，可在「定期交易」恢復.
+String heldSkipped(int count) => '${StatusWords.skipped} $count 期，可在「定期交易」恢復';
 
 /// What was booked by itself as the ledger opened or came back.
 String autoBooked(int count) =>

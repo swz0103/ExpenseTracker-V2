@@ -133,7 +133,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             const SizedBox(height: Space.s4),
             CardGrid(columns: 3, gap: 10, _tiles()),
             if (archived.isNotEmpty) ...[
-              const RuleHead('已封存'),
+              const RuleHead(Words.archivedHead),
               _archived(archived),
             ],
           ],

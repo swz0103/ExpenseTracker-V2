@@ -1,4 +1,5 @@
 import 'package:design/keys.dart';
+import 'package:flutter/material.dart' show FilledButton, UniqueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_loans/src/feature/person_page.dart';
@@ -44,12 +45,15 @@ void main() {
       'open the composer', (tester) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     expect(find.text('還欠你'), findsOneWidget);
     expect(find.text('午餐'), findsWidgets);
     // 4 October - 4 September = 30 days.
-    expect(find.text('30 天'), findsWidgets);
+    expect(find.text('30 天'), findsOneWidget);
+    expect(find.text('1 筆還沒收回 · 最久 30 天'), findsOneWidget);
     await tester.tap(find.text('收回'));
     await tester.tap(find.text('幫忙付'));
     expect(b.asked, ['compose transfer amy>bank', 'compose transfer bank>amy']);
@@ -72,10 +76,17 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
-    expect(find.textContaining('部分收回 · 共 800'), findsOneWidget);
-    await tester.tap(find.textContaining('部分收回 · 共'));
+    // In 還沒收回, and among the dealings.
+    expect(find.text('9/4 · 部分收回'), findsNWidgets(2));
+    expect(find.text('共 800'), findsOneWidget);
+    // What is left of it, there and at the top; and all of it.
+    expect(find.text('300'), findsNWidgets(2));
+    expect(find.text('800'), findsOneWidget);
+    await tester.tap(find.text('共 800'));
     expect(b.asked, ['show lunch']);
   });
 
@@ -84,7 +95,9 @@ void main() {
   ) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     await tester.tap(find.byTooltip('更多選項'));
     await tester.pumpAndSettle();
@@ -100,7 +113,9 @@ void main() {
   ) async {
     final b = book(balance: 0, dealings: false);
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     await tester.tap(find.byTooltip('更多選項'));
     await tester.pumpAndSettle();
@@ -112,7 +127,9 @@ void main() {
   testWidgets('改名 keeps the new name', (tester) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     await tester.tap(find.byTooltip('更多選項'));
     await tester.pumpAndSettle();
@@ -127,7 +144,9 @@ void main() {
   testWidgets('one gone closes the page', (tester) async {
     final b = book();
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'gone')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'gone'),
+      ),
     );
     await tester.pump();
     expect(b.asked, ['back']);
@@ -169,13 +188,53 @@ void main() {
       leads: {'half': dinner},
     );
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     expect(find.text('你欠Amy'), findsOneWidget);
+    // Nothing to collect: no 收回 to press, only the one that was.
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.text('幫忙付'), findsOneWidget);
     expect(find.text('鼎泰豐'), findsOneWidget);
     expect(find.text('−800'), findsOneWidget);
     await tester.tap(find.text('鼎泰豐'));
     expect(b.asked, ['show dinner']);
+  });
+
+  testWidgets('its figures are read in words, and hidden ones as hidden', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final b = book();
+    await tester.pumpWidget(
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
+    );
+    // The head, without the letter of the name, and each row: in one
+    // breath each.
+    expect(
+      find.bySemanticsLabel('還欠你\n800 元\n1 筆還沒收回 · 最久 30 天'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('午餐\n9/4 · 未收回\n800 元'), findsOneWidget);
+    b.hidden = true;
+    await tester.pumpWidget(
+      onPhone(
+        PersonPage(
+          key: UniqueKey(),
+          page: b.page(),
+          debts: b,
+          looks: b.looks,
+          personId: 'amy',
+        ),
+      ),
+    );
+    expect(find.text('800'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('800')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('還欠你\n金額已隱藏')), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('刪除 someone the trash still names asks first, then empties '
@@ -185,7 +244,9 @@ void main() {
       trashed: 2,
     );
     await tester.pumpWidget(
-      onPhone(PersonPage(page: b.page(), debts: b, personId: 'amy')),
+      onPhone(
+        PersonPage(page: b.page(), debts: b, looks: b.looks, personId: 'amy'),
+      ),
     );
     await tester.tap(find.byTooltip('更多選項'));
     await tester.pumpAndSettle();

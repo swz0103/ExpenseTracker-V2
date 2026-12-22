@@ -3,4 +3,5 @@
 /// gives it.
 library;
 
+export 'src/feature/loans_looks.dart';
 export 'src/feature/loans_module.dart';

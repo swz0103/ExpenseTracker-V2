@@ -132,6 +132,7 @@ abstract final class Words {
 
   /// Put away, to come back (D81: 封存), and brought back (恢復).
   static const archive = '封存';
+  static const archivedHead = '已封存';
   static const unarchive = '恢復';
 
   /// A change just made taken back, from its note (D81: 復原; D82).
@@ -184,6 +185,7 @@ abstract final class Words {
   // How far back a line over time goes, on its segments.
   static const range1Month = '1月';
   static const range3Months = '3月';
+  static const range6Months = '6月';
   static const range1Year = '1年';
   static const custom = '自訂';
 

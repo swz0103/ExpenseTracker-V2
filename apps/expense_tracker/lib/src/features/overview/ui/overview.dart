@@ -6,6 +6,7 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import '../../../core/ledger/ledger.dart';
 import '../model/overview_settings.dart';
 import '../model/overview_blocks.dart';
+import '../../../core/messages/search_messages.dart';
 import '../../../core/messages/shell_messages.dart';
 import '../../../core/navigation/nav.dart';
 import 'sections/assets_section.dart';
@@ -16,6 +17,7 @@ import 'sections/market_section.dart';
 import 'sections/plan_section.dart';
 import 'sections/summary_section.dart';
 
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 
 import '../model/home_widget.dart';
@@ -35,6 +37,7 @@ class OverviewPage extends StatefulWidget {
     this.preferences,
     this.summaryKey,
     this.notice,
+    this.foot,
     this.onRecords,
   });
 
@@ -50,6 +53,10 @@ class OverviewPage extends StatefulWidget {
   /// What the app asks attention for under the month's figures, such as
   /// that no backup is on; it draws nothing when there is nothing to say.
   final Widget? notice;
+
+  /// The last thing on the page, past every block, whichever the person
+  /// put last: 開始使用 on a new book. None on any other.
+  final Widget? foot;
 
   /// Goes to 紀錄, from 全部 by the day's records.
   final VoidCallback? onRecords;
@@ -130,7 +137,14 @@ class _OverviewPageState extends State<OverviewPage> {
         listenable: ledger.watch(const {Topic.entries}),
         builder: (context, _) => Column(
           children: [
-            const PageHeader(ShellWords.overview),
+            PageHeader(
+              ShellWords.overview,
+              trailing: HeaderButton(
+                glyph: Glyph.search,
+                label: SearchWords.title,
+                onTap: () => widget.nav.open(AppRoutes.search),
+              ),
+            ),
             // On a row of its own, in words (2026-12-20).
             MonthSwitch(
               month: _month,
@@ -155,6 +169,7 @@ class _OverviewPageState extends State<OverviewPage> {
         ),
         for (final (:block, :shown) in blocksFrom(preferences?.overview))
           if (shown) _block(block),
+        ?widget.foot,
       ],
     );
   }

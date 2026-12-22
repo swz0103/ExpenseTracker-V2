@@ -17,7 +17,7 @@ R=build/screenshots and `light`/`dark` the shade of each page:
   investing.png 1400 984  221,222,238 237,239,245 30,37,41
                 17 投資 持股, 19 一檔持股, 18 投資 股息
   planning.png  1400 984  217,232,224 235,242,238 30,37,41
-                25 預算管理, 28 定期交易, 34 訂閱與固定支出
+                25 預算管理, 28 定期交易, 29 定期交易 全部項目
   dark.png      1400 984  42,50,55 30,37,41 14,18,21 (the dark pages)
                 01 首頁, 13 報表 收支, 19 一檔持股
 Needs Pillow.

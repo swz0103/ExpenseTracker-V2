@@ -30,6 +30,11 @@ final class LedgerDebts implements DebtsReads {
   List<String> openLoans() => [for (final a in debts.openLoans(accounts)) a.id];
 
   @override
+  List<String> archived() => [
+    for (final a in debts.archivedDebts(accounts)) a.id,
+  ];
+
+  @override
   int owedOnLoans() => debts.owedOnAll(balances, debts.openLoans(accounts));
 
   @override

@@ -162,7 +162,7 @@ void main() {
         returns.expectedDividends(),
         book.today,
       );
-      expect(outlook.months[outlook.first], DateTime.utc(2027, 12));
+      expect(outlook.months[outlook.paying.first], DateTime.utc(2027, 12));
     });
 
     test('D156: not yet booked, this month is 下次 and the first bar of '
@@ -177,10 +177,10 @@ void main() {
       expect(outlook.months.first, DateTime.utc(2026, 12));
       expect(outlook.months.last, DateTime.utc(2027, 12));
       expect(outlook.total, 1000);
-      expect(outlook.months[outlook.first], DateTime.utc(2026, 12));
+      expect(outlook.months[outlook.paying.first], DateTime.utc(2026, 12));
       expect(
         returns.nextDividend('0056')?.month,
-        outlook.months[outlook.first],
+        outlook.months[outlook.paying.first],
       );
     });
   });
