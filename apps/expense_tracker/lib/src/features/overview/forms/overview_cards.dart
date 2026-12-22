@@ -5,6 +5,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
 
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/platform/preference_choices.dart';
@@ -32,13 +33,22 @@ class _HomeWidgetCard extends StatelessWidget {
       glyph: Glyph.overview,
       color: SettingsColors.widget,
       title: AppearanceWords.homeWidget,
-      detail: AppearanceWords.homeWidgetDetail,
-      body: (context) => ListenableBuilder(
-        listenable: overview.watch(const {OverviewTopic.homeWidget}),
-        builder: (context, _) => _WidgetChoices(
-          current: overview.widgetFigures,
-          onPick: (f) => overview.update(widgetFigures: f),
-        ),
+      body: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Who can see the figures: read whole, so not the one line under
+          // the title.
+          const Text(AppearanceWords.homeWidgetDetail, style: mutedBody),
+          const SizedBox(height: Space.s4),
+          ListenableBuilder(
+            listenable: overview.watch(const {OverviewTopic.homeWidget}),
+            builder: (context, _) => _WidgetChoices(
+              current: overview.widgetFigures,
+              onPick: (f) => overview.update(widgetFigures: f),
+            ),
+          ),
+        ],
       ),
     );
   }

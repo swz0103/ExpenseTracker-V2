@@ -5,6 +5,7 @@ import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/features/overview/forms/overview_cards.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
@@ -44,6 +45,20 @@ void main() {
     }
     await go(tester, ['^${WidgetFigures.percent.label}']);
     expect(overview.widgetFigures, WidgetFigures.percent);
+  });
+
+  testWidgets('who can see the widget is said whole, not cut at a line', (
+    tester,
+  ) async {
+    await loadFonts();
+    await show(tester);
+    await go(tester, [AppearanceWords.homeWidget]);
+    final said = find.text(AppearanceWords.homeWidgetDetail);
+    final words = tester.renderObject<RenderParagraph>(
+      find.descendant(of: said, matching: find.byType(RichText)),
+    );
+    expect(words.didExceedMaxLines, isFalse);
+    expect(words.maxLines, isNull);
   });
 
   testWidgets('the blocks card opens 總覽\'s editor', (tester) async {
