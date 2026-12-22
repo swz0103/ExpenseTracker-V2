@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import '../../../core/ledger/commands/account_commands.dart';
 import '../../../core/ledger/ledger.dart';
 
 /// The people paid for, most owed first in NT\$ (each at home, so a
@@ -51,4 +52,16 @@ double? paidShare(BalanceService balances, Account loan) {
   if (principal == null || principal <= 0) return null;
   final share = (principal - owedOn(balances, loan)) / principal;
   return share < 0 ? 0.0 : (share > 1 ? 1.0 : share);
+}
+
+/// Opens an account for someone new called [name], to keep what they owe,
+/// with nothing in it yet; its id, one [newId] gives.
+String addPerson(
+  AccountCommands commands,
+  String Function() newId,
+  String name,
+) {
+  final id = newId();
+  commands.addAccount(Account(id, name, AccountKind.receivable, 0));
+  return id;
 }

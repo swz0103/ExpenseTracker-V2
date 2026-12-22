@@ -3,4 +3,4 @@
 /// imports it.
 library;
 
-export 'src/feature/loan_page.dart';
+export 'src/feature/loan_reading.dart';
