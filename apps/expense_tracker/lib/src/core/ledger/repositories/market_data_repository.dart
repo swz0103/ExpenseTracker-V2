@@ -233,6 +233,15 @@ final class MarketDataRepository implements MarketDataReader {
     return day;
   }
 
+  /// [moveOf] for the sum of the latest day: null for a close older than
+  /// that day's, whose move was its own day's and no part of what the
+  /// book moved on the latest.
+  double? latestMoveOf(String code) =>
+      olderQuote(code) == null ? moveOf(code) : null;
+
+  /// The day of [code]'s kept close: the latest day when not known apart.
+  DateTime? quoteDayOf(String code) => _quoteDays[code] ?? _quotedOn;
+
   /// Takes everything fetched anew, in place of what was kept.
   void replace({
     required Map<String, double> rates,

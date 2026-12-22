@@ -142,7 +142,7 @@ void main() {
       expect(find.text('已經在雲端的備份會留著'), findsOneWidget);
       // The light theme: a solid block of the colour.
       expect(fill(tester, Keys.confirm).color, colour, reason: '$danger');
-      expect(fill(tester, Keys.confirmCancel).color, AppColors.surface);
+      expect(fill(tester, Keys.confirmCancel).color, PressColors.choice);
       await tester.tap(find.byKey(Keys.confirmCancel));
       await tester.pumpAndSettle();
     }
