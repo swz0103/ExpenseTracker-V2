@@ -459,7 +459,7 @@ String importAccountQuestionWords(
   if (renamed != null || archived || shared) {
     final found = learned ? '先前匯入的幾行記在' : '的帳戶編號對到';
     final what = [
-      if (archived) '已封存',
+      if (archived) Words.archivedHead,
       if (renamed != null) '名稱不同',
       if (shared) '檔案裡另一個帳戶也對到它',
     ];
@@ -502,7 +502,7 @@ String importAccountChoiceWords(
 }) => [
   name,
   currencyName(currency),
-  if (archived) '已封存',
+  if (archived) Words.archivedHead,
   if (place != null) '第 $place 個',
   ?about,
 ].join('・');
