@@ -22,9 +22,7 @@ abstract final class TagsWords {
   static String tagsOf(int? year) =>
       year == null ? Words.tag : '$year 年的${Words.tag}';
 
-  /// The way to an older year's tags, and back to a newer one's.
-  static String older(int year) => '$year ›';
-  static String newer(int year) => '‹ $year';
+  /// The way to another year's tags, 「2025 ›」, as a screen reader says it.
   static String showYear(int year) => '看 $year 年的標籤';
 
   /// The months a tag ran over, under its amount, on the page of [year]:

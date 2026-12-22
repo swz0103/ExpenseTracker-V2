@@ -60,7 +60,8 @@ void main() {
         merchant: '店1',
       ),
     );
-    // What _tagList of tags_page.dart reads on a build.
+    // What the cover and the years of tags_page.dart read on a build; the
+    // squares sum each tag shown the same way as the cover (tagSummaryOf).
     void build() {
       final latest = ledger.nameService.latestTag;
       if (latest != null) tagSummaryOf(ledger.nameService, latest, today);

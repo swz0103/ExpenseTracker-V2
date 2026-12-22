@@ -99,6 +99,32 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('what is found starts at its top, however far down the page '
+      'was', (tester) async {
+    await show(tester, 390, 1, height: 700);
+    await go(tester, ['更多', '標籤與商家', '~搜尋標籤和商家']);
+    await tester.drag(find.byType(TagsPage), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    // More of them than a screen holds.
+    final book = tester.widget<TagsPage>(find.byType(TagsPage)).ledger;
+    for (var i = 0; i < 20; i++) {
+      book.entryCommands.add(
+        Entry(
+          id: 'shop-$i',
+          date: book.today,
+          type: EntryType.expense,
+          amount: 100,
+          account: 'bank',
+          category: '交通通勤',
+          merchant: '小店$i',
+        ),
+      );
+    }
+    await tester.enterText(find.byType(TextField), '小店');
+    await tester.pumpAndSettle();
+    expect(find.text('商家  20', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('a new book says why the page is empty, with 記一筆', (
     tester,
   ) async {

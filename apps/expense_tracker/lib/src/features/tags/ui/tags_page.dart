@@ -166,7 +166,11 @@ class _TagsPageState extends State<TagsPage> {
     // the others.
     autofocus: _left?.sought == null || _sought.text.isEmpty,
     textInputAction: TextInputAction.search,
-    onChanged: (_) => setState(() {}),
+    onChanged: (_) {
+      // What is found starts at its top, however far down the page was.
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      setState(() {});
+    },
     decoration: InputDecoration(
       hintText: TagsWords.search,
       hintMaxLines: hintLines(context),
@@ -269,9 +273,8 @@ class _TagsPageState extends State<TagsPage> {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (after != null) _yearLink(after, TagsWords.newer(after)),
-                    if (before != null)
-                      _yearLink(before, TagsWords.older(before)),
+                    if (after != null) _yearLink(after, older: false),
+                    if (before != null) _yearLink(before, older: true),
                   ],
                 ),
         ),
@@ -287,14 +290,26 @@ class _TagsPageState extends State<TagsPage> {
     ];
   }
 
-  Widget _yearLink(int year, String words) => TapArea(
-    label: TagsWords.showYear(year),
-    onTap: () => setState(() => _year = year),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s2),
-      child: Text(words, style: accentSmall),
-    ),
-  );
+  /// 「2025 ›」 to an [older] year, 「‹ 2026」 back to a newer one.
+  Widget _yearLink(int year, {required bool older}) {
+    Widget arrow(Glyph glyph) =>
+        GlyphIcon(glyph, size: 14, color: accentSmall.color);
+    return TapArea(
+      label: TagsWords.showYear(year),
+      onTap: () => setState(() => _year = year),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!older) arrow(Glyph.back),
+            Text('$year', style: accentSmall),
+            if (older) arrow(Glyph.next),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// The first few of [merchants], or [_all], each a line of the list, so
   /// a book of hundreds builds those on screen only.
