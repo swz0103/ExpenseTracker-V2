@@ -71,8 +71,9 @@ const places = <(String, List<String>)>[
   ('代墊與借貸', ['更多', '代墊與借貸']),
   ('貸款', ['更多', '代墊與借貸', '車貸']),
   ('代墊對象', ['更多', '代墊與借貸', '代墊朋友']),
+  ('幫某人付錢', ['更多', '代墊與借貸', '幫某人付錢']),
   ('新增貸款', ['更多', '代墊與借貸', '~新增貸款']),
-  ('編輯貸款', ['更多', '代墊與借貸', '車貸', '~更多選項', '編輯']),
+  ('編輯貸款', ['更多', '代墊與借貸', '車貸', '編輯']),
   ('預算管理', ['更多', '預算管理']),
   ('預算 選月份', ['更多', '預算管理', '10 月']),
   ('預算 編輯', ['更多', '預算管理', '居家生活']),
@@ -189,12 +190,13 @@ List<Place> placesOn([Ledger Function()? book]) => [
 
 /// Every place, to check: the paths of [places] on the demo ledger, the
 /// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
-/// first steps ([newBookPlace]), and what is built where it stands
-/// ([builtPlaces]).
+/// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
+/// what is built where it stands ([builtPlaces]).
 final allPlaces = <Place>[
   ...placesOn(),
   ...reviewPlaces,
   newBookPlace,
+  settledPlace,
   ...builtPlaces,
 ];
 
@@ -226,6 +228,31 @@ final newBookPlace = Place('首頁 新帳本', (tester, look) async {
     book: newLedger(),
   );
   expect(find.byType(StartSteps), findsOneWidget);
+});
+
+/// 代墊與借貸's people who owe nothing now: the demo ledger's one person
+/// owes, so on a book where they paid it all back.
+final settledPlace = Place('代墊 已結清', (tester, look) async {
+  final book = demoLedger();
+  book.entryCommands.add(
+    TransferDrafts.between(
+      id: 'paid-back',
+      date: book.today,
+      from: 'lent',
+      to: 'bank',
+      amount: book.balanceService.balance('lent'),
+    ),
+  );
+  await show(
+    tester,
+    look.width,
+    look.text,
+    height: look.height,
+    still: look.still,
+    scaler: look.scaler,
+    book: book,
+  );
+  await go(tester, const ['更多', '代墊與借貸', '已結清 1 人'], scroll: true);
 });
 
 /// The paths of [places] and [reviewPaths] again, on their books with

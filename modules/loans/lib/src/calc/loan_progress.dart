@@ -284,6 +284,24 @@ final class LoanProgress extends LoanStanding {
   /// paid ahead (review 99, 5).
   int get nextPeriod => periodsPaid + paidAhead + 1;
 
+  /// The day the next payment is due, [today] or after: the payment day
+  /// of [nextPeriod], so past the periods paid ahead; when that day went
+  /// by unpaid, the next one still to come. The person's count places the
+  /// periods after its own day, as [_dueBy] reads it: a loan paid for
+  /// years before the book has its [start] from the first payment booked,
+  /// which is not its first period. Null without a [start], when no day
+  /// of the month is known, and with nothing left to pay.
+  DateTime? get nextPaymentDay {
+    final first = start;
+    if (first == null || thisPeriod == null) return null;
+    var n = nextPeriod;
+    if (anchor case final count?) {
+      n = min(n, dueDaysBy(first, dayOf(count.asOf)) + n - count.periods);
+    }
+    final yesterday = dayOf(today).subtract(const Duration(days: 1));
+    return paymentDay(first, max(n, dueDaysBy(first, yesterday) + 1));
+  }
+
   /// The payment days come before [today] that [periodsPaid] does not
   /// cover; never below nothing, none once paid off, and none past the
   /// term's last (review 99, 9).
