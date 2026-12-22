@@ -222,16 +222,15 @@ void main() {
     expect(pill.text, contains('−0.5%'));
   });
 
-  testWidgets('a holding gaining, shown: 賺了 on its block; hidden: 損益', (
-    tester,
-  ) async {
+  testWidgets("a holding gaining, shown: its gain's arrow and sign; hidden: "
+      'its size alone', (tester) async {
     await open(tester, book(up: true, hidden: false), page: '2330');
-    expect(find.text('賺了'), findsOneWidget);
-    expect(find.textContaining('+20.0%'), findsOneWidget);
+    expect(find.text('+100,000'), findsOneWidget);
+    expect(find.text('▲\u00A020.0%'), findsOneWidget);
     await open(tester, book(up: true, hidden: true), page: '2330');
-    expect(find.text('賺了'), findsNothing);
     expect(find.text('損益'), findsOneWidget);
-    expect(find.textContaining('20.0%'), findsOneWidget);
-    expect(find.textContaining('+20.0%'), findsNothing);
+    expect(find.text('+100,000'), findsNothing);
+    expect(find.text('20.0%'), findsOneWidget);
+    expect(find.textContaining('▲'), findsNothing);
   });
 }

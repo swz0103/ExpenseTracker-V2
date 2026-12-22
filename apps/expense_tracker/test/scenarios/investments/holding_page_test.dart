@@ -311,10 +311,10 @@ void main() {
     await tester.pumpAndSettle();
     // 1,000 bought, 300 taken back: 700 held, at the 50,000 paid less
     // the 3,000 returned.
-    expect(find.text('700 股 · 成本 47,000'), findsOneWidget);
-    expect(find.textContaining('減資', findRichText: true), findsOneWidget);
+    expect(find.text('700 股'), findsOneWidget);
+    expect(find.text('成本 47,000'), findsOneWidget);
     // 300 shares taken back, 3,000 returned to the account.
-    expect(find.text('300 股'), findsOneWidget);
+    expect(find.text('減資 · 300 股'), findsOneWidget);
     expect(find.text('+3,000'), findsOneWidget);
   });
 }

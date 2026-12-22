@@ -289,21 +289,40 @@ class TrendPainter extends CustomPainter {
     }
   }
 
-  /// The first day of each month in the range, under the line: 「10月」,
-  /// every second or third month when there are many.
-  void _months(Canvas canvas, Size size, Rect plot, TextStyle style) {
+  /// Over this many months a line is marked at its years alone.
+  static const _manyMonths = 24;
+
+  /// The months a longer line is marked at: the first day of each in the
+  /// range, every second or third when there are many. Over
+  /// [_manyMonths], the starts of the years (2024, 2025): every twelfth
+  /// month would read 4月 each time, and say no year.
+  List<DateTime> get markedMonths {
     final first = points.first.day;
     final last = points.last.day;
-    final days = math.max(1, last.difference(first).inDays);
     final starts = <DateTime>[];
     var m = monthStart(first, first.day == 1 ? 0 : 1);
     while (!m.isAfter(last)) {
       starts.add(m);
       m = monthStart(m, 1);
     }
-    final every = (starts.length / 6).ceil().clamp(1, 12);
-    for (final (i, start) in starts.indexed) {
-      if (i % every != 0) continue;
+    final marked = starts.length > _manyMonths
+        ? [
+            for (final start in starts)
+              if (start.month == 1) start,
+          ]
+        : starts;
+    final every = math.max(1, (marked.length / 6).ceil());
+    return [
+      for (final (i, start) in marked.indexed)
+        if (i % every == 0) start,
+    ];
+  }
+
+  /// [markedMonths] under the line: 「10月」, a January as its year.
+  void _months(Canvas canvas, Size size, Rect plot, TextStyle style) {
+    final first = points.first.day;
+    final days = math.max(1, points.last.day.difference(first).inDays);
+    for (final start in markedMonths) {
       final x = (plot.left + start.difference(first).inDays / days * plot.width)
           .clamp(plot.left + 12, size.width - 14);
       paintText(
