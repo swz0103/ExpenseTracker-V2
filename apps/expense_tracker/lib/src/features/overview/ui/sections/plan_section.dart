@@ -368,9 +368,7 @@ class PlanSection extends StatelessWidget {
   static Widget _figure(BuildContext context, String figure, TextStyle style) {
     final arrow = figure.startsWith(RegExp('[▲▼]')) ? 1 : 0;
     return SizedBox(
-      height:
-          MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-          _figureHeight,
+      height: textGrowth(context) * style.fontSize! * _figureHeight,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
@@ -399,9 +397,7 @@ class PlanSection extends StatelessWidget {
   /// line of words, so what stands under it lines up with the next card.
   static Widget _usedBar(BuildContext context, int used, Color color) =>
       SizedBox(
-        height:
-            MediaQuery.textScalerOf(context).scale(TextSize.caption) *
-            _lineHeight,
+        height: textGrowth(context) * TextSize.caption * _lineHeight,
         child: Center(
           child: DayBar(
             passed: switch (used) {
@@ -423,9 +419,7 @@ class PlanSection extends StatelessWidget {
   static Widget _line(BuildContext context, String words, TextStyle style) =>
       ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight:
-              MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-              _lineHeight,
+          minHeight: textGrowth(context) * style.fontSize! * _lineHeight,
         ),
         child: Align(
           alignment: Alignment.centerLeft,

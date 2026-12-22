@@ -8,6 +8,8 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 
+import 'fields_fold.dart';
+
 /// An entry's note: a box to type in, [lines] tall and growing to three,
 /// with [hint] while it is empty. While [viewing], the note is words on
 /// the page, once, and nothing when there is none.
@@ -71,9 +73,9 @@ class NoteField extends StatelessWidget {
   }
 }
 
-/// The note under a short form: folded to one line, 備註, until it is
-/// tapped ([onOpen]) or [open]; a [NoteField] once open, written in, or
-/// while [viewing].
+/// The note under a short form: folded to one line, 備註, where a longer
+/// form folds 商家、標籤、備註 (`FieldsFold`), until it is tapped ([onOpen])
+/// or [open]; a [NoteField] once open, written in, or while [viewing].
 class NoteRow extends StatelessWidget {
   const NoteRow({
     super.key,
@@ -93,38 +95,6 @@ class NoteRow extends StatelessWidget {
     if (open || controller.text.isNotEmpty || viewing) {
       return NoteField(controller: controller, viewing: viewing);
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s2),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.medium),
-        onTap: onOpen,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: Space.s4,
-            vertical: Space.s4,
-          ),
-          child: Row(
-            children: [
-              GlyphIcon(Glyph.note, size: 18, color: AppColors.muted),
-              SizedBox(width: Space.s2),
-              Expanded(
-                child: Text(
-                  Words.note,
-                  style: TextStyle(
-                    fontSize: TextSize.body,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ),
-              RotatedBox(
-                quarterTurns: 1,
-                child: GlyphIcon(Glyph.next, size: 16, color: AppColors.faint),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return FoldHeading(Words.note, onTap: onOpen);
   }
 }

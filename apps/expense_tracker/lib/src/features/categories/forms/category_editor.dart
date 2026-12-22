@@ -225,37 +225,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                 padding: const EdgeInsets.only(top: Space.s3, bottom: Space.s2),
                 child: Text(group, style: mutedSmall),
               ),
-              // 48 dp to tap each, as many as fit, spread across the card's
-              // width.
-              LayoutBuilder(
-                builder: (context, box) {
-                  const least = Space.half;
-                  final across =
-                      (box.maxWidth + least) ~/ (Space.target + least);
-                  return Wrap(
-                    spacing: across < 2
-                        ? least
-                        :
-                          // A hair less, so rounding does not wrap the last.
-                          (box.maxWidth - 0.1 - across * Space.target) /
-                              (across - 1),
-                    runSpacing: least,
-                    children: [
-                      for (final (key, name) in marks)
-                        IconChoiceButton(
-                          icon: iconFor(key),
-                          label: '圖示：$name',
-                          color: _color,
-                          selected: key == _f.icon,
-                          onTap: () => setState(() {
-                            _f.icon = key;
-                            _icons = false;
-                          }),
-                        ),
-                    ],
-                  );
-                },
-              ),
+              _iconGrid(marks),
             ],
           const SizedBox(height: Space.s4),
           ColorChoiceRow(
@@ -277,6 +247,36 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       ),
     );
   }
+
+  /// The icons of a group, [marks]: 48 dp to tap each, as many to a row as
+  /// fit, spread across the card's width.
+  Widget _iconGrid(List<(String, String)> marks) => LayoutBuilder(
+    builder: (context, box) {
+      const least = Space.half;
+      final across = (box.maxWidth + least) ~/ (Space.target + least);
+      return Wrap(
+        spacing: across < 2
+            ? least
+            :
+              // A hair less, so rounding does not wrap the last.
+              (box.maxWidth - 0.1 - across * Space.target) / (across - 1),
+        runSpacing: least,
+        children: [
+          for (final (key, name) in marks)
+            IconChoiceButton(
+              icon: iconFor(key),
+              label: '圖示：$name',
+              color: _color,
+              selected: key == _f.icon,
+              onTap: () => setState(() {
+                _f.icon = key;
+                _icons = false;
+              }),
+            ),
+        ],
+      );
+    },
+  );
 
   /// The card that is the form: the icon, tapped to choose another, and
   /// the name on the category's tint.
@@ -318,54 +318,51 @@ class _CategoryEditorState extends State<_CategoryEditor> {
             ),
           ),
           const SizedBox(width: Space.s4),
-          Expanded(
-            // The field's 48 dp to tap take in its label, so the two stand
-            // level with the icon.
-            child: Stack(
-              children: [
-                TextField(
-                  controller: _name,
-                  focusNode: _nameFocus,
-                  autofocus: _f.isNew,
-                  style: TextStyle(
-                    fontSize: TextSize.large,
-                    fontWeight: FontWeight.w800,
-                    color: ink,
-                  ),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.only(
-                      top:
-                          MediaQuery.textScalerOf(context)
-                              .scale(TextSize.caption) *
-                          FigureScale.wordsLine,
-                      bottom: Space.s1,
-                    ),
-                    border: InputBorder.none,
-                    constraints: const BoxConstraints(minHeight: Space.target),
-                    hintText: '點這裡取個名字',
-                    hintMaxLines: hintLines(context),
-                    hintStyle: hintText.copyWith(fontSize: TextSize.heading),
-                  ),
-                  onSubmitted: (_) => _save(),
-                ),
-                IgnorePointer(
-                  child: Text(
-                    '名稱',
-                    style: TextStyle(
-                      fontSize: TextSize.caption,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _nameField(ink)),
         ],
       ),
     );
   }
+
+  /// The name in [ink]. The field's 48 dp to tap take in its label, so
+  /// the two stand level with the icon.
+  Widget _nameField(Color ink) => Stack(
+    children: [
+      TextField(
+        controller: _name,
+        focusNode: _nameFocus,
+        autofocus: _f.isNew,
+        style: TextStyle(
+          fontSize: TextSize.large,
+          fontWeight: FontWeight.w800,
+          color: ink,
+        ),
+        decoration: InputDecoration(
+          isCollapsed: true,
+          contentPadding: EdgeInsets.only(
+            top: textGrowth(context) * TextSize.caption * FigureScale.wordsLine,
+            bottom: Space.s1,
+          ),
+          border: InputBorder.none,
+          constraints: const BoxConstraints(minHeight: Space.target),
+          hintText: '點這裡取個名字',
+          hintMaxLines: hintLines(context),
+          hintStyle: hintText.copyWith(fontSize: TextSize.heading),
+        ),
+        onSubmitted: (_) => _save(),
+      ),
+      IgnorePointer(
+        child: Text(
+          '名稱',
+          style: TextStyle(
+            fontSize: TextSize.caption,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
+      ),
+    ],
+  );
 
   /// 子分類: those under it, four to a row, and ＋子分類.
   List<Widget> _children(Ledger book) => [
