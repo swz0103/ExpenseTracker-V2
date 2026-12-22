@@ -454,13 +454,13 @@ class _RenameSheetState extends State<_RenameSheet> {
                       fontWeight: FontWeight.w800,
                       color: ink,
                     ),
-                    // 48 dp to tap, its words in the middle.
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: const InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      constraints: BoxConstraints(minHeight: Space.target),
-                    ),
+                    // With this much over and under the words, 48 dp to tap.
+                    decoration: const InputDecoration.collapsed(hintText: '')
+                        .copyWith(
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: Space.s3,
+                          ),
+                        ),
                   ),
                 ),
               ],
