@@ -1,5 +1,7 @@
 import 'package:design/display/date.dart' show formatMd, formatYMd;
 
+import 'tags_messages.dart';
+
 /// What a merchant's card says under 去過 N 次 (review 97, R97-3): the
 /// latest and the first visit that count today; with none, 還沒去過, and
 /// the [next] 預定 day when there is one. A day of a year not [today]'s
@@ -14,8 +16,8 @@ String visitsLine({
   return switch ((latest, first, next)) {
     (final latest?, final first?, _) =>
       '最近 ${day(latest)} · 第一次 ${formatYMd(first)}',
-    (_, _, final next?) => '還沒去過 · 預定 ${day(next)}',
-    _ => '還沒去過',
+    (_, _, final next?) => '${TagsWords.notYet} · 預定 ${day(next)}',
+    _ => TagsWords.notYet,
   };
 }
 
