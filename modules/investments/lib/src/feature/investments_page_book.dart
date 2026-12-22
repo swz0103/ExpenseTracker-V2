@@ -2,15 +2,24 @@ import 'dart:ui' show Color;
 
 import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:design/display/amount.dart'
-    show AmountSense, percentOf, percentSize, ratioPercent, tenthsPercent;
+    show
+        AmountSense,
+        percentOf,
+        percentSize,
+        priceMove,
+        ratioPercent,
+        tenthsPercent;
 import 'package:design/display/shown.dart';
 import 'package:design/components.dart' show chosenFill, chosenInk;
 import 'package:design/theme.dart' show AppColors, Shade;
+import 'package:design/words/words.dart' show Words;
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
 import 'package:shell/book.dart' show BookView;
 
+import '../calc/short_names.dart' as names show shortNames;
 import '../model/investments_book.dart';
+import '../model/words.dart';
 
 /// The book as 投資與股息, a holding's page and the button on 更多 draw
 /// it: [reads], what they read of the book, and [view], the page's book
@@ -34,6 +43,24 @@ final class InvestmentsPageBook {
     for (final h in reads.holdings)
       if (holdingStatus(h.shares) == HoldingStatus.soldOut) h,
   ];
+
+  /// What each stock is called on 投資, by code: the name the person gave
+  /// it, else its short one.
+  Map<String, String> shortNames() => names.shortNames(
+    reads.holdings,
+    isEtf: reads.isEtf,
+    kept: (code) => reads.shortNames?.of(code),
+  );
+
+  /// The dividends that came this year so far.
+  int get dividendsThisYear => [
+    for (var month = 1; month <= DateTime.monthsPerYear; month++)
+      reads.dividendsIn(view.today.year, month),
+  ].fold(0, (sum, paid) => sum + paid);
+
+  /// The dividends that came this month so far.
+  int get dividendsThisMonth =>
+      reads.dividendsIn(view.today.year, view.today.month);
 
   Shown get _shown => Shown(view.amountsHidden);
 
@@ -80,6 +107,30 @@ final class InvestmentsPageBook {
       : change >= 0
       ? '▲'
       : '▼';
+
+  /// How far a share of [held] moved today, with its arrow ([arrow]), none
+  /// when it did not move; 「—」 while no close of it came.
+  String move(Holding held) => switch (held.change) {
+    _ when !reads.hasQuote(held.code) => '—',
+    0 => priceMove(0),
+    final change => '${arrow(change)}${priceMove(_perShare(held))}',
+  };
+
+  /// [move] as a screen reader says it, the way in words: 漲 8.00; only how
+  /// far while amounts are hidden.
+  String spokenMove(Holding held) {
+    if (!reads.hasQuote(held.code)) return InvestWords.noClose;
+    final size = priceMove(_perShare(held));
+    if (view.amountsHidden) return ListWords.moved(size);
+    return switch (held.change) {
+      0 => ListWords.flat,
+      > 0 => '${Words.rise} $size',
+      _ => '${Words.fall} $size',
+    };
+  }
+
+  static double _perShare(Holding held) =>
+      held.shares == 0 ? 0 : held.change / held.shares;
 
   /// [part] of [whole], the book's own gain or move, as a signed percent
   /// ([percentOf]); its size alone ([percentSize]) while amounts are

@@ -5,4 +5,5 @@ library;
 
 export 'src/calc/returns.dart';
 export 'src/model/investments_book.dart';
+export 'src/model/short_names_kept.dart';
 export 'src/model/trade_reads.dart';
