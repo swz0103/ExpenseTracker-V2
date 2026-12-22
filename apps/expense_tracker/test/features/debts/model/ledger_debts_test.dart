@@ -50,6 +50,27 @@ void main() {
     );
   });
 
+  test('those put away: people first, then loans, each by name, and '
+      'among them no other account', () {
+    final l = Ledger(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [
+        Account('home', '房貸', AccountKind.loan, 0, archived: true),
+        Account('ben', 'Ben', AccountKind.receivable, 0, archived: true),
+        Account('amy', 'Amy', AccountKind.receivable, 0, archived: true),
+        Account('old', '舊銀行', AccountKind.bank, 0, archived: true),
+        cara,
+      ],
+      categories: const [],
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+    );
+    expect(reads(l).archived(), ['amy', 'ben', 'home']);
+    expect(reads(l).peopleOwing(), ['cara']);
+  });
+
   test('review 46, 12: 更多 shows what people owe, the positive part of '
       'each person\'s balance', () {
     // Signed: 500 + 1,200 - 300 = 1,400; its positive part, person by

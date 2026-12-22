@@ -19,6 +19,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
     this.leads = const {},
     this.trashed = 0,
     this.gone = false,
+    this.away = const [],
   }) : _accounts = {for (final a in accounts) a.id: a};
 
   final Map<String, BookAccount> _accounts;
@@ -39,6 +40,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
 
   /// What the loan form says: deleted or archived there.
   final bool gone;
+
+  /// The accounts put away.
+  final List<String> away;
   final changes = ChangeNotifier();
 
   /// What the pages asked for, in order.
@@ -56,7 +60,7 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   @override
   List<BookAccount> openAccounts(AccountKind kind) => [
     for (final a in _accounts.values)
-      if (a.kind == kind) a,
+      if (a.kind == kind && !away.contains(a.id)) a,
   ];
 
   @override
@@ -120,6 +124,12 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   }
 
   @override
+  VoidCallback? unarchive(String id) {
+    asked.add('unarchive $id');
+    return () => asked.add('undo $id');
+  }
+
+  @override
   Future<void> addLoan(BuildContext context) async => asked.add('addLoan');
 
   @override
@@ -167,6 +177,9 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
   List<String> openLoans() => [
     for (final a in openAccounts(AccountKind.loan)) a.id,
   ];
+
+  @override
+  List<String> archived() => away;
 
   @override
   int owedOnLoans() => openLoans().fold(0, (sum, id) => sum + owedOn(id));

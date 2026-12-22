@@ -38,6 +38,12 @@ abstract final class LoansWords {
   static String settledPeople(String count) =>
       '${AdvanceWords.settled} $count ›';
 
+  /// Opens the same page when only what was put away is on it.
+  static String archivedOnes(String count) => '${Words.archivedHead} $count ›';
+
+  /// 恢復 of someone or a loan put away, as a screen reader says it.
+  static String bringBack(String name) => '${Words.unarchive} $name';
+
   /// The people who owe nothing, with nobody among them.
   static const noneSettled = '沒有已結清的人';
 

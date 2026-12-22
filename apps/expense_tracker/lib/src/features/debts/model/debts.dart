@@ -23,6 +23,16 @@ List<Account> openLoans(AccountReader accounts) => [
     if (a.kind == AccountKind.loan) a,
 ];
 
+/// The people and then the loans put away (封存), each by name: from
+/// here they can be brought back.
+List<Account> archivedDebts(AccountReader accounts) => [
+  for (final kind in const [AccountKind.receivable, AccountKind.loan])
+    ...[
+      for (final a in accounts.all)
+        if (a.archived && a.kind == kind) a,
+    ]..sort((a, b) => a.name.compareTo(b.name)),
+];
+
 /// What [person] owes in all, as a positive amount or nothing.
 int owedFrom(BalanceService balances, Account person) {
   final balance = balances.balance(person.id);

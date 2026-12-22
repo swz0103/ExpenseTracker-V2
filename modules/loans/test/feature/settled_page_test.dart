@@ -46,6 +46,37 @@ void main() {
     expect(b.asked, ['open loans.account ben']);
   });
 
+  testWidgets('people and loans put away stand under 已封存, with 恢復 and '
+      'then 復原', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final b = FakeBook(
+      accounts: [
+        person('amy', 'Amy'),
+        const BookAccount(
+          id: 'car',
+          name: '車貸',
+          kind: AccountKind.loan,
+          currency: 'TWD',
+        ),
+      ],
+      away: ['amy', 'car'],
+    );
+    await tester.pumpWidget(onPhone(SettledPage(page: b.page(), debts: b)));
+    // Not among the settled, nor told that nobody is.
+    expect(find.text('還沒有紀錄'), findsNothing);
+    expect(find.text('沒有已結清的人'), findsNothing);
+    expect(find.text('已封存'), findsOneWidget);
+    expect(find.text('代墊'), findsOneWidget);
+    expect(find.text('貸款'), findsOneWidget);
+    tester.semantics.tap(find.semantics.byLabel('恢復 車貸'));
+    await tester.pump();
+    expect(find.text('已恢復「車貸」'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('復原'));
+    expect(b.asked, ['unarchive car', 'undo car']);
+    semantics.dispose();
+  });
+
   testWidgets('nobody settled says so', (tester) async {
     final b = FakeBook(
       accounts: [person('amy', 'Amy')],

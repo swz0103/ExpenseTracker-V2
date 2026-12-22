@@ -40,16 +40,16 @@ class PersonInitial extends StatelessWidget {
 
 /// A person paid for, on the tint of their name's colour: their initial,
 /// their name over what is said of them ([lines]: 欠你 1,200 and 最久 3
-/// 天), and 收回 at the end while there is something to collect, so money
-/// back is one tap from the list.
+/// 天), and what can be done from the list at the end: 收回 while there is
+/// something to collect, 恢復 for one put away.
 class PersonRow extends StatelessWidget {
   const PersonRow({
     super.key,
     required this.name,
     required this.lines,
     required this.spoken,
-    required this.onTap,
-    this.onCollect,
+    this.onTap,
+    this.action,
   });
 
   final String name;
@@ -60,18 +60,19 @@ class PersonRow extends StatelessWidget {
 
   /// [lines] as a screen reader says them, amounts in words.
   final List<String> spoken;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
-  /// Opens the composer on what they owe; null when they owe nothing.
-  final VoidCallback? onCollect;
+  /// The pill at the end: its word, what a screen reader says of it, with
+  /// the name, and what it does.
+  final ({String word, String spoken, VoidCallback onTap})? action;
 
   @override
   Widget build(BuildContext context) {
     final color = nameColor(name);
     final ink = deepOf(color);
-    final collect = onCollect;
+    final action = this.action;
     // The card's label says it all, from the name on, not from the
-    // initial on the round mark; 收回 is read and pressed apart.
+    // initial on the round mark; the pill is read and pressed apart.
     final words = ExcludeSemantics(
       child: Row(
         children: [
@@ -96,9 +97,9 @@ class PersonRow extends StatelessWidget {
         ],
       ),
     );
-    final button = collect == null
+    final button = action == null
         ? null
-        : _Collect(label: LoansWords.collectFrom(name), onTap: collect);
+        : _Pill(action.word, label: action.spoken, onTap: action.onTap);
     return ColorCard(
       color: color,
       radius: Radii.large,
@@ -169,11 +170,13 @@ class _Said extends StatelessWidget {
   }
 }
 
-/// 收回 at the end of a person's row: a pill, pressed anywhere in 48 dp.
-class _Collect extends StatelessWidget {
-  const _Collect({required this.label, required this.onTap});
+/// A word at the end of a person's row: a pill, pressed anywhere in 48 dp.
+class _Pill extends StatelessWidget {
+  const _Pill(this.word, {required this.label, required this.onTap});
 
-  /// What a screen reader says: whose money it is.
+  final String word;
+
+  /// What a screen reader says: whose row it is, too.
   final String label;
   final VoidCallback onTap;
 
@@ -186,11 +189,14 @@ class _Collect extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(Radii.full),
       ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s4,
+          vertical: Space.s2,
+        ),
         child: Text(
-          LoansWords.collect,
-          style: TextStyle(
+          word,
+          style: const TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,
             color: AppColors.accent,

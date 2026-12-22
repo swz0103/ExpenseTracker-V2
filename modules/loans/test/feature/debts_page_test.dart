@@ -69,6 +69,23 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('nobody settled but someone put away: the way there is '
+      '已封存', (tester) async {
+    final b = FakeBook(
+      accounts:
+          book().openAccounts(AccountKind.receivable) +
+          book().openAccounts(AccountKind.loan),
+      balances: {'amy': 1200},
+      away: ['car'],
+    );
+    await tester.pumpWidget(
+      onPhone(DebtsPage(page: b.page(), debts: b, looks: b.looks)),
+    );
+    expect(find.text('車貸'), findsNothing);
+    await tester.tap(find.text('已封存 1 項 ›'));
+    expect(b.asked, ['open loans.settled null']);
+  });
+
   testWidgets('one who owes nothing is off the page, behind 已結清; one who '
       'paid back too much stays, with nothing to collect', (tester) async {
     BookAccount person(String id, String name) => BookAccount(

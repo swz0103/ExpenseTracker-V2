@@ -106,6 +106,7 @@ class DebtsPage extends StatelessWidget {
             if (!isSettled(_book, id)) id,
         ];
         final settled = everyone.length - people.length;
+        final archived = debts.archived().length;
         final loans = debts.openLoans();
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
@@ -122,7 +123,7 @@ class DebtsPage extends StatelessWidget {
           ),
           children: [
             _bothWays(people, loans.length),
-            _peopleTitle(people.length, settled),
+            _peopleTitle(people.length, settled, archived),
             if (people.isEmpty) const EmptyState.inline(LoansWords.noPeopleYet),
             for (final id in people) ...[
               _person(id),
@@ -156,15 +157,18 @@ class DebtsPage extends StatelessWidget {
     );
   }
 
-  /// 代墊 · N 人, with the way to the [settled] ones at its end.
-  Widget _peopleTitle(int people, int settled) => SectionTitle(
+  /// 代墊 · N 人, with the way to the [settled] and the [archived] ones at
+  /// its end.
+  Widget _peopleTitle(int people, int settled, int archived) => SectionTitle(
     LoansWords.peopleHeading(countOf(people, CountUnit.people)),
-    trailing: settled == 0
+    trailing: settled + archived == 0
         ? null
         : Padding(
             padding: const EdgeInsets.only(left: Space.s2),
             child: SmallLink(
-              LoansWords.settledPeople(countOf(settled, CountUnit.people)),
+              settled > 0
+                  ? LoansWords.settledPeople(countOf(settled, CountUnit.people))
+                  : LoansWords.archivedOnes(countOf(archived, CountUnit.items)),
               () => _nav.open(LoansPages.settled),
               inset: 0,
             ),
@@ -239,7 +243,13 @@ class DebtsPage extends StatelessWidget {
         ?age,
       ],
       onTap: () => _nav.open(LoansPages.account, id: id),
-      onCollect: balance > 0 ? () => _collect(id) : null,
+      action: balance > 0
+          ? (
+              word: LoansWords.collect,
+              spoken: LoansWords.collectFrom(person.name),
+              onTap: () => _collect(id),
+            )
+          : null,
     );
   }
 }
