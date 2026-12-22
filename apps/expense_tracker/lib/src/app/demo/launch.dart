@@ -22,7 +22,7 @@ import '../../features/overview/forms/widget_face.dart';
 import '../../features/reminders/model/inbox_apply.dart';
 import '../../core/messages/reminder_messages.dart';
 import '../../core/messages/usual_name.dart';
-import '../ledger_session.dart' show inboxBookOf;
+import '../inbox_book.dart';
 import '../platform_services.dart';
 import '../shell.dart';
 import 'preview_services.dart';
