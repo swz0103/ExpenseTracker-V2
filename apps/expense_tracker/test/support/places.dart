@@ -9,6 +9,9 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/start_section.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'built_places.dart';
 import 'fake_calendar.dart';
+import 'fake_folder.dart';
 import 'large_book.dart';
 import 'place.dart';
 import 'review_book.dart';
@@ -213,8 +217,18 @@ Ledger newLedger() => Ledger(
   recurring: const [],
 );
 
-/// 總覽 of a [newLedger]: the first steps over the rest (UX-12), which
-/// no other book shows, as each has entries from long ago.
+/// A phone that can back up into a folder, none chosen yet.
+PhoneBackup noFolderYet(BackupSettings settings) => PhoneBackup(
+  FakeFolder(),
+  settings,
+  withBackup: (use) async {},
+  revision: () => 1,
+  ledger: 'L1',
+);
+
+/// 首頁 of a [newLedger]: the first steps over the rest (UX-12) and
+/// 開始使用 under it (N2), which no other book shows, as each has entries
+/// from long ago; on a phone that can back up, so all four are listed.
 final newBookPlace = Place('首頁 新帳本', (tester, look) async {
   await show(
     tester,
@@ -224,8 +238,10 @@ final newBookPlace = Place('首頁 新帳本', (tester, look) async {
     still: look.still,
     scaler: look.scaler,
     book: newLedger(),
+    phone: noFolderYet,
   );
   expect(find.byType(StartSteps), findsOneWidget);
+  expect(find.byType(StartSection), findsOneWidget);
 });
 
 /// The paths of [places] and [reviewPaths] again, on their books with
@@ -260,6 +276,7 @@ Future<void> show(
   TextScaler? scaler,
   BackupManager? keys,
   CalendarSync? calendar,
+  PhoneBackup Function(BackupSettings settings)? phone,
   Stopwatch? built,
   Stopwatch? settled,
 }) async {
@@ -295,6 +312,7 @@ Future<void> show(
             market: stand.market,
             backupManager: keys ?? stand.backupManager,
             calendar: calendar,
+            phone: phone?.call(preferences.backup),
           ),
         ),
       ),

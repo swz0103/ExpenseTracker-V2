@@ -1,18 +1,29 @@
 // UX-12: a new book starts with every account at 0 and no password; 總覽
 // says what to set first, each step gone once done, and the cross closes
 // them for good. A book in use shows none.
+import 'package:design/components.dart' show CenterHeader;
+import 'package:design/keys.dart';
 import 'package:design/theme.dart';
+import 'package:expense_tracker/src/app/backup_nudge.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/messages/flow_messages.dart';
+import 'package:expense_tracker/src/core/messages/start_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
+import 'package:expense_tracker/src/features/accounts/ui/accounts.dart';
+import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:expense_tracker/src/features/backup/ui/backup_section.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
+import 'package:expense_tracker/src/features/overview/model/start_items.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/daily_section.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/flow_section.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/start_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/places.dart';
+import '../support/places.dart' as places;
 
 final class _Batches implements LedgerDataSource {
   @override
@@ -69,8 +80,8 @@ void main() {
     await show(tester, fresh());
     expect(find.text(FlowWords.startBalances), findsOneWidget);
     expect(find.text(FlowWords.startPassword), findsOneWidget);
-    await go(tester, [FlowWords.startBalances]);
-    await go(tester, [FlowWords.startPassword]);
+    await places.go(tester, [FlowWords.startBalances]);
+    await places.go(tester, [FlowWords.startPassword]);
     expect(opened, ['accounts', 'security']);
   });
 
@@ -244,5 +255,75 @@ void main() {
     await show(tester, demo);
     expect(find.text(FlowWords.startBalances), findsNothing);
     expect(find.text(FlowWords.startPassword), findsNothing);
+  });
+
+  // N2 (2026-12-20): 開始使用 at the foot of 首頁, put together from the
+  // book and the phone's backups.
+  group('開始使用', () {
+    Finder button(StartItem item) => find.descendant(
+      of: find.byKey(ValueKey(item)),
+      matching: find.byType(TextButton),
+    );
+
+    testWidgets('is the last thing on 首頁, and each button opens where it '
+        'is done', (tester) async {
+      Future<void> home() => places.show(
+        tester,
+        360,
+        1,
+        still: true,
+        book: places.newLedger(),
+        phone: places.noFolderYet,
+      );
+      await home();
+      final card = tester.getRect(find.byType(StartSection)).top;
+      for (final block in [DailySection, FlowSection]) {
+        final above = tester.getRect(find.byType(block)).bottom;
+        expect(above, lessThanOrEqualTo(card), reason: '$block');
+      }
+      for (final (item, page) in [
+        (StartItem.entry, find.byKey(Keys.save)),
+        (StartItem.accounts, find.byType(AccountsPage)),
+        (StartItem.backup, find.byType(BackupSection)),
+        (StartItem.budget, find.widgetWithText(CenterHeader, '預算管理')),
+      ]) {
+        await home();
+        expect(page, findsNothing, reason: item.name);
+        await tester.tap(button(item));
+        await tester.pumpAndSettle();
+        expect(page, findsOneWidget, reason: item.name);
+      }
+    });
+
+    testWidgets('follows the backups: a folder chosen ticks 開啟自動備份', (
+      tester,
+    ) async {
+      late BackupSettings backup;
+      await places.show(
+        tester,
+        360,
+        1,
+        still: true,
+        book: places.newLedger(),
+        phone: (settings) => places.noFolderYet(backup = settings),
+      );
+      expect(button(StartItem.backup), findsOneWidget);
+      backup.phoneFolderSet('content://tree/backups', name: '備份');
+      await tester.pump();
+      expect(button(StartItem.backup), findsNothing);
+      expect(find.text(StartWords.heading(1, 4)), findsOneWidget);
+    });
+
+    testWidgets('is not on a book in use, backed up or not', (tester) async {
+      await places.show(tester, 360, 1, still: true, phone: places.noFolderYet);
+      expect(find.byType(StartSection), findsNothing);
+    });
+
+    test('a folder that could not be read is not said to be none', () {
+      expect(BackupNudge.backupOn(), isNull);
+      final phone = places.noFolderYet(BackupSettings());
+      expect(BackupNudge.backupOn(phone: phone), isFalse);
+      expect(BackupNudge.backupOn(phone: phone, unread: true), isNull);
+    });
   });
 }

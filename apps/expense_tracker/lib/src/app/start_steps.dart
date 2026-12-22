@@ -8,7 +8,10 @@ import 'package:design/spacing.dart';
 
 import '../core/ledger/ledger.dart';
 import '../core/messages/flow_messages.dart';
+import '../core/navigation/nav.dart';
 import '../features/overview/model/overview_settings.dart';
+import '../features/overview/model/start_items.dart';
+import '../features/overview/ui/sections/start_section.dart';
 import 'backup_nudge.dart';
 import 'platform_services.dart';
 
@@ -18,11 +21,10 @@ import 'platform_services.dart';
 Widget? overviewNotices(
   PlatformServices services,
   Ledger ledger, {
+  required Nav nav,
   required VoidCallback onAccounts,
-  required VoidCallback onSecurity,
-  required VoidCallback onBackup,
 }) {
-  final backup = BackupNudge.of(services, onOpen: onBackup);
+  final backup = BackupNudge.of(services, onOpen: () => _toBackup(nav));
   final overview = services.preferences?.overview;
   if (overview == null ||
       overview.startStepsClosed ||
@@ -40,17 +42,64 @@ Widget? overviewNotices(
         onBalances: onAccounts,
         passwordSet: keys == null ? null : () => keys.hasPassword,
         passwordChanges: keys?.keysChanged,
-        onPassword: onSecurity,
+        onPassword: () =>
+            nav.open(AppRoutes.settingsPart(SettingsDestination.security)),
       ),
       ?backup,
     ],
   );
 }
 
+/// Opens 備份與還原.
+void _toBackup(Nav nav) =>
+    nav.open(AppRoutes.settingsPart(SettingsDestination.backup));
+
+/// 開始使用 at the foot of 首頁 ([StartSection]), of [services]; null where
+/// the app keeps no choices, on a book not new, and once closed, so nothing
+/// of it follows the saves of a book in use.
+Widget? overviewStart(
+  PlatformServices services,
+  Ledger ledger, {
+  required Nav nav,
+  required VoidCallback onAccounts,
+}) {
+  final preferences = services.preferences;
+  if (preferences == null ||
+      preferences.overview.startCardClosed ||
+      !StartSteps.isNew(ledger)) {
+    return null;
+  }
+  final backup = preferences.backup;
+  final drive = services.drive;
+  final phone = services.phone;
+  return StartSection(
+    changes: Listenable.merge([
+      ledger.watch(const {Topic.entries, Topic.accounts, Topic.budgets}),
+      BackupNudge.changesOf(backup: backup, drive: drive, phone: phone),
+    ]),
+    settings: preferences.overview,
+    entries: ledger.entries,
+    accounts: ledger.accounts,
+    budgets: ledger.budgets,
+    today: () => ledger.today,
+    backupOn: () => BackupNudge.backupOn(
+      drive: drive,
+      phone: phone,
+      unread: backup.privateUnread,
+    ),
+    onStart: (item) => switch (item) {
+      StartItem.entry => nav.compose().ignore(),
+      StartItem.accounts => onAccounts(),
+      StartItem.backup => _toBackup(nav),
+      StartItem.budget => nav.open(AppRoutes.budgets),
+    },
+  );
+}
+
 /// 總覽's first steps on a new book (UX-12): the accounts' balances, then
 /// a password, each gone once done; the backup, the third, is the backup
 /// reminder under them (`BackupNudge`). Only on a book still new (nothing
-/// recorded, or its first entry under [newFor] ago), and closed for good
+/// recorded, or its first entry under [newBookFor] ago), and closed for good
 /// with the cross.
 class StartSteps extends StatelessWidget {
   const StartSteps({
@@ -80,31 +129,14 @@ class StartSteps extends StatelessWidget {
   final Listenable? passwordChanges;
   final VoidCallback? onPassword;
 
-  /// How long a book counts as new.
-  static const newFor = Duration(days: 30);
+  /// A book with nothing recorded, or its first entry not long ago
+  /// ([isNewBook], as 開始使用 has it).
+  static bool isNew(Ledger ledger) => isNewBook(ledger.entries, ledger.today);
 
-  /// A book with nothing recorded, or its first entry under [newFor] ago.
-  static bool isNew(Ledger ledger) {
-    final first = ledger.entries.firstDate;
-    return first == null || ledger.today.difference(first) < newFor;
-  }
-
-  /// No account of money held has had its balance set: each still
-  /// starts at 0, and none has a 對帳調整. 帳戶 sets what an account
-  /// starts at while it has no records, and past them writes a 對帳調整
-  /// dated today instead (D130), so either is a balance set (R140-2).
-  /// Entries recorded do not set one; the step once went with the first
-  /// of them (R136-5).
-  static bool balancesDue(Ledger ledger) {
-    final held = ledger.accounts.open.where(
-      (a) => !a.kind.isDebt && a.kind != AccountKind.receivable,
-    );
-    bool reconciled(Account a) =>
-        // Exception to as-of-today: a 對帳調整 is dated the day it is
-        // written, and any one, whatever its day, is a balance set.
-        ledger.entries.ofAccount(a.id).any((e) => e.isReconciliation);
-    return held.every((a) => a.opening == 0 && !reconciled(a));
-  }
+  /// No account of money held has had its balance set ([balanceSet]). The
+  /// step once went with the first entry (R136-5).
+  static bool balancesDue(Ledger ledger) =>
+      !balanceSet(ledger.accounts, ledger.entries);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
