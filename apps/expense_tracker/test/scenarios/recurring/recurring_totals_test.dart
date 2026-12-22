@@ -106,7 +106,7 @@ void main() {
     RecurringTotals totalsOf(Ledger l) =>
         RecurringTotals(LedgerRecurring(l), today: l.today);
 
-    test('1 (R67-3): 固定支出/年 and 本月合計 leave out the days let go', () {
+    test('1 (R67-3): 一年下來 and 本月合計 leave out the days let go', () {
       final nf = Recurring(
         id: 'nf',
         name: 'Netflix',
@@ -122,7 +122,7 @@ void main() {
       final plan = monthPlan(LedgerRecurring(l), 2026, 12);
       expect(t.toCome(plan), 0);
       expect(t.yearly, 390 * 10);
-      expect(t.thisMonth(income: false), 0);
+      expect(t.ofMonth(plan, income: false), 0);
     });
 
     test('5: unrated is an item with no rate, not one worth NT\$0', () {

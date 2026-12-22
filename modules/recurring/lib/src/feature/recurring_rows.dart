@@ -1,20 +1,217 @@
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
-import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ledger_entries/model/recurring.dart';
 
+import '../calc/recurring_schedule.dart';
+import '../calc/subscriptions.dart' show perMonth;
 import '../model/words.dart';
+import 'period_look.dart';
 import 'recurring_looks.dart';
 
-/// An item as one row in its colour: mark, name over how often and from
-/// where, the amount over a small tag with the next date (or [lines] in
-/// place of the second line, and [trailing] after it all).
+/// A day still to book on the month's line: the item in the page's
+/// orange, 到期 in red once its day has come, and 略過 beside 入帳 when it
+/// may be booked now ([MonthAgenda.offers]), on a deeper tint.
+class RecurringDayRow extends StatelessWidget {
+  const RecurringDayRow({
+    super.key,
+    required this.scope,
+    required this.due,
+    required this.today,
+    required this.above,
+    required this.below,
+    required this.onTap,
+    this.actions,
+  });
+
+  final RecurringScope scope;
+  final Due due;
+  final DateTime today;
+  final bool above;
+  final bool below;
+  final VoidCallback onTap;
+
+  /// What 略過 and 入帳 do; null when neither is offered.
+  final ({VoidCallback skip, VoidCallback book})? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = due.item;
+    final late = due.dueOn(today);
+    final account = scope.book.accountOf(item.account).name;
+    return RecurringLineRow(
+      scope: scope,
+      item: item,
+      color: ToolColors.recurring,
+      line: RecurringWords.line(
+        late ? recurringLook(due.statusOn(today)).words : rhythmOf(item),
+        account,
+      ),
+      late: late,
+      above: above,
+      below: below,
+      onTap: onTap,
+      actions: switch (actions) {
+        null => null,
+        (:final skip, :final book) => Row(
+          children: [
+            Expanded(
+              child: _button(
+                RecurringWords.skipDay,
+                AppColors.white,
+                skip,
+                ink: deepOf(ToolColors.recurring),
+                key: Keys.recurringSkip(item.id, due.day),
+              ),
+            ),
+            const SizedBox(width: Space.s2),
+            Expanded(
+              child: _button(RecurringWords.book, ToolColors.recurring, book),
+            ),
+          ],
+        ),
+      },
+    );
+  }
+
+  Widget _button(
+    String words,
+    Color fill,
+    VoidCallback onPressed, {
+    Color? ink,
+    Key? key,
+  }) => FilledButton(
+    key: key,
+    onPressed: onPressed,
+    style: solidButton(
+      fill,
+      ink: ink,
+      radius: Radii.medium,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+    ),
+    child: Text(
+      words,
+      semanticsLabel: RecurringWords.actOn(words, due.item.name),
+      style: const TextStyle(fontWeight: FontWeight.w800),
+    ),
+  );
+}
+
+/// An item on the month's line: its category's mark in [color], its name
+/// over [line], its amount, and [actions] under them. With large text the
+/// amount goes under the words.
+class RecurringLineRow extends StatelessWidget {
+  const RecurringLineRow({
+    super.key,
+    required this.scope,
+    required this.item,
+    required this.color,
+    required this.line,
+    required this.above,
+    required this.below,
+    required this.onTap,
+    this.late = false,
+    this.actions,
+  });
+
+  final RecurringScope scope;
+  final Recurring item;
+  final Color color;
+  final String line;
+
+  /// Its day has come and it is not booked: [line] in red.
+  final bool late;
+  final bool above;
+  final bool below;
+  final VoidCallback onTap;
+  final Widget? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final under = largeText(context);
+    final amount = _RecurringAmount(scope, item, grey: _grey);
+    return TimelineRecord.custom(
+      leading: RoundIcon(
+        scope.glyphOf(item),
+        _grey ? AppColors.muted : color,
+        size: IconTile.small,
+      ),
+      color: color,
+      // Told apart from the days it only shows.
+      tint: actions != null && !_grey ? 0.28 : 0.14,
+      body: Semantics(
+        button: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WholeText(
+              item.name,
+              style: const TextStyle(
+                fontSize: TextSize.body,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            WholeText(
+              line,
+              style: late
+                  ? TextStyle(
+                      fontSize: TextSize.small,
+                      fontWeight: FontWeight.w700,
+                      color: deepOf(AppColors.negative),
+                    )
+                  : mutedSmall,
+            ),
+            if (under) amount,
+          ],
+        ),
+      ),
+      amount: under ? const SizedBox.shrink() : amount,
+      actions: actions,
+      onTap: onTap,
+      above: above,
+      below: below,
+    );
+  }
+
+  bool get _grey => color == AppColors.faint;
+}
+
+/// [item]'s amount in its account's currency: an income in green, others
+/// in ink.
+class _RecurringAmount extends StatelessWidget {
+  const _RecurringAmount(this.scope, this.item, {this.grey = false});
+
+  final RecurringScope scope;
+  final Recurring item;
+
+  /// Nothing more to do for it, or paused: an income is not told apart.
+  final bool grey;
+
+  @override
+  Widget build(BuildContext context) => KeepFigures(
+    child: Text(
+      scope.amountOf(item),
+      semanticsLabel: scope.spokenOf(item),
+      style: TextStyle(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w700,
+        color: item.income && !grey ? AppColors.positive : AppColors.ink,
+      ),
+    ),
+  );
+}
+
+/// An item as one card (全部項目, 已暫停): its mark, its name over how
+/// often and from where, the amount over the next date; under them what it
+/// costs a year ([yearly] of [total]), or [trailing] after it all.
 class RecurringRow extends StatelessWidget {
   const RecurringRow({
     super.key,
@@ -23,8 +220,8 @@ class RecurringRow extends StatelessWidget {
     required this.onTap,
     this.grey = false,
     this.trailing,
-    this.lines,
-    this.spokenLines,
+    this.yearly,
+    this.total = 0,
   });
 
   final RecurringScope scope;
@@ -32,39 +229,39 @@ class RecurringRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool grey;
   final Widget? trailing;
-  final List<String>? lines;
 
-  /// [lines] as a screen reader says them: each amount in words, and
-  /// 金額已隱藏 rather than dots while amounts are hidden.
-  final List<String>? spokenLines;
+  /// What it costs a year, out of the [total] of them all; null when that
+  /// is not counted (income, or a currency with no rate).
+  final int? yearly;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
-    final (glyph, mark) = scope.markOf(item);
-    final color = grey ? AppColors.faint : mark;
-    final next = grey || lines != null
+    final color = grey ? AppColors.faint : ToolColors.recurring;
+    final next = grey
         ? ''
         : switch (scope.book.nextDate(item)) {
             final d? => formatDay(d, today: scope.today),
             null => '',
           };
-    final sub =
-        lines?.join(' · ') ??
-        '${rhythmOf(item)} · ${scope.book.accountOf(item.account).name}';
+    final sub = RecurringWords.line(
+      rhythmOf(item),
+      scope.book.accountOf(item.account).name,
+    );
     // With large text the amount goes under the words: beside them, with
-    // a switch at the end, it leaves a day such as 3/15 no room on a small
+    // a button at the end, it leaves a day such as 3/15 no room on a small
     // phone (review 128).
-    final whole = largeText(context);
+    final under = largeText(context);
     return ColorCard(
       color: color,
-      amount: 0.16,
+      amount: 0.14,
       radius: Radii.large,
       onTap: onTap,
-      label: RecurringWords.rowLabel(
-        item.name,
-        spokenLines?.join(' · ') ?? sub,
-        next,
-      ),
+      controlsInside: trailing != null,
+      label: [
+        RecurringWords.rowLabel(item.name, sub, next),
+        ?_yearLine((n) => scope.shown.spoken(n, sense: AmountSense.plain), '，'),
+      ].join('，'),
       spoken: scope.spokenOf(item),
       padding: const EdgeInsets.fromLTRB(
         Space.s2,
@@ -74,31 +271,39 @@ class RecurringRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _mark(glyph, color),
+          RoundIcon(
+            scope.glyphOf(item),
+            grey ? AppColors.muted : color,
+            size: IconTile.row,
+          ),
           const SizedBox(width: Space.s3),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                WholeText(
-                  item.name,
-                  style: TextStyle(
-                    fontSize: TextSize.body,
-                    fontWeight: FontWeight.w800,
-                    color: deepOf(color),
+            // Read in the card's label already.
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WholeText(
+                    item.name,
+                    style: const TextStyle(
+                      fontSize: TextSize.body,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                WholeText(sub, style: mutedCaption),
-                if (whole) ...[
-                  const SizedBox(height: Space.half),
-                  _amountAndNext(color, next, start: true),
+                  WholeText(sub, style: mutedSmall),
+                  if (_yearLine(scope.shown.money, ' · ') case final words?)
+                    WholeText(words, style: mutedCaption),
+                  if (under) ...[
+                    const SizedBox(height: Space.half),
+                    _amountAndNext(next, start: true),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-          if (!whole) ...[
+          if (!under) ...[
             const SizedBox(width: Space.s2),
-            _amountAndNext(color, next),
+            ExcludeSemantics(child: _amountAndNext(next)),
           ],
           if (trailing case final t?) ...[const SizedBox(width: Space.s2), t],
         ],
@@ -106,123 +311,64 @@ class RecurringRow extends StatelessWidget {
     );
   }
 
-  /// The item's [glyph] in [color], or on white in grey when paused.
-  Widget _mark(Glyph glyph, Color color) => grey
-      ? Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(Radii.medium),
+  /// 一年 12,000 · 每月 1,000 · 佔 8%, each amount written by [write]: 每月
+  /// only when it is not the amount beside it already.
+  String? _yearLine(String Function(int amount) write, String between) {
+    final yearly = this.yearly;
+    if (yearly == null) return null;
+    final monthly = perMonth(yearly);
+    return [
+      RecurringWords.aYear(write(yearly)),
+      if (monthly != scope.book.worth(item))
+        RecurringWords.aMonth(write(monthly)),
+      RecurringWords.shareOf(wholePercent(yearly, total)),
+    ].join(between);
+  }
+
+  /// The amount, over the [next] date when there is one; at the [start] of
+  /// its room under the words, else at its end.
+  Widget _amountAndNext(String next, {bool start = false}) => Column(
+    crossAxisAlignment: start
+        ? CrossAxisAlignment.start
+        : CrossAxisAlignment.end,
+    children: [
+      _RecurringAmount(scope, item, grey: grey),
+      if (next.isNotEmpty)
+        Text(
+          RecurringWords.next(next),
+          style: mutedSmall.copyWith(
+            fontWeight: FontWeight.w700,
+            color: deepOf(ToolColors.recurring),
           ),
-          alignment: Alignment.center,
-          child: GlyphIcon(glyph, size: 20, color: AppColors.muted),
-        )
-      : SquareIcon(glyph, color, size: IconTile.row);
-
-  /// The amount, over a tag in [color] with the [next] date when there is
-  /// one; at the [start] of its room under the words, else at its end.
-  Widget _amountAndNext(Color color, String next, {bool start = false}) =>
-      Column(
-        crossAxisAlignment: start
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        children: [
-          Text(
-            '${item.income ? '+' : ''}${scope.amountOf(item)}',
-            semanticsLabel: scope.spokenOf(item),
-            style: TextStyle(
-              fontSize: TextSize.title,
-              fontWeight: FontWeight.w800,
-              color: item.income && !grey ? AppColors.positive : AppColors.ink,
-            ),
-          ),
-          if (next.isNotEmpty) ...[
-            const SizedBox(height: Space.half),
-            RecurringTag(RecurringWords.next(next), color: color),
-          ],
-        ],
-      );
-}
-
-/// A small rounded tag in [color]'s tint: the next date.
-class RecurringTag extends StatelessWidget {
-  const RecurringTag(this.text, {super.key, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: Space.s2,
-      vertical: Space.half,
-    ),
-    decoration: BoxDecoration(
-      color: tintOf(color, 0.22),
-      borderRadius: BorderRadius.circular(Radii.small),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: TextSize.caption,
-        fontWeight: FontWeight.w800,
-        color: deepOf(color),
-      ),
-    ),
+        ),
+    ],
   );
 }
 
-/// A small grey cell along the bottom: a label over a figure.
-class RecurringFigureCell extends StatelessWidget {
-  const RecurringFigureCell({
+/// 恢復 on a day let go or a paused item.
+class RecurringRestore extends StatelessWidget {
+  const RecurringRestore({
     super.key,
-    required this.label,
-    required this.value,
-    this.onTap,
+    required this.item,
+    required this.onPressed,
   });
 
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  /// What the figure is set in.
-  static const figureStyle = TextStyle(
-    fontSize: TextSize.body,
-    fontWeight: FontWeight.w800,
-  );
-
-  /// What the cell takes across besides its figure: its padding.
-  static const across = Space.s3 + Space.s2;
+  final Recurring item;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return ColorCard(
-      color: AppColors.faint,
-      amount: 0.22,
-      radius: Radii.large,
-      onTap: onTap,
-      label: '$label $value',
-      padding: const EdgeInsets.fromLTRB(
-        Space.s3,
-        Space.s2,
-        Space.s2,
-        Space.s2,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OneLine(
-            label,
-            style: const TextStyle(
-              fontSize: TextSize.caption,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: Space.half),
-          OneLine(value, style: figureStyle),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    style: solidButton(
+      AppColors.white,
+      ink: deepOf(ToolColors.recurring),
+      radius: Radii.medium,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+    ),
+    child: Text(
+      Words.unarchive,
+      semanticsLabel: RecurringWords.actOn(Words.unarchive, item.name),
+      style: const TextStyle(fontWeight: FontWeight.w800),
+    ),
+  );
 }

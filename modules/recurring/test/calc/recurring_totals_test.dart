@@ -15,6 +15,7 @@ void main() {
       final plan = monthPlan(reads(), 2026, 10);
       // Netflix 480; the yen item counts nothing, the salary is income.
       expect(totals.toCome(plan), 480);
+      expect(totals.countToCome(plan), 1);
       // R87-4: a day's spending and its income apart, never added.
       expect(totals.onDay(plan[25]!, income: false), 480);
       expect(totals.onDay(plan[25]!, income: true), 50000);
@@ -32,8 +33,12 @@ void main() {
 
     test('本月合計 leaves out the days let go', () {
       final totals = RecurringTotals(reads(), today: today);
-      expect(totals.thisMonth(income: false), 12000 + 480);
-      expect(totals.thisMonth(income: true), 50000);
+      final plan = monthPlan(reads(), 2026, 10);
+      expect(totals.ofMonth(plan, income: false), 12000 + 480);
+      expect(totals.ofMonth(plan, income: true), 50000);
+      // Rent and Netflix: not the salary, the one let go, nor the one with
+      // no rate, which add nothing either.
+      expect(totals.countOfMonth(plan), 2);
     });
 
     test('本月合計 leaves out a day the book does not ask for: the month '
@@ -52,11 +57,14 @@ void main() {
       final book = FakeReads([rent], opens: {'rent': DateTime.utc(2026, 11)});
       final totals = RecurringTotals(book, today: october);
       final plan = monthPlan(book, 2026, 10);
-      expect(totals.thisMonth(income: false), 0);
+      expect(totals.ofMonth(plan, income: false), 0);
+      expect(totals.countOfMonth(plan), 0);
       expect(totals.toCome(plan), 0);
+      expect(totals.countToCome(plan), 0);
       // November asks for it.
-      final november = RecurringTotals(book, today: DateTime.utc(2026, 11, 2));
-      expect(november.thisMonth(income: false), 12000);
+      final november = monthPlan(book, 2026, 11);
+      expect(totals.ofMonth(november, income: false), 12000);
+      expect(totals.countOfMonth(november), 1);
     });
 
     test('本月合計 is the sum of its days, each way', () {
@@ -65,7 +73,7 @@ void main() {
       final plan = monthPlan(book, today.year, today.month);
       for (final income in [false, true]) {
         expect(
-          totals.thisMonth(income: income),
+          totals.ofMonth(plan, income: income),
           plan.values.fold(
             0,
             (sum, d) => sum + totals.onDay(d, income: income),
@@ -73,6 +81,17 @@ void main() {
           reason: income ? '收入' : '支出',
         );
       }
+    });
+
+    test('a month is what is still to come and what is booked together', () {
+      final book = reads();
+      final totals = RecurringTotals(book, today: today);
+      final plan = monthPlan(book, 2026, 10);
+      final agenda = MonthAgenda(plan);
+      expect(
+        totals.ofMonth(plan, income: false),
+        totals.toCome(plan) + totals.onDay(agenda.booked, income: false),
+      );
     });
 
     test('a year of each spending item, the dearest first; one worth '

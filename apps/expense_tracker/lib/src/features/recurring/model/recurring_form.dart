@@ -21,7 +21,7 @@ import 'package:core/time/utc_days.dart';
 /// What the form of a recurring item holds while it is filled in: a new
 /// item, or the changes to [old]. The screen only shows it.
 final class RecurringForm {
-  RecurringForm(this.ledger, {this.old, DateTime? on})
+  RecurringForm(this.ledger, {this.old})
     : name = old?.name ?? '',
       income = old?.income ?? false,
       amount = old?.amount ?? 0,
@@ -34,7 +34,7 @@ final class RecurringForm {
       active = old?.active ?? true,
       auto = old?.auto ?? false {
     category = old?.category ?? _firstCategory(false);
-    _from = _opened = on ?? _firstDay();
+    _from = _opened = _firstDay();
     day = old?.day ?? _from.day;
     _yearDay = _from.day;
   }
