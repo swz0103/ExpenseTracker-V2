@@ -293,7 +293,9 @@ class TagCategoryShares extends StatelessWidget {
           spacing: 14,
           runSpacing: 4,
           children: [
-            for (final (name, amount, color) in categories.take(shownCategories))
+            for (final (name, amount, color) in categories.take(
+              shownCategories,
+            ))
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -41,9 +41,8 @@ class TagTiles extends StatelessWidget {
   static const _padding = Space.s3;
 
   /// What [tag] spent; what it brought in when it only did that.
-  String _amount(TagSummary tag) => tag.earnedOnly
-      ? shown.moneySigned(tag.income)
-      : shown.money(tag.spent);
+  String _amount(TagSummary tag) =>
+      tag.earnedOnly ? shown.moneySigned(tag.income) : shown.money(tag.spent);
 
   @override
   Widget build(BuildContext context) => CardGrid(
