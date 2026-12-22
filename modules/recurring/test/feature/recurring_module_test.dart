@@ -34,8 +34,8 @@ void main() {
     start: DateTime.utc(2026, 1, 3),
   );
 
-  test('its pages under 定期交易 and its button on 更多; installed once '
-      'to a registry', () {
+  test('定期交易, by its key and by those of its tabs, and its button '
+      'on 更多; installed once to a registry', () {
     final one = Contributions();
     RecurringModule.install(
       one,
@@ -57,9 +57,9 @@ void main() {
       [for (final p in pages) (p.key, p.parent)],
       [
         (RecurringPages.main, null),
-        (RecurringPages.manage, RecurringPages.main),
-        (RecurringPages.subscriptions, RecurringPages.main),
-        (RecurringPages.paused, RecurringPages.main),
+        (RecurringPages.manage, null),
+        (RecurringPages.subscriptions, null),
+        (RecurringPages.paused, null),
       ],
     );
     final more = one.of(ShellPoints.moreEntries).single;
@@ -116,26 +116,29 @@ void main() {
     );
   });
 
-  testWidgets('its pages and button, as the app builds them from the points', (
-    tester,
-  ) async {
+  testWidgets('its page on the tab each key names, and its button, as the '
+      'app builds them from the points', (tester) async {
     big(tester);
     final c = Contributions();
     RecurringModule.install(c, const ModuleHost(), reads: _reads, looks: looks);
     final book = FakeBook([rent]);
-    for (final (page, title) in [
-      (RecurringPages.main, '定期交易'),
-      (RecurringPages.manage, '管理固定項目'),
-      (RecurringPages.subscriptions, '訂閱與固定支出'),
-      (RecurringPages.paused, '已暫停'),
+    for (final (page, shown) in [
+      (RecurringPages.main, '接下來 1 筆'),
+      (RecurringPages.manage, '一年 144,000 · 佔 100%'),
+      (RecurringPages.subscriptions, '一年 144,000 · 佔 100%'),
+      (RecurringPages.paused, '沒有暫停的項目'),
     ]) {
       final shell = c.of(ShellPoints.pages).singleWhere((p) => p.key == page);
       await tester.pumpWidget(
         onPhone(
-          Builder(builder: (context) => shell.build(context, book.page())),
+          Builder(
+            key: ValueKey(page),
+            builder: (context) => shell.build(context, book.page()),
+          ),
         ),
       );
-      expect(find.text(title), findsWidgets, reason: page.value);
+      expect(find.text('定期交易'), findsOneWidget, reason: page.value);
+      expect(find.text(shown), findsOneWidget, reason: page.value);
     }
     final more = c.of(ShellPoints.moreEntries).single;
     await tester.pumpWidget(

@@ -122,10 +122,10 @@ void installModules(Contributions contributions, ModuleHost host) {
       refusalShown: refusalShown,
       // The app's form, as an item is booked through the ledger; first
       // making sure there is an account to book it to.
-      edit: (context, book, {item, on}) async {
+      edit: (context, book, {item}) async {
         final ledger = (book as LedgerBook).ledger;
         if (!await ensureAccount(context, ledger) || !context.mounted) return;
-        await editRecurring(context, ledger, item: item, on: on);
+        await editRecurring(context, ledger, item: item);
       },
     ),
   );

@@ -43,14 +43,3 @@ StatusLook recurringLook(RecurringPeriodStatus status) => switch (status) {
     glyph: Glyph.hourglass,
   ),
 };
-
-/// The words of a day of recurring items once each is booked or let go:
-/// 已入帳, 已略過, or both when the day has some of each.
-String settledDayWords(Iterable<RecurringPeriodStatus> statuses) {
-  final booked = statuses.contains(RecurringPeriodStatus.booked);
-  final skipped = statuses.contains(RecurringPeriodStatus.skipped);
-  return [
-    if (booked) StatusWords.booked,
-    if (skipped) StatusWords.skipped,
-  ].join(' · ');
-}

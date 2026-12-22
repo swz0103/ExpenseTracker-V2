@@ -1,5 +1,8 @@
+import 'package:design/design_system.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/src/feature/recurring_page.dart';
+import 'package:ledger_recurring/src/feature/recurring_settled.dart';
 import 'package:ledger_entries/model/recurring.dart';
 
 import 'fake_reads.dart';
@@ -60,15 +63,46 @@ FakeBook planned() => FakeBook(
   unrated: {'yen'},
 );
 
-/// 定期交易 on [given], else [planned].
-Future<FakeBook> showMain(WidgetTester tester, [FakeBook? given]) async {
+/// 定期交易 on [given], else [planned], opened on [tab].
+Future<FakeBook> showMain(
+  WidgetTester tester, [
+  FakeBook? given,
+  RecurringTab tab = RecurringTab.month,
+]) async {
   final book = given ?? planned();
-  await tester.pumpWidget(onPhone(RecurringPage(scope: book.scope())));
+  await tester.pumpWidget(
+    onPhone(RecurringPage(key: UniqueKey(), scope: book.scope(), tab: tab)),
+  );
   return book;
 }
 
-/// Chooses [day] on the calendar.
-Future<void> tapDay(WidgetTester tester, int day) async {
-  await tester.tap(find.text('$day').first);
+/// Opens 定期交易's tab named [label], or that starts with it.
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(Segments),
+      matching: find.textContaining(label),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Steps to the month before or after with the arrow named [arrow],
+/// [times] over.
+Future<void> step(WidgetTester tester, String arrow, [int times = 1]) async {
+  for (var i = 0; i < times; i++) {
+    await tester.tap(find.byTooltip(arrow));
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Opens or folds the line of what the month is done with.
+Future<void> tapSettled(WidgetTester tester) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(RecurringSettled),
+      matching: find.byType(InkWell).first,
+    ),
+  );
   await tester.pumpAndSettle();
 }

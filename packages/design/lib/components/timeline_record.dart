@@ -31,6 +31,8 @@ class TimelineRecord extends StatelessWidget {
     this.above = false,
     this.below = false,
     this.merge = true,
+    this.tint = 0.16,
+    this.actions,
   }) : leading = null,
        body = null;
 
@@ -47,6 +49,8 @@ class TimelineRecord extends StatelessWidget {
     this.above = false,
     this.below = false,
     this.merge = true,
+    this.tint = 0.16,
+    this.actions,
   }) : glyph = null,
        title = null,
        detail = null;
@@ -76,6 +80,15 @@ class TimelineRecord extends StatelessWidget {
   /// what holds it merges it with more, such as the actions a slide opens.
   final bool merge;
 
+  /// How much of [color] is in the card's tint: more for the one row to
+  /// act on now.
+  final double tint;
+
+  /// Buttons in the card under the words and the amount, such as 略過 and
+  /// 入帳. Each is read and pressed on its own, so a row with them is not
+  /// merged, whatever [merge] says.
+  final Widget? actions;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
@@ -95,8 +108,15 @@ class TimelineRecord extends StatelessWidget {
             if (detail case final detail?) OneLine(detail, style: mutedSmall),
           ],
         );
+    final line = Row(
+      children: [
+        Expanded(child: words),
+        const SizedBox(width: Space.s2),
+        amount,
+      ],
+    );
     final card = Material(
-      color: tintOf(color, 0.16),
+      color: tintOf(color, tint),
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -109,13 +129,16 @@ class TimelineRecord extends StatelessWidget {
               horizontal: Space.s3,
               vertical: Space.s2,
             ),
-            child: Row(
-              children: [
-                Expanded(child: words),
-                const SizedBox(width: Space.s2),
-                amount,
-              ],
-            ),
+            child: actions == null
+                ? line
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      line,
+                      const SizedBox(height: Space.s2),
+                      actions!,
+                    ],
+                  ),
           ),
         ),
       ),
@@ -146,7 +169,7 @@ class TimelineRecord extends StatelessWidget {
         ],
       ),
     );
-    return merge ? MergeSemantics(child: row) : row;
+    return merge && actions == null ? MergeSemantics(child: row) : row;
   }
 }
 
