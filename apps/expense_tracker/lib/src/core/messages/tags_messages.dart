@@ -56,12 +56,8 @@ abstract final class TagsWords {
 
   /// A merchant's bar as a screen reader says it, both figures whatever
   /// the bars measure.
-  static String visited(
-    String name,
-    String times,
-    String spent,
-    String each,
-  ) => '$name，去過 $times，共花 $spent，每次約 $each';
+  static String visited(String name, String times, String spent, String each) =>
+      '$name，去過 $times，共花 $spent，每次約 $each';
   static String unvisited(String name) => '$name，$notYet';
 
   static String showAll(int count) => '看全部 $count 家 ›';

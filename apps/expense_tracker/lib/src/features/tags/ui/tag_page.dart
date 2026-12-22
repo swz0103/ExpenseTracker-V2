@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 
 import '../../../core/widgets/entry_tile.dart';
@@ -23,7 +24,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import 'tags_page.dart';
+import 'merchant_bars.dart' show merchantColor;
+import 'tag_summary_blocks.dart';
 
 /// How many entries a tag's or a merchant's page lists, newest first:
 /// past it, the page says where the rest are.
@@ -194,7 +196,14 @@ class TagPage extends StatelessWidget {
                   menu: menu,
                 )
               else
-                TagSummaryCard(ledger: ledger, project: project!, menu: menu),
+                TagSummaryCard(
+                  project: project!,
+                  shown: Shown(ledger.amounts.hidden),
+                  today: ledger.today,
+                  colorOf: (name) =>
+                      shownColor(Color(ledger.category(name).color)),
+                  menu: menu,
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   Space.s2,
