@@ -30,7 +30,6 @@ abstract final class BudgetWords {
   static const overFirst = '${StatusWords.over}、${StatusWords.near}的排前面';
   static const addLimitLabel = '為分類或標籤設定額度';
   static const addLimit = '分類或標籤';
-  static String pickMonth(int month) => '${monthName(month)}，選月份';
   static const backToThisMonth = '回到本月';
   static const used = '已用 ';
   static String ofTotal(String amount) => ' / $total $amount';

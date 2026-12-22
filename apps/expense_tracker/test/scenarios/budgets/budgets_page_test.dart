@@ -6,9 +6,9 @@ import '../../support/places.dart';
 void main() {
   setUpAll(loadFonts);
 
-  // With another month shown, 回到本月 joins the two step buttons: on a
-  // narrow phone, or with large text, they go under the month rather than
-  // past the edge (7.2 px over at 360 dp in review 10, 81 px at 200%).
+  // With another month shown, 回到本月 stands under it, and the month and
+  // its arrows keep to the page at any width and text size (7.2 px over
+  // at 360 dp in review 10, 81 px at 200%).
   for (final (width, text) in [
     (320.0, 1.0),
     (360.0, 1.0),

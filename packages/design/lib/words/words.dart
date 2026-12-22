@@ -202,6 +202,7 @@ abstract final class Words {
   static const thisWeek = '本週';
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
+  static const pickMonth = '選月份';
 
   /// What a screen reader says as a page opens on the setting [name]
   /// that search found (`SettingTopic.foundSaid`).

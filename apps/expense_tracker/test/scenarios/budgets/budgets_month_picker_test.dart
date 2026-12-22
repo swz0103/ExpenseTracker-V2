@@ -43,7 +43,7 @@ void main() {
     tester,
   ) async {
     await show(tester, 420, 1, book: ledger);
-    await go(tester, ['更多', '預算管理', '10 月，選月份']);
+    await go(tester, ['更多', '預算管理', '2026 年 10 月']);
     expect(find.text('2026'), findsOneWidget);
     final texts = [
       for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
@@ -66,7 +66,7 @@ void main() {
     tester,
   ) async {
     await show(tester, 420, 1, book: ledger);
-    await go(tester, ['更多', '預算管理', '10 月，選月份', '~前一年']);
+    await go(tester, ['更多', '預算管理', '2026 年 10 月', '~前一年']);
     expect(find.text('2025'), findsOneWidget);
     final texts = [
       for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
@@ -80,12 +80,12 @@ void main() {
     expect(find.text('2026'), findsOneWidget);
     await go(tester, ['~前一年', '11 月']);
     final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('11 月，選月份'), findsOneWidget);
+    expect(find.bySemanticsLabel('2025 年 11 月'), findsOneWidget);
     expect(find.text('回到本月'), findsOneWidget);
     semantics.dispose();
     await go(tester, ['回到本月']);
     expect(find.text('回到本月'), findsNothing);
-    expect(find.text('10 月'), findsOneWidget);
+    expect(find.text('2026 年 10 月'), findsOneWidget);
   });
 
   testWidgets('an allowance is set for a category that had none', (

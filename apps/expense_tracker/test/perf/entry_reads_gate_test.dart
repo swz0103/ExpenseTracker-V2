@@ -86,7 +86,7 @@ void main() {
     final ledger = large();
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['更多', '預算管理']);
-    final picked = await reads('預算 選月份', () => go(tester, ['10 月']));
+    final picked = await reads('預算 選月份', () => go(tester, ['2026 年 10 月']));
     // Before review 148: 101,724, the spending of each month worked out
     // again by the whole budget and by each month's budget.
     expect(picked, lessThanOrEqualTo(_monthPicker));
