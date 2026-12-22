@@ -19,7 +19,7 @@ its shade (`light`, but for dark.png):
                 投資 持股, 一檔持股, 投資 股息
   planning.png  1400 984  217,232,224 235,242,238 30,37,41
                 預算管理, 定期交易, 定期交易 全部項目
-  dark.png      1400 984  42,50,55 30,37,41 14,18,21 (the dark pages)
+  dark.png      1400 984  96,112,121 74,88,96 14,18,21 (the dark pages)
                 首頁, 報表 收支, 一檔持股
 Needs Pillow.
 """

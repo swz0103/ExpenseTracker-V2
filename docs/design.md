@@ -16,12 +16,12 @@
 
 | 類別 | 名稱 | 用在 |
 | --- | --- | --- |
-| 底與面 | `AppColors.paper` `white` `surface` `group` `tile` `hero` `line` | 頁面底、輸入框、按鈕底、清單分組、主卡、分隔線 |
+| 底與面 | `AppColors.paper` `dialog` `white` `surface` `group` `tile` `button` `pad` `padKey` `hero` `line` `track` | 頁面底、中間的面板、底部面板與輸入框、選項與表單卡、清單分組、小卡、頁面上的按鈕與搜尋框、數字鍵盤的底與鍵、主卡、分隔線、長條的空軌 |
 | 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
 | 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（[D165](decisions.md#d165)）。和支出同畫面（如首頁）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
-| 疊加 | `AppColors.glass` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
+| 疊加 | `AppColors.glass` `mist` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
 | 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與首頁卡片的顏色 |
 | 色盤 | `Palette.*`、`AppColors.categoryColors`、`AppColors.shades` | 工具與設定的色塊、分類可選的顏色、圖表 |
 
@@ -29,20 +29,23 @@
 
 | 函式 | 做什麼 |
 | --- | --- |
-| `tintOf(c, a)` | `c` 混進底色的淡色塊（深色下與帳戶卡一樣深） |
-| `deepOf(c)` | 淡色塊上的字，自動加深到 4.5:1 |
-| `wordsOn(c)` | 實色底上的字（白或黑） |
-| `chosenFill` `chosenInk` `chosenEdge` | 選中狀態：淺色實心；深色改成淡底加同色框與字 |
+| `tintOf(c, a)` | 色塊卡的淡底：淺色把 `c` 混進底色 `a` 成；深色每個色相一樣亮、一樣濃（見下） |
+| `trackOf(c, a)` | 長條、圓環還沒填到的部分；深色比所在的卡片暗，像一道凹槽 |
+| `deepOf(c)` | 淡色塊上的字，自動調到 4.5:1（淺色加深、深色加亮） |
+| `wordsOn(c)` `marksOn(c)` | 實色底上的字、圖形（白或黑） |
+| `chosenFill` `chosenInk` `chosenMark` | 選中的、主要按鈕、打開的開關、方塊圖示：淺色是那個顏色本身；深色是同色相的中間亮度，上面一律淺色字與圖形 |
 | `shownColor(c)` | 使用者選的分類色在深色下的柔和版（存的值不變） |
 
-深色規則：不出現比帳戶卡更亮的色塊（`tintOf` 在深色下越濃增加越慢）；選中與實心按鈕用 `chosenFill`；圖示用「深底＋淡色圖示」（`SquareIcon`）；層次靠底、卡、按鈕三階亮度，不靠陰影。
+深色是一整套，只有色相不同（2026-12-22）：
 
-深色的顏色分三層，都由淺色值推出來（`theme.dart`）：
+- **灰只有四階**，同一個色相，每階比它下面那層亮一點：頁面 #252D31（`paper`）→ 面板與卡片裡的凹格 #2F373C（`white`、`panel`、`dialog`）→ 卡片、選項、按鈕 #3B4348（`surface`、`group`、`tile`、`button`）→ 線與空軌 #4B5459（`line`、`track`）。層次靠這四階，不靠陰影；要新的灰，先從這四個挑。
+- **色塊卡**（`tintOf`）用 OKLCH 算（`components/tones.dart` 的 `toneOf`）：色相取淺色值，亮度和濃度每個顏色都一樣，也和灰卡一樣亮。不把顏色混進深底：那樣橘、磚紅會變成混濁的褐灰，金色偏綠，藍色卻還很藍。
+- **選中與主要動作**（`chosenFill`）全 App 一種畫法：中間亮度的實心，配淺色字（`chosenInk`，至少 4.5:1）。不用亮色底配黑字，也不用淡底加外框；記一筆的分類、帳戶這類「挑一個」的格子例外，用該類型的框與字。
 - **字**：文字與有顏色的數字（`AppColors.ink`、`positive`、`negative` 等），在每種底色上至少 4.5:1。
-- **色**：色盤、分類、帳戶群組、圖表的長條與線、圖例（`darkFill`、`markOf`）：同色相、飽和度 80%，亮度一律調到在卡片上 3.6:1，所以所有色塊一樣亮、比字暗一階。
-- **底**：色塊卡的淡底，由「色」混進底色（`tintOf`）。
+- **圖表與色點**：色盤、分類、帳戶群組、圖表的長條與線、圖例（`darkFill`、`markOf`）：同色相、飽和度 80%，亮度一律調到在卡片上 4:1，所以一樣亮、比字暗一階。
+- 桌面小工具用同一組值（`widget_colors.dart` 與 `res/values-night/colors.xml` 兩邊一起改）。
 
-`packages/design/test/theme_test.dart` 檢查每個色塊的深色值都照這條規則。
+`packages/design/test/theme_test.dart` 檢查圖表與色點的深色值，`components/tones_test.dart` 檢查色塊卡與實心底每個色相一樣亮、色相沒跑掉、字讀得清楚，以及灰的四階。
 
 ## 字級
 
