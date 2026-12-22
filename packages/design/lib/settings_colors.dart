@@ -1,7 +1,7 @@
 import 'theme.dart';
 
-/// The colour of each card on the settings pages; each card, and the
-/// panel it opens, is tinted with its own.
+/// The colour of each setting: its icon on the settings pages, and the
+/// panel it opens, tinted with it.
 abstract final class SettingsColors {
   static const backup = Palette.teal;
   static const folder = Palette.periwinkle;

@@ -277,109 +277,115 @@ class _SecuritySectionState extends State<SecuritySection> {
     final keys = widget.keys;
     final privacy = widget.privacy;
     final preferences = widget.preferences;
-    return CardGrid([
-      if (keys != null) ...[
-        SettingCard(
-          topic: SecurityTopics.password,
-          key: Keys.password,
-          glyph: Glyph.key,
-          color: keys.passwordBelowRule
-              ? SettingsColors.warning
-              : SettingsColors.password,
-          title: KeyWords.password,
-          detail: !keys.hasPassword
-              ? KeyWords.passwordNotSet
-              : keys.passwordBelowRule
-              ? KeyWords.passwordBelowRule
-              : KeyWords.passwordSetTap,
-          onTap: () => _changePassword(keys),
-        ),
-        // Only where the phone can confirm one and there is a password
-        // for it to stand in for.
-        if (keys.canUseFingerprint)
+    return CardGrid(
+      [
+        if (keys != null) ...[
           SettingCard(
-            topic: SecurityTopics.fingerprint,
-            key: Keys.fingerprintSwitch,
-            glyph: Glyph.shield,
-            color: SettingsColors.security,
-            title: LockWords.fingerprint,
-            detail: keys.fingerprintOn
-                ? LockWords.fingerprintOn
-                : LockWords.fingerprintOff,
-            value: keys.fingerprintOn,
-            onChanged: (on) => _fingerprint(keys, on),
-            onTap: () => _fingerprint(keys, !keys.fingerprintOn),
+            topic: SecurityTopics.password,
+            key: Keys.password,
+            glyph: Glyph.key,
+            color: keys.passwordBelowRule
+                ? SettingsColors.warning
+                : SettingsColors.password,
+            title: KeyWords.password,
+            detail: !keys.hasPassword
+                ? KeyWords.passwordNotSet
+                : keys.passwordBelowRule
+                ? KeyWords.passwordBelowRule
+                : KeyWords.passwordSetTap,
+            onTap: () => _changePassword(keys),
           ),
-        // A ledger without a password never locks.
-        if (preferences != null && keys.hasPassword)
-          ListenableBuilder(
-            listenable: preferences.watch(const {LockTopic.lock}),
-            builder: (context, _) => SettingCard(
-              topic: SecurityTopics.autoLock,
-              key: Keys.autoLock,
-              glyph: Glyph.hourglass,
+          // Only where the phone can confirm one and there is a password
+          // for it to stand in for.
+          if (keys.canUseFingerprint)
+            SettingCard(
+              topic: SecurityTopics.fingerprint,
+              key: Keys.fingerprintSwitch,
+              glyph: Glyph.shield,
               color: SettingsColors.security,
-              title: LockWords.autoLock,
-              detail: LockWords.autoLockDetail(preferences.autoLock),
-              onTap: () => _pickAutoLock(preferences),
+              title: LockWords.fingerprint,
+              detail: keys.fingerprintOn
+                  ? LockWords.fingerprintOn
+                  : LockWords.fingerprintOff,
+              value: keys.fingerprintOn,
+              onChanged: (on) => _fingerprint(keys, on),
+              onTap: () => _fingerprint(keys, !keys.fingerprintOn),
             ),
+          // A ledger without a password never locks.
+          if (preferences != null && keys.hasPassword)
+            ListenableBuilder(
+              listenable: preferences.watch(const {LockTopic.lock}),
+              builder: (context, _) => SettingCard(
+                topic: SecurityTopics.autoLock,
+                key: Keys.autoLock,
+                glyph: Glyph.hourglass,
+                color: SettingsColors.security,
+                title: LockWords.autoLock,
+                detail: LockWords.autoLockDetail(preferences.autoLock),
+                onTap: () => _pickAutoLock(preferences),
+              ),
+            ),
+          SettingCard(
+            topic: SecurityTopics.recovery,
+            glyph: Glyph.lifebuoy,
+            color: SettingsColors.recovery,
+            title: KeyWords.recoveryCode,
+            detail: KeyWords.recoveryAbout,
+            onTap: () => _newRecovery(keys),
           ),
-        SettingCard(
-          topic: SecurityTopics.recovery,
-          glyph: Glyph.lifebuoy,
-          color: SettingsColors.recovery,
-          title: KeyWords.recoveryCode,
-          detail: KeyWords.recoveryAbout,
-          onTap: () => _newRecovery(keys),
-        ),
-        SettingCard(
-          topic: SecurityTopics.passphrase,
-          key: Keys.passphrase,
-          glyph: Glyph.safe,
-          color: SettingsColors.backup,
-          title: KeyWords.passphrase,
-          detail: keys.hasBackupPassphrase
-              ? KeyWords.passphraseOn
-              : KeyWords.passphraseOff,
-          onTap: () => _passphrase(keys),
-        ),
+          SettingCard(
+            topic: SecurityTopics.passphrase,
+            key: Keys.passphrase,
+            glyph: Glyph.safe,
+            color: SettingsColors.backup,
+            title: KeyWords.passphrase,
+            detail: keys.hasBackupPassphrase
+                ? KeyWords.passphraseOn
+                : KeyWords.passphraseOff,
+            onTap: () => _passphrase(keys),
+          ),
+        ],
+        if (privacy != null)
+          SettingCard(
+            topic: SecurityTopics.hideScreen,
+            key: Keys.hideScreen,
+            glyph: Glyph.eyeOff,
+            color: SettingsColors.appearance,
+            // The recent apps list never shows the ledger, and the lock
+            // screen is never in a screenshot, switched on or not: this
+            // stops screenshots and recordings of the open ledger too.
+            title: LockWords.hideScreen,
+            detail: privacy.on
+                ? LockWords.hideScreenOn
+                : LockWords.hideScreenOff,
+            value: privacy.on,
+            onChanged: (on) => _hideScreen(privacy, on),
+            onTap: () => _hideScreen(privacy, !privacy.on),
+          ),
+        if (keys != null)
+          SettingCard(
+            topic: SecurityTopics.reset,
+            key: Keys.resetKeys,
+            glyph: Glyph.shield,
+            color: SettingsColors.warning,
+            title: KeyWords.reset,
+            detail: KeyWords.resetDetail,
+            onTap: () => _resetKeys(keys),
+          ),
+        if (keys != null && keys.hasPassword)
+          SettingCard(
+            topic: SecurityTopics.lockNow,
+            key: Keys.lockNow,
+            glyph: Glyph.lock,
+            color: SettingsColors.about,
+            title: KeyWords.lockNow,
+            detail: KeyWords.lockNowAbout,
+            onTap: keys.lock,
+          ),
       ],
-      if (privacy != null)
-        SettingCard(
-          topic: SecurityTopics.hideScreen,
-          key: Keys.hideScreen,
-          glyph: Glyph.eyeOff,
-          color: SettingsColors.appearance,
-          // The recent apps list never shows the ledger, and the lock
-          // screen is never in a screenshot, switched on or not: this
-          // stops screenshots and recordings of the open ledger too.
-          title: LockWords.hideScreen,
-          detail: privacy.on ? LockWords.hideScreenOn : LockWords.hideScreenOff,
-          value: privacy.on,
-          onChanged: (on) => _hideScreen(privacy, on),
-          onTap: () => _hideScreen(privacy, !privacy.on),
-        ),
-      if (keys != null)
-        SettingCard(
-          topic: SecurityTopics.reset,
-          key: Keys.resetKeys,
-          glyph: Glyph.shield,
-          color: SettingsColors.warning,
-          title: KeyWords.reset,
-          detail: KeyWords.resetDetail,
-          onTap: () => _resetKeys(keys),
-        ),
-      if (keys != null && keys.hasPassword)
-        SettingCard(
-          topic: SecurityTopics.lockNow,
-          key: Keys.lockNow,
-          glyph: Glyph.lock,
-          color: SettingsColors.about,
-          title: KeyWords.lockNow,
-          detail: KeyWords.lockNowAbout,
-          onTap: keys.lock,
-        ),
-    ]);
+      columns: 1,
+      gap: 10,
+    );
   }
 }
 
