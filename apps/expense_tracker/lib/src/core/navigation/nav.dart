@@ -147,6 +147,21 @@ final class SearchRoute extends AppRoute {
   int get hashCode => Object.hash(SearchRoute, words, kind);
 }
 
+/// 紀錄 on what a [search] finds, as 看全部 on 搜尋 opens it: the tab
+/// itself opens on the month.
+final class RecordsRoute extends AppRoute {
+  const RecordsRoute({required this.search});
+
+  final String search;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecordsRoute && other.search == search;
+
+  @override
+  int get hashCode => Object.hash(RecordsRoute, search);
+}
+
 /// The [page] of something a search found, which returns to that search
 /// rather than to where the page is usually opened from.
 final class FoundRoute extends AppRoute {
