@@ -37,7 +37,13 @@ class WorthReasons extends StatelessWidget {
     final billedLater = change.instalments > 0;
     final parts = [
       (NetWorthWords.saved, NetWorthWords.savedNote, change.saved),
-      (NetWorthWords.prices, NetWorthWords.pricesNote, change.prices),
+      (
+        NetWorthWords.prices,
+        change.unpriced > 0
+            ? NetWorthWords.pricesUnknown(change.unpriced)
+            : NetWorthWords.pricesNote,
+        change.prices,
+      ),
       (
         NetWorthWords.reconciled,
         NetWorthWords.reconciledNote,

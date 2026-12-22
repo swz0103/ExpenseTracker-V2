@@ -349,6 +349,12 @@ void main() {
       final change = trendOf(ledger).since(from).change;
       expect(change.prices, 2000 - 71);
       expect(change.saved, 450);
+      // Bought in these days: none was held when they started.
+      expect(change.unpriced, 0);
+      // From after it was bought, with no close kept that early: what it
+      // moved is not known, and said so.
+      final later = trendOf(ledger).since(day(2026, 10, 5)).change;
+      expect((later.prices, later.unpriced), (0, 1));
     });
   });
 
