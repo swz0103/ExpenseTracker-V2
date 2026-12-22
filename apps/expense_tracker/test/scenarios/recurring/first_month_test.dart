@@ -41,7 +41,7 @@ void main() {
     );
 
     test('saved on 10/1, not opened until 11/2: 10/15 is still asked for, '
-        '「10 月要扣」 is 800, and the automatic booking books it', () {
+        '還沒扣 of October is 800, and the automatic booking books it', () {
       now = day(2026, 10, 1);
       final l = book();
       l.recurringCommands.saveRecurring(gym);
@@ -160,10 +160,11 @@ void main() {
       category: '居家',
       start: DateTime.utc(2026, 12, 2),
     );
-    int thisMonth(Ledger l) => RecurringTotals(
-      LedgerRecurring(l),
-      today: l.today,
-    ).thisMonth(income: false);
+    int thisMonth(Ledger l) =>
+        RecurringTotals(LedgerRecurring(l), today: l.today).ofMonth(
+          monthPlan(LedgerRecurring(l), l.today.year, l.today.month),
+          income: false,
+        );
     bool reminded(Ledger l, DateTime on) =>
         reminderBookOf(l)
             .reminders()

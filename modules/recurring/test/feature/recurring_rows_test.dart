@@ -32,7 +32,7 @@ void main() {
     WidgetTester tester,
     Recurring item, {
     bool grey = true,
-    List<String>? lines,
+    int? yearly,
     Widget? trailing,
   }) async {
     final book = FakeBook([item]);
@@ -42,7 +42,8 @@ void main() {
           scope: book.scope(),
           item: item,
           grey: grey,
-          lines: lines,
+          yearly: yearly,
+          total: 288000,
           trailing: trailing,
           onTap: () => book.asked.add('tap'),
         ),
@@ -68,11 +69,11 @@ void main() {
     expect(find.text('+50,000'), findsOneWidget);
   });
 
-  testWidgets('a running item says when it is next; its lines take the '
-      'second line\'s place; a tap opens it', (tester) async {
+  testWidgets('a running item says when it is next, and what it costs a '
+      'year; a tap opens it', (tester) async {
     big(tester);
     final book = await show(tester, rent, grey: false);
-    expect(find.text('下次 11/5'), findsOneWidget);
+    expect(find.text('下次 10/5'), findsOneWidget);
     expect(find.text('每月 5 日 · 銀行'), findsOneWidget);
     await tester.tap(find.text('房租'));
     expect(book.asked, ['tap']);
@@ -80,12 +81,18 @@ void main() {
       tester,
       rent,
       grey: false,
-      lines: ['一年 144,000', '每月 12,000'],
+      yearly: 144000,
       trailing: const Text('end'),
     );
-    expect(find.text('一年 144,000 · 每月 12,000'), findsOneWidget);
+    expect(find.text('一年 144,000 ·'), findsOneWidget);
+    expect(find.text('佔 50%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('^房租，每月 5 日 · 銀行，下次 10/5，一年 144,000 元，佔 50%，支出 12,000 元'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('end'), findsOneWidget);
-    expect(find.textContaining('下次'), findsNothing);
   });
 
   testWidgets('an item that never falls again has no next day', (tester) async {
@@ -121,20 +128,32 @@ void main() {
     expect(find.text('下次 2027/4/1'), findsOneWidget);
   });
 
-  testWidgets('a tag and a figure cell', (tester) async {
-    big(tester);
-    await tester.pumpWidget(
+  testWidgets('with large text the amount goes under the words', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final book = FakeBook([rent]);
+    Future<void> at(double scale) => tester.pumpWidget(
       onPhone(
-        const Column(
-          children: [
-            RecurringTag('下次 11/5', color: Colors.orange),
-            RecurringFigureCell(label: '還沒扣', value: '480'),
-          ],
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: RecurringRow(scope: book.scope(), item: rent, onTap: () {}),
         ),
       ),
     );
-    expect(find.text('下次 11/5'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('還沒扣 480')), findsOneWidget);
+    await at(1);
+    expect(
+      tester.getTopLeft(find.text('12,000')).dx,
+      greaterThan(tester.getTopRight(find.text('房租')).dx),
+    );
+    await at(2);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('12,000')).dy,
+      greaterThan(tester.getBottomLeft(find.text('房租')).dy),
+    );
   });
 
   test('how often an item comes round', () {
