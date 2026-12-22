@@ -1,8 +1,12 @@
 import 'package:design/setting_topic.dart';
 
 import 'package:design/display/amount.dart';
+import 'package:design/display/date.dart';
 
 import 'package:design/words/status_words.dart';
+import 'package:design/words/words.dart';
+
+import 'native_messages.dart';
 
 /// The words of the reminders: the names the phone's settings show for
 /// each kind of notification, the test notification, and what the
@@ -11,7 +15,7 @@ abstract final class ReminderMessages {
   /// The notification channels, as the phone's settings list them: each
   /// named as its card ([due], [budget]; review 138 R138-7).
   static const dueChannel = due;
-  static const dueChannelAbout = '定期扣款、卡費到期';
+  static const dueChannelAbout = '每天早上一則：扣款、卡費、發票開獎';
   static const nudgeChannel = '每日記帳提醒';
   static const nudgeChannelAbout = '當天還沒記帳時提醒';
   static const budgetChannel = budget;
@@ -27,9 +31,62 @@ abstract final class ReminderMessages {
   static const calendarMark = '記帳本#';
   static const testText = '提醒會像這樣出現';
 
-  /// The daily nudge.
+  /// The morning's one notice: how many things it tells of today, and of
+  /// days gone by still open; a thing of another day, one some days
+  /// ahead, and how many more there are than it lists.
+  static String thingsToday(int count) => '今天 $count 件事';
+  static String stillOpen(int count) => '還有 $count 件沒處理';
+  static String dueOn(String title, DateTime day) => '$title（${formatMd(day)}）';
+  static String dueIn(String title, int days) =>
+      '${countOf(days, CountUnit.days)}後 $title';
+  static String andMore(int count) => '還有 $count 件';
+
+  /// Its buttons: booking the [count] recurring items it tells of, and
+  /// opening the app.
+  static String bookAll(int count) =>
+      count == 1 ? NativeWords.reminderConfirm : '全部入帳';
+  static const look = '看一下';
+
+  /// A draw of the invoice lottery on a morning: with its numbers not
+  /// here yet, how many invoices there are to check; what was won, and
+  /// the same once more when there are few days left to claim it. Without
+  /// the amount while amounts are hidden.
+  static String drawn(String months, int invoices) =>
+      '$months發票開獎了，有 $invoices 張可以對';
+  static String won(String? amount, DateTime until) =>
+      '發票中獎${amount == null ? '' : ' $amount'}，領到 ${formatMd(until)}';
+  static String claimSoon(String? amount, DateTime until) =>
+      '發票獎金${amount == null ? '' : ' $amount '}只能領到 ${formatMd(until)}';
+
+  /// A budget's notice, by its name: all spending when [category] is
+  /// null.
+  static String budgetOf(String? category) =>
+      category == null ? '本月總預算' : '「$category」預算';
+  static String usedUp(String budget) => '$budget已${StatusWords.over}';
+
+  /// A budget's notice: what is left or how much over, without the amount
+  /// while amounts are hidden, and the days left of the month.
+  static String budgetNear(String? left, String days) =>
+      left == null ? days : '還剩 $left，$days';
+  static String budgetOver(String? by, String days) =>
+      by == null ? days : '超出 $by，$days';
+  static String daysLeft(int days) => days == 0
+      ? '今天是這個月最後一天'
+      : '這個月${StatusWords.daysLeft} ${countOf(days, CountUnit.days)}';
+  static const seeBudgets = '看預算';
+
+  /// The daily nudge, and what is usual with it when anything is.
   static const nudgeTitle = '今天記帳了嗎？';
   static const nudgeText = '點一下記一筆';
+  static String nudgeUsual(List<String> names) => '最近常記：${names.join('、')}';
+
+  /// Its buttons: recording [name] again at once, and anything else; and
+  /// what it says once it is recorded, with the way back.
+  static String recordThis(String name) => '記 $name';
+  static const recordNew = Words.record;
+  static String recorded(String name) => '記好了：$name';
+  static const recordedText = '下次打開 App 就會寫進帳本';
+  static const takeBack = Words.undo;
 
   /// How late a reminder may come when alarms on the minute are off or
   /// not allowed: 「最多晚 1 小時」.
@@ -79,8 +136,8 @@ abstract final class ReminderMessages {
   /// 到期提醒: the card's line, the panel's, and the heading of what
   /// comes next.
   static const due = '到期提醒';
-  static const dueCard = '信用卡、定期交易';
-  static const dueAbout = '定期扣款、卡費';
+  static String dueCard(String time) => '每天 $time 一則 · 扣款、卡費、開獎';
+  static const dueAbout = '每天早上合成一則通知';
   static const dueComing = '接下來會提醒';
 
   /// 預算提醒: the card's line, the panel's, its heading, what it says
@@ -103,6 +160,11 @@ abstract final class ReminderMessages {
   static const dailyAbout = '當天沒記帳才提醒';
   static String nudgeAt(String time) => '提醒時間：$time';
   static const nudgeTimeTitle = '每天幾點提醒';
+
+  /// Under the cards: the hours nothing comes, but the daily nudge, whose
+  /// time is the person's own.
+  static String quiet(String from, String until) =>
+      '$from–$until 不發通知，留到早上；每日記帳照你選的時間';
 
   /// 準時提醒: the switch, and what it needs while on; on the daily
   /// card, after the time, while it is on and allowed.

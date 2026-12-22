@@ -433,7 +433,9 @@ class _RemindersSectionState extends State<RemindersSection>
                 glyph: Glyph.bell,
                 color: SettingsColors.reminders,
                 title: ReminderMessages.due,
-                detail: ReminderMessages.dueCard,
+                detail: ReminderMessages.dueCard(
+                  formatHm(ReminderTiming.morningHour, 0),
+                ),
                 value: _shownOn(preferences.dueAlerts),
                 onChanged: (on) => _notify(notifier, due: on),
                 onTap: () => _dueDetails(notifier),
@@ -484,6 +486,16 @@ class _RemindersSectionState extends State<RemindersSection>
           columns: 1,
           gap: 10,
         ),
+        if (notifier != null && asked) ...[
+          const SizedBox(height: Space.s2),
+          Text(
+            ReminderMessages.quiet(
+              formatHm(ReminderTiming.quietFrom, 0),
+              formatHm(ReminderTiming.quietUntil, 0),
+            ),
+            style: mutedSmall,
+          ),
+        ],
         if (notifier != null && asked && status != null) ...[
           const SizedBox(height: Space.s3),
           Findable(
@@ -524,5 +536,10 @@ ReminderBook _reminderBookOf(Ledger ledger) => ReminderBook(
   entries: ledger.entries,
   budgetService: ledger.budgetSpending.budgetService,
   categories: ledger.categories,
+  usual: () => [
+    // Not on an account put away since.
+    for (final entry in ledger.entryQueryService.usual())
+      if (!ledger.accounts.resolve(entry.account).archived) entry,
+  ].take(ReminderTiming.mostUsual).toList(),
   amountsHidden: () => ledger.amounts.hidden,
 );

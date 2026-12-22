@@ -20,6 +20,12 @@ String repeatUnitLabel(RepeatUnit unit) => switch (unit) {
 String inboxRefused(String name, String day, RecordIssue issue) =>
     '「$name」$day 沒有入帳：${validationMessage(issue)}';
 
+/// An entry asked for again on a notification or the widget that was not
+/// recorded: 「早餐店」10/5 沒有記下, and why when the ledger says.
+String inboxNotRecorded(String name, String day, [RecordIssue? issue]) =>
+    '「$name」$day 沒有記下：'
+    '${issue == null ? '原本的帳戶已封存' : validationMessage(issue)}';
+
 /// One item an automatic booking left (D61, R5): 「Netflix」4 期
 /// （4/15–7/15）, or why it was not booked by itself. Told on [today], a
 /// day of another year is written with its year (R95-3): 「房租」12 期

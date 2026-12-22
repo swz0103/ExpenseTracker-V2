@@ -155,14 +155,18 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
-  /// Opens the composer a shortcut, the widget or a notification asked
-  /// for, once.
+  /// Opens what a shortcut, the widget or a notification asked for, once:
+  /// the composer, or 預算管理.
   void _quickAction() {
     final quick = widget.services.quick;
     final asked = quick?.value;
     if (quick == null || asked == null || !mounted) return;
     quick.value = null;
     Navigator.of(context).popUntil((route) => route.isFirst);
+    if (asked == QuickAction.budgets) {
+      _open(AppRoutes.budgets);
+      return;
+    }
     _compose(
       type: asked == QuickAction.income ? EntryType.income : EntryType.expense,
     ).ignore();

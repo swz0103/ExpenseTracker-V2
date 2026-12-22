@@ -2,6 +2,9 @@ package io.github.swz0103.expensetracker
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -26,6 +29,24 @@ class InboxWriterTest {
                 "+le7i4vK/y4ynueKJGtErAxwnhvKL8EPCyzdLwQ5gAkm+vGCSw==\"}",
             item,
         )
+    }
+
+    @Test
+    fun anItemAskedForTwiceHasOneName() {
+        val name = InboxWriter.nameOf("2026-11-23", "nudge|nudge|2026-11-23")
+        assertEquals(name, InboxWriter.nameOf("2026-11-23", "nudge|nudge|2026-11-23"))
+        // The day, 32 letters of the digest, and what the inbox reads.
+        assertTrue(name, Regex("^2026-11-23-[0-9a-f]{32}\\.json$").matches(name))
+        assertNotEquals(name, InboxWriter.nameOf("2026-11-24", "nudge|nudge|2026-11-24"))
+        assertTrue(InboxWriter.names(name))
+    }
+
+    @Test
+    fun onlyAnItemOfTheInboxIsTakenBack() {
+        assertTrue(InboxWriter.names("1795051800000-123456.json"))
+        for (other in listOf("", "../inbox.key", "a/b.json", "inbox.pub", "x.json.new", "..json", "a\nb.json")) {
+            assertFalse(other, InboxWriter.names(other))
+        }
     }
 
     @Test

@@ -12,6 +12,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart'
     show readHoldings;
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
+import 'package:expense_tracker/src/features/reminders/model/budget_notices.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
     show reminderBookOf;
@@ -64,7 +65,7 @@ import '../support/trade_book.dart';
 ///   stock traded;
 /// - `plan`: what a change costs the notifications and the calendar,
 ///   which follow the book on any tab (review 113, R113-4): `planFor`,
-///   the budget notices `postBudgets` posts and the calendar's
+///   the budgets past their mark `noteBudgets` asks for and the calendar's
 ///   `dueReminders()` after an ordinary save, every reminder asked for,
 ///   at 100,000 against 3,600, on the books of `recurring` with five
 ///   budgets;
@@ -172,7 +173,7 @@ void main() {
         final service = ledger.recurringService;
         expect(service.due.length + service.upcoming.length, _items);
       });
-      // What the notifier (`sync`: `planFor`, then `postBudgets`) and
+      // What the notifier (`sync`: `noteBudgets`, then `planFor`) and
       // the calendar (`sync`) work out after a save, as they follow it.
       commands.add(spend());
       final plan = timed(() {

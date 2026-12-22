@@ -203,7 +203,7 @@ void main() {
         c.backup
           ..driveAccountIs('alice@example.com')
           ..phoneFolderSet(folder, name: '王小明');
-        c.reminders.budgetAlertedSet({'2026-10|餐飲|80'});
+        c.reminders.budgetsTold({'2026-10|餐飲|80'}, const {});
       });
       final written = everyPlain();
       for (final secret in ['alice', 'example', '王小明', 'Documents', '餐飲']) {
@@ -338,7 +338,7 @@ void main() {
       final kept = settings('backup.sealed').readAsStringSync();
       keystore.refusals = 2;
       final unread = await SavedChoices.open(directory, keystore: keystore);
-      unread.reminders.budgetAlertedSet({'2026-10|b1|80'});
+      unread.reminders.budgetsTold({'2026-10|b1|80'}, const {});
       await unread.saved;
       expect(settings('backup.sealed').readAsStringSync(), kept);
       final later = await SavedChoices.open(directory, keystore: keystore);
@@ -435,7 +435,7 @@ void main() {
         'plain beside it, the same at the next start', () async {
       final keystore = FlakyKeystore();
       final first = await open(keystore: keystore);
-      first.reminders.budgetAlertedSet({'2026-10|b1|80'});
+      first.reminders.budgetsTold({'2026-10|b1|80'}, const {});
       await first.saved;
       final kept = settings('reminders.sealed').readAsStringSync();
       keystore.refusals = 2;
@@ -666,7 +666,7 @@ void main() {
     test('nothing changed, or kept for the app alone, tells no one', () {
       choices.app.update(appearance: Appearance.system);
       choices.overview.overviewSet(null);
-      choices.reminders.budgetAlertedSet({'2026-11|餐飲|80'});
+      choices.reminders.budgetsTold({'2026-11|餐飲|80'}, const {});
       choices.updates.updateChecked(DateTime.utc(2026, 11, 1));
       choices.updates.updateLater(skip: 3);
       expect(told, isEmpty);
@@ -686,7 +686,7 @@ void main() {
         c.backup
           ..driveAccountIs('alice@example.com')
           ..phoneFolderSet('content://x/tree/primary%3AA', name: 'A');
-        c.reminders.budgetAlertedSet({'2026-10|餐飲|80'});
+        c.reminders.budgetsTold({'2026-10|餐飲|80'}, const {});
       });
       expect(settings('backup.sealed').existsSync(), isTrue);
       expect(settings('reminders.sealed').existsSync(), isTrue);

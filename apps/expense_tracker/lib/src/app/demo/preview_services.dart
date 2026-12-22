@@ -199,9 +199,6 @@ final class _NoNotifications implements NotifyPort {
   Future<void> test({required bool exact}) async {}
 
   @override
-  Future<void> post(Alert alert, int id) async {}
-
-  @override
   Future<ReminderStatus> status() async =>
       (notifications: true, exact: true, battery: true);
 

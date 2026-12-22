@@ -64,9 +64,17 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
-        <!-- 確認入帳 on a due notification: into the ledger's inbox. -->
+        <!-- A notification's buttons (AlertButtons.kt): what is due booked
+             or an entry recorded again, into the ledger's inbox, and the
+             last one taken back out of it. -->
         <receiver
             android:name=".ConfirmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".RecordReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".UndoReceiver"
             android:exported="false" />
         <!-- Its actions are all system broadcasts, which reach a receiver
              that is not exported: no other app can make it arm the plan. -->

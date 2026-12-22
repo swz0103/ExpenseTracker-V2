@@ -77,28 +77,18 @@ class RemindersHandler(private val activity: FragmentActivity) : ChannelHandler 
                     val retired = call.argument<List<String>>("retired") ?: emptyList()
                     val most = call.argument<Int>("most") ?: ReminderAlarms.MOST_ALERTS
                     offMain.answer(result, "reminders") {
-                        Reminders.replace(activity, alerts, exact, wanted, channels, retired, most)
+                        Reminders.replace(
+                            activity,
+                            alerts,
+                            exact,
+                            wanted,
+                            channels,
+                            retired,
+                            most,
+                            quietFrom = call.argument<Int>("quietFrom") ?: 0,
+                            quietUntil = call.argument<Int>("quietUntil") ?: 0,
+                        )
                     }
-                }
-            }
-            "showNotification" -> {
-                Reminders.keepWords(activity, call.argument<Map<String, Any?>>("words"))
-                val title = call.argument<String>("title")
-                val text = call.argument<String>("text")
-                if (title == null || text == null) {
-                    result.error("bad-arguments", "title and text are required", null)
-                } else {
-                    Reminders.ensureChannels(activity, channels(call))
-                    Reminders.show(
-                        activity,
-                        call.argument<Int>("id") ?: 700,
-                        title,
-                        text,
-                        call.argument<String>("quick") ?: "",
-                        call.argument<String>("tag") ?: "",
-                        channel = call.argument<String>("channel") ?: "",
-                    )
-                    result.success(null)
                 }
             }
             "testNotification" -> {

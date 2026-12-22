@@ -12,6 +12,7 @@ import 'package:vault/ledger_vault.dart';
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
+import 'lottery_mornings.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
@@ -166,7 +167,11 @@ final class LifecycleServices {
 
   /// The phone's notifications.
   late final notifier = android
-      ? Notifier(const AndroidNotifications(), preferences.reminders)
+      ? Notifier(
+          const AndroidNotifications(),
+          preferences.reminders,
+          notes: lotteryMornings(preferences.lottery),
+        )
       : null;
 
   /// Backups on Google Drive.
