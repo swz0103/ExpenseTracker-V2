@@ -145,7 +145,7 @@ final class NameService {
 
   /// Every merchant spent at, most used first ([merchantStats]), then
   /// those with no spending yet and some on 預定 entries, in the order
-  /// first written: the names the 商家 tab lists and opens (review 94,
+  /// first written: the names 標籤與商家 lists and opens (review 94,
   /// R94-5), as [tags] for tags. A name with no spending, 預定 or not (an
   /// imported salary's 公司), is not shown as 0 visits (review 97,
   /// R97-2); one with income and a 預定 purchase is (review 100, R100-5).
@@ -232,7 +232,7 @@ final class NameService {
 
   /// Known merchants, most used first: a 預定 entry is a use once its
   /// day comes ([countsOn]), and its merchant is known from the start.
-  /// What 記一筆 offers to pick, unlike [merchants], the 商家 tab's.
+  /// What 記一筆 offers to pick, unlike [merchants], 標籤與商家's.
   List<String> get merchantPicks =>
       _cache.remember(('merchantPicks', _today()), _merchantPicks);
 

@@ -84,7 +84,7 @@ final class ModuleRoute extends AppRoute {
   int get hashCode => Object.hash(ModuleRoute, page, id);
 }
 
-/// 標籤與商家 on its 商家 half: where a merchant's page goes back to.
+/// 標籤與商家: where a merchant's page goes back to.
 final class MerchantsRoute extends AppRoute {
   const MerchantsRoute();
 }
