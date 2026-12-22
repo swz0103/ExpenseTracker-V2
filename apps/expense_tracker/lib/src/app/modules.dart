@@ -25,6 +25,7 @@ import '../features/accounts/forms/account_editor.dart'
     show editAccount, ensureAccount;
 import '../features/accounts/ui/account_action.dart';
 import '../features/backup/model/backup_manager.dart';
+import '../features/debts/model/debts.dart' show addPerson;
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
 import 'ledger_budgets.dart';
@@ -57,6 +58,18 @@ void installModules(Contributions contributions, ModuleHost host) {
         reports: ledger.reportService,
       );
     },
+    looks: LoansLooks(
+      action: ({
+        required icon,
+        required label,
+        required onTap,
+        required solid,
+      }) => AccountAction(icon: icon, label: label, onTap: onTap, solid: solid),
+      addPerson: (book, name) {
+        final ledger = (book as LedgerBook).ledger;
+        return addPerson(ledger.accountCommands, ledger.newId, name);
+      },
+    ),
   );
   CardsModule.install(
     contributions,

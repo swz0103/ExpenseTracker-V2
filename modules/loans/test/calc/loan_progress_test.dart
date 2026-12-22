@@ -1028,6 +1028,102 @@ void main() {
       expect(interestOnly.periodsCoveredBy(100000), 1);
     });
   });
+  group('the day of the next payment', () {
+    // 120,000 at no interest over 12 months, paid from 5 January 2020 on.
+    LoanProgress at(
+      DateTime today, {
+      int owed = 120000,
+      DateTime? start,
+      bool dated = true,
+      LoanAnchor? anchor,
+      List<LoanPayment> paid = const [],
+      List<LoanMark> marks = const [],
+    }) => LoanProgress(
+      owed: owed,
+      rate: 0,
+      months: 12,
+      repay: LoanRepay.even,
+      start: dated ? (start ?? _start) : null,
+      today: today,
+      borrowed: 120000,
+      anchor: anchor,
+      paid: paid,
+      marks: marks,
+    );
+
+    test('the first, then the one after what is paid', () {
+      expect(at(DateTime.utc(2019, 12, 20)).nextPaymentDay, due(0));
+      final one = [(day: due(0), amount: 10000)];
+      expect(
+        at(_plus(due(0), 3), owed: 110000, paid: one).nextPaymentDay,
+        due(1),
+      );
+    });
+
+    test('on the day itself: today until it is paid, then the next', () {
+      expect(at(due(0)).nextPaymentDay, due(0));
+      expect(
+        at(
+          due(0),
+          owed: 110000,
+          paid: [(day: due(0), amount: 10000)],
+        ).nextPaymentDay,
+        due(1),
+      );
+    });
+
+    test('one gone by unpaid: the next still to come, never a day past', () {
+      expect(at(_plus(due(2), 4)).nextPaymentDay, due(3));
+    });
+
+    test('by the person\'s count, past the periods it has', () {
+      LoanProgress counted(int periods) => at(
+        due(3),
+        owed: 120000 - periods * 10000,
+        anchor: (periods: periods, asOf: due(3)),
+      );
+      // Four payment days come by due(3), four paid: the fifth.
+      expect(counted(4).nextPaymentDay, due(4));
+    });
+
+    test('a loan paid for years before its first payment in the book: the '
+        'next day after the count\'s, not years on', () {
+      // The book has the loan from its 9th period on, first paid in it on
+      // 5 January: that day is the first it knows, not the loan's first.
+      final counted = at(
+        _plus(due(0), 2),
+        owed: 30000,
+        anchor: (periods: 9, asOf: due(0)),
+      );
+      expect(counted.nextPeriod, 10);
+      expect(counted.nextPaymentDay, due(1));
+      // The 10th paid since, said by its record.
+      final since = at(
+        _plus(due(1), 2),
+        owed: 20000,
+        anchor: (periods: 9, asOf: due(0)),
+        marks: [(day: due(1), period: 10)],
+      );
+      expect(since.nextPaymentDay, due(2));
+    });
+
+    test('a loan paid on the 31st: a short month\'s last day', () {
+      expect(
+        at(
+          DateTime.utc(2020, 2, 10),
+          start: DateTime.utc(2020, 1, 31),
+          owed: 110000,
+          paid: [(day: DateTime.utc(2020, 1, 31), amount: 10000)],
+        ).nextPaymentDay,
+        DateTime.utc(2020, 2, 29),
+      );
+    });
+
+    test('none without a first day, nor once paid off', () {
+      expect(at(due(3), dated: false).nextPaymentDay, isNull);
+      expect(at(due(3), owed: 0).nextPaymentDay, isNull);
+    });
+  });
 }
 
 /// D151's invariants: the count is never ahead of the payment days come
