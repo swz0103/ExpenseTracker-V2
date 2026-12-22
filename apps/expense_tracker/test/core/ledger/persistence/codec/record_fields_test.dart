@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -142,6 +143,23 @@ void main() {
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));
+    allKnown(
+      'goal',
+      goalToJson(
+        Goal(
+          id: 'g',
+          name: 'n',
+          icon: 'i',
+          color: 1,
+          target: 1,
+          since: day,
+          due: day,
+          opening: 1,
+          puts: [GoalPut(day, 1)],
+          closedOn: day,
+        ),
+      ),
+    );
     final trashed = Trashed(entry, day, order: 1, letGo: day, spentOn: day);
     allKnown('trash', trashedToJson(trashed));
     allKnown('trash', trashedToJson(trashed, refs));

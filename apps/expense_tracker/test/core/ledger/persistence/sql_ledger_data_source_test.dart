@@ -11,12 +11,15 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
 import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
+
+import '../../../support/goals.dart';
 
 /// The screens' ledger on the real encrypted store: every change is kept
 /// as the records it touched, and comes back after closing and reopening.
@@ -61,6 +64,7 @@ void main() {
     'entries': [for (final e in l.entries.all) entryToJson(e)],
     'budgets': [for (final b in l.budgets.all) budgetToJson(b)],
     'recurring': [for (final r in l.recurring.all) recurringToJson(r)],
+    'goals': [for (final g in l.goals.all) goalToJson(g)],
   };
 
   test('an opening is timed, the worker part when one reads it', () async {
@@ -159,6 +163,7 @@ void main() {
         entries: demo.entries.all,
         budgets: demo.budgets.all,
         recurring: demo.recurring.all,
+        goals: demo.goals.all,
       ).withLoans(demo.loanOf),
     );
     final ledger = await reopen();
@@ -313,7 +318,8 @@ void main() {
           category: '飲食日常',
           merchant: '全聯',
         ),
-      );
+      )
+      ..goalCommands.save(goalOf('trip', opening: 100));
     ledger = await reopen(ledger);
     final undos = <Undo Function(Ledger)>[
       (l) => (l.categoryCommands.mergeCategory('飲食日常', '其他支出') as Merged).undo,
@@ -324,6 +330,9 @@ void main() {
       (l) => l.accountCommands.removeAccount(spare.id)!,
       (l) => l.accountCommands.setArchived(spare.id, archived: true)!,
       (l) => l.categoryCommands.setArchived('居家生活', archived: true)!,
+      (l) => l.goalCommands.put('trip', 300)!,
+      (l) => l.goalCommands.setClosed('trip', closed: true)!,
+      (l) => l.goalCommands.removeGoal('trip')!,
     ];
     // Every record, each list in the order of its rows' JSON: a record
     // put back is kept again as new, so it reads back after those kept
@@ -637,6 +646,13 @@ void main() {
       'budget': [
         '{"category":"c","limit":-1}',
         '{"category":"c","limit":1,"warning":0}',
+      ],
+      'goal': [
+        '{"id":"g","name":"g","icon":"i","color":0,"target":0,"since":"2026-10-01"}',
+        '{"id":"g","name":"g","icon":"i","color":0,"target":5}',
+        '{"id":"g","name":"g","icon":"i","color":0,"target":5,"since":"2026-10-01","due":"2026-09-01"}',
+        '{"id":"g","name":"g","icon":"i","color":0,"target":5,"since":"2026-10-01","puts":[{"on":"2026-10-02","amount":-1}]}',
+        '{"id":"g","name":"g","icon":"i","color":0,"target":5,"since":"2026-10-01","puts":[{"on":"x","amount":1}]}',
       ],
     };
     for (final MapEntry(key: collection, value: bodies) in cases.entries) {

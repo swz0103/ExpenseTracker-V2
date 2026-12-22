@@ -5,6 +5,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.d
 import 'package:expense_tracker/src/core/ledger/persistence/unit_of_work.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/goals.dart';
+
 /// Keeps nothing: only remembers the batches it was handed.
 final class _Batches implements LedgerDataSource {
   final kept = <WriteBatch>[];
@@ -39,6 +41,7 @@ Set<String> _shape(WriteBatch b, Map<Object, int> ids) {
     for (final c in b.categories) 'category ${c.id} ${id(c)}',
     for (final x in b.budgets) 'budget ${x.category} ${id(x)}',
     for (final r in b.recurring) 'recurring ${r.id} ${id(r)}',
+    for (final g in b.goals) 'goal ${g.id} ${id(g)}',
     for (final t in b.trash) 'trash ${t.entry.id} ${id(t)}',
     for (final (c, k) in b.dropped) 'dropped ${c.name} $k',
   };
@@ -49,6 +52,7 @@ typedef _Snapshot = ({
   List<Category> categories,
   List<Budget> budgets,
   List<Recurring> recurring,
+  List<Goal> goals,
   List<Trashed> trash,
 });
 
@@ -57,6 +61,7 @@ _Snapshot _snap(Ledger l) => (
   categories: List.of(l.categories.all),
   budgets: List.of(l.budgets.all),
   recurring: List.of(l.recurring.all),
+  goals: List.of(l.goals.all),
   trash: List.of(l.trash.all),
 );
 
@@ -89,6 +94,7 @@ WriteBatch _diff(_Snapshot was, Ledger now) {
     categories: changed(was.categories, now.categories.all, (c) => c.id),
     budgets: changed(was.budgets, now.budgets.all, (b) => b.category),
     recurring: changed(was.recurring, now.recurring.all, (r) => r.id),
+    goals: changed(was.goals, now.goals.all, (g) => g.id),
     trash: changed(was.trash, now.trash.all, (t) => t.entry.id),
     dropped: [
       ...gone(Collection.entry, was.entries, now.entries.all, (e) => e.id),
@@ -110,6 +116,7 @@ WriteBatch _diff(_Snapshot was, Ledger now) {
         now.recurring.all,
         (r) => r.id,
       ),
+      ...gone(Collection.goal, was.goals, now.goals.all, (g) => g.id),
     ],
   );
 }
@@ -161,15 +168,30 @@ void main() {
         account: 'bank',
         category: '居家',
       );
+      final goal = goalOf('g1');
       final trashed = Trashed(_entry('t1'), DateTime.utc(2026, 9, 2));
       final batch =
-          (UnitOfWork()
-                ..registerAllDirty([category, item, trashed, Budget('飲食', 5)]))
+          (UnitOfWork()..registerAllDirty([
+                category,
+                item,
+                goal,
+                trashed,
+                Budget('飲食', 5),
+              ]))
               .batch;
       expect(batch.categories.single, same(category));
       expect(batch.recurring.single, same(item));
+      expect(batch.goals.single, same(goal));
       expect(batch.trash.single, same(trashed));
       expect(batch.budgets.single.category, '飲食');
+    });
+
+    test('a goal changed and then dropped is only dropped', () {
+      final unit = UnitOfWork()
+        ..registerDirty(goalOf('g1'))
+        ..registerDeleted(Collection.goal, 'g1');
+      expect(unit.batch.goals, isEmpty);
+      expect(unit.batch.dropped, [(Collection.goal, 'g1')]);
     });
 
     test('anything that is not a record kept is refused', () {
@@ -219,6 +241,7 @@ void main() {
               category: n,
             ),
         ],
+        goals: [goalOf('g0'), goalOf('g1'), goalOf('g2')],
         dataSource: source,
       );
       for (var i = 0; i < 10; i++) {
@@ -231,7 +254,7 @@ void main() {
         final live = [for (final c in ledger.categories.all) c.name];
         final was = _snap(ledger);
         final count = source.kept.length;
-        final what = r.nextInt(5);
+        final what = r.nextInt(7);
         switch (what) {
           case 0 when live.length > 1:
             ledger.categoryCommands.mergeCategory(
@@ -260,6 +283,10 @@ void main() {
               r.nextBool() ? '#${tags[r.nextInt(tags.length)]}' : live.first,
               100 + r.nextInt(900),
             );
+          case 5:
+            ledger.goalCommands.put('g${r.nextInt(3)}', 1 + r.nextInt(90));
+          case 6 when r.nextInt(3) == 0:
+            ledger.goalCommands.removeGoal('g${r.nextInt(3)}');
           default:
             continue;
         }

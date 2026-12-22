@@ -16,7 +16,15 @@ extension type const PageKey(String value) implements Object {}
 ///
 /// `budgets` is the budgets, which 預算管理 follows; `recurring` is the
 /// recurring items, which 定期交易's pages follow.
-enum BookTopic { entries, accounts, categories, market, budgets, recurring }
+enum BookTopic {
+  entries,
+  accounts,
+  categories,
+  market,
+  budgets,
+  recurring,
+  goals,
+}
 
 /// An account as a module's page reads it: its [id], [name] and [kind],
 /// the [currency] its balance counts the smallest unit of, and for a loan

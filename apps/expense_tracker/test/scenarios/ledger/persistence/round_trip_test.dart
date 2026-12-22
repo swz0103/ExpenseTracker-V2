@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../../../support/book_records.dart';
+import '../../../support/goals.dart';
 
 const _names = ['飲食', '交通', '居家', '娛樂'];
 const _tags = ['家用', '旅行'];
@@ -96,7 +97,7 @@ void main() {
       final undo = <Entry>[];
       for (var step = 0; step < 150; step++) {
         final entries = live.entries.all;
-        final what = r.nextInt(29);
+        final what = r.nextInt(33);
         switch (what) {
           case 0 || 1 || 2:
             final e = spend('e${serial++}');
@@ -272,6 +273,21 @@ void main() {
             } on RecordRefused {
               // A sale of shares not held is refused; nothing is kept.
             }
+          case 29 || 30:
+            final id = 'trip${serial++ % 3}';
+            live.goalCommands.save(
+              live.goals.byId(id) ?? goalOf(id, target: 100 + r.nextInt(900)),
+            );
+            try {
+              live.goalCommands.put(id, r.nextInt(400) - 100);
+            } on RecordRefused {
+              // More taken out than it holds is refused.
+            }
+          case 31 when live.goals.all.isNotEmpty:
+            final goal = pick(live.goals.all);
+            live.goalCommands.setClosed(goal.id, closed: !goal.closed);
+          case 32 when live.goals.all.isNotEmpty:
+            live.goalCommands.removeGoal(pick(live.goals.all).id);
           case 23:
             live.attachmentCommands.setDraft(
               pick(draftTabs),

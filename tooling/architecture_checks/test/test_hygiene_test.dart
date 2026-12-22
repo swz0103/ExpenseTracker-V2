@@ -18,6 +18,7 @@ const strictPackages = [
   'modules/loans',
   'modules/reports',
   'modules/budgets',
+  'modules/goals',
   'modules/import_export',
   'modules/recurring',
   'modules/cards',

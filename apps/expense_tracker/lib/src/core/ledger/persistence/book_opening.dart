@@ -5,6 +5,7 @@ import 'package:storage/storage.dart';
 import '../models/models.dart';
 import 'codec/category_refs.dart';
 import 'market_rows.dart';
+import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
 import 'codec/record_shape.dart';
 import 'codec/row_decoding.dart';
@@ -37,6 +38,7 @@ final class DecodedBook {
     required this.entries,
     required this.budgets,
     required this.recurring,
+    required this.goals,
     required this.trash,
     required this.market,
     required this.receipts,
@@ -61,6 +63,7 @@ final class DecodedBook {
   final List<Entry> entries;
   final List<Budget> budgets;
   final List<Recurring> recurring;
+  final List<Goal> goals;
 
   /// The entries in the trash still kept, the latest put there first.
   final List<Trashed> trash;
@@ -186,6 +189,7 @@ DecodedBook decodeBook(
       Collection.recurring,
       (j) => recurringFromJson(j, refs),
     ),
+    goals: reader.read(Collection.goal, goalFromJson),
     trash: [
       for (final t in trash.reversed)
         if (!expired.ids.contains(t.entry.id)) t,

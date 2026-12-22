@@ -13,17 +13,20 @@ final class UnitOfWork {
   final _categories = <String, Category>{};
   final _budgets = <String, Budget>{};
   final _recurring = <String, Recurring>{};
+  final _goals = <String, Goal>{};
   final _trash = <String, Trashed>{};
   final _deleted = <(Collection, String)>{};
 
   /// Registers [record], new or changed, to be written: an [Entry], a
-  /// [Category], a [Budget], a [Recurring] item or a [Trashed] entry.
+  /// [Category], a [Budget], a [Recurring] item, a [Goal] or a [Trashed]
+  /// entry.
   void registerDirty(Object record) {
     final (collection, key) = switch (record) {
       Entry e => (Collection.entry, e.id),
       Category c => (Collection.category, c.id),
       Budget b => (Collection.budget, b.category),
       Recurring r => (Collection.recurring, r.id),
+      Goal g => (Collection.goal, g.id),
       Trashed t => (Collection.trash, t.entry.id),
       _ => throw ArgumentError.value(record, 'record', 'not a record kept'),
     };
@@ -37,6 +40,8 @@ final class UnitOfWork {
         _budgets[key] = b;
       case Recurring r:
         _recurring[key] = r;
+      case Goal g:
+        _goals[key] = g;
       case Trashed t:
         _trash[key] = t;
     }
@@ -57,6 +62,8 @@ final class UnitOfWork {
         _budgets.remove(key);
       case Collection.recurring:
         _recurring.remove(key);
+      case Collection.goal:
+        _goals.remove(key);
       case Collection.trash:
         _trash.remove(key);
       case Collection.account || Collection.receipt:
@@ -71,6 +78,7 @@ final class UnitOfWork {
       _categories.isEmpty &&
       _budgets.isEmpty &&
       _recurring.isEmpty &&
+      _goals.isEmpty &&
       _trash.isEmpty &&
       _deleted.isEmpty;
 
@@ -86,6 +94,7 @@ final class UnitOfWork {
     categories: [..._categories.values],
     budgets: [..._budgets.values],
     recurring: [..._recurring.values],
+    goals: [..._goals.values],
     trash: [..._trash.values],
     dropped: [..._deleted],
     putBack: putBack,

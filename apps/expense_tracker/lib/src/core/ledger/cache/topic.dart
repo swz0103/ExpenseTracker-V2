@@ -8,6 +8,9 @@ enum Topic {
   recurring,
   market,
 
+  /// The savings goals (存錢目標).
+  goals,
+
   /// How amounts are shown (隱藏金額); nothing worked out rests on it.
   display;
 
@@ -19,5 +22,6 @@ enum Topic {
     budgets,
     recurring,
     market,
+    goals,
   };
 }

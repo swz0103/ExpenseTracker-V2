@@ -33,6 +33,7 @@
 | [packages/shell](../packages/shell/README.md) | 畫面骨架：模組的擴充點與模組看得到的帳本 |
 | [modules/budgets](../modules/budgets/README.md) | 預算 |
 | [modules/cards](../modules/cards/README.md) | 信用卡頁 |
+| [modules/goals](../modules/goals/README.md) | 存錢目標 |
 | [modules/import_export](../modules/import_export/README.md) | 匯入匯出、電子發票 |
 | [modules/investments](../modules/investments/README.md) | 投資與股息 |
 | [modules/loans](../modules/loans/README.md) | 代墊與借貸 |

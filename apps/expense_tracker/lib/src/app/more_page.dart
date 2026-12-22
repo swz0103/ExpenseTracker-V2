@@ -92,17 +92,18 @@ class MorePage extends StatelessWidget {
   }
 
   /// The modules' reports and investments: 財務報表 (with this month's
-  /// savings rate), then 投資與股息 with the gain.
+  /// savings rate), then 投資與股息 with the gain, then 存錢目標 with what
+  /// this month still asks for.
   Widget _reports(BuildContext context) =>
-      _ToolRow(_tools(context, MoreGroup.reports, const []));
+      _ToolRows(_tools(context, MoreGroup.reports, const []));
 
   /// The modules' plans: 預算管理 with what is left this month, then
   /// 定期交易 with what is due or next, then 代墊與借貸.
   Widget _plans(BuildContext context) =>
-      _ToolRow(_tools(context, MoreGroup.plans, const []));
+      _ToolRows(_tools(context, MoreGroup.plans, const []));
 
   /// 分類, 標籤與商家 and 設定, each with how many or what it holds.
-  Widget _setup(BuildContext context) => _ToolRow(
+  Widget _setup(BuildContext context) => _ToolRows(
     _tools(context, MoreGroup.setup, [
       (
         MoreOrder.categories,
@@ -140,19 +141,29 @@ class MorePage extends StatelessWidget {
   );
 }
 
-/// Up to three [ToolButton]s side by side, each a third of the width.
-class _ToolRow extends StatelessWidget {
-  const _ToolRow(this.tools);
+/// [ToolButton]s three to a row, each a third of the width; as many rows
+/// as they take.
+class _ToolRows extends StatelessWidget {
+  const _ToolRows(this.tools);
+
+  static const _perRow = 3;
 
   final List<Widget> tools;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
       children: [
-        for (var i = 0; i < 3; i++)
-          Expanded(child: i < tools.length ? tools[i] : const SizedBox()),
+        for (var row = 0; row < tools.length; row += _perRow) ...[
+          if (row > 0) const SizedBox(height: Space.s2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = row; i < row + _perRow; i++)
+                Expanded(child: i < tools.length ? tools[i] : const SizedBox()),
+            ],
+          ),
+        ],
       ],
     );
   }
