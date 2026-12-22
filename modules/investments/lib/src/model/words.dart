@@ -6,7 +6,7 @@ import 'package:design/words/words.dart' show Words;
 
 /// What 投資與股息 and a holding's page say.
 abstract final class InvestWords {
-  /// The page, and its button on 更多.
+  /// The button on 更多; the page itself is 投資 ([ListWords.title]).
   static const title = '投資與股息';
 
   /// 持股: the tab and its heading.
@@ -198,4 +198,91 @@ abstract final class ChartWords {
 
   /// The right end of the time axis.
   static const now = '現在';
+}
+
+/// What 投資, the list of holdings and the dividends expected of them,
+/// says besides [InvestWords].
+abstract final class ListWords {
+  /// The page.
+  static const title = Words.investment;
+
+  /// The ring's smaller holdings together, a tap showing them all, and
+  /// the whole key as a screen reader says it.
+  static String others(String count) => '其他 $count';
+  static String share(String name, String percent) => '$name $percent';
+  static String shares(Iterable<String> each) => '佔比：${each.join('、')}';
+  static const seeHoldings = '看全部持股';
+
+  /// A group of holdings, after its name: how many.
+  static const etf = 'ETF';
+
+  /// Beside the cost: what fetches the closes now.
+  static const update = '更新收盤價';
+
+  /// Under a held stock's close: today's move of a share, and the shares.
+  static String moveAndShares(String move, String shares) =>
+      '$move · $shares 股';
+
+  /// Under what a stock sold out made: what is in the figure.
+  static const allMade = '已實現＋股息';
+
+  /// A holding's card in one breath: 台積電，2330，股價 1,050，漲 8.00，
+  /// 100 股.
+  static String spokenPrice(String price) => '股價 $price';
+  static const flat = '沒有漲跌';
+
+  /// Today's move while amounts are hidden: how far, not which way.
+  static String moved(String size) => '漲跌 $size';
+  static String spokenShares(String shares) => '$shares 股';
+
+  /// Calling a holding by another name.
+  static const rename = '改簡稱';
+  static const renameWhich = '改哪一檔的簡稱？';
+  static String renameWhy(String original, int most) =>
+      '只改這支手機上顯示的名字，最多 $most 個字。'
+      '輸入「$original」就改回原本的。';
+
+  /// 股息: what a year is expected to bring, and what has come.
+  static const yearAhead = '一年預估配息';
+  static const eachMonth = '每月約';
+  static const thisYear = '今年已領';
+  static const everPaid = '累計已領';
+  static String thisMonth(String amount) => '本月 $amount';
+
+  /// The bars, a holding each, and the months to come.
+  static const byHolding = '各檔一年約';
+  static const comingUp = '接下來的配息';
+  static const soonest = '下一次';
+  static const nextYear = '明年';
+  static String month(int month) => '$month 月';
+  static String monthTotal(String count) => '共 $count';
+  static String allMonths(int count) => '看全部 $count 個月';
+
+  /// The companies ETFs are named after, which a short name leaves out;
+  /// no issuer's name is the start of another's.
+  static const issuers = [
+    '元大',
+    '國泰',
+    '富邦',
+    '群益',
+    '復華',
+    '中信',
+    '永豐',
+    '兆豐',
+    '統一',
+    '台新',
+    '凱基',
+    '新光',
+    '第一金',
+    '大華',
+    '野村',
+    '街口',
+    '華南永昌',
+    '聯邦',
+    '玉山',
+    '合庫',
+  ];
+
+  /// 台灣 as funds write it.
+  static const taiwan = ['台灣', '臺灣'];
 }

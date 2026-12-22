@@ -2,6 +2,7 @@ import 'package:domain/investments.dart' show Holding, Lot, PriceHistory;
 import 'package:ledger_entries/model.dart' show Entry;
 
 import '../calc/returns.dart';
+import 'short_names_kept.dart';
 import 'trade_reads.dart';
 
 /// What 投資與股息 and a holding's page read of the book: a narrow read
@@ -69,6 +70,10 @@ abstract interface class InvestmentsBook implements TradeReads {
 
   /// Each stock's past daily closes, when [quotes] keeps them.
   PriceHistory? get prices;
+
+  /// The short names the person gave stocks, read and kept; null where
+  /// none can be kept.
+  ShortNamesKept? get shortNames;
 
   /// Keeps a fault a page caught and went on from in the app's error log,
   /// under [what] it was doing.
