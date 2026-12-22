@@ -43,7 +43,7 @@ abstract final class Keys {
   /// The composer's 刪除 (an entry looked at) or 暫存 (a new one).
   static const discard = ValueKey('compose:discard');
 
-  /// 略過 beside 入帳 on the recurring calendar: the item [id]'s [day].
+  /// 略過 beside 入帳 on 定期交易: the item [id]'s [day].
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
 
