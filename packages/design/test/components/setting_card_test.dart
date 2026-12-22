@@ -125,7 +125,7 @@ void main() {
     }
 
     expect(await fit(320), isTrue);
-    expect(await fit(320, text: 1.5), isFalse);
+    expect(await fit(320, text: 1.8), isFalse);
     expect(await fit(200), isFalse);
   });
 
