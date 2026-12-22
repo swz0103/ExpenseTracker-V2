@@ -10,6 +10,7 @@ import '../core/platform/memory_keystore.dart';
 import '../core/platform/preferences.dart';
 import '../core/platform/saved_state.dart';
 import '../core/platform/state_folder.dart';
+import '../features/accounts/model/account_settings.dart';
 import '../features/backup/model/backup_settings.dart';
 import '../features/investments/model/holding_names.dart';
 import '../features/lock/model/lock_settings.dart';
@@ -31,7 +32,8 @@ final class SavedChoices {
       backup = BackupSettings(),
       overview = OverviewSettings(),
       updates = UpdateSettings(),
-      holdingNames = HoldingNames();
+      holdingNames = HoldingNames(),
+      accounts = AccountSettings();
 
   /// What the whole app keeps: its look, the first-start tour, the broker
   /// terms' copy.
@@ -55,6 +57,9 @@ final class SavedChoices {
   /// The short names given to stocks on 投資.
   final HoldingNames holdingNames;
 
+  /// How far apart the net worth's milestones are.
+  final AccountSettings accounts;
+
   /// Every part, the app's first.
   List<SavedState<Enum>> get _all => [
     app,
@@ -64,6 +69,7 @@ final class SavedChoices {
     overview,
     updates,
     holdingNames,
+    accounts,
   ];
 
   /// Every part's keys, as the one settings file of 0.22 had them: what
@@ -76,6 +82,7 @@ final class SavedChoices {
     OverviewSettings.savedAs,
     UpdateSettings.savedAs,
     HoldingNames.savedAs,
+    AccountSettings.savedAs,
   ];
 
   /// What the background jobs read; null in memory only.

@@ -138,8 +138,9 @@ class TrendPainter extends CustomPainter {
   /// Room under the line for the months.
   static const _axis = 18.0;
 
-  /// Room on the left for the grid's values.
-  static const _values = 46.0;
+  /// Room on the left for the grid's values, more of it when the text is
+  /// larger, or 100萬 would lose its unit.
+  double get _values => 46 * textScale.clamp(1, 1.5);
 
   TrendScale get scale => TrendScale.of([
     for (final p in points) p.value,
@@ -311,7 +312,9 @@ class TrendPainter extends CustomPainter {
               if (start.month == 1) start,
           ]
         : starts;
-    final every = math.max(1, (marked.length / 6).ceil());
+    // Fewer with larger text, whose words would touch.
+    final most = textScale > 1.2 ? 4 : 6;
+    final every = math.max(1, (marked.length / most).ceil());
     return [
       for (final (i, start) in marked.indexed)
         if (i % every == 0) start,

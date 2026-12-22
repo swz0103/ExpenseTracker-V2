@@ -6,7 +6,6 @@ import 'package:expense_tracker/src/app/ledger_reports.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/services/worth_trend.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/ledger_reports.dart';
 
 import '../../../baseline/baseline_ledger.dart';
 import '../../../support/fuzz.dart';

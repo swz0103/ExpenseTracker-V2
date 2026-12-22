@@ -60,6 +60,11 @@ final class AccountRoute extends AppRoute {
   int get hashCode => Object.hash(AccountRoute, id);
 }
 
+/// 淨資產: how the net worth moved, from its card on 帳戶.
+final class NetWorthRoute extends AppRoute {
+  const NetWorthRoute();
+}
+
 /// A page a module adds (`ShellPoints.pages`), on the record [id] when
 /// it shows one, returning to the module's page [up], or to the tab
 /// underneath when none.
@@ -147,6 +152,9 @@ abstract final class AppRoutes {
 
   /// 待檢查紀錄 (D153), from 更多 while it lists any.
   static const review = SectionRoute(MoreDestination.review);
+
+  /// 淨資產's own page, under 帳戶.
+  static const netWorth = NetWorthRoute();
 
   static AppRoute account(String id) => AccountRoute(id);
 
