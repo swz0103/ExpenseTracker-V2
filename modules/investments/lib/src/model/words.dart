@@ -47,20 +47,7 @@ abstract final class InvestWords {
   static const noOutlook = '記下領到的股息後，這裡會推估接下來 12 個月的配息';
   static const guessNote = '依去年同月的配息推估，實際以公司公告為準';
 
-  /// A holding's gain, and what it is worth now.
-  static const lost = '賠了';
-  static const made = '賺了';
-
-  /// The same block while amounts are hidden, saying neither.
-  static const gainOrLoss = '損益';
-  static String yearlyAfter(String rate) => ' · 年化 $rate';
-  static const worthNow = '現在值';
-  static String sharesAndCost(String shares, String cost) =>
-      '$shares 股 · 成本 $cost';
-  static String today(String change) => '今天 $change';
-
-  /// The trades a holding's page books.
-  static const addBuy = '＋ 買進';
+  /// The button that books a dividend of a holding.
   static const addDividend = '記股息';
 
   /// What was realised, and the dividends after it.
@@ -81,9 +68,8 @@ abstract final class InvestWords {
   static const stockDividend = '配股';
   static const opening = '期初持有';
 
-  /// Shares, and shares at a price.
+  /// A number of shares.
   static String sharesOf(String shares) => '$shares 股';
-  static String sharesAt(String shares, String price) => '$shares 股 × $price';
 
   /// 交易紀錄 and how many.
   static const trades = '交易紀錄';
@@ -103,10 +89,11 @@ abstract final class InvestWords {
 /// What a holding's price chart says: its spans, its legend, what a
 /// finger on it reads and why there is no line.
 abstract final class ChartWords {
-  /// The spans offered: a month, three months, a year, and since the
-  /// first buy (`ChartSpan`).
+  /// The spans offered: a month, three, six, a year, and since the first
+  /// buy.
   static const month = Words.range1Month;
   static const quarter = Words.range3Months;
+  static const halfYear = Words.range6Months;
   static const year = Words.range1Year;
   static const all = Words.all;
 
@@ -114,21 +101,36 @@ abstract final class ChartWords {
   static const title = '走勢圖';
 
   /// What a screen reader says of the line: 走勢圖，1年，2025/10/9 到
-  /// 2026/10/9，最後收盤 1,050，+12.3%.
+  /// 2026/10/9，最後收盤 1,050，+12.3%，最高 1,080 · 最低 890;
+  /// without [range] while amounts are hidden.
   static String spoken(
     String span,
     String from,
     String to,
     String close,
     String change,
-  ) => '$title，$span，$from 到 $to，最後收盤 $close，$change';
+    String? range,
+  ) =>
+      '$title，$span，$from 到 $to，$lastClose $close，$change'
+      '${range == null ? '' : '，$range'}';
+
+  /// The highest and lowest price shown, [rough] when some are a month's
+  /// average.
+  static String range(String high, String low, {required bool rough}) {
+    final about = rough ? roughly : '';
+    return '最高 $about$high · 最低 $about$low';
+  }
+
+  /// The line's last dot when the holding's price is another, such as one
+  /// typed by hand.
+  static const lastClose = '最後收盤';
 
   /// A buy under the finger: 買 1,000 股.
   static String bought(String shares) => '買 $shares 股';
 
   /// What the change is counted over: all of it, or the span picked.
   /// Said as the share price's move, not the holding's return, which the
-  /// page shows apart (賺了).
+  /// page shows apart (損益).
   static const sinceFirstBuy = '股價漲跌 · 從第一次買到現在';
   static const thisSpan = '股價漲跌 · 這段期間';
 
@@ -165,13 +167,40 @@ abstract final class ChartWords {
   /// What the error log calls a failed reading of the closes.
   static const readingStep = '讀取收盤價';
 
-  /// The legend's dots of the buys, and its dashed average.
-  static const bought0 = '我買的時候';
-  static const boughtTap = '我買的時候（點一下看那批）';
+  /// The legend's circles of the buys, and its dashed average.
+  static const boughtTap = '買進（點一下看那批）';
   static const average = '均價';
+}
 
-  /// The right end of the time axis.
-  static const now = '現在';
+/// What a holding's page says at its top, in its figures and in its
+/// trades, besides [InvestWords].
+abstract final class HoldingWords {
+  /// Under the name: 0050 · ETF, 2330 · 個股.
+  static String codeAndKind(String code, {required bool etf}) =>
+      '$code · ${kind(etf: etf)}';
+  static String kind({required bool etf}) =>
+      etf ? ListWords.etf : InvestWords.shares;
+
+  /// Over the price, and with the day it is from: 現價 · 10/8 收盤.
+  static const price = '現價';
+  static String priceFrom(String where) => '$price · $where';
+
+  /// A price or the average cost of a share, as a screen reader says it.
+  static String priceSpoken(String price) => '$price 元';
+
+  /// What the shares made on the day of the close: 今天 +3,000, 10/8 −500.
+  static String moved(String day, String move) => '$day $move';
+
+  /// What the shares held made or lost.
+  static const gain = '損益';
+  static String yearly(String rate) => '${InvestWords.yearly} $rate';
+
+  /// A trade and its shares, and under it its day and price a share.
+  static String trade(String kind, String shares) => '$kind · $shares';
+  static String tradedAt(String day, String price) => '$day · 成交價 $price';
+
+  /// Under the shares held from before the book began.
+  static const beforeBook = '開始記帳前就有';
 }
 
 /// What 投資, the list of holdings and the dividends expected of them,

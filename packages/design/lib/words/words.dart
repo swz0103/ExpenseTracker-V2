@@ -184,6 +184,7 @@ abstract final class Words {
   // How far back a line over time goes, on its segments.
   static const range1Month = '1月';
   static const range3Months = '3月';
+  static const range6Months = '6月';
   static const range1Year = '1年';
   static const custom = '自訂';
 

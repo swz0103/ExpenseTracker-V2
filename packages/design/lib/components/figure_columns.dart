@@ -5,7 +5,12 @@ import '../theme.dart';
 import 'colours.dart';
 import 'one_line.dart';
 
-/// One of [FigureColumns]: a [label] over its [value], and [sub] under it.
+/// A line under a figure, and how a screen reader says it when that is
+/// not as it is written, such as an amount with its direction in words.
+typedef FigureLine = ({String text, String? spoken});
+
+/// One of [FigureColumns]: a [label] over its [value], and [sub] and
+/// [lines] under it.
 @immutable
 final class FigureColumn {
   const FigureColumn({
@@ -14,6 +19,7 @@ final class FigureColumn {
     this.spoken,
     this.color,
     this.sub,
+    this.lines = const [],
     this.onTap,
     this.hint,
   });
@@ -27,6 +33,16 @@ final class FigureColumn {
   /// The figure's colour, drawn a step deeper; the page's ink when null.
   final Color? color;
   final String? sub;
+
+  /// More under the figure, after [sub]: what a holding's value is made
+  /// of, such as its shares and today's change.
+  final List<FigureLine> lines;
+
+  /// [sub] and [lines], as they stand under the figure.
+  Iterable<FigureLine> get _under => [
+    if (sub case final sub?) (text: sub, spoken: null),
+    ...lines,
+  ];
 
   /// What a tap does, said to a screen reader as [hint].
   final VoidCallback? onTap;
@@ -55,9 +71,12 @@ class FigureColumns extends StatelessWidget {
           wordsWidth(context, item.value, _value) * FigureScale.card <= each &&
           wordsWidth(context, item.label, mutedSmall) * FigureScale.card <=
               each &&
-          wordsWidth(context, item.sub ?? '', mutedCaption) *
-                  FigureScale.card <=
-              each,
+          item._under.every(
+            (line) =>
+                wordsWidth(context, line.text, mutedCaption) *
+                    FigureScale.card <=
+                each,
+          ),
     );
   }
 
@@ -92,7 +111,8 @@ class FigureColumns extends StatelessWidget {
                   children: [
                     _middle(item.label, mutedSmall),
                     _middle(item.value, _styleOf(item), spoken: item.spoken),
-                    if (item.sub case final sub?) _middle(sub, mutedCaption),
+                    for (final line in item._under)
+                      _middle(line.text, mutedCaption, spoken: line.spoken),
                   ],
                 ),
               ),
@@ -139,10 +159,11 @@ class FigureColumns extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (item.sub case final sub?)
+                for (final line in item._under)
                   KeepFigures(
                     child: Text(
-                      sub,
+                      line.text,
+                      semanticsLabel: line.spoken,
                       textAlign: TextAlign.end,
                       style: mutedCaption,
                     ),
