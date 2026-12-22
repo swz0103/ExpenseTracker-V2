@@ -3,6 +3,7 @@
 /// the scrolling part, at 100% and 200% text.
 library;
 
+import 'package:design/components/button_face.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,7 +55,10 @@ void main() {
         // Each cell is still a full-height target.
         final tap = t.getRect(
           find
-              .ancestor(of: find.text('日').last, matching: find.byType(InkWell))
+              .ancestor(
+                of: find.text('日').last,
+                matching: find.byType(ButtonFace),
+              )
               .first,
         );
         expect(tap.height, greaterThanOrEqualTo(48));

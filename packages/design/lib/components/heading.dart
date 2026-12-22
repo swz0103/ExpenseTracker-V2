@@ -236,7 +236,7 @@ Widget? section(String? title, List<Widget> body, {Widget? trailing}) {
   );
 }
 
-/// A block's title in 17 px with something small on the right; the same
+/// A block's title with something small on the right; the same
 /// space under it everywhere.
 class TitleRow extends StatelessWidget {
   const TitleRow(this.title, {super.key, this.trailing});

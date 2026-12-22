@@ -50,17 +50,19 @@
 
 | 角色 | 大小 | 用在 |
 | --- | --- | --- |
-| `tiny` | 11 | 日曆格裡的「到期」 |
-| `caption` | 12 | 圖例、小標籤 |
-| `small` | 13 | 次要說明、數量、日期 |
-| `body` | 15 | 一般文字、列名、欄位 |
-| `title` | 17 | 卡片與區塊標題 |
-| `heading` | 20 | 頁面與面板標題 |
-| `large` | 24 | 卡片上的數字 |
-| `figure` | 28 | 主卡的數字 |
-| `big` | 34 | 頁面的主角數字 |
-| `hero` | 44 | 最大的數字 |
-| `display` | 56 | 解鎖與救援碼的數字 |
+| `tiny` | 10 | 日曆格裡的「到期」 |
+| `caption` | 11 | 圖例、小標籤 |
+| `small` | 12 | 次要說明、數量、日期 |
+| `body` | 13 | 一般文字、列名、欄位 |
+| `title` | 14 | 卡片與區塊標題 |
+| `heading` | 17 | 頁面與面板標題 |
+| `large` | 18 | 卡片上的數字 |
+| `figure` | 22 | 主卡的數字 |
+| `big` | 26 | 頁面的主角數字 |
+| `hero` | 32 | 最大的數字 |
+| `display` | 44 | 解鎖與救援碼的數字 |
+
+輸入框與 Material 元件自己的字也用同一組（`appTheme` 的 `textTheme`）。
 
 字型：Nunito（數字與英文）＋ Noto Sans TC（中文），畫面上的字只用 App 自帶的字型（`font_coverage_test`）。
 
@@ -80,12 +82,13 @@
 | 大的分段選擇 | `BigSegments` | `components/cards.dart` |
 | 小的選項 | `ChoicePill`、`Segments` | `controls.dart` |
 | 開關 | `ToggleRow` ＋ `TickSwitch`（整列可點） | `components/marks.dart` |
-| 設定格 | `SettingCard` | `components/cards.dart` |
+| 設定格 | `SettingCard` | `components/setting_card.dart` |
 | 中間面板 | `showPanel`、`CenterPanel`、`PanelButton` | `components/panels.dart` |
 | 底部面板、整頁工作 | `showSheet`、`openFullScreen` | `feedback.dart` |
 | 確認、輸入文字 | `confirm`、`askText` | `dialogs.dart` |
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
-| 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton` | `components/buttons.dart` |
+| 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton`；自己畫底色的用 `ButtonFace`，只有圖示的用 `FaceIconButton`：看起來 34 高（`Controls.button`），按得到 48 | `components/buttons.dart`、`components/button_face.dart` |
+| 頁面數字下的動作鈕（記一筆、對帳、買進…） | `ActionButton` | `components/action_button.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
 | 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
 | 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |

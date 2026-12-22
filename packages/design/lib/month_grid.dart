@@ -70,7 +70,7 @@ class MonthGrid extends StatelessWidget {
 }
 
 /// The days of the week over a month: muted, and heavy enough that the
-/// thin strokes of 二, 三 and 四 draw solid at 13 dp and read at 4.5:1
+/// thin strokes of 二, 三 and 四 draw solid at this size and read at 4.5:1
 /// (review 65 #6).
 const weekdayWords = TextStyle(
   fontSize: TextSize.small,

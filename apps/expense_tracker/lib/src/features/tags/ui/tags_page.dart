@@ -143,7 +143,7 @@ class _TagsPageState extends State<TagsPage> {
       actions: [
         HeaderButton(
           glyph: _searching ? Glyph.close : Glyph.search,
-          label: _searching ? TagsWords.closeSearch : TagsWords.search,
+          label: _searching ? Words.closeSearch : TagsWords.search,
           onTap: _toggleSearch,
         ),
       ],

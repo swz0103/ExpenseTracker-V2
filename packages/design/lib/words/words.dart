@@ -94,6 +94,9 @@ abstract final class Words {
   static const addPerson = '新增對象';
   static const back = '返回';
 
+  /// The ✕ that puts a page's search away, what was typed with it.
+  static const closeSearch = '關閉搜尋';
+
   /// What writes an entry: the bar's round button, an account's and a
   /// card's action, and an empty list's way on (review 111 #7).
   static const record = '記一筆';
