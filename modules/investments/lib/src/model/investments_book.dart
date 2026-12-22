@@ -4,7 +4,7 @@ import 'package:ledger_entries/model.dart' show Entry;
 import '../calc/returns.dart';
 import 'trade_reads.dart';
 
-/// What 投資與股息 and a holding's page read of the book: a narrow read
+/// What 投資 and a holding's page read of the book: a narrow read
 /// the app implements over its own holdings (replayed from the trades),
 /// market data, reports and trade lists, each the one place its answer is
 /// decided. Booking a trade is the composer's: the pages only hand it a
@@ -70,6 +70,10 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// Each stock's past daily closes, when [quotes] keeps them.
   PriceHistory? get prices;
 
+  /// The short names the person gave stocks, read and kept; null where
+  /// none can be kept.
+  ShortNamesKept? get shortNames;
+
   /// Keeps a fault a page caught and went on from in the app's error log,
   /// under [what] it was doing.
   void record(String what, Object error, [StackTrace? stack]);
@@ -89,6 +93,21 @@ abstract interface class Quotes {
   /// Keeps [price], typed by hand, as [code]'s price for today, until a
   /// source has a close of it: the last of the three layers.
   Future<void> typeClose(String code, double price);
+
+  void addListener(void Function() listener);
+
+  void removeListener(void Function() listener);
+}
+
+/// The short names the person gave stocks on 投資 (長按改名), by code: kept
+/// by the app among its settings, on this phone; a listener added hears
+/// each change.
+abstract interface class ShortNamesKept {
+  /// What the person calls [code]; null for the name it comes with.
+  String? of(String code);
+
+  /// Calls [code] by [name] from now on; null for the name it comes with.
+  void keep(String code, String? name);
 
   void addListener(void Function() listener);
 

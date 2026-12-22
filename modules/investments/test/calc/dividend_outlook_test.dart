@@ -32,14 +32,17 @@ void main() {
     expect(outlook.sums[1], 1000);
     expect(outlook.total, 2100);
     expect(outlook.order, ['0056', '2330']);
-    expect(outlook.first, 0);
-    expect(outlook.names['2330'], '名2330');
+    expect(outlook.yearOf, {'2330': 900, '0056': 1200});
+    expect(outlook.paying, [0, 1, 4]);
+    // A twelfth, though thirteen months are shown: a year's dividends.
+    expect(outlook.monthly, 175);
   });
 
-  test('none expected: no first month, nothing in all', () {
+  test('none expected: no month, nothing in all', () {
     final outlook = DividendOutlook.of(const [], DateTime.utc(2026, 10, 4));
-    expect(outlook.first, -1);
+    expect(outlook.paying, isEmpty);
     expect(outlook.total, 0);
+    expect(outlook.monthly, 0);
     expect(outlook.order, isEmpty);
   });
 }

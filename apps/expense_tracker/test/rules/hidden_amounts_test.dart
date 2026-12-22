@@ -96,8 +96,8 @@ void main() {
         }
         // A line read out that says one hidden figure in words says each
         // of them so, the dots never left beside: a line with two read the
-        // gain in place of the shares (a holding's row, 2330 · 正 金額已隱藏
-        // 股 · 損益 ••••).
+        // gain in place of the shares (a holding's row before the cards, 2330
+        // · 正 金額已隱藏 股 · 損益 ••••).
         if (what == _readsOut &&
             words
                 .split('\n')

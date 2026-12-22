@@ -55,6 +55,22 @@ final class FakeQuotes extends ChangeNotifier implements Quotes {
   void tell() => notifyListeners();
 }
 
+/// The short names kept, as the app would keep them.
+final class FakeShortNames extends ChangeNotifier implements ShortNamesKept {
+  FakeShortNames([Map<String, String> names = const {}]) : names = {...names};
+
+  final Map<String, String> names;
+
+  @override
+  String? of(String code) => names[code];
+
+  @override
+  void keep(String code, String? name) {
+    name == null ? names.remove(code) : names[code] = name;
+    notifyListeners();
+  }
+}
+
 /// A stock's closes: [line] at once, or [partial] first and then [line]
 /// once [more] completes.
 final class FakePrices implements PriceHistory {
@@ -97,6 +113,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.quotedOn,
     this.typedDays = const {},
     this.quotes,
+    this.shortNames,
     this.prices,
     this.hidden = false,
     DateTime? day,
@@ -131,6 +148,9 @@ final class FakeInvestments implements InvestmentsBook {
 
   @override
   final Quotes? quotes;
+
+  @override
+  final ShortNamesKept? shortNames;
 
   @override
   final PriceHistory? prices;

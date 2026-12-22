@@ -2,6 +2,7 @@ import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart' show EntryType;
 import 'package:ledger_investments/src/feature/investments_hero.dart';
+import 'package:ledger_investments/src/feature/share_ring.dart';
 
 import '../support/fake_investments.dart';
 
@@ -14,7 +15,7 @@ void main() {
       ],
       quotedOn: DateTime.utc(2026, 10, 8),
     );
-    await onScreen(tester, InvestHero(book: pageBook(book)));
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
     expect(find.text('市值'), findsOneWidget);
     expect(find.text('60,000'), findsOneWidget);
     expect(find.text('+10,000'), findsOneWidget);
@@ -42,97 +43,102 @@ void main() {
       ],
       started: {'2330'},
     );
-    await onScreen(tester, InvestHero(book: pageBook(book)));
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
     expect(find.text('資料不足'), findsNothing);
     expect(find.text('不含期初持股'), findsOneWidget);
   });
 
-  testWidgets('a holding row opens its holding', (tester) async {
-    final book = FakeInvestments(quoted: {'2330'});
-    var opened = 0;
+  /// [count] stocks, the first worth the most.
+  FakeInvestments many(int count, {bool hidden = false}) => FakeInvestments(
+    holdings: [
+      for (var i = 1; i <= count; i++)
+        Holding(
+          '$i',
+          '第$i檔',
+          shares: 1,
+          price: 1000.0 - i,
+          cost: 900,
+          change: 10,
+        ),
+    ],
+    quotedOn: DateTime.utc(2026, 10, 8),
+    hidden: hidden,
+  );
+
+  testWidgets('the ring with the worth in it and the key beside it; more '
+      'than five stocks, the others together', (tester) async {
+    var asked = 0;
     await onScreen(
       tester,
-      HoldingRow(
-        book: pageBook(book),
-        held: const Holding(
-          '2330',
-          '台積電',
-          shares: 100,
-          price: 600,
-          cost: 50000,
-          change: 100,
-        ),
-        onTap: () => opened++,
-      ),
+      InvestHero(book: pageBook(many(7)), onOthers: () => asked++),
     );
-    await tester.tap(find.text('台積電'));
-    expect(opened, 1);
+    final ring = tester.getRect(find.byType(ShareRing));
+    final key = tester.getRect(find.byType(ShareKey));
+    expect(key.left, greaterThan(ring.right));
+    expect(
+      find.descendant(of: find.byType(ShareRing), matching: find.text('市值')),
+      findsOneWidget,
+    );
+    expect(find.text('其他 3 檔'), findsOneWidget);
+    await tester.tap(find.text('其他 3 檔'));
+    expect(asked, 1);
   });
 
-  group('a holding row reads out its shares and gain each in its place', () {
-    Future<String> readOut(
-      WidgetTester tester, {
-      required bool hidden,
-      required Holding held,
-    }) async {
-      final semantics = tester.ensureSemantics();
-      final book = FakeInvestments(quoted: {held.code}, hidden: hidden);
-      await onScreen(
-        tester,
-        HoldingRow(book: pageBook(book), held: held, onTap: () {}),
-      );
-      final code = find.textContaining('${held.code} · ');
-      expect(code, findsOneWidget);
-      // The row is read as one: its name, then this line, then the price.
-      final lines = tester.getSemantics(code).label.split('\n');
-      semantics.dispose();
-      expect(lines.first, held.name);
-      return lines[1];
-    }
-
-    const held = Holding(
-      '2330',
-      '台積電',
-      shares: 100,
-      price: 600,
-      cost: 50000,
-      change: 100,
-    );
-
-    testWidgets('shown: the gain with its direction in words', (tester) async {
-      expect(
-        await readOut(tester, hidden: false, held: held),
-        '2330 · 100 股 · 損益 賺 10,000 元',
-      );
-    });
-
-    testWidgets('hidden: 金額已隱藏 for each, never the dots, and the gain '
-        'not said where the shares are', (tester) async {
-      expect(
-        await readOut(tester, hidden: true, held: held),
-        '2330 · 金額已隱藏 股 · 損益 金額已隱藏',
-      );
-      expect(find.text('2330 · •••• 股 · 損益 ••••'), findsOneWidget);
-    });
-
-    testWidgets('no gain: its 0 is not taken for one in the shares', (
+  testWidgets('with large text the worth stands over the ring, and the key '
+      'under it', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await onScreen(
       tester,
-    ) async {
-      expect(
-        await readOut(
-          tester,
-          hidden: false,
-          held: const Holding(
-            '2330',
-            '台積電',
-            shares: 1000,
-            price: 50,
-            cost: 50000,
-            change: 0,
-          ),
+      InvestHero(book: pageBook(many(3)), onOthers: () {}),
+    );
+    final ring = tester.getRect(find.byType(ShareRing));
+    expect(tester.getRect(find.text('市值')).bottom, lessThan(ring.top));
+    expect(tester.getRect(find.byType(ShareKey)).top, greaterThan(ring.bottom));
+  });
+
+  testWidgets('nothing held: the worth with no ring, and what was sold', (
+    tester,
+  ) async {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding(
+          '2330',
+          '台積電',
+          shares: 0,
+          price: 100,
+          cost: 0,
+          change: 0,
+          realized: -2000,
         ),
-        '2330 · 1,000 股 · 損益 0 元',
-      );
-    });
+      ],
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
+    expect(find.byType(ShareRing), findsNothing);
+    expect(find.text('−2,000'), findsOneWidget);
+    expect(find.text('已賣出'), findsOneWidget);
+  });
+
+  testWidgets('the figures are read with their way in words, and hidden as '
+      '金額已隱藏', (tester) async {
+    final semantics = tester.ensureSemantics();
+    List<String> said() => [
+      for (final node
+          in find.semantics.byPredicate((n) => n.label.isNotEmpty).evaluate())
+        node.label,
+    ];
+    await onScreen(
+      tester,
+      InvestHero(book: pageBook(many(1)), onOthers: () {}),
+    );
+    expect(said(), contains(startsWith('市值\n999 元')));
+    expect(said().join('|'), contains('未實現\n賺 99 元'));
+    await onScreen(
+      tester,
+      InvestHero(book: pageBook(many(1, hidden: true)), onOthers: () {}),
+    );
+    expect(said().join('|'), contains('未實現\n金額已隱藏'));
+    expect(said().join('|'), isNot(contains('•')));
+    semantics.dispose();
   });
 }
