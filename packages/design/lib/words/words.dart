@@ -111,6 +111,10 @@ abstract final class Words {
   /// The shop gone to most, in 財務報表 and 月結回顧.
   static const mostVisited = '最常去';
 
+  // One period back and on, of 財務報表 and of 發票對獎.
+  static const previousPeriod = '上一期';
+  static const nextPeriod = '下一期';
+
   /// The steps on the way to an amount: of 淨資產, of a savings goal.
   static const milestones = '里程碑';
   static const back = '返回';

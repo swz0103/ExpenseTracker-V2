@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:design/theme.dart';
+import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,7 @@ void main() {
   final all = [
     for (final (name, taps) in places) (name, taps, null),
     for (final (name, taps) in recapPaths) (name, taps, recapLedger),
+    for (final (name, taps) in lotteryPaths) (name, taps, previewLedger),
   ];
   for (final (i, (name, taps, book)) in all.indexed) {
     if (only != null && !only.contains(name)) continue;

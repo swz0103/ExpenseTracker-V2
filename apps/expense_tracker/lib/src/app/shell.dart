@@ -24,6 +24,8 @@ import '../features/accounts/ui/accounts.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
+import '../features/lottery/model/lottery_feed.dart';
+import '../features/lottery/model/lottery_numbers.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
@@ -92,6 +94,8 @@ class _AppShellState extends State<AppShell> {
   late final _modules = ModulePages.installed(
     widget.services.modules,
     widget.services.preferences?.holdingNames,
+    widget.services.lottery ??
+        LotteryFeed(widget.services.preferences?.lottery ?? LotteryNumbers()),
   );
 
   late final Nav _nav = Nav(
@@ -290,7 +294,7 @@ class _AppShellState extends State<AppShell> {
         ledger: widget.ledger,
         nav: _nav,
         modules: _modules,
-        book: LedgerBook(widget.ledger),
+        book: LedgerBook(widget.ledger, lottery: _modules.lottery),
       ),
     };
   }

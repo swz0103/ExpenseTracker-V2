@@ -18,6 +18,7 @@ AREAS = {
  'budget':  ('modules/budgets', 'flutter test'),
  'goals':   ('modules/goals', 'flutter test test/calc'),
  'recap':   ('modules/recap', 'flutter test test/calc'),
+ 'lottery': ('modules/lottery', 'flutter test test/calc'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -34,7 +35,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 MUTANTS = []
@@ -532,6 +533,32 @@ M('recap',RC,'(cost - was) * 5 < by * 3','cost * 5 < by * 3')
 M('recap',RC,'if (topOf(name, flow.parentOf) == category) cost += value;','if (name == category) cost += value;')
 M('recap',RC,'if (now.entries.isEmpty) return const [];','')
 M('recap',RC,'.any((e) => !isPlanned(e, today))','.isNotEmpty')
+
+# ---------------- lottery ----------------
+# The invoice lottery's calc, in the lottery module.
+LP = 'modules/lottery/lib/src/calc/draw_period.dart'
+LN = 'modules/lottery/lib/src/calc/winning_numbers.dart'
+LC = 'modules/lottery/lib/src/calc/period_check.dart'
+M('lottery',LP,'month.month.isOdd ? month : month.previous','month')
+M('lottery',LP,'while (period.drawnOn.isAfter(today))','while (!period.drawnOn.isBefore(today))')
+M('lottery',LP,'DateTime get drawnOn => _dayOf(2, 25);','DateTime get drawnOn => _dayOf(1, 25);')
+M('lottery',LP,'DateTime get claimUntil => _dayOf(6, 5);','DateTime get claimUntil => _dayOf(5, 5);')
+M('lottery',LP,'add(Duration(days: day - 1))','add(Duration(days: day))')
+M('lottery',LP,'return left < 0 ? null : left;','return left <= 0 ? null : left;')
+M('lottery',LN,'if (digits == grand) return Prize.grand;','')
+M('lottery',LN,'number.endsWith(end)','number.contains(end)')
+M('lottery',LN,'Prize.values.skip(2)','Prize.values.skip(3)')
+M('lottery',LN,'fifth(1000, 4)','fifth(1000, 5)')
+M('lottery',LN,'pays >= third.pays','pays > third.pays')
+M('lottery',LN,'if (numbers.isWhole) read[DrawPeriod(month)] = numbers;','read[DrawPeriod(month)] = numbers;')
+M('lottery',LN,'from.isEven || from > 11 || to != from + 1','from > 11 || to != from + 1')
+M('lottery',LN,'from.isEven || from > 11 || to != from + 1','from.isEven || from > 11')
+M('lottery',LN,'first.isNotEmpty && [special','[special')
+M('lottery',LC,'number == null || entry.date.isAfter(today)','number == null')
+M('lottery',LC,'if (entry.type != EntryType.expense) continue;','')
+M('lottery',LC,'byNumber.putIfAbsent(number, () => []).add(entry)','byNumber[number] = [entry]')
+M('lottery',LC,'return byDay != 0 ? byDay : a.number.compareTo(b.number);','return byDay;')
+M('lottery',LC,'for (final prize in Prize.values) {','for (final prize in Prize.values.reversed) {')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'
