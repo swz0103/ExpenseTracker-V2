@@ -135,8 +135,6 @@ class RecurringLineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final under = largeText(context);
-    final amount = _RecurringAmount(scope, item, grey: _grey);
     return TimelineRecord.custom(
       leading: RoundIcon(
         scope.glyphOf(item),
@@ -149,31 +147,25 @@ class RecurringLineRow extends StatelessWidget {
       body: Semantics(
         button: true,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            WholeText(
-              item.name,
-              style: const TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w700,
+            _NameAndAmount(scope, item, grey: _grey),
+            KeepFigures(
+              child: Text(
+                line,
+                style: late
+                    ? mutedSmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: deepOf(AppColors.negative),
+                      )
+                    : mutedSmall,
               ),
             ),
-            WholeText(
-              line,
-              style: late
-                  ? TextStyle(
-                      fontSize: TextSize.small,
-                      fontWeight: FontWeight.w700,
-                      color: deepOf(AppColors.negative),
-                    )
-                  : mutedSmall,
-            ),
-            if (under) amount,
+            if (largeText(context)) _RecurringAmount(scope, item, grey: _grey),
           ],
         ),
       ),
-      amount: under ? const SizedBox.shrink() : amount,
       actions: actions,
       onTap: onTap,
       above: above,
@@ -184,10 +176,42 @@ class RecurringLineRow extends StatelessWidget {
   bool get _grey => color == AppColors.faint;
 }
 
+/// [item]'s name with its amount at the end of the line, so what is under
+/// them has the whole width. With large text the name alone: the amount
+/// goes under the rest ([_RecurringAmount]), where a figure such as 3/15
+/// beside it would have no room on a small phone (review 128).
+class _NameAndAmount extends StatelessWidget {
+  const _NameAndAmount(this.scope, this.item, {required this.grey});
+
+  final RecurringScope scope;
+  final Recurring item;
+  final bool grey;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = WholeText(
+      item.name,
+      lines: 2,
+      style: const TextStyle(
+        fontSize: TextSize.body,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    if (largeText(context)) return name;
+    return Row(
+      children: [
+        Expanded(child: name),
+        const SizedBox(width: Space.s2),
+        _RecurringAmount(scope, item, grey: grey),
+      ],
+    );
+  }
+}
+
 /// [item]'s amount in its account's currency: an income in green, others
 /// in ink.
 class _RecurringAmount extends StatelessWidget {
-  const _RecurringAmount(this.scope, this.item, {this.grey = false});
+  const _RecurringAmount(this.scope, this.item, {required this.grey});
 
   final RecurringScope scope;
   final Recurring item;
@@ -203,15 +227,18 @@ class _RecurringAmount extends StatelessWidget {
       style: TextStyle(
         fontSize: TextSize.title,
         fontWeight: FontWeight.w700,
-        color: item.income && !grey ? AppColors.positive : AppColors.ink,
+        // A step deeper, to read on the deeper tint of a row to act on.
+        color: item.income && !grey
+            ? deepOf(AppColors.positive)
+            : AppColors.ink,
       ),
     ),
   );
 }
 
-/// An item as one card (全部項目, 已暫停): its mark, its name over how
-/// often and from where, the amount over the next date; under them what it
-/// costs a year ([yearly] of [total]), or [trailing] after it all.
+/// An item as one card (全部項目, 已暫停): its mark, its name and amount,
+/// how often and from where beside the next date, and what it costs a year
+/// ([yearly] of [total]); [trailing] after it all.
 class RecurringRow extends StatelessWidget {
   const RecurringRow({
     super.key,
@@ -248,10 +275,6 @@ class RecurringRow extends StatelessWidget {
       rhythmOf(item),
       scope.book.accountOf(item.account).name,
     );
-    // With large text the amount goes under the words: beside them, with
-    // a button at the end, it leaves a day such as 3/15 no room on a small
-    // phone (review 128).
-    final under = largeText(context);
     return ColorCard(
       color: color,
       amount: 0.14,
@@ -260,7 +283,7 @@ class RecurringRow extends StatelessWidget {
       controlsInside: trailing != null,
       label: [
         RecurringWords.rowLabel(item.name, sub, next),
-        ?_yearLine((n) => scope.shown.spoken(n, sense: AmountSense.plain), '，'),
+        ..._yearParts((n) => scope.shown.spoken(n, sense: AmountSense.plain)),
       ].join('，'),
       spoken: scope.spokenOf(item),
       padding: const EdgeInsets.fromLTRB(
@@ -277,72 +300,71 @@ class RecurringRow extends StatelessWidget {
             size: IconTile.row,
           ),
           const SizedBox(width: Space.s3),
-          Expanded(
-            // Read in the card's label already.
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  WholeText(
-                    item.name,
-                    style: const TextStyle(
-                      fontSize: TextSize.body,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  WholeText(sub, style: mutedSmall),
-                  if (_yearLine(scope.shown.money, ' · ') case final words?)
-                    WholeText(words, style: mutedCaption),
-                  if (under) ...[
-                    const SizedBox(height: Space.half),
-                    _amountAndNext(next, start: true),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (!under) ...[
-            const SizedBox(width: Space.s2),
-            ExcludeSemantics(child: _amountAndNext(next)),
-          ],
+          // Read in the card's label already.
+          Expanded(child: ExcludeSemantics(child: _words(context, sub, next))),
           if (trailing case final t?) ...[const SizedBox(width: Space.s2), t],
         ],
       ),
     );
   }
 
-  /// 一年 12,000 · 每月 1,000 · 佔 8%, each amount written by [write]: 每月
-  /// only when it is not the amount beside it already.
-  String? _yearLine(String Function(int amount) write, String between) {
+  /// 一年 12,000, 每月 1,000 and 佔 8%, each amount written by [write]:
+  /// 每月 only when it is not the amount beside it already. None for an
+  /// item not counted.
+  List<String> _yearParts(String Function(int amount) write) {
     final yearly = this.yearly;
-    if (yearly == null) return null;
+    if (yearly == null) return const [];
     final monthly = perMonth(yearly);
     return [
       RecurringWords.aYear(write(yearly)),
       if (monthly != scope.book.worth(item))
         RecurringWords.aMonth(write(monthly)),
       RecurringWords.shareOf(wholePercent(yearly, total)),
-    ].join(between);
+    ];
   }
 
-  /// The amount, over the [next] date when there is one; at the [start] of
-  /// its room under the words, else at its end.
-  Widget _amountAndNext(String next, {bool start = false}) => Column(
-    crossAxisAlignment: start
-        ? CrossAxisAlignment.start
-        : CrossAxisAlignment.end,
-    children: [
-      _RecurringAmount(scope, item, grey: grey),
-      if (next.isNotEmpty)
-        Text(
-          RecurringWords.next(next),
-          style: mutedSmall.copyWith(
-            fontWeight: FontWeight.w700,
-            color: deepOf(ToolColors.recurring),
-          ),
+  /// The name beside the amount, [sub] beside the [next] date, and what a
+  /// year of it costs across the whole card, where every figure has room.
+  Widget _words(BuildContext context, String sub, String next) {
+    final yearly = _yearParts(scope.shown.money);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _NameAndAmount(scope, item, grey: grey),
+        // The next date goes under the rest where both do not fit a line.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.s2,
+          children: [
+            KeepFigures(child: Text(sub, style: mutedSmall)),
+            if (next.isNotEmpty)
+              KeepFigures(
+                child: Text(
+                  RecurringWords.next(next),
+                  style: mutedSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: deepOf(ToolColors.recurring),
+                  ),
+                ),
+              ),
+          ],
         ),
-    ],
-  );
+        // Each part whole on its line: never 佔 on one and 6% on the next.
+        Wrap(
+          spacing: Space.s1,
+          children: [
+            for (final (i, part) in yearly.indexed)
+              Text(
+                i < yearly.length - 1 ? '$part ·' : part,
+                style: mutedCaption,
+              ),
+          ],
+        ),
+        if (largeText(context)) _RecurringAmount(scope, item, grey: grey),
+      ],
+    );
+  }
 }
 
 /// 恢復 on a day let go or a paused item.

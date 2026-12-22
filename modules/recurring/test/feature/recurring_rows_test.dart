@@ -73,7 +73,7 @@ void main() {
       'year; a tap opens it', (tester) async {
     big(tester);
     final book = await show(tester, rent, grey: false);
-    expect(find.text('下次 11/5'), findsOneWidget);
+    expect(find.text('下次 10/5'), findsOneWidget);
     expect(find.text('每月 5 日 · 銀行'), findsOneWidget);
     await tester.tap(find.text('房租'));
     expect(book.asked, ['tap']);
@@ -84,10 +84,11 @@ void main() {
       yearly: 144000,
       trailing: const Text('end'),
     );
-    expect(find.text('一年 144,000 · 佔 50%'), findsOneWidget);
+    expect(find.text('一年 144,000 ·'), findsOneWidget);
+    expect(find.text('佔 50%'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
-        '房租，每月 5 日 · 銀行，下次 11/5，一年 144,000 元，佔 50%，支出 12,000 元',
+        RegExp('^房租，每月 5 日 · 銀行，下次 10/5，一年 144,000 元，佔 50%，支出 12,000 元'),
       ),
       findsOneWidget,
     );

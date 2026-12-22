@@ -124,8 +124,8 @@ void main() {
     final book = FakeBook([rent]);
     for (final (page, shown) in [
       (RecurringPages.main, '接下來 1 筆'),
-      (RecurringPages.manage, '一年 144,000 · 佔 100%'),
-      (RecurringPages.subscriptions, '一年 144,000 · 佔 100%'),
+      (RecurringPages.manage, '佔 100%'),
+      (RecurringPages.subscriptions, '佔 100%'),
       (RecurringPages.paused, '沒有暫停的項目'),
     ]) {
       final shell = c.of(ShellPoints.pages).singleWhere((p) => p.key == page);

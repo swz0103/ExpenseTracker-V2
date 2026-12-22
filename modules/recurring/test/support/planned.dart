@@ -99,10 +99,12 @@ Future<void> step(WidgetTester tester, String arrow, [int times = 1]) async {
 /// Opens or folds the line of what the month is done with.
 Future<void> tapSettled(WidgetTester tester) async {
   await tester.tap(
-    find.descendant(
-      of: find.byType(RecurringSettled),
-      matching: find.byType(InkWell).first,
-    ),
+    find
+        .descendant(
+          of: find.byType(RecurringSettled),
+          matching: find.byType(InkWell),
+        )
+        .first,
   );
   await tester.pumpAndSettle();
 }

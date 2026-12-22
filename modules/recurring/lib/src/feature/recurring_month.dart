@@ -118,7 +118,7 @@ class _RecurringMonthState extends State<RecurringMonth> {
             month: monthWord(waiting.$1, waiting.$2, today: today),
             onTap: () => widget.onMonth(waiting),
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.s3),
         ],
         ..._days(agenda, today),
         if (!agenda.nothingSettled) ...[
@@ -262,7 +262,9 @@ class _DayHeading extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: '  ${formatMEd(day)}',
-                            style: mutedSmall,
+                            style: mutedSmall.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
