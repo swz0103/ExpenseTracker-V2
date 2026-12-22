@@ -333,8 +333,9 @@ Future<void> onScreen(
   WidgetTester tester,
   Widget child, {
   double height = 2400,
+  double width = 420,
 }) async {
-  tester.view.physicalSize = Size(420, height);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

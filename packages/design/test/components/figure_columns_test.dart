@@ -54,6 +54,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the lines under a figure in order, each read as it is said, '
+      'beside the others or under them', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final width in [480.0, 160.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                child: const FigureColumns([
+                  FigureColumn(
+                    label: '市值',
+                    value: '1,200',
+                    sub: '3 股',
+                    lines: [
+                      (text: '今天 +30', spoken: '今天 漲 30 元'),
+                      (text: '甲', spoken: null),
+                    ],
+                  ),
+                  FigureColumn(label: '損益', value: '+200'),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+      final side = top(tester, '市值') == top(tester, '損益');
+      expect(side, width == 480, reason: '$width');
+      expect(top(tester, '1,200'), lessThan(top(tester, '3 股')));
+      expect(top(tester, '3 股'), lessThan(top(tester, '今天 +30')));
+      expect(top(tester, '今天 +30'), lessThan(top(tester, '甲')));
+      expect(
+        tester.getSemantics(find.text('市值')).label,
+        allOf(contains('3 股'), contains('今天 漲 30 元'), isNot(contains('+30'))),
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('read as one thing each, in words, a button when it opens '
       'something', (tester) async {
     final semantics = tester.ensureSemantics();
