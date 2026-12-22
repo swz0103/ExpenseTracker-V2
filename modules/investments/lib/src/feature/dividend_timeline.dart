@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/shape.dart';
@@ -86,10 +88,24 @@ class _Month extends StatelessWidget {
   final bool above;
   final bool below;
 
+  static const _monthStyle = TextStyle(
+    fontSize: TextSize.body,
+    fontWeight: FontWeight.w800,
+  );
+  static const _nearStyle = TextStyle(fontSize: TextSize.tiny);
+
+  /// The room either side of a month on its card.
+  static const _aside = Space.s2;
+
   @override
   Widget build(BuildContext context) {
     final large = largeText(context);
-    final month = _monthCard();
+    // As wide as the widest month, so the line down them is straight.
+    final across = [
+      wordsWidth(context, ListWords.month(12), _monthStyle),
+      wordsWidth(context, ListWords.soonest, _nearStyle),
+    ].reduce(math.max).ceilToDouble();
+    final month = _monthCard(across);
     final paid = GroupBox(
       color: AppColors.white,
       padding: const EdgeInsets.symmetric(
@@ -120,7 +136,7 @@ class _Month extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      width: 56,
+                      width: across + _aside * 2,
                       child: CustomPaint(
                         painter: _Line(
                           above: above,
@@ -140,15 +156,11 @@ class _Month extends StatelessWidget {
   }
 
   /// 1 月, 明年 over it when it is; on gold when it is the soonest.
-  Widget _monthCard() {
+  Widget _monthCard(double across) {
     final month = outlook.months[place];
-    final ink = above ? AppColors.ink : deepOf(Palette.gold);
     return Container(
-      constraints: const BoxConstraints(minWidth: 56),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s1,
-        vertical: Space.s2,
-      ),
+      width: across + _aside * 2,
+      padding: const EdgeInsets.symmetric(vertical: Space.s2),
       decoration: BoxDecoration(
         color: tintOf(above ? Palette.slate : Palette.gold, above ? 0.14 : 0.3),
         borderRadius: BorderRadius.circular(Radii.medium),
@@ -157,23 +169,9 @@ class _Month extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (month.year != book.view.today.year)
-            Text(
-              ListWords.nextYear,
-              style: TextStyle(fontSize: TextSize.tiny, color: ink),
-            ),
-          Text(
-            ListWords.month(month.month),
-            style: TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-          if (!above)
-            Text(
-              ListWords.soonest,
-              style: TextStyle(fontSize: TextSize.tiny, color: ink),
-            ),
+            Text(ListWords.nextYear, style: _nearStyle),
+          Text(ListWords.month(month.month), style: _monthStyle),
+          if (!above) Text(ListWords.soonest, style: _nearStyle),
         ],
       ),
     );

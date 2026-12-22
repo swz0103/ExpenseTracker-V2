@@ -138,13 +138,36 @@ class ShareKey extends StatelessWidget {
   final Map<String, String> names;
   final VoidCallback onOthers;
 
-  @override
-  Widget build(BuildContext context) {
+  static const _nameStyle = TextStyle(fontSize: TextSize.small);
+  static const _percentStyle = TextStyle(
+    fontSize: TextSize.small,
+    fontWeight: FontWeight.w700,
+  );
+  static const _dot = 10.0;
+
+  /// Each part's name and its share of the whole.
+  List<(String, String)> get _lines {
     final total = shares.fold(0, (sum, share) => sum + share.value);
-    final lines = [
+    return [
       for (final share in shares)
         (_nameOf(share), percentSize(share.value, total)),
     ];
+  }
+
+  /// How wide the key is with every name whole.
+  double widthIn(BuildContext context) {
+    var name = 0.0, percent = 0.0;
+    for (final (n, p) in _lines) {
+      name = math.max(name, wordsWidth(context, n, _nameStyle));
+      percent = math.max(percent, wordsWidth(context, p, _percentStyle));
+    }
+    // Rounded up, so a name is never a hair too wide for its room.
+    return _dot + Space.s2 + name.ceil() + Space.s1 + percent.ceil();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = _lines;
     final key = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -193,25 +216,17 @@ class ShareKey extends StatelessWidget {
   static Widget _line(String name, String percent, Color color) => Row(
     children: [
       Container(
-        width: 10,
-        height: 10,
+        width: _dot,
+        height: _dot,
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(Radii.extraSmall),
         ),
       ),
       const SizedBox(width: Space.s2),
-      Expanded(
-        child: OneLine(name, style: const TextStyle(fontSize: TextSize.small)),
-      ),
+      Expanded(child: OneLine(name, style: _nameStyle)),
       const SizedBox(width: Space.s1),
-      Text(
-        percent,
-        style: const TextStyle(
-          fontSize: TextSize.small,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      Text(percent, style: _percentStyle),
     ],
   );
 }
