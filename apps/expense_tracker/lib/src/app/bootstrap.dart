@@ -19,6 +19,7 @@ import 'recovery_hand_over.dart';
 import 'upgrade_held_page.dart';
 import '../features/backup/model/hand_over.dart';
 import '../features/backup/model/outbox.dart';
+import 'android/home_widget_adapter.dart' show androidPinWidget;
 import '../core/ledger/persistence/quarantine.dart';
 
 import 'package:design/design_system.dart';
@@ -581,6 +582,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
               ? ({preparing}) =>
                     Errands.run(() => androidScanQr(preparing: preparing))
               : null,
+          pinWidget: Platform.isAndroid ? androidPinWidget : null,
           onPlace: (page) => widget.gate.place = page,
           takeReturn: widget.gate.takeReturn,
           leave: widget.leave,

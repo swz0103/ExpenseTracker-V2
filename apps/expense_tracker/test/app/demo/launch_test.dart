@@ -1,8 +1,10 @@
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/app/demo/launch.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/app/shell.dart';
+import 'package:expense_tracker/src/features/overview/forms/widget_day_face.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,5 +35,35 @@ void main() {
     final shell = tester.widget<AppShell>(find.byType(AppShell));
     expect(shell.ledger.entries.all, isEmpty);
     expect(shell.ledger.holdings.every, isEmpty);
+  });
+
+  testWidgets('a tap on 一鍵記 records it again, and 復原 takes it back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: PreviewLaunch(preferences: SavedChoices()),
+      ),
+    );
+    await tester.pump();
+    final face = tester.widget<CombinedFace>(find.byType(CombinedFace));
+    final before = face.snapshot?['figure'];
+    final usual = face.snapshot!['usual']! as Map<String, Object?>;
+    final first = (usual['items']! as List<Object?>).first! as Map;
+    face.onRecord!(first['entry']! as String);
+    await tester.pump();
+    expect(find.text('${first['done']}'), findsNWidgets(2));
+    Object? now() => tester
+        .widget<CombinedFace>(find.byType(CombinedFace))
+        .snapshot?['figure'];
+    expect(now(), isNot(before));
+    await tester.tap(find.bySemanticsLabel(Words.undo).first);
+    await tester.pump();
+    expect(find.text('${first['done']}'), findsNothing);
+    expect(now(), before);
   });
 }

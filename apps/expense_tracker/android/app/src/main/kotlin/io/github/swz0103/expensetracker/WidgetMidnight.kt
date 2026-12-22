@@ -2,9 +2,7 @@ package io.github.swz0103.expensetracker
 
 import android.app.AlarmManager
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import java.util.Calendar
@@ -25,7 +23,7 @@ class WidgetMidnight : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
         ReceiverWork.of(this) {
-            SummaryWidget.updateAll(context)
+            HomeWidgets.updateAll(context)
             arm(context)
         }
     }
@@ -61,20 +59,12 @@ class WidgetMidnight : BroadcastReceiver() {
         fun arm(context: Context) {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pending = pending(context)
-            if (!placed(context)) {
+            if (HomeWidgets.placed(context).isEmpty()) {
                 alarms.cancel(pending)
                 return
             }
             val at = nextMidnight(System.currentTimeMillis(), TimeZone.getDefault())
             alarms.setWindow(AlarmManager.RTC, at, WINDOW, pending)
-        }
-
-        /** Whether a widget of either kind is on the home screen. */
-        private fun placed(context: Context): Boolean {
-            val manager = AppWidgetManager.getInstance(context) ?: return false
-            return listOf(SummaryWidget::class.java, QuickWidget::class.java).any {
-                manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
-            }
         }
 
         private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(

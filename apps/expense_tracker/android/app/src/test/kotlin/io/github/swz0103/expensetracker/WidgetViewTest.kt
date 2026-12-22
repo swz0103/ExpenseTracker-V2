@@ -54,6 +54,7 @@ class WidgetViewTest {
             WidgetView.Shown(
                 "記帳本", "已隱藏金額", "點此打開", null,
                 shortLabel = "已隱藏金額", shortFigure = "點此打開",
+                hidden = true,
             ),
             WidgetView.of(null, "2026-10", "2026-10-20"),
         )
@@ -166,10 +167,52 @@ class WidgetViewTest {
         assertEquals("C", shown.detail)
     }
 
+    private val today = WidgetView.Day("今天還能花", "500", "今天花了 300", 38, "")
+
+    @Test
+    fun todaysFiguresAreThoseOfTheDayShown() {
+        val dayBefore = due.copy(day = today)
+        val shown = WidgetView.of(dayBefore, "2026-10", "2026-10-20")
+        assertEquals("今天還能花", shown.dayLabel)
+        assertEquals("500", shown.dayFigure)
+        assertEquals("今天花了 300", shown.dayDetail)
+        assertEquals(38, shown.dayProgress)
+        // On a day ahead, that day's: yesterday's never pass for it.
+        val ahead = dayBefore.ahead.getValue("2026-10-22")
+        val next = WidgetView.Day("10 月超支", "345", "今天花了 8,000", 140, "over")
+        val later = WidgetView.of(
+            dayBefore.copy(
+                ahead = mapOf("2026-10-22" to ahead.copy(figures = ahead.figures?.copy(day = next))),
+            ),
+            "2026-10",
+            "2026-10-22",
+        )
+        assertEquals("10 月超支", later.dayLabel)
+        assertEquals("over", later.dayState)
+        assertEquals(100, later.dayProgress)
+    }
+
+    @Test
+    fun aSnapshotFromBeforeTodaysFiguresShowsTheShortOnes() {
+        val shown = WidgetView.of(snapshot, "2026-10")
+        assertEquals("10 月預算剩", shown.dayLabel)
+        assertEquals("7,655", shown.dayFigure)
+        assertEquals(null, shown.dayProgress)
+        assertEquals(false, shown.hidden)
+    }
+
+    @Test
+    fun anOlderMonthShowsNoneOfItsTodays() {
+        val shown = WidgetView.of(written.copy(day = today), "2026-11", "2026-11-01")
+        assertEquals("—", shown.dayFigure)
+        assertEquals("打開 App 更新本月數字", shown.dayDetail)
+        assertEquals(null, shown.dayProgress)
+    }
+
     @Test
     fun widgetJsonIsReadOnceForBothKindsAndNotAtAllForNone() {
-        // Review 155 R155-7: 本月概況 and 記一筆 both placed read the file
-        // once; each kind still gets its own views.
+        // Review 155 R155-7: 本月概況 and 預算剩多少 both placed read the
+        // file once; each kind still gets its own views.
         var reads = 0
         val drawn = mutableListOf<Pair<List<Int>, Boolean>>()
         fun refresh(placed: List<Pair<Boolean, IntArray>>) = WidgetView.drawPlaced(

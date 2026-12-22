@@ -303,6 +303,36 @@ final class BudgetLine {
   );
 }
 
+/// What one day may take of a month's budget, and what it has taken
+/// ([dayShare]).
+final class DayShare {
+  const DayShare({required this.share, required this.spent});
+
+  /// What was not spent before the day, shared evenly over the days left,
+  /// the day included; never below nothing.
+  final int share;
+
+  /// What the day has spent; below nothing when refunds outweigh it.
+  final int spent;
+
+  /// What the day may still take; below nothing, it took more than its
+  /// share.
+  int get left => share - spent;
+}
+
+/// The share of a month's [allowance] a day with [daysLeft] days left,
+/// itself included, may take, [before] having been spent before it and
+/// [spent] on it: 今天還能花 of the home-screen widget. Spending today
+/// comes off today's share alone, where 每天可以花 on 預算
+/// ([CurrentPace.perDay]) spreads it over the days left: the two are the
+/// same until something is spent.
+DayShare dayShare({
+  required int allowance,
+  required int before,
+  required int spent,
+  required int daysLeft,
+}) => DayShare(share: max(0, allowance - before) ~/ daysLeft, spent: spent);
+
 /// How much of a bar or ring [spent] fills against [allowance]: from 0
 /// (nothing allowed, or refunds above spending) to 1 (all of it or over).
 /// The one reading of 預算管理's squares and the budget form's bar

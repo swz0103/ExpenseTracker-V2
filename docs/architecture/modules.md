@@ -192,7 +192,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - `lib/src/feature`：清單、單一目標頁、表單與更多頁的按鈕。撥入、刪一筆、結束、刪除都經 `GoalsScope.tell` 說一次並附「復原」；「一次撥入」是一個動作、一個復原。
 - App 的實作是 `app/ledger_goals.dart` 的 `LedgerGoals`，寫入走 `Ledger.goalCommands`。計算機、圖示、金額的大字與被拒絕的說法由 App 經 `GoalsLooks` 給。
 - 目標裡的錢和現金、銀行、電子支付帳戶的合計比，經 `BookView.openAccounts` 與 `worthOf` 讀；不計入信用卡、投資與借貸。
-- 還沒用：桌面小工具與通知，跟著路線圖第 5 階段再加。
+- 桌面小工具與通知沒有用到目標（第 5 階段的定案沒有列）。
 
 ### recap
 

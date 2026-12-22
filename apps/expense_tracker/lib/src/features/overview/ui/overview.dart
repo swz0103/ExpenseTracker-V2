@@ -192,4 +192,6 @@ WidgetBook widgetBookOf(Ledger ledger) => WidgetBook(
   clock: () => ledger.today,
   reportService: ledger.reportService,
   budgetService: ledger.budgetSpending.budgetService,
+  usual: ledger.entryQueryService.usual,
+  currencyOf: (entry) => ledger.account(entry.account).currency,
 );

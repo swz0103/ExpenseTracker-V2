@@ -1,12 +1,9 @@
 // Exception to the radius scale: the home-screen widget matches the
 // corners Android draws its widgets with, not the app's own scale.
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:design/components.dart';
 
-import 'package:design/theme.dart' show AppColors;
 import 'package:design/widget_colors.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
@@ -15,21 +12,10 @@ import 'package:design/words/words.dart';
 
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/messages/widget_messages.dart';
+import 'widget_parts.dart';
 
 /// What the widget shows with no figure to show: the one face of it.
 const _empty = hiddenWidgetFace;
-
-/// The widget's small grey words: the budget line and the week's days.
-final _note = _text(10.5, WidgetColors.muted);
-
-TextStyle _text(double size, Color color) => TextStyle(
-  fontSize: size,
-  fontWeight: FontWeight.w700,
-  color: color,
-  height: 1.15,
-  decoration: TextDecoration.none,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
 
 /// 本月概況 at full size: the month over its budget bar, this week day by
 /// day, and 支出 and 收入 at the foot. Without callbacks it is a picture.
@@ -50,7 +36,7 @@ class WidgetFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = JsonFields(snapshot ?? _empty);
-    return _Card(
+    return WidgetCard(
       radius: 26,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -91,24 +77,24 @@ class WidgetFace extends StatelessWidget {
             Expanded(
               child: Text(
                 shown.text('title') ?? '',
-                style: _text(11, WidgetColors.muted),
+                style: widgetText(11, WidgetColors.muted),
               ),
             ),
-            Flexible(
+            Expanded(
               child: OneLine(
                 shown.text('figure') ?? '',
                 alignment: AlignmentDirectional.centerEnd,
-                style: _text(24, WidgetColors.ink),
+                style: widgetText(24, WidgetColors.ink),
               ),
             ),
           ],
         ),
-        _BudgetBar(snapshot: shown, height: 8, top: 6),
+        WidgetBar(snapshot: shown, height: 8, top: 6),
         const SizedBox(height: Space.s1),
         Row(
           children: [
-            Expanded(child: Text(budget, style: _note)),
-            Flexible(child: WholeText(detail, style: _note)),
+            Expanded(child: Text(budget, style: widgetNote)),
+            WholeText(detail, style: widgetNote),
           ],
         ),
         if (week != null && week.length == 7) ...[
@@ -125,11 +111,12 @@ class WidgetFace extends StatelessWidget {
 
   /// 支出 and 收入 side by side at the foot.
   Widget _buttons() => SizedBox(
-    height: 44,
+    height: 48,
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: _Half(
+          child: WidgetHalf(
             label: Words.expense,
             mark: '−',
             color: WidgetColors.expense,
@@ -139,7 +126,7 @@ class WidgetFace extends StatelessWidget {
         ),
         const SizedBox(width: Space.s2),
         Expanded(
-          child: _Half(
+          child: WidgetHalf(
             label: Words.income,
             mark: '＋',
             color: WidgetColors.income,
@@ -171,7 +158,7 @@ class WidgetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = JsonFields(snapshot ?? _empty);
-    return _Card(
+    return WidgetCard(
       radius: 31,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -191,13 +178,13 @@ class WidgetRow extends StatelessWidget {
                 children: [
                   Text(
                     shown.text('shortLabel') ?? shown.text('title') ?? '',
-                    style: _note,
+                    style: widgetNote,
                   ),
                   OneLine(
                     shown.text('shortFigure') ?? shown.text('figure') ?? '',
-                    style: _text(16, WidgetColors.ink),
+                    style: widgetText(16, WidgetColors.ink),
                   ),
-                  _BudgetBar(snapshot: shown, height: 6, top: 4),
+                  WidgetBar(snapshot: shown, height: 6, top: 4),
                 ],
               ),
             ),
@@ -205,118 +192,18 @@ class WidgetRow extends StatelessWidget {
           const SizedBox(width: Space.s2),
           _Round(
             mark: '−',
-            label: '記支出',
+            label: WidgetWords.recordOf(Words.expense),
             color: WidgetColors.expenseButton,
             onTap: onExpense,
           ),
           const SizedBox(width: Space.s2),
           _Round(
             mark: '＋',
-            label: '記收入',
+            label: WidgetWords.recordOf(Words.income),
             color: WidgetColors.incomeButton,
             onTap: onIncome,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({
-    required this.radius,
-    required this.padding,
-    required this.child,
-  });
-
-  final double radius;
-  final EdgeInsets padding;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: WidgetColors.card,
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.float,
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      // Merged, not replaced: the app's fonts (Chinese among them) stay.
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(decoration: TextDecoration.none),
-        child: child,
-      ),
-    );
-  }
-}
-
-/// The share of the budget used, and a gold mark at how far through the
-/// month today is.
-class _BudgetBar extends StatelessWidget {
-  const _BudgetBar({
-    required this.snapshot,
-    required this.height,
-    required this.top,
-  });
-
-  final JsonFields snapshot;
-  final double height;
-  final double top;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = snapshot.whole('progress');
-    if (progress == null) return const SizedBox.shrink();
-    final pace = snapshot.whole('pace');
-    return Padding(
-      padding: EdgeInsets.only(top: top),
-      child: SizedBox(
-        height: height,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final width = box.maxWidth;
-            final round = BorderRadius.circular(height / 2);
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: WidgetColors.track,
-                      borderRadius: round,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: width * progress.clamp(0, 100) / 100,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: WidgetColors.fill,
-                      borderRadius: round,
-                    ),
-                  ),
-                ),
-                if (pace != null && pace > 0)
-                  Positioned(
-                    left: math.max(0.0, width * pace.clamp(0, 100) / 100 - 2),
-                    top: 0,
-                    bottom: 0,
-                    width: 2,
-                    child: const ColoredBox(color: WidgetColors.pace),
-                  ),
-              ],
-            );
-          },
-        ),
       ),
     );
   }
@@ -338,10 +225,13 @@ class _Week extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(Words.thisWeek, style: _text(11, WidgetColors.muted)),
+              child: Text(
+                Words.thisWeek,
+                style: widgetText(11, WidgetColors.muted),
+              ),
             ),
             if (total.isNotEmpty)
-              Text(total, style: _text(11, WidgetColors.ink)),
+              Text(total, style: widgetText(11, WidgetColors.ink)),
           ],
         ),
         const SizedBox(height: Space.s1),
@@ -396,7 +286,7 @@ class _Week extends StatelessWidget {
                 child: Text(
                   weekdayNames[i],
                   textAlign: TextAlign.center,
-                  style: _text(
+                  style: widgetText(
                     10,
                     i == today ? WidgetColors.accent : WidgetColors.day,
                   ),
@@ -405,51 +295,6 @@ class _Week extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// 支出 or 收入 at the foot of the full widget.
-class _Half extends StatelessWidget {
-  const _Half({
-    required this.label,
-    required this.mark,
-    required this.color,
-    required this.tint,
-    this.onTap,
-  });
-
-  final String label;
-  final String mark;
-  final Color color;
-  final Color tint;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      label: '記$label',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: BorderRadius.circular(Radii.large),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(mark, style: _text(15, color)),
-              const SizedBox(width: Space.s2),
-              Text(label, style: _text(14, color)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -482,7 +327,7 @@ class _Round extends StatelessWidget {
           height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: Text(mark, style: _text(20, WidgetColors.onButton)),
+          child: Text(mark, style: widgetText(20, WidgetColors.onButton)),
         ),
       ),
     );
