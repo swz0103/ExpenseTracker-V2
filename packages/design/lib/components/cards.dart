@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../sizes.dart';
 import '../controls.dart';
-import '../findable.dart';
 import '../glyphs.dart';
 import '../haptics.dart';
 import '../theme.dart';
 import '../components.dart';
 import '../shape.dart';
-import '../setting_topic.dart';
 import '../spacing.dart';
 
 // Flat tinted cards, their grid, the main card and the big segment buttons.
@@ -25,6 +23,7 @@ class ColorCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(Space.s4),
     this.radius = 22,
     this.amount = 0.2,
+    this.ground,
     this.label,
     this.spoken,
     this.controlsInside = false,
@@ -39,6 +38,10 @@ class ColorCard extends StatelessWidget {
 
   /// How much of [color] is in the tint.
   final double amount;
+
+  /// The card's fill itself, in place of a tint of [color]: the grey every
+  /// card of the settings stands on.
+  final Color? ground;
 
   /// What the screen reader says for the whole card, in place of the
   /// words inside, so they are not read twice.
@@ -58,7 +61,7 @@ class ColorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
     final card = Material(
-      color: tintOf(color, amount),
+      color: ground ?? tintOf(color, amount),
       borderRadius: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -90,91 +93,6 @@ class ColorCard extends StatelessWidget {
             child: card,
           );
     return onTap == null ? framed : Pressable(depth: 0.98, child: framed);
-  }
-}
-
-/// A setting as a card: its icon on a solid square at the top left, a
-/// [TickSwitch] (or nothing) at the top right, its name and one line of
-/// state below. A tap opens its details in a [showCenterPanel]. Search
-/// finds it by [topic], declared where the card is built (N8).
-class SettingCard extends StatelessWidget {
-  const SettingCard({
-    super.key,
-    required this.topic,
-    required this.glyph,
-    required this.color,
-    required this.title,
-    required this.detail,
-    this.value,
-    this.onChanged,
-    this.onTap,
-  });
-
-  final SettingTopic topic;
-  final Glyph glyph;
-  final Color color;
-  final String title;
-  final String detail;
-
-  /// Whether it is on; null when the card has no switch.
-  final bool? value;
-  final ValueChanged<bool>? onChanged;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = value;
-    // Switched off, the card fades to a light grey: on and off read at a
-    // glance, not only by the small tick.
-    final off = on == false;
-    final tone = off ? AppColors.faint : color;
-    final words = off ? AppColors.muted : deepOf(color);
-    return Findable(
-      topic: topic,
-      child: ColorCard(
-        color: tone,
-        onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s4,
-          Space.s2,
-          Space.s4,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SquareIcon(glyph, tone, size: IconTile.large),
-                const Spacer(),
-                if (on != null)
-                  TickSwitch(
-                    value: on,
-                    color: tone,
-                    label: title,
-                    onChanged: onChanged,
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.s4),
-            OneLine(
-              title,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
-                color: words,
-              ),
-            ),
-            const SizedBox(height: Space.half),
-            OneLine(
-              detail,
-              style: TextStyle(fontSize: TextSize.small, color: words),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

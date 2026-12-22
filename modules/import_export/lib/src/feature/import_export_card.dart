@@ -3,7 +3,6 @@ import 'package:core/time/utc_days.dart' show monthStart;
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
-import 'package:design/findable.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
@@ -43,66 +42,38 @@ class ImportExportSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const RuleHead(ExportWords.exportHead),
-        Findable(
+        SettingCard(
           topic: ImportExportTopics.export,
-          child: ColorCard(
-            color: SettingsColors.csv,
-            label: ExportWords.exportCsv,
-            onTap: () =>
-                showSheet<void>(context, (_) => _ExportSheet(book: book)),
-            child: Row(
-              children: [
-                const SquareIcon(
-                  Glyph.upload,
-                  SettingsColors.csv,
-                  size: IconTile.large,
-                ),
-                const SizedBox(width: Space.s4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ExportWords.exportCsv,
-                        style: TextStyle(
-                          fontSize: TextSize.heading,
-                          fontWeight: FontWeight.w800,
-                          color: deepOf(SettingsColors.csv),
-                        ),
-                      ),
-                      OneLine(
-                        ExportWords.exportHint,
-                        style: TextStyle(
-                          fontSize: TextSize.small,
-                          color: deepOf(SettingsColors.csv),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          glyph: Glyph.upload,
+          color: SettingsColors.csv,
+          title: ExportWords.exportCsv,
+          detail: ExportWords.exportHint,
+          onTap: () =>
+              showSheet<void>(context, (_) => _ExportSheet(book: book)),
         ),
         const RuleHead(ExportWords.importHead),
-        CardGrid([
-          SettingCard(
-            topic: ImportExportTopics.importCsv,
-            glyph: Glyph.records,
-            color: SettingsColors.importExport,
-            title: ExportWords.csvFile,
-            detail: ExportWords.csvFileDetail,
-            onTap: () => importInto(context, book),
-          ),
-          SettingCard(
-            topic: ImportExportTopics.invoices,
-            glyph: Glyph.scan,
-            color: SettingsColors.invoice,
-            title: ExportWords.invoices,
-            detail: ExportWords.invoicesDetail,
-            onTap: () => importInto(context, book, invoices: true),
-          ),
-        ]),
+        CardGrid(
+          [
+            SettingCard(
+              topic: ImportExportTopics.importCsv,
+              glyph: Glyph.records,
+              color: SettingsColors.importExport,
+              title: ExportWords.csvFile,
+              detail: ExportWords.csvFileDetail,
+              onTap: () => importInto(context, book),
+            ),
+            SettingCard(
+              topic: ImportExportTopics.invoices,
+              glyph: Glyph.scan,
+              color: SettingsColors.invoice,
+              title: ExportWords.invoices,
+              detail: ExportWords.invoicesDetail,
+              onTap: () => importInto(context, book, invoices: true),
+            ),
+          ],
+          columns: 1,
+          gap: 10,
+        ),
       ],
     );
   }

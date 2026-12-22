@@ -194,49 +194,53 @@ class AppearanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CardGrid([
-      SettingCard(
-        topic: AppearanceTopics.look,
-        glyph: Glyph.moon,
-        color: SettingsColors.appearance,
-        title: AppearanceWords.look,
-        detail: preferences.highContrast
-            ? '${preferences.appearance.label} · ${AppearanceWords.highContrast}'
-            : preferences.appearance.label,
-        onTap: () => _pickAppearance(context),
-      ),
-      SettingCard(
-        topic: AppearanceTopics.vibration,
-        glyph: Glyph.vibrate,
-        color: SettingsColors.haptics,
-        title: AppearanceWords.vibration,
-        detail: preferences.vibration.label,
-        value: preferences.vibration != Vibration.off,
-        // The tick turns it off, or back on as 標準; the card offers all
-        // three.
-        onChanged: (on) => preferences.update(
-          vibration: on ? Vibration.standard : Vibration.off,
+    return CardGrid(
+      [
+        SettingCard(
+          topic: AppearanceTopics.look,
+          glyph: Glyph.moon,
+          color: SettingsColors.appearance,
+          title: AppearanceWords.look,
+          detail: preferences.highContrast
+              ? '${preferences.appearance.label} · ${AppearanceWords.highContrast}'
+              : preferences.appearance.label,
+          onTap: () => _pickAppearance(context),
         ),
-        onTap: () => _pickVibration(context),
-      ),
-      ...overviewCards,
-      SettingCard(
-        topic: AppearanceTopics.discount,
-        glyph: Glyph.percent,
-        color: SettingsColors.brokerDiscount,
-        title: BrokerDiscountText.title,
-        detail: discountName(_broker.discount),
-        onTap: () => _pickDiscount(context),
-      ),
-      SettingCard(
-        topic: AppearanceTopics.minimumFee,
-        glyph: Glyph.percent,
-        color: SettingsColors.brokerDiscount,
-        title: BrokerMinimumText.title,
-        detail: BrokerMinimumText.summary(_broker.minimums),
-        onTap: () => _pickMinimums(context),
-      ),
-    ]);
+        SettingCard(
+          topic: AppearanceTopics.vibration,
+          glyph: Glyph.vibrate,
+          color: SettingsColors.haptics,
+          title: AppearanceWords.vibration,
+          detail: preferences.vibration.label,
+          value: preferences.vibration != Vibration.off,
+          // The tick turns it off, or back on as 標準; the card offers all
+          // three.
+          onChanged: (on) => preferences.update(
+            vibration: on ? Vibration.standard : Vibration.off,
+          ),
+          onTap: () => _pickVibration(context),
+        ),
+        ...overviewCards,
+        SettingCard(
+          topic: AppearanceTopics.discount,
+          glyph: Glyph.percent,
+          color: SettingsColors.brokerDiscount,
+          title: BrokerDiscountText.title,
+          detail: discountName(_broker.discount),
+          onTap: () => _pickDiscount(context),
+        ),
+        SettingCard(
+          topic: AppearanceTopics.minimumFee,
+          glyph: Glyph.percent,
+          color: SettingsColors.brokerDiscount,
+          title: BrokerMinimumText.title,
+          detail: BrokerMinimumText.summary(_broker.minimums),
+          onTap: () => _pickMinimums(context),
+        ),
+      ],
+      columns: 1,
+      gap: 10,
+    );
   }
 }
 

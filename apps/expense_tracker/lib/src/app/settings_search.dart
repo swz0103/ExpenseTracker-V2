@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 
@@ -13,6 +12,7 @@ import 'package:design/setting_topic.dart';
 
 import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';
+import '../core/widgets/search_box.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
 import '../features/lock/ui/security_section.dart';
@@ -118,16 +118,20 @@ List<FoundSetting> findSettings(String query, {List<FoundSetting>? among}) => [
     if (found.topic.matches(query)) found,
 ];
 
-/// A search box above the settings' first page: typing shows the
-/// settings found, each opening its page on it; cleared, the page is
+/// The settings' first page and the search over it: a magnifier at the top
+/// right opens a field under the title, as 標籤與商家 has it, and typing
+/// shows the settings found in place of the page, each opening its own on
+/// it. The ✕ in the magnifier's place puts the field away and the page is
 /// back.
 class SettingsSearch extends StatefulWidget {
   const SettingsSearch({
     super.key,
-    required this.child,
+    required this.children,
+    required this.onBack,
     required this.onOpen,
     required this.services,
     this.contributions,
+    this.padding = EdgeInsets.zero,
   });
 
   /// What this phone and build offer: search lists only the settings
@@ -139,7 +143,11 @@ class SettingsSearch extends StatefulWidget {
   final Contributions? contributions;
 
   /// The first page, shown while nothing is typed.
-  final List<Widget> child;
+  final List<Widget> children;
+
+  /// The page's own sides, its header's too.
+  final EdgeInsets padding;
+  final VoidCallback onBack;
   final ValueChanged<FoundSetting> onOpen;
 
   @override
@@ -149,72 +157,92 @@ class SettingsSearch extends StatefulWidget {
 class _SettingsSearchState extends State<SettingsSearch> {
   final _text = TextEditingController();
 
+  /// Whether the field is open.
+  var _searching = false;
+
   @override
   void dispose() {
     _text.dispose();
     super.dispose();
   }
 
+  void _toggle() => setState(() {
+    _searching = !_searching;
+    _text.clear();
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => HeadedList(
+    padding: widget.padding,
+    header: _header(),
+    children: _searching && _text.text.trim().isNotEmpty
+        ? [_found()]
+        : widget.children,
+  );
+
+  Widget _header() {
+    final bar = CenterHeader(
+      SettingsWords.title,
+      onBack: widget.onBack,
+      actions: [
+        HeaderButton(
+          key: Keys.searchSettings,
+          glyph: _searching ? Glyph.close : Glyph.search,
+          label: _searching
+              ? SettingsWords.clearSearch
+              : SettingsWords.searchHint,
+          onTap: _toggle,
+        ),
+      ],
+    );
+    // One Column either way: the button stays the same one as it turns to
+    // ✕, and a screen reader stays on it.
+    return Column(
+      children: [
+        bar,
+        if (_searching)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s3),
+            child: _field(),
+          ),
+      ],
+    );
+  }
+
+  Widget _field() => TextField(
+    controller: _text,
+    autofocus: true,
+    textInputAction: TextInputAction.search,
+    onChanged: (_) => setState(() {}),
+    // No ✕ of its own: the one above it clears it.
+    decoration: searchBoxLook(
+      context,
+      hint: SettingsWords.searchHint,
+      onClear: null,
+    ),
+  );
+
+  /// The settings found by what is typed, or that there is none.
+  Widget _found() {
     final found = findSettings(
       _text.text,
       among: offeredTopics(widget.services, widget.contributions),
     );
-    final searching = _text.text.trim().isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _text,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: SettingsWords.searchHint,
-            hintMaxLines: hintLines(context),
-            isDense: true,
-            filled: true,
-            fillColor: AppColors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: Space.s3),
-            prefixIcon: const Padding(
-              padding: EdgeInsets.all(Space.s3),
-              child: GlyphIcon(Glyph.search, size: 18, color: AppColors.muted),
-            ),
-            suffixIcon: searching
-                ? IconButton(
-                    tooltip: SettingsWords.clearSearch,
-                    onPressed: () => setState(_text.clear),
-                    icon: const GlyphIcon(
-                      Glyph.close,
-                      size: 16,
-                      color: AppColors.muted,
-                    ),
-                  )
-                : null,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Radii.large),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        const SizedBox(height: Space.s3),
-        if (!searching)
-          ...widget.child
-        else if (found.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(Space.s4),
-            child: Text(SettingsWords.nothingFound, style: mutedSmall),
-          )
-        else
-          GroupBox(
-            padding: const EdgeInsets.symmetric(vertical: Space.s1),
-            child: Column(
-              children: [
-                for (final topic in found)
-                  _Found(topic, onTap: () => widget.onOpen(topic)),
-              ],
-            ),
-          ),
-      ],
+    if (found.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(Space.s4),
+        child: Text(SettingsWords.nothingFound, style: mutedSmall),
+      );
+    }
+    return GroupBox(
+      color: AppColors.surface,
+      padding: const EdgeInsets.symmetric(vertical: Space.s1),
+      child: Column(
+        children: [
+          for (final topic in found)
+            _Found(topic, onTap: () => widget.onOpen(topic)),
+        ],
+      ),
     );
   }
 }
