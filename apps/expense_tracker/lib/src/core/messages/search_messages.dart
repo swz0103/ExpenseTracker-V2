@@ -1,8 +1,6 @@
 import 'package:design/display/date.dart';
 import 'package:design/words/words.dart';
 
-import 'settings_messages.dart';
-
 /// The words of 搜尋: the search over the records, the merchants, the
 /// recurring items and the settings at once.
 abstract final class SearchWords {
@@ -10,7 +8,7 @@ abstract final class SearchWords {
   static const title = '搜尋';
 
   /// What may be typed.
-  static const hint = '找紀錄、商家、設定';
+  static const hint = '紀錄、商家、設定';
 
   // The pills over what was found, each with how many. The settings and
   // the recurring items share a group, 其他, while all are shown.
@@ -56,11 +54,12 @@ abstract final class SearchWords {
   static String inSettings(String page) => '$settings · $page';
 
   /// Nothing typed yet, with an example to look for ([tryOne]).
-  static const nothingTyped = '還沒輸入要找的字。\n打店名、備註、金額或設定名稱，一次全部找';
+  static const nothingTyped = '還沒輸入要找的字。\n店名、備註、金額、設定名稱都找得到';
   static String tryOne(String words) => '找「$words」看看';
 
   /// Nothing found anywhere, with the way to start again.
-  static String nothing(String words) => '紀錄、商家、固定收支和設定裡\n都沒有「$words」，換短一點的字試試';
+  static String nothing(String words) =>
+      '紀錄、商家、固定收支和設定裡\n都沒有「$words」，\n換短一點的字試試';
   static const startAgain = '清掉重打';
 
   /// Nothing of the kind chosen, though elsewhere there is.
@@ -72,6 +71,4 @@ abstract final class SearchWords {
   /// through by it, as one found would tell its amount.
   static const amountsLeftOut = '金額隱藏中，不會用金額找紀錄';
   static const showAmounts = '顯示金額';
-
-  static const clear = SettingsWords.clearSearch;
 }

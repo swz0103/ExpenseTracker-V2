@@ -6,6 +6,8 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/widgets/search_box.dart'
+    show searchPause;
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
@@ -50,6 +52,13 @@ Future<void> loadFonts() async {
 /// is is reached by its own words, so the switch is not pressed instead.
 const places = <(String, List<String>)>[
   ('首頁', []),
+  ('搜尋', ['~搜尋']),
+  // 家 is in a merchant and a recurring item, 每 in a setting too.
+  ('搜尋 結果', ['~搜尋', '=家']),
+  ('搜尋 含設定', ['~搜尋', '=每']),
+  ('搜尋 一種', ['~搜尋', '=家', '^紀錄 ']),
+  ('搜尋 這種沒有', ['~搜尋', '=超市', '固定收支 0']),
+  ('搜尋 找不到', ['~搜尋', '=沒有這種東西']),
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
   ('篩選', ['紀錄', '~篩選']),
@@ -313,7 +322,8 @@ Future<void> show(
 /// screen reader's own tap, so a place a screen reader cannot reach
 /// fails here. `@` before the words is the same, kept for paths written
 /// so; `~` presses a button by its tooltip instead; `^` takes the last
-/// one found, as a sheet over a page that holds the same words.
+/// one found, as a sheet over a page that holds the same words; `=` types
+/// the words into the page's box and waits for the search to be done.
 ///
 /// With [scroll], a step not on the screen is scrolled to, down the page
 /// on top, as a screen reader user swipes on: on a large book a demo
@@ -365,7 +375,10 @@ Future<void> _go(
   for (final step in taps) {
     final last = step.startsWith('^');
     final words = last ? step.substring(1) : step;
-    if (words.startsWith('~')) {
+    if (words.startsWith('=')) {
+      await tester.enterText(find.byType(EditableText), words.substring(1));
+      await tester.pump(searchPause);
+    } else if (words.startsWith('~')) {
       final button = find.byTooltip(words.substring(1));
       expect(button, findsWidgets, reason: 'no button 「$words」');
       await tester.ensureVisible(button.first);

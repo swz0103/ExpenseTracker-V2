@@ -212,11 +212,16 @@ class _SearchPageState extends State<SearchPage> {
           textInputAction: TextInputAction.search,
           onChanged: _typed,
           onSubmitted: _search,
-          decoration: searchBoxLook(
-            context,
-            hint: SearchWords.hint,
-            onClear: _text.text.isEmpty ? null : _clear,
-          ),
+          decoration:
+              searchBoxLook(
+                context,
+                hint: SearchWords.hint,
+                onClear: _text.text.isEmpty ? null : _clear,
+              ).copyWith(
+                // With large text the hint takes lines what is typed does
+                // not need, over the results.
+                maintainHintSize: false,
+              ),
         ),
       ),
     ],
@@ -402,8 +407,8 @@ class _SearchPageState extends State<SearchPage> {
   Widget? _nothing(SearchFound found) {
     final words = found.words;
     if (words.isEmpty) {
-      final example =
-          widget.finder.example ?? SettingsDestination.appearance.label;
+      // A book with no merchant yet: a setting every phone has.
+      final example = widget.finder.example ?? SettingsDestination.trash.label;
       return _empty(
         SearchWords.nothingTyped,
         SearchWords.tryOne(example),
