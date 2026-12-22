@@ -11,13 +11,13 @@ abstract final class SearchWords {
   static const hint = '紀錄、商家、設定';
 
   // The pills over what was found, each with how many. The settings and
-  // the recurring items share a group, 其他, while all are shown.
+  // the recurring items share a group, 其他結果, while all are shown.
   static const all = Words.all;
   static const records = Words.records;
   static const merchants = Words.merchant;
   static const recurring = '固定收支';
   static const settings = Words.settings;
-  static const others = Words.other;
+  static const others = '其他結果';
 
   /// A pill: 紀錄 12; past [_most], 紀錄 999+, so the row keeps still.
   static String pill(String kind, int count) =>
@@ -41,7 +41,7 @@ abstract final class SearchWords {
   static String day(DateTime day, {required DateTime today}) =>
       day.year == today.year
       ? formatMMMEd(day)
-      : '${day.year} 年 ${formatMMMEd(day)}';
+      : '${formatYMMM(day)} ${day.day} 日';
 
   // A merchant: how often and how much, already counted and written.
   static String visits(String times, String spent) => '去過 $times · 共 $spent';

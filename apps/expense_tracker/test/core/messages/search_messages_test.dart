@@ -16,7 +16,7 @@ void main() {
     );
     expect(
       SearchWords.day(DateTime.utc(2025, 9, 1), today: today),
-      '2025 年 9 月 1 日 · 週一',
+      '2025 年 9 月 1 日',
     );
   });
 }
