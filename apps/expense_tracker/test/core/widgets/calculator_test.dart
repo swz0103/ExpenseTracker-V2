@@ -235,7 +235,11 @@ void main() {
     final paragraph = tester.renderObject<RenderParagraph>(
       find.byType(RichText).first,
     );
-    expect(paragraph.text.toPlainText(), 'NT\$\n999,999,999');
+    // Whole, the unit beside it or over it.
+    expect(
+      paragraph.text.toPlainText().replaceAll('\n', ' '),
+      'NT\$ 999,999,999',
+    );
     // Inside the room beside the mark, and not below six tenths.
     final drawn = paragraph.getTransformTo(null).entry(0, 0);
     expect(drawn, greaterThanOrEqualTo(FigureScale.least));

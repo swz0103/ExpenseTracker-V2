@@ -329,30 +329,22 @@ class _BackupSectionState extends State<BackupSection> {
               _folderCard(phone),
             ],
             const RuleHead(BackupWords.byHand),
-            Row(
-              children: [
-                Expanded(
-                  child: ManualBackup(
-                    topic: BackupTopics.export,
-                    glyph: Glyph.upload,
-                    label: BackupWords.exportOne,
-                    color: SettingsColors.csv,
-                    onTap: () => _export(widget.backupManager),
-                  ),
-                ),
-                const SizedBox(width: Space.s3),
-                Expanded(
-                  child: ManualBackup(
-                    topic: BackupTopics.restore,
-                    glyph: Glyph.download,
-                    label: Words.restore,
-                    color: SettingsColors.invoice,
-                    onTap: () =>
-                        restoreFromBackup(context, widget.backupManager),
-                  ),
-                ),
-              ],
-            ),
+            CardGrid([
+              ManualBackup(
+                topic: BackupTopics.export,
+                glyph: Glyph.upload,
+                label: BackupWords.exportOne,
+                color: SettingsColors.csv,
+                onTap: () => _export(widget.backupManager),
+              ),
+              ManualBackup(
+                topic: BackupTopics.restore,
+                glyph: Glyph.download,
+                label: Words.restore,
+                color: SettingsColors.invoice,
+                onTap: () => restoreFromBackup(context, widget.backupManager),
+              ),
+            ], gap: 10),
             OwnBackupsNote(widget.backupManager),
           ],
         );
@@ -398,13 +390,8 @@ class _BackupSectionState extends State<BackupSection> {
       rows: [
         if (linked) ...[
           if (drive.account case final account?)
-            BackupCardRow(
-              color: color,
-              title: BackupWords.account,
-              detail: account,
-            ),
+            BackupCardRow(title: BackupWords.account, detail: account),
           BackupCardRow(
-            color: color,
             title: BackupWords.lastBackup,
             value: drive.busy
                 ? drive.stage?.label ?? BackupWords.backingUp
@@ -414,7 +401,6 @@ class _BackupSectionState extends State<BackupSection> {
                   },
           ),
           BackupCardRow(
-            color: color,
             title: BackupWords.photos,
             detail: drive.photos
                 ? drive.photosOnWifi
@@ -433,7 +419,6 @@ class _BackupSectionState extends State<BackupSection> {
           // (AND-05), the person's choice.
           if (drive.photos)
             BackupCardRow(
-              color: color,
               title: BackupWords.photosOnWifi,
               detail: BackupWords.photosOnWifiOff,
               trailing: TickSwitch(
@@ -470,14 +455,12 @@ class _BackupSectionState extends State<BackupSection> {
               onChoose: phone.busy ? null : () => _choosePhone(phone),
             ),
           BackupCardRow(
-            color: color,
             title: BackupWords.howOften,
             detail: phone.problem != null ? BackupWords.lastFailed : null,
             value: phone.daily ? BackupWords.everyDay : BackupWords.everyWeek,
             onTap: () => phone.setDaily(!phone.daily),
           ),
           BackupCardRow(
-            color: color,
             title: BackupWords.folderShort,
             value: phone.folderName,
             onTap: phone.busy ? null : () => _choosePhone(phone),
@@ -574,6 +557,9 @@ class BackupHero extends StatelessWidget {
                     ),
                     OneLine(
                       big,
+                      // Whole on a small phone at 130% too: 沒有自… says
+                      // nothing.
+                      least: FigureScale.least,
                       style: const TextStyle(
                         fontSize: TextSize.figure,
                         fontWeight: FontWeight.w800,

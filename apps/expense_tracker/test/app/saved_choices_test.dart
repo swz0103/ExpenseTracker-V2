@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/core/platform/memory_keystore.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
+import 'package:expense_tracker/src/features/accounts/model/account_settings.dart';
 import 'package:expense_tracker/src/features/investments/model/holding_names.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
@@ -619,6 +620,9 @@ void main() {
       for (final t in HoldingNamesTopic.values) {
         follow(t.name, choices.holdingNames.watch({t}));
       }
+      for (final t in AccountTopic.values) {
+        follow(t.name, choices.accounts.watch({t}));
+      }
     });
 
     test('a backup noted in the background plans no reminders and writes '
@@ -638,6 +642,7 @@ void main() {
       choices.lock.update(autoLock: AutoLock.never);
       choices.app.update(started: true);
       choices.holdingNames.keep('2330', '台積');
+      choices.accounts.setMilestoneStep(50000);
       expect(told, {
         'look': 1,
         'reminders': 1,
@@ -647,6 +652,7 @@ void main() {
         'lock': 1,
         'start': 1,
         'names': 1,
+        'milestones': 1,
       });
     });
 
@@ -709,13 +715,13 @@ void main() {
       // Before: the first part's failure alone, the others never read.
       const shown = '讀取設定：StateError: Bad state: unsure ';
       expect(failed, hasLength(1));
-      expect(noted, hasLength(6));
+      expect(noted, hasLength(7));
       expect(noted, everyElement(startsWith(shown)));
       expect(
         {
           for (final text in [...failed, ...noted]) text.split(' ').last,
         },
-        {'a', 'b', 'c', 'd', 'e', 'f', 'g'},
+        {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'},
       );
     });
   });
@@ -783,7 +789,7 @@ final class _Unsure implements Directory {
 
   @override
   Future<bool> exists() async =>
-      throw StateError('unsure ${'abcdefg'[_ask() - 1]}');
+      throw StateError('unsure ${'abcdefgh'[_ask() - 1]}');
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

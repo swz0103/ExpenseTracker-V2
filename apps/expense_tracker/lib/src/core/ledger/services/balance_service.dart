@@ -451,6 +451,17 @@ final class BalanceService {
     );
   }
 
+  /// How many stocks held at the end of [day] have no close kept so
+  /// early: [netWorth] counts them at today's price, so what they gained
+  /// or lost since is not in it.
+  int unpricedOn(DateTime day) => _holdings.every
+      .where(
+        (h) =>
+            _holdings.sharesCountedOn(h.code, day) > 0 &&
+            _market.closeOn(h.code, day) == null,
+      )
+      .length;
+
   /// [netWorth] at the end of [day], as one sum.
   int netWorthAt(DateTime day) => netWorth(day).net;
 

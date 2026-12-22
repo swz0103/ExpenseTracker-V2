@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:domain/data_exchange.dart' show FileText;
 
-import 'package:design/components/cards.dart';
+import 'package:design/components/setting_card.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';

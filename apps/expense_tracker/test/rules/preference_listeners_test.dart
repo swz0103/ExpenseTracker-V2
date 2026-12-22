@@ -28,6 +28,7 @@ void main() {
       choices.overview,
       choices.updates,
       choices.holdingNames,
+      choices.accounts,
     ]) {
       expect(part, isNot(isA<Listenable>()), reason: '${part.runtimeType}');
     }
@@ -74,7 +75,7 @@ void main() {
 /// The topics of each part of the saved choices.
 final _topicUse = RegExp(
   r'\b(PreferenceTopic|LockTopic|ReminderTopic|BackupTopic|OverviewTopic|'
-  r'UpdateTopic|HoldingNamesTopic)\.(\w+)',
+  r'UpdateTopic|HoldingNamesTopic|AccountTopic)\.(\w+)',
 );
 
 /// Who follows which parts of the settings, and why.
@@ -105,6 +106,10 @@ const _following = <String, (Set<String>, String)>{
     {'look', 'reminders', 'phoneBackup', 'driveBackup', 'homeWidget'},
     'The index cards say the look, the reminders on and the backups; '
         '外觀與操作 says the widget.',
+  ),
+  'lib/src/features/accounts/ui/net_worth_page.dart': (
+    {'milestones'},
+    '淨資產: how far apart its milestones are, set on the page itself.',
   ),
   'lib/src/features/backup/ui/backup_section.dart': (
     {'phoneBackup', 'driveBackup'},
