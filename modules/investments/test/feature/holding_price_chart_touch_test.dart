@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
+import 'package:ledger_investments/src/feature/holding_price_line.dart';
 
 import '../support/fake_investments.dart';
 
@@ -38,7 +39,7 @@ void main() {
 
   // Review 155 R155-2: a finger dragged along ten years of closes with a
   // buy each month reads no buy, builds nothing but the reading and the
-  // line, and lets go of every word it lays out.
+  // mark under the finger, and lays out no word.
   testWidgets('R155-2: a drag reads no buy and builds only what moves', (
     tester,
   ) async {
@@ -82,26 +83,25 @@ void main() {
       final type = e.widget.runtimeType.toString();
       rebuilt[type] = (rebuilt[type] ?? 0) + 1;
     };
-    final chart = find.byType(CustomPaint).last;
+    final chart = find.byType(HoldingPriceLine);
     final finger = await tester.startGesture(
       tester.getTopLeft(chart) + const Offset(10, 60),
     );
     await tester.pump();
-    const moves = 30;
-    var paints = 0;
-    for (var i = 0; i < moves; i++) {
+    for (var i = 0; i < 30; i++) {
       await finger.moveBy(const Offset(8, 0));
       await tester.pump();
-      paints++;
     }
     await finger.up();
     await tester.pump();
     debugOnRebuildDirtyWidget = null;
     expect(buys.reads, 0, reason: 'buys read while dragging');
     expect(rebuilt['Segments'] ?? 0, 0);
-    expect(rebuilt['LegendKey'] ?? 0, 0);
-    expect(laidOut.length, lessThanOrEqualTo(5 * (paints + 2)));
-    expect(laidOut.where((p) => !p.debugDisposed), isEmpty);
+    expect(rebuilt['HoldingPriceLegend'] ?? 0, 0);
+    // The line under the mark is not painted again: the finger's mark has
+    // no words, so none is laid out.
+    expect(rebuilt['TrendLine'] ?? 0, 0);
+    expect(laidOut, isEmpty);
     // The reading follows the finger: no longer the span's own words.
     expect(find.text('股價漲跌 · 從第一次買到現在'), findsNothing);
     // A span picked anew reads each buy a bounded number of times.
@@ -109,6 +109,9 @@ void main() {
     await tester.tap(find.text('1年'));
     await tester.pumpAndSettle();
     expect(buys.reads, lessThanOrEqualTo(2 * buys.length));
+    // That line's months are laid out, and let go once painted.
+    expect(laidOut, isNotEmpty);
+    expect(laidOut.where((p) => !p.debugDisposed), isEmpty);
     expect(find.byType(Segments), findsOneWidget);
   });
 }

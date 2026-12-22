@@ -45,22 +45,38 @@ class RuleHead extends StatelessWidget {
   }
 }
 
-/// A sub-page's title row: back on the left, the title in the middle and
-/// up to two buttons on the right.
+/// A sub-page's title row: back on the left, the title in the middle, a
+/// small [sub] under it when given, and up to two buttons on the right.
 class CenterHeader extends StatelessWidget {
   const CenterHeader(
     this.title, {
     super.key,
+    this.sub,
     required this.onBack,
     this.actions = const [],
   });
 
   final String title;
+
+  /// What the title is, in small words under it: a holding's 2330 · 個股.
+  final String? sub;
   final VoidCallback onBack;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
+    final heading = Semantics(
+      header: true,
+      child: OneLine(
+        title,
+        alignment: Alignment.center,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: TextSize.heading,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
     return Container(
       constraints: const BoxConstraints(minHeight: Controls.tall),
       margin: const EdgeInsets.only(top: Space.s2),
@@ -71,18 +87,21 @@ class CenterHeader extends StatelessWidget {
             onPressed: onBack,
             icon: const GlyphIcon(Glyph.back, size: 24),
           ),
-          Semantics(
-            header: true,
-            child: OneLine(
-              title,
-              alignment: Alignment.center,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          if (sub case final sub?)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                heading,
+                OneLine(
+                  sub,
+                  alignment: Alignment.center,
+                  textAlign: TextAlign.center,
+                  style: mutedSmall,
+                ),
+              ],
+            )
+          else
+            heading,
           Row(mainAxisSize: MainAxisSize.min, children: actions),
         ],
       ),

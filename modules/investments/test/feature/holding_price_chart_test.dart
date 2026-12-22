@@ -1,12 +1,14 @@
 import 'dart:math';
 import 'dart:ui' show Paragraph;
 
+import 'package:design/charts/trend_line.dart' show TrendLine;
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
+import 'package:ledger_investments/src/feature/holding_price_line.dart';
 
 import '../support/fake_investments.dart';
 
@@ -49,6 +51,9 @@ void main() {
     ),
   );
 
+  HoldingPriceLine line(WidgetTester tester) =>
+      tester.widget<HoldingPriceLine>(find.byType(HoldingPriceLine));
+
   testWidgets('no feed: offline; an empty answer: no closes', (tester) async {
     await open(tester, null);
     expect(find.text('連上證交所、櫃買中心後才有走勢'), findsOneWidget);
@@ -84,7 +89,9 @@ void main() {
     await tester.tap(find.text('1月'));
     await tester.pumpAndSettle();
     expect(
-      find.bySemanticsLabel('走勢圖，1月，2026/9/9 到 2026/10/9，最後收盤 530，+6.0%'),
+      find.bySemanticsLabel(
+        '走勢圖，1月，2026/9/9 到 2026/10/9，最後收盤 530，+6.0%，最高 530 · 最低 500',
+      ),
       findsOneWidget,
     );
   });
@@ -96,24 +103,63 @@ void main() {
     await open(tester, prices);
     expect(prices.asked, [DateTime.utc(2025, 3, 3)]);
     expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
-    expect(find.text('現在'), findsOneWidget);
-    final chart = find.byType(CustomPaint).last;
+    final chart = find.byType(HoldingPriceLine);
     // A day under the finger reads its close.
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(60, 20));
     await tester.pump();
-    expect(find.textContaining('收盤'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^2025/\d+/\d+ 收盤 ')), findsOneWidget);
     // A drag reads as it goes.
     await tester.dragFrom(
       tester.getTopLeft(chart) + const Offset(60, 20),
       const Offset(80, 0),
     );
     await tester.pump();
-    for (final (i, span) in ['1月', '3月', '1年'].indexed) {
+    // Each span asks from its own first day.
+    for (final (span, from) in [
+      ('1月', DateTime.utc(2026, 9, 9)),
+      ('3月', DateTime.utc(2026, 7, 9)),
+      ('6月', DateTime.utc(2026, 4, 9)),
+      ('1年', DateTime.utc(2025, 10, 9)),
+    ]) {
       await tester.tap(find.text(span));
       await tester.pumpAndSettle();
-      expect(prices.asked, hasLength(i + 2));
+      expect(prices.asked.last, from, reason: span);
+      expect(line(tester).points.first.day, from, reason: span);
     }
     expect(find.text('股價漲跌 · 這段期間'), findsOneWidget);
+  });
+
+  testWidgets('the line has the average dashed, a circle at each day bought '
+      'and the price as its last dot, each named under it', (tester) async {
+    // 500 on 2025/3/3, a dollar a day: 1,085 on 2026/10/9.
+    final prices = FakePrices(days(DateTime.utc(2025, 3, 3)));
+    await open(tester, prices, price: 1085);
+    final drawn = tester.widget<TrendLine>(find.byType(TrendLine));
+    expect(drawn.points.last, (day: today, value: 108500));
+    expect(drawn.guide, 52000);
+    expect(
+      {for (final i in drawn.marks) drawn.points[i].day},
+      {DateTime.utc(2025, 3, 3), DateTime.utc(2026, 7, 1)},
+    );
+    expect(drawn.color, AppColors.rise);
+    for (final key in ['均價', '買進（點一下看那批）', '現價', '最高 1,085 · 最低 500']) {
+      expect(find.text(key), findsOneWidget, reason: key);
+    }
+    // A price typed by hand is not the last close: the dot says so.
+    await open(tester, prices, price: 1200);
+    expect(find.text('現價'), findsNothing);
+    expect(find.text('最後收盤'), findsOneWidget);
+    // Hidden, neither the average nor a buy, drawn or named.
+    await open(tester, prices, price: 1085, hidden: true);
+    final quiet = tester.widget<TrendLine>(find.byType(TrendLine));
+    expect(quiet.guide, isNull);
+    expect(quiet.marks, isEmpty);
+    expect(quiet.color, AppColors.ink);
+    expect(find.text('均價'), findsNothing);
+    expect(find.textContaining('買進'), findsNothing);
+    // Nor the lowest price since the first buy, near what the shares cost.
+    expect(find.textContaining('最低'), findsNothing);
+    expect(quiet.spoken, isNot(contains('最低')));
   });
 
   testWidgets('a finger on buys reads them, together on one day', (
@@ -121,11 +167,11 @@ void main() {
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     await open(tester, prices, price: null);
-    final chart = find.byType(CustomPaint).last;
+    final chart = find.byType(HoldingPriceLine);
     final box = tester.getRect(chart);
     // Sweep the line for the buys' dots.
     var found = false;
-    for (var x = box.left + 2; x < box.right - 46 && !found; x += 2) {
+    for (var x = box.left + 2; x < box.right && !found; x += 2) {
       for (var y = box.top; y < box.bottom && !found; y += 6) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
@@ -142,8 +188,8 @@ void main() {
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     await open(tester, prices, price: null, hidden: true);
-    final box = tester.getRect(find.byType(CustomPaint).last);
-    for (var x = box.left + 2; x < box.right - 46; x += 4) {
+    final box = tester.getRect(find.byType(HoldingPriceLine));
+    for (var x = box.left + 2; x < box.right; x += 4) {
       for (var y = box.top; y < box.bottom; y += 10) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
@@ -174,11 +220,11 @@ void main() {
     );
     await open(tester, prices);
     expect(find.textContaining('均價'), findsWidgets);
-    final chart = find.byType(CustomPaint).last;
+    final chart = find.byType(HoldingPriceLine);
     final box = tester.getRect(chart);
     await tester.tapAt(Offset(box.left + 4, box.center.dy));
     await tester.pump();
-    for (var x = box.left + 2; x < box.right - 46; x += 3) {
+    for (var x = box.left + 2; x < box.right; x += 3) {
       await tester.tapAt(Offset(x, box.center.dy));
       await tester.pump();
       if (find.textContaining('筆').evaluate().isNotEmpty) break;
@@ -202,9 +248,9 @@ void main() {
       wait: true,
     );
     await open(tester, prices, bought: [buys.first]);
-    final box = tester.getRect(find.byType(CustomPaint).last);
+    final box = tester.getRect(find.byType(HoldingPriceLine));
     var found = false;
-    for (var x = box.left + 2; x < box.right - 46 && !found; x += 2) {
+    for (var x = box.left + 2; x < box.right && !found; x += 2) {
       for (var y = box.top; y < box.bottom && !found; y += 6) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
@@ -234,10 +280,10 @@ void main() {
       await open(tester, prices, price: null, hidden: hidden);
       expect(find.text('均價'), hidden ? findsNothing : findsOneWidget);
     }
-    final box = tester.getRect(find.byType(CustomPaint).last);
+    final box = tester.getRect(find.byType(HoldingPriceLine));
     await open(tester, prices, price: null);
     final lot = find.textContaining('這');
-    for (var x = box.left + 2; x < box.right - 46; x += 2) {
+    for (var x = box.left + 2; x < box.right; x += 2) {
       for (var y = box.top; y < box.bottom; y += 6) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
@@ -288,65 +334,28 @@ void main() {
       );
       await tester.tap(find.text('1年'));
       await tester.pumpAndSettle();
-      final chart = find.byType(CustomPaint).last;
+      final chart = find.byType(HoldingPriceLine);
       final canvas = _Drawn();
-      tester
-          .widget<CustomPaint>(chart)
-          .painter!
-          .paint(canvas, tester.getSize(chart));
+      for (final layer in tester.widgetList<CustomPaint>(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)),
+      )) {
+        layer.painter?.paint(canvas, tester.getSize(chart));
+      }
       return canvas.calls;
     }
 
     final gained = await drawn(trough, hidden: true);
     expect(gained, isNotEmpty);
     expect(await drawn(crest, hidden: true), gained);
-    // No dot at all: only a finger's draws one, and none is down.
-    expect(gained.where((c) => c.contains('drawCircle')), isEmpty);
-    expect(find.text('買進'), findsNothing);
+    // No circle but the last close's dot and the ring around it: a buy's
+    // would be more, and no finger is down.
+    expect(gained.where((c) => c.contains('drawCircle')), hasLength(2));
+    expect(find.textContaining('買進'), findsNothing);
     // Shown, each book's buy is a dot where it was bought.
     expect(
       await drawn(crest, hidden: false),
       isNot(await drawn(trough, hidden: false)),
     );
-  });
-
-  testWidgets('today\'s price and the average close by are both named, '
-      'neither tag over the other', (tester) async {
-    // Closes from 500 to 1,100: 1,050 and 1,016 lie a few points apart.
-    final from = DateTime.utc(2025, 10, 9);
-    final line = PriceLine([
-      for (var d = from; !d.isAfter(today); d = d.add(const Duration(days: 1)))
-        (d, 500 + 600 * d.difference(from).inDays / 365),
-    ]);
-    await onScreen(
-      tester,
-      ListView(
-        children: [
-          HoldingPriceChart(
-            today: today,
-            record: keepFault,
-            price: 1050,
-            prices: FakePrices(line),
-            code: '2330',
-            average: 1016,
-            buys: const [],
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-    final chart = find.byType(CustomPaint).last;
-    final canvas = _Drawn();
-    tester
-        .widget<CustomPaint>(chart)
-        .painter!
-        .paint(canvas, tester.getSize(chart));
-    final tags = canvas.boxes;
-    expect(tags, hasLength(2));
-    final [average, price] = tags;
-    // The higher price above, and the two apart.
-    expect(price.bottom, lessThanOrEqualTo(average.top));
-    expect(price.top, greaterThanOrEqualTo(0));
   });
 }
 
@@ -354,9 +363,6 @@ void main() {
 /// given, so two charts can be set side by side.
 class _Drawn implements Canvas {
   final calls = <String>[];
-
-  /// The rounded boxes drawn: the price tags.
-  final boxes = <RRect>[];
 
   String _arg(Object? a) => switch (a) {
     final Path path => 'path ${path.getBounds()}',
@@ -367,7 +373,6 @@ class _Drawn implements Canvas {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    boxes.addAll(invocation.positionalArguments.whereType<RRect>());
     calls.add(
       '${invocation.memberName} '
       '${invocation.positionalArguments.map(_arg).join(', ')}',
