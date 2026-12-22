@@ -40,26 +40,17 @@ class SideChoice extends StatelessWidget {
     final chosen = income == side;
     return Semantics(
       selected: chosen,
-      child: Material(
+      child: ButtonFace(
         color: chosen
             ? (side ? AppColors.positive : AppColors.negative)
             : AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.large),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.large),
-          onTap: () => onChanged(side),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Controls.row),
-            child: Center(
-              child: Text(
-                side ? Words.income : Words.expense,
-                style: TextStyle(
-                  fontSize: TextSize.title,
-                  fontWeight: FontWeight.w800,
-                  color: chosen ? AppColors.onAccent : AppColors.muted,
-                ),
-              ),
-            ),
+        onTap: () => onChanged(side),
+        child: Text(
+          side ? Words.income : Words.expense,
+          style: TextStyle(
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w800,
+            color: chosen ? AppColors.onAccent : AppColors.muted,
           ),
         ),
       ),

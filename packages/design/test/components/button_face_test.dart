@@ -14,9 +14,7 @@ void main() {
           home: MediaQuery(
             data: MediaQueryData(textScaler: TextScaler.linear(text)),
             child: Scaffold(
-              body: Column(
-                children: [SizedBox(width: 160, child: child)],
-              ),
+              body: Column(children: [SizedBox(width: 160, child: child)]),
             ),
           ),
         ),

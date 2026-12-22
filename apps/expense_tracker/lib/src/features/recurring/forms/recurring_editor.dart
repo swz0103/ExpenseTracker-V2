@@ -284,18 +284,11 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           ),
         ),
         if (editing)
-          Material(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(Radii.large),
-            child: IconButton(
-              tooltip: Words.delete,
-              onPressed: _remove,
-              icon: const GlyphIcon(
-                Glyph.trash,
-                size: 18,
-                color: AppColors.danger,
-              ),
-            ),
+          FaceIconButton(
+            glyph: Glyph.trash,
+            label: Words.delete,
+            color: AppColors.danger,
+            onPressed: _remove,
           )
         else
           GlyphIcon(Glyph.edit, size: 16, color: ink),

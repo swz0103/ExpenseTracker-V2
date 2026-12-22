@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
-import 'package:design/shape.dart';
 import 'package:design/words/words.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
@@ -144,20 +143,16 @@ class FormFooter extends StatelessWidget {
     ];
   }
 
-  Widget _main() => SizedBox(
-    height: 54,
-    child: FilledButton(
-      onPressed: onAction,
-      key: Keys.save,
-      style: solidButton(
-        actionColor,
-        radius: Radii.large,
-        words: appFont.copyWith(
-          fontSize: TextSize.title,
-          fontWeight: FontWeight.w700,
-        ),
+  Widget _main() => FilledButton(
+    onPressed: onAction,
+    key: Keys.save,
+    style: solidButton(
+      actionColor,
+      words: appFont.copyWith(
+        fontSize: TextSize.title,
+        fontWeight: FontWeight.w700,
       ),
-      child: Text(action),
     ),
+    child: Text(action),
   );
 }

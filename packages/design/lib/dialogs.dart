@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'sizes.dart';
+import 'components/button_face.dart';
 import 'keys.dart';
 import 'components/colours.dart';
 import 'components/panels.dart';
@@ -146,29 +146,20 @@ class DialogChoice extends StatelessWidget {
       ChoiceTone.danger => AppColors.danger,
     };
     final off = onTap == null;
-    return Material(
+    return ButtonFace(
       color: mark == null || off ? AppColors.surface : chosenFill(mark),
-      borderRadius: BorderRadius.circular(Radii.large),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.large),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Controls.row),
-          child: Center(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: off
-                    ? AppColors.muted
-                    : mark == null
-                    ? AppColors.ink
-                    : chosenInk(mark),
-              ),
-            ),
-          ),
+      onTap: onTap,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: TextSize.title,
+          fontWeight: FontWeight.w800,
+          color: off
+              ? AppColors.muted
+              : mark == null
+              ? AppColors.ink
+              : chosenInk(mark),
         ),
       ),
     );

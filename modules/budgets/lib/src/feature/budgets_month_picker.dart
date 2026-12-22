@@ -69,18 +69,13 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
 
   @override
   Widget build(BuildContext context) {
-    Widget arrow(Glyph glyph, String label, bool on, int by) => Material(
-      color: on ? AppColors.surface : AppColors.paper,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: label,
-        onPressed: on ? () => setState(() => _year += by) : null,
-        icon: GlyphIcon(
-          glyph,
-          size: 20,
-          color: on ? AppColors.ink : AppColors.faint,
-        ),
-      ),
+    Widget arrow(Glyph glyph, String label, bool on, int by) => FaceIconButton(
+      glyph: glyph,
+      label: label,
+      color: AppColors.ink,
+      face: on ? AppColors.surface : AppColors.paper,
+      radius: Radii.full,
+      onPressed: on ? () => setState(() => _year += by) : null,
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),

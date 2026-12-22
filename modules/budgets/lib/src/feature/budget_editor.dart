@@ -201,25 +201,18 @@ class _BudgetEditorState extends State<_BudgetEditor> {
           ),
         ),
         if (!total)
-          Material(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(Radii.large),
-            child: IconButton(
-              tooltip: BudgetWords.deleteLimit,
-              // Told with 復原, not asked first (D82).
-              onPressed: () {
-                final undo = widget.book.reads.removeBudget(name);
-                if (undo != null) {
-                  showUndo(context, DoneWords.budgetDeleted(name), undo);
-                }
-                EditGuard.close(context);
-              },
-              icon: const GlyphIcon(
-                Glyph.trash,
-                size: 18,
-                color: AppColors.danger,
-              ),
-            ),
+          FaceIconButton(
+            glyph: Glyph.trash,
+            label: BudgetWords.deleteLimit,
+            color: AppColors.danger,
+            // Told with 復原, not asked first (D82).
+            onPressed: () {
+              final undo = widget.book.reads.removeBudget(name);
+              if (undo != null) {
+                showUndo(context, DoneWords.budgetDeleted(name), undo);
+              }
+              EditGuard.close(context);
+            },
           ),
       ],
     );
@@ -283,30 +276,20 @@ class _BudgetEditorState extends State<_BudgetEditor> {
       for (final (i, p) in _shares.indexed) ...[
         if (i > 0) const SizedBox(width: Space.s2),
         Expanded(
-          child: Material(
+          child: ButtonFace(
             color: p == _warning ? AppColors.accent : AppColors.surface,
-            borderRadius: BorderRadius.circular(Radii.large),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(Radii.large),
-              onTap: () => setState(() => _warning = p),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.target),
-                // Shrinks a little with the phone's largest text, so 100%
-                // stays on one line.
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$p%',
-                      style: TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w800,
-                        color: p == _warning
-                            ? AppColors.onAccent
-                            : AppColors.ink,
-                      ),
-                    ),
-                  ),
+            padding: const EdgeInsets.all(Space.s1),
+            onTap: () => setState(() => _warning = p),
+            // Shrinks a little with the phone's largest text, so 100%
+            // stays on one line.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$p%',
+                style: TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w800,
+                  color: p == _warning ? AppColors.onAccent : AppColors.ink,
                 ),
               ),
             ),
