@@ -104,6 +104,7 @@ const _notForms = <String, String>{
   'features/entries/ui/entries_search.dart': 'a search field',
   'features/entries/ui/entries_page.dart': 'a search field',
   'app/settings_search.dart': 'a search field',
+  'features/tags/ui/tags_page.dart': 'a search field',
   'app/demo/launch.dart': 'the preview start',
   'features/lock/ui/lock_screen.dart': 'the password, not an edit',
   'features/lock/ui/views/new_password_view.dart':
