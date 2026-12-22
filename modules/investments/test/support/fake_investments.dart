@@ -9,7 +9,6 @@ import 'package:ledger_entries/rules.dart' show RecordIssue;
 import 'package:ledger_investments/src/calc/returns.dart';
 import 'package:ledger_investments/src/feature/investments_page_book.dart';
 import 'package:ledger_investments/src/model/investments_book.dart';
-import 'package:ledger_investments/src/model/short_names_kept.dart';
 import 'package:shell/book.dart';
 
 /// A trade of [code]: a buy, a sale or a dividend.

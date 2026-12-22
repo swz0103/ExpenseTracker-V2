@@ -113,25 +113,28 @@ void main() {
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
     // 隱藏金額 (SEC-03), its first steps closed (UX-12), the photos
-    // for Drive waiting for Wi-Fi, and 高對比 (2026-12-20).
+    // for Drive waiting for Wi-Fi, 高對比 (2026-12-20), and the short
+    // names given to stocks on 投資.
     const since = {
       'highContrast',
       'backupNudgeClosed',
       'amountsHidden',
       'startStepsClosed',
       'drivePhotosWaiting',
+      'holdingNames',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
     expect(keys, hasLength(former.length + since.length));
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
-    // The 0.22 private keys are private in their parts still.
+    // The 0.22 private keys are private in their parts still, and which
+    // stocks were named is.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
-        'budgetAlerted', 'noticeSalt',
+        'budgetAlerted', 'noticeSalt', 'holdingNames',
       },
     );
   });
