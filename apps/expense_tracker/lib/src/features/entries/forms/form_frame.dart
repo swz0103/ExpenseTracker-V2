@@ -127,7 +127,7 @@ class FormFooter extends StatelessWidget {
         onPressed: onDiscard,
         style: wordButton(
           discardColor,
-          minimumSize: Size(Controls.wordWidth, Space.target),
+          minimumSize: Size(Controls.wordWidth, Controls.button),
         ),
         child: Text(discard),
       ),
@@ -136,7 +136,7 @@ class FormFooter extends StatelessWidget {
           onPressed: refund,
           style: wordButton(
             AppColors.positive,
-            minimumSize: Size(Controls.wordWidth, Space.target),
+            minimumSize: Size(Controls.wordWidth, Controls.button),
           ),
           child: const Text(Words.refund),
         ),

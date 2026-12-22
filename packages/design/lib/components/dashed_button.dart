@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../glyphs.dart';
 import '../haptics.dart';
 import '../shape.dart';
-import '../sizes.dart';
 import '../spacing.dart';
 import '../theme.dart';
+import 'button_face.dart';
 import 'one_line.dart';
 
 /// A wide button drawn as the place of what is not there yet: a dashed
@@ -18,7 +18,7 @@ class DashedButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  static const _radius = Radii.large;
+  static const _radius = Radii.medium;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -26,45 +26,33 @@ class DashedButton extends StatelessWidget {
       button: true,
       child: CustomPaint(
         foregroundPainter: const _Dashes(),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(_radius),
-            onTap: () {
-              Haptics.selection();
-              onTap();
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Controls.row),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s4,
-                  vertical: Space.s2,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const GlyphIcon(
-                      Glyph.add,
-                      size: 18,
-                      color: AppColors.accent,
-                      tinted: false,
-                    ),
-                    const SizedBox(width: Space.s2),
-                    Flexible(
-                      child: OneLine(
-                        label,
-                        style: const TextStyle(
-                          fontSize: TextSize.body,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.accent,
-                        ),
-                      ),
-                    ),
-                  ],
+        child: ButtonFace(
+          radius: _radius,
+          onTap: () {
+            Haptics.selection();
+            onTap();
+          },
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const GlyphIcon(
+                Glyph.add,
+                size: 16,
+                color: AppColors.accent,
+                tinted: false,
+              ),
+              const SizedBox(width: Space.s1),
+              Flexible(
+                child: OneLine(
+                  label,
+                  style: const TextStyle(
+                    fontSize: TextSize.body,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent,
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -86,7 +74,9 @@ class _Dashes extends CustomPainter {
     final outline = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(_width / 2),
+          const EdgeInsets.symmetric(vertical: ButtonFace.inset)
+              .deflateRect(Offset.zero & size)
+              .deflate(_width / 2),
           const Radius.circular(DashedButton._radius),
         ),
       );

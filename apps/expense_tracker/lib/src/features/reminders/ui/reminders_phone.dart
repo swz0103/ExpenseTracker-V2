@@ -86,7 +86,7 @@ class ReminderPhoneStrip extends StatelessWidget {
             onPressed: good ? onTest : fix,
             style: solidButton(
               deepOf(color),
-              minimumSize: Size(0, Space.target),
+              minimumSize: Size(0, Controls.button),
               radius: Radii.large,
             ),
             child: Text(
@@ -464,7 +464,7 @@ mixin CalendarActions on State<RemindersSection> {
 
   /// 不再同步: closes the [panel] and stops writing to the calendar.
   Widget _stopSync(BuildContext panel, CalendarSync calendar) => TextButton(
-    style: wordButton(AppColors.danger, minimumSize: Size(0, Space.target)),
+    style: wordButton(AppColors.danger, minimumSize: Size(0, Controls.button)),
     onPressed: () {
       Navigator.of(panel).pop();
       forgetCalendar(calendar);

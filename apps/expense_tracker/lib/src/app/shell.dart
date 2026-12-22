@@ -471,7 +471,7 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 58,
+          height: 54,
           child: Row(
             children: [
               for (final (i, (item, icon, label)) in _items.indexed) ...[
@@ -512,8 +512,8 @@ class _BottomBar extends StatelessWidget {
             },
             child: SizedBox(
               key: recordKey,
-              width: 50,
-              height: 50,
+              width: Space.target,
+              height: Space.target,
               child: const Center(
                 child: GlyphIcon(
                   Glyph.add,

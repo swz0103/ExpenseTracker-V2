@@ -468,7 +468,7 @@ class _VersionCardState extends State<_VersionCard> {
               onPressed: () => _tap(context, update!),
               style: solidButton(
                 AppColors.positive,
-                minimumSize: Size(0, Space.target),
+                minimumSize: Size(0, Controls.button),
                 radius: Radii.large,
               ),
               child: const Text(

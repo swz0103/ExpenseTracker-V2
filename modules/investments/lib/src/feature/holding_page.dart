@@ -1,8 +1,6 @@
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
-import 'package:design/theme.dart';
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
 import 'package:flutter/material.dart';
@@ -131,7 +129,13 @@ class HoldingPage extends StatelessWidget {
         (EntryType.dividend, Glyph.dividend, InvestWords.addDividend),
       ].indexed) ...[
         if (i > 0) const SizedBox(width: Space.s2),
-        Expanded(child: _action(glyph, label, () => _compose(type))),
+        Expanded(
+          child: ActionButton(
+            icon: glyph,
+            label: label,
+            onTap: () => _compose(type),
+          ),
+        ),
       ],
     ],
   );
@@ -146,31 +150,6 @@ class HoldingPage extends StatelessWidget {
       account: book.reads.mainAccount,
       category: '',
       holding: code,
-    ),
-  );
-
-  /// One of the page's buttons, as an account's are: white, its mark over
-  /// its word.
-  Widget _action(Glyph glyph, String label, VoidCallback onTap) => GroupBox(
-    color: AppColors.white,
-    padding: const EdgeInsets.symmetric(
-      vertical: Space.s2,
-      horizontal: Space.s1,
-    ),
-    onTap: onTap,
-    child: Column(
-      children: [
-        SquareIcon(glyph, AppColors.accent, size: IconTile.small),
-        const SizedBox(height: Space.s1),
-        OneLine(
-          label,
-          alignment: Alignment.center,
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
     ),
   );
 }

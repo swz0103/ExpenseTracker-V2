@@ -497,6 +497,11 @@ const appLocale = Locale.fromSubtags(
 /// Every style of a theme's text, in [appLocale]: for text measured or
 /// drawn by the theme's style outside a widget that knows the language.
 const _inAppLocale = TextStyle(locale: appLocale);
+
+/// What Material sets by itself, a field's words among them, on the
+/// app's own scale.
+const _body = TextStyle(locale: appLocale, fontSize: TextSize.body);
+const _title = TextStyle(locale: appLocale, fontSize: TextSize.title);
 const _textInAppLocale = TextTheme(
   displayLarge: _inAppLocale,
   displayMedium: _inAppLocale,
@@ -505,12 +510,12 @@ const _textInAppLocale = TextTheme(
   headlineMedium: _inAppLocale,
   headlineSmall: _inAppLocale,
   titleLarge: _inAppLocale,
-  titleMedium: _inAppLocale,
+  titleMedium: _title,
   titleSmall: _inAppLocale,
-  bodyLarge: _inAppLocale,
-  bodyMedium: _inAppLocale,
+  bodyLarge: _title,
+  bodyMedium: _body,
   bodySmall: _inAppLocale,
-  labelLarge: _inAppLocale,
+  labelLarge: _body,
   labelMedium: _inAppLocale,
   labelSmall: _inAppLocale,
 );

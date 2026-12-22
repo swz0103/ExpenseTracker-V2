@@ -27,7 +27,9 @@ import 'package:design/display/date.dart';
 /// 還能花, 下一筆扣款 and 投資今日 side by side (首頁, 2026-12-20): what is
 /// left of the month's limit, the next item to fall due, and how the
 /// holdings moved on the last close; the last only once something is
-/// held. Three to a row when their figures fit; else the first two side
+/// held. Three to a row at the usual text size, on small phones too
+/// (2026-12-22), a long figure a little smaller; only with larger text,
+/// or a figure that would shrink under seven tenths, the first two side
 /// by side, or one under the other, and 投資今日 across under them.
 class PlanSection extends StatelessWidget {
   const PlanSection({
@@ -74,15 +76,18 @@ class PlanSection extends StatelessWidget {
           _figureStyle,
           across: _across,
         );
-        // Three across when each figure fits, and each card's title and
-        // the line under its figure stay whole: at 130% on 320 dp a third
-        // is too narrow for 已用 73% or a name and its day.
+        // With larger text three across only when each figure fits, and
+        // each card's title and the lines under its figure stay whole: at
+        // 130% on 320 dp a third is too narrow for 已用 73% or a name.
         final words = [...budgetWords, ...dueWords, ...marketWords];
         return LayoutBuilder(
           builder: (context, box) {
             final third = (box.maxWidth - Space.s2 * 2) / 3;
-            return three.within(context, third) &&
-                    _widest(context, words) <= third - _across
+            final fits = textGrowth(context) <= _usualText
+                ? three.within(context, third, scale: _leastFigure)
+                : three.within(context, third) &&
+                      _widest(context, words) <= third - _across;
+            return fits
                 ? CardRow([budget, due, marketCard])
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,7 +109,15 @@ class PlanSection extends StatelessWidget {
     height: 1.15,
   );
 
-  static const _padding = EdgeInsets.all(Space.s3);
+  static const _padding = EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical: Space.s3,
+  );
+
+  /// Up to this text size the three stand in one row, their figures drawn
+  /// no smaller than [_leastFigure] of their size.
+  static const _usualText = 1.15;
+  static const _leastFigure = 0.7;
 
   /// What a card takes across besides its figure.
   static final _across = _padding.horizontal;
@@ -138,7 +151,7 @@ class PlanSection extends StatelessWidget {
   );
 
   /// The size of the mark before a card's title.
-  static const _mark = 16.0;
+  static const _mark = 14.0;
 
   /// 預算 as on its own page, made small: what is left of the month's
   /// limit, what is spent of it, and a segment a day, the days gone
@@ -272,20 +285,18 @@ class PlanSection extends StatelessWidget {
       1 => Words.tomorrow,
       final n => '${countOf(n, CountUnit.days)}後',
     };
-    final under = switch ((next, when)) {
-      (null, _) => Words.noDue,
-      (final item?, final w?) => '${item.name} · $w',
-      (final item?, null) => item.name,
-    };
+    // The name and the day each on a line: a third of the page is too
+    // narrow for both.
+    final under = [next?.name ?? Words.noDue, ?when];
     return (
       figure,
-      [(Words.nextDue, true), (under, false)],
+      [(Words.nextDue, true), for (final line in under) (line, false)],
       ColorCard(
         color: ToolColors.recurring,
         radius: Radii.largeIncreased,
         padding: _padding,
         onTap: () => nav.open(AppRoutes.recurring),
-        label: '${Words.nextDue}，$figure，$under',
+        label: [Words.nextDue, figure, ...under].join('，'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -297,7 +308,7 @@ class PlanSection extends StatelessWidget {
               child: Text(figure, style: _figureStyle.copyWith(color: tone)),
             ),
             const SizedBox(height: Space.half),
-            OneLine(under, style: _underStyle),
+            for (final line in under) OneLine(line, style: _underStyle),
           ],
         ),
       ),
@@ -322,11 +333,11 @@ class PlanSection extends StatelessWidget {
     final quoted = ledger.marketData.quotedOn;
     final figure = quoted == null ? '—' : ledger.orDots(marketMove(change));
     final under = quoted == null
-        ? '尚無收盤價'
-        : '${marketShare(change, before, hidden: hidden)} · ${formatMd(quoted)}';
+        ? const ['尚無收盤價']
+        : [marketShare(change, before, hidden: hidden), formatMd(quoted)];
     return (
       figure,
-      [(Words.marketToday, true), (under, false)],
+      [(Words.marketToday, true), for (final line in under) (line, false)],
       ColorCard(
         color: ToolColors.investments,
         radius: Radii.largeIncreased,
@@ -355,7 +366,7 @@ class PlanSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.half),
-            OneLine(under, style: _underStyle),
+            for (final line in under) OneLine(line, style: _underStyle),
           ],
         ),
       ),

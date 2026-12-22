@@ -1,3 +1,4 @@
+import 'package:design/design_system.dart' show ActionButton;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
 import 'package:ledger_import_export/feature.dart';
@@ -23,7 +24,6 @@ import '../core/widgets/pickers.dart';
 import '../core/widgets/problem_note.dart';
 import '../features/accounts/forms/account_editor.dart'
     show editAccount, ensureAccount;
-import '../features/accounts/ui/account_action.dart';
 import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/debts.dart' show addPerson;
 import '../features/debts/model/ledger_debts.dart';
@@ -64,7 +64,7 @@ void installModules(Contributions contributions, ModuleHost host) {
         required label,
         required onTap,
         required solid,
-      }) => AccountAction(icon: icon, label: label, onTap: onTap, solid: solid),
+      }) => ActionButton(icon: icon, label: label, onTap: onTap, solid: solid),
       addPerson: (book, name) {
         final ledger = (book as LedgerBook).ledger;
         return addPerson(ledger.accountCommands, ledger.newId, name);
@@ -83,7 +83,7 @@ void installModules(Contributions contributions, ModuleHost host) {
         required label,
         required onTap,
         required solid,
-      }) => AccountAction(icon: icon, label: label, onTap: onTap, solid: solid),
+      }) => ActionButton(icon: icon, label: label, onTap: onTap, solid: solid),
       entryRow: (book, entry, {required onOpen, required line}) => EntryRow(
         ledger: (book as LedgerBook).ledger,
         entry: entry,
