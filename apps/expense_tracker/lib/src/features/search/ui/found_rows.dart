@@ -102,8 +102,8 @@ class FoundRecurringRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:icon, color: value) = book.categoryOf(item.category);
-    final color = item.active ? shownColor(Color(value)) : AppColors.faint;
+    final icon = book.iconOf(item.category);
+    final color = item.active ? ToolColors.recurring : AppColors.faint;
     final next = item.active ? book.nextDate(item) : null;
     return _FoundRow(
       leading: RoundIcon(iconFor(icon), color, size: IconTile.small),
