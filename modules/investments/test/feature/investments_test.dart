@@ -8,7 +8,6 @@ import 'package:ledger_investments/src/feature/investments_page_book.dart';
 import 'package:ledger_investments/src/feature/share_ring.dart';
 import 'package:ledger_investments/src/feature/stock_card.dart';
 import 'package:ledger_investments/src/model/investments_book.dart';
-import 'package:ledger_investments/src/model/short_names_kept.dart';
 
 import '../support/fake_investments.dart';
 

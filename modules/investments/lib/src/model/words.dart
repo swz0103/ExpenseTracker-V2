@@ -1,10 +1,10 @@
-/// The words of 投資與股息, a holding's page and its price chart, in one
+/// The words of 投資, a holding's page and its price chart, in one
 /// place (rule B9 for a module).
 library;
 
 import 'package:design/words/words.dart' show Words;
 
-/// What 投資與股息 and a holding's page say.
+/// What 投資 and a holding's page say.
 abstract final class InvestWords {
   /// The button on 更多; the page itself is 投資 ([ListWords.title]).
   static const title = '投資與股息';
