@@ -63,7 +63,6 @@ abstract final class TagsWords {
 
   // Search.
   static const search = '搜尋標籤和商家';
-  static const closeSearch = '關閉搜尋';
   static String nothingFound(String words) => '找不到「$words」';
 
   // Nothing yet.

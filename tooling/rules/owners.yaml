@@ -231,17 +231,20 @@ items:
   # worthOf / ratedWorthOf are an account's part of it, at the rates of
   # the day (today's by the dated table too, not the rates map alone);
   # sharesWorth (dated_worth.dart) is the one valuation of shares on a
-  # day.
+  # day. Why it moved over a stretch of days, and how fast, is
+  # worth_trend.dart's, which asks netWorth for every value.
   - id: balance-net-worth
     what: 餘額與淨資產
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/balance_service.dart
       - apps/expense_tracker/lib/src/core/ledger/services/dated_worth.dart
+      - apps/expense_tracker/lib/src/core/ledger/services/worth_trend.dart
     target: apps/expense_tracker/lib/src/core/ledger/services/
     status: owned
     guard:
       - apps/expense_tracker/test/scenarios/ledger/single_worth_property_test.dart
+      - apps/expense_tracker/test/core/ledger/services/worth_trend_test.dart
       - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
   # Decision D24: T+2 counts the exchanges' open days: core's official

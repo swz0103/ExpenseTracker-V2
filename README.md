@@ -4,7 +4,7 @@
 
 **[下載最新版](https://github.com/swz0103/ExpenseTracker-V2/releases/latest)** · [安裝說明](#安裝與更新) · [資料與隱私](#資料與隱私)
 
-<img src="docs/images/hero.png" alt="記帳本的畫面：總覽、記一筆、財務報表、投資與股息、預算管理" width="100%">
+<img src="docs/images/hero.png" alt="記帳本的畫面：首頁、記一筆、財務報表、投資、預算管理" width="100%">
 
 ## 記帳與報表
 
@@ -37,7 +37,7 @@
 每月預算可以分到分類與標籤，看每天還能花多少、月底大概會剩多少。訂閱、房租、保險這類固定支出到期會自動入帳；好幾天沒開 App、累積超過一期時，先列出待補記的期數，你確認後才一次補記。
 
 <p align="center">
-  <img src="docs/images/planning.png" alt="預算管理、定期交易、訂閱與固定支出" width="80%">
+  <img src="docs/images/planning.png" alt="預算管理、定期交易、定期交易的全部項目" width="80%">
 </p>
 
 ## 深色模式
@@ -45,7 +45,7 @@
 跟著手機切換，也可以自己選。深色下的文字與色塊都調得比較柔和，晚上看不刺眼。
 
 <p align="center">
-  <img src="docs/images/dark.png" alt="深色模式的總覽、財務報表、一檔持股" width="80%">
+  <img src="docs/images/dark.png" alt="深色模式的首頁、財務報表、一檔持股" width="80%">
 </p>
 
 ## 還有

@@ -121,7 +121,7 @@ void main() {
 
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('清除搜尋'), findsOneWidget);
+    expect(find.byTooltip('關閉搜尋'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isTrue, reason: 'ready to type');
     expect(card, findsOneWidget, reason: 'nothing typed yet');
     await tester.enterText(find.byType(TextField), '震動');

@@ -9,6 +9,7 @@ import 'package:kernel/kernel.dart' show Contributions;
 import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
 import 'package:design/setting_topic.dart';
+import 'package:design/words/words.dart';
 
 import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';
@@ -188,9 +189,7 @@ class _SettingsSearchState extends State<SettingsSearch> {
         HeaderButton(
           key: Keys.searchSettings,
           glyph: _searching ? Glyph.close : Glyph.search,
-          label: _searching
-              ? SettingsWords.clearSearch
-              : SettingsWords.searchHint,
+          label: _searching ? Words.closeSearch : SettingsWords.searchHint,
           onTap: _toggle,
         ),
       ],
