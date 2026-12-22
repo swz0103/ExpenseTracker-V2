@@ -1,7 +1,7 @@
 // ENT-04: what the calculator shows is what it keeps. A sum that is not
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
-import 'package:design/theme.dart' show AppColors, appTheme;
+import 'package:design/theme.dart' show PressColors, appTheme;
 import 'package:design/type.dart' show FigureScale;
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/widgets/calculator.dart';
@@ -73,7 +73,7 @@ void main() {
     final semantics = tester.widget<Semantics>(
       find.descendant(of: key, matching: find.byType(Semantics)).first,
     );
-    final greyed = material.color == AppColors.tile;
+    final greyed = material.color == PressColors.pill;
     expect(semantics.properties.enabled, !greyed);
     return greyed;
   }
