@@ -111,6 +111,10 @@ const _following = <String, (Set<String>, String)>{
     'The figures the widget shows, its one setting.',
   ),
   'lib/src/features/overview/ui/overview.dart': ({'overview'}, "總覽's blocks."),
+  'lib/src/features/overview/ui/sections/start_section.dart': (
+    {'startCard'},
+    '開始使用 on a new book: closed for good.',
+  ),
   'lib/src/features/reminders/model/reminder_alerts.dart': (
     {'reminders'},
     'The plan of reminders: what is on, and when.',
