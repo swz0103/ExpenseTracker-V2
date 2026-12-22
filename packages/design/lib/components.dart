@@ -5,6 +5,7 @@
 /// reads its colours from `AppColors` when built, so each has a dark version.
 library;
 
+export 'components/action_button.dart';
 export 'components/boards.dart';
 export 'components/cards.dart';
 export 'components/choices.dart';
@@ -18,4 +19,5 @@ export 'components/panels.dart';
 export 'components/one_line.dart';
 export 'components/timeline_record.dart';
 export 'components/tool_button.dart';
+export 'components/button_face.dart';
 export 'components/buttons.dart';

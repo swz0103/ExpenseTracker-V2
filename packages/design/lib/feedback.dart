@@ -7,6 +7,7 @@ import 'words/words.dart';
 import 'theme.dart';
 import 'keys.dart';
 import 'shape.dart';
+import 'sizes.dart';
 import 'spacing.dart';
 
 /// The app's one place for notes at the bottom (`MaterialApp`'s
@@ -132,7 +133,7 @@ class _UndoNoteState extends State<UndoNote> {
           onPressed: onTap,
           style: TextButton.styleFrom(
             foregroundColor: action,
-            minimumSize: const Size(Space.target, Space.target),
+            minimumSize: const Size(Space.target, Controls.button),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

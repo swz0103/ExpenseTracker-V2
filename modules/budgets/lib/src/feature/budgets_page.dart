@@ -18,6 +18,7 @@ import 'budget_editor.dart';
 import 'package:shell/book.dart' show ShellNav;
 
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
 import 'budgets_pace.dart';
@@ -88,7 +89,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
       style: wordButton(
         AppColors.accent,
         fill: AppColors.selected,
-        minimumSize: const Size(0, Space.target),
+        minimumSize: const Size(0, Controls.button),
         radius: Radii.largeIncreased,
       ),
       child: const Text(
@@ -480,7 +481,7 @@ class _NoBudget extends StatelessWidget {
             onPressed: onSet,
             style: solidButton(
               _budgetColor,
-              minimumSize: Size(0, Space.target),
+              minimumSize: Size(0, Controls.button),
               radius: Radii.large,
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),

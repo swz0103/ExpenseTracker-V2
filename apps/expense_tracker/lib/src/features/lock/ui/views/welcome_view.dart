@@ -222,7 +222,7 @@ class _WelcomeViewState extends State<WelcomeView>
               onPressed: busy ? null : widget.onStart,
               style: solidButton(
                 AppColors.accent,
-                minimumSize: Size.fromHeight(Controls.row),
+                minimumSize: Size.fromHeight(Controls.button),
                 radius: Radii.large,
               ),
               child: busy

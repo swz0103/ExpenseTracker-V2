@@ -382,7 +382,7 @@ class EmptyState extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: wordsOn(color),
-                minimumSize: const Size(0, Controls.row),
+                minimumSize: const Size(0, Controls.button),
                 padding: const EdgeInsets.symmetric(horizontal: Space.s6),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(Radii.large),

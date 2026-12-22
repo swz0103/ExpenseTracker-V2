@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../spacing.dart';
+import '../shape.dart';
+import '../sizes.dart';
 import '../theme.dart';
 import 'colours.dart';
 
@@ -11,8 +12,8 @@ import 'colours.dart';
 ButtonStyle solidButton(
   Color fill, {
   Color? ink,
-  Size minimumSize = const Size(0, Space.target),
-  double radius = 14,
+  Size minimumSize = const Size(0, Controls.button),
+  double radius = Radii.medium,
   EdgeInsetsGeometry? padding,
   TextStyle? words,
 }) {

@@ -103,7 +103,7 @@ class InvestHero extends StatelessWidget {
   /// How wide the ring may be: large enough to tell its parts by, and no
   /// larger than leaves the page to the holdings.
   static const _smallest = 96.0;
-  static const _largest = 152.0;
+  static const _largest = 136.0;
 
   /// 市值 over what the holdings are worth.
   Widget _worth(TextStyle style) {

@@ -104,7 +104,7 @@ class _RecurringMonthState extends State<RecurringMonth> {
                   style: wordButton(
                     deepOf(ToolColors.recurring),
                     fill: tintOf(ToolColors.recurring, 0.16),
-                    minimumSize: const Size(0, Space.target),
+                    minimumSize: const Size(0, Controls.button),
                     radius: Radii.largeIncreased,
                   ),
                   child: const Text(

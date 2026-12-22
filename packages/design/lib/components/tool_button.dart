@@ -50,21 +50,21 @@ class ToolButton extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 62,
-                  height: 62,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: tintOf(color, 0.2),
                     borderRadius: BorderRadius.circular(Radii.largeIncreased),
                   ),
                   alignment: Alignment.center,
-                  child: GlyphIcon(glyph, size: 30, color: color),
+                  child: GlyphIcon(glyph, size: 24, color: color),
                 ),
-                const SizedBox(height: Space.s2),
+                const SizedBox(height: Space.s1),
                 OneLine(
                   label,
                   alignment: Alignment.center,
                   style: const TextStyle(
-                    fontSize: TextSize.title,
+                    fontSize: TextSize.body,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

@@ -7,6 +7,7 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -308,7 +309,7 @@ extension AccountEditorActions on AccountEditorState {
                   removable || !old.archived
                       ? AppColors.danger
                       : AppColors.accent,
-                  minimumSize: Size(64, 46),
+                  minimumSize: Size(Controls.wordWidth, Controls.button),
                 ),
                 child: Text(
                   removable
@@ -327,7 +328,7 @@ extension AccountEditorActions on AccountEditorState {
                 onPressed: saveAccount,
                 style: solidButton(
                   AppColors.accent,
-                  minimumSize: Size.fromHeight(46),
+                  minimumSize: Size.fromHeight(Controls.button),
                   radius: Radii.medium,
                 ),
                 child: const Text(Words.save),

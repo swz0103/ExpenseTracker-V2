@@ -24,6 +24,7 @@ import 'package:design/settings_colors.dart';
 import '../../../core/diagnostics/error_log.dart';
 
 import 'package:design/display/date.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
 import 'package:design/setting_topic.dart';
@@ -329,7 +330,7 @@ class _RemindersSectionState extends State<RemindersSection>
                 child: TextButton.icon(
                   style: wordButton(
                     deepOf(SettingsColors.budget),
-                    minimumSize: Size(0, Space.target),
+                    minimumSize: Size(0, Controls.button),
                     alignment: Alignment.centerLeft,
                   ),
                   onPressed: () {

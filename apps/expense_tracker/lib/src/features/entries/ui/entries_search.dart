@@ -6,7 +6,6 @@ import 'package:design/design_system.dart';
 
 import 'entries_filter_sheet.dart';
 
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
 /// The search box and 篩選 beside it, at the top of the entries.
@@ -126,43 +125,31 @@ class _FilterButton extends StatelessWidget {
     final on = count > 0;
     return Tooltip(
       message: on ? '篩選（$count）' : '篩選',
-      child: Material(
-        color: on ? AppColors.accent : AppColors.white,
-        borderRadius: BorderRadius.circular(Radii.large),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: Space.target),
+        child: ButtonFace(
+          color: on ? AppColors.accent : AppColors.white,
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: Space.target,
-              minHeight: Space.target,
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: on ? Space.s3 : Space.s4,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GlyphIcon(
+                Glyph.sliders,
+                size: 16,
+                color: on ? AppColors.onAccent : AppColors.accent,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GlyphIcon(
-                    Glyph.sliders,
-                    size: 18,
-                    color: on ? AppColors.onAccent : AppColors.accent,
+              if (on) ...[
+                const SizedBox(width: Space.s2),
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onAccent,
                   ),
-                  if (on) ...[
-                    const SizedBox(width: Space.s2),
-                    Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.onAccent,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

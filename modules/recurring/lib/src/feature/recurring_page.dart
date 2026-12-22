@@ -2,6 +2,7 @@ import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/status_words.dart';
@@ -138,7 +139,7 @@ class _RecurringPageState extends State<RecurringPage> {
       label: const Text(Words.add),
       style: wordButton(
         AppColors.ink,
-        minimumSize: const Size(0, Space.target),
+        minimumSize: const Size(0, Controls.button),
       ),
     );
   }

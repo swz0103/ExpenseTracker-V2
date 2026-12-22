@@ -382,7 +382,10 @@ class _Card extends StatelessWidget {
                     onPressed: onSkip,
                     style: wordButton(
                       _muted,
-                      minimumSize: const Size(Controls.wordWidth, Space.target),
+                      minimumSize: const Size(
+                        Controls.wordWidth,
+                        Controls.button,
+                      ),
                     ),
                     child: const Text(FlowWords.skipTour),
                   ),

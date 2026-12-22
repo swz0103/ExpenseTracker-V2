@@ -281,43 +281,27 @@ class _Kind extends StatelessWidget {
       selected: chosen,
       label: '$label ${countOf(count, CountUnit.pieces)}',
       onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.large),
-        ),
-        child: Material(
-          color: chosen ? chosenFill(color) : AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.large),
-            side: chosen ? chosenEdge(color) : BorderSide.none,
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.large),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Controls.row),
-              child: Center(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: label,
-                        style: const TextStyle(
-                          fontSize: TextSize.title,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      TextSpan(
-                        text: '  $count',
-                        style: const TextStyle(fontSize: TextSize.small),
-                      ),
-                    ],
-                  ),
-                  style: TextStyle(color: ink),
+      child: ButtonFace(
+        color: chosen ? chosenFill(color) : AppColors.surface,
+        side: chosen ? chosenEdge(color) : BorderSide.none,
+        onTap: onTap,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: label,
+                style: const TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
+              TextSpan(
+                text: '  $count',
+                style: const TextStyle(fontSize: TextSize.small),
+              ),
+            ],
           ),
+          style: TextStyle(color: ink),
         ),
       ),
     );
@@ -414,14 +398,14 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final mark = plain
         ? Container(
-            width: 50,
-            height: 50,
+            width: IconTile.large,
+            height: IconTile.large,
             decoration: BoxDecoration(
               color: AppColors.white,
-              borderRadius: BorderRadius.circular(Radii.large),
+              borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
-            child: const GlyphIcon(Glyph.add, size: 24, color: AppColors.ink),
+            child: const GlyphIcon(Glyph.add, size: 20, color: AppColors.ink),
           )
         : SquareIcon(glyph, color, size: IconTile.large);
     return ColorCard(

@@ -196,14 +196,17 @@ final class FigureFit {
   /// stands beside the figure.
   final double across;
 
-  /// Whether every figure fits a card [width] wide, shrunk by a tenth at
-  /// most ([FigureScale.card]). Asked at every text size, 100% too: a
+  /// Whether every figure fits a card [width] wide, shrunk to [scale] of
+  /// its size at most: by a tenth unless said ([FigureScale.card]). Asked at every text size, 100% too: a
   /// large book's figures do not fit two to a row on a small phone even
   /// then. [wordsWidth] keeps what it measured, so a row built again
   /// with the same figures measures nothing (review 140, R140-7).
-  bool within(BuildContext context, double width) => figures.every(
-    (figure) =>
-        wordsWidth(context, figure, style) * FigureScale.card + across <= width,
+  bool within(
+    BuildContext context,
+    double width, {
+    double scale = FigureScale.card,
+  }) => figures.every(
+    (figure) => wordsWidth(context, figure, style) * scale + across <= width,
   );
 }
 
@@ -334,11 +337,11 @@ class _BigSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = chosen ? chosenInk(color) : deepOf(color);
-    final icon = GlyphIcon(glyph, size: stacked ? 24 : 20, color: ink);
+    final icon = GlyphIcon(glyph, size: stacked ? 20 : 18, color: ink);
     final word = Text(
       label,
       style: TextStyle(
-        fontSize: stacked ? TextSize.body : TextSize.title,
+        fontSize: stacked ? TextSize.small : TextSize.body,
         fontWeight: FontWeight.w800,
         color: ink,
       ),
@@ -364,9 +367,7 @@ class _BigSegment extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Controls.row),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: stacked ? Space.s3 : Space.s2,
-                ),
+                padding: EdgeInsets.symmetric(vertical: Space.s2),
                 child: stacked
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
@@ -400,10 +401,10 @@ class HeroCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(
-      Space.s5,
       Space.s4,
-      Space.s5,
+      Space.s3,
       Space.s4,
+      Space.s3,
     ),
     this.margin,
   });

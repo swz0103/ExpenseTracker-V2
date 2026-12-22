@@ -182,7 +182,7 @@ class TrashSection extends StatelessWidget {
             style: solidButton(
               AppColors.selected,
               ink: AppColors.accent,
-              minimumSize: Size(Controls.wordWidth, Space.target),
+              minimumSize: Size(Controls.wordWidth, Controls.button),
               radius: Radii.large,
               padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             ),

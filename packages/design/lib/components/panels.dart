@@ -185,42 +185,25 @@ class PanelButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final solid = color;
     return Pressable(
-      child: Material(
+      child: ButtonFace(
+        onTap: onTap,
         color: solid == null
             ? AppColors.surface
             : tinted
             ? tintOf(solid, 0.22)
             : chosenFill(solid),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.large),
-          side: solid == null || tinted ? BorderSide.none : chosenEdge(solid),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.large),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Controls.tall),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s4,
-                  vertical: Space.s3,
-                ),
-                child: OneLine(
-                  label,
-                  alignment: Alignment.center,
-                  style: TextStyle(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w800,
-                    color: solid == null
-                        ? AppColors.ink
-                        : tinted
-                        ? deepOf(solid)
-                        : chosenInk(solid),
-                  ),
-                ),
-              ),
-            ),
+        side: solid == null || tinted ? BorderSide.none : chosenEdge(solid),
+        child: OneLine(
+          label,
+          alignment: Alignment.center,
+          style: TextStyle(
+            fontSize: TextSize.title,
+            fontWeight: FontWeight.w800,
+            color: solid == null
+                ? AppColors.ink
+                : tinted
+                ? deepOf(solid)
+                : chosenInk(solid),
           ),
         ),
       ),

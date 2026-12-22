@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'spacing.dart';
 import 'sizes.dart';
 
 import 'package:flutter/material.dart';
@@ -179,7 +178,7 @@ class CancelButton extends StatelessWidget {
         onPressed: cancel,
         style: wordButton(
           AppColors.muted,
-          minimumSize: const Size(Controls.wordWidth, Space.target),
+          minimumSize: const Size(Controls.wordWidth, Controls.button),
         ),
         child: const Text(Words.cancel),
       );

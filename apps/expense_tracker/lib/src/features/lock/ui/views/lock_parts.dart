@@ -9,6 +9,7 @@ import 'package:design/theme.dart';
 import 'package:design/components/buttons.dart';
 import 'package:design/keys.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
 import '../../../../core/widgets/diagnostics_button.dart';
@@ -93,7 +94,7 @@ class LockForm extends StatelessWidget {
           onPressed: busy || waiting != null ? null : onSubmit,
           style: solidButton(
             AppColors.accent,
-            minimumSize: Size.fromHeight(Space.target),
+            minimumSize: Size.fromHeight(Controls.button),
             radius: Radii.large,
           ),
           child: busy ? const BusyMark() : Text(action),

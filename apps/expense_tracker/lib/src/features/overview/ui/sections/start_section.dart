@@ -194,7 +194,7 @@ class _StartRow extends StatelessWidget {
     style: wordButton(
       AppColors.accent,
       fill: AppColors.selected,
-      minimumSize: const Size(Controls.wordWidth, Controls.chip),
+      minimumSize: const Size(Controls.wordWidth, Controls.button),
       padding: const EdgeInsets.symmetric(horizontal: Space.s3),
     ),
     child: Text(

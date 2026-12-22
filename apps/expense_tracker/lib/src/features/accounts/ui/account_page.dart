@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../forms/account_editor.dart';
 import '../forms/reconcile_sheet.dart';
-import 'account_action.dart';
 import 'account_trend.dart';
 
 import 'package:design/display/amount.dart';
@@ -267,7 +266,7 @@ class _AccountActions extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: AccountAction(
+            child: ActionButton(
               icon: Glyph.add,
               label: Words.record,
               onTap: onRecord,
@@ -275,7 +274,7 @@ class _AccountActions extends StatelessWidget {
           ),
           const SizedBox(width: Space.s2),
           Expanded(
-            child: AccountAction(
+            child: ActionButton(
               icon: Glyph.transfer,
               label: Words.transfer,
               onTap: onMove,
@@ -284,7 +283,7 @@ class _AccountActions extends StatelessWidget {
           if (onReconcile != null) ...[
             const SizedBox(width: Space.s2),
             Expanded(
-              child: AccountAction(
+              child: ActionButton(
                 icon: Glyph.calculator,
                 label: Words.reconcile,
                 onTap: onReconcile,

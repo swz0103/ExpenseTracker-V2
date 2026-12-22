@@ -6,6 +6,7 @@ import 'components/colours.dart';
 import 'components/one_line.dart';
 import 'theme.dart';
 import 'shape.dart';
+import 'sizes.dart';
 import 'spacing.dart';
 import 'motion.dart';
 
@@ -24,55 +25,75 @@ class Segments extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final Color selectedColor;
 
+  /// What of the target is left above and under the track.
+  static const _outside = (Space.target - Controls.button) / 2;
+
   @override
   Widget build(BuildContext context) {
-    // Each choice is a 48 dp target inside a thin track.
-    return Container(
-      padding: const EdgeInsets.all(Space.half),
-      decoration: BoxDecoration(
-        color: AppColors.tile,
-        borderRadius: BorderRadius.circular(Radii.large),
-      ),
-      child: Row(
-        children: [
-          for (final (i, label) in labels.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                inMutuallyExclusiveGroup: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    if (i != selected) Haptics.selection();
-                    onChanged(i);
-                  },
-                  child: AnimatedContainer(
-                    duration: Motion.of(context, Motion.short4),
-                    constraints: const BoxConstraints(minHeight: Space.target),
-                    padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                    decoration: BoxDecoration(
-                      color: i == selected ? AppColors.white : null,
-                      borderRadius: BorderRadius.circular(Radii.medium),
-                    ),
-                    alignment: Alignment.center,
-                    child: OneLine(
-                      label,
+    // Each choice is a 48 dp target; the track and the chosen one's white
+    // are drawn lower inside it, taller only with larger words.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: _outside),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.tile,
+                borderRadius: BorderRadius.circular(Radii.medium),
+              ),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            for (final (i, label) in labels.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (i != selected) Haptics.selection();
+                      onChanged(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: Motion.of(context, Motion.short4),
+                      margin: const EdgeInsets.symmetric(
+                        vertical: _outside + Space.half,
+                        horizontal: Space.half,
+                      ),
+                      constraints: const BoxConstraints(
+                        minHeight: Controls.button - Space.half * 2,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: Space.s1),
+                      decoration: BoxDecoration(
+                        color: i == selected ? AppColors.white : null,
+                        borderRadius: BorderRadius.circular(Radii.medium - 2),
+                      ),
                       alignment: Alignment.center,
-                      style: TextStyle(
-                        fontSize: TextSize.small,
-                        fontWeight: i == selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: i == selected ? selectedColor : AppColors.muted,
+                      child: OneLine(
+                        label,
+                        alignment: Alignment.center,
+                        style: TextStyle(
+                          fontSize: TextSize.small,
+                          fontWeight: i == selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: i == selected
+                              ? selectedColor
+                              : AppColors.muted,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -267,12 +288,12 @@ class ChoicePill extends StatelessWidget {
       selected: removable ? null : selected,
       label: removable ? '清除這個篩選' : null,
       onTap: onTap,
-      // 36 high, taller when large text puts its words on two lines.
+      // 30 high, taller when large text puts its words on two lines.
       child: Container(
         width: fill ? double.infinity : null,
         constraints: const BoxConstraints(
           minWidth: Space.target,
-          minHeight: 36,
+          minHeight: 30,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s2,
