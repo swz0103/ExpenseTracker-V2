@@ -7,6 +7,7 @@ import '../forms/account_editor.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/display/amount.dart' show AmountSense;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/navigation/nav.dart';
@@ -17,6 +18,7 @@ import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/messages/flow_messages.dart';
+import '../../../core/messages/net_worth_messages.dart';
 
 import 'package:core/time/utc_days.dart';
 
@@ -103,7 +105,10 @@ class AccountsPage extends StatelessWidget {
             ),
           ),
           children: [
-            _NetWorth(ledger: ledger),
+            _NetWorth(
+              ledger: ledger,
+              onOpen: () => nav.open(AppRoutes.netWorth),
+            ),
             if (ledger.balanceService.unrated.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s2),
@@ -160,11 +165,13 @@ class AccountsPage extends StatelessWidget {
 }
 
 /// The net worth on the page's tinted block, how it moved since the end
-/// of last month, and one bar of what it is made of.
+/// of last month, and one bar of what it is made of. All of it opens how
+/// it moved over time (走勢).
 class _NetWorth extends StatelessWidget {
-  const _NetWorth({required this.ledger});
+  const _NetWorth({required this.ledger, required this.onOpen});
 
   final Ledger ledger;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +196,16 @@ class _NetWorth extends StatelessWidget {
       label: Words.netWorth,
       value: ledger.money(net),
       valueColor: AppColors.ofBalance(net),
+      onTap: onOpen,
+      end: const _Open(),
+      spoken: NetWorthWords.card(
+        [
+          ledger.spoken(net, sense: AmountSense.plain),
+          if (moved != 0) NetWorthWords.sinceLastMonth(ledger.spoken(moved)),
+          for (final (name, value, _) in shown)
+            '$name ${ledger.spoken(value, sense: AmountSense.plain)}',
+        ].join('，'),
+      ),
       trailing: moved == 0
           ? null
           : Pill(
@@ -198,6 +215,20 @@ class _NetWorth extends StatelessWidget {
       child: shown.isEmpty ? null : _MadeOf(ledger: ledger, shown: shown),
     );
   }
+}
+
+/// 走勢 ›, at the card's top right: what a tap on it opens.
+class _Open extends StatelessWidget {
+  const _Open();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(NetWorthWords.open, style: accentSmall),
+      GlyphIcon(Glyph.next, size: 16, color: AppColors.accent),
+    ],
+  );
 }
 
 /// What the net worth is made of under it: one bar of [shown]'s shares,

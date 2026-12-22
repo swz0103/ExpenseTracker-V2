@@ -95,6 +95,20 @@ void main() {
     expect(over(DateTime.utc(2026, 7, 15), DateTime.utc(2026, 10, 4)), [
       for (final m in [8, 9, 10]) DateTime.utc(2026, m),
     ]);
+    // With larger text fewer, so the words stay apart.
+    expect(
+      TrendPainter(
+        points: [
+          (day: DateTime.utc(2025, 3, 12), value: 1),
+          (day: DateTime.utc(2026, 9, 30), value: 2),
+        ],
+        color: Palette.green,
+        textScale: 1.3,
+      ).markedMonths,
+      [
+        for (final m in [4, 9, 14, 19]) DateTime.utc(2025, m),
+      ],
+    );
     // 18 months: every third, its January the year.
     expect(over(DateTime.utc(2025, 3, 12), DateTime.utc(2026, 9, 30)), [
       for (final m in [4, 7, 10, 13, 16, 19]) DateTime.utc(2025, m),

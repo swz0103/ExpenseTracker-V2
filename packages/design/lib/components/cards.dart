@@ -391,7 +391,9 @@ class _BigSegment extends StatelessWidget {
 }
 
 /// A page's main card: its figures on the soft blue that runs from
-/// [AppColors.hero] to [AppColors.tile], with round corners; the same on every page.
+/// [AppColors.hero] to [AppColors.tile], with round corners; the same on
+/// every page. With [onTap] the whole of it is one button, read out as
+/// [spoken].
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -403,26 +405,67 @@ class HeroCard extends StatelessWidget {
       Space.s4,
     ),
     this.margin,
+    this.onTap,
+    this.spoken,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
+  final VoidCallback? onTap;
+
+  /// What a screen reader says for the card when it is a button, in place
+  /// of the words inside: its figures in words.
+  final String? spoken;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: margin,
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.largeIncreased),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.hero, AppColors.tile],
+    final radius = BorderRadius.circular(Radii.largeIncreased);
+    final look = BoxDecoration(
+      borderRadius: radius,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.hero, AppColors.tile],
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) {
+      return Container(
+        margin: margin,
+        padding: padding,
+        decoration: look,
+        child: child,
+      );
+    }
+    void press() {
+      Haptics.selection();
+      tap();
+    }
+
+    return Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: Pressable(
+        depth: 0.98,
+        child: Semantics(
+          container: true,
+          button: true,
+          label: spoken,
+          onTap: press,
+          excludeSemantics: spoken != null,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Ink(
+              decoration: look,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: press,
+                child: Padding(padding: padding, child: child),
+              ),
+            ),
+          ),
         ),
       ),
-      child: child,
     );
   }
 }
