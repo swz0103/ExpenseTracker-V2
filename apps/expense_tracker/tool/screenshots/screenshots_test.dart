@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/support/android_text_scale.dart';
 import '../../test/support/places.dart';
+import '../../test/support/recap_book.dart';
 
 /// A picture of every page in test/support/places.dart, light and dark, on a
 /// 360 × 800 dp phone at twice its density, into `$SHOTS_OUT` (default
@@ -26,7 +27,11 @@ void main() {
   )..createSync(recursive: true);
   final only = Platform.environment['SHOTS_ONLY']?.split(',').toSet();
   final largest = Platform.environment['SHOTS_TEXT'] == '200';
-  for (final (i, (name, taps)) in places.indexed) {
+  final all = [
+    for (final (name, taps) in places) (name, taps, null),
+    for (final (name, taps) in recapPaths) (name, taps, recapLedger),
+  ];
+  for (final (i, (name, taps, book)) in all.indexed) {
     if (only != null && !only.contains(name)) continue;
     for (final dark in [false, true]) {
       final shade = dark ? 'dark' : 'light';
@@ -45,6 +50,7 @@ void main() {
           largest ? 2 : 1,
           height: height ?? 800,
           key: key,
+          book: book?.call(),
           scaler: largest ? const AndroidTextScaler200() : null,
         );
         await go(tester, taps);

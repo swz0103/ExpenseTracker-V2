@@ -89,6 +89,10 @@ const _following = <String, (Set<String>, String)>{
     {'backupNudge', 'phoneBackup', 'driveBackup'},
     '總覽\'s reminder: closed, or gone once a way of backing up is on.',
   ),
+  'lib/src/app/recap_row.dart': (
+    {'recap'},
+    "The last month's 回顧 on 首頁: put away until the next month's.",
+  ),
   'lib/src/app/start_steps.dart': (
     {'startSteps'},
     '總覽\'s first steps on a new book: closed for good.',

@@ -11,4 +11,7 @@ abstract final class ToolColors {
   static const categories = Palette.rose;
   static const tags = Palette.gold;
   static const settings = Palette.slate;
+
+  /// 月結回顧, from 首頁.
+  static const recap = Palette.rose;
 }

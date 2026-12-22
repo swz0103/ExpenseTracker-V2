@@ -28,7 +28,10 @@ void main() {
   // since 今天 lists the day's records as rows (2026-12-21), not cards.
   // Each builds 3 more since the three cards stand in one row at every
   // usual size (2026-12-22): a name and its day are a line each.
-  const most = {'nothing': 0, 'a budget': 114, 'an entry': 599, 'amounts': 599};
+  // An entry and the amounts build one more since 月結回顧 (2026-12-22):
+  // its way in follows the book, and is an empty box after the month's
+  // third day.
+  const most = {'nothing': 0, 'a budget': 114, 'an entry': 600, 'amounts': 600};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text

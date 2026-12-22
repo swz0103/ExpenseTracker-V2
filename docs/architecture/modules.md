@@ -194,6 +194,13 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - 目標裡的錢和現金、銀行、電子支付帳戶的合計比，經 `BookView.openAccounts` 與 `worthOf` 讀；不計入信用卡、投資與借貸。
 - 還沒用：桌面小工具與通知，跟著路線圖第 5 階段再加。
 
+### recap
+
+- `lib/src/calc`：`MonthFlow`（一個月的加總，算法同報表的 `PeriodTally`）與 `recapOf`（要給哪幾張卡、每張的數字）。
+- `lib/src/feature`：`RecapPage` 與五張卡。存圖用 `packages/design` 的 `pictureOf`（報表也用同一個），存檔走 `ShellNav.saveFile`。
+- App 的實作是 `app/ledger_recap.dart` 的 `LedgerRecap`：目標用 goals 模組的 `GoalPlan` 算到月底那天，之後撥的、之後才設的都不算。
+- 首頁的入口是 `app/recap_row.dart` 的 `RecapRow`，不走擴充點：只有這一個，畫在月份切換下面（`OverviewPage.lead`）。
+
 ### reports
 
 - 財務報表頁與更多頁的按鈕在 `lib/src/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/src/calc/`。

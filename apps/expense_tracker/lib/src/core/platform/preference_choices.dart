@@ -1,3 +1,5 @@
+import 'package:design/words/words.dart';
+
 /// Light or dark colours.
 enum Appearance {
   system('跟著手機'),
@@ -25,7 +27,7 @@ enum Vibration {
 /// the budget used.
 enum WidgetFigures {
   off('不顯示數字'),
-  amounts('顯示金額'),
+  amounts(Words.showAmounts),
   percent('只顯示百分比');
 
   const WidgetFigures(this.label);
