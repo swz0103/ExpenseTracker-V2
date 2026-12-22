@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ledger_investments/ledger_investments.dart' show shortNameOf;
 import 'package:design/sizes.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
@@ -247,49 +248,15 @@ class HoldingCodePill extends StatelessWidget {
   }
 }
 
-/// [h]'s name cut to four characters at most, a fund's without the
-/// house it starts with, such as 台灣50 for 元大台灣50; empty while its
-/// name is not known, when the name is only its code again.
-String shortHoldingName(Holding h) {
-  final name = h.name;
-  if (name.isEmpty || name == h.code) return '';
-  const houses = [
-    '元大',
-    '國泰',
-    '富邦',
-    '群益',
-    '中信',
-    '永豐',
-    '凱基',
-    '復華',
-    '統一',
-    '新光',
-    '兆豐',
-    '第一金',
-    '台新',
-    '華南永昌',
-    '國票',
-    '元富',
-    '大華銀',
-    '野村',
-    '街口',
-    '安聯',
-    '摩根',
-    '日盛',
-    '台灣人壽',
-  ];
-  var short = name;
-  // Only a fund is named for its house; a company such as 中信金 is not
-  // 金.
-  for (final house in isEtf(h.code) ? houses : const <String>[]) {
-    if (short.startsWith(house) && short.length > house.length) {
-      short = short.substring(house.length);
-      break;
-    }
-  }
-  final chars = short.characters;
-  return chars.length <= 4 ? short : chars.take(4).toString();
-}
+/// [h]'s name as 投資's cards write it, a fund's without the house it
+/// starts with when it is long, such as 永續高股息 for 國泰永續高股息;
+/// empty while its name is not known, when the name is only its code
+/// again.
+String shortHoldingName(Holding h) => h.name.isEmpty || h.name == h.code
+    ? ''
+    : isEtf(h.code)
+    ? shortNameOf(h.name)
+    : h.name;
 
 /// One holding in the page of them all: its code large, its short name
 /// and how many shares are held; tinted and ringed when [picked].

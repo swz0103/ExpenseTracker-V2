@@ -179,7 +179,7 @@ void main() {
   testWidgets('a dividend is recorded with its premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 高股息', '股息金額']);
+    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
     await type(tester, '30000');
     // Over 20,000, the premium is worked out: 2.11%.
     await go(tester, ['二代健保 633']);
@@ -198,7 +198,7 @@ void main() {
   ) async {
     final held = ledger.holding('0056')!.shares;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 高股息', '股息金額']);
+    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
     await type(tester, '100');
     await go(tester, ['配股、二代健保、備註', '配股', '配股增加']);
     await type(tester, '50');
@@ -210,7 +210,7 @@ void main() {
       'premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 高股息', '股息金額']);
+    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
     await type(tester, '15000');
     await go(tester, ['配股、二代健保、備註', '配股', '配股增加']);
     // 15,000 cash and 1,000 shares at NT\$10: 25,000, so 2.11% is 528,
@@ -228,7 +228,7 @@ void main() {
     final count = ledger.entries.length;
     final held = ledger.holding('0056')!.shares;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 高股息', '配股、二代健保、備註', '減資', '減資減少']);
+    await go(tester, ['股息', '0056 元大高股息', '配股、二代健保、備註', '減資', '減資減少']);
     await type(tester, '${held + 1}');
     await save(tester);
     expect(find.textContaining('減少的股數超過持股'), findsOneWidget);

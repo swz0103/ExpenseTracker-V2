@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:design/haptics.dart';
 
+import '../../../core/widgets/grip.dart';
 import '../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';
@@ -167,7 +168,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
                     child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: Center(child: _Grip()),
+                      child: Center(child: Grip()),
                     ),
                   ),
                 ),
@@ -285,30 +286,6 @@ class SortAccountsPageState extends State<SortAccountsPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Three short lines, the handle a row is dragged by.
-class _Grip extends StatelessWidget {
-  const _Grip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 3; i++)
-          Container(
-            width: 20,
-            height: 2.5,
-            margin: const EdgeInsets.symmetric(vertical: Space.half),
-            decoration: BoxDecoration(
-              color: AppColors.muted,
-              borderRadius: BorderRadius.circular(Radii.extraSmall),
-            ),
-          ),
-      ],
     );
   }
 }

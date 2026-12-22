@@ -212,10 +212,13 @@ class AmountHero extends StatelessWidget {
     required this.onTap,
     this.sub,
     this.under,
+    this.lead,
     this.empty = false,
     this.spoken,
   });
 
+  /// What stands on the amount's left, level with it, such as the day.
+  final Widget? lead;
   final String label;
   final String unit;
   final String value;
@@ -275,7 +278,7 @@ class AmountHero extends StatelessWidget {
         const SizedBox(height: Space.s4),
         Row(
           children: [
-            const SizedBox(width: 48),
+            lead ?? const SizedBox(width: 48),
             Expanded(
               // Read as its name and the figure, 應付 0, not the unit
               // drawn beside the figure as well.

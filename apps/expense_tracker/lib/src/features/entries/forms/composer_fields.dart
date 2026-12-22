@@ -110,17 +110,6 @@ extension ComposerFields on ComposerState {
     );
   }
 
-  /// [hero], the amount, with the day before it while the keypad
-  /// stands under the form; a trade keeps the day among its fields.
-  Widget withDay(Widget hero) => padShown
-      ? Row(
-          children: [
-            dateChip(),
-            Expanded(child: hero),
-          ],
-        )
-      : hero;
-
   /// The day, as a small pill before the amount: 今天, or the day and
   /// its weekday in the tab's colour when it is another.
   Widget dateChip() {

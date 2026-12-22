@@ -259,6 +259,7 @@ class AccountEditorState extends State<AccountEditor> {
 
   /// A centre panel of colours: the kind's own first, then the others.
   Future<void> _pickColor() async {
+    final own = accountKindColor(accountForm.kind);
     final picked = await showPanel<int>(
       context,
       (context) => CenterPanel(
@@ -269,20 +270,23 @@ class AccountEditorState extends State<AccountEditor> {
         body: Wrap(
           spacing: 8,
           runSpacing: 8,
-          alignment: WrapAlignment.center,
           children: [
             SwatchButton(
-              color: accountKindColor(accountForm.kind),
+              color: own,
               label: '預設',
-              selected: accountForm.color == null,
+              selected:
+                  accountForm.color == null ||
+                  accountForm.color == own.toARGB32(),
               onTap: () => Navigator.of(context).pop(-1),
             ),
+            // The kind's own once, not again among the others.
             for (final c in AppColors.categoryColors)
-              SwatchButton(
-                color: shownColor(c),
-                selected: accountForm.color == c.toARGB32(),
-                onTap: () => Navigator.of(context).pop(c.toARGB32()),
-              ),
+              if (c.toARGB32() != own.toARGB32())
+                SwatchButton(
+                  color: shownColor(c),
+                  selected: accountForm.color == c.toARGB32(),
+                  onTap: () => Navigator.of(context).pop(c.toARGB32()),
+                ),
           ],
         ),
         actions: [

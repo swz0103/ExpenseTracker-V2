@@ -296,6 +296,7 @@ class OneLine extends StatelessWidget {
     this.text, {
     super.key,
     this.style,
+    this.strutStyle,
     this.textAlign,
     this.alignment = AlignmentDirectional.centerStart,
     this.least = FigureScale.beside,
@@ -304,6 +305,10 @@ class OneLine extends StatelessWidget {
 
   final String text;
   final TextStyle? style;
+
+  /// Holds the line to one height whatever fonts the words are drawn
+  /// from, for a line that lines up with one beside it.
+  final StrutStyle? strutStyle;
   final TextAlign? textAlign;
   final AlignmentGeometry alignment;
   final double least;
@@ -323,6 +328,7 @@ class OneLine extends StatelessWidget {
           text,
           semanticsLabel: semanticsLabel,
           style: style,
+          strutStyle: strutStyle,
           textAlign: textAlign,
           maxLines: 1,
           softWrap: false,
@@ -339,6 +345,7 @@ class OneLine extends StatelessWidget {
         Unbroken.joined(text, runs),
         semanticsLabel: semanticsLabel ?? Unbroken.spoken(text, runs),
         style: style,
+        strutStyle: strutStyle,
         textAlign: textAlign,
         maxLines: _noLimit,
         softWrap: true,

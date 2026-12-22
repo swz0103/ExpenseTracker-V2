@@ -1,10 +1,13 @@
 import 'package:core/percent/percent.dart';
+import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/amount_messages.dart';
 import 'package:expense_tracker/src/core/widgets/shown_amounts.dart';
-import 'package:ledger_budgets/ledger_budgets.dart';
+import 'package:expense_tracker/src/features/overview/ui/sections/plan_section.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../../../../support/large_book.dart';
 
@@ -60,8 +63,8 @@ void main() {
       tester,
     ) async {
       await show(tester, 320, 1, book: book());
-      final budget = tester.getTopLeft(find.text('還能花'));
-      final due = tester.getTopLeft(find.text('下一筆扣款'));
+      final budget = tester.getCenter(find.text('還能花'));
+      final due = tester.getCenter(find.text('下一筆扣款'));
       expect((budget.dy - due.dy).abs() < 1, isTrue);
       expect(due.dx > budget.dx, isTrue);
     });
@@ -92,4 +95,77 @@ void main() {
       expect(find.text(ledger.money(left.abs())), findsWidgets);
     });
   }
+
+  // The user, 2026-12-22: three to a row, and the row read across. Each
+  // row of the cards on one line whatever the fonts and however far a
+  // word is shrunk, and no title pushed off by a badge.
+  Ledger spentTo(int share) {
+    final ledger = demoLedger();
+    final spent = ledger.reportService.expense(2026, 10);
+    ledger.budgetCommands.setBudget(allSpending, spent * 100 ~/ share);
+    return ledger;
+  }
+
+  final states = <String, (Ledger Function(), String, String)>{
+    'a budget within': (() => spentTo(55), '還能花', '已用 55%'),
+    'a budget near its limit': (() => spentTo(92), '還能花', '快用完 · 92%'),
+    'a budget over': (() => spentTo(130), '本月超支', '已用 130%'),
+    'a budget far over': (
+      () => demoLedger()..budgetCommands.setBudget(allSpending, 1),
+      '本月超支',
+      '已用 超過 999%',
+    ),
+    'a large book': (largeLedger, '還能花', '已用 73%'),
+  };
+  for (final MapEntry(key: name, value: (book, title, share))
+      in states.entries) {
+    for (final width in [320.0, 360.0, 411.0]) {
+      testWidgets('$name on ${width.toInt()} dp: three cards, each row of '
+          'them on one line', (tester) async {
+        await show(tester, width, 1, book: book());
+        final plan = find.byType(PlanSection);
+        Finder text(Pattern words) =>
+            find.descendant(of: plan, matching: find.textContaining(words));
+        double middle(Pattern words) => tester.getCenter(text(words)).dy;
+        final figures = [
+          for (final figure in tester.widgetList<Text>(
+            text(RegExp(r'^(▲\u00A0)?[\d,]+$')),
+          ))
+            tester.getCenter(find.byWidget(figure)).dy,
+        ];
+        expect(figures, hasLength(3));
+        for (final row in [
+          [middle(title), middle('下一筆扣款'), middle('投資今日')],
+          figures,
+          [
+            tester.getCenter(find.descendant(of: plan, matching: _bar)).dy,
+            middle('Netflix'),
+            middle(RegExp(r'^\d+\.\d%$')),
+          ],
+          [middle(share), middle('明天'), middle('10/2 收盤')],
+        ]) {
+          for (final at in row) {
+            expect(at, closeTo(row.first, 0.6), reason: '$row');
+          }
+        }
+        // As tall as its rows: no blank left under them.
+        final under = tester.getRect(text('明天')).bottom;
+        expect(tester.getRect(plan).bottom - under, lessThan(20));
+      });
+    }
+  }
+
+  for (final (share, filled) in [(1, 1), (55, 6), (99, 9), (100, 10)]) {
+    testWidgets('$share% of the budget used fills $filled of ten segments', (
+      tester,
+    ) async {
+      final ledger = demoLedger();
+      final spent = ledger.reportService.expense(2026, 10);
+      ledger.budgetCommands.setBudget(allSpending, spent * 100 ~/ share);
+      await show(tester, 360, 1, book: ledger);
+      expect(tester.widget<DayBar>(_bar).passed, filled);
+    });
+  }
 }
+
+final _bar = find.byType(DayBar);

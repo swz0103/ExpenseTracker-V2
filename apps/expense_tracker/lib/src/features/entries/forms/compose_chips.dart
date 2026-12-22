@@ -408,12 +408,14 @@ class WordChip extends StatelessWidget {
     required this.color,
     this.picked = false,
     this.spoken,
+    this.fill = AppColors.surface,
   });
 
   final String label;
   final VoidCallback onTap;
   final Color color;
   final bool picked;
+  final Color fill;
 
   /// What a screen reader calls it, when more than [label], such as
   /// 付款帳戶：隨身現金.
@@ -428,6 +430,7 @@ class WordChip extends StatelessWidget {
       child: TintedChip(
         color: color,
         picked: picked,
+        fill: fill,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s3,
           vertical: Space.s2,

@@ -40,6 +40,13 @@ final class Reminder {
   /// [title] without the amount.
   final String? _bare;
 
+  /// The two halves of [title] around its first colon, for a chip half a
+  /// page wide: 繳卡費, and 玉山卡 12,345.
+  (String what, String about) get halves => switch (title.indexOf('：')) {
+    < 0 => ('', title),
+    final at => (title.substring(0, at), title.substring(at + 1)),
+  };
+
   /// This reminder without its amount, for a calendar that should not
   /// show one: 「繳卡費：玉山卡」.
   Reminder get withoutAmount => Reminder(

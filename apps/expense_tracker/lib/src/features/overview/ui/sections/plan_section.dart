@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
 import 'package:design/display/amount.dart';
@@ -13,7 +12,8 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../../core/ledger/ledger.dart';
-import '../../../../core/messages/amount_messages.dart' show usedShare;
+import '../../../../core/messages/amount_messages.dart'
+    show percentShown, usedShare;
 import '../../../../core/messages/market_messages.dart';
 import '../../../../core/widgets/entry_tile.dart';
 import '../../../../core/navigation/nav.dart';
@@ -153,10 +153,11 @@ class PlanSection extends StatelessWidget {
   /// The size of the mark before a card's title.
   static const _mark = 14.0;
 
-  /// 預算 as on its own page, made small: what is left of the month's
-  /// limit, what is spent of it, and a segment a day, the days gone
-  /// filled. Every line stays on one line. Without a total budget, what
-  /// the month has cost and 設定預算. With its figure.
+  /// 預算 made small: what is left of the month's limit, ten segments
+  /// filled as far as the share used, and that share; 快用完 with the
+  /// share in its colour near the limit, the figure in red past it.
+  /// Without a total budget, what the month has cost and 設定預算. With
+  /// its figure.
   (String, List<_Words>, Widget) _budgetTile() {
     final (year, m) = month;
     final budgets = ledger.budgetSpending.budgetService;
@@ -165,7 +166,6 @@ class PlanSection extends StatelessWidget {
     // the month's spending alone when no whole budget is set.
     final whole = budgets.wholeBudget(year, m);
     final spent = whole?.spent ?? ledger.reportService.expense(year, m);
-    final (gone, days) = budgets.daysGone(year, m);
     final today = ledger.today;
     final current = today.year == year && today.month == m;
     // 本月 only when the month shown is this month.
@@ -185,78 +185,42 @@ class PlanSection extends StatelessWidget {
     };
     final used = whole == null ? 0 : percent(whole.spent, whole.allowed);
     final figure = ledger.money(status == null ? spent : budgetFigure(status));
+    final look = status == null ? null : budgetLook(status);
+    // A badge beside the title would push it off a third of the page:
+    // the line under the figure says it, in the badge's colour.
+    final share = switch (status) {
+      null => _setBudget,
+      BudgetNear() => '${budgetLook(status).words} · ${percentShown(used)}',
+      _ => usedShare(used),
+    };
+    final alert = look != null && look.alerts ? look.color : null;
     return (
       figure,
-      [(lead, true), if (status != null) (usedShare(used), false)],
-      ColorCard(
+      [(lead, true), (share, false)],
+      _card(
         color: ToolColors.budgets,
-        radius: Radii.largeIncreased,
-        padding: _padding,
         onTap: () => nav.open(AppRoutes.budgets),
-        label: '預算，$lead $figure',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _budgetHead(
-              lead,
-              status == null || status is BudgetWithin
-                  ? null
-                  : budgetLook(status),
+        label: ['預算', '$lead $figure', if (status != null) share].join('，'),
+        glyph: Glyph.budget,
+        title: lead,
+        figure: figure,
+        tone: status is BudgetOver ? AppColors.negative : AppColors.ink,
+        under: [
+          if (status == null)
+            _line(share, accentSmall)
+          else ...[
+            _UsedBar(used, color: alert ?? AppColors.accent),
+            _line(
+              share,
+              alert == null
+                  ? mutedCaption
+                  : _underStyle.copyWith(color: deepOf(alert)),
             ),
-            const SizedBox(height: Space.s2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                figure,
-                style: _figureStyle.copyWith(color: AppColors.ink),
-              ),
-            ),
-            const SizedBox(height: Space.s2),
-            if (status == null)
-              const OneLine('設定預算 ›', style: accentSmall)
-            else
-              _tenths(current ? (gone * 10 / days).ceil() : 10, current, used),
           ],
-        ),
+        ],
       ),
     );
   }
-
-  /// The budget's icon and [title], such as 還能花, 本月超支 or 9 月花了,
-  /// with the badge of [alert] (快用完 or 超支) when there is one.
-  Widget _budgetHead(String title, StatusLook? alert) => Row(
-    children: [
-      Expanded(child: _head(Glyph.budget, title, ToolColors.budgets)),
-      if (alert != null) StatusBadge(alert),
-    ],
-  );
-
-  /// A card's small mark and [title] in [color]'s deep tint, as 首頁's
-  /// three cards open.
-  static Widget _head(Glyph glyph, String title, Color color) => Row(
-    children: [
-      GlyphIcon(glyph, size: _mark, tinted: false, color: deepOf(color)),
-      const SizedBox(width: Space.s1),
-      Expanded(
-        child: OneLine(
-          title,
-          style: _titleStyle.copyWith(color: deepOf(color)),
-        ),
-      ),
-    ],
-  );
-
-  /// Ten segments for the month, [passed] of them filled (the last one
-  /// today's when [current]), and the share of the budget [used] at their
-  /// end; under them when the share leaves the bar too little room, as
-  /// far over a budget (R111-4).
-  Widget _tenths(int passed, bool current, int used) => _BesideOrUnder(
-    children: [
-      DayBar(passed: passed, days: 10, today: current, height: 10),
-      Text(usedShare(used), style: mutedCaption),
-    ],
-  );
 
   /// 下一筆扣款: the next item's amount, and under it its name and when it
   /// falls due (今天, 明天, N 天後); 已到期 N 筆 in red for those due and
@@ -267,59 +231,42 @@ class PlanSection extends StatelessWidget {
     final next = items.isEmpty ? null : items.first;
     final day = next == null ? null : ledger.recurringService.nextDate(next);
     final until = day?.difference(ledger.today).inDays;
-    final (String figure, Color tone) = switch (next) {
-      null => ('—', AppColors.ink),
-      _ when due.isNotEmpty => (
-        '已到期 ${countOf(due.length, CountUnit.entries)}',
-        AppColors.negative,
-      ),
-      final item => (
-        ledger.orDots(recurringAmount(ledger, item)),
-        AppColors.ink,
-      ),
-    };
+    final figure = next == null
+        ? '—'
+        : ledger.orDots(recurringAmount(ledger, next));
     final when = switch (until) {
       null => null,
-      _ when due.isNotEmpty => null,
+      _ when due.isNotEmpty => '已到期 ${countOf(due.length, CountUnit.entries)}',
       0 => Words.today,
       1 => Words.tomorrow,
       final n => '${countOf(n, CountUnit.days)}後',
     };
     // The name and the day each on a line: a third of the page is too
     // narrow for both.
-    final under = [next?.name ?? Words.noDue, ?when];
+    final name = next?.name ?? Words.noDue;
     return (
       figure,
-      [(Words.nextDue, true), for (final line in under) (line, false)],
-      ColorCard(
+      [(Words.nextDue, true), (name, false), if (when != null) (when, false)],
+      _card(
         color: ToolColors.recurring,
-        radius: Radii.largeIncreased,
-        padding: _padding,
         onTap: () => nav.open(AppRoutes.recurring),
-        label: [Words.nextDue, figure, ...under].join('，'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _head(Glyph.cycleCalendar, Words.nextDue, ToolColors.recurring),
-            const SizedBox(height: Space.s2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(figure, style: _figureStyle.copyWith(color: tone)),
+        label: [Words.nextDue, figure, name, ?when].join('，'),
+        glyph: Glyph.cycleCalendar,
+        title: Words.nextDue,
+        figure: figure,
+        under: [
+          _line(name, _underStyle),
+          if (when != null)
+            _line(
+              when,
+              due.isEmpty
+                  ? mutedCaption
+                  : _underStyle.copyWith(color: AppColors.negative),
             ),
-            const SizedBox(height: Space.half),
-            for (final line in under) OneLine(line, style: _underStyle),
-          ],
-        ),
+        ],
       ),
     );
   }
-
-  /// The line under a card's figure.
-  static const _underStyle = TextStyle(
-    fontSize: TextSize.caption,
-    fontWeight: FontWeight.w700,
-  );
 
   /// 投資今日: how the holdings moved on the last close, in the market's
   /// colours with ▲▼, and under it the share and the day of the close;
@@ -332,166 +279,196 @@ class PlanSection extends StatelessWidget {
     final hidden = ledger.amounts.hidden;
     final quoted = ledger.marketData.quotedOn;
     final figure = quoted == null ? '—' : ledger.orDots(marketMove(change));
-    final under = quoted == null
-        ? const ['尚無收盤價']
-        : [marketShare(change, before, hidden: hidden), formatMd(quoted)];
+    final (share, day) = quoted == null
+        ? ('尚無收盤價', null)
+        : (percentSize(change, before), '${formatMd(quoted)} 收盤');
     return (
       figure,
-      [(Words.marketToday, true), for (final line in under) (line, false)],
-      ColorCard(
+      [
+        (Words.marketToday, true),
+        (share, false),
+        if (day != null) (day, false),
+      ],
+      _card(
         color: ToolColors.investments,
-        radius: Radii.largeIncreased,
-        padding: _padding,
         onTap: () => nav.open(AppRoutes.investments),
         label: quoted == null
-            ? '${Words.marketToday}，尚無收盤價'
+            ? '${Words.marketToday}，$share'
             : '${Words.marketToday}，${ledger.spoken(change, sense: AmountSense.market)}，'
-                  '${marketDayMove(change, before, hidden: hidden)}，${formatMd(quoted)} 收盤',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _head(Glyph.investment, Words.marketToday, ToolColors.investments),
-            const SizedBox(height: Space.s2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                figure,
-                style: _figureStyle.copyWith(
-                  // The dots hide which way the book moved (R136-4).
-                  color: hidden || quoted == null
-                      ? AppColors.ink
-                      : AppColors.ofMarket(change),
-                ),
-              ),
-            ),
-            const SizedBox(height: Space.half),
-            for (final line in under) OneLine(line, style: _underStyle),
-          ],
-        ),
+                  '${marketDayMove(change, before, hidden: hidden)}，$day',
+        glyph: Glyph.investment,
+        title: Words.marketToday,
+        figure: figure,
+        // The dots hide which way the book moved (R136-4).
+        tone: hidden || quoted == null
+            ? AppColors.ink
+            : AppColors.ofMarket(change),
+        under: [
+          _line(share, _underStyle),
+          if (day != null) _line(day, mutedCaption),
+        ],
       ),
     );
   }
+
+  static const _setBudget = '設定預算 ›';
+
+  /// One of the three cards, all laid out alike so they read across: the
+  /// mark and [title], the [figure] in [tone], and the lines [under] it,
+  /// each row as tall on one card as on the next.
+  Widget _card({
+    required Color color,
+    required VoidCallback onTap,
+    required String label,
+    required Glyph glyph,
+    required String title,
+    required String figure,
+    required List<Widget> under,
+    Color tone = AppColors.ink,
+  }) => ColorCard(
+    color: color,
+    radius: Radii.largeIncreased,
+    padding: _padding,
+    onTap: onTap,
+    label: label,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            GlyphIcon(glyph, size: _mark, tinted: false, color: deepOf(color)),
+            const SizedBox(width: Space.s1),
+            Expanded(
+              child: _line(title, _titleStyle.copyWith(color: deepOf(color))),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s1),
+        _Figure(figure, _figureStyle.copyWith(color: tone)),
+        const SizedBox(height: Space.s1),
+        ...under,
+      ],
+    ),
+  );
+
+  /// Words on one line, as tall whatever is in them and however far they
+  /// are shrunk: 明天, Netflix and 10/2 are drawn from different fonts,
+  /// whose lines are not.
+  static Widget _line(String words, TextStyle style) => Builder(
+    builder: (context) => ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight:
+            MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+            _lineHeight,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        heightFactor: 1,
+        child: OneLine(
+          words,
+          style: style,
+          strutStyle: _strut(context, style, _lineHeight),
+        ),
+      ),
+    ),
+  );
+
+  /// Holds a line set in [style] to [height] times its size, whichever
+  /// font its words come from.
+  static StrutStyle _strut(
+    BuildContext context,
+    TextStyle style,
+    double height,
+  ) {
+    final base = DefaultTextStyle.of(context).style;
+    return StrutStyle(
+      fontFamily: base.fontFamily,
+      fontFamilyFallback: base.fontFamilyFallback,
+      fontSize: style.fontSize,
+      height: height,
+      leadingDistribution: TextLeadingDistribution.even,
+      forceStrutHeight: true,
+    );
+  }
+
+  static const _lineHeight = 1.4;
+
+  /// The first line under a card's figure; what stands under that is
+  /// quieter, [mutedCaption].
+  static const _underStyle = TextStyle(
+    fontSize: TextSize.caption,
+    fontWeight: FontWeight.w700,
+  );
 }
 
-/// A bar and the words that end it: the words at their own width on the
-/// bar's right, the bar taking the rest, while that leaves the bar at
-/// least [_leastBar]; else the bar across and the words under its end.
-/// Unlike a [LayoutBuilder] it can say how tall it is for a width, as
-/// the cards it sits in, side by side and as tall as each other, ask.
 /// Words on a card, and whether they are its title.
 typedef _Words = (String, bool);
 
-class _BesideOrUnder extends MultiChildRenderObjectWidget {
-  const _BesideOrUnder({required super.children})
-    : assert(children.length == 2);
+/// A card's figure on one line, drawn smaller when its card is too
+/// narrow, but its row as tall as beside it: a ▲ before it smaller than
+/// its digits, so they start near the edge and stand on the same line as
+/// the figures of the other cards.
+class _Figure extends StatelessWidget {
+  const _Figure(this.figure, this.style);
+
+  final String figure;
+  final TextStyle style;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderBesideOrUnder();
-}
-
-/// The least width the budget's ten segments are drawn in beside its
-/// share: two pixels apart, each still a segment.
-const _leastBar = 60.0;
-
-class _BesideOrUnderData extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderBesideOrUnder extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _BesideOrUnderData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _BesideOrUnderData> {
-  RenderBox get _bar => firstChild!;
-  RenderBox get _words => lastChild!;
-
-  double get _wordsWidth => _words.getMaxIntrinsicWidth(double.infinity);
-
-  bool _beside(double width) => width - Space.s2 - _wordsWidth >= _leastBar;
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _BesideOrUnderData) {
-      child.parentData = _BesideOrUnderData();
-    }
-  }
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      _leastBar + Space.s2 + _wordsWidth;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _bar.getMaxIntrinsicWidth(height) + Space.s2 + _wordsWidth;
-
-  double _height(double width, double Function(RenderBox, double) of) {
-    if (!_beside(width)) {
-      return of(_bar, width) + Space.s1 + of(_words, width);
-    }
-    final words = _wordsWidth;
-    return math.max(of(_bar, width - Space.s2 - words), of(_words, words));
-  }
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _height(width, (c, w) => c.getMinIntrinsicHeight(w));
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _height(width, (c, w) => c.getMaxIntrinsicHeight(w));
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) {
-    final width = constraints.maxWidth;
-    return constraints.constrain(
-      Size(
-        width,
-        _height(
-          width,
-          (c, w) => c.getDryLayout(BoxConstraints(maxWidth: w)).height,
+  Widget build(BuildContext context) {
+    final arrow = figure.startsWith(RegExp('[▲▼]')) ? 1 : 0;
+    return SizedBox(
+      height: MediaQuery.textScalerOf(context).scale(style.fontSize!) * _height,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (arrow > 0)
+                TextSpan(
+                  text: figure.substring(0, arrow),
+                  style: const TextStyle(fontSize: TextSize.caption),
+                ),
+              TextSpan(text: figure.substring(arrow)),
+            ],
+          ),
+          style: style,
+          strutStyle: PlanSection._strut(context, style, _height),
         ),
       ),
     );
   }
 
-  @override
-  void performLayout() {
-    final width = constraints.maxWidth;
-    final words = math.min(_wordsWidth, width);
-    final barData = _bar.parentData! as _BesideOrUnderData;
-    final wordsData = _words.parentData! as _BesideOrUnderData;
-    if (_beside(width)) {
-      final barWidth = width - Space.s2 - words;
-      _bar.layout(
-        BoxConstraints.tightFor(width: barWidth),
-        parentUsesSize: true,
-      );
-      _words.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
-      final height = math.max(_bar.size.height, _words.size.height);
-      barData.offset = Offset(0, (height - _bar.size.height) / 2);
-      wordsData.offset = Offset(
-        width - _words.size.width,
-        (height - _words.size.height) / 2,
-      );
-      size = constraints.constrain(Size(width, height));
-      return;
-    }
-    _bar.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-    _words.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
-    barData.offset = Offset.zero;
-    wordsData.offset = Offset(
-      width - _words.size.width,
-      _bar.size.height + Space.s1,
-    );
-    size = constraints.constrain(
-      Size(width, _bar.size.height + Space.s1 + _words.size.height),
-    );
-  }
+  static const _height = 1.3;
+}
+
+/// Ten segments as far filled as [used], a percent of the budget: one
+/// once anything is spent, all ten only when all of it is. As tall as a
+/// line of words, so what stands under it lines up with the next card.
+class _UsedBar extends StatelessWidget {
+  const _UsedBar(this.used, {required this.color});
+
+  final int used;
+  final Color color;
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  Widget build(BuildContext context) => SizedBox(
+    height:
+        MediaQuery.textScalerOf(context).scale(TextSize.caption) *
+        PlanSection._lineHeight,
+    child: Center(
+      child: DayBar(
+        passed: switch (used) {
+          <= 0 => 0,
+          >= 100 => 10,
+          _ => (used / 10).round().clamp(1, 9),
+        },
+        days: 10,
+        today: false,
+        color: color,
+        height: 8,
+      ),
+    ),
+  );
 }

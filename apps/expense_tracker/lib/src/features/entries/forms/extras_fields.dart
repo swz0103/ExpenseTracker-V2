@@ -132,9 +132,10 @@ final class ExtrasFields {
                     name,
                     () => _a.update(() => _f.toggleMerchant(name)),
                     color: _a.color,
+                    fill: _key,
                     picked: name == _f.merchant,
                   ),
-                WordChip('＋', _a.pickMerchant, color: _a.color),
+                WordChip('＋', _a.pickMerchant, color: _a.color, fill: _key),
               ]),
             _named(Words.tag, [
               for (final tag in _f.tagChoices())
@@ -142,15 +143,22 @@ final class ExtrasFields {
                   '#$tag',
                   () => _a.update(() => _f.toggleTag(tag)),
                   color: _a.color,
+                  fill: _key,
                   picked: _f.tags.contains(tag),
                 ),
-              WordChip('＋', _a.pickTags, color: _a.color),
+              WordChip('＋', _a.pickTags, color: _a.color, fill: _key),
             ]),
             const SizedBox(height: Space.s2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(child: NoteField(controller: _a.note, viewing: false)),
+                Expanded(
+                  child: NoteField(
+                    controller: _a.note,
+                    viewing: false,
+                    fill: _key,
+                  ),
+                ),
                 if (photos != null) ...[
                   const SizedBox(width: Space.s2),
                   _a.receiptSquare(photos),
@@ -176,4 +184,8 @@ final class ExtrasFields {
       ],
     ),
   );
+
+  /// The fill of what is picked or typed in the panel: the keypad's
+  /// keys', which shows on the panel's grey.
+  static const _key = AppColors.paper;
 }

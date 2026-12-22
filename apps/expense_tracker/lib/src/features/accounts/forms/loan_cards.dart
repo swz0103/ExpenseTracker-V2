@@ -327,38 +327,43 @@ class LoanEstimate extends StatelessWidget {
         ),
       );
     }
-    return Row(
-      children: [
-        Expanded(
-          child: _EstimateBlock(
-            glyph: Glyph.cash,
-            tone: AppColors.accent,
-            label: switch (repay) {
-              LoanRepay.even => '每月繳',
-              LoanRepay.principal => '第一個月',
-              LoanRepay.interest => '每月利息',
-            },
-            value: money(plan.first),
-            sub: switch (repay) {
-              // The last month of equal payments pays off what rounding
-              // left, so it differs by a few NT\$: said when it does.
-              LoanRepay.even when plan.last == plan.first => '',
-              LoanRepay.even || LoanRepay.principal => '最後 ${money(plan.last)}',
-              LoanRepay.interest => '到期還本金',
-            },
+    // As tall as each other: only one of them may have a line under it.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _EstimateBlock(
+              glyph: Glyph.cash,
+              tone: AppColors.accent,
+              label: switch (repay) {
+                LoanRepay.even => '每月繳',
+                LoanRepay.principal => '第一個月',
+                LoanRepay.interest => '每月利息',
+              },
+              value: money(plan.first),
+              sub: switch (repay) {
+                // The last month of equal payments pays off what rounding
+                // left, so it differs by a few NT\$: said when it does.
+                LoanRepay.even when plan.last == plan.first => '',
+                LoanRepay.even ||
+                LoanRepay.principal => '最後 ${money(plan.last)}',
+                LoanRepay.interest => '到期還本金',
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: Space.s2),
-        Expanded(
-          child: _EstimateBlock(
-            glyph: Glyph.coins,
-            tone: color,
-            label: '總利息',
-            value: money(plan.interest),
-            sub: '',
+          const SizedBox(width: Space.s2),
+          Expanded(
+            child: _EstimateBlock(
+              glyph: Glyph.coins,
+              tone: color,
+              label: '總利息',
+              value: money(plan.interest),
+              sub: '',
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

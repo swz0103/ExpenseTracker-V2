@@ -69,32 +69,18 @@ class TagSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TagSummaryHeading(
-            project: project,
-            recent: recent,
-            menu: menu,
-            today: today,
-          ),
-          const SizedBox(height: Space.s2),
-          OneLine(
-            shown.money(spent),
-            semanticsLabel: spokenTotal(project, shown),
-            style: const TextStyle(
-              fontSize: TextSize.big,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          KeepFigures(
-            child: Text(
-              '${project.days > 1 ? '${TagsWords.aDay(shown.money(project.perDay))} · ' : ''}'
-              '${countOf(project.entries.length, CountUnit.entries)}',
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
-            ),
-          ),
+          // The figures beside the ⋯ menu, not under it: it is taller than
+          // the line of days, which left a gap over the total.
+          if (menu case final menu?)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _figures(ink)),
+                menu,
+              ],
+            )
+          else
+            _figures(ink),
           if (parts.isNotEmpty && spent > 0) ...[
             const SizedBox(height: Space.s4),
             TagCategoryShares(
@@ -120,6 +106,34 @@ class TagSummaryCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The days, the total, and a day's with how many entries.
+  Widget _figures(Color ink) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      TagSummaryHeading(project: project, recent: recent, today: today),
+      const SizedBox(height: Space.s2),
+      OneLine(
+        shown.money(project.spent),
+        semanticsLabel: spokenTotal(project, shown),
+        style: const TextStyle(
+          fontSize: TextSize.big,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      KeepFigures(
+        child: Text(
+          '${project.days > 1 ? '${TagsWords.aDay(shown.money(project.perDay))} · ' : ''}'
+          '${countOf(project.entries.length, CountUnit.entries)}',
+          style: TextStyle(
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
+      ),
+    ],
+  );
 
   /// The cover in one sentence: the tag, its days, what it came to, a
   /// day's, how many entries and its largest categories.
@@ -154,13 +168,12 @@ String tagDays(TagSummary project, DateTime today) => project.from == project.to
 const shownCategories = 5;
 
 /// The top of a tag's summary card: 最近, the tag's days and its name on
-/// the cover of 標籤與商家, beside the ⋯ menu on the tag's own page.
+/// the cover of 標籤與商家; the days alone on the tag's own page.
 class TagSummaryHeading extends StatelessWidget {
   const TagSummaryHeading({
     super.key,
     required this.project,
     required this.recent,
-    required this.menu,
     required this.today,
   });
 
@@ -171,44 +184,35 @@ class TagSummaryHeading extends StatelessWidget {
 
   /// The cover of 標籤與商家: 最近 and the tag's name.
   final bool recent;
-  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
     final color = nameColor(project.tag);
     final ink = deepOf(color);
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (recent) _RecentBadge(color: color),
-              Text(
-                tagDays(project, today),
-                style: TextStyle(
-                  fontSize: TextSize.body,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
-                ),
-              ),
-              if (recent)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.s1),
-                  child: Text(
-                    TagsWords.tag(project.tag),
-                    style: TextStyle(
-                      fontSize: TextSize.large,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                    ),
-                  ),
-                ),
-            ],
+        if (recent) _RecentBadge(color: color),
+        Text(
+          tagDays(project, today),
+          style: TextStyle(
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w700,
+            color: ink,
           ),
         ),
-        ?menu,
+        if (recent)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s1),
+            child: Text(
+              TagsWords.tag(project.tag),
+              style: TextStyle(
+                fontSize: TextSize.large,
+                fontWeight: FontWeight.w800,
+                color: ink,
+              ),
+            ),
+          ),
       ],
     );
   }
