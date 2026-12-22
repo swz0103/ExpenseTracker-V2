@@ -163,7 +163,7 @@ void main() {
         // The face is lower than the cell: its edge is pressed as well.
         final last = cells.last;
         ButtonFace face() => tester.widget<ButtonFace>(last);
-        expect(face().color, AppColors.surface);
+        expect(face().color, PressColors.choice);
         await tester.tapAt(tester.getRect(last).topCenter + const Offset(0, 2));
         await tester.pumpAndSettle();
         expect(face().color, AppColors.accent);

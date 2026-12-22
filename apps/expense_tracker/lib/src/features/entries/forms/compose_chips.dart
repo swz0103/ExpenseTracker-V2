@@ -297,11 +297,7 @@ class PersonPill extends StatelessWidget {
               IconButton(
                 tooltip: '不是代墊',
                 onPressed: clear,
-                icon: GlyphIcon(
-                  Glyph.close,
-                  size: 14,
-                  color: _inkOf(color),
-                ),
+                icon: GlyphIcon(Glyph.close, size: 14, color: _inkOf(color)),
               ),
           ],
         ),

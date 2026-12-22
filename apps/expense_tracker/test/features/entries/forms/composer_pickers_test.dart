@@ -444,10 +444,10 @@ void main() {
         .widgetList<WordChip>(find.byType(WordChip))
         .where((c) => c.label == '＋' || c.label.startsWith('#'));
     expect(chips, isNotEmpty);
-    expect({for (final c in chips) c.fill}, {AppColors.paper});
+    expect({for (final c in chips) c.fill}, {PressColors.padKey});
     expect(
       tester.widget<NoteField>(find.byType(NoteField)).fill,
-      AppColors.paper,
+      PressColors.padKey,
     );
   });
 
