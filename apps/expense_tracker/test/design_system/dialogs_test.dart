@@ -1,3 +1,4 @@
+import 'package:design/components/button_face.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
@@ -75,9 +76,9 @@ void main() {
     ),
   );
 
-  /// The material behind the choice of [key].
-  Material fill(WidgetTester tester, Key key) => tester.widget<Material>(
-    find.descendant(of: find.byKey(key), matching: find.byType(Material)),
+  /// The face of the choice of [key].
+  ButtonFace fill(WidgetTester tester, Key key) => tester.widget<ButtonFace>(
+    find.descendant(of: find.byKey(key), matching: find.byType(ButtonFace)),
   );
 
   testWidgets('askText is the confirm block: its title, a field, 取消 and '

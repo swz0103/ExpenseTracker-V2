@@ -26,7 +26,9 @@ void main() {
   // 投資今日 sits in the same row as 還能花, and the row chooses three
   // across or two by all three. An entry and the amounts build 596
   // since 今天 lists the day's records as rows (2026-12-21), not cards.
-  const most = {'nothing': 0, 'a budget': 111, 'an entry': 596, 'amounts': 596};
+  // Each builds 3 more since the three cards stand in one row at every
+  // usual size (2026-12-22): a name and its day are a line each.
+  const most = {'nothing': 0, 'a budget': 114, 'an entry': 599, 'amounts': 599};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text
