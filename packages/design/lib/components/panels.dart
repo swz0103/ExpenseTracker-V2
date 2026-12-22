@@ -188,10 +188,10 @@ class PanelButton extends StatelessWidget {
       child: ButtonFace(
         onTap: onTap,
         color: solid == null
-            ? AppColors.surface
+            ? PressColors.choice
             : tinted
             ? tintOf(solid, 0.22)
-            : chosenFill(solid),
+            : solidFill(solid),
         child: OneLine(
           label,
           alignment: Alignment.center,
@@ -202,7 +202,7 @@ class PanelButton extends StatelessWidget {
                 ? AppColors.ink
                 : tinted
                 ? deepOf(solid)
-                : chosenInk(solid),
+                : solidInk(solid),
           ),
         ),
       ),

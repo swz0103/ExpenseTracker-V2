@@ -207,11 +207,10 @@ class _WeekStrip extends StatelessWidget {
       if (kinds.any((k) => k.index >= EntryType.buy.index))
         AppColors.investment,
     ];
-    // The chosen day in the app's own colour: solid on the light theme,
-    // a deep tint with a ring on the dark one. A day of another month can
+    // The chosen day in the app's own colour. A day of another month can
     // still be chosen, so it reads (hint); only days to come are faint.
     final ink = picked
-        ? chosenInk(AppColors.accent)
+        ? solidInk(AppColors.accent)
         : future
         ? AppColors.faint
         : outside
@@ -230,7 +229,7 @@ class _WeekStrip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Space.target),
           padding: const EdgeInsets.symmetric(vertical: Space.s2),
           decoration: BoxDecoration(
-            color: picked ? chosenFill(AppColors.accent) : null,
+            color: picked ? solidFill(AppColors.accent) : null,
             borderRadius: BorderRadius.circular(Radii.medium),
           ),
           child: Column(
@@ -267,7 +266,7 @@ class _WeekStrip extends StatelessWidget {
   }
 
   /// A dot in its kind's colour for each kind of entry on a day; on the
-  /// chosen day all in its words' colour, [solid].
+  /// chosen day's solid fill all in its words' colour, [solid].
   static Widget _dotsOf(List<Color> dots, Color? solid) => SizedBox(
     height: 6,
     child: Row(

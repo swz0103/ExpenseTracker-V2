@@ -214,7 +214,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     children: [
       for (final c in archived)
         ActionChip(
-          backgroundColor: AppColors.surface,
+          backgroundColor: PressColors.choice,
           side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.large),
@@ -224,7 +224,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             c.name,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: AppColors.muted,
+              color: PressColors.quiet,
             ),
           ),
           tooltip: '恢復「${c.name}」',
@@ -276,13 +276,13 @@ class _Kind extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = chosen ? chosenInk(color) : AppColors.muted;
+    final ink = chosen ? solidInk(color) : PressColors.quiet;
     return ReadAsButton(
       selected: chosen,
       label: '$label ${countOf(count, CountUnit.pieces)}',
       onTap: onTap,
       child: ButtonFace(
-        color: chosen ? chosenFill(color) : AppColors.surface,
+        color: chosen ? solidFill(color) : PressColors.choice,
         onTap: onTap,
         child: Text.rich(
           TextSpan(

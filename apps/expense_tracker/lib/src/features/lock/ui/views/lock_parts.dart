@@ -171,7 +171,7 @@ class BusyMark extends StatelessWidget {
       child: CircularProgressIndicator(
         strokeWidth: 2,
         // It turns on a solidButton of the accent or a kind colour.
-        color: chosenInk(AppColors.accent),
+        color: solidInk(AppColors.accent),
       ),
     );
   }

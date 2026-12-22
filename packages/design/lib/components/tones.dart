@@ -3,20 +3,47 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../theme.dart';
+import 'colours.dart';
 
-/// [color]'s hue at the lightness [light] (0 to 1, as the eye sees it)
-/// and with at most [most] of colour in it: how every coloured card and
-/// button of the dark theme is made, so they differ in hue alone.
+/// The dark theme's colours are of three kinds, each as light and as
+/// coloured in every hue (2026-12-22), so they differ in hue alone.
+enum Tone {
+  /// A card's ground ([tintOf]).
+  card(light: 0.365, most: 0.03),
+
+  /// What is filled: a button, an icon's square, a chart's bars and lines
+  /// ([solidFill], [markOf]), what is chosen among others. [solidInk]
+  /// reads on it at 4.5:1.
+  solid(light: 0.51, most: 0.085),
+
+  /// What is written or drawn thin: words, icons. As dim as reads at
+  /// 4.5:1 on every card.
+  words(light: 0.75, most: 0.07);
+
+  const Tone({required this.light, required this.most});
+
+  /// How light, 0 to 1 as the eye sees it, and how much colour, in OKLCH.
+  final double light;
+  final double most;
+
+  Color of(Color color) => toneOf(color, light: light, most: most);
+}
+
+/// [color]'s hue at the lightness [light] and with [most] of colour in
+/// it, less only for one that is itself nearly grey, as 關於's slate is.
 ///
 /// Worked out in OKLCH, where the same numbers look equally light and
-/// equally coloured in every hue. Mixed into the dark paper instead, as
-/// before 2026-12-22, orange and brick came out a muddy grey and gold a
-/// green beside blues that kept their colour. A colour that is all but
-/// grey, such as 關於's slate, stays as grey as it is.
+/// equally coloured in every hue. Mixed into the dark paper, or made
+/// equally bright in HSL, as before 2026-12-22, orange and brick came out
+/// a muddy grey card and a pale pink bar beside greens and blues that
+/// kept their colour.
 Color toneOf(Color color, {required double light, required double most}) {
   final (chroma, hue) = _hueOf(color);
-  return _color(light, math.min(chroma, most), hue);
+  return _color(light, most * math.min(chroma / _coloured, 1), hue);
 }
+
+/// From this much colour up, a colour is no grey.
+const _coloured = 0.065;
 
 /// How much colour [color] has, and its hue in radians: of its light
 /// value when it has two, the colour it was chosen as.

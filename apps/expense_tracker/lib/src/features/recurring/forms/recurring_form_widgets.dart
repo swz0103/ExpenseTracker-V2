@@ -42,14 +42,14 @@ class SideChoice extends StatelessWidget {
     return Semantics(
       selected: chosen,
       child: ButtonFace(
-        color: chosen ? chosenFill(kind) : AppColors.surface,
+        color: chosen ? solidFill(kind) : PressColors.choice,
         onTap: () => onChanged(side),
         child: Text(
           side ? Words.income : Words.expense,
           style: TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w800,
-            color: chosen ? chosenInk(kind) : AppColors.muted,
+            color: chosen ? solidInk(kind) : PressColors.quiet,
           ),
         ),
       ),
@@ -74,7 +74,7 @@ class FormFieldTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: PressColors.raised,
       borderRadius: BorderRadius.circular(Radii.large),
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.large),
@@ -92,7 +92,7 @@ class FormFieldTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: mutedTiny),
+                    Text(label, style: _tileLabel),
                     WholeText(
                       value,
                       style: const TextStyle(
@@ -111,6 +111,9 @@ class FormFieldTile extends StatelessWidget {
     );
   }
 }
+
+/// A [FormFieldTile]'s label.
+const _tileLabel = TextStyle(fontSize: TextSize.tiny, color: PressColors.quiet);
 
 /// The usual categories in a row, [chosen] marked, and the grid button
 /// that opens them all.
@@ -155,7 +158,7 @@ class CategoryChoiceRow extends StatelessWidget {
                     width: IconTile.large,
                     height: IconTile.large,
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: PressColors.choice,
                       borderRadius: BorderRadius.circular(Radii.large),
                     ),
                     alignment: Alignment.center,
@@ -225,7 +228,7 @@ class CategoryChoice extends StatelessWidget {
                           color: color,
                         ),
                       ),
-                if (chosen)
+                if (chosen && !Shade.dark)
                   Positioned(
                     right: -4,
                     top: -4,
@@ -248,7 +251,7 @@ class CategoryChoice extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.caption,
                 fontWeight: chosen ? FontWeight.w800 : FontWeight.w400,
-                color: chosen ? deepOf(color) : AppColors.muted,
+                color: chosen ? pressInk(deepOf(color)) : AppColors.muted,
               ),
             ),
           ],

@@ -499,7 +499,7 @@ class _BottomBar extends StatelessWidget {
           ],
         ),
         child: Material(
-          color: chosenFill(AppColors.accent),
+          color: solidFill(AppColors.accent),
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -514,7 +514,7 @@ class _BottomBar extends StatelessWidget {
               child: Center(
                 child: GlyphIcon(
                   Glyph.add,
-                  color: chosenInk(AppColors.accent),
+                  color: solidInk(AppColors.accent),
                   weight: 2,
                 ),
               ),

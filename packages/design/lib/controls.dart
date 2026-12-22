@@ -28,12 +28,13 @@ class Segments extends StatelessWidget {
   /// What of the target is left above and under the track.
   static const _outside = (Space.target - Controls.button) / 2;
 
-  /// The chosen one's fill: white on the light theme; on the dark one,
-  /// where nothing is white, solid as every other chosen one.
-  Color get _chosen => Shade.dark ? chosenFill(selectedColor) : AppColors.white;
+  /// The chosen one: white on the light theme; filled on the dark one, as
+  /// every other chosen one there.
+  Color get _chosen =>
+      pickedFill(selectedColor, picked: true, rest: AppColors.white);
 
   Color get _chosenWords =>
-      Shade.dark ? chosenInk(selectedColor) : selectedColor;
+      pickedInk(selectedColor, picked: true, rest: selectedColor);
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +234,7 @@ class TapArea extends StatelessWidget {
 }
 
 /// A rounded choice in a row of them, such as 買進 or 支出, filled with the
-/// interface colour when chosen. Small to look at, a full 48 dp to tap.
+/// interface colour when chosen, or ringed in it on the dark theme. Small to look at, a full 48 dp to tap.
 ///
 /// A [removable] pill is a filter in force, such as a date range over the
 /// records: it carries a cross, and a tap takes the filter away.
@@ -243,7 +244,7 @@ class ChoicePill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.background = AppColors.tile,
+    this.background = PressColors.pill,
   }) : removable = false;
 
   /// A filter in force, chosen-looking with a cross; [onRemove] takes it
@@ -255,7 +256,7 @@ class ChoicePill extends StatelessWidget {
   }) : selected = true,
        onTap = onRemove,
        removable = true,
-       background = AppColors.tile;
+       background = PressColors.pill;
 
   final String label;
   final bool selected;
@@ -278,7 +279,9 @@ class ChoicePill extends StatelessWidget {
       style: TextStyle(
         fontSize: TextSize.small,
         fontWeight: FontWeight.w600,
-        color: selected ? chosenInk(AppColors.accent) : AppColors.accent,
+        color: selected
+            ? solidInk(AppColors.accent)
+            : pressInk(AppColors.accent),
       ),
     );
     // Given a set width, as in a row of Expanded, it fills it; in a wrap
@@ -305,7 +308,7 @@ class ChoicePill extends StatelessWidget {
           vertical: Space.s1,
         ),
         decoration: BoxDecoration(
-          color: selected ? chosenFill(AppColors.accent) : background,
+          color: selected ? solidFill(AppColors.accent) : background,
           borderRadius: BorderRadius.circular(Radii.large),
         ),
         // As wide as its words in a wrap of pills, centred when a row
@@ -321,7 +324,9 @@ class ChoicePill extends StatelessWidget {
                     GlyphIcon(
                       Glyph.close,
                       size: 14,
-                      color: chosenInk(AppColors.accent),
+                      color: selected
+                          ? solidInk(AppColors.accent)
+                          : pressInk(AppColors.accent),
                     ),
                   ],
                 )

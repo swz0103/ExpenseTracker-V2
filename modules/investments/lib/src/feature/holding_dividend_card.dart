@@ -134,7 +134,7 @@ class HoldingDividendCard extends StatelessWidget {
                 height: 12,
                 decoration: BoxDecoration(
                   color: months.contains(m)
-                      ? dividendColor
+                      ? markOf(dividendColor)
                       : AppColors.white.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(Radii.extraSmall),
                 ),

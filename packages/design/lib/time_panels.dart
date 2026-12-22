@@ -245,7 +245,7 @@ class _RangePanelState extends State<_RangePanel> {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: edge ? chosenFill(color) : null,
+                  color: edge ? solidFill(color) : null,
                   shape: BoxShape.circle,
                 ),
                 // Grows with the phone's text until the circle is full, then
@@ -260,7 +260,7 @@ class _RangePanelState extends State<_RangePanel> {
                       color: out
                           ? AppColors.hint
                           : edge
-                          ? chosenInk(color)
+                          ? solidInk(color)
                           : AppColors.ink,
                     ),
                   ),

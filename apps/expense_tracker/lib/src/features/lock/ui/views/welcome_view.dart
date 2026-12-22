@@ -235,7 +235,7 @@ class _WelcomeViewState extends State<WelcomeView>
                           Glyph.add,
                           size: 18,
                           weight: 2.2,
-                          color: chosenInk(AppColors.accent),
+                          color: solidInk(AppColors.accent),
                         ),
                         const SizedBox(width: Space.s2),
                         const Text(
@@ -411,7 +411,7 @@ class _FoundBackupPill extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: chosenFill(AppColors.accent),
+                    color: solidFill(AppColors.accent),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
@@ -420,7 +420,7 @@ class _FoundBackupPill extends StatelessWidget {
                       : GlyphIcon(
                           Glyph.arrow,
                           size: 20,
-                          color: chosenInk(AppColors.accent),
+                          color: solidInk(AppColors.accent),
                         ),
                 ),
               ],

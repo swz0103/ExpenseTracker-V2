@@ -415,16 +415,16 @@ class _CalculatorState extends State<_Calculator> {
     // 完成 waits while the sum is not an amount.
     final held = done && _keys.amount is! AmountOk;
     final background = held
-        ? AppColors.tile
+        ? PressColors.pill
         : done
-        ? chosenFill(AppColors.accent)
+        ? solidFill(AppColors.accent)
         : operator || key == 'C' || key == '⌫'
-        ? AppColors.hero
-        : AppColors.tile;
+        ? PressColors.padSide
+        : PressColors.pill;
     final ink = held
-        ? AppColors.muted
+        ? PressColors.quiet
         : done
-        ? chosenInk(AppColors.accent)
+        ? solidInk(AppColors.accent)
         : operator || key == 'C' || key == '⌫'
         ? AppColors.accent
         : AppColors.ink;

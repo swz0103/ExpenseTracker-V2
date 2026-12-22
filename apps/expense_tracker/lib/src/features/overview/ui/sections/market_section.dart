@@ -251,10 +251,19 @@ class _MarketSectionState extends State<MarketSection> {
     final picked = h.code == _holding;
     final title = WholeText(
       h.name,
-      style: const TextStyle(fontSize: TextSize.small),
+      style: TextStyle(
+        fontSize: TextSize.small,
+        color: pickedInk(AppColors.accent, picked: picked),
+      ),
     );
-    final chart = Expanded(child: _moveBar(h, largest, axis, bar: bar));
-    final amount = _moveAmount(h, move, figure);
+    final chart = Expanded(
+      child: _moveBar(h, largest, axis, bar: bar, picked: picked),
+    );
+    final (words, tone) = move;
+    final amount = _moveAmount(h, (
+      words,
+      pickedInk(AppColors.accent, picked: picked, rest: tone),
+    ), figure);
     return InkWell(
       onTap: () => setState(() => _holding = picked ? null : h.code),
       borderRadius: BorderRadius.circular(Radii.small),
@@ -262,7 +271,13 @@ class _MarketSectionState extends State<MarketSection> {
         constraints: const BoxConstraints(minHeight: Space.target),
         padding: const EdgeInsets.symmetric(horizontal: Space.s1),
         decoration: BoxDecoration(
-          color: picked ? AppColors.selected.withValues(alpha: 0.6) : null,
+          color: !picked
+              ? null
+              : pickedFill(
+                  AppColors.accent,
+                  picked: true,
+                  rest: AppColors.selected.withValues(alpha: 0.6),
+                ),
           borderRadius: BorderRadius.circular(Radii.small),
         ),
         child: under
@@ -290,8 +305,13 @@ class _MarketSectionState extends State<MarketSection> {
   /// single holding's bar would only ever be full; with the amounts
   /// hidden, its side, colour and length would tell which way each
   /// moved, and by how much against the others (R140-3).
-  Widget _moveBar(Holding h, int largest, double axis, {required bool bar}) =>
-      bar && _quoted(h) && !widget.ledger.amounts.hidden
+  Widget _moveBar(
+    Holding h,
+    int largest,
+    double axis, {
+    required bool bar,
+    required bool picked,
+  }) => bar && _quoted(h) && !widget.ledger.amounts.hidden
       ? AxisBar(
           value: h.change,
           largest: largest,
@@ -300,6 +320,7 @@ class _MarketSectionState extends State<MarketSection> {
           minimum: 0.08,
           positive: AppColors.rise,
           negative: AppColors.fall,
+          ink: picked && Shade.dark ? solidInk(AppColors.accent) : null,
         )
       : const SizedBox.shrink();
 

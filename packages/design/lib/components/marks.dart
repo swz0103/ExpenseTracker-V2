@@ -30,14 +30,14 @@ class SquareIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: chosenFill(color),
+        color: solidFill(color),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
         glyph,
         size: size * 0.5,
-        color: chosenMark(color),
+        color: solidMark(color),
         tinted: false,
       ),
     );
@@ -80,7 +80,13 @@ class TickSwitch extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            color: value ? chosenFill(color) : tintOf(color, 0.3),
+            // Off is a grey that shows on a card and on a sheet of the dark
+            // theme, where a tint would be lost on both.
+            color: value
+                ? solidFill(color)
+                : Shade.dark
+                ? AppColors.line
+                : tintOf(color, 0.3),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -90,7 +96,9 @@ class TickSwitch extends StatelessWidget {
             weight: 2.2,
             tinted: false,
             color: value
-                ? chosenMark(color)
+                ? solidMark(color)
+                : Shade.dark
+                ? AppColors.faint
                 : Color.lerp(tintOf(color, 0.3), color, 0.35),
           ),
         ),
@@ -181,7 +189,7 @@ class RoundIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: filled ? chosenFill(color) : tintOf(color, 0.18),
+        color: filled ? solidFill(color) : tintOf(color, 0.18),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -202,7 +210,7 @@ class RoundIcon extends StatelessWidget {
         null => GlyphIcon(
           icon,
           size: size * 0.55,
-          color: filled ? chosenMark(color) : color,
+          color: filled ? solidMark(color) : color,
         ),
       },
     );
@@ -238,7 +246,8 @@ class LegendKey extends StatelessWidget {
             width: width,
             height: line || dashed ? 2.5 : 8,
             decoration: BoxDecoration(
-              color: markOf(color),
+              // A line over bars is lighter than they are when dark.
+              color: line ? color : markOf(color),
               borderRadius: BorderRadius.circular(Radii.extraSmall),
             ),
           ),

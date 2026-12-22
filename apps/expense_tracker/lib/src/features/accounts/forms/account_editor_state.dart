@@ -436,7 +436,7 @@ class AccountEditorState extends State<AccountEditor> {
                 color: color,
                 selected: key == shownIcon,
                 size: 40,
-                background: AppColors.white,
+                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.icon = key),
               ),
             ),
@@ -449,7 +449,7 @@ class AccountEditorState extends State<AccountEditor> {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: PressColors.raised,
                   borderRadius: BorderRadius.circular(Radii.medium),
                 ),
                 padding: const EdgeInsets.all(Space.half),
@@ -489,7 +489,7 @@ class AccountEditorState extends State<AccountEditor> {
               ChoicePill(
                 label: code == homeCode ? currencyName(code) : code,
                 selected: code == accountForm.currency,
-                background: AppColors.white,
+                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.currency = code),
               ),
               const SizedBox(width: Space.s2),
@@ -497,7 +497,7 @@ class AccountEditorState extends State<AccountEditor> {
             ChoicePill(
               label: '更多',
               selected: false,
-              background: AppColors.white,
+              background: PressColors.raised,
               onTap: _moreCurrencies,
             ),
           ],

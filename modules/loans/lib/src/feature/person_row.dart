@@ -25,7 +25,7 @@ class PersonInitial extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: chosenFill(nameColor(name)),
+      color: solidFill(nameColor(name)),
       shape: BoxShape.circle,
     ),
     alignment: Alignment.center,
@@ -35,7 +35,7 @@ class PersonInitial extends StatelessWidget {
       style: TextStyle(
         fontSize: size * 0.42,
         fontWeight: FontWeight.w800,
-        color: chosenInk(nameColor(name)),
+        color: solidInk(nameColor(name)),
       ),
     ),
   );
@@ -189,7 +189,7 @@ class _Pill extends StatelessWidget {
     onTap: onTap,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: PressColors.raised,
         borderRadius: BorderRadius.circular(Radii.full),
       ),
       child: Padding(
@@ -199,10 +199,10 @@ class _Pill extends StatelessWidget {
         ),
         child: Text(
           word,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w700,
-            color: AppColors.accent,
+            color: pressInk(AppColors.accent),
           ),
         ),
       ),

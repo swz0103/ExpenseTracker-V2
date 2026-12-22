@@ -65,9 +65,9 @@ class RecurringDayRow extends StatelessWidget {
             Expanded(
               child: _button(
                 RecurringWords.skipDay,
-                AppColors.white,
+                PressColors.raised,
                 skip,
-                ink: deepOf(ToolColors.recurring),
+                ink: pressInk(deepOf(ToolColors.recurring)),
                 key: Keys.recurringSkip(item.id, due.day),
               ),
             ),
@@ -382,8 +382,8 @@ class RecurringRestore extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
     onPressed: onPressed,
     style: solidButton(
-      AppColors.white,
-      ink: deepOf(ToolColors.recurring),
+      PressColors.raised,
+      ink: pressInk(deepOf(ToolColors.recurring)),
       radius: Radii.medium,
       padding: const EdgeInsets.symmetric(horizontal: Space.s3),
     ),

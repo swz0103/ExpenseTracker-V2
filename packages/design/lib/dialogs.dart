@@ -147,7 +147,11 @@ class DialogChoice extends StatelessWidget {
     };
     final off = onTap == null;
     return ButtonFace(
-      color: mark == null || off ? AppColors.surface : chosenFill(mark),
+      color: off
+          ? AppColors.surface
+          : mark == null
+          ? PressColors.choice
+          : solidFill(mark),
       onTap: onTap,
       child: Text(
         label,
@@ -159,7 +163,7 @@ class DialogChoice extends StatelessWidget {
               ? AppColors.muted
               : mark == null
               ? AppColors.ink
-              : chosenInk(mark),
+              : solidInk(mark),
         ),
       ),
     );
@@ -368,7 +372,7 @@ class _ItemChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
+    color: PressColors.choice,
     borderRadius: BorderRadius.circular(Radii.large),
     child: InkWell(
       borderRadius: BorderRadius.circular(Radii.large),

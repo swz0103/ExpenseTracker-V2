@@ -300,7 +300,7 @@ class _BudgetBar extends StatelessWidget {
                   width: width * progress.clamp(0, 100) / 100,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: WidgetColors.accent,
+                      color: WidgetColors.fill,
                       borderRadius: round,
                     ),
                   ),
@@ -375,7 +375,7 @@ class _Week extends StatelessWidget {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: i == today
-                                    ? WidgetColors.accent
+                                    ? WidgetColors.fill
                                     : WidgetColors.bar,
                                 borderRadius: BorderRadius.circular(
                                   Radii.small,

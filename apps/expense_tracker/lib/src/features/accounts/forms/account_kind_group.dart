@@ -53,7 +53,7 @@ extension KindGroup on AccountEditorState {
                   child: ChoicePill(
                     label: _kindLabelOf(kind),
                     selected: kind == accountForm.kind,
-                    background: AppColors.white,
+                    background: PressColors.raised,
                     onTap: locked ? null : () => _pickKind(kind),
                   ),
                 ),

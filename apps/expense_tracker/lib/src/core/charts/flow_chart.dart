@@ -197,10 +197,11 @@ class _FlowPainter extends CustomPainter {
         line.lineTo(point.dx, point.dy);
       }
     }
+    // In the tone of words, not of the bars it is drawn over.
     canvas.drawPath(
       line,
       Paint()
-        ..color = markOf(AppColors.investment)
+        ..color = AppColors.investment
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6,
     );
@@ -212,7 +213,7 @@ class _FlowPainter extends CustomPainter {
         point,
         r,
         Paint()
-          ..color = markOf(AppColors.investment)
+          ..color = AppColors.investment
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );

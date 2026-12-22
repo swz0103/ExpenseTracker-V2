@@ -73,7 +73,7 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
       glyph: glyph,
       label: label,
       color: AppColors.ink,
-      face: on ? AppColors.surface : AppColors.paper,
+      face: on ? PressColors.choice : AppColors.paper,
       radius: Radii.full,
       onPressed: on ? () => setState(() => _year += by) : null,
     );
@@ -148,10 +148,14 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
       label: BudgetWords.monthName(m),
       onTap: pick,
       child: Material(
-        color: chosen ? AppColors.selected : AppColors.surface,
+        color: pickedFill(
+          AppColors.accent,
+          picked: chosen,
+          rest: chosen ? AppColors.selected : AppColors.surface,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
-          side: chosen
+          side: chosen && !Shade.dark
               ? const BorderSide(color: AppColors.accent, width: 2)
               : BorderSide.none,
         ),
@@ -167,7 +171,11 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
                   style: TextStyle(
                     fontSize: TextSize.title,
                     fontWeight: FontWeight.w800,
-                    color: on ? AppColors.ink : AppColors.faint,
+                    color: pickedInk(
+                      AppColors.accent,
+                      picked: chosen,
+                      rest: on ? AppColors.ink : AppColors.faint,
+                    ),
                   ),
                 ),
                 Text(
@@ -179,7 +187,11 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
                   style: TextStyle(
                     fontSize: TextSize.small,
                     fontWeight: FontWeight.w700,
-                    color: tone,
+                    color: pickedInk(
+                      AppColors.accent,
+                      picked: chosen,
+                      rest: tone,
+                    ),
                   ),
                 ),
               ],
@@ -298,7 +310,7 @@ class _TagChoices extends StatelessWidget {
       children: [
         for (final tag in tags)
           ActionChip(
-            backgroundColor: AppColors.surface,
+            backgroundColor: PressColors.choice,
             side: BorderSide.none,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.large),

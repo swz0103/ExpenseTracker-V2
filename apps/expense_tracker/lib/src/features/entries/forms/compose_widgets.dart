@@ -337,7 +337,7 @@ class Bubble extends StatelessWidget {
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: color ?? AppColors.surface,
+          color: color ?? PressColors.choice,
           borderRadius: BorderRadius.circular(Radii.full),
         ),
         child: Padding(
@@ -351,7 +351,7 @@ class Bubble extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w600,
-              color: ink ?? AppColors.muted,
+              color: ink ?? PressColors.quiet,
             ),
           ),
         ),
@@ -425,24 +425,28 @@ class ChoiceStripItem extends StatelessWidget {
 
   Widget _item(BuildContext context, double side) {
     final lit = picked || solid;
+    // Picked it is filled on the dark theme, as every other one there.
+    final full = solid || (picked && Shade.dark);
     final mark = Container(
       width: side,
       height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: solid
-            ? chosenFill(color)
+        color: full
+            ? solidFill(color)
             : picked
             ? color.withValues(alpha: 0.14)
-            : AppColors.surface,
+            : PressColors.choice,
         borderRadius: BorderRadius.circular(Radii.large),
-        border: picked ? Border.all(color: color, width: 2) : null,
+        border: picked && !Shade.dark
+            ? Border.all(color: color, width: 2)
+            : null,
       ),
       child: GlyphIcon(
         icon,
         size: 22,
-        color: solid
-            ? chosenInk(color)
+        color: full
+            ? solidInk(color)
             : picked
             ? color
             : AppColors.muted,
@@ -451,7 +455,7 @@ class ChoiceStripItem extends StatelessWidget {
     final style = TextStyle(
       fontSize: TextSize.caption,
       fontWeight: lit ? FontWeight.w700 : FontWeight.w500,
-      color: lit ? color : AppColors.muted,
+      color: lit ? pressInk(color) : AppColors.muted,
     );
     // With large text, a line of the list [ChoiceStrip] lays out: the
     // mark beside the whole name, which a square 58 wide cuts to 「飲…」.

@@ -277,7 +277,7 @@ class _LookChoice extends StatelessWidget {
               style: TextStyle(
                 fontSize: TextSize.body,
                 fontWeight: FontWeight.w700,
-                color: chosen ? deepOf(_color) : AppColors.ink,
+                color: chosen ? pressInk(deepOf(_color)) : AppColors.ink,
               ),
             ),
           ],
@@ -286,8 +286,8 @@ class _LookChoice extends StatelessWidget {
     );
   }
 
-  /// [picture] in a rounded frame, thick and ticked when chosen. One not
-  /// chosen is not faded: half faded, dark was shown as a mid grey.
+  /// [picture] in a rounded frame, ticked when chosen, and thick on the
+  /// light theme. One not chosen is not faded: half faded, dark was shown as a mid grey.
   Widget _frame(Widget picture) {
     // The frame is drawn over the picture: under it, the picture's
     // corners covered the frame's.
@@ -298,8 +298,8 @@ class _LookChoice extends StatelessWidget {
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.large),
         border: Border.all(
-          color: chosen ? _color : AppColors.line,
-          width: chosen ? 3 : 1.5,
+          color: chosen && !Shade.dark ? _color : AppColors.line,
+          width: chosen && !Shade.dark ? 3 : 1.5,
         ),
       ),
       clipBehavior: Clip.antiAlias,
