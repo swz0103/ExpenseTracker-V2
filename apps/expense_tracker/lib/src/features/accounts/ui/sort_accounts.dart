@@ -135,7 +135,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
           constraints: const BoxConstraints(minHeight: Controls.tall),
           padding: const EdgeInsets.only(left: Space.s4),
           decoration: BoxDecoration(
-            color: softOf(color),
+            color: tintOf(color, 0.18),
             borderRadius: BorderRadius.circular(Radii.large),
           ),
           child: Row(

@@ -277,7 +277,6 @@ class _BigSegment extends StatelessWidget {
           color: chosen ? chosenFill(color) : tintOf(color, 0.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.large),
-            side: chosen ? chosenEdge(color) : BorderSide.none,
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(Radii.large),

@@ -277,7 +277,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         if (i > 0) const SizedBox(width: Space.s2),
         Expanded(
           child: ButtonFace(
-            color: p == _warning ? AppColors.accent : AppColors.surface,
+            color: p == _warning
+                ? chosenFill(AppColors.accent)
+                : AppColors.surface,
             padding: const EdgeInsets.all(Space.s1),
             onTap: () => setState(() => _warning = p),
             // Shrinks a little with the phone's largest text, so 100%
@@ -289,7 +291,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 style: TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
-                  color: p == _warning ? AppColors.onAccent : AppColors.ink,
+                  color: p == _warning
+                      ? chosenInk(AppColors.accent)
+                      : AppColors.ink,
                 ),
               ),
             ),

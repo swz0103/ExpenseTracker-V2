@@ -39,7 +39,7 @@ class _RepeatSheetState extends State<RepeatSheet> {
     button: true,
     selected: chosen,
     child: ButtonFace(
-      color: chosen ? AppColors.accent : AppColors.surface,
+      color: chosen ? chosenFill(AppColors.accent) : AppColors.surface,
       padding: EdgeInsets.zero,
       onTap: () => setState(onTap),
       child: Text(
@@ -47,7 +47,7 @@ class _RepeatSheetState extends State<RepeatSheet> {
         style: TextStyle(
           fontSize: TextSize.body,
           fontWeight: FontWeight.w800,
-          color: chosen ? AppColors.onAccent : AppColors.ink,
+          color: chosen ? chosenInk(AppColors.accent) : AppColors.ink,
         ),
       ),
     ),

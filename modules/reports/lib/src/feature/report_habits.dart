@@ -303,7 +303,7 @@ List<Widget> weekdaysSection(Report report) {
                                 decoration: BoxDecoration(
                                   color: i == heaviest
                                       ? markOf(AppColors.negative)
-                                      : softOf(markOf(AppColors.negative)),
+                                      : tintOf(AppColors.negative, 0.18),
                                   borderRadius: BorderRadius.circular(
                                     Radii.small,
                                   ),

@@ -26,7 +26,7 @@ class DialogFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.paper,
+    backgroundColor: AppColors.dialog,
     insetPadding: const EdgeInsets.symmetric(
       horizontal: Space.s4,
       vertical: Space.s6,

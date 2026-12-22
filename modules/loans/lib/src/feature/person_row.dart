@@ -24,7 +24,10 @@ class PersonInitial extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(color: nameColor(name), shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: chosenFill(nameColor(name)),
+      shape: BoxShape.circle,
+    ),
     alignment: Alignment.center,
     child: Text(
       _initial(name),
@@ -32,7 +35,7 @@ class PersonInitial extends StatelessWidget {
       style: TextStyle(
         fontSize: size * 0.42,
         fontWeight: FontWeight.w800,
-        color: wordsOn(nameColor(name)),
+        color: chosenInk(nameColor(name)),
       ),
     ),
   );

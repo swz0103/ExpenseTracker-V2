@@ -206,14 +206,14 @@ class WidgetRow extends StatelessWidget {
           _Round(
             mark: '−',
             label: '記支出',
-            color: WidgetColors.expense,
+            color: WidgetColors.expenseButton,
             onTap: onExpense,
           ),
           const SizedBox(width: Space.s2),
           _Round(
             mark: '＋',
             label: '記收入',
-            color: WidgetColors.income,
+            color: WidgetColors.incomeButton,
             onTap: onIncome,
           ),
         ],

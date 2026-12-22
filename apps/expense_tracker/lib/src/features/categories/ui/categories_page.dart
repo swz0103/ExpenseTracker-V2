@@ -283,7 +283,6 @@ class _Kind extends StatelessWidget {
       onTap: onTap,
       child: ButtonFace(
         color: chosen ? chosenFill(color) : AppColors.surface,
-        side: chosen ? chosenEdge(color) : BorderSide.none,
         onTap: onTap,
         child: Text.rich(
           TextSpan(

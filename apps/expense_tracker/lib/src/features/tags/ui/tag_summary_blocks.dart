@@ -233,7 +233,7 @@ class _RecentBadge extends StatelessWidget {
         vertical: Space.half,
       ),
       decoration: BoxDecoration(
-        color: color,
+        color: chosenFill(color),
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
@@ -241,7 +241,7 @@ class _RecentBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: TextSize.caption,
           fontWeight: FontWeight.w800,
-          color: wordsOn(color),
+          color: chosenInk(color),
         ),
       ),
     );

@@ -130,13 +130,14 @@ class AllocationBar extends StatelessWidget {
   /// [row] of its own. Shrunk, then cut with an ellipsis, where a share
   /// is narrow, never clipped to 12,5 for 12,500.
   Widget _part(int i, Category category, String amount, {required bool row}) {
-    final fill = shownColor(Color(category.color));
+    final color = Color(category.color);
+    final ink = chosenInk(color);
     final name = OneLine(
       category.name,
       style: TextStyle(
         fontSize: TextSize.caption,
         fontWeight: FontWeight.w700,
-        color: wordsOn(fill),
+        color: ink,
       ),
     );
     final figure = OneLine(
@@ -145,10 +146,10 @@ class AllocationBar extends StatelessWidget {
       alignment: row
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
-      style: _figure.copyWith(color: wordsOn(fill)),
+      style: _figure.copyWith(color: ink),
     );
     return Material(
-      color: fill,
+      color: chosenFill(color),
       borderRadius: BorderRadius.circular(Radii.medium),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -206,7 +207,7 @@ class PickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     final card = Material(
-      color: AppColors.surface,
+      color: AppColors.group,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -343,7 +344,7 @@ class ViewFieldTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(Space.s3, Space.s2, Space.s3, Space.s2),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: AppColors.group,
       borderRadius: BorderRadius.circular(Radii.large),
     ),
     child: Column(

@@ -252,15 +252,15 @@ class _ExportSheetState extends State<_ExportSheet> {
           Container(
             width: 36,
             height: 36,
-            decoration: const BoxDecoration(
-              color: _color,
+            decoration: BoxDecoration(
+              color: chosenFill(_color),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: GlyphIcon(
               Glyph.arrow,
               size: 18,
-              color: wordsOn(_color),
+              color: chosenInk(_color),
               tinted: false,
             ),
           ),
@@ -337,7 +337,6 @@ class _SpanChoice extends StatelessWidget {
         color: chosen ? chosenFill(color) : tintOf(color, 0.16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
-          side: chosen ? chosenEdge(color) : BorderSide.none,
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.large),

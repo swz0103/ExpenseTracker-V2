@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'components/colours.dart';
 import 'type.dart';
 import 'shape.dart';
 
@@ -34,7 +35,7 @@ final class Shade extends Color {
   ///
   /// A [Shade] is the same colour object in both modes, so the framework
   /// sees nothing new and keeps what it painted: every widget is built
-  /// again (colours worked out while building, such as [softOf], change),
+  /// again (colours worked out while building, such as a tint, change),
   /// and every box drops the paint and the laid-out words it holds on to
   /// before it is painted again, custom painters too.
   ///
@@ -119,22 +120,30 @@ final class Shade extends Color {
 /// white cards, slate blue for the interface, teal green for income and
 /// gains, brick red for spending and losses.
 abstract final class AppColors {
-  static const paper = Shade(0xFFF3F4F1, 0xFF2A3237);
+  /// The dark theme's greys are four, one hue, each a step lighter than
+  /// what it lies on (2026-12-22): the page ([paper]), sheets and what is
+  /// let into a card ([white]), cards and choices ([surface], [group],
+  /// [tile]), and lines and tracks ([line], [track]).
+  static const paper = Shade(0xFFF3F4F1, 0xFF252D31);
 
   /// White cards and fills on the paper; a mid grey on the dark theme,
   /// lighter than the paper (2026-11-13: dark is a clear dark grey, not
   /// near-black).
-  static const white = Shade(0xFFFFFFFF, 0xFF343F45);
+  static const white = Shade(0xFFFFFFFF, 0xFF2F373C);
 
-  /// Dialogs, sheets and the tab bar: the same colour as [white], under
+  /// Sheets and the tab bar: the same colour as [white], under
   /// its own name for where it is used.
   static const panel = white;
 
+  /// A panel in the middle of the screen: the paper on the light theme; a
+  /// sheet's grey on the dark one, where the paper would be lost in the
+  /// dimmed page behind it.
+  static const dialog = Shade(0xFFF3F4F1, 0xFF2F373C);
+
   /// Fills on the paper and on a sheet: choices, cards of a form, fields.
-  /// On the dark theme as light as the words in a colour allow (4.5:1),
-  /// so what can be tapped shows on a sheet (2026-12-22).
-  static const surface = Shade(0xFFE9ECEA, 0xFF3A464D);
-  static const selected = Shade(0xFFDCE8EC, 0xFF2C4753);
+  /// On the dark theme as light as the words in a colour allow (4.5:1).
+  static const surface = Shade(0xFFE9ECEA, 0xFF3B4348);
+  static const selected = Shade(0xFFDCE8EC, 0xFF264855);
   static const ink = Shade(
     0xFF26323A,
     0xFFCDD4D7,
@@ -159,7 +168,7 @@ abstract final class AppColors {
   );
   static const line = Shade(
     0xFFE1E4E0,
-    0xFF46535A,
+    0xFF4B5459,
     lightHigh: 0xFFAEB5B1,
     darkHigh: 0xFF7A878D,
   );
@@ -197,15 +206,24 @@ abstract final class AppColors {
 
   /// Summary blocks: the page's main block and the smaller ones, both a
   /// tint of [accent] on the paper.
-  static const hero = Shade(0xFFD8E1E2, 0xFF32464F);
-  static const tile = Shade(0xFFE0E6E5, 0xFF313C42);
+  static const hero = Shade(0xFFD8E1E2, 0xFF2D4751);
+  static const tile = Shade(0xFFE0E6E5, 0xFF3B4348);
 
   /// The flat grey under a group of rows (`GroupBox`): a step off the
-  /// paper, as deep as an account's card on the dark theme.
-  static const group = Shade(0xFFE8EBE7, 0xFF323C42);
+  /// paper, as deep as a coloured card on the dark theme.
+  static const group = Shade(0xFFE8EBE7, 0xFF3B4348);
 
   /// Empty track behind bars.
-  static const track = Shade(0xFFE9ECEA, 0xFF46535A);
+  static const track = Shade(0xFFE9ECEA, 0xFF4B5459);
+
+  /// A button or a search box straight on the page: white, or as light as
+  /// a card on the dark theme, so it does not look switched off.
+  static const button = Shade(0xFFFFFFFF, 0xFF3B4348);
+
+  /// The strip the number keys of 記一筆 stand on, and a key on it: the
+  /// keys the lighter of the two in both themes, as the calculator's are.
+  static const pad = Shade(0xFFE8EBE7, 0xFF252D31);
+  static const padKey = Shade(0xFFF3F4F1, 0xFF3B4348);
 
   /// The interface colour: tabs, buttons, links, the chosen day.
   static const accent = Shade(0xFF35657A, 0xFF98B7C3);
@@ -258,9 +276,14 @@ abstract final class AppColors {
   /// Nothing: a border or a fade's far end that should not show.
   static const none = Color(0x00000000);
 
-  /// A frosted fill on a tinted card, such as an icon's circle or a small
-  /// label: white mist on the light theme, a whisper on the dark one.
-  static const glass = Shade(0xC0FFFFFF, 0x1FFFFFFF);
+  /// A fill let into a tinted card, such as an icon's circle, a small
+  /// label or a figure of a form: [white] with a little of the card
+  /// showing through, so on the dark theme darker than its card, as
+  /// everything let into one is.
+  static const glass = Shade(0xC0FFFFFF, 0xC02F373C);
+
+  /// [glass], thinner: the block behind a card's ⋯.
+  static const mist = Shade(0x33FFFFFF, 0x802F373C);
 
   /// The soft light behind the lock screen's mark.
   static const halo = Shade(0xBFFFFFFF, 0x1A72A8BC);
@@ -317,9 +340,6 @@ abstract final class AppColors {
     ),
   ];
 }
-
-/// A light version of [color] for icon backgrounds.
-Color softOf(Color color) => Color.lerp(color, AppColors.paper, 0.82)!;
 
 /// Secondary words in 13 px, such as a count or a date beside a heading.
 const mutedSmall = TextStyle(fontSize: TextSize.small, color: AppColors.muted);
@@ -452,7 +472,7 @@ Color markOf(Color color) {
 
 /// The one rule for colours drawn as fills on the dark theme (the
 /// palette, account groups, categories, charts): the light value's hue
-/// at 80% of its saturation, as light as reads at 3.6:1 on a card, so all
+/// at 80% of its saturation, as light as reads at 4:1 on a sheet, so all
 /// of them are equally bright. Words keep their own, brighter values
 /// (4.5:1 on every surface).
 int darkFill(int argb) {
@@ -473,7 +493,7 @@ int darkFill(int argb) {
 }
 
 /// How far a [darkFill] stands off a card on the dark theme.
-const darkFillContrast = 3.6;
+const darkFillContrast = 4.0;
 
 /// The app's own fonts, for a style that replaces the theme's own, as a
 /// button's `textStyle` does: without them the phone draws its own font.
@@ -563,6 +583,13 @@ ThemeData appTheme() {
   return base.copyWith(
     // Every field's hint in one colour that reads (A11Y-03).
     inputDecorationTheme: const InputDecorationThemeData(hintStyle: hintText),
+    // A button filled with nothing said is filled as every other one is.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: chosenFill(AppColors.accent),
+        foregroundColor: chosenInk(AppColors.accent),
+      ),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.line, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

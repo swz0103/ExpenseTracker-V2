@@ -59,7 +59,7 @@ class AmountPad extends StatelessWidget {
       ['+', '0', if (decimal) '.' else '00'],
     ];
     return ColoredBox(
-      color: AppColors.group,
+      color: AppColors.pad,
       child: Padding(
         padding: padding,
         child: SizedBox(
@@ -113,7 +113,7 @@ class AmountPad extends StatelessWidget {
     return _Key(
       key: Keys.pad(key),
       label: spokenKey(key),
-      fill: side ? AppColors.hero : AppColors.paper,
+      fill: side ? AppColors.hero : AppColors.padKey,
       onTap: () {
         Haptics.selection();
         onKey(key);

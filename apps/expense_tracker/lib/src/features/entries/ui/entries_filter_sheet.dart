@@ -487,7 +487,6 @@ class _KindTile extends StatelessWidget {
         color: selected ? chosenFill(color) : tintOf(color, 0.2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.large),
-          side: selected ? chosenEdge(color) : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

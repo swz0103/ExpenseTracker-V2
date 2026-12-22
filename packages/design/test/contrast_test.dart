@@ -51,7 +51,15 @@ void main() {
           ),
         );
         final words = tester.widget<Text>(find.text('今天繳款')).style!.color!;
-        final ratio = contrastOf(words, fill);
+        // The ground as it is drawn: the colour's middle tone when dark.
+        final badge = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(StatusBadge),
+            matching: find.byType(Container),
+          ),
+        );
+        final ground = (badge.decoration! as BoxDecoration).color!;
+        final ratio = contrastOf(words, ground);
         if (ratio < 4.5) faults.add('$name: ${ratio.toStringAsFixed(2)}');
       }
       expect(faults, isEmpty, reason: faults.join('\n'));

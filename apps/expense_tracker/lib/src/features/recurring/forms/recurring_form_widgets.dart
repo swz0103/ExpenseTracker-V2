@@ -38,19 +38,18 @@ class SideChoice extends StatelessWidget {
 
   Widget _button(bool side) {
     final chosen = income == side;
+    final kind = side ? AppColors.positive : AppColors.negative;
     return Semantics(
       selected: chosen,
       child: ButtonFace(
-        color: chosen
-            ? (side ? AppColors.positive : AppColors.negative)
-            : AppColors.surface,
+        color: chosen ? chosenFill(kind) : AppColors.surface,
         onTap: () => onChanged(side),
         child: Text(
           side ? Words.income : Words.expense,
           style: TextStyle(
             fontSize: TextSize.body,
             fontWeight: FontWeight.w800,
-            color: chosen ? AppColors.onAccent : AppColors.muted,
+            color: chosen ? chosenInk(kind) : AppColors.muted,
           ),
         ),
       ),

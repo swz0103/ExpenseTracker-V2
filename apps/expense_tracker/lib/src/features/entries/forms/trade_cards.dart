@@ -65,7 +65,7 @@ class TradeFigureCard extends StatelessWidget {
       label: '$label：$value',
       onTap: onTap,
       child: Material(
-        color: AppColors.surface,
+        color: AppColors.group,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: current
@@ -377,7 +377,7 @@ class TradeOutcomeCard extends StatelessWidget {
         vertical: Space.s2,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.group,
         borderRadius: BorderRadius.circular(Radii.large),
       ),
       child: Row(
