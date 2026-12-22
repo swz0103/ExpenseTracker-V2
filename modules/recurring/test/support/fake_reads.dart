@@ -269,6 +269,9 @@ final class FakeBook extends FakeReads
   ) async => false;
 
   @override
+  VoidCallback? unarchive(String id) => throw UnimplementedError();
+
+  @override
   Future<void> addLoan(BuildContext context) async {}
 
   @override

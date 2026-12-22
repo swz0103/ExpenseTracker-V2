@@ -328,6 +328,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   ) async => false;
 
   @override
+  VoidCallback? unarchive(String id) => throw UnimplementedError();
+
+  @override
   Future<void> addLoan(BuildContext context) async {}
 
   @override
