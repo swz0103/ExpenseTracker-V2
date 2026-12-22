@@ -231,9 +231,20 @@ void main() {
     testWidgets('typed back as it was is the stock\'s own again', (
       tester,
     ) async {
-      final names = FakeShortNames({'2330': '護國神山'});
+      final names = FakeShortNames({'2330': '護國神山', '0050': '大盤'});
       await press(tester, names);
       await type(tester, '台積電');
+      expect(names.names, {'0050': '大盤'});
+      // An ETF's own is the short one; its whole name is a name given.
+      Future<void> etf(String name) async {
+        await tester.longPress(find.byKey(const ValueKey('0050')));
+        await tester.pumpAndSettle();
+        await type(tester, name);
+      }
+
+      await etf('元大台灣50');
+      expect(names.names, {'0050': '元大台灣50'});
+      await etf('台灣50');
       expect(names.names, isEmpty);
     });
 
