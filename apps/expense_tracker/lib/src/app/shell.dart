@@ -471,7 +471,7 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 54,
+          height: 56,
           child: Row(
             children: [
               for (final (i, (item, icon, label)) in _items.indexed) ...[

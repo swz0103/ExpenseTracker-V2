@@ -46,7 +46,7 @@ void main() {
       "book's figures or large text leave no room", (tester) async {
     for (final (amount, shares, text, beside) in [
       (50000, 100, 1.0, true),
-      (1234567890, 1200000, 1.0, false),
+      (9876543210, 7, 1.0, false),
       (50000, 100, 2.0, false),
     ]) {
       await open(tester, [buy(amount, shares)], text: text);
