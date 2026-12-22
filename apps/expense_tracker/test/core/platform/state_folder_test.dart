@@ -112,13 +112,15 @@ void main() {
       'widgetShown',
     };
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
-    // 隱藏金額 (SEC-03), its first steps closed (UX-12), the photos
-    // for Drive waiting for Wi-Fi, and 高對比 (2026-12-20).
+    // 隱藏金額 (SEC-03), its first steps closed (UX-12), 開始使用
+    // closed (N2), the photos for Drive waiting for Wi-Fi, and 高對比
+    // (2026-12-20).
     const since = {
       'highContrast',
       'backupNudgeClosed',
       'amountsHidden',
       'startStepsClosed',
+      'startCardClosed',
       'drivePhotosWaiting',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
@@ -774,6 +776,7 @@ void main() {
         'backupNudgeClosed': false,
         'amountsHidden': false,
         'startStepsClosed': false,
+        'startCardClosed': false,
       };
       expect(await everyKept(), written, reason: 'written, seed $seed');
       final again = await open();

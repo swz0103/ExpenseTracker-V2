@@ -40,7 +40,7 @@ import 'kept_note.dart';
 
 enum _Tab { overview, ledger, accounts, more }
 
-/// The app frame: the page, and 總覽、紀錄、記一筆、帳戶、更多 along the
+/// The app frame: the page, and 首頁、紀錄、記一筆、帳戶、更多 along the
 /// bottom. Pages under 更多 and each account open in
 /// place with a back arrow; the system back closes them first.
 class AppShell extends StatefulWidget {
@@ -316,11 +316,14 @@ class _AppShellState extends State<AppShell> {
         notice: overviewNotices(
           widget.services,
           widget.ledger,
+          nav: _nav,
           onAccounts: () => setState(() => _tab = _Tab.accounts),
-          onSecurity: () =>
-              _open(AppRoutes.settingsPart(SettingsDestination.security)),
-          onBackup: () =>
-              _open(AppRoutes.settingsPart(SettingsDestination.backup)),
+        ),
+        foot: overviewStart(
+          widget.services,
+          widget.ledger,
+          nav: _nav,
+          onAccounts: () => setState(() => _tab = _Tab.accounts),
         ),
       ),
       _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),

@@ -35,6 +35,7 @@ class OverviewPage extends StatefulWidget {
     this.preferences,
     this.summaryKey,
     this.notice,
+    this.foot,
     this.onRecords,
   });
 
@@ -50,6 +51,10 @@ class OverviewPage extends StatefulWidget {
   /// What the app asks attention for under the month's figures, such as
   /// that no backup is on; it draws nothing when there is nothing to say.
   final Widget? notice;
+
+  /// The last thing on the page, past every block, whichever the person
+  /// put last: 開始使用 on a new book. None on any other.
+  final Widget? foot;
 
   /// Goes to 紀錄, from 全部 by the day's records.
   final VoidCallback? onRecords;
@@ -155,6 +160,7 @@ class _OverviewPageState extends State<OverviewPage> {
         ),
         for (final (:block, :shown) in blocksFrom(preferences?.overview))
           if (shown) _block(block),
+        ?widget.foot,
       ],
     );
   }

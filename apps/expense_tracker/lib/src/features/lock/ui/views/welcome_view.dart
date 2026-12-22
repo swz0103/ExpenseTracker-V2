@@ -17,7 +17,7 @@ import 'package:design/shape.dart';
 import 'package:design/motion.dart';
 
 /// The first screen of a new ledger: the opening animation, then the page
-/// takes on the tint of 總覽's main tile, the mark rises a little with the
+/// takes on the tint of 首頁's main tile, the mark rises a little with the
 /// name under it, and at the foot 建立新帳本 and, for a new phone,
 /// 已經有帳本？還原備份. When Android brought this ledger's backup back
 /// ([found]: reinstalled, or a new phone), the foot offers that backup in
