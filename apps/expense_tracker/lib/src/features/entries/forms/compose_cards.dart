@@ -206,7 +206,7 @@ class PickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(Radii.large);
     final card = Material(
-      color: AppColors.group,
+      color: AppColors.surface,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -343,7 +343,7 @@ class ViewFieldTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(Space.s3, Space.s2, Space.s3, Space.s2),
     decoration: BoxDecoration(
-      color: AppColors.group,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(Radii.large),
     ),
     child: Column(

@@ -333,7 +333,7 @@ class _NoteCell extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.s3),
       decoration: BoxDecoration(
-        color: AppColors.group,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(Radii.large),
       ),
       child: Row(
@@ -372,7 +372,7 @@ class _NoteCell extends StatelessWidget {
                   errorBuilder: (_, _, _) => Container(
                     width: Controls.tall,
                     height: Controls.tall,
-                    color: AppColors.surface,
+                    color: AppColors.white,
                     alignment: Alignment.center,
                     child: const GlyphIcon(
                       Glyph.camera,
