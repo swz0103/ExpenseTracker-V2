@@ -135,16 +135,18 @@ class _OverviewPageState extends State<OverviewPage> {
         // The month switch reads only the day, told with every change of the
         // book, as with one of the entries.
         listenable: ledger.watch(const {Topic.entries}),
-        builder: (context, _) => Column(
+        // The title and its search follow nothing: not built again.
+        child: PageHeader(
+          ShellWords.overview,
+          trailing: HeaderButton(
+            glyph: Glyph.search,
+            label: SearchWords.title,
+            onTap: () => widget.nav.open(AppRoutes.search),
+          ),
+        ),
+        builder: (context, header) => Column(
           children: [
-            PageHeader(
-              ShellWords.overview,
-              trailing: HeaderButton(
-                glyph: Glyph.search,
-                label: SearchWords.title,
-                onTap: () => widget.nav.open(AppRoutes.search),
-              ),
-            ),
+            header!,
             // On a row of its own, in words (2026-12-20).
             MonthSwitch(
               month: _month,

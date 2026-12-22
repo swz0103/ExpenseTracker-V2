@@ -210,7 +210,9 @@ blocks (115, the paints with the frame's phases) apart, and reports
 every count that moved at once (review 132). Since 紀錄 folds the weeks
 before this one (2026-12-21) the demo's frame builds 687, paints 89 and
 has 113 blocks: fewer rows on screen; 688, 90 and 114 since the month
-has a row of its own under the title.
+has a row of its own under the title. 690, 95 and 120 since the lower
+rows and buttons of 2026-12-22: one more folded week is on screen, and
+the filter button draws its face apart from what is pressed.
 
 Real-phone reference (Galaxy A56, not gated, for context only): load
 37 / 125 / 1,144 ms; tab switch p99 33.9 / 36.6 / 85.6 ms; memory
@@ -769,7 +771,9 @@ trades give the same cost as all of them is proved in
 ledger; 111 since 首頁's three cards (2026-12-21), the row of 還能花 also
 holding 投資今日 and choosing its layout by all three (an entry and the
 amounts shown 33 more too: 900 and 876); an entry and the amounts 596
-since 今天 lists the day's records as rows rather than cards.
+since 今天 lists the day's records as rows rather than cards. 114 and 599
+since the three cards stand in one row at every usual text size
+(2026-12-22): a name and its day are a line each.
 
 ## Review 32: whole-book work after a save (work package PERF-2)
 
