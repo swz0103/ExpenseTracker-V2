@@ -1,3 +1,4 @@
+import 'package:expense_tracker/src/features/tags/ui/merchant_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,20 +12,21 @@ import '../../support/places.dart';
 void main() {
   setUpAll(loadFonts);
 
-  /// Whether the 商家 podium stands at its standard height.
-  Future<bool> standardPodium(WidgetTester tester, double text) async {
+  /// Whether a merchant's name and what a visit comes to share a line.
+  Future<bool> onOneLine(WidgetTester tester, double text) async {
     await show(tester, 360, text, height: 1600);
-    await tester.pumpAndSettle();
-    await go(tester, ['更多', '標籤與商家', '商家']);
-    return find
-        .byWidgetPredicate((w) => w is SizedBox && w.height == 220)
-        .evaluate()
-        .isNotEmpty;
+    await go(tester, ['更多', '標籤與商家']);
+    final bar = find.byType(MerchantBar).first;
+    final name = tester.widget<MerchantBar>(bar).merchant.name;
+    Finder within(Finder words) => find.descendant(of: bar, matching: words);
+    final top = tester.getCenter(within(find.text(name))).dy;
+    final each = tester.getCenter(within(find.textContaining('每次約'))).dy;
+    return (top - each).abs() < 6;
   }
 
-  testWidgets('the 商家 podium is as tall at 130% as at 100%', (tester) async {
-    expect(await standardPodium(tester, 1.0), isTrue);
-    expect(await standardPodium(tester, 1.3), isTrue);
-    expect(await standardPodium(tester, 1.5), isFalse);
+  testWidgets('常去的商家 is laid out at 130% as at 100%', (tester) async {
+    expect(await onOneLine(tester, 1.0), isTrue);
+    expect(await onOneLine(tester, 1.3), isTrue);
+    expect(await onOneLine(tester, 1.5), isFalse);
   });
 }

@@ -71,5 +71,5 @@ abstract final class TagsWords {
   // Nothing yet.
   static const noTags = '記帳時在「標籤」加上 #名稱，同一趟旅行或計畫的花費就會收在這裡';
   static const noMerchants = '記帳時填上「商家」，最常去的店就會排在這裡';
-  static const nothing = '記帳時加上標籤或填上商家，\n同一趟旅行的花費和最常去的店就會收在這裡';
+  static const nothing = '記帳時加上標籤或填上商家，\n旅行的花費、最常去的店就會在這裡';
 }
