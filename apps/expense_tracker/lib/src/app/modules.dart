@@ -1,6 +1,9 @@
 import 'package:design/design_system.dart' show ActionButton;
+import 'package:design/theme.dart' show shownColor;
+import 'package:flutter/painting.dart' show Color;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
+import 'package:ledger_captures/feature.dart';
 import 'package:ledger_goals/feature.dart';
 import 'package:ledger_recap/feature.dart';
 import 'package:ledger_import_export/feature.dart';
@@ -38,6 +41,9 @@ import 'ledger_budgets.dart';
 import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
 import 'ledger_recurring.dart';
+import 'card_picker.dart';
+import 'inbox_button.dart';
+import 'ledger_captures.dart';
 import 'ledger_goals.dart';
 import 'ledger_recap.dart';
 import 'ledger_import_reads.dart';
@@ -170,6 +176,27 @@ void installModules(Contributions contributions, ModuleHost host) {
       record: ErrorLog.instance.record,
     ),
   );
+  CapturesModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook, with whether the
+    // phone's notices are read (module_pages.dart, settings_page.dart).
+    reads: (book) => LedgerCaptures((book as LedgerBook).ledger),
+    access: (book) => (book as LedgerBook).notices,
+    looks: CapturesLooks(
+      categoryLook: (book, name) {
+        final category = (book as LedgerBook).ledger.category(name);
+        return (iconFor(category.icon), shownColor(Color(category.color)));
+      },
+      cardLook: (book, id) {
+        final card = (book as LedgerBook).ledger.account(id);
+        return (accountIcon(card), accountColor(card));
+      },
+      pickCard: (context, book, {required title, required skip}) =>
+          pickCardOf(context, (book as LedgerBook).ledger, title, skip: skip),
+      refusalShown: refusalShown,
+    ),
+  );
   LotteryModule.install(
     contributions,
     host,
@@ -205,6 +232,11 @@ void installModules(Contributions contributions, ModuleHost host) {
       (book as LedgerBook).ledger,
       market: nav is AppShellNav ? nav.market : null,
       names: nav is AppShellNav ? nav.holdingNames : null,
+    ),
+    headerEnd: (book, nav) => InboxButton(
+      (book as LedgerBook).ledger,
+      onOpen: () => nav.open(CapturesPages.captures),
+      always: false,
     ),
   );
   ReportsModule.install(

@@ -6,6 +6,7 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 
 import 'package:kernel/kernel.dart' show Contributions;
+import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
 import 'package:design/setting_topic.dart';
@@ -72,7 +73,11 @@ List<SettingTopic> offeredOn(
     services.backupManager == null
         ? const []
         : BackupSection.offered(drive: services.drive, phone: services.phone),
-  SettingsDestination.importExport => topicsOn(page, contributions),
+  SettingsDestination.importExport => [
+    for (final topic in topicsOn(page, contributions))
+      // Only where the phone has said whether it is on (AccessCard).
+      if (services.notices.offered || topic.name != CaptureWords.access) topic,
+  ],
   SettingsDestination.reminders => RemindersSection.offered(
     notifier: services.notifier,
     calendar: services.calendar,

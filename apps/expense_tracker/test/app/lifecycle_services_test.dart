@@ -174,9 +174,9 @@ void main() {
     for (var i = 0; i < 5; i++) {
       s.resumed();
     }
-    // Each return: the look for a newer version, the phone's folder and
-    // the lottery's numbers.
-    expect(s.running, 15);
+    // Each return: the look for a newer version, the phone's folder, the
+    // lottery's numbers and whether the phone's notices are read.
+    expect(s.running, 20);
     await s.settled;
     expect(s.running, 0);
     s.dispose();

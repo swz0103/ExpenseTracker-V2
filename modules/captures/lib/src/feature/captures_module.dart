@@ -1,0 +1,63 @@
+import 'package:kernel/kernel.dart';
+import 'package:shell/points.dart';
+
+import '../model/captures_book.dart';
+import '../model/notice_access.dart';
+import 'access_card.dart';
+import 'captures_looks.dart';
+import 'captures_page.dart';
+import 'done_page.dart';
+
+/// The captures module as the app's composition root takes it in: what it
+/// adds to the contribution points, and nothing else.
+abstract final class CapturesModule {
+  /// Who the module's contributions are from.
+  static const owner = OwnerId('captures');
+
+  /// The page of 設定 its card stands on: 匯入與匯出.
+  static const settingsPage = SettingsPageKey('importExport');
+
+  /// Adds the module's contributions to [contributions]: 通知匣, those
+  /// done with, and the card of 設定 that turns the reading on. [reads]
+  /// reads what waits in the book a page is given, [access] is whether
+  /// the phone's notices are read, and [looks] is what the app draws for
+  /// it; [host] is what the app gives every module.
+  static void install(
+    Contributions contributions,
+    ModuleHost host, {
+    required CapturesBook Function(BookView book) reads,
+    required NoticeAccess Function(BookView book) access,
+    required CapturesLooks looks,
+  }) {
+    CapturesScope scopeOf(PageContext page) =>
+        CapturesScope(page, reads(page.book), access(page.book), looks);
+    contributions.on(ShellPoints.pages)
+      ..add(
+        owner,
+        ShellPage(
+          key: CapturesPages.captures,
+          build: (context, page) => CapturesPage(scope: scopeOf(page)),
+        ),
+      )
+      ..add(
+        owner,
+        ShellPage(
+          key: CapturesPages.done,
+          parent: CapturesPages.captures,
+          build: (context, page) => CapturesDonePage(scope: scopeOf(page)),
+        ),
+      );
+    contributions
+        .on(ShellPoints.settings)
+        .add(
+          owner,
+          SettingsItem(
+            page: settingsPage,
+            key: 'captures',
+            topics: AccessCard.topics,
+            order: 10,
+            build: (context, page) => AccessCard(access: access(page.book)),
+          ),
+        );
+  }
+}

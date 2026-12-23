@@ -1,8 +1,9 @@
 import '../models/models.dart';
 
 /// The kinds of record a [WriteBatch] carries, each kept by its own key: an
-/// account, entry, category, recurring item or savings goal by id, a budget
-/// by what it covers, a deleted entry and a receipt by the entry's id.
+/// account, entry, category, recurring item, savings goal or capture by id, a
+/// budget by what it covers, a deleted entry and a receipt by the entry's
+/// id.
 enum Collection {
   account,
   category,
@@ -15,6 +16,10 @@ enum Collection {
   /// A savings goal, by id: a shelf no version before 0.23 reads, which
   /// keeps its rows aside and carries them in its backups (ADR-0017).
   goal,
+
+  /// A purchase read from outside the book (自動帶入), by its id: a shelf
+  /// of its own, as [goal].
+  capture,
 }
 
 /// The records one change of the ledger put in place, and those it
@@ -35,6 +40,7 @@ final class WriteBatch {
     this.broker,
     this.seenFixes = const [],
     this.goals = const [],
+    this.captures = const [],
   });
 
   /// The broker's terms the book keeps (D146), when changed: kept on the
@@ -68,6 +74,7 @@ final class WriteBatch {
           broker: broker,
           seenFixes: seenFixes,
           goals: goals,
+          captures: captures,
           loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
         );
 
@@ -84,6 +91,7 @@ final class WriteBatch {
   final List<Budget> budgets;
   final List<Recurring> recurring;
   final List<Goal> goals;
+  final List<Capture> captures;
   final List<Trashed> trash;
 
   /// Each entry's receipt photo, by entry id; null takes it away.
@@ -105,6 +113,7 @@ final class WriteBatch {
       budgets.isEmpty &&
       recurring.isEmpty &&
       goals.isEmpty &&
+      captures.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
       broker == null &&
@@ -118,6 +127,7 @@ final class WriteBatch {
       budgets.isEmpty &&
       recurring.isEmpty &&
       goals.isEmpty &&
+      captures.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
       dropped.isEmpty &&

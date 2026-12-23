@@ -23,6 +23,7 @@ import 'compose_cards.dart';
 import 'compose_mode_look.dart';
 
 import 'package:design/words/words.dart';
+import 'package:ledger_captures/ledger_captures.dart' show sourceLabel;
 
 /// The card on top of an entry looked at, in its colour: its mark, what
 /// it is (its category, then the kind of entry, [mode]), what it is
@@ -276,6 +277,11 @@ class EntryView extends StatelessWidget {
         title,
         today: ledger.today,
         shown: Shown(ledger.amounts.hidden),
+        heardFrom: {
+          for (final s
+              in ledger.captures.ofEntry(e.id)?.sources ?? <CaptureSource>[])
+            sourceLabel(s.from),
+        },
       ),
     );
     final photo = photos != null && receipt != null

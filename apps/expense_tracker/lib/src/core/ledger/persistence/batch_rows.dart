@@ -8,6 +8,7 @@ import 'category_names.dart';
 import 'codec/book_settings_json.dart';
 import 'codec/category_refs.dart';
 import 'codec/record_fields.dart';
+import 'codec/capture_json.dart';
 import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
 import 'codec/row_decoding.dart';
@@ -25,6 +26,7 @@ const _noted = {
   Collection.budget,
   Collection.recurring,
   Collection.goal,
+  Collection.capture,
 };
 
 /// The collections an undo puts records back into, at the place they
@@ -286,6 +288,10 @@ final class _BatchWrite {
     }
     for (final g in _batch.goals) {
       _keep(Collection.goal, g.id, goalToJson(g));
+      yield null;
+    }
+    for (final c in _batch.captures) {
+      _keep(Collection.capture, c.id, captureToJson(c));
       yield null;
     }
     for (final t in _batch.trash) {

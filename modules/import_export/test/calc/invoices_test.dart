@@ -43,6 +43,9 @@ void main() {
     expect(read, 0);
     expect(guessCategory(null, spending, '台塑石油 某某站', ''), '交通通勤');
     expect(guessCategory(null, spending, '某店', '咖啡'), '飲食日常');
+    // One company's rides and meals are told apart.
+    expect(guessCategory(null, spending, 'UBER *TRIP', ''), '交通通勤');
+    expect(guessCategory(null, spending, 'UBER *EATS', ''), '飲食日常');
     // A hint to a category the book has not is passed over.
     expect(guessCategory(null, spending, '全聯', ''), feeCategory);
     expect(guessCategory(null, spending, '某間小店', '貼紙'), feeCategory);

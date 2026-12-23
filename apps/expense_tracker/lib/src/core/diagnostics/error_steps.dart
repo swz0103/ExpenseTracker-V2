@@ -83,6 +83,9 @@ abstract final class ErrorSteps {
   /// what it booked was not kept: its items stay for the next time.
   static const inbox = '收件匣';
 
+  /// Whether the phone lets its notices be read could not be asked.
+  static const notices = '通知存取權';
+
   /// The chosen calendar could not be brought up to date: tried again at
   /// the next change or start.
   static const calendarSync = '日曆同步';

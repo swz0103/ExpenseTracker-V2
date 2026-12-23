@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart' show Contributions;
+import 'package:ledger_captures/ledger_captures.dart'
+    show NoNotices, NoticeAccess;
 import 'package:shell/points.dart';
 
 import 'module_registry.dart';
@@ -13,7 +15,12 @@ import 'ledger_book.dart';
 /// and the pages of their accounts, from the modules installed once
 /// ([ModuleRegistry]).
 final class ModulePages {
-  ModulePages(this.contributions, {this.holdingNames, this.lottery});
+  ModulePages(
+    this.contributions, {
+    this.holdingNames,
+    this.lottery,
+    this.notices = const NoNotices(),
+  });
 
   /// The modules of [registry], or, with none (a preview, a test), as
   /// `installModules` installs them.
@@ -21,10 +28,12 @@ final class ModulePages {
     ModuleRegistry? registry,
     HoldingNames? holdingNames,
     LotteryFeed? lottery,
+    NoticeAccess notices = const NoNotices(),
   ]) => ModulePages(
     (registry ?? ModuleRegistry()).contributions,
     holdingNames: holdingNames,
     lottery: lottery,
+    notices: notices,
   );
 
   final Contributions contributions;
@@ -35,6 +44,9 @@ final class ModulePages {
   /// The invoice lottery's winning numbers, for 發票對獎; null where no
   /// page asks for them.
   final LotteryFeed? lottery;
+
+  /// Whether the phone lets its notices be read, for 通知匣.
+  final NoticeAccess notices;
 
   /// The module page [key], if a module adds it.
   ShellPage? pageOf(PageKey key) {
@@ -62,7 +74,7 @@ final class ModulePages {
   Widget? build(Ledger ledger, Nav nav, PageKey key, String? id) {
     final page = pageOf(key);
     if (page == null) return null;
-    final book = LedgerBook(ledger, lottery: lottery);
+    final book = LedgerBook(ledger, lottery: lottery, notices: notices);
     final frame = AppShellNav(nav, route: route, holdingNames: holdingNames);
     return KeyedSubtree(
       key: ValueKey((key, id)),

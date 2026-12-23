@@ -98,7 +98,7 @@
     "apps/expense_tracker/lib/src/features/recurring/forms/recurring_repeat.dart": 23,
     "apps/expense_tracker/lib/src/features/recurring/model/recurring_form.dart": 4,
     "apps/expense_tracker/lib/src/features/reminders/model/inbox_apply.dart": 4,
-    "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 6,
+    "apps/expense_tracker/lib/src/features/reminders/model/reminders.dart": 5,
     "apps/expense_tracker/lib/src/features/reminders/ui/reminders_phone.dart": 6,
     "apps/expense_tracker/lib/src/features/tags/ui/tag_page.dart": 9
   },

@@ -92,7 +92,10 @@ void main() {
     // The savings goals, kept since 0.23: a book before has none.
     written
       ..putIfAbsent('goals', () => [])
-      ..putIfAbsent('order of goals', () => []);
+      ..putIfAbsent('order of goals', () => [])
+      // Nor any purchase read from outside it, kept since then too.
+      ..putIfAbsent('captures', () => [])
+      ..putIfAbsent('order of captures', () => []);
     // As the book read is compared: a trashed entry without the count of
     // time the book gives it as it opens, which a book kept since review
     // 139 lists too.
@@ -463,6 +466,21 @@ void _fill(Ledger live) {
       ),
     )
     ..setClosed('camera', closed: true);
+  Capture heard(String id, int minute, {String from = 'cathay'}) => Capture(
+    id: id,
+    amount: 75,
+    at: DateTime.utc(2026, 10, 3, 16, minute),
+    merchant: from == 'cathay' ? 'GOOGLE*YOUTUBE MEMBER' : '',
+    lastFour: '1234',
+    sources: [CaptureSource(id, from)],
+  );
+  live.captureCommands
+    ..hear([
+      heard('waiting', 0),
+      heard('wallet', 2, from: 'wallet'),
+      heard('left', 30),
+    ])
+    ..ignore(['left']);
   // A form put aside as the entry form keeps it, with a share for someone.
   live.attachmentCommands.setDraft(
     'expense',

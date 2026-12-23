@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 import '../../../support/book_records.dart';
+import '../../../support/captures.dart';
 import '../../../support/goals.dart';
 
 const _names = ['飲食', '交通', '居家', '娛樂'];
@@ -97,7 +98,7 @@ void main() {
       final undo = <Entry>[];
       for (var step = 0; step < 150; step++) {
         final entries = live.entries.all;
-        final what = r.nextInt(33);
+        final what = r.nextInt(35);
         switch (what) {
           case 0 || 1 || 2:
             final e = spend('e${serial++}');
@@ -288,6 +289,16 @@ void main() {
             live.goalCommands.setClosed(goal.id, closed: !goal.closed);
           case 32 when live.goals.all.isNotEmpty:
             live.goalCommands.removeGoal(pick(live.goals.all).id);
+          case 33:
+            live.captureCommands.hear([
+              captureOf(
+                'c${serial++}',
+                amount: 1 + r.nextInt(3),
+                from: pick(const ['bank', 'wallet']),
+              ),
+            ]);
+          case 34 when live.captures.all.isNotEmpty:
+            live.captureCommands.ignore([pick(live.captures.all).id]);
           case 23:
             live.attachmentCommands.setDraft(
               pick(draftTabs),

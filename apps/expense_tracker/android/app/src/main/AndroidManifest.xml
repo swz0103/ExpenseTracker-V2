@@ -163,6 +163,23 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/combined_widget_info" />
         </receiver>
+        <!-- Reads the bank's card notices (CardNotices.kt), once allowed in
+             the phone's own settings: only the phone itself can bind it.
+             What is going on, such as music, never reaches it. -->
+        <service
+            android:name=".CardNotices"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting|silent" />
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
         <!-- Lets the camera write a receipt photo into the app's cache. -->
         <provider
             android:name="androidx.core.content.FileProvider"

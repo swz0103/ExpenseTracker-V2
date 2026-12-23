@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart';
+import 'package:ledger_captures/src/feature/captures_page.dart';
+import 'package:ledger_entries/model/capture.dart';
+
+import '../support/screen.dart';
+
+void main() {
+  late FakeFrame frame;
+
+  Future<FakeBook> show(
+    WidgetTester tester,
+    FakeBook book, {
+    NoticeAccess access = const NoNotices(),
+    String? picked,
+    List<String>? asked,
+    bool refused = false,
+  }) async {
+    frame = FakeFrame(book);
+    await onScreen(
+      tester,
+      CapturesPage(
+        scope: scopeOf(
+          book,
+          frame: frame,
+          access: access,
+          picked: picked,
+          asked: asked,
+          refused: refused,
+        ),
+      ),
+    );
+    return book;
+  }
+
+  Future<void> tap(WidgetTester tester, Finder what) async {
+    await tester.tap(what);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('what waits is ticked and booked in one go, and 復原 has it '
+      'wait again', (tester) async {
+    final book = await show(
+      tester,
+      FakeBook([captureOf('a'), captureOf('b', amount: 1200, merchant: '書店')]),
+    );
+    expect(find.text('日常卡'), findsOneWidget);
+    expect(find.text('入帳 2 筆 · 1,275'), findsOneWidget);
+    await tap(tester, find.text('入帳 2 筆 · 1,275'));
+    expect(book.stateOf('a'), CaptureState.booked);
+    expect(
+      [for (final e in book.entries) (e.id, e.account)],
+      [('capture-a', 'cube'), ('capture-b', 'cube')],
+    );
+    expect(find.text('已入帳 2 筆'), findsOneWidget);
+    expect(find.text('都處理完了'), findsOneWidget);
+    expect(find.textContaining('入帳 0'), findsNothing);
+    await tap(tester, find.text('復原'));
+    expect(book.entries, isEmpty);
+    expect(book.waiting, hasLength(2));
+  });
+
+  testWidgets('one unticked stays; what is ticked is left out by 略過', (
+    tester,
+  ) async {
+    final book = await show(
+      tester,
+      FakeBook([captureOf('a'), captureOf('b', amount: 1200)]),
+    );
+    await tap(tester, tickOf('b'));
+    expect(find.text('入帳 1 筆 · 75'), findsOneWidget);
+    await tap(tester, find.text('略過'));
+    expect(book.stateOf('a'), CaptureState.ignored);
+    expect(book.stateOf('b'), CaptureState.waiting);
+    expect(book.entries, isEmpty);
+    expect(find.text('已略過 1 筆'), findsOneWidget);
+    // Nothing ticked: neither button does anything.
+    expect(find.text('入帳'), findsOneWidget);
+    for (final button in tester.widgetList<FilledButton>(
+      find.byType(FilledButton),
+    )) {
+      expect(button.onPressed, isNull);
+    }
+    await tap(tester, tickOf('b'));
+    expect(find.text('入帳 1 筆 · 1,200'), findsOneWidget);
+  });
+
+  testWidgets('one the book seems to have starts unticked and says so', (
+    tester,
+  ) async {
+    await show(tester, FakeBook([captureOf('a')], [written('e')]));
+    expect(find.textContaining('像是記過了', findRichText: true), findsOneWidget);
+    expect(find.text('入帳'), findsOneWidget);
+    await tap(tester, tickOf('a'));
+    expect(find.text('入帳 1 筆 · 75'), findsOneWidget);
+  });
+
+  testWidgets('a tap opens it in 記一筆, or the entry it already is', (
+    tester,
+  ) async {
+    final book = await show(tester, FakeBook([captureOf('a')]));
+    await tap(tester, find.text('早餐店'));
+    expect(frame.composed?.id, 'capture-a');
+    expect(frame.composed?.account, 'cube');
+    book.entries = [frame.composed!];
+    await tap(tester, find.text('早餐店'));
+    expect(frame.asked, ['show capture-a']);
+  });
+
+  group('a card the book does not know', () {
+    testWidgets('is asked for, and its purchases are then that card\'s', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      final book = await show(
+        tester,
+        FakeBook([captureOf('a', lastFour: '5678')]),
+        picked: 'other',
+        asked: asked,
+      );
+      expect(find.text('末四碼 5678'), findsOneWidget);
+      expect(tickOf('a'), findsNothing);
+      // Nothing can be booked as it stands: no foot.
+      expect(find.byType(FilledButton), findsNothing);
+      await tap(tester, find.text('選卡片'));
+      expect(asked, ['末四碼 5678 是哪張卡 / 都略過']);
+      expect(book.cards.last.lastFour, '5678');
+      expect(find.text('以後末四碼 5678 就記在「另一張卡」'), findsOneWidget);
+      expect(tickOf('a'), findsOneWidget);
+      await tap(tester, find.text('復原'));
+      expect(book.cards.last.lastFour, isNull);
+    });
+
+    testWidgets('can be none of them, which leaves them out', (tester) async {
+      final book = await show(
+        tester,
+        FakeBook([captureOf('a', lastFour: '5678')]),
+        picked: CaptureCard.none,
+      );
+      await tap(tester, find.text('選卡片'));
+      expect(book.stateOf('a'), CaptureState.ignored);
+    });
+
+    testWidgets('changes nothing when the choice is closed', (tester) async {
+      final book = await show(
+        tester,
+        FakeBook([captureOf('a', lastFour: '5678')]),
+      );
+      await tap(tester, find.text('選卡片'));
+      expect(book.stateOf('a'), CaptureState.waiting);
+      expect(book.cards.last.lastFour, isNull);
+    });
+  });
+
+  testWidgets('what could not be read is shown as written, opened with it as '
+      'the note, or left out', (tester) async {
+    final book = await show(
+      tester,
+      FakeBook([captureOf('a', amount: 0, merchant: '', text: '原文')]),
+    );
+    expect(find.text('讀不懂的'), findsOneWidget);
+    expect(find.text('原文', findRichText: true), findsOneWidget);
+    await tap(tester, find.text('國泰世華通知'));
+    expect(frame.composed?.note, '原文');
+    await tap(tester, find.text('都略過'));
+    expect(book.stateOf('a'), CaptureState.ignored);
+  });
+
+  testWidgets('a change the book refuses is told as no change', (tester) async {
+    final book = await show(tester, FakeBook([captureOf('a')]), refused: true);
+    await tap(tester, find.text('入帳 1 筆 · 75'));
+    expect(book.stateOf('a'), CaptureState.waiting);
+    expect(find.text('復原'), findsNothing);
+  });
+
+  testWidgets('at the foot: those done with, and the reading while it is '
+      'off', (tester) async {
+    final access = FakeAccess();
+    await show(
+      tester,
+      FakeBook([captureOf('a', state: CaptureState.ignored)]),
+      access: access,
+    );
+    await tap(tester, find.text('處理過的'));
+    await tap(tester, find.byTooltip('返回'));
+    expect(frame.asked, ['open captures.done', 'back']);
+    await tap(tester, find.text('讀刷卡通知'));
+    await tap(tester, find.text('去開啟'));
+    expect(access.opened, 1);
+    access.on = true;
+    await tester.pumpAndSettle();
+    expect(find.text('讀刷卡通知'), findsNothing);
+  });
+
+  testWidgets('with nothing at all: only that it is done', (tester) async {
+    await show(tester, FakeBook());
+    expect(find.text('都處理完了'), findsOneWidget);
+    expect(find.text('處理過的'), findsNothing);
+    expect(find.text('讀刷卡通知'), findsNothing);
+  });
+}

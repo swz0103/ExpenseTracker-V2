@@ -213,7 +213,7 @@ final class ComposeForm {
         (entry.isReconciliationByShape ? EntryMark.reconciliation : null);
     amount = entry.amount;
     date = entry.date;
-    account = entry.account;
+    account = entry.account.isEmpty ? account : entry.account;
     to = entry.to ?? to;
     category = entry.category.isEmpty ? category : entry.category;
     holding = entry.holding ?? holding;
@@ -222,10 +222,8 @@ final class ComposeForm {
     note = entry.note;
     merchant = entry.merchant;
     tags = [...entry.tags.toSet()]; // Each once (review 88, R88-6).
-    more =
-        entry.merchant.isNotEmpty ||
-        entry.tags.isNotEmpty ||
-        entry.note.isNotEmpty;
+    // With the amount still to type, the keypad stays.
+    more = amount > 0 && '$merchant$note${tags.join()}'.isNotEmpty;
     parts = entry.parts.isEmpty ? null : [...entry.parts];
     fee = entry.type == EntryType.transfer ? entry.fee : 0;
     home = entry.home;
@@ -479,6 +477,12 @@ final class ComposeForm {
 
   bool get lendingBack => mode == ComposeMode.lend && back;
 
+  /// The draft's id, as a purchase from 通知匣 has one, if it is free.
+  String get _newId => switch (draft?.id) {
+    final id? when id.isNotEmpty && ledger.entries.byId(id) == null => id,
+    _ => ledger.newId(),
+  };
+
   /// The entries the form makes: the one of [build], or, paying for
   /// others, one's own spending (none when nothing of it is one's own)
   /// and a transfer to each person, written as one.
@@ -494,13 +498,13 @@ final class ComposeForm {
           keptOwnId ??
           (opened != null && !keptLentIds.containsValue(opened.id)
               ? opened.id
-              : ledger.newId());
+              : _newId);
       made.add(build().inGroup(null, id: ownId, amount: mine));
     }
     for (final (person, value) in shares) {
       made.add(
         TransferDrafts.between(
-          id: keptLentIds[person] ?? ledger.newId(),
+          id: keptLentIds[person] ?? (made.isEmpty ? _newId : ledger.newId()),
           date: date,
           amount: value,
           from: account,
@@ -541,7 +545,7 @@ final class ComposeForm {
     final backAcross = lendingBack && crossing;
     final across = crossing ? receivedValue : null;
     return Entry(
-      id: editing?.id ?? ledger.newId(),
+      id: editing?.id ?? _newId,
       date: date,
       type: kind,
       amount: backAcross ? across ?? amount : amount,

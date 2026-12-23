@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:core/time/calendar_day.dart' show BusinessDate;
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
@@ -29,6 +30,7 @@ Map<String, List<String>> bookRecords(Ledger l) {
       l.recurring.all.map((r) => jsonEncode(recurringToJson(r))),
     ),
     'goals': sorted(l.goals.all.map((g) => jsonEncode(goalToJson(g)))),
+    'captures': sorted(l.captures.all.map((c) => jsonEncode(captureToJson(c)))),
     'trash': sorted(l.trash.all.map((t) => jsonEncode(trashedToJson(t)))),
     'receipts': sorted(l.attachmentCommands.receiptFiles),
     'drafts': [for (final tab in draftTabs) '$tab ${l.drafts.of(tab)}'],
@@ -36,6 +38,7 @@ Map<String, List<String>> bookRecords(Ledger l) {
     'order of categories': [for (final c in l.categories.all) c.name],
     'order of entries': [for (final e in l.entries.all) e.id],
     'order of goals': [for (final g in l.goals.all) g.id],
+    'order of captures': [for (final c in l.captures.all) c.id],
     'order of trash': [for (final t in l.trash.all) t.entry.id],
   };
 }
@@ -52,6 +55,7 @@ const _collections = {
   'budgets': Collection.budget,
   'recurring': Collection.recurring,
   'goals': Collection.goal,
+  'captures': Collection.capture,
   'trash': Collection.trash,
 };
 

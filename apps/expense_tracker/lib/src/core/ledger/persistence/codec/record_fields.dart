@@ -103,6 +103,17 @@ const recordFields = <String, Set<String>>{
     'puts',
     'closedOn',
   },
+  'capture': {
+    'id',
+    'amount',
+    'day',
+    'minute',
+    'merchant',
+    'lastFour',
+    'text',
+    'sources',
+    'state',
+  },
   'recurring': {
     'id',
     'name',

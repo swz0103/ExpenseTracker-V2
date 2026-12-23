@@ -64,6 +64,10 @@ abstract final class Words {
   static const tag = '標籤';
   static const merchant = '商家';
 
+  /// Writing what waits into the book: a recurring item due, a purchase
+  /// of 通知匣.
+  static const book = '入帳';
+
   /// An e-invoice: the tag an invoice entry carries, and the word its
   /// number follows in the note (`invoiceNote`).
   static const invoice = '發票';

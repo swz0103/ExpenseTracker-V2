@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:domain/data_exchange.dart' show FileText;
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:ledger_captures/ledger_captures.dart' show NoticeAccess;
 
 import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
@@ -17,7 +19,7 @@ import '../../core/time/app_clock.dart';
 import 'package:core/time/utc_days.dart';
 
 /// The web preview's stand-ins for the phone: notifications that go
-/// nowhere, screen hiding kept in memory, made-up daily closes and keys
+/// nowhere, 讀刷卡通知 turned on and off here, screen hiding kept in memory, made-up daily closes and keys
 /// that keep nothing, so 通知與提醒, 安全, 備份與還原, their panels and
 /// each holding's chart can be looked at; nothing leaves the browser. The
 /// invoice lottery's numbers of 2026 are put among the [preferences].
@@ -26,6 +28,7 @@ import 'package:core/time/utc_days.dart';
   ScreenPrivacy privacy,
   DemoPrices market,
   BackupManager backupManager,
+  NoticeAccess notices,
 })
 previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
   preferences.lottery.keep(demoNumbers());
@@ -34,6 +37,7 @@ previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
     privacy: ScreenPrivacy.inMemory(),
     market: DemoPrices(ledger),
     backupManager: DemoBackupManager(),
+    notices: DemoNotices(),
   );
 }
 
@@ -183,6 +187,24 @@ final class DemoPrices extends SyncJob implements PriceHistory {
       for (final (i, day) in days.indexed)
         (day, roundHalfAwayFromZero(walk[i] * scale, 2) / 100),
     ]);
+  }
+}
+
+/// 讀刷卡通知 with no phone's settings to open: opening them is the turning
+/// on or off itself. On, as the made-up book holds what was read.
+final class DemoNotices extends ChangeNotifier implements NoticeAccess {
+  var _on = true;
+
+  @override
+  bool get offered => true;
+
+  @override
+  bool get on => _on;
+
+  @override
+  Future<void> openSettings() async {
+    _on = !_on;
+    notifyListeners();
   }
 }
 
