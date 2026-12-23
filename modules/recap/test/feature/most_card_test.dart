@@ -46,8 +46,8 @@ void main() {
     ]);
     expect(find.text('房租'), findsOneWidget);
     expect(find.text('6,000'), findsOneWidget);
-    expect(find.text('大約 60 頓午餐'), findsOneWidget);
-    expect(find.text('一碗代表 2 頓 · 這個月的午餐平均一頓 100'), findsOneWidget);
+    expect(find.text('約 60 頓午餐'), findsOneWidget);
+    expect(find.text('一碗 2 頓 · 一頓 100'), findsOneWidget);
     expect(
       tester.widgetList<SmallCard>(find.byType(SmallCard)).map((c) => c.title),
       ['飲食', '交通'],
@@ -72,9 +72,9 @@ void main() {
       spent(1, 300, category: '房租'),
       spent(1, 100, category: '交通'),
     ]);
-    expect(find.text('每花 100 元，有 75 元在這裡'), findsOneWidget);
+    expect(find.text('每 100 元有 75 元'), findsOneWidget);
     expect(find.textContaining('午餐'), findsNothing);
     await show(tester, [spent(1, 300)]);
-    expect(find.text('接著是'), findsNothing);
+    expect(find.byType(SmallCard), findsNothing);
   });
 }

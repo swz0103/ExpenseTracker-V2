@@ -21,7 +21,7 @@ void main() {
   test('D22: a postponed bill names the day it moved to before the days', () {
     expect(
       cardBillWords(BillDue(due, 5), postponed: '順延至 11/23'),
-      '11/20 繳款 · 順延至 11/23 · 還有 5 天',
+      '11/20 繳款，順延至 11/23 · 還有 5 天',
     );
     expect(cardBillWords(BillDue(due, 5)), '11/20 繳款 · 還有 5 天');
     // Only a bill not yet late says where it moved.

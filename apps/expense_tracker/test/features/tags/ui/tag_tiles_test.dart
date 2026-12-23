@@ -44,7 +44,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     final opened = await pump(tester, [tag('旅行', spent: 3300)]);
     expect(find.text('3,300'), findsOneWidget);
-    expect(find.text('8–9 月 · 0 筆'), findsOneWidget);
+    // Its months are on its page, and read out here.
+    expect(find.text('0 筆'), findsOneWidget);
     final square = find.bySemanticsLabel('#旅行，支出 3,300 元，8–9 月，0 筆');
     expect(square, findsOneWidget);
     await tester.tap(square);

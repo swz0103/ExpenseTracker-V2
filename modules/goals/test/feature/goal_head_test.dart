@@ -34,8 +34,9 @@ void main() {
         puts: [(day(2026, 8, 31), 2000), (day(2026, 9, 30), 1000)],
       ),
     );
-    expect(find.text('2027 年 1 月底前 · 還有 4 個月'), findsOneWidget);
-    expect(find.text('比計畫少 1,000'), findsOneWidget);
+    expect(find.text('2027/1 底前'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('2027 年 1 月底前')), findsOneWidget);
+    expect(find.text('落後 1,000'), findsOneWidget);
     final tops = {
       for (final label in ['還差', '每月要', '最近平均'])
         tester.getTopLeft(find.text(label)).dy,
@@ -54,7 +55,7 @@ void main() {
     );
     expect(find.text('本月已存'), findsOneWidget);
     expect(find.text('最近平均'), findsNothing);
-    expect(find.textContaining('比計畫少'), findsNothing);
+    expect(find.textContaining('落後'), findsNothing);
     expect(find.text('不設期限'), findsNWidgets(2));
   });
 

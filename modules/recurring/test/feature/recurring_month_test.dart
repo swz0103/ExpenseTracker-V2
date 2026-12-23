@@ -57,7 +57,7 @@ void main() {
     // Come and not booked: 到期, where the others say how often.
     expect(find.text('到期 · 銀行'), findsNWidgets(2));
     expect(find.text('到期 · 美元'), findsNWidgets(2));
-    expect(find.text('每月 25 日 · 銀行'), findsNWidgets(2));
+    expect(find.text('銀行'), findsNWidgets(2));
     // Booked, let go or paused: not among them.
     expect(rowOf('房租'), findsNothing);
     expect(rowOf('社團'), findsNothing);

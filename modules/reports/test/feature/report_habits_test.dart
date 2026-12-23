@@ -43,9 +43,9 @@ void main() {
     );
     // Thursday took 400, Wednesday 300.
     expect(find.text('週四'), findsWidgets);
-    expect(find.text('這段時間共 400'), findsOneWidget);
+    expect(find.text('共 400'), findsOneWidget);
     // B was gone to most: twice, 200 each time; then A.
-    expect(find.text('這 2 家 · 合計 700'), findsOneWidget);
+    expect(find.text('合計 700'), findsOneWidget);
     expect(find.textContaining('每次約 200'), findsWidgets);
     expect(find.textContaining('每次約 300'), findsOneWidget);
     expect(

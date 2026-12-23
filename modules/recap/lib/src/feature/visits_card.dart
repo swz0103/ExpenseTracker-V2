@@ -35,9 +35,11 @@ class VisitsCard extends StatelessWidget {
     title: RecapWords.often,
     color: _color,
     head: [
-      Text(story.merchant, style: _name),
-      StoryFigure(RecapWords.times(story.days.length)),
-      FigureColumns([
+      StoryNamed(
+        story.merchant,
+        figure: StoryFigure(RecapWords.times(story.days.length)),
+      ),
+      FigureColumns(inCard: true, [
         FigureColumn(
           label: RecapWords.spentThere,
           value: scope.money(story.spent),
@@ -64,7 +66,7 @@ class VisitsCard extends StatelessWidget {
         child: _Stamps(days: story.days, color: _color),
       ),
       if (story.next.isNotEmpty) ...[
-        const StoryLabel(RecapWords.next),
+        const SizedBox(height: Space.s3),
         SmallCards([
           for (final (merchant, times, spent) in story.next)
             SmallCard(
@@ -80,11 +82,6 @@ class VisitsCard extends StatelessWidget {
 
   static String _next(int times, String spent) =>
       RecapWords.together([RecapWords.times(times), spent]);
-
-  static const _name = TextStyle(
-    fontSize: TextSize.title,
-    fontWeight: FontWeight.w700,
-  );
 }
 
 /// Five stamps a row, two rows or more, the places not yet stamped drawn

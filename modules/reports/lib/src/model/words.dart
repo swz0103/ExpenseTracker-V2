@@ -72,38 +72,32 @@ abstract final class ReportWords {
   /// The file a report saved as a picture is named, by its period.
   static String pictureName(String period) =>
       '${Words.fileNameStart}報表-$period.png';
-  static const tapCategory = '點分類看紀錄';
   static const nothingInPeriod = '這段時間沒有紀錄';
-  static const monthlyAverage = '平均每月支出';
 
-  /// [monthlyAverage] over the months already over, the one under way
-  /// left out.
-  static const monthlyAverageOver = '已過月份平均支出';
+  /// Over the months already over, when one is under way.
+  static const monthlyAverage = '平均每月支出';
   static const weeklyAverage = '平均每週支出';
   static const highest = '支出最高';
   static const wholePeriod = '整段期間';
   static const flowAndWorth = '收支與淨資產';
-  static String worthFromTo(String before, String now) =>
-      '淨資產 期初 $before → 期末 $now';
+  static String worthFromTo(String before, String now) => '淨資產 $before → $now';
 
   /// Under net worth over time, when the book holds stocks.
-  static const pastPrices = '過去的股票市值以當天或之前最近的收盤價計算，無紀錄時用今日股價';
+  static const pastPrices = '查不到股價的日子，用最近的收盤價';
 
   /// A month of a year's stretches, by its number.
   static String monthOf(String month) => '$month 月';
   static const nothingLastYear = '去年同期沒有紀錄';
   static String onLastYear(String change) => '較去年同期 $change';
   static const kept = Words.kept;
-  static String keptOfIncome(String kept, String share) => '$kept（收入的 $share）';
   static const recorded = '記帳';
   static String daysAndEntries(String days, String entries) => '$days、$entries';
   static const busiestMonth = '花最多的月份';
   static String monthSpent(String month, String amount) => '$month 月 $amount';
   static const biggestSpend = '最大一筆支出';
   static const mostVisited = Words.mostVisited;
-  static String merchantVisits(String name, String times) => '$name（$times）';
   static const yearSummary = '年度總結';
-  static const arrowsMean = '▲▼ 是跟去年同期比';
+  static const arrowsMean = '▲▼ 跟去年同期比';
 
   // The blocks.
   static const inShort = '收';
@@ -123,11 +117,10 @@ abstract final class ReportWords {
   // The 習慣 tab.
   static const busiestDay = '花最多的一天';
   static String weekday(String name) => '週$name';
-  static String stretchTotal(String amount) => '這段時間共 $amount';
+  static String stretchTotal(String amount) => '共 $amount';
   static String visits(String times, String each) => '$times · 每次約 $each';
   static const merchants = '常去商家';
-  static String merchantsTotal(int count, String total) =>
-      '這 $count 家 · 合計 $total';
+  static String merchantsTotal(String total) => '合計 $total';
   static const weekdays = '星期';
-  static const dailyAverageLine = '虛線是每天平均';
+  static const dailyAverageLine = '虛線是平均';
 }

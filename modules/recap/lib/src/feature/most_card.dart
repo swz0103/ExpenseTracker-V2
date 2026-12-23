@@ -35,30 +35,12 @@ class MostCard extends StatelessWidget {
       title: RecapWords.most,
       color: color,
       head: [
-        MergeSemantics(
-          child: Row(
-            children: [
-              SquareIcon(scope.glyphOf(story.name), color),
-              const SizedBox(width: Space.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    OneLine(
-                      story.name,
-                      style: const TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    StoryFigure(
-                      scope.money(story.spent),
-                      spoken: scope.spoken(story.spent),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        StoryNamed(
+          story.name,
+          lead: SquareIcon(scope.glyphOf(story.name), color),
+          figure: StoryFigure(
+            scope.money(story.spent),
+            spoken: scope.spoken(story.spent),
           ),
         ),
       ],
@@ -74,7 +56,7 @@ class MostCard extends StatelessWidget {
           },
         ),
         if (story.next.isNotEmpty) ...[
-          const StoryLabel(RecapWords.next),
+          const SizedBox(height: Space.s3),
           SmallCards([
             for (final (name, amount) in story.next)
               SmallCard(

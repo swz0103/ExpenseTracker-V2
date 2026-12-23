@@ -8,7 +8,7 @@ void main() {
   test('a period by its months, and read out in words', () {
     expect(LotteryWords.periodName(autumn), '2026 年 9–10 月');
     expect(LotteryWords.spokenPeriod(autumn), '2026 年 9 月到 10 月');
-    expect(LotteryWords.nextDraw(autumn.next), '下一期 11–12 月');
+    expect(LotteryWords.formTitle(autumn), '9–10 月中獎號碼');
   });
 
   test('the days to a day, the day itself 今天', () {

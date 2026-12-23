@@ -226,7 +226,8 @@ void main() {
       'was typed kept (F97)', (tester) async {
     final backupManager = _StubBackupManager();
     await show(tester, backupManager);
-    expect(find.text('還沒設定，點一下設定'), findsOneWidget);
+    // The password and the one for backups.
+    expect(find.text('還沒設定'), findsNWidgets(2));
     expect(find.text('現在鎖上'), findsNothing);
     await tester.tap(find.byKey(Keys.password));
     await tester.pumpAndSettle();
@@ -306,7 +307,7 @@ void main() {
     expect(backupManager.seen, 1);
     expect(find.text('新的救援碼'), findsNothing);
     expect(find.text('已設定密碼'), findsOneWidget);
-    expect(find.text('已設定，點一下變更'), findsOneWidget);
+    expect(find.text('已設定'), findsOneWidget);
     expect(find.text('現在鎖上'), findsOneWidget);
   });
 
@@ -390,7 +391,7 @@ void main() {
       'dropped', (tester) async {
     final backupManager = _StubBackupManager()..password = 'old secret';
     await show(tester, backupManager);
-    expect(find.text('沒有設定 · 備份只能用救援碼打開'), findsOneWidget);
+    expect(find.text('還沒設定'), findsOneWidget);
     await tester.tap(find.byKey(Keys.passphrase));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2));
@@ -411,7 +412,8 @@ void main() {
     );
     await go(tester, ['設定']);
     expect(backupManager.passphrase, 'a long backup phrase');
-    expect(find.text('已設定 · 備份可用它或救援碼打開'), findsOneWidget);
+    // The password's row and this one.
+    expect(find.text('已設定'), findsNWidgets(2));
 
     await tester.tap(find.byKey(Keys.passphrase));
     await tester.pumpAndSettle();
@@ -460,7 +462,7 @@ void main() {
     await show(tester, null, privacy: privacy);
     expect(find.text('密碼'), findsNothing, reason: 'no keys to show');
     // Off, the lock screen is still kept out of screenshots (SEC-08).
-    expect(find.text('只有解鎖畫面擋下截圖'), findsOneWidget);
+    expect(find.text('只擋解鎖畫面'), findsOneWidget);
     await go(tester, ['禁止截圖']);
     expect(privacy.on, isTrue);
     expect(find.text('截圖、錄影都擋下'), findsOneWidget);
@@ -485,7 +487,7 @@ void main() {
       await show(tester, backupManager);
       expect(find.byKey(Keys.fingerprintSwitch), findsOneWidget);
       expect(switchOn(tester), isFalse);
-      expect(find.text('已關閉 · 只用密碼打開帳本'), findsOneWidget);
+      expect(find.text('已關閉'), findsOneWidget);
     });
 
     testWidgets('turning it on asks the phone once, and says it is on', (
@@ -497,7 +499,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(backupManager.turns, [true]);
       expect(switchOn(tester), isTrue);
-      expect(find.text('已開啟 · 可用生物辨識打開帳本'), findsOneWidget);
+      expect(find.text('已開啟'), findsOneWidget);
       expect(find.text('已開啟生物辨識解鎖'), findsOneWidget);
     });
 

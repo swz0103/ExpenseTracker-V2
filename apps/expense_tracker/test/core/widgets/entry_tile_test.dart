@@ -181,7 +181,9 @@ void main() {
     );
     final ledger = book();
     expect(entryDetail(ledger, split), '0050 · 分割 21,000 股');
-    expect(entryDetail(ledger, buy), '0050 · 1,500 股 · 銀行');
+    expect(entryDetail(ledger, buy), '0050 · 1,500 股');
+    // Two things a line on the screen; the account is read out.
+    expect(entryDetailSpoken(ledger, buy), '0050 · 1,500 股 · 銀行');
   });
 
   testWidgets('F107: the amount is read out with its direction', (

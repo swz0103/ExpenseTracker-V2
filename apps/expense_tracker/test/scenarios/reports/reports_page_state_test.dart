@@ -46,7 +46,7 @@ void main() {
     await show(tester, 360, 1, height: 1200, book: book());
     await go(tester, ['更多', '財務報表', '習慣']);
     // 50,000 − 4,000 = 46,000 kept; 46,000 / 50,000 = 92%.
-    expect(find.textContaining('（收入的 92%）'), findsOneWidget);
+    expect(find.textContaining('92%'), findsOneWidget);
   });
 
   testWidgets('the block gathering the smallest categories, 其他, does not '

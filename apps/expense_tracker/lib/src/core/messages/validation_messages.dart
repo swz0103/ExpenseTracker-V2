@@ -139,7 +139,7 @@ abstract final class LoanFormWords {
   static const startUnset = '第一筆還款';
 
   /// Under the loan's card: what the day changes.
-  static const startHint = '開始日是第一期的還款日；每月約、還款預填的本金利息與總利息都從這天算';
+  static const startHint = '開始日填第一期的還款日';
 
   /// A day after the first payment into the loan: that payment would be
   /// counted as one made early, and every period after it shifts.
@@ -186,8 +186,7 @@ abstract final class OpeningWords {
   /// Under the field when the book has records older than the account's
   /// first: one written back to then changes 目前餘額 unless the opening
   /// is changed with it.
-  static const backdated =
-      '帳本裡有比這個帳戶第一筆更早的紀錄：補記更早的紀錄會改變目前餘額，若目前餘額本來就對，請同時調整期初餘額';
+  static const backdated = '補記更早的紀錄會改變餘額；餘額本來就對時，一起調整期初餘額';
 
   /// Both changed at once: each is worked out from the other, so one at
   /// a time.

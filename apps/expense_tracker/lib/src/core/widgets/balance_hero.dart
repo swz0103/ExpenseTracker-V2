@@ -100,9 +100,9 @@ class BalanceHero extends StatelessWidget {
               if (hides) _HideAmounts(ledger),
             ],
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.s1),
           _figure(),
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.s2),
           _bar(),
           const SizedBox(height: Space.s2),
           _Ends(
@@ -193,11 +193,11 @@ class BalanceHero extends StatelessWidget {
   }
 }
 
-/// 收入 at the left and 支出 at the right, each its name over its
-/// figure, with a third figure between when there is one; one under
-/// another, each name and figure on a line, when a figure would not fit
-/// its third, as with large text on a narrow phone, rather than broken
-/// over two lines.
+/// 收入 at the left and 支出 at the right, each its name beside its
+/// figure; its name over it when both do not fit half the width, or with
+/// a third figure between; one under another, each name and figure on a
+/// line, when a figure would not fit its share, as with large text on a
+/// narrow phone, rather than broken over two lines.
 class _Ends extends StatelessWidget {
   const _Ends({required this.ends});
 
@@ -218,7 +218,17 @@ class _Ends extends StatelessWidget {
       final fit = ends.every(
         (end) => wordsWidth(context, end.$2, _figure(end.$3)) <= each,
       );
-      return fit ? _side() : _stacked();
+      if (!fit) return _stacked();
+      final beside =
+          ends.length < 3 &&
+          ends.every(
+            (end) =>
+                wordsWidth(context, end.$1, _name) +
+                    Space.s2 * 2 +
+                    wordsWidth(context, end.$2, _figure(end.$3)) <=
+                each,
+          );
+      return beside ? _beside() : _side();
     },
   );
 
@@ -228,6 +238,23 @@ class _Ends extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(name, style: _name)),
+            Text(value, style: _figure(color)),
+          ],
+        ),
+    ],
+  );
+
+  Widget _beside() => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      for (final (name, value, color) in ends)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(name, style: _name),
+            const SizedBox(width: Space.s2),
             Text(value, style: _figure(color)),
           ],
         ),

@@ -74,10 +74,8 @@ void main() {
       '繳款',
       '11/5',
       '今年回饋',
-      '年費 0',
       '今年年費',
       '分期中',
-      '還沒入帳 1,000',
       '下期 1,000',
       '第 2 / 3 期 · 剩 1,000',
       '10/21 起',
@@ -92,6 +90,9 @@ void main() {
       expect(find.text(text), findsWidgets, reason: text);
     }
     expect(find.text('還沒有新的刷卡'), findsNothing);
+    // One plan says what is left of it itself; no fee was charged.
+    expect(find.textContaining('還沒入帳'), findsNothing);
+    expect(find.textContaining('年費 '), findsNothing);
   });
 
   testWidgets('its buttons open the composer, 對帳, the entries and the form', (

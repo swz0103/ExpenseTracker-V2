@@ -11,7 +11,8 @@ import 'recap_looks.dart';
 import 'story_card.dart';
 
 /// 跟上月比: what cost less on a green card and what cost more on a red
-/// one, each with its total, and the sum that takes last month to this.
+/// one, each with its total, and the sum that takes last month to this. A
+/// side with nothing in it is not shown.
 class VersusCard extends StatelessWidget {
   const VersusCard({
     super.key,
@@ -34,44 +35,56 @@ class VersusCard extends StatelessWidget {
       head: [
         if (change == 0)
           const StoryFigure(RecapWords.spentSame)
-        else ...[
-          Text(
+        else
+          StoryNamed(
             change < 0 ? RecapWords.spentLess : RecapWords.spentMore,
-            style: mutedSmall,
+            figure: StoryFigure(
+              scope.money(change.abs()),
+              spoken: scope.spoken(change.abs()),
+              color: deepOf(
+                change < 0 ? AppColors.positive : AppColors.negative,
+              ),
+            ),
           ),
-          StoryFigure(
-            scope.money(change.abs()),
-            spoken: scope.spoken(change.abs()),
-            color: deepOf(change < 0 ? AppColors.positive : AppColors.negative),
-          ),
-        ],
       ],
       children: [
-        _Side(
-          scope: scope,
-          title: RecapWords.less,
-          total: story.lessBy,
-          changes: story.less,
-          none: RecapWords.nothingLess,
-          color: AppColors.positive,
-        ),
-        const SizedBox(height: Space.s3),
-        _Side(
-          scope: scope,
-          title: RecapWords.more,
-          total: story.moreBy,
-          changes: story.more,
-          none: RecapWords.nothingMore,
-          color: AppColors.negative,
-        ),
-        const SizedBox(height: Space.s3),
+        if (story.less.isNotEmpty) ...[
+          _Side(
+            scope: scope,
+            title: RecapWords.less,
+            total: story.lessBy,
+            changes: story.less,
+            color: AppColors.positive,
+          ),
+          const SizedBox(height: Space.s3),
+        ],
+        if (story.more.isNotEmpty) ...[
+          _Side(
+            scope: scope,
+            title: RecapWords.more,
+            total: story.moreBy,
+            changes: story.more,
+            color: AppColors.negative,
+          ),
+          const SizedBox(height: Space.s3),
+        ],
         Semantics(
-          label: _sum(RecapWords.spokenSum, scope.spoken),
+          label: RecapWords.spokenSum(
+            scope.spoken(story.before),
+            scope.spoken(story.lessBy),
+            scope.spoken(story.moreBy),
+            scope.spoken(story.now),
+          ),
           excludeSemantics: true,
           child: Wrap(
             spacing: Space.s1,
             children: [
-              for (final term in _sum(RecapWords.sum, scope.money))
+              for (final term in RecapWords.sum(
+                scope.money(story.before),
+                story.lessBy == 0 ? null : scope.money(story.lessBy),
+                story.moreBy == 0 ? null : scope.money(story.moreBy),
+                scope.money(story.now),
+              ))
                 Text(term, style: mutedSmall),
             ],
           ),
@@ -79,16 +92,6 @@ class VersusCard extends StatelessWidget {
       ],
     );
   }
-
-  T _sum<T>(
-    T Function(String before, String less, String more, String now) said,
-    String Function(int) amount,
-  ) => said(
-    amount(story.before),
-    amount(story.lessBy),
-    amount(story.moreBy),
-    amount(story.now),
-  );
 }
 
 /// One way the spending went: its total, the largest changes, and the
@@ -99,7 +102,6 @@ class _Side extends StatelessWidget {
     required this.title,
     required this.total,
     required this.changes,
-    required this.none,
     required this.color,
   });
 
@@ -108,8 +110,6 @@ class _Side extends StatelessWidget {
   final int total;
   final List<SpendingChange> changes;
 
-  /// What is said when nothing went this way.
-  final String none;
   final Color color;
 
   static const _shown = 3;
@@ -137,7 +137,6 @@ class _Side extends StatelessWidget {
               color: deepOf(color),
             ),
           ),
-          if (changes.isEmpty) Text(none, style: mutedSmall),
           for (final change in changes.take(shown)) ...[
             const SizedBox(height: Space.s1),
             _line(change.category, change.by),

@@ -30,8 +30,9 @@ void main() {
   // usual size (2026-12-22): a name and its day are a line each.
   // An entry and the amounts build one more since 月結回顧 (2026-12-22):
   // its way in follows the book, and is an empty box after the month's
-  // third day.
-  const most = {'nothing': 0, 'a budget': 114, 'an entry': 600, 'amounts': 600};
+  // third day. Two fewer since 收入 and 支出 stand beside their figures
+  // on the balance card (2026-12-23).
+  const most = {'nothing': 0, 'a budget': 114, 'an entry': 598, 'amounts': 598};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text

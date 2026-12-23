@@ -1,5 +1,4 @@
 import 'package:design/design_system.dart';
-import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
@@ -88,29 +87,28 @@ class GoalsPage extends StatelessWidget {
                   goals: goals,
                   onPutAll: () => _putAll(context, goals),
                 ),
-                if (goals.running.isNotEmpty) ...[
-                  const SizedBox(height: Space.s2),
-                  TimelinePoint(
-                    GoalWords.todayIs(formatMd(scope.book.today)),
-                    below: true,
-                  ),
-                ],
+                const SizedBox(height: Space.s3),
                 for (final (i, plan) in goals.running.indexed)
                   GoalRow(
                     scope: scope,
                     plan: plan,
+                    first: i == 0,
                     last: i == goals.running.length - 1,
                   ),
                 if (goals.finished.isNotEmpty)
                   const SectionTitle(GoalWords.finished),
                 for (final plan in goals.finished)
                   FinishedGoalRow(scope: scope, plan: plan),
-                const SizedBox(height: Space.s4),
-                const Text(
-                  GoalWords.apart,
-                  textAlign: TextAlign.center,
-                  style: mutedCaption,
-                ),
+                // Said until something is put in: once it was, the
+                // accounts showed it.
+                if (goals.held == 0) ...[
+                  const SizedBox(height: Space.s4),
+                  const Text(
+                    GoalWords.apart,
+                    textAlign: TextAlign.center,
+                    style: mutedCaption,
+                  ),
+                ],
               ],
       );
     },

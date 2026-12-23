@@ -122,7 +122,7 @@ void main() {
 
   test('lists and the entry looked at say 預定', () {
     final dinner = ledger.entries.byId('dinner')!;
-    expect(entryDetail(ledger, dinner), '預定 · 飲食 · 銀行');
+    expect(entryDetail(ledger, dinner), '預定 · 銀行');
     expect(
       entryDetails(
         ledger.accounts,
@@ -131,10 +131,10 @@ void main() {
         today: ledger.today,
         shown: const Shown(false),
       ),
-      contains(('日期', '11 月 28 日 · 週六 · 預定')),
+      contains(('日期', '11 月 28 日 週六 · 預定')),
     );
     final lunch = ledger.entries.byId('lunch')!;
-    expect(entryDetail(ledger, lunch), '飲食 · 銀行');
+    expect(entryDetail(ledger, lunch), '銀行');
   });
 
   test('at the rollover to its day it counts, with nothing written', () {
@@ -160,7 +160,7 @@ void main() {
       const BillPaid(),
     );
     expect(november().planned, isEmpty);
-    expect(entryDetail(ledger, ledger.entries.byId('dinner')!), '飲食 · 銀行');
+    expect(entryDetail(ledger, ledger.entries.byId('dinner')!), '銀行');
   });
 
   test('up to a year ahead, and no trade before its day', () {

@@ -24,8 +24,7 @@ abstract final class KeyWords {
   /// 安全's cards: the password (none yet, or set), the recovery code,
   /// and locking now.
   static const password = '密碼';
-  static const passwordNotSet = '還沒設定，點一下設定';
-  static const passwordSetTap = '已設定，點一下變更';
+  static const isSet = '已設定';
   static const recoveryAbout = '忘記密碼、換手機用';
   static const lockNow = '現在鎖上';
   static const lockNowAbout = '回到解鎖畫面';
@@ -56,8 +55,6 @@ abstract final class KeyWords {
   static const unforeseenHeading = '還原備份';
 
   static const passphrase = '備份密碼';
-  static const passphraseOn = '已設定 · 備份可用它或救援碼打開';
-  static const passphraseOff = '沒有設定 · 備份只能用救援碼打開';
   static const passphraseWhy =
       '另設一組只用來打開備份的密碼（不是 App 的密碼）。設定後，之後的備份可以用它或救援碼還原。'
       '拿到備份檔的人可以一直猜，所以要比 App 的密碼長，例如用幾個不相關的詞組成一句。';
@@ -68,7 +65,7 @@ abstract final class KeyWords {
   static const remove = '停用';
 
   static const reset = '重設金鑰';
-  static const resetDetail = '懷疑密碼或救援碼外流時使用';
+  static const resetDetail = '密碼或救援碼外流時';
   static const resetWhy =
       '換掉帳本的全部金鑰：資料庫與收據照片重新加密，產生新的救援碼，之後的備份改用新的金鑰。'
       '完成後，舊的密碼檔與舊救援碼再也打不開這台手機上的帳本。\n\n'

@@ -63,7 +63,7 @@ void main() {
 
   testWidgets('a swipe goes to the month before and back', (tester) async {
     await _show(tester, _book());
-    final card = find.textContaining('總預算').first;
+    final card = find.textContaining('已用').first;
     await tester.fling(card, const Offset(400, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('回到本月'), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
     tester,
   ) async {
     await _show(tester, _book());
-    final card = find.textContaining('總預算').first;
+    final card = find.textContaining('已用').first;
     await tester.fling(card, const Offset(400, 0), Motion.flingSpeed * 0.8);
     await tester.pumpAndSettle();
     expect(find.text('回到本月'), findsNothing);

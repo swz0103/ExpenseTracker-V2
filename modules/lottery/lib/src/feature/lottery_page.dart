@@ -12,14 +12,15 @@ import '../model/words.dart';
 import 'claim_card.dart';
 import 'invoice_rows.dart';
 import 'lottery_scope.dart';
+import 'more_row.dart';
 import 'next_draw.dart';
 import 'numbers_card.dart';
 import 'numbers_editor.dart';
 import 'result_card.dart';
 
 /// 發票對獎: one period at a time, from the last one drawn: what its
-/// invoices won, each that did, how to claim and the numbers drawn; over
-/// it the draw to come. The numbers are looked for as the page opens,
+/// invoices won and each that did, over it the draw to come, and under it
+/// a row each for the rest, how to claim and the numbers drawn. The numbers are looked for as the page opens,
 /// when those of the last draw are not here.
 class LotteryPage extends StatefulWidget {
   const LotteryPage({super.key, required this.scope});
@@ -107,58 +108,72 @@ class _LotteryPageState extends State<LotteryPage> {
           ],
           ResultCard(scope: scope, check: check, onType: _type),
           ..._invoices(check),
-          if (check.numbers case final numbers?) ...[
-            SectionTitle(
-              LotteryWords.numbers,
-              trailing: numbers.typed
-                  ? SmallLink(LotteryWords.typeIn, _type)
-                  : null,
-            ),
-            NumbersCard(numbers),
-          ],
-          const SizedBox(height: Space.s4),
-          const Text(
-            LotteryWords.cloudApart,
-            textAlign: TextAlign.center,
-            style: mutedCaption,
-          ),
         ],
       );
     },
   );
 
-  /// Those that won, how to claim them, and a row that opens the rest.
+  /// Those that won, then a row each for the rest of them, how to claim
+  /// and the numbers.
   List<Widget> _invoices(PeriodCheck check) => [
-    if (check.wins.isNotEmpty) ...[
-      const SectionTitle(LotteryWords.winners),
-      for (final win in check.wins)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Space.s2),
-          child: WinRow(scope: scope, win: win),
+    for (final win in check.wins)
+      Padding(
+        padding: const EdgeInsets.only(top: Space.s2),
+        child: WinRow(scope: scope, win: win),
+      ),
+    const SizedBox(height: Space.s3),
+    for (final row in [
+      if (check.isChecked && check.lost.isNotEmpty)
+        _list(
+          check.wins.isEmpty
+              ? LotteryWords.collectedHead(check.lost.length)
+              : LotteryWords.others(check.lost.length),
+          check.lost,
         ),
-    ],
-    if (check.isChecked && check.lost.isNotEmpty) ...[
-      if (check.wins.isEmpty) const SizedBox(height: Space.s2),
-      InvoicesRow(
-        scope: scope,
-        label: check.wins.isEmpty
-            ? LotteryWords.collectedHead(check.lost.length)
-            : LotteryWords.others(check.lost.length),
-        invoices: check.lost,
+      if (!check.isChecked && check.invoices.isNotEmpty)
+        _list(
+          LotteryWords.collectedHead(check.invoices.length),
+          check.invoices,
+        ),
+      if (check.wins.isNotEmpty &&
+          check.period.claimDaysLeft(scope.today) != null)
+        MoreRow(
+          label: LotteryWords.howTo,
+          builder: (_) => _scrolled([ClaimCard(check)]),
+        ),
+      if (check.numbers case final numbers?)
+        MoreRow(
+          label: LotteryWords.numbers,
+          builder: (_) => _scrolled([
+            NumbersCard(numbers),
+            const SizedBox(height: Space.s3),
+            const Text(
+              LotteryWords.cloudApart,
+              textAlign: TextAlign.center,
+              style: mutedCaption,
+            ),
+          ]),
+        ),
+      // Numbers typed by hand can be typed again.
+      if (check.numbers?.typed ?? false)
+        Align(child: SmallLink(LotteryWords.typeIn, _type)),
+    ])
+      Padding(
+        padding: const EdgeInsets.only(bottom: Space.s2),
+        child: row,
       ),
-    ],
-    if (!check.isChecked && check.invoices.isNotEmpty) ...[
-      const SizedBox(height: Space.s2),
-      InvoicesRow(
-        scope: scope,
-        label: LotteryWords.collectedHead(check.invoices.length),
-        invoices: check.invoices,
-      ),
-    ],
-    if (check.wins.isNotEmpty &&
-        check.period.claimDaysLeft(scope.today) != null) ...[
-      const SectionTitle(LotteryWords.howTo),
-      ClaimCard(check),
-    ],
   ];
+
+  Widget _list(String label, List<LotteryInvoice> invoices) => MoreRow(
+    label: label,
+    builder: (_) => InvoicesList(scope: scope, invoices: invoices),
+  );
+
+  static Widget _scrolled(List<Widget> children) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 }

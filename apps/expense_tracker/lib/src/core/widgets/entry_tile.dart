@@ -158,31 +158,35 @@ class EntryFigure extends StatelessWidget {
   }
 }
 
-/// 「飲食日常 · 隨身現金」, or the two accounts of a transfer.
-String entryDetail(Ledger ledger, Entry e) {
-  final detail = _detailOf(ledger, e);
+/// What a row says under [e]'s title: 「星巴克 · 隨身現金」, its merchant
+/// and account, or the two accounts of a transfer. Its category is told by
+/// the icon and the colour beside it (2026-12-23), so in words only to a
+/// screen reader ([entryDetailSpoken]). On the page of the account [on],
+/// that one is not named again on every row; empty when nothing is left.
+String entryDetail(Ledger ledger, Entry e, {String? on}) {
+  final detail = _detailOf(ledger, e, on: on);
   // A 預定 entry says so first: it counts nowhere until its day (D25).
-  return isPlanned(e, ledger.today)
-      ? '${StatusWords.planned} · $detail'
-      : detail;
+  if (!isPlanned(e, ledger.today)) return detail;
+  return [StatusWords.planned, if (detail.isNotEmpty) detail].join(' · ');
 }
 
-/// [entryDetail] as a screen reader says it: a refund without its ↩ and
-/// with its original after a comma, 退款，原：午餐; the rest as shown.
-String entryDetailSpoken(Ledger ledger, Entry e) {
-  final detail = _detailOf(ledger, e, spoken: true);
+/// [entryDetail] as a screen reader says it: with the category, and a
+/// refund without its ↩ and with its original after a comma, 退款，原：
+/// 午餐.
+String entryDetailSpoken(Ledger ledger, Entry e, {String? on}) {
+  final detail = _detailOf(ledger, e, on: on, spoken: true);
   return isPlanned(e, ledger.today) ? '${StatusWords.planned}，$detail' : detail;
 }
 
-String _detailOf(Ledger ledger, Entry e, {bool spoken = false}) {
+String _detailOf(Ledger ledger, Entry e, {String? on, bool spoken = false}) {
   final account = ledger.account(e.account).name;
+  final here = e.account == on;
+  final split = e.parts.length > 1;
   final shares = '${e.holding} · ${countOf(e.shares, CountUnit.shares)}';
-  final category = e.parts.length > 1
-      ? '${e.category} 等 ${e.parts.length} 類'
-      : e.category;
   return switch (e.type) {
     EntryType.transfer => '$account → ${ledger.account(e.to ?? '').name}',
-    EntryType.buy || EntryType.sell => '$shares · $account',
+    EntryType.buy ||
+    EntryType.sell => spoken && !here ? '$shares · $account' : shares,
     EntryType.dividend when e.shares < 0 =>
       '${e.holding} · 減資 ${countOf(-e.shares, CountUnit.shares)}',
     EntryType.dividend when e.shares > 0 =>
@@ -197,9 +201,12 @@ String _detailOf(Ledger ledger, Entry e, {bool spoken = false}) {
     },
     _ => [
       if (e.merchant.isNotEmpty) e.merchant,
-      category,
+      if (split)
+        '${e.category} 等 ${e.parts.length} 類'
+      else if (spoken)
+        e.category,
       if (e.installments > 1) countOf(e.installments, CountUnit.periods),
-      account,
+      if (!here) account,
     ].join(' · '),
   };
 }
@@ -215,11 +222,15 @@ class EntryTile extends StatelessWidget {
     this.merge = false,
     this.line,
     this.merged = true,
+    this.on,
   });
 
   final Ledger ledger;
   final Entry entry;
   final VoidCallback onTap;
+
+  /// The account whose page the row is on ([entryDetail]), by its id.
+  final String? on;
 
   /// Whether a row [line] draws is one node to a screen reader by itself;
   /// [EntryRow] merges it with its 編輯 and 刪除 instead.
@@ -310,37 +321,45 @@ class EntryTile extends StatelessWidget {
 
   /// The entry's title over what it is and which account, and for whom
   /// how much when part was paid for others ([forOthers]).
-  Widget _words(String? forOthers) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      WholeText(
-        entry.title,
-        style: const TextStyle(
-          fontSize: TextSize.body,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      Semantics(
-        label: entryDetailSpoken(ledger, entry),
-        excludeSemantics: true,
-        child: WholeText(entryDetail(ledger, entry), style: mutedSmall),
-      ),
-      if (forOthers != null)
+  Widget _words(String? forOthers) {
+    final detail = entryDetail(ledger, entry, on: on);
+    final spoken = entryDetailSpoken(ledger, entry, on: on);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         WholeText(
-          forOthers,
+          entry.title,
+          semanticsLabel: detail.isEmpty ? '${entry.title}，$spoken' : null,
           style: const TextStyle(
-            fontSize: TextSize.caption,
-            fontWeight: FontWeight.w600,
-            color: AppColors.receivable,
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w500,
           ),
         ),
-    ],
-  );
+        if (detail.isNotEmpty)
+          Semantics(
+            label: spoken,
+            excludeSemantics: true,
+            child: WholeText(detail, style: mutedSmall),
+          ),
+        if (forOthers != null)
+          WholeText(
+            forOthers,
+            style: const TextStyle(
+              fontSize: TextSize.caption,
+              fontWeight: FontWeight.w600,
+              color: AppColors.receivable,
+            ),
+          ),
+      ],
+    );
+  }
 
   /// The amount [shown] in the entry's colour, read out as [spoken], and
   /// under it how much was given [back] in [currency], if any.
   Widget _amount(String shown, String spoken, int back, String currency) =>
       Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           AmountText(
@@ -374,6 +393,7 @@ class EntryRow extends StatelessWidget {
     this.onLongPress,
     this.merge = false,
     this.line,
+    this.on,
   });
 
   final Ledger ledger;
@@ -392,6 +412,9 @@ class EntryRow extends StatelessWidget {
 
   /// As [EntryTile.line].
   final ({bool above, bool below})? line;
+
+  /// As [EntryTile.on].
+  final String? on;
 
   @override
   Widget build(BuildContext context) {
@@ -426,6 +449,7 @@ class EntryRow extends StatelessWidget {
           divider: divider,
           merge: merge,
           line: line,
+          on: on,
           merged: false,
           onTap: () => onOpen(entry),
         ),

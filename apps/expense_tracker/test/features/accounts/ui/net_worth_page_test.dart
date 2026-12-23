@@ -127,15 +127,15 @@ void main() {
     await open(tester, saver());
     expect(find.text('離 50萬 還差'), findsOneWidget);
     expect(find.text('30,000'), findsOneWidget);
-    expect(find.text('約 3 個月後，2027 年 1 月'), findsOneWidget);
-    expect(find.text('照近 11 個月的速度，每月約多 10,000'), findsOneWidget);
+    expect(find.text('約 3 個月後 · 2027 年 1 月'), findsOneWidget);
+    expect(find.text('近 11 個月每月約多 10,000'), findsOneWidget);
     // Above 300,000 from the start; 400,000 on 1 March.
     expect(find.text('記帳前'), findsOneWidget);
     expect(find.text('2026/3'), findsOneWidget);
     expect(find.text('約 2027/1'), findsOneWidget);
     expect(find.text('60萬'), findsOneWidget);
     expect(line(tester).goal, 500000);
-    expect(find.text('下一個里程碑 50萬'), findsOneWidget);
+    expect(find.text('下一個里程碑'), findsOneWidget);
     final semantics = tester.ensureSemantics();
     for (final said in [
       '300,000 元，開始記帳前就有了',
@@ -163,7 +163,7 @@ void main() {
     expect(find.text('530,000'), findsOneWidget);
     // Far above the line: the ruler says it, the chart keeps its shape.
     expect(line(tester).goal, isNull);
-    expect(find.text('下一個里程碑 100萬'), findsNothing);
+    expect(find.text('下一個里程碑'), findsNothing);
 
     await go(tester, ['改目標']);
     await tester.tap(find.byKey(Keys.choice(5)));
@@ -193,11 +193,11 @@ void main() {
       ],
     );
     await open(tester, flat);
-    expect(find.text('近一年沒什麼增加，先不估時間'), findsOneWidget);
+    expect(find.text('近一年沒什麼增加'), findsOneWidget);
     expect(find.text('下一個'), findsOneWidget);
 
     await open(tester, ledgerOf(today: today));
-    expect(find.text('記帳滿一個月，就能估大約還要多久'), findsOneWidget);
+    expect(find.text('記帳滿一個月就能估多久'), findsOneWidget);
     expect(find.text('離 10萬 還差'), findsOneWidget);
   });
 
@@ -208,8 +208,8 @@ void main() {
     final held = ledger.balanceService.unpricedOn(from);
     expect(held, greaterThan(0));
     await open(tester, ledger);
-    expect(find.textContaining('有 $held 檔沒有當時的收盤價'), findsOneWidget);
-    expect(find.textContaining('已扣掉買賣股票'), findsNothing);
+    expect(find.textContaining('$held 檔查不到舊股價，沒算'), findsOneWidget);
+    expect(find.textContaining('已扣費用和稅'), findsNothing);
   });
 
   testWidgets('the three parts always show; the others only when they '

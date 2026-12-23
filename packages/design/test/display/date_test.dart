@@ -15,7 +15,7 @@ void main() {
     expect(formatMMMd(sunday), '10 月 4 日');
     expect(formatYMMM(sunday), '2026 年 10 月');
     expect(formatYMMMs(sunday, DateTime.utc(2026, 11)), '2026 年 10–11 月');
-    expect(formatMMMEd(sunday), '10 月 4 日 · 週日');
+    expect(formatMMMEd(sunday), '10 月 4 日 週日');
   });
 
   test('every weekday has its name, Monday first', () {
