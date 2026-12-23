@@ -343,7 +343,10 @@ class SettingsPage extends StatelessWidget {
         if (preferences != null)
           AppearanceSection(
             preferences: preferences.app,
-            overviewCards: overviewCards(preferences.overview),
+            overviewCards: overviewCards(
+              preferences.overview,
+              pinWidget: services.pinWidget,
+            ),
             book: ledger.settings,
             setBroker: ledger.settingsCommands.setBroker,
             bookChanges: ledger.watch(const {}),

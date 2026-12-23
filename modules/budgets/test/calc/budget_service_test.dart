@@ -517,4 +517,43 @@ void main() {
       expect(barShare(1500, 1000), 1);
     });
   });
+
+  group('what a day may take of the month (今天還能花)', () {
+    test('what is left before it over the days left, less what it took', () {
+      // 20,000 with 12,000 spent by yesterday and ten days left: 800 a day.
+      final day = dayShare(
+        allowance: 20000,
+        before: 12000,
+        spent: 300,
+        daysLeft: 10,
+      );
+      expect((day.share, day.spent, day.left), (800, 300, 500));
+    });
+
+    test('a share is whole, never more than is there', () {
+      final day = dayShare(allowance: 100, before: 0, spent: 0, daysLeft: 3);
+      expect((day.share, day.left), (33, 33));
+    });
+
+    test('more than its share, and refunds above spending', () {
+      expect(
+        dayShare(allowance: 1000, before: 0, spent: 150, daysLeft: 10).left,
+        -50,
+      );
+      expect(
+        dayShare(allowance: 1000, before: 0, spent: -50, daysLeft: 10).left,
+        150,
+      );
+    });
+
+    test('a month already spent leaves nothing, not less than nothing', () {
+      final day = dayShare(
+        allowance: 1000,
+        before: 1400,
+        spent: 20,
+        daysLeft: 4,
+      );
+      expect((day.share, day.left), (0, -20));
+    });
+  });
 }

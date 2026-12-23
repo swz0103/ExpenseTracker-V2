@@ -10,6 +10,7 @@ import '../features/entries/forms/receipt_images.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
+import '../core/messages/widget_messages.dart' show HomeWidgetKind;
 import '../core/navigation/nav.dart' show AppRoute;
 import '../features/reminders/model/reminder_alerts.dart';
 import '../core/platform/quick_action.dart';
@@ -37,6 +38,7 @@ final class PlatformServices {
     this.lottery,
     this.update,
     this.scanQr,
+    this.pinWidget,
     this.onPlace,
     this.takeReturn,
     this.leave,
@@ -95,4 +97,8 @@ final class PlatformServices {
   /// Reads a QR code, such as a paper e-invoice's, with the camera; none
   /// in the preview.
   final ScanQr? scanQr;
+
+  /// Puts a home-screen widget on the home screen, asking the person;
+  /// false when the phone cannot. None in the preview.
+  final Future<bool> Function(HomeWidgetKind kind)? pinWidget;
 }

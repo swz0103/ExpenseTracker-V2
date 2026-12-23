@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
@@ -14,7 +17,12 @@ import '../../features/lock/ui/views/lock_parts.dart';
 import '../../features/lock/ui/views/unlock_view.dart';
 import '../../features/lock/ui/views/welcome_view.dart';
 import '../../features/overview/model/home_widget.dart';
+import '../../features/overview/forms/widget_day_face.dart';
 import '../../features/overview/forms/widget_face.dart';
+import '../../features/reminders/model/inbox_apply.dart';
+import '../../core/messages/reminder_messages.dart';
+import '../../core/messages/usual_name.dart';
+import '../inbox_book.dart';
 import '../platform_services.dart';
 import '../shell.dart';
 import 'preview_services.dart';
@@ -90,7 +98,47 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
     super.dispose();
   }
 
+  /// What was last recorded with a tap on 一鍵記, told on the widgets
+  /// until the app is opened; on a phone it waits in the inbox till then,
+  /// where here the open book takes it at once, by the same way in.
+  WidgetTap? _tapped;
+  var _taps = 0;
+
+  void _record(String entry) {
+    final outcome = applyInbox([
+      (
+        name: 'preview-${_taps++}.json',
+        plain: utf8.encode(
+          jsonEncode({
+            'kind': 'again',
+            'entry': entry,
+            'day': BusinessDate.of(_ledger.today).toString(),
+          }),
+        ),
+      ),
+    ], inboxBookOf(_ledger));
+    final undo = outcome.takeBack;
+    if (undo == null) return;
+    final one = outcome.recorded.single;
+    setState(
+      () => _tapped = (
+        line: ReminderMessages.recorded(
+          usualName(
+            one,
+            currency: _ledger.account(one.account).currency,
+            hidden: _ledger.amounts.hidden,
+          ),
+        ),
+        undo: () => setState(() {
+          undo();
+          _tapped = null;
+        }),
+      ),
+    );
+  }
+
   void _open({QuickAction? quick}) {
+    _tapped = null;
     _quick.value = quick;
     _tour = false;
     _password.clear();
@@ -126,6 +174,8 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
           }
         }),
         onOpen: _open,
+        tapped: _tapped,
+        onRecord: _record,
       ),
       _Stage.splash => LockSplash(onDone: _opened),
       _Stage.lock => Scaffold(
@@ -263,7 +313,12 @@ class _HomeScreen extends StatelessWidget {
     required this.start,
     required this.onStart,
     required this.onOpen,
+    required this.tapped,
+    required this.onRecord,
   });
+
+  final WidgetTap? tapped;
+  final ValueChanged<String> onRecord;
 
   final Ledger ledger;
   final PreviewStart start;
@@ -276,6 +331,7 @@ class _HomeScreen extends StatelessWidget {
     final snapshot = widgetSnapshot(
       widgetBookOf(ledger),
       WidgetFigures.amounts,
+      listsUsual: true,
     );
     const white = TextStyle(
       color: Colors.white,
@@ -322,26 +378,59 @@ class _HomeScreen extends StatelessWidget {
               style: white.copyWith(fontSize: TextSize.title),
             ),
             const SizedBox(height: Space.s6),
-            WidgetFace(
-              snapshot: snapshot,
-              onOpen: () => onOpen(),
-              onExpense: () => onOpen(quick: QuickAction.expense),
-              onIncome: () => onOpen(quick: QuickAction.income),
-            ),
+            Expanded(child: _widgets(snapshot)),
             const SizedBox(height: Space.s4),
-            WidgetRow(
-              snapshot: snapshot,
-              onOpen: () => onOpen(),
-              onExpense: () => onOpen(quick: QuickAction.expense),
-              onIncome: () => onOpen(quick: QuickAction.income),
-            ),
-            const Spacer(),
             _dock(),
             const SizedBox(height: Space.s4),
             ..._starts(white),
           ],
         ),
       ),
+    );
+  }
+
+  /// Every widget there is, one under the other, as many as fit; the
+  /// rest by scrolling.
+  Widget _widgets(Map<String, Object?>? snapshot) {
+    void expense() => onOpen(quick: QuickAction.expense);
+    void income() => onOpen(quick: QuickAction.income);
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        CombinedFace(
+          snapshot: snapshot,
+          tapped: tapped,
+          onOpen: onOpen,
+          onExpense: expense,
+          onIncome: income,
+          onRecord: onRecord,
+        ),
+        const SizedBox(height: Space.s4),
+        WidgetFace(
+          snapshot: snapshot,
+          onOpen: onOpen,
+          onExpense: expense,
+          onIncome: income,
+        ),
+        const SizedBox(height: Space.s4),
+        UsualFace(snapshot: snapshot, tapped: tapped, onRecord: onRecord),
+        const SizedBox(height: Space.s4),
+        WidgetRow(
+          snapshot: snapshot,
+          onOpen: onOpen,
+          onExpense: expense,
+          onIncome: income,
+        ),
+        const SizedBox(height: Space.s4),
+        FractionallySizedBox(
+          widthFactor: 0.5,
+          alignment: Alignment.centerLeft,
+          child: TodayFace(
+            snapshot: snapshot,
+            onOpen: () => onOpen(quick: QuickAction.budgets),
+          ),
+        ),
+      ],
     );
   }
 
@@ -372,7 +461,7 @@ class _HomeScreen extends StatelessWidget {
           backgroundColor: const Color(0x33FFFFFF),
           foregroundColor: Colors.white,
           selectedBackgroundColor: Colors.white,
-          selectedForegroundColor: AppColors.ink,
+          selectedForegroundColor: Colors.black87,
           side: const BorderSide(color: Color(0x66FFFFFF)),
         ),
       ),

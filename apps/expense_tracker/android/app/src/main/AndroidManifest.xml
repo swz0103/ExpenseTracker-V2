@@ -96,19 +96,14 @@
         <receiver
             android:name=".WidgetMidnight"
             android:exported="false" />
-        <!-- The home-screen widget (QuickWidget.kt). -->
+        <!-- A tap on 一鍵記, and 復原 (WidgetTaps.kt): only the widgets'
+             own PendingIntents reach it. -->
         <receiver
-            android:name=".QuickWidget"
-            android:label="記一筆"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/quick_widget_info" />
-        </receiver>
-        <!-- The home-screen widget 本月概況 (SummaryWidget.kt). -->
+            android:name=".WidgetTapReceiver"
+            android:exported="false" />
+        <!-- The home-screen widgets (HomeWidgets.kt), each under the name
+             the app gives it (`HomeWidgetKind`). -->
+        <!-- SummaryWidget.kt -->
         <receiver
             android:name=".SummaryWidget"
             android:label="本月概況"
@@ -119,6 +114,54 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/summary_widget_info" />
+        </receiver>
+        <!-- QuickWidget.kt -->
+        <receiver
+            android:name=".QuickWidget"
+            android:label="預算剩多少"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_widget_info" />
+        </receiver>
+        <!-- TodayWidget.kt -->
+        <receiver
+            android:name=".TodayWidget"
+            android:label="今天還能花"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_info" />
+        </receiver>
+        <!-- UsualWidget.kt -->
+        <receiver
+            android:name=".UsualWidget"
+            android:label="一鍵記"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usual_widget_info" />
+        </receiver>
+        <!-- CombinedWidget.kt -->
+        <receiver
+            android:name=".CombinedWidget"
+            android:label="今天和本月"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/combined_widget_info" />
         </receiver>
         <!-- Lets the camera write a receipt photo into the app's cache. -->
         <provider

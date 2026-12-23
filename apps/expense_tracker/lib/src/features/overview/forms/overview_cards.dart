@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
+import 'package:design/dialogs.dart' show tell;
 import 'package:design/glyphs.dart';
 import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
@@ -8,6 +11,7 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 
 import '../../../core/messages/trade_messages.dart';
+import '../../../core/messages/widget_messages.dart';
 import '../../../core/platform/preference_choices.dart';
 import 'overview_editor.dart';
 import 'widget_face.dart';
@@ -15,16 +19,20 @@ import 'widget_face.dart';
 /// 總覽's cards in 設定 › 外觀與操作: what the home-screen widget shows and
 /// the blocks. 總覽 draws them and `app/` hands them to the settings, which
 /// import no other feature (rule A2, review 138 R138-4).
-List<Widget> overviewCards(OverviewSettings overview) => [
-  _HomeWidgetCard(overview),
-  _BlocksCard(overview),
-];
+///
+/// [pinWidget] puts a widget on the home screen, false when the phone
+/// cannot; none in the preview, where they are only named.
+List<Widget> overviewCards(
+  OverviewSettings overview, {
+  Future<bool> Function(HomeWidgetKind kind)? pinWidget,
+}) => [_HomeWidgetCard(overview, pinWidget), _BlocksCard(overview)];
 
 /// 桌面小工具: what the home-screen widget 本月概況 shows.
 class _HomeWidgetCard extends StatelessWidget {
-  const _HomeWidgetCard(this.overview);
+  const _HomeWidgetCard(this.overview, this.pinWidget);
 
   final OverviewSettings overview;
+  final Future<bool> Function(HomeWidgetKind kind)? pinWidget;
 
   /// What the home-screen widget 本月概況 shows, each choice as it looks.
   void _pick(BuildContext context) {
@@ -48,6 +56,8 @@ class _HomeWidgetCard extends StatelessWidget {
               onPick: (f) => overview.update(widgetFigures: f),
             ),
           ),
+          const SizedBox(height: Space.s4),
+          _Place(pinWidget),
         ],
       ),
     );
@@ -126,6 +136,87 @@ class _WidgetChoices extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 加到桌面: every widget there is, each put on the home screen with a tap.
+class _Place extends StatelessWidget {
+  const _Place(this.pinWidget);
+
+  final Future<bool> Function(HomeWidgetKind kind)? pinWidget;
+
+  Future<void> _put(BuildContext context, HomeWidgetKind kind) async {
+    final put = await pinWidget?.call(kind) ?? false;
+    if (put || !context.mounted) return;
+    await tell(context, kind.label, WidgetWords.placeByHand);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text(
+        WidgetWords.place,
+        style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: Space.s1),
+      const Text(WidgetWords.placeNote, style: mutedBody),
+      const SizedBox(height: Space.s2),
+      for (final kind in HomeWidgetKind.values) ...[
+        _PlaceRow(kind, onTap: () => unawaited(_put(context, kind))),
+        const SizedBox(height: Space.s2),
+      ],
+    ],
+  );
+}
+
+/// One widget to put on the home screen: its name, what it shows, and ＋.
+class _PlaceRow extends StatelessWidget {
+  _PlaceRow(this.kind, {required this.onTap})
+    : super(key: Keys.placeWidget(kind.name));
+
+  final HomeWidgetKind kind;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ReadAsButton(
+    label: '${WidgetWords.place} ${kind.label}',
+    onTap: onTap,
+    child: Material(
+      color: tintOf(SettingsColors.widget, 0.1),
+      borderRadius: BorderRadius.circular(Radii.large),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s4,
+            vertical: Space.s2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      kind.label,
+                      style: const TextStyle(
+                        fontSize: TextSize.body,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(kind.about, style: mutedBody),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s3),
+              GlyphIcon(Glyph.add, color: SettingsColors.widget, size: 20),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _WidgetChoice extends StatelessWidget {
