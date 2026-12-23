@@ -33,7 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
         FilesHandler(this),
         CalendarHandler(this),
         RemindersHandler(this),
-        DriveHandler(this),
+        GoogleHandler(this),
         NetworkHandler(this),
         FolderHandler(this),
         BackupsHandler(this),

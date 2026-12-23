@@ -565,16 +565,20 @@ M('lottery',LC,'return byDay != 0 ? byDay : a.number.compareTo(b.number);','retu
 M('lottery',LC,'for (final prize in Prize.values) {','for (final prize in Prize.values.reversed) {')
 
 # ---------------- captures ----------------
-# What a bank's notice is read as and booked as, in the captures module.
+# What a bank's notice or mail is read as and booked as, in the captures
+# module.
 CN = 'modules/captures/lib/src/calc/notice.dart'
+CB = 'modules/captures/lib/src/calc/bank_words.dart'
+CM = 'modules/captures/lib/src/calc/mail.dart'
+CR = 'modules/captures/lib/src/calc/mail_reader.dart'
 CD = 'modules/captures/lib/src/calc/capture_draft.dart'
 CG = 'modules/captures/lib/src/calc/capture_groups.dart'
 M('captures',CN,'read != null && captureIssues(read, currency: homeCode).isEmpty','read != null')
 M('captures',CN,'text: notice.text,','')
 M('captures',CN,"replaceAll(',', '')","replaceAll(',', '.')")
 M('captures',CN,'lastFour: _four.hasMatch(digits) ? digits : null','lastFour: digits')
-M('captures',CN,'at.month == month && at.hour == hour','at.hour == hour')
-M('captures',CN,'at.month == month && at.hour == hour','at.month == month')
+M('captures',CB,'at.month == month && at.hour == hour','at.hour == hour')
+M('captures',CB,'at.month == month && at.hour == hour','at.month == month')
 M('captures',CD,'bool get ready => card != null && capture.text == null;','bool get ready => card != null;')
 M('captures',CD,'if (!e.id.startsWith(Capture.entryPrefix)) e,','e,')
 M('captures',CD,'left.removeAt(at);','')
@@ -588,6 +592,19 @@ M('captures',CD,"note: capture.text ?? '',","")
 M('captures',CG,'draft.capture.text != null','draft.capture.text == null')
 M('captures',CG,'CaptureGroup(group, digits: digits)','CaptureGroup(group)')
 M('captures',CG,'if (unread.isNotEmpty) ','')
+M('captures',CM,".join('\\t')\n        .trimRight()",".join('\\t')\n        .trim()")
+M('captures',CM,".replaceAll(_cellEnd, '\\t')",".replaceAll(_cellEnd, ' ')")
+M('captures',CR,'in:anywhere -in:spam','-in:spam')
+M('captures',CR,"(mail.from.endsWith('@$domain') || mail.from.endsWith('.$domain'))",'mail.from.endsWith(domain)')
+M('captures',CR,'&&\n      mail.subject.contains(subject)','')
+M('captures',CR,'if (told.isEmpty) _unread(mail, 0, mail.subject),','')
+M('captures',CR,"CaptureSource('${mail.id}$_place$place', name)","CaptureSource(mail.id, name)")
+M('captures',CR,'source.from == name ? source.id.split(_place).first : null','source.id.split(_place).first')
+M('captures',CR,'captureIssues(read, currency: homeCode).isEmpty ? read : null','read')
+M('captures',CR,'kind: told.kind.isEmpty ? null : told.kind','kind: told.kind')
+M('captures',CR,'merchant: shopName(told.shop)','merchant: told.shop')
+M('captures',CR,'told.add((digits: digits, cells: {}));\n      heads = cells;','told.add((digits: null, cells: {}));\n      heads = cells;')
+M('captures',CR,"      heads = null;\n",'')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'

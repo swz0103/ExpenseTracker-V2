@@ -109,6 +109,21 @@ void main() {
     expect(book.categoryFor('GOOGLE*YOUTUBE MEMBER'), starterSubscriptions);
     expect(book.categoryFor('UBER *TRIP'), starterTravel);
     expect(book.categoryFor('某間小店'), feeCategory);
+    // With no shop named, by what the bank says; never by the last
+    // spending that named none either.
+    expect(book.categoryFor('', kind: '餐飲'), starterFood);
+    expect(book.categoryFor('某間小店', kind: '超市∕量販'), starterHome);
+    ledger.entryCommands.add(
+      Entry(
+        id: 'none',
+        date: day(2026, 12, 2),
+        type: EntryType.expense,
+        amount: 60,
+        account: 'bank',
+        category: starterShopping,
+      ),
+    );
+    expect(book.categoryFor(''), feeCategory);
   });
 
   test('a shop renamed in 記一筆 is known by that name from then on', () {

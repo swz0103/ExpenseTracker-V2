@@ -13,6 +13,7 @@ Capture captureOf(
   DateTime? at,
   String merchant = '早餐店',
   String? lastFour = '1234',
+  String? kind,
   String? text,
   CaptureState state = CaptureState.waiting,
 }) => Capture(
@@ -21,6 +22,7 @@ Capture captureOf(
   at: at ?? DateTime.utc(2026, 12, 20, 16, 53),
   merchant: merchant,
   lastFour: lastFour,
+  kind: kind,
   text: text,
   sources: [CaptureSource(id, 'cathay')],
   state: state,
@@ -84,7 +86,8 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
   ].firstOrNull;
 
   @override
-  String categoryFor(String shop) => shop == '早餐店' ? '飲食' : '其他支出';
+  String categoryFor(String shop, {String kind = ''}) =>
+      shop == '早餐店' || kind == '餐飲' ? '飲食' : '其他支出';
 
   VoidCallback? _move(Iterable<String> ids, CaptureState state) {
     final before = {for (final id in ids) id: _captures[id]!};
@@ -155,4 +158,52 @@ final class FakeAccess extends ChangeNotifier implements NoticeAccess {
 
   @override
   Future<void> openSettings() async => opened++;
+}
+
+/// A Gmail that answers [connect] with [answers], a problem, or, with
+/// none, is on from then; and what was [asked] of it, in turn.
+final class FakeMail extends ChangeNotifier implements MailAccess {
+  FakeMail({this.offered = true, this._on = false});
+
+  @override
+  final bool offered;
+  bool _on;
+  bool _busy = false;
+  String? _problem;
+  String? answers;
+  final asked = <String>[];
+
+  @override
+  bool stuck = false;
+
+  @override
+  bool get on => _on;
+
+  @override
+  bool get busy => _busy;
+  set busy(bool value) {
+    _busy = value;
+    notifyListeners();
+  }
+
+  @override
+  String? get problem => _problem;
+  set problem(String? value) {
+    _problem = value;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> connect() async {
+    asked.add('connect');
+    _on = answers == null || _on;
+    problem = answers;
+  }
+
+  @override
+  Future<void> disconnect() async {
+    asked.add('disconnect');
+    _on = false;
+    notifyListeners();
+  }
 }

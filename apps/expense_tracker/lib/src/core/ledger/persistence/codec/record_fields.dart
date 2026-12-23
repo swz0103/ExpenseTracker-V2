@@ -110,6 +110,7 @@ const recordFields = <String, Set<String>>{
     'minute',
     'merchant',
     'lastFour',
+    'kind',
     'text',
     'sources',
     'state',

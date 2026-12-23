@@ -5,22 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:shell/book.dart';
 
 import '../model/captures_book.dart';
+import '../model/mail_access.dart';
 import '../model/notice_access.dart';
 
-/// Tells when [access] changes: a model knows no Flutter to say so in.
-Listenable accessChanges(NoticeAccess access) => _AccessChanges(access);
+/// Tells what [add] and [remove] have told: the listeners of a model,
+/// which knows no Flutter to be a [Listenable] in.
+Listenable changesOf(
+  void Function(VoidCallback listener) add,
+  void Function(VoidCallback listener) remove,
+) => _Changes(add, remove);
 
-final class _AccessChanges implements Listenable {
-  const _AccessChanges(this._access);
+final class _Changes implements Listenable {
+  const _Changes(this._add, this._remove);
 
-  final NoticeAccess _access;
+  final void Function(VoidCallback listener) _add;
+  final void Function(VoidCallback listener) _remove;
 
   @override
-  void addListener(VoidCallback listener) => _access.addListener(listener);
+  void addListener(VoidCallback listener) => _add(listener);
 
   @override
-  void removeListener(VoidCallback listener) =>
-      _access.removeListener(listener);
+  void removeListener(VoidCallback listener) => _remove(listener);
 }
 
 /// The captures module's pages.
@@ -65,14 +70,22 @@ final class CapturesLooks {
 }
 
 /// One page of 通知匣 as it is given: the book and frame ([page]), what
-/// waits in that book ([book]), whether the phone's notices are read
-/// ([access]) and what the app draws for it ([looks]).
+/// waits in that book ([book]), whether the phone's notices and the
+/// person's mail are read ([access], [mail]) and what the app draws for it
+/// ([looks]).
 final class CapturesScope {
-  const CapturesScope(this.page, this.book, this.access, this.looks);
+  const CapturesScope(
+    this.page,
+    this.book,
+    this.looks, {
+    required this.access,
+    required this.mail,
+  });
 
   final PageContext page;
   final CapturesBook book;
   final NoticeAccess access;
+  final MailAccess mail;
   final CapturesLooks looks;
 
   ShellNav get nav => page.nav;
@@ -98,7 +111,8 @@ final class CapturesScope {
       BookTopic.accounts,
       BookTopic.categories,
     }),
-    accessChanges(access),
+    changesOf(access.addListener, access.removeListener),
+    changesOf(mail.addListener, mail.removeListener),
   ]);
 
   /// Makes [change], one that can be taken back, and tells it as [done]

@@ -67,6 +67,7 @@ CapturesScope scopeOf(
   FakeBook book, {
   FakeFrame? frame,
   NoticeAccess access = const NoNotices(),
+  MailAccess mail = const NoMail(),
   String? picked,
   List<String>? asked,
   bool refused = false,
@@ -75,7 +76,6 @@ CapturesScope scopeOf(
   return CapturesScope(
     PageContext(book: given, edits: given, nav: given),
     book,
-    access,
     CapturesLooks(
       categoryLook: (_, _) => (Glyph.food, AppColors.goldText),
       cardLook: (_, _) => (Glyph.card, AppColors.negative),
@@ -89,6 +89,8 @@ CapturesScope scopeOf(
         return true;
       },
     ),
+    access: access,
+    mail: mail,
   );
 }
 

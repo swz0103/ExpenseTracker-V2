@@ -164,7 +164,9 @@ final class DriveBackup implements DriveBackups {
 
   /// Takes back the access Google gave this app, so the next sign-in asks
   /// for an account again; best effort, offline it only forgets here.
-  Future<void> signOut() async {
+  /// Google takes back the whole of it, so with [keepLeave], as while the
+  /// person's Gmail is read too, it is only forgotten.
+  Future<void> signOut({bool keepLeave = false}) async {
     String? token;
     try {
       token = _cached ?? await _token(interactive: false);
@@ -176,18 +178,22 @@ final class DriveBackup implements DriveBackups {
     _folder = null;
     if (token == null) return;
     try {
-      await _http.send(
-        'POST',
-        Uri.parse('https://oauth2.googleapis.com/revoke'),
-        headers: {'content-type': 'application/x-www-form-urlencoded'},
-        text: 'token=${Uri.encodeQueryComponent(token)}',
-      );
+      if (!keepLeave) await revoke(_http, token);
     } on Object catch (error, stack) {
       // Revoked later from the Google account's settings, if wanted.
       ErrorLog.instance.record(ErrorSteps.driveRevoke, error, stack);
     }
     await _forget(token);
   }
+
+  /// Takes the leave [token] stands for back from Google: all the app was
+  /// ever allowed with that account, not only Drive.
+  static Future<void> revoke(DriveHttp http, String token) => http.send(
+    'POST',
+    Uri.parse('https://oauth2.googleapis.com/revoke'),
+    headers: {'content-type': 'application/x-www-form-urlencoded'},
+    text: 'token=${Uri.encodeQueryComponent(token)}',
+  );
 
   Future<String?> _access({required bool interactive}) async {
     final cached = _cached;

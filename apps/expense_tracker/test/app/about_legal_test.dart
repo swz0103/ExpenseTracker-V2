@@ -89,6 +89,7 @@ void main() {
       '財政部',
       'GitHub',
       '雲端硬碟',
+      'Gmail',
       'Android 系統備份',
       '日曆',
       '卡名',

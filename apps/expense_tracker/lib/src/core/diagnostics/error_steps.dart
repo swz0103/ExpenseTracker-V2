@@ -86,6 +86,9 @@ abstract final class ErrorSteps {
   /// Whether the phone lets its notices be read could not be asked.
   static const notices = '通知存取權';
 
+  /// A bank's mails could not be read from the person's Gmail.
+  static const mail = 'Gmail 讀信';
+
   /// The chosen calendar could not be brought up to date: tried again at
   /// the next change or start.
   static const calendarSync = '日曆同步';

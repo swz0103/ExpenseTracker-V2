@@ -189,6 +189,7 @@ enum Glyph {
   parcel,
   sun,
   inbox,
+  mail,
 }
 
 /// A [Glyph] at [size], in [color] or the surrounding icon colour. With
@@ -1953,5 +1954,15 @@ void _draw(Glyph glyph, Path t, Path p, Path f) {
         'M3.5 13.5H8.5L10 16h4l1.5-2.5h5V17.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2Z',
       );
       _poly(p, [9.5, 9.2, 14.5, 9.2]);
+    case Glyph.mail:
+      _svg(
+        t,
+        'M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z',
+      );
+      _svg(
+        p,
+        'M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z',
+      );
+      _svg(p, 'M4.2 7.2L12 13l7.8-5.8');
   }
 }

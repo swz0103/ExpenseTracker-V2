@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/captures_page.dart';
+import 'package:ledger_captures/src/feature/mail_sheet.dart';
 import 'package:ledger_entries/model/capture.dart';
 
 import '../support/screen.dart';
@@ -13,6 +14,7 @@ void main() {
     WidgetTester tester,
     FakeBook book, {
     NoticeAccess access = const NoNotices(),
+    MailAccess mail = const NoMail(),
     String? picked,
     List<String>? asked,
     bool refused = false,
@@ -25,6 +27,7 @@ void main() {
           book,
           frame: frame,
           access: access,
+          mail: mail,
           picked: picked,
           asked: asked,
           refused: refused,
@@ -198,5 +201,25 @@ void main() {
     expect(find.text('都處理完了'), findsOneWidget);
     expect(find.text('處理過的'), findsNothing);
     expect(find.text('讀刷卡通知'), findsNothing);
+  });
+
+  testWidgets('mail that is on but cannot be read says why, and goes to be '
+      'connected again', (tester) async {
+    final mail = FakeMail(on: true);
+    await show(tester, FakeBook([captureOf('a')]), mail: mail);
+    // Offline passes by itself: nothing for the person to do.
+    mail.problem = '沒有連上，稍後再試';
+    await tester.pump();
+    expect(find.textContaining('稍後再試'), findsNothing);
+    mail
+      ..stuck = true
+      ..problem = '要重新允許讀信';
+    await tester.pump();
+    await tap(tester, find.text('要重新允許讀信'));
+    expect(find.byType(MailSheet), findsOneWidget);
+    await tap(tester, find.text('重新連結'));
+    mail.stuck = false;
+    expect(mail.asked, ['connect']);
+    expect(find.text('要重新允許讀信'), findsNothing);
   });
 }

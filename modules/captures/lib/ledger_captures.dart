@@ -4,7 +4,10 @@
 library;
 
 export 'src/calc/capture_draft.dart';
+export 'src/calc/mail.dart';
+export 'src/calc/mail_reader.dart';
 export 'src/calc/notice.dart';
 export 'src/model/captures_book.dart';
+export 'src/model/mail_access.dart';
 export 'src/model/notice_access.dart';
 export 'src/model/words.dart';

@@ -101,13 +101,14 @@ class CaptureRow extends StatelessWidget {
   }
 }
 
-/// What the shop of [capture] is called where it is not known: where it
-/// was heard of, for one that could not be read.
+/// What the shop of [capture] is called where it is not known: what the
+/// bank says the money went on; where it was heard of, for one that could
+/// not be read.
 String shopOf(Capture capture, {String? known}) {
   final shop = known ?? capture.merchant;
   if (shop.isNotEmpty) return shop;
   return capture.text == null
-      ? CaptureWords.noShop
+      ? capture.kind ?? CaptureWords.noShop
       : sourceLabel(capture.sources.first.from);
 }
 

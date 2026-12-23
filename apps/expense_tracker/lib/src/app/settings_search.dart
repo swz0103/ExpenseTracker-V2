@@ -75,8 +75,14 @@ List<SettingTopic> offeredOn(
         : BackupSection.offered(drive: services.drive, phone: services.phone),
   SettingsDestination.importExport => [
     for (final topic in topicsOn(page, contributions))
-      // Only where the phone has said whether it is on (AccessCard).
-      if (services.notices.offered || topic.name != CaptureWords.access) topic,
+      // Only where the phone has said whether it is on (AccessCard), and
+      // in a build that reads mail (MailCard).
+      if (switch (topic.name) {
+        CaptureWords.access => services.notices.offered,
+        CaptureWords.mail => services.mail.offered,
+        _ => true,
+      })
+        topic,
   ],
   SettingsDestination.reminders => RemindersSection.offered(
     notifier: services.notifier,

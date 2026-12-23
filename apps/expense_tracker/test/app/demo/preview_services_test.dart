@@ -41,4 +41,17 @@ void main() {
     await notices.openSettings();
     expect((notices.on, told), (false, 1));
   });
+
+  test('從 Gmail 帶入 is off until turned on, with no Google to ask', () async {
+    final mail = DemoMail();
+    addTearDown(mail.dispose);
+    var told = 0;
+    mail.addListener(() => told++);
+    expect((mail.offered, mail.on, mail.busy), (true, false, false));
+    expect((mail.problem, mail.stuck), (null, false));
+    await mail.connect();
+    expect((mail.on, told), (true, 1));
+    await mail.disconnect();
+    expect((mail.on, told), (false, 2));
+  });
 }

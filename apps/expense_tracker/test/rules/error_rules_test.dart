@@ -418,7 +418,10 @@ void main() {
 /// keeps Drive's answer (ErrorLog.describe) in its detail, for the log
 /// only; the screens say a DriveProblem through driveNote
 /// (core/messages/backup_messages.dart).
-const _elsewhere = <String>{'features/backup/model/drive_backup.dart'};
+const _elsewhere = <String>{
+  'features/backup/model/drive_backup.dart',
+  'features/captures/model/mail_box.dart',
+};
 
 const _carriedReason =
     "Put no data into an error's words (SEC-04): say a count, or mark the "

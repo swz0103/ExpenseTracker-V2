@@ -43,9 +43,7 @@ final class CaptureCommands {
       if (capture.sources.every((s) => known.contains(s.id))) continue;
       if (captureIssues(capture, currency: homeCode).isNotEmpty) continue;
       final same = _captures.all.where(capture.sameAs).firstOrNull;
-      _captures.put(
-        same?.heardFrom(capture.sources, merchant: capture.merchant) ?? capture,
-      );
+      _captures.put(same?.heardAs(capture) ?? capture);
       known.addAll([for (final s in capture.sources) s.id]);
       changed.add(same?.id ?? capture.id);
       if (same == null) fresh.add(capture.id);
