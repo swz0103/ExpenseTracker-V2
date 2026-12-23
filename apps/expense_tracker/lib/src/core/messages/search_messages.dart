@@ -70,5 +70,5 @@ abstract final class SearchWords {
   /// An amount typed while amounts are hidden: the records are not looked
   /// through by it, as one found would tell its amount.
   static const amountsLeftOut = '金額隱藏中，不會用金額找紀錄';
-  static const showAmounts = '顯示金額';
+  static const showAmounts = Words.showAmounts;
 }

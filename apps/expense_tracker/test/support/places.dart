@@ -29,6 +29,7 @@ import 'fake_calendar.dart';
 import 'fake_folder.dart';
 import 'large_book.dart';
 import 'place.dart';
+import 'recap_book.dart';
 import 'review_book.dart';
 
 export 'place.dart';
@@ -194,9 +195,13 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
     }),
 ];
 
-/// The paths of [places] on [book], the demo ledger unless given.
-List<Place> placesOn([Ledger Function()? book]) => [
-  for (final (name, taps) in places)
+/// The [paths], those of [places] unless given, on [book], the demo
+/// ledger unless given.
+List<Place> placesOn([
+  Ledger Function()? book,
+  List<(String, List<String>)> paths = places,
+]) => [
+  for (final (name, taps) in paths)
     Place(name, (tester, look) async {
       await show(
         tester,
@@ -214,12 +219,25 @@ List<Place> placesOn([Ledger Function()? book]) => [
     }),
 ];
 
+/// 首頁 in a month's first days, and the cards of 月結回顧 it leads to
+/// ([recapLedger]): the demo's own day is past them.
+const recapPaths = <(String, List<String>)>[
+  ('首頁 月初', []),
+  ('月結回顧', ['9 月回顧']),
+  ('月結回顧 最多花在', ['9 月回顧', '~下一張']),
+  ('月結回顧 最常去', ['9 月回顧', '~下一張', '~下一張']),
+  ('月結回顧 跟上月比', ['9 月回顧', '~下一張', '~下一張', '~下一張']),
+  ('月結回顧 目標', ['9 月回顧', '~下一張', '~下一張', '~下一張', '~下一張']),
+];
+
 /// Every place, to check: the paths of [places] on the demo ledger, the
+/// paths of [recapPaths] on [recapLedger], the
 /// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
 /// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
 /// what is built where it stands ([builtPlaces]).
 final allPlaces = <Place>[
   ...placesOn(),
+  ...placesOn(recapLedger, recapPaths),
   ...reviewPlaces,
   newBookPlace,
   settledPlace,

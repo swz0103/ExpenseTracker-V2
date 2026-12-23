@@ -17,6 +17,7 @@ AREAS = {
  'report':  flt('test/core/ledger/services/report_service_test.dart', ASOF, 'test/scenarios/reports'),
  'budget':  ('modules/budgets', 'flutter test'),
  'goals':   ('modules/goals', 'flutter test test/calc'),
+ 'recap':   ('modules/recap', 'flutter test test/calc'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -33,7 +34,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 MUTANTS = []
@@ -506,6 +507,31 @@ M('goals',GM,'int get put => need - left;','int get put => need + left;')
 M('goals',GM,'final over = p.putThisMonth - (p.monthly ?? 0);','final over = p.putThisMonth;')
 M('goals',GM,'if (plan.leftThisMonth > 0) (plan, plan.leftThisMonth),','(plan, plan.leftThisMonth),')
 M('goals',GM,'static bool _over(GoalPlan plan) => plan.goal.closed || plan.left == 0;','static bool _over(GoalPlan plan) => plan.goal.closed;')
+
+# ---------------- recap ----------------
+# The month review's calc, in the recap module.
+RF = 'modules/recap/lib/src/calc/month_flow.dart'
+RC = 'modules/recap/lib/src/calc/recap.dart'
+M('recap',RF,'List<Entry>.unmodifiable(countedOn(entries, today))','List<Entry>.unmodifiable(entries)')
+M('recap',RF,'Map.unmodifiable(byTopCategory(byName, parentOf)),','Map.unmodifiable(byName),')
+M('recap',RF,'(left / income).clamp(0.0, 1.0)','(left / income)')
+M('recap',RC,'if (count < fewestLunches) return null;','if (count == 0) return null;')
+M('recap',RC,'now.largest.skip(1).take(nextShown)','now.largest.take(nextShown)')
+M('recap',RC,'(spent * 100 / all).round(),','(spent * 100 / now.expense).round(),')
+M('recap',RC,'if (e.note.contains(RecapWords.lunch)) return e.spending;','if (e.note == RecapWords.lunch) return e.spending;')
+M('recap',RC,'visits[often.first]!.length < fewestVisits','visits[often.first]!.length < 1')
+M('recap',RC,'if (byTimes != 0) return byTimes;','')
+M('recap',RC,'..sort()),','),')
+M('recap',RC,'if (visits.length < _fewestForHabit) return null;','')
+M('recap',RC,'e.date.weekday >= DateTime.saturday','e.date.weekday > DateTime.saturday')
+M('recap',RC,'if (weekends * 2 > visits.length)','if (weekends * 2 >= visits.length)')
+M('recap',RC,'weekends * 5 <= visits.length','weekends * 5 < visits.length')
+M('recap',RC,'if (before.expense <= 0) return null;','')
+M('recap',RC,'if (less.isEmpty && more.isEmpty) return null;','')
+M('recap',RC,'(cost - was) * 5 < by * 3','cost * 5 < by * 3')
+M('recap',RC,'if (topOf(name, flow.parentOf) == category) cost += value;','if (name == category) cost += value;')
+M('recap',RC,'if (now.entries.isEmpty) return const [];','')
+M('recap',RC,'.any((e) => !isPlanned(e, today))','.isNotEmpty')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'

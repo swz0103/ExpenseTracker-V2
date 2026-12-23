@@ -28,6 +28,8 @@ $checks = @(
     @{ Path = 'modules/budgets'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The savings goals module: Flutter for its pages, without timing gates.
     @{ Path = 'modules/goals'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The month review module: Flutter for its cards, without timing gates.
+    @{ Path = 'modules/recap'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The import and export module: Flutter for its feature; the import's
     # timing gate stays with the app, which builds the books.
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },

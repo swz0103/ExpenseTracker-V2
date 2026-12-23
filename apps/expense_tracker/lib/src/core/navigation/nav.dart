@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter/widgets.dart';
 
 import 'package:shell/book.dart' show PageKey;
@@ -200,6 +201,10 @@ abstract final class AppRoutes {
 
   /// 定期交易, the recurring module's page (`RecurringPages.main`).
   static const recurring = ModuleRoute(PageKey('recurring.recurring'));
+
+  /// 月結回顧 of a month, the recap module's page (`RecapPages.recap`).
+  static AppRoute recap(YearMonth month) =>
+      ModuleRoute(const PageKey('recap.recap'), id: '$month');
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);

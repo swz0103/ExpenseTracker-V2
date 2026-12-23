@@ -27,6 +27,7 @@ import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
+import 'recap_row.dart';
 import 'search_everything.dart';
 import 'settings_page.dart';
 import 'shell_pages.dart';
@@ -264,6 +265,11 @@ class _AppShellState extends State<AppShell> {
         nav: _nav,
         preferences: widget.services.preferences?.overview,
         summaryKey: _touring ? _summaryKey : null,
+        lead: RecapRow.of(
+          widget.services.preferences?.overview,
+          widget.ledger,
+          _nav,
+        ),
         onRecords: () => setState(() => _tab = _Tab.ledger),
         notice: overviewNotices(
           widget.services,

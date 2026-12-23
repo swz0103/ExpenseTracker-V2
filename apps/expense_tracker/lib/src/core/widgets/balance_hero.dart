@@ -281,7 +281,7 @@ class _HideAmounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hidden = ledger.amounts.hidden;
-    final name = hidden ? '顯示金額' : '隱藏金額';
+    final name = hidden ? Words.showAmounts : Words.hideAmounts;
     void toggle() {
       Haptics.selection();
       ledger.amounts.toggle();
