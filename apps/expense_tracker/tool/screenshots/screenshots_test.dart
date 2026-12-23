@@ -56,7 +56,7 @@ void main() {
           book: book?.call(),
           scaler: largest ? const AndroidTextScaler200() : null,
         );
-        await go(tester, taps);
+        await go(tester, taps, scroll: true);
         await tester.runAsync(() async {
           final box =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
