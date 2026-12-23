@@ -23,6 +23,15 @@ final class BookSettingsCommands {
     _settings.tell();
   }
 
+  /// Calls the stock [code] by [name] on 投資 from now on; null for the
+  /// name it comes with. Only 投資 shows them, and hears of it by
+  /// `BookSettingsReader.changes`.
+  void nameStock(String code, String? name) {
+    if (!_settings.nameStock(code, name)) return;
+    _context.keep(WriteBatch(stockNames: _settings.stockNames));
+    _settings.tell();
+  }
+
   /// Keeps [fixes] of the book step seen: the person said 看過了 of them
   /// on 待檢查紀錄 (D161). Nothing worked out rests on whether a fix is
   /// seen but 待檢查紀錄's list, which is kept against the fixes, so the

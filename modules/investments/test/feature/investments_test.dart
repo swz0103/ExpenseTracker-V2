@@ -260,13 +260,5 @@ void main() {
       await type(tester, '大盤');
       expect(names.names, {'0050': '大盤'});
     });
-
-    testWidgets('cannot be given where none is kept', (tester) async {
-      await open(tester, held());
-      expect(find.text('改簡稱'), findsNothing);
-      await tester.longPress(find.byKey(const ValueKey('2330')));
-      await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNothing);
-    });
   });
 }

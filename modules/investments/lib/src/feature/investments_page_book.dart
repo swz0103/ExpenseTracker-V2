@@ -47,7 +47,7 @@ final class InvestmentsPageBook {
   Map<String, String> shortNames({bool given = true}) => names.shortNames(
     reads.holdings,
     isEtf: reads.isEtf,
-    kept: (code) => given ? reads.shortNames?.of(code) : null,
+    kept: (code) => given ? reads.shortNames.of(code) : null,
   );
 
   /// The dividends that came this year so far.

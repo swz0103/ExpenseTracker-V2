@@ -11,7 +11,6 @@ import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_settings.dart';
-import 'package:expense_tracker/src/features/investments/model/holding_names.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
 import 'package:expense_tracker/src/features/lottery/model/lottery_numbers.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
@@ -619,9 +618,6 @@ void main() {
       for (final t in UpdateTopic.values) {
         follow(t.name, choices.updates.watch({t}));
       }
-      for (final t in HoldingNamesTopic.values) {
-        follow(t.name, choices.holdingNames.watch({t}));
-      }
       for (final t in AccountTopic.values) {
         follow(t.name, choices.accounts.watch({t}));
       }
@@ -646,7 +642,6 @@ void main() {
       choices.overview.overviewSet(['flow']);
       choices.lock.update(autoLock: AutoLock.never);
       choices.app.update(started: true);
-      choices.holdingNames.keep('2330', '台積');
       choices.accounts.setMilestoneStep(50000);
       choices.lottery.keep(demoNumbers());
       expect(told, {
@@ -657,7 +652,6 @@ void main() {
         'overview': 1,
         'lock': 1,
         'start': 1,
-        'names': 1,
         'milestones': 1,
         'numbers': 1,
       });

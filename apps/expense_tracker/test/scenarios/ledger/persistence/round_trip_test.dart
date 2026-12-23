@@ -98,7 +98,7 @@ void main() {
       final undo = <Entry>[];
       for (var step = 0; step < 150; step++) {
         final entries = live.entries.all;
-        final what = r.nextInt(35);
+        final what = r.nextInt(36);
         switch (what) {
           case 0 || 1 || 2:
             final e = spend('e${serial++}');
@@ -299,6 +299,11 @@ void main() {
             ]);
           case 34 when live.captures.all.isNotEmpty:
             live.captureCommands.ignore([pick(live.captures.all).id]);
+          case 35:
+            live.settingsCommands.nameStock(
+              pick(const ['2330', '0050']),
+              r.nextBool() ? '名${r.nextInt(9)}' : null,
+            );
           case 23:
             live.attachmentCommands.setDraft(
               pick(draftTabs),

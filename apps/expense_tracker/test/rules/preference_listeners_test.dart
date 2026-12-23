@@ -27,7 +27,6 @@ void main() {
       choices.backup,
       choices.overview,
       choices.updates,
-      choices.holdingNames,
       choices.accounts,
     ]) {
       expect(part, isNot(isA<Listenable>()), reason: '${part.runtimeType}');
@@ -75,7 +74,7 @@ void main() {
 /// The topics of each part of the saved choices.
 final _topicUse = RegExp(
   r'\b(PreferenceTopic|LockTopic|ReminderTopic|BackupTopic|OverviewTopic|'
-  r'UpdateTopic|HoldingNamesTopic|AccountTopic)\.(\w+)',
+  r'UpdateTopic|AccountTopic)\.(\w+)',
 );
 
 /// Who follows which parts of the settings, and why.
@@ -96,10 +95,6 @@ const _following = <String, (Set<String>, String)>{
   'lib/src/app/start_steps.dart': (
     {'startSteps'},
     '總覽\'s first steps on a new book: closed for good.',
-  ),
-  'lib/src/app/ledger_investments.dart': (
-    {'names'},
-    '投資: the short names given to stocks, shown on their cards.',
   ),
   'lib/src/app/saved_choices.dart': (
     {'phoneBackup', 'driveBackup', 'updates'},

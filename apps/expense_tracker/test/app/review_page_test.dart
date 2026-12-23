@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/app/module_pages.dart';
 import 'package:expense_tracker/src/app/more_page.dart';
 import 'package:expense_tracker/src/core/ledger/review/old_shapes.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/book_settings_repository.dart';
 import 'package:expense_tracker/src/core/messages/review_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/app/review_list.dart';
@@ -46,7 +47,7 @@ void main() {
         budgets: const [],
         recurring: const [],
         rates: const {'USD': 32},
-        autoFixes: fixes,
+        settings: BookSettingsRepository(autoFixes: fixes),
         entries: [
           // JRN-01: US$15 of spending with no worth at home.
           entryOf(
@@ -443,7 +444,7 @@ void main() {
       budgets: const [],
       recurring: const [],
       rates: const {'USD': 32},
-      autoFixes: [moved.asSeen, fixedOct1],
+      settings: BookSettingsRepository(autoFixes: [moved.asSeen, fixedOct1]),
       entries: [gone, fixed],
     );
     await show(

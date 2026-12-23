@@ -93,7 +93,6 @@ class _AppShellState extends State<AppShell> {
   /// What the modules add to the screens.
   late final _modules = ModulePages.installed(
     widget.services.modules,
-    widget.services.preferences?.holdingNames,
     widget.services.lottery ??
         LotteryFeed(widget.services.preferences?.lottery ?? LotteryNumbers()),
     widget.services.notices,
