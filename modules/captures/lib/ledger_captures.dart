@@ -4,6 +4,7 @@
 library;
 
 export 'src/calc/capture_draft.dart';
+export 'src/calc/mail.dart';
 export 'src/calc/notice.dart';
 export 'src/model/captures_book.dart';
 export 'src/model/notice_access.dart';

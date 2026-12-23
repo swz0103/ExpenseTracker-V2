@@ -4,7 +4,7 @@
 
 ## Google 雲端硬碟備份
 
-`play-services-auth` 的 `AuthorizationClient` 要 `https://www.googleapis.com/auth/drive.file` 的存取權杖（`DriveHandler.kt` 的 `driveToken`），Dart 端直接呼叫 Drive REST v3（`lib/src/features/backup/model/drive_backup.dart`）。不需要 Firebase、`google-services.json` 或伺服器用戶端 ID，但 Google Cloud 要設定：
+`play-services-auth` 的 `AuthorizationClient` 要 `https://www.googleapis.com/auth/drive.file` 的存取權杖（`GoogleHandler.kt` 的 `driveToken`），Dart 端直接呼叫 Drive REST v3（`lib/src/features/backup/model/drive_backup.dart`）。不需要 Firebase、`google-services.json` 或伺服器用戶端 ID，但 Google Cloud 要設定：
 
 1. 建專案、啟用 Google Drive API。
 2. Google Auth Platform：品牌（App 名稱、聯絡信箱）、目標對象選「外部」並發布（`drive.file` 是非敏感權限，不需審查）。
@@ -20,6 +20,16 @@
 
 - 「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號。已上傳的備份不刪。
 - 還原畫面的「從 Google 雲端硬碟選擇」把挑到的那份下載到快取 `restore.etbk`（啟動時清掉）。
+
+### Gmail 唯讀（自己用）
+
+讀刷卡通知信用同一個 `GoogleHandler.kt`（`mailToken`，權限 `gmail.readonly`），和雲端硬碟分開要授權（[D213](../decisions.md#d213)）。用上面同一個 Google Cloud 專案，不要另開：`drive.file` 只看得到同一個專案存的檔。
+
+1. 在同一個專案啟用 Gmail API。沒啟用時 Google 回 `accessNotConfigured`，App 認得這一種。
+2. 目標對象要是「外部」而且已發布。停在「測試」時，每 7 天要重新同意一次。
+3. 不用送審。第一次同意時 Google 會說這個應用程式未經驗證，按「進階」再繼續。同一個專案一輩子最多 100 個人能這樣同意。
+
+撤銷授權是整個 App 一起撤的：停用雲端硬碟備份時呼叫的 `oauth2.googleapis.com/revoke` 也會把 Gmail 的收回去，反過來也一樣。
 
 ## 備份到手機資料夾
 
