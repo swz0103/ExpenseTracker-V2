@@ -128,12 +128,13 @@ void main() {
       id: 'car',
     );
     expect(page.id, 'car');
-    // The budgets (P4-4) and the recurring items (P4-5) are ones the
-    // pages follow.
-    expect(BookTopic.values, hasLength(7));
+    // The budgets (P4-4), the recurring items (P4-5) and what was read
+    // from outside the book are ones the pages follow.
+    expect(BookTopic.values, hasLength(8));
     expect(BookTopic.values, contains(BookTopic.budgets));
     expect(BookTopic.values, contains(BookTopic.recurring));
     expect(BookTopic.values, contains(BookTopic.goals));
+    expect(BookTopic.values, contains(BookTopic.captures));
   });
 }
 
