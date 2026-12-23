@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ledger_captures/ledger_captures.dart';
 
 /// One invoice of the ministry's file as a test needs it, made up.
@@ -22,5 +24,5 @@ Mail invoiceMail(String file) => Mail(
   from: 'einvoice@einvoice.nat.gov.tw',
   at: DateTime.utc(2026, 12, 2, 10, 5),
   subject: '財政部 消費發票彙整通知',
-  text: file,
+  file: utf8.encode(file),
 );

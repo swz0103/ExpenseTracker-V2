@@ -3,6 +3,7 @@ import 'package:ledger_entries/model/capture.dart';
 
 import '../model/captures_book.dart';
 import 'capture_draft.dart';
+import 'mail_reader.dart';
 
 /// Of what waits in [book], those of the captures [heard] that leave
 /// nothing to ask, to be booked by themselves (刷卡自動入帳): on a card
@@ -10,11 +11,13 @@ import 'capture_draft.dart';
 /// category given it then, and in the book in no other way: neither
 /// written by hand, nor told of from elsewhere, in the days about it, nor
 /// taken by something repeating. Any other waits for the person, as all do
-/// with that turned off; an e-invoice always, as it never says what paid.
+/// with that turned off; an e-invoice always, as it never says what paid,
+/// and a line of a bill, as nothing told of it on the day.
 List<CaptureDraft> sureOf(CapturesBook book, Set<String> heard) => [
   for (final draft in draftsOf(book))
     if (heard.contains(draft.capture.id) &&
         draft.ready &&
+        MailReader.of(draft.capture) != MailReader.cathayBill &&
         draft.capture.invoice == null &&
         book.knows(draft.entry.merchant) &&
         !book.repeats(draft.entry.amount, draft.entry.account) &&

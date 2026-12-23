@@ -1,17 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_entries/model/capture.dart';
 
+import '../support/bill_pdf.dart';
 import '../support/cathay_mail.dart';
+import '../support/fake_book.dart';
 import '../support/invoice_mail.dart';
 
 /// What a bank's mail is read as.
 void main() {
   const reader = MailReader.cathayMail;
-  String noteOf(List<String> items, String number) =>
-      [...items, '發票 $number'].join(' ');
-  List<Capture> purchasesIn(Mail mail) =>
-      reader.purchasesIn(mail, noteOf: noteOf);
+  MailDesk desk({CapturesBook? book, String? password}) => (
+    noteOf: (items, number) => [...items, '發票 $number'].join(' '),
+    inflate: zlib.decode,
+    billPassword: password,
+    book: book ?? FakeBook(),
+  );
+  List<Capture> purchasesIn(Mail mail) => reader.purchasesIn(mail, desk())!;
 
   test('國泰世華: every purchase of the day, each on its own card', () {
     final all = purchasesIn(
@@ -172,7 +179,7 @@ void main() {
   group('財政部: the e-invoices of the month', () {
     const ministry = MailReader.invoiceMail;
     List<Capture> invoicesIn(String file) =>
-        ministry.purchasesIn(invoiceMail(file), noteOf: noteOf);
+        ministry.purchasesIn(invoiceMail(file), desk())!;
 
     test('each with its day, its shop and what was bought', () {
       final all = invoicesIn(
@@ -222,7 +229,7 @@ void main() {
 
     test('its file is what is read, and the last one is looked for from '
         'longer ago', () {
-      expect((ministry.inFile, reader.inFile), (true, false));
+      expect((ministry.file, reader.file), ('.csv', null));
       expect(ministry.reads(invoiceMail('')), isTrue);
       expect(reader.reads(invoiceMail('')), isFalse);
       // The seven days the others are read from, and these: any month.
@@ -231,6 +238,73 @@ void main() {
         greaterThanOrEqualTo(const Duration(days: 31)),
       );
       expect(reader.before, Duration.zero);
+    });
+  });
+
+  group('國泰世華: the bill of the month', () {
+    const bank = MailReader.cathayBill;
+    Mail billMail(List<int> file) => Mail(
+      id: 'b1',
+      from: 'service@pxbillrc01.cathaybk.com.tw',
+      at: DateTime.utc(2026, 12, 9, 11, 7),
+      subject: '國泰世華銀行信用卡2026年12月電子帳單',
+      file: file,
+    );
+    final pages = billPages([
+      billRow('12/05', '早餐店', '75'),
+      billRow('12/06', '測試書店', '380'),
+    ], total: '455');
+
+    test('is asked about for what the book does not have, by its place', () {
+      final book = FakeBook([], [written('e', day: 5)]);
+      final read = bank.purchasesIn(
+        billMail(billPdf(pages)),
+        desk(book: book, password: 'A123456789'),
+      )!;
+      expect((read.single.id, read.single.merchant), ('b1.1', '測試書店'));
+      expect(read.single.sources, [const CaptureSource('b1.1', 'cathayBill')]);
+      expect(bank.mailOf(read.single.sources.single), 'b1');
+    });
+
+    test('stays shut without its password', () {
+      for (final password in [null, 'B123456789']) {
+        expect(
+          bank.purchasesIn(billMail(billPdf(pages)), desk(password: password)),
+          isNull,
+        );
+      }
+    });
+
+    test('laid out anew, or none at all, is told by its subject', () {
+      for (final file in [
+        const <int>[],
+        billPdf([
+          [(40, 700, '綜合對帳單', 50)],
+        ], password: null),
+      ]) {
+        expect(
+          bank.purchasesIn(billMail(file), desk())!.single.text,
+          '國泰世華銀行信用卡2026年12月電子帳單',
+        );
+      }
+    });
+
+    test('is a mail of its own, looked for after the others', () {
+      expect(bank.reads(billMail(const [])), isTrue);
+      expect(reader.reads(billMail(const [])), isFalse);
+      expect(bank.reads(cathayMail([])), isFalse);
+      expect((bank.file, bank.locked), ('.pdf', true));
+      expect(
+        [
+          for (final other in MailReader.values)
+            if (other.locked) other,
+        ],
+        [MailReader.values.last],
+      );
+      expect(
+        bank.before + const Duration(days: 7),
+        greaterThanOrEqualTo(const Duration(days: 31)),
+      );
     });
   });
 

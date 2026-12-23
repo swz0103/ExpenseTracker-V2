@@ -162,7 +162,7 @@ void main() {
     });
 
     test(
-      'the .csv sent along is asked for by itself, and read whole',
+      'the file sent along is asked for by itself, and read whole',
       () async {
         Map<String, Object?> file(String name, Map<String, Object?> body) => {
           'mimeType': 'application/octet-stream',
@@ -191,14 +191,15 @@ void main() {
           ),
           ok({'size': 5, 'data': data(rows)}),
         ]);
-        final mail = await over(gmail).open('m/1', inFile: true);
-        expect(mail.text, contains('M|手機條碼|'));
-        expect(mail.text, contains('表頭=M|'));
+        final mail = await over(gmail).open('m/1', file: '.csv');
+        expect(mail.file, utf8.encode(rows));
+        expect(mail.text, '');
         final url = gmail.asked.last;
         expect(url.path, endsWith('/messages/m%2F1/attachments/f%2F1'));
         expect(url.queryParameters, {'fields': 'data'});
         expect(gmail.tokens, ['Bearer t1', 'Bearer t1']);
-        // One small enough came with the mail; one with none has no words.
+        // One small enough came with the mail; one of another kind is not
+        // it.
         for (final (parts, words) in [
           (
             [
@@ -214,7 +215,8 @@ void main() {
           ),
         ]) {
           final box = over(_Gmail([ok(mailWith(parts))]));
-          expect((await box.open('m', inFile: true)).text, words);
+          final file = (await box.open('m', file: '.csv')).file;
+          expect(utf8.decode(file), words);
         }
       },
     );

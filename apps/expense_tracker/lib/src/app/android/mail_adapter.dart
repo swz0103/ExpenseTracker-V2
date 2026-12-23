@@ -12,8 +12,8 @@ final class IoMailPort implements MailPort {
   /// Makes the client a request goes through; another in tests.
   final HttpClient Function() _client;
 
-  /// The most one answer may be: a mail's words and page, without the
-  /// files sent along.
+  /// The most one answer may be: a mail's words and page, or a file sent
+  /// along with it, a bill's being a quarter of this.
   static const maxAnswerBytes = 4 * 1024 * 1024;
 
   /// How long an answer is waited for, and how long it may stop arriving.

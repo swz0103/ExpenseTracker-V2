@@ -7,6 +7,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model/capture.dart';
 
+import '../calc/mail_reader.dart';
 import '../calc/notice.dart';
 import '../model/words.dart';
 
@@ -124,7 +125,8 @@ String shopOf(Capture capture, {String? known}) {
 }
 
 /// When [capture] was spent, as a list of recent events tells it: an
-/// e-invoice has only its day.
-String whenOf(Capture capture, DateTime today) => capture.invoice == null
-    ? formatWhen(capture.at, today: today)
-    : relativeDay(capture.at, today: today);
+/// e-invoice and a line of a bill have only their day.
+String whenOf(Capture capture, DateTime today) =>
+    MailReader.of(capture)?.dayAlone ?? false
+    ? relativeDay(capture.at, today: today)
+    : formatWhen(capture.at, today: today);

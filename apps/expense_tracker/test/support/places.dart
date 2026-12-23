@@ -269,6 +269,7 @@ const capturePaths = <(String, List<String>)>[
   ('從 Gmail 帶入', [..._carried, '從 Gmail 帶入']),
   ('從 Gmail 帶入 未經驗證', [..._carried, '從 Gmail 帶入', '出現「未經驗證」的畫面？']),
   ('從 Gmail 帶入 開著', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入']),
+  ('信用卡帳單 密碼', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入', '信用卡帳單']),
 ];
 const _inbox = '~通知匣，14 筆待處理';
 const _carried = ['更多', '設定', '匯入與匯出'];

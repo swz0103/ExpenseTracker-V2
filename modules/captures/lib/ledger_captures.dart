@@ -6,6 +6,7 @@ library;
 export 'src/calc/capture_draft.dart';
 export 'src/calc/mail.dart';
 export 'src/calc/mail_reader.dart';
+export 'src/calc/pdf/pdf_file.dart' show Inflate;
 export 'src/calc/sure_drafts.dart';
 export 'src/calc/notice.dart';
 export 'src/model/capture_sources.dart';

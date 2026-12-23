@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/ui/backup_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart' show BillLock;
 
 import '../../support/places.dart' show go;
 
@@ -51,7 +52,10 @@ void main() {
     expect((mail.problem, mail.stuck), (null, false));
     await mail.connect();
     expect((mail.on, told), (true, 1));
+    expect(mail.bill, BillLock.shut);
+    await mail.openBills('A123456789');
+    expect((mail.bill, told), (BillLock.open, 2));
     await mail.disconnect();
-    expect((mail.on, told), (false, 2));
+    expect((mail.on, mail.bill, told), (false, BillLock.shut, 3));
   });
 }
