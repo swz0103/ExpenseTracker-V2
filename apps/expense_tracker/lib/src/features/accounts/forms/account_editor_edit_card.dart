@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -11,6 +12,7 @@ import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
+import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/trade_messages.dart';
 import 'account_editor_state.dart';
 
@@ -164,12 +166,16 @@ class AccountField extends StatelessWidget {
     required this.controller,
     required this.hint,
     this.number = false,
+    this.digits,
     this.error,
   });
 
   final TextEditingController controller;
   final String hint;
   final bool number;
+
+  /// How many digits it takes, and nothing else; null for any text.
+  final int? digits;
 
   /// What is wrong with what was typed, shown under the field.
   final String? error;
@@ -178,13 +184,22 @@ class AccountField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      keyboardType: number
+      keyboardType: digits != null
+          ? TextInputType.number
+          : number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
+      inputFormatters: [
+        if (digits != null) ...[
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(digits),
+        ],
+      ],
       decoration: InputDecoration(
         hintText: hint,
         hintMaxLines: hintLines(context),
         errorText: error,
+        errorMaxLines: 2,
         isDense: true,
         filled: true,
         fillColor: AppColors.white,
@@ -241,7 +256,7 @@ const _ring = Border.fromBorderSide(
 );
 
 /// Parts of the account form kept apart from its state's file: the
-/// account as it stands, and its own broker discount.
+/// account as it stands, a card's own fields, and its own broker discount.
 extension AccountBlocks on AccountEditorState {
   /// The account as the form stands, for its colour and label.
   Account get previewAccount => Account(
@@ -264,6 +279,37 @@ extension AccountBlocks on AccountEditorState {
       style: wordButton(AppColors.accent),
       child: const Text(BrokerDiscountText.showOnAccount),
     ),
+  );
+
+  /// 信用額度 and 卡號末四碼 of a credit card, side by side.
+  Widget cardFields() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: FormGroup(
+          title: AccountWords.creditLimit,
+          child: AccountField(
+            controller: limitField,
+            hint: AccountWords.limitHint,
+            number: true,
+            error: accountForm.limitProblem,
+          ),
+        ),
+      ),
+      const SizedBox(width: Space.s2),
+      Expanded(
+        child: FormGroup(
+          title: AccountWords.lastFour,
+          child: AccountField(
+            key: Keys.accountLastFour,
+            controller: lastFourField,
+            hint: AccountWords.lastFourHint,
+            digits: LastFour.length,
+            error: accountForm.lastFourProblem,
+          ),
+        ),
+      ),
+    ],
   );
 
   /// 券商手續費折扣 of an account that trades: its own, or empty for the

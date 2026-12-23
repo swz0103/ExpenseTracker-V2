@@ -13,6 +13,22 @@ enum AccountOptional {
   place,
   color,
   brokerDiscount,
+  lastFour,
+}
+
+/// What is kept of a card's number ([Account.lastFour]): four digits.
+abstract final class LastFour {
+  static const length = 4;
+
+  static final _digits = RegExp(r'^[0-9]{4}$');
+
+  /// Whether [text] is four digits and nothing else.
+  static bool holds(String text) => _digits.hasMatch(text);
+
+  /// The digits [typed], spaces around them aside; null when they are not
+  /// four.
+  static String? read(String typed) =>
+      holds(typed.trim()) ? typed.trim() : null;
 }
 
 final class Account {
@@ -34,6 +50,7 @@ final class Account {
     this.place,
     this.color,
     this.brokerDiscount,
+    this.lastFour,
   });
 
   final String id;
@@ -46,6 +63,12 @@ final class Account {
   /// `BrokerDiscountRange`; null takes the phone-wide preference 券商手續費
   /// 折扣 (D7).
   final int? brokerDiscount;
+
+  /// The last four digits of a card's number as printed (0012 with its
+  /// noughts), by which a bank's notice of a payment names the card; null
+  /// when not given, else as [LastFour.holds]. No more of the number is
+  /// ever kept.
+  final String? lastFour;
   final String name;
   final AccountKind kind;
 
@@ -111,6 +134,7 @@ final class Account {
     int? place,
     int? color,
     int? brokerDiscount,
+    String? lastFour,
     Set<AccountOptional> cleared = const {},
   }) {
     T? or<T>(AccountOptional field, T? given, T? own) =>
@@ -137,6 +161,7 @@ final class Account {
         brokerDiscount,
         this.brokerDiscount,
       ),
+      lastFour: or(AccountOptional.lastFour, lastFour, this.lastFour),
     );
   }
 }

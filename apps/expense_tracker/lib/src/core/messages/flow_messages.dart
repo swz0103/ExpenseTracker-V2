@@ -77,6 +77,9 @@ abstract final class SettleWords {
   /// The picker's title: a debt is paid from an account.
   static const payFrom = '由哪個帳戶結清欠款';
 
+  /// The note of the transfer that settles the account [name].
+  static String settling(String name) => '$name結清';
+
   /// No open account of [currency] (its name) to settle with.
   static String noAccount(String currency) => '沒有$currency的帳戶可以結清';
 

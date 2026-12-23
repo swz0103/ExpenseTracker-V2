@@ -3,6 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_form_doubts.dart';
+import 'package:expense_tracker/src/features/accounts/model/settlement.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/ledger_loans.dart';
 
@@ -25,6 +26,10 @@ final class _Noting implements LedgerDataSource {
   @override
   Future<Ledger> load() => throw UnimplementedError();
 }
+
+/// What settles [account] of [ledger] into [into], as the editor asks it.
+Entry settle(Ledger ledger, Account account, String into) =>
+    settlementOf(ledger.balanceService, account, into, id: ledger.newId());
 
 void main() {
   group('review 61 3: D130 asks the book, not the recurring items', () {
@@ -133,6 +138,48 @@ void main() {
       expect(form.problem, '不是有效的金額');
       expect(form.save(), isFalse);
       expect(card('80000.5').limitProblem, '小數位數比這個幣別多');
+    });
+  });
+
+  group('a card keeps the last four digits of its number', () {
+    AccountForm card(String digits) => AccountForm(book())
+      ..kind = AccountKind.card
+      ..name = '卡'
+      ..lastFour = digits;
+
+    test('four digits are kept, noughts and all; none are none', () {
+      expect(card('0012').build().lastFour, '0012');
+      expect(card('').build().lastFour, isNull);
+      expect(card('').problem, isNull);
+    });
+    test('fewer are said so, and nothing is saved', () {
+      final form = card('12');
+      expect(form.problem, '要 4 個數字');
+      expect(form.save(), isFalse);
+    });
+    test('only a card keeps them', () {
+      final form = card('12')..kind = AccountKind.bank;
+      expect((form.problem, form.build().lastFour), (null, null));
+    });
+    test('a change to another field keeps them, and emptied they go', () {
+      final ledger = book();
+      final form = AccountForm(ledger)
+        ..kind = AccountKind.card
+        ..name = '卡'
+        ..lastFour = '0012';
+      expect(form.save(), isTrue);
+      final id = ledger.accounts.all.last.id;
+      expect(
+        (AccountForm(
+          ledger,
+          old: ledger.accounts.byId(id),
+        )..name = '新卡').save(),
+        isTrue,
+      );
+      final kept = ledger.accounts.byId(id)!;
+      expect((kept.name, kept.lastFour), ('新卡', '0012'));
+      expect((AccountForm(ledger, old: kept)..lastFour = '').save(), isTrue);
+      expect(ledger.accounts.byId(id)!.lastFour, isNull);
     });
   });
 
@@ -329,15 +376,15 @@ void main() {
 
   test('settling moves what is left, or pays what is owed', () {
     final ledger = book();
-    final left = AccountForm.settlement(ledger, ledger.account('bank'), 'x');
+    final left = settle(ledger, ledger.account('bank'), 'x');
     expect((left.account, left.to, left.amount), ('bank', 'x', 5000));
-    final owed = AccountForm.settlement(ledger, ledger.account('card'), 'bank');
+    final owed = settle(ledger, ledger.account('card'), 'bank');
     expect((owed.account, owed.to, owed.amount), ('bank', 'card', 1200));
   });
 
   test('settling with nothing dated ahead is dated today', () {
     final ledger = book();
-    final left = AccountForm.settlement(ledger, ledger.account('bank'), 'x');
+    final left = settle(ledger, ledger.account('bank'), 'x');
     expect(left.date, DateTime.utc(2026, 10, 4));
   });
 
@@ -357,7 +404,7 @@ void main() {
     ledger.accountCommands.addAccount(
       const Account('cash', '現金', AccountKind.cash, 0),
     );
-    final left = AccountForm.settlement(ledger, ledger.account('bank'), 'cash');
+    final left = settle(ledger, ledger.account('bank'), 'cash');
     // 5000 - 800 once 2026-10-10 has come; planned for that day, so
     // today's balance stays 5000 rather than 5000 - 4200 = 800.
     expect((left.amount, left.date), (4200, DateTime.utc(2026, 10, 10)));
@@ -398,7 +445,7 @@ void main() {
     );
     today = DateTime.utc(2025, 10, 1);
     // 2025-10-01 + 365 days = 2026-10-01, before 2026-10-09.
-    final left = AccountForm.settlement(ledger, ledger.account('bank'), 'cash');
+    final left = settle(ledger, ledger.account('bank'), 'cash');
     expect((left.amount, left.date), (4200, DateTime.utc(2026, 10, 9)));
     expect(() => ledger.entryCommands.add(left), throwsA(isA<RecordRefused>()));
     // Of another account, it is not a settlement of it.

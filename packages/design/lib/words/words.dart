@@ -96,6 +96,9 @@ abstract final class Words {
   /// Under a tool that has nothing set yet, such as 預算管理 on 更多.
   static const notSet = '還沒設定';
 
+  /// A card's limit, on its form and on its page.
+  static const creditLimit = '信用額度';
+
   // A page or a card kept as a picture.
   static const savePicture = '存成圖片';
   static const pictureSaved = '已存成圖片';
