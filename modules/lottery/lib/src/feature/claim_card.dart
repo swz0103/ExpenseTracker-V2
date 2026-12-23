@@ -1,5 +1,7 @@
 import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
 import '../calc/period_check.dart';
@@ -17,23 +19,65 @@ class ClaimCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final period = check.period;
-    final facts = [
-      LotteryWords.claimWindow(period.claimFrom, period.claimUntil),
-      LotteryWords.paper,
-      LotteryWords.carrier,
-      if (check.wins.any((win) => win.prize.isTaxed)) LotteryWords.tax,
-      LotteryWords.onlyOne,
-    ];
     return GroupBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (i, fact) in facts.indexed) ...[
-            if (i > 0) const SizedBox(height: Space.s2),
-            Text(fact, style: const TextStyle(fontSize: TextSize.small)),
-          ],
-        ],
-      ),
+      child: Sections([
+        _Fact(
+          Glyph.calendar,
+          LotteryWords.claimWhen,
+          LotteryWords.claimWindow(period.claimFrom, period.claimUntil),
+        ),
+        const _Fact(Glyph.receipt, LotteryWords.paperHead, LotteryWords.paper),
+        const _Fact(
+          Glyph.phone,
+          LotteryWords.carrierHead,
+          LotteryWords.carrier,
+        ),
+        if (check.wins.any((win) => win.prize.isTaxed))
+          const _Fact(Glyph.tax, LotteryWords.taxHead, LotteryWords.tax),
+        const _Fact(
+          Glyph.trophy,
+          LotteryWords.severalHead,
+          LotteryWords.onlyOne,
+        ),
+      ], gap: Space.s3),
     );
   }
+}
+
+/// One thing to know: its mark, what it is about, and what there is to
+/// say of it.
+class _Fact extends StatelessWidget {
+  const _Fact(this.glyph, this.head, this.said);
+
+  final Glyph glyph;
+  final String head;
+  final String said;
+
+  static const _mark = 18.0;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlyphIcon(glyph, size: _mark, color: deepOf(ToolColors.lottery)),
+        const SizedBox(width: Space.s3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                head,
+                style: const TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(said, style: mutedSmall),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

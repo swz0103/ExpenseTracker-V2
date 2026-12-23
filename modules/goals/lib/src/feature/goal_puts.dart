@@ -184,9 +184,20 @@ class _GoalHistoryState extends State<GoalHistory> {
                 )
               : null,
         ),
-        for (final put in shown) _row(put),
-        if (!more && goal.opening > 0)
-          _line(GoalWords.opening, goal.opening, signed: false),
+        GroupBox(
+          padding: const EdgeInsets.only(left: Space.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final put in shown) _row(put),
+              if (!more && goal.opening > 0)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.target),
+                  child: _line(GoalWords.opening, goal.opening, signed: false),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

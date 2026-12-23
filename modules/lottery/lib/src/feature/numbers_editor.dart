@@ -105,7 +105,7 @@ class _NumbersEditorState extends State<_NumbersEditor> {
               ),
             ),
             for (final (i, field) in _fields.indexed) ...[
-              const SizedBox(height: Space.s3),
+              SizedBox(height: i == 0 ? Space.s3 : Space.s2),
               _field(field, _labels[i], last: i == _fields.length - 1),
             ],
             if (_tried) ...[
@@ -136,34 +136,70 @@ class _NumbersEditorState extends State<_NumbersEditor> {
     ),
   );
 
+  /// One number on a line: which it is at the start, its digits at the
+  /// end under each other. With large text the name goes over the digits,
+  /// as both do not fit a small phone's width.
   Widget _field(
     TextEditingController field,
     String label, {
     required bool last,
-  }) => TextField(
-    controller: field,
-    keyboardType: TextInputType.number,
-    textInputAction: last ? TextInputAction.done : TextInputAction.next,
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(_digits),
-    ],
-    style: const TextStyle(
-      fontSize: TextSize.title,
-      fontWeight: FontWeight.w800,
-    ),
-    decoration: InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: AppColors.surface,
-      // Marked, not only in red: the line under the form says what is
-      // wrong.
-      suffixIcon: _tried && !WinningNumbers.isNumber(field.text)
-          ? const Icon(Icons.error_outline, color: AppColors.negative)
-          : null,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.large),
-        borderSide: BorderSide.none,
+  }) {
+    final over = largeText(context);
+    return Semantics(
+      label: over ? null : label,
+      child: TextField(
+        controller: field,
+        keyboardType: TextInputType.number,
+        textInputAction: last ? TextInputAction.done : TextInputAction.next,
+        textAlign: over ? TextAlign.start : TextAlign.end,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(_digits),
+        ],
+        style: const TextStyle(
+          fontSize: TextSize.title,
+          fontWeight: FontWeight.w800,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: over ? label : null,
+          prefixIcon: over ? null : _name(label),
+          prefixIconConstraints: const BoxConstraints(minHeight: Space.target),
+          hintText: over ? null : LotteryWords.digitsHint,
+          hintStyle: mutedSmall,
+          filled: true,
+          fillColor: AppColors.surface,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: Space.s4,
+            vertical: Space.s3,
+          ),
+          // Marked, not only in red: the line under the form says what is
+          // wrong.
+          suffixIcon: _tried && !WinningNumbers.isNumber(field.text)
+              ? const Icon(Icons.error_outline, color: AppColors.negative)
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Radii.large),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _name(String label) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: TextSize.body,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     ),
   );

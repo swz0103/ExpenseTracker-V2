@@ -212,7 +212,7 @@ class _Lines extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = switch (state) {
       'over' => WidgetColors.expense,
-      'near' => WidgetColors.pace,
+      'near' => WidgetColors.near,
       _ => WidgetColors.muted,
     };
     final align = end ? TextAlign.end : TextAlign.start;
@@ -370,7 +370,7 @@ class _Tile extends StatelessWidget {
                 style: widgetText(13, WidgetColors.ink),
               ),
               if (amount.isNotEmpty)
-                Text(amount, style: widgetText(11, WidgetColors.muted)),
+                Text(amount, style: widgetText(11, WidgetColors.ink)),
             ],
           ),
         ),

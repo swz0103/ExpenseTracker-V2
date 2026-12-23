@@ -57,7 +57,7 @@ class SummaryWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.summary_widget)
             // Light or dark as the phone is now (values-night).
             val accent = context.getColor(R.color.widget_accent)
-            val day = context.getColor(R.color.widget_day)
+            val day = context.getColor(R.color.widget_muted)
             views.setTextViewText(R.id.summary_title, shown.title)
             views.setTextViewText(R.id.summary_figure, shown.figure)
             views.setTextViewText(R.id.summary_budget, shown.budget)
@@ -121,7 +121,7 @@ class SummaryWidget : AppWidgetProvider() {
         fun stateColor(context: Context, state: String): Int = context.getColor(
             when (state) {
                 "over" -> R.color.widget_expense
-                "near" -> R.color.widget_pace
+                "near" -> R.color.widget_near
                 else -> R.color.widget_muted
             },
         )

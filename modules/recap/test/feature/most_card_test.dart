@@ -1,3 +1,4 @@
+import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
@@ -53,6 +54,15 @@ void main() {
     );
     // Thirty bowls, and the mark of each of the next.
     expect(find.byType(GlyphIcon), findsAtLeast(32));
+    // Ten to a row, and the eleventh under the first.
+    final bowls = find.descendant(
+      of: find.byType(GroupBox),
+      matching: find.byType(GlyphIcon),
+    );
+    expect(bowls, findsNWidgets(30));
+    Offset at(int i) => tester.getTopLeft(bowls.at(i));
+    expect(at(9).dy, at(0).dy);
+    expect((at(10).dx, at(10).dy > at(0).dy), (at(0).dx, true));
   });
 
   testWidgets('with no lunches to go by, as its part of a hundred', (

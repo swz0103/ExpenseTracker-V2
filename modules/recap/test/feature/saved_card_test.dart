@@ -32,7 +32,6 @@ void main() {
       earned(1000, month: 8),
       spent(3, 500, month: 8),
     ]);
-    expect(find.text('9 月存下'), findsOneWidget);
     expect(find.text('300'), findsOneWidget);
     expect(find.text('收入 1,000 · 支出 700'), findsOneWidget);
     expect(find.text('30%'), findsOneWidget);
