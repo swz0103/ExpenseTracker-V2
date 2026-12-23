@@ -47,6 +47,7 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   // What the prepayment was kept for (review 78, 6; review 82, 5).
   if (loan?.prepay != null) 'loanTermsSeal': loan!.seal,
   'brokerDiscount': ?a.brokerDiscount,
+  'lastFour': ?a.lastFour,
   if (a.closes.isNotEmpty)
     'closes': {
       for (final MapEntry(:key, :value) in a.closes.entries)
@@ -122,6 +123,13 @@ int? _discount(Object? value) => switch (intOrNone(value)) {
   _ => null,
 };
 
+/// A card's last four digits; null when none are kept, or when what is
+/// kept is not four digits, by which no notice could name the card.
+String? _lastFour(Object? value) => switch (value) {
+  final String digits when LastFour.holds(digits) => digits,
+  _ => null,
+};
+
 Account accountFromJson(Map<String, Object?> json) => readRecord(
   () => Account(
     needWords(json, 'id'),
@@ -139,6 +147,7 @@ Account accountFromJson(Map<String, Object?> json) => readRecord(
     place: intOrNone(json['place']),
     color: intOrNone(json['color']),
     brokerDiscount: _discount(json['brokerDiscount']),
+    lastFour: _lastFour(json['lastFour']),
     closes: {
       for (final MapEntry(:key, :value)
           in (objectOrNone(json, 'closes') ?? const {}).entries)

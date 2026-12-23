@@ -77,6 +77,7 @@ void main() {
           color: 1,
           closes: {day: day},
           brokerDiscount: 2800,
+          lastFour: '0012',
           history: [
             CardScheduleChange(
               until: BusinessDate(2026, 11, 5),

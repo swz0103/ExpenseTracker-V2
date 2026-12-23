@@ -27,6 +27,7 @@ void main() {
     place: 2,
     color: 0xFF000000,
     brokerDiscount: 6000,
+    lastFour: '0012',
   );
 
   test('an account is in NT\$, open and counted, with no closes, unless '
@@ -60,6 +61,7 @@ void main() {
         same.place,
         same.color,
         same.brokerDiscount,
+        same.lastFour,
       ),
       (
         'card',
@@ -77,6 +79,7 @@ void main() {
         2,
         0xFF000000,
         6000,
+        '0012',
       ),
     );
     expect(same.closes, {day: day});
@@ -100,6 +103,7 @@ void main() {
       place: 3,
       color: 1,
       brokerDiscount: 2800,
+      lastFour: '3456',
     );
     expect(
       (
@@ -121,6 +125,7 @@ void main() {
     );
     expect(other.closes, isEmpty);
     expect(other.history, isEmpty);
+    expect(other.lastFour, '3456');
   });
 
   test('copyWith empties a field named in cleared, and keeps the rest', () {
@@ -138,8 +143,9 @@ void main() {
         plain.place,
         plain.color,
         plain.brokerDiscount,
+        plain.lastFour,
       ),
-      (null, null, null, null, null, null, null, null),
+      (null, null, null, null, null, null, null, null, null),
     );
     expect((plain.id, plain.name, plain.opening), ('card', '舊卡', -100));
     // Only the one named: a card's limit taken off keeps its days.
@@ -150,5 +156,15 @@ void main() {
       card.copyWith(limit: 9, cleared: {AccountOptional.limit}).limit,
       isNull,
     );
+  });
+
+  test('the last four of a card are four digits and nothing else', () {
+    expect(['0012', '9999'].every(LastFour.holds), isTrue);
+    for (final not in ['', '123', '12345', '12a4', ' 123', '１２３４', '1234\n']) {
+      expect(LastFour.holds(not), isFalse, reason: '「$not」');
+    }
+    expect(LastFour.read(' 0012 '), '0012');
+    expect(LastFour.read('12 34'), isNull);
+    expect(LastFour.read(''), isNull);
   });
 }
