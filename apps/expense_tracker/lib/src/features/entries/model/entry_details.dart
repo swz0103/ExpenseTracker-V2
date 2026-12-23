@@ -6,6 +6,7 @@ import 'package:design/display/shown.dart';
 import 'package:design/words/words.dart';
 
 import 'package:design/words/status_words.dart';
+import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 
 /// The sign an entry's amount is written with: − for money out, + for
 /// money in, none for a transfer.
@@ -29,13 +30,15 @@ String entryTitle(AccountReader accounts, Entry e) => switch (e.type) {
 /// and a note that only repeats [title] too. An entry dated after
 /// [today] has its day marked 預定 (D25). Every amount and number of
 /// shares is written as [shown] writes it: dots while 隱藏金額 is on, as
-/// the amount on the card above (R116-2).
+/// the amount on the card above (R116-2). [heardFrom] is where it was
+/// read from, for one booked from 通知匣.
 List<(String, String)> entryDetails(
   AccountReader accounts,
   Entry e,
   String title, {
   required DateTime today,
   required Shown shown,
+  Iterable<String> heardFrom = const [],
 }) {
   final account = accounts.resolve(e.account);
   return [
@@ -62,6 +65,7 @@ List<(String, String)> entryDetails(
     if (e.home case final home?) (Words.homeWorth, shown.money(home)),
     if ((e.type, e.received) case (EntryType.transfer, final received?))
       ('轉入金額', shown.moneyIn(received, accounts.resolve(e.to ?? '').currency)),
+    if (heardFrom.isNotEmpty) (CaptureWords.from, heardFrom.join('、')),
     if (e.note.isNotEmpty && e.note != title) (Words.note, e.note),
   ];
 }

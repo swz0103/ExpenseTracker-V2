@@ -43,6 +43,7 @@ class MainActivity : FlutterFragmentActivity() {
         ScanHandler(this),
         HapticsHandler(this),
         ClipboardHandler(this),
+        NoticesHandler(this),
     )
     private var channel: MethodChannel? = null
 

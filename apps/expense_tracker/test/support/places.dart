@@ -67,6 +67,7 @@ const places = <(String, List<String>)>[
   ('搜尋 找不到', ['~搜尋', '=沒有這種東西']),
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
+  ('編輯紀錄', ['紀錄', '週末點心', '編輯']),
   ('篩選', ['紀錄', '~篩選']),
   ('選日期區間', ['紀錄', '~篩選', '自訂']),
   ('帳戶', ['帳戶']),
@@ -246,9 +247,33 @@ const lotteryPaths = <(String, List<String>)>[
   ('發票對獎 輸入號碼', ['更多', '發票對獎', '~上一期', '~上一期', '自己輸入']),
 ];
 
+/// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
+/// waits, a card to be told, one opened to be changed before it is
+/// booked, one no reader could read, those done with, and what is said
+/// before the phone's settings are opened.
+const capturePaths = <(String, List<String>)>[
+  ('首頁 有刷卡通知', []),
+  ('紀錄 有刷卡通知', ['紀錄']),
+  ('檢視紀錄 從通知來的', [..._booked, 'UBER *TRIP']),
+  ('編輯紀錄 從通知來的', [..._booked, 'UBER *TRIP', '編輯']),
+  ('通知匣', [_inbox]),
+  ('通知匣 選卡片', [_inbox, '選卡片']),
+  ('通知匣 記一筆', [_inbox, 'UBER *TRIP']),
+  ('通知匣 讀不懂的', [_inbox, '國泰世華通知']),
+  ('通知匣 處理過的', [_inbox, '處理過的']),
+  ('讀刷卡通知', ['更多', '設定', '匯入與匯出', ..._turnOn]),
+];
+const _inbox = '~通知匣，5 筆待處理';
+
+/// To 紀錄, with those ticked booked.
+const _booked = [_inbox, '入帳 2 筆', '~返回', '紀錄'];
+
+/// Turned off, then asked to be turned on: the longer of the two.
+const _turnOn = ['讀刷卡通知', '去關閉', '讀刷卡通知'];
+
 /// Every place, to check: the paths of [places] on the demo ledger, the
-/// paths of [recapPaths] on [recapLedger], those of [lotteryPaths] on
-/// [previewLedger], the
+/// paths of [recapPaths] on [recapLedger], those of [lotteryPaths] and
+/// [capturePaths] on [previewLedger], the
 /// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
 /// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
 /// what is built where it stands ([builtPlaces]).
@@ -256,6 +281,7 @@ final allPlaces = <Place>[
   ...placesOn(),
   ...placesOn(recapLedger, recapPaths),
   ...placesOn(previewLedger, lotteryPaths),
+  ...placesOn(previewLedger, capturePaths),
   ...reviewPlaces,
   newBookPlace,
   settledPlace,
@@ -396,6 +422,7 @@ Future<void> show(
             privacy: stand.privacy,
             market: stand.market,
             backupManager: keys ?? stand.backupManager,
+            notices: stand.notices,
             calendar: calendar,
             phone: phone?.call(preferences.backup),
           ),

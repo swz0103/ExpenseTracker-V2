@@ -17,9 +17,11 @@
 | `SCHEDULE_EXACT_ALARM` | 只在打開「準時提醒」時使用；Android 12 起要使用者在系統設定允許「鬧鐘與提醒」（App 會帶過去），沒允許時退回一般鬧鐘。不申請 `USE_EXACT_ALARM`（Play 只給鬧鐘、行事曆類 App） |
 | `RECEIVE_BOOT_COMPLETED` | 重開機後重新排定提醒。`RestartReceiver` 也在 App 更新、改時間（`TIME_SET`）與改時區（`TIMEZONE_CHANGED`）時重排，這兩個不需要權限 |
 | `VIBRATE` | 按鈕的輕震用手機自己的點擊效果（`HapticsHandler.kt`；Android 10 以上用系統預設的 tick、click、heavy click），屬於觸控震動，手機設定關掉觸控震動時一起停；安裝時自動給，不需詢問 |
+| 通知存取權（`BIND_NOTIFICATION_LISTENER_SERVICE`） | 讀刷卡通知（`CardNotices.kt`）；不是跳出來問的權限，要使用者到系統設定自己開，App 只能帶過去（`NoticesHandler.kt`）。Android 13 起側載的 App 要先在 App 資訊選「允許受限制的設定」 |
 | `REQUEST_INSTALL_PACKAGES` | 只有側載版：App 內更新（[android.md](../android.md#app-內更新)） |
 
 ## 收件匣
+
 
 通知上的按鈕在帳本鎖著時也能按（`AlertButtons.kt`、`InboxWriter.kt`）：
 
@@ -27,6 +29,13 @@
 - 按過「記」之後，通知安靜地換成「記好了」和「復原」。「復原」（`UndoReceiver`）把那一項從收件匣拿掉；App 已經讀走了就換 App 裡的「復原」。
 - 同一則通知按兩次只有一項：檔名由那則通知決定。App 讀到一半被關掉、下次再讀一次，也只記一筆（紀錄的 id 由檔名決定）。
 - 收到按鈕的三個 receiver 都不對外開放，別的 App 按不到。
+
+刷卡通知也走同一個收件匣（`CardNotices.kt`，[隱私權政策](../privacy.md#讀手機的刷卡通知)）：
+
+- 只看 `APPS` 列的銀行 App，而且通知要有那家的標記（國泰是「【刷卡通知】」）；從標記開始留，最多 500 字。其他通知不寫任何東西。
+- 檔名是 `notice-<摘要>.json`，由手機給那則通知的 key 與內容算出：同一則再跳一次、手機重連後重讀，都落在同一個檔。
+- 手機重開機或服務重連時，會把還掛著的通知再看一遍，補上沒開著時漏掉的。
+- App 開帳時由 `app/inbox_notices.dart` 分出來，先進「通知匣」，不會自己入帳。
 - 加密用 Tink（`tink-android`）的 X25519 與 HKDF，加上系統的 AES-GCM。
 - `InboxWriterTest.kt` 在 CI 以 `testSideloadDebugUnitTest` 驗證與 Dart 端相同的範例。
 

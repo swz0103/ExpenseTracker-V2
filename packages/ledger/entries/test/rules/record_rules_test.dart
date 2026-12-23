@@ -1,3 +1,4 @@
+import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/model/goal.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:ledger_entries/rules.dart';
@@ -150,6 +151,29 @@ void main() {
       expect(accountShapeIssues(), isEmpty);
       expect(_types(accountShapeIssues(closingDay: 0)), [ClosingDayOutOfRange]);
     });
+  });
+
+  test('a purchase read from outside is of an amount an entry may have', () {
+    List<Type> found(int amount, {String? currency, String? text}) => _types(
+      captureIssues(
+        Capture(
+          id: 'c',
+          amount: amount,
+          at: DateTime.utc(2026, 12, 20),
+          merchant: '',
+          text: text,
+          sources: const [CaptureSource('c', 'bank')],
+        ),
+        currency: currency,
+      ),
+    );
+    expect(found(75, currency: 'TWD'), isEmpty);
+    expect(found(0), [MissingAmount]);
+    // The message itself, which no reader could read.
+    expect(found(0, text: '消費 US\$10'), isEmpty);
+    expect(found(1000000000, currency: 'TWD'), [AmountTooLarge]);
+    expect(found(1000000000), isEmpty);
+    expect(found(100000000000), [AmountTooLarge]);
   });
 
   group('savings goals', () {

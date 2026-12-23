@@ -49,13 +49,17 @@ abstract final class InvoiceMessages {
 /// Words that tell a merchant's category when the book has not seen it,
 /// by the mark (`Category.icon`) of the starter category they hint at
 /// (`starterCategories`), so a category renamed keeps its hints (review
-/// 86, R86-6).
-const merchantHints = {
-  'travel': ['加油', '中油', '台塑', '停車', '捷運', '高鐵', '台鐵', '客運', 'Uber'],
-  'food': ['7-ELEVEN', '統一超商', '全家', '萊爾富', '咖啡', '餐', '麵', '飯', '食品'],
-  'home': ['全聯', '家樂福', '大潤發', '屈臣氏', '康是美', '寶雅', 'IKEA'],
-  'bag': ['MOMO', 'PChome', '蝦皮', '誠品', '影城', '百貨'],
-};
+/// 86, R86-6). The first that fits is taken: 外送 before 交通, as one
+/// company does both, and 訂閱 before all, as a bank names it by its app.
+const merchantHints = [
+  ('subscription', ['YouTube', 'Netflix', 'Spotify', 'Disney', 'iCloud']),
+  ('subscription', ['APPLE.COM/BILL', 'Google One', 'ChatGPT', 'OpenAI']),
+  ('food', ['Uber Eats', 'Uber *Eats', 'foodpanda']),
+  ('travel', ['加油', '中油', '台塑', '停車', '捷運', '高鐵', '台鐵', '客運', 'Uber']),
+  ('food', ['7-ELEVEN', '統一超商', '全家', '萊爾富', '咖啡', '餐', '麵', '飯', '食品']),
+  ('home', ['全聯', '家樂福', '大潤發', '屈臣氏', '康是美', '寶雅', 'IKEA']),
+  ('bag', ['MOMO', 'PChome', '蝦皮', '誠品', '影城', '百貨']),
+];
 
 /// Between an invoice note's first item and how many there were:
 /// 「拿鐵 等 2 項」.

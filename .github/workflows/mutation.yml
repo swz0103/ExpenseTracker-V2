@@ -52,6 +52,7 @@ jobs:
           - goals
           - recap
           - lottery
+          - captures
           - statement
           - recurring
           - cardcycle

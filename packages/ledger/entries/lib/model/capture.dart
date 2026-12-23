@@ -1,0 +1,120 @@
+/// A purchase read from outside the book (自動帶入), waiting to be booked:
+/// shared by the app's ledger, which keeps it, and the captures module,
+/// which reads and shows it. Whether one may be kept is `captureIssues`.
+library;
+
+/// Where a [Capture] stands: waiting for the person, booked as an entry,
+/// or left out by them. One that is done with stays on its shelf, so the
+/// same purchase heard of again is not asked about twice.
+enum CaptureState { waiting, booked, ignored }
+
+/// One place a [Capture] was heard of: the kind of reader it came through
+/// ([from], such as a bank's own notices) and the message ([id]), which
+/// is the same however often it is read.
+final class CaptureSource {
+  const CaptureSource(this.id, this.from);
+
+  final String id;
+  final String from;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CaptureSource && other.id == id && other.from == from;
+
+  @override
+  int get hashCode => Object.hash(id, from);
+
+  @override
+  String toString() => 'CaptureSource($id, $from)';
+}
+
+/// Money a card spent, as a message told of it: how much, when, where and
+/// on which card. Nothing of it is in the book until it is booked.
+///
+/// A message that tells of a purchase in words no reader knows is one too,
+/// with its own [text] and no [amount], for the person to read and book.
+final class Capture {
+  const Capture({
+    required this.id,
+    required this.amount,
+    required this.at,
+    required this.merchant,
+    required this.sources,
+    this.lastFour,
+    this.text,
+    this.state = CaptureState.waiting,
+  });
+
+  /// What it is known by for good: its first message's id.
+  final String id;
+
+  /// In the home currency; above nothing, unless it could not be read
+  /// ([text]).
+  final int amount;
+
+  /// The minute it was spent, as the clock on the wall said, kept in UTC
+  /// as every day in the book is.
+  final DateTime at;
+
+  /// The shop as the message names it; empty when it names none.
+  final String merchant;
+
+  /// The last four digits of the card; null when the message has none.
+  final String? lastFour;
+
+  /// The message itself, when it could not be read; null for one that was.
+  final String? text;
+
+  /// Every message that told of it, the first heard first; never empty.
+  final List<CaptureSource> sources;
+
+  final CaptureState state;
+
+  /// The id of the entry it is booked as: always the same one, so it is
+  /// never booked twice.
+  String get entryId => '$entryPrefix$id';
+
+  /// What the id of an entry booked from a capture starts with.
+  static const entryPrefix = 'capture-';
+
+  /// How far apart two messages of one purchase can be.
+  static const window = Duration(minutes: 10);
+
+  /// Whether [other] tells of the same purchase from somewhere else: the
+  /// same amount on the same card within [window], from no reader this
+  /// one was heard through. Two like it through one reader are two
+  /// purchases, such as two bus rides; and with no card to go by they are
+  /// not told to be one.
+  bool sameAs(Capture other) =>
+      lastFour != null &&
+      lastFour == other.lastFour &&
+      amount == other.amount &&
+      at.difference(other.at).abs() <= window &&
+      !sources.any((s) => other.sources.any((o) => o.from == s.from));
+
+  /// This capture heard of from [more] too; a shop it did not know is
+  /// taken from [merchant].
+  Capture heardFrom(Iterable<CaptureSource> more, {String merchant = ''}) =>
+      _with(
+        merchant: this.merchant.isEmpty ? merchant : this.merchant,
+        sources: List.unmodifiable({...sources, ...more}),
+      );
+
+  /// This capture in [state].
+  Capture inState(CaptureState state) => _with(state: state);
+
+  Capture _with({
+    String? merchant,
+    List<CaptureSource>? sources,
+    CaptureState? state,
+  }) => Capture(
+    id: id,
+    amount: amount,
+    at: at,
+    merchant: merchant ?? this.merchant,
+    lastFour: lastFour,
+    text: text,
+    sources: sources ?? this.sources,
+    state: state ?? this.state,
+  );
+}

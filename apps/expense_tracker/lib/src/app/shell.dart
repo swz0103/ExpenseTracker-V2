@@ -13,7 +13,6 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
 import '../core/ledger/ledger.dart';
-import '../core/widgets/entry_tile.dart' show deleteEntries;
 import '../core/widgets/problem_note.dart';
 import '../core/platform/quick_action.dart';
 import '../core/widgets/tour.dart';
@@ -36,6 +35,7 @@ import 'shell_pages.dart';
 import 'shell_stops.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
+import 'inbox_button.dart';
 import 'ledger_book.dart';
 import 'module_pages.dart';
 import '../core/messages/shell_messages.dart';
@@ -96,6 +96,7 @@ class _AppShellState extends State<AppShell> {
     widget.services.preferences?.holdingNames,
     widget.services.lottery ??
         LotteryFeed(widget.services.preferences?.lottery ?? LotteryNumbers()),
+    widget.services.notices,
   );
 
   late final Nav _nav = Nav(
@@ -221,7 +222,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     if (outcome == ComposeOutcome.deleted) {
-      deleteEntries(context, ledger, [saved]);
+      tellGone(context, ledger, saved);
       return;
     }
     // A firmer knock when this put a budget over its allowance.
@@ -278,6 +279,7 @@ class _AppShellState extends State<AppShell> {
           widget.ledger,
           _nav,
         ),
+        inbox: InboxButton(widget.ledger, onOpen: _inbox),
         onRecords: () => setState(() => _tab = _Tab.ledger),
         notice: overviewNotices(
           widget.services,
@@ -292,7 +294,11 @@ class _AppShellState extends State<AppShell> {
           onAccounts: () => setState(() => _tab = _Tab.accounts),
         ),
       ),
-      _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
+      _Tab.ledger => EntriesPage(
+        ledger: widget.ledger,
+        nav: _nav,
+        inbox: InboxButton(widget.ledger, onOpen: _inbox, always: false),
+      ),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
       _Tab.more => MorePage(
         ledger: widget.ledger,
@@ -302,6 +308,8 @@ class _AppShellState extends State<AppShell> {
       ),
     };
   }
+
+  void _inbox() => _nav.open(AppRoutes.captures);
 
   /// The page [page] opens over the tabs.
   Widget _routed(Ledger ledger, AppRoute page) => switch (page) {

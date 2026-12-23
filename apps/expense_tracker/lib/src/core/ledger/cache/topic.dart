@@ -11,6 +11,9 @@ enum Topic {
   /// The savings goals (存錢目標).
   goals,
 
+  /// The purchases read from outside, waiting to be booked (自動帶入).
+  captures,
+
   /// How amounts are shown (隱藏金額); nothing worked out rests on it.
   display;
 
@@ -23,5 +26,6 @@ enum Topic {
     recurring,
     market,
     goals,
+    captures,
   };
 }

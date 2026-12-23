@@ -39,6 +39,7 @@ class OverviewPage extends StatefulWidget {
     this.lead,
     this.notice,
     this.foot,
+    this.inbox,
     this.onRecords,
   });
 
@@ -62,6 +63,9 @@ class OverviewPage extends StatefulWidget {
   /// The last thing on the page, past every block, whichever the person
   /// put last: 開始使用 on a new book. None on any other.
   final Widget? foot;
+
+  /// The way to 通知匣, beside the search.
+  final Widget? inbox;
 
   /// Goes to 紀錄, from 全部 by the day's records.
   final VoidCallback? onRecords;
@@ -143,10 +147,16 @@ class _OverviewPageState extends State<OverviewPage> {
         // The title and its search follow nothing: not built again.
         child: PageHeader(
           ShellWords.overview,
-          trailing: HeaderButton(
-            glyph: Glyph.search,
-            label: SearchWords.title,
-            onTap: () => widget.nav.open(AppRoutes.search),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HeaderButton(
+                glyph: Glyph.search,
+                label: SearchWords.title,
+                onTap: () => widget.nav.open(AppRoutes.search),
+              ),
+              ?widget.inbox,
+            ],
           ),
         ),
         builder: (context, header) => Column(

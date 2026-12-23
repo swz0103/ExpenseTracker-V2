@@ -79,11 +79,13 @@ void main() {
       '銀行 → 美元',
       today: l.today,
       shown: const Shown(false),
+      heardFrom: ['國泰世華通知', '帳單'],
     );
     expect(
       [for (final (k, _) in full) k],
-      ['帳戶', '日期', '商家', '標籤', '分期', '備註'],
+      ['帳戶', '日期', '商家', '標籤', '分期', '來源', '備註'],
     );
+    expect(full[5].$2, '國泰世華通知、帳單');
     expect(full[3].$2, '#家用');
   });
 

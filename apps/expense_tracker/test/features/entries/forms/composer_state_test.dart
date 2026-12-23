@@ -241,6 +241,24 @@ void main() {
     expect(ledger.drafts.of('expense'), isNull);
   });
 
+  testWidgets('a form put aside stays through another entry kept: only the '
+      'one it came back in ends it', (tester) async {
+    await open(tester);
+    await amount(tester, '456');
+    await tester.tap(find.byKey(Keys.discard));
+    await tester.pumpAndSettle();
+    final lunch = ledger.entries.all.firstWhere(
+      (e) => e.type == EntryType.expense && e.parts.isEmpty && !e.isRefund,
+    );
+    await open(tester, entry: lunch);
+    await go(tester, ['編輯']);
+    await save(tester);
+    expect(ledger.drafts.of('expense'), contains('456'));
+    await open(tester);
+    await save(tester);
+    expect(ledger.drafts.of('expense'), isNull);
+  });
+
   testWidgets('a tab keeps its own form put aside', (tester) async {
     await open(tester);
     await go(tester, ['收入']);

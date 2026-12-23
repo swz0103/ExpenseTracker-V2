@@ -25,6 +25,7 @@ void main() {
     'modules/goals/build/**': null,
     'modules/recap/build/**': null,
     'modules/lottery/build/**': null,
+    'modules/captures/build/**': null,
     'modules/import_export/build/**': null,
     'modules/recurring/build/**': null,
     'modules/cards/build/**': null,

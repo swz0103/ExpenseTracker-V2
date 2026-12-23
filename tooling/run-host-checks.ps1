@@ -32,6 +32,8 @@ $checks = @(
     @{ Path = 'modules/recap'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The invoice lottery module: Flutter for its page, without timing gates.
     @{ Path = 'modules/lottery'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
+    # The auto-import module: Flutter for its pages, without timing gates.
+    @{ Path = 'modules/captures'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },
     # The import and export module: Flutter for its feature; the import's
     # timing gate stays with the app, which builds the books.
     @{ Path = 'modules/import_export'; Dirs = @('lib', 'test'); Flutter = $true; NoTiming = $true; Coverage = $true },

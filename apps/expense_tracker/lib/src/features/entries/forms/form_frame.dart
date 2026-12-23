@@ -56,6 +56,27 @@ class SubpageFrame extends StatelessWidget {
   }
 }
 
+/// What a form's tabs do not say, as small tags under its top row: 編輯中,
+/// 退款.
+class FormMarks extends StatelessWidget {
+  const FormMarks(this.marks, {super.key});
+
+  final List<(String, Color)> marks;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s1, right: Space.s2),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      children: [
+        for (final (label, color) in marks)
+          Pill(label, color: color, tinted: true),
+      ],
+    ),
+  );
+}
+
 /// The foot of the entry form: [discard] (刪除 or 暫存) in words, 退款
 /// when [onRefund] is given, 取消 while it is being written ([cancel],
 /// D83), and the main button, [action] in [actionColor]; none without
