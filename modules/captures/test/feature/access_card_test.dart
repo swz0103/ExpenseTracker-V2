@@ -1,5 +1,8 @@
+import 'package:design/components/marks.dart';
+import 'package:design/components/setting_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/access_card.dart';
 import 'package:ledger_captures/src/feature/access_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
@@ -53,5 +56,36 @@ void main() {
   testWidgets('of the mail is not there where none is read', (tester) async {
     await onScreen(tester, MailCard(mail: FakeMail(offered: false)));
     expect(find.text('從 Gmail 帶入'), findsNothing);
+  });
+
+  testWidgets('刷卡自動入帳 is a switch, off until it is turned on', (tester) async {
+    final booking = FakeSelfBooking();
+    final sources = CaptureSources(mail: FakeMail(), booking: booking);
+    await onScreen(
+      tester,
+      ListView(children: [SelfBookingCard(sources: sources)]),
+    );
+    expect(find.text('認得的卡、記過的店'), findsOneWidget);
+    for (final (pressed, on) in [
+      (find.text('刷卡自動入帳'), true),
+      (find.byType(TickSwitch), false),
+    ]) {
+      await tester.tap(pressed);
+      await tester.pumpAndSettle();
+      expect(booking.on, on);
+      expect(tester.widget<SettingCard>(find.byType(SettingCard)).value, on);
+    }
+  });
+
+  testWidgets('刷卡自動入帳 is not there where nothing is heard of', (tester) async {
+    final notices = FakeAccess(offered: false);
+    final mail = FakeMail(offered: false);
+    await onScreen(
+      tester,
+      SelfBookingCard(
+        sources: CaptureSources(notices: notices, mail: mail),
+      ),
+    );
+    expect(find.text('刷卡自動入帳'), findsNothing);
   });
 }

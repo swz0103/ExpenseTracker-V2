@@ -89,8 +89,7 @@ CapturesScope scopeOf(
         return true;
       },
     ),
-    access: access,
-    mail: mail,
+    sources: CaptureSources(notices: access, mail: mail),
   );
 }
 

@@ -6,6 +6,7 @@ import '../core/ledger/ledger.dart';
 import '../core/messages/problem_messages.dart' show QuietStep;
 import '../core/ledger/persistence/quarantine.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
+import '../features/captures/model/self_booked.dart';
 import '../features/reminders/model/inbox_apply.dart';
 import 'inbox_book.dart';
 import 'inbox_notices.dart';
@@ -24,6 +25,7 @@ final class SessionStart {
     this.inbox,
     this.booked = 0,
     this.held = const [],
+    this.selfBooked,
     this.quarantined = const [],
   });
 
@@ -42,11 +44,19 @@ final class SessionStart {
   /// Items marked to book themselves left for the person to confirm
   /// first (D61), or that cannot be booked by themselves.
   final List<HeldBooking> held;
+
+  /// The purchases in the inbox booked by themselves; null for none.
+  final SelfBooked? selfBooked;
 }
 
 /// What coming back to an open ledger found to tell the person.
 final class SessionResume {
-  const SessionResume({this.inbox, this.booked = 0, this.held = const []});
+  const SessionResume({
+    this.inbox,
+    this.booked = 0,
+    this.held = const [],
+    this.selfBooked,
+  });
 
   /// What the inbox brought; null when it was empty or could not be read.
   final InboxOutcome? inbox;
@@ -57,6 +67,9 @@ final class SessionResume {
   /// Items marked to book themselves left for the person to confirm
   /// first (D61), or that cannot be booked by themselves.
   final List<HeldBooking> held;
+
+  /// The purchases in the inbox booked by themselves; null for none.
+  final SelfBooked? selfBooked;
 }
 
 /// The steps that change or check a ledger as it opens: bring it up to
@@ -71,12 +84,30 @@ final class LedgerSession {
     this.inbox,
     this.quarantined,
     this.failed,
+    this.take = keepAll,
   });
 
   /// Told when booking by itself fails, from the inbox or what fell due,
   /// and when the check as it opens finds the book not whole, so the
   /// person hears of it once (D84); none in tests that do not ask.
   final void Function(QuietStep step)? failed;
+
+  /// Keeps the purchases the inbox tells of in the book; what was booked
+  /// of them by itself. Unless given, none: all wait in 通知匣.
+  final SelfBooked? Function(Ledger ledger, List<Capture> heard) take;
+
+  static SelfBooked? keepAll(Ledger ledger, List<Capture> heard) {
+    ledger.captureCommands.hear(heard);
+    return null;
+  }
+
+  /// What [take] booked since it was last told.
+  SelfBooked? _selfBooked;
+  SelfBooked? _toTell() {
+    final booked = _selfBooked;
+    _selfBooked = null;
+    return booked;
+  }
 
   /// Reads the book from where it is kept.
   final Future<Ledger> Function() load;
@@ -111,6 +142,7 @@ final class LedgerSession {
       inbox: inbox,
       booked: due.booked,
       held: due.held,
+      selfBooked: _toTell(),
       quarantined: aside,
     );
   }
@@ -122,7 +154,12 @@ final class LedgerSession {
   Future<SessionResume> resume(Ledger ledger) async {
     final inbox = await readInbox(ledger);
     final due = bookDue(ledger);
-    return SessionResume(inbox: inbox, booked: due.booked, held: due.held);
+    return SessionResume(
+      inbox: inbox,
+      booked: due.booked,
+      held: due.held,
+      selfBooked: _toTell(),
+    );
   }
 
   /// The inbox read under way, so two (opening, then coming back at once)
@@ -155,7 +192,7 @@ final class LedgerSession {
       final items = await source.read();
       if (items.isEmpty) return null;
       final (:heard, :rest) = sortInbox(items);
-      ledger.captureCommands.hear(heard);
+      final booked = take(ledger, heard);
       final outcome = applyInbox(rest, inboxBookOf(ledger));
       if (!await ledger.keptAll()) {
         // The book is read back without the bookings; the items stay.
@@ -169,6 +206,7 @@ final class LedgerSession {
       for (final item in items) {
         await source.remove(item.name);
       }
+      _selfBooked = bothBooked(_selfBooked, booked);
       return outcome;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.inbox, error, stack);

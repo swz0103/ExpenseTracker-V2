@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:ledger_captures/feature.dart';
+import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/access_card.dart';
 import 'package:ledger_captures/src/feature/captures_page.dart';
 import 'package:ledger_captures/src/feature/done_page.dart';
@@ -23,13 +24,9 @@ void main() {
         given.add(view);
         return book;
       },
-      access: (view) {
+      sources: (view) {
         given.add(view);
-        return FakeAccess();
-      },
-      mail: (view) {
-        given.add(view);
-        return FakeMail();
+        return CaptureSources(notices: FakeAccess(), mail: FakeMail());
       },
       looks: scopeOf(book).looks,
     );
@@ -48,7 +45,7 @@ void main() {
     await show(done.build);
     expect(find.byType(CapturesDonePage), findsOneWidget);
 
-    final [card, mail] = contributions.of(ShellPoints.settings);
+    final [card, mail, booking] = contributions.of(ShellPoints.settings);
     expect((card.page, card.key), (CapturesModule.settingsPage, 'captures'));
     expect(card.topics, AccessCard.topics);
     await show(card.build);
@@ -58,6 +55,11 @@ void main() {
     expect(mail.topics, MailCard.topics);
     await show(mail.build);
     expect(find.byType(MailCard), findsOneWidget);
+    expect(booking.page, CapturesModule.settingsPage);
+    expect(booking.order, greaterThan(mail.order));
+    expect(booking.topics, SelfBookingCard.topics);
+    await show(booking.build);
+    expect(find.byType(SelfBookingCard), findsOneWidget);
     expect(given, everyElement(frame));
   });
 }

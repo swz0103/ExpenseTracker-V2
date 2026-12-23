@@ -6,13 +6,15 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/platform/sync_job.dart';
 import 'mail_box.dart';
 import 'mail_settings.dart';
+import 'self_booked.dart';
 
 /// What the reading takes of the open book: the day it is there, the
-/// purchases it keeps, and where those a mail tells of go.
+/// purchases it keeps, and where those a mail tells of go, which says
+/// what it booked of them by itself.
 typedef MailBook = ({
   DateTime today,
   CaptureReader captures,
-  void Function(List<Capture> heard) take,
+  SelfBooked? Function(List<Capture> heard) take,
 });
 
 /// The mails a bank writes of each purchase, read from the person's Gmail
@@ -25,6 +27,7 @@ final class MailFeed extends SyncJob implements MailAccess {
     this._settings,
     this._box, {
     required this._book,
+    required this._told,
     required this._leaveShared,
     super.clock,
   }) : super(ErrorSteps.mail, gap: tryAgainAfter);
@@ -45,6 +48,9 @@ final class MailFeed extends SyncJob implements MailAccess {
 
   /// The open book; null before it is.
   final MailBook? Function() _book;
+
+  /// Tells the person what a run booked by itself, once.
+  final void Function(SelfBooked booked) _told;
 
   /// Whether the leave Google gives the app is used for something else
   /// too, the backups on Drive: it is taken back only whole.
@@ -118,23 +124,41 @@ final class MailFeed extends SyncJob implements MailAccess {
   Future<void> _readNew() async {
     final book = _book();
     if (book == null) return;
-    final (:today, :captures, :take) = book;
-    for (final reader in MailReader.values) {
-      final found = await _box.find(reader.searchSince(_from(today)));
+    SelfBooked? booked;
+    try {
+      for (final reader in MailReader.values) {
+        await for (final told in _new(reader, book)) {
+          booked = bothBooked(booked, book.take(told));
+        }
+      }
+      if (!_over) _settings.readUpTo(book.today);
+    } finally {
+      // Also when a later mail stopped the run.
+      if (booked != null && !_gone) _told(booked);
+    }
+  }
+
+  /// What each of [reader]'s mails not read before tells of, the earliest
+  /// first, so a run cut short goes on where it stopped; no more once it
+  /// is not wanted.
+  Stream<List<Capture>> _new(MailReader reader, MailBook book) async* {
+    final (:today, :captures, take: _) = book;
+    final found = await _box.find(reader.searchSince(_from(today)));
+    if (_over) return;
+    final read = {
+      for (final c in captures.all)
+        for (final s in c.sources) ?reader.mailOf(s),
+    };
+    for (final id in found.reversed) {
+      if (read.contains(id) || _passed.contains(id)) continue;
+      final told = await _open(reader, id, today);
       if (_over) return;
-      final read = {
-        for (final c in captures.all)
-          for (final s in c.sources) ?reader.mailOf(s),
-      };
-      // The earliest first, so one cut short goes on where it stopped.
-      for (final id in found.reversed) {
-        if (read.contains(id) || _passed.contains(id)) continue;
-        final told = await _open(reader, id, today);
-        if (_over) return;
-        told.isEmpty ? _passed.add(id) : take(told);
+      if (told.isEmpty) {
+        _passed.add(id);
+      } else {
+        yield told;
       }
     }
-    _settings.readUpTo(today);
   }
 
   /// The purchases the mail [id] tells of; none when it is not [reader]'s.

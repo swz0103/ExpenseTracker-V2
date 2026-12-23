@@ -253,6 +253,40 @@ void main() {
       expect(steps.first, isNot(startsWith('removed')));
     });
 
+    test('purchases booked by themselves are told once, when the book kept '
+        'them', () async {
+      final ledger = kept();
+      final (open, removed) = logged([
+        (
+          name: 'notice-n1.json',
+          plain: utf8.encode(
+            jsonEncode({
+              'kind': 'notice',
+              'id': 'n1',
+              'from': 'com.cathaybk.mymobibank.android',
+              'at': '2026-10-05T16:54',
+              'text':
+                  r'【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/10/05 16:53'
+                  '在早餐店刷卡，點擊查看消費明細',
+            }),
+          ),
+        ),
+      ]);
+      final session = LedgerSession(
+        load: () async => ledger,
+        inbox: open,
+        take: (ledger, heard) {
+          ledger.captureCommands.hear(heard);
+          return (count: heard.length, undo: () {});
+        },
+      );
+      disk.failNext = 1;
+      expect((await session.resume(ledger)).selfBooked, isNull);
+      expect(removed, isEmpty);
+      expect((await session.resume(ledger)).selfBooked?.count, 1);
+      expect(removed, ['notice-n1.json']);
+    });
+
     test('REM-01: coming back books what was confirmed on a notification '
         'meanwhile', () async {
       final ledger = kept();

@@ -41,7 +41,7 @@ void main() {
             privacy: stand.privacy,
             market: stand.market,
             backupManager: stand.backupManager,
-            notices: stand.notices,
+            captures: stand.captures,
           ),
         ),
       ),

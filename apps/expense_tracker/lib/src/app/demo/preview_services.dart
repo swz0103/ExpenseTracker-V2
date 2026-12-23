@@ -5,7 +5,7 @@ import 'package:domain/data_exchange.dart' show FileText;
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:ledger_captures/ledger_captures.dart'
-    show MailAccess, NoticeAccess;
+    show CaptureSources, MailAccess, NoticeAccess, SelfBooking;
 
 import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
@@ -29,8 +29,7 @@ import 'package:core/time/utc_days.dart';
   ScreenPrivacy privacy,
   DemoPrices market,
   BackupManager backupManager,
-  NoticeAccess notices,
-  MailAccess mail,
+  CaptureSources captures,
 })
 previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
   preferences.lottery.keep(demoNumbers());
@@ -39,8 +38,11 @@ previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
     privacy: ScreenPrivacy.inMemory(),
     market: DemoPrices(ledger),
     backupManager: DemoBackupManager(),
-    notices: DemoNotices(),
-    mail: DemoMail(),
+    captures: CaptureSources(
+      notices: DemoNotices(),
+      mail: DemoMail(),
+      booking: DemoSelfBooking(),
+    ),
   );
 }
 
@@ -241,6 +243,20 @@ final class DemoMail extends ChangeNotifier implements MailAccess {
 
   @override
   Future<void> disconnect() => _turn(on: false);
+}
+
+/// 刷卡自動入帳, turned on and off here with nothing new to book.
+final class DemoSelfBooking extends ChangeNotifier implements SelfBooking {
+  var _on = false;
+
+  @override
+  bool get on => _on;
+
+  @override
+  void turn({required bool on}) {
+    _on = on;
+    notifyListeners();
+  }
 }
 
 final class _NoNotifications implements NotifyPort {

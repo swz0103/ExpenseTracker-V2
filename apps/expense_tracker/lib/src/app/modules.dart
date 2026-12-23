@@ -183,8 +183,7 @@ void installModules(Contributions contributions, ModuleHost host) {
     // phone's notices and the person's mail are read (module_pages.dart,
     // settings_page.dart).
     reads: (book) => LedgerCaptures((book as LedgerBook).ledger),
-    access: (book) => (book as LedgerBook).notices,
-    mail: (book) => (book as LedgerBook).mail,
+    sources: (book) => (book as LedgerBook).captures,
     looks: CapturesLooks(
       categoryLook: (book, name) {
         final category = (book as LedgerBook).ledger.category(name);

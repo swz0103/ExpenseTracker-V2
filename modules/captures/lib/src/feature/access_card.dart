@@ -5,6 +5,7 @@ import 'package:design/settings_colors.dart';
 import 'package:design/spacing.dart';
 import 'package:flutter/material.dart';
 
+import '../model/capture_sources.dart';
 import '../model/mail_access.dart';
 import '../model/notice_access.dart';
 import '../model/words.dart';
@@ -68,18 +69,60 @@ class MailCard extends StatelessWidget {
   );
 }
 
+/// 刷卡自動入帳, under both: a switch. Nothing where neither can be read.
+class SelfBookingCard extends StatelessWidget {
+  const SelfBookingCard({super.key, required this.sources});
+
+  final CaptureSources sources;
+
+  static const topics = [
+    SettingTopic(
+      CaptureWords.selfBooking,
+      words: CaptureWords.selfBookingTopics,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final CaptureSources(:notices, :mail, :booking) = sources;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        changesOf(notices.addListener, notices.removeListener),
+        changesOf(mail.addListener, mail.removeListener),
+        changesOf(booking.addListener, booking.removeListener),
+      ]),
+      builder: (context, _) => !sources.offered
+          ? const SizedBox.shrink()
+          : _Card(
+              topic: topics.first,
+              glyph: Glyph.bolt,
+              detail: CaptureWords.selfBookingWhich,
+              value: booking.on,
+              onChanged: (on) => booking.turn(on: on),
+              onTap: () => booking.turn(on: !booking.on),
+            ),
+    );
+  }
+}
+
 class _Card extends StatelessWidget {
   const _Card({
     required this.topic,
     required this.glyph,
     required this.detail,
     required this.onTap,
+    this.value,
+    this.onChanged,
   });
 
   final SettingTopic topic;
   final Glyph glyph;
   final String detail;
   final VoidCallback onTap;
+
+  /// Whether it is on, for one that is a switch, and what turns it.
+  final bool? value;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -91,6 +134,8 @@ class _Card extends StatelessWidget {
       color: SettingsColors.importExport,
       title: topic.name,
       detail: detail,
+      value: value,
+      onChanged: onChanged,
       onTap: onTap,
     ),
   );

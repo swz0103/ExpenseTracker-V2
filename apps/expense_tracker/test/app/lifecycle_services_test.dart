@@ -84,6 +84,7 @@ void main() {
       vault: vault,
       preferences: SavedChoices(),
       say: said.add,
+      tellBooked: (_) => fail('nothing is heard of off Android'),
       offerUpdate: (_) async => fail('nothing to offer off Android'),
       run: run ?? aRun(),
       transport: offline,
@@ -106,7 +107,7 @@ void main() {
       s.update,
       s.receipts,
     ], everyElement(isNull));
-    expect(s.mail.offered, isFalse, reason: 'only on Android');
+    expect(s.captures.sources.offered, isFalse, reason: 'only on Android');
     await s.weeklyBackup();
     expect(said, isEmpty, reason: 'the weekly backup went through');
     s.dispose();
