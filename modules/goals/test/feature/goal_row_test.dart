@@ -23,7 +23,7 @@ void main() {
         alignment: Alignment.topCenter,
         child: finished
             ? FinishedGoalRow(scope: scope, plan: plan)
-            : GoalRow(scope: scope, plan: plan, last: true),
+            : GoalRow(scope: scope, plan: plan, first: true, last: true),
       ),
     );
   }
@@ -43,7 +43,7 @@ void main() {
     );
     expect(pills(tester), ['落後']);
     expect(find.text('25%'), findsOneWidget);
-    expect(find.text('還有 4 個月 · 每月要 2,250 · 最近平均 1,500'), findsOneWidget);
+    expect(find.text('還有 4 個月 · 每月要 2,250'), findsOneWidget);
     // One node, read as one: the name, how it stands and both amounts.
     expect(
       find.bySemanticsLabel(
@@ -60,7 +60,8 @@ void main() {
     tester,
   ) async {
     await show(tester, goalOf(target: 9000, since: (2026, 10)));
-    expect(find.text('不設期限'), findsNWidgets(2));
+    expect(find.text('不設期限'), findsOneWidget);
+    expect(pills(tester), isEmpty);
     await show(tester, goalOf(target: 9000, since: (2026, 5), due: (2026, 8)));
     expect(pills(tester), ['過了期限']);
     expect(find.textContaining('原定 2026 年 8 月'), findsOneWidget);

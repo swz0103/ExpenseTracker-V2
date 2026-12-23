@@ -133,12 +133,6 @@ class ReportHero extends StatelessWidget {
         : percent(expense - lastExpense, lastExpense);
     final until = this.until;
     return HeroCard(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s4,
-        Space.s4,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -153,7 +147,7 @@ class ReportHero extends StatelessWidget {
             ),
           ),
           _figures(kept),
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.s2),
           _SpentBar(spentShare: spentShare),
           const SizedBox(height: Space.s2),
           _legend(keptShare, change),
@@ -316,9 +310,9 @@ class ReportBlock extends StatelessWidget {
 
   static const _padding = EdgeInsets.fromLTRB(
     Space.s4,
-    Space.s4,
     Space.s3,
-    Space.s4,
+    Space.s3,
+    Space.s3,
   );
 
   /// The [FigureFit] of a [CardGrid] of blocks whose values are
@@ -353,7 +347,7 @@ class ReportBlock extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.s1),
           OneLine(value, style: _valueStyle),
           if (sub.isNotEmpty)
             OneLine(

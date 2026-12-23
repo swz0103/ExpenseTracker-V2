@@ -74,7 +74,8 @@ void main() {
     big(tester);
     final book = await show(tester, rent, grey: false);
     expect(find.text('下次 10/5'), findsOneWidget);
-    expect(find.text('每月 5 日 · 銀行'), findsOneWidget);
+    // Which account it is on is read out, and on its form.
+    expect(find.text('每月 5 日'), findsOneWidget);
     await tester.tap(find.text('房租'));
     expect(book.asked, ['tap']);
     await show(

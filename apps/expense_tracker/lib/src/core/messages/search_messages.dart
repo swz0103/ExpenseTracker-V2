@@ -54,12 +54,11 @@ abstract final class SearchWords {
   static String inSettings(String page) => '$settings · $page';
 
   /// Nothing typed yet, with an example to look for ([tryOne]).
-  static const nothingTyped = '還沒輸入要找的字。\n店名、備註、金額、設定名稱都找得到';
+  static const nothingTyped = '店名、備註、金額、設定都找得到';
   static String tryOne(String words) => '找「$words」看看';
 
   /// Nothing found anywhere, with the way to start again.
-  static String nothing(String words) =>
-      '紀錄、商家、固定收支和設定裡\n都沒有「$words」，\n換短一點的字試試';
+  static String nothing(String words) => '找不到「$words」\n換短一點的字試試';
   static const startAgain = '清掉重打';
 
   /// Nothing of the kind chosen, though elsewhere there is.

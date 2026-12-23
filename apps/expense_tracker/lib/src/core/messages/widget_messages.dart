@@ -61,7 +61,7 @@ abstract final class WidgetWords {
   /// 設定 › 桌面小工具: putting one on the home screen from there, and how
   /// it is done by hand where the phone's home screen takes none that way.
   static const place = '加到桌面';
-  static const placeNote = '「$usual」和「$both」會列出常記的店名，不解鎖也看得到';
+  static const placeNote = '「$usual」「$both」會列出常記的店名';
   static const placeByHand = '這支手機要自己放：長按桌面空白處，選「小工具」，再找「${Words.appName}」';
 
   /// Under 今天還能花 while something recorded with a tap waits for the

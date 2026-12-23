@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import '../calc/period_check.dart';
 import '../model/words.dart';
 
-/// 怎麼領: when, where with a paper invoice, how with one on a carrier,
-/// and what the prizes won here come under: tax, and one prize to an
-/// invoice.
+/// 怎麼領: where with a paper invoice, how with one on a carrier, and the
+/// tax when a prize won here comes under it. By when is on the card over
+/// it.
 class ClaimCard extends StatelessWidget {
   const ClaimCard(this.check, {super.key});
 
@@ -17,31 +17,14 @@ class ClaimCard extends StatelessWidget {
   final PeriodCheck check;
 
   @override
-  Widget build(BuildContext context) {
-    final period = check.period;
-    return GroupBox(
-      child: Sections([
-        _Fact(
-          Glyph.calendar,
-          LotteryWords.claimWhen,
-          LotteryWords.claimWindow(period.claimFrom, period.claimUntil),
-        ),
-        const _Fact(Glyph.receipt, LotteryWords.paperHead, LotteryWords.paper),
-        const _Fact(
-          Glyph.phone,
-          LotteryWords.carrierHead,
-          LotteryWords.carrier,
-        ),
-        if (check.wins.any((win) => win.prize.isTaxed))
-          const _Fact(Glyph.tax, LotteryWords.taxHead, LotteryWords.tax),
-        const _Fact(
-          Glyph.trophy,
-          LotteryWords.severalHead,
-          LotteryWords.onlyOne,
-        ),
-      ], gap: Space.s3),
-    );
-  }
+  Widget build(BuildContext context) => GroupBox(
+    child: Sections([
+      const _Fact(Glyph.receipt, LotteryWords.paperHead, LotteryWords.paper),
+      const _Fact(Glyph.phone, LotteryWords.carrierHead, LotteryWords.carrier),
+      if (check.wins.any((win) => win.prize.isTaxed))
+        const _Fact(Glyph.tax, LotteryWords.taxHead, LotteryWords.tax),
+    ], gap: Space.s3),
+  );
 }
 
 /// One thing to know: its mark, what it is about, and what there is to

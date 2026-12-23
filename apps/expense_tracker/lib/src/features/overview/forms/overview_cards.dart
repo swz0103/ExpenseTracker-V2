@@ -188,7 +188,8 @@ class _Place extends StatelessWidget {
   );
 }
 
-/// One widget to put on the home screen: its name, what it shows, and ＋.
+/// One widget to put on the home screen: its name and ＋. What it shows,
+/// the phone says of it as it is put there, and a screen reader here.
 class _PlaceRow extends StatelessWidget {
   _PlaceRow(this.kind, {required this.onTap})
     : super(key: Keys.placeWidget(kind.name));
@@ -198,29 +199,21 @@ class _PlaceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ReadAsButton(
-    label: '${WidgetWords.place} ${kind.label}',
+    label: '${WidgetWords.place} ${kind.label}，${kind.about}',
     onTap: onTap,
     child: InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s4,
-          vertical: Space.s2,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(kind.label, style: _rowName),
-                  Text(kind.about, style: mutedSmall),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.s3),
-            GlyphIcon(Glyph.add, color: SettingsColors.widget, size: 20),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.target),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+          child: Row(
+            children: [
+              Expanded(child: Text(kind.label, style: _rowName)),
+              const SizedBox(width: Space.s3),
+              GlyphIcon(Glyph.add, color: SettingsColors.widget, size: 20),
+            ],
+          ),
         ),
       ),
     ),

@@ -237,7 +237,7 @@ class _Line extends StatelessWidget {
             child: Center(
               child: LegendKey(
                 AppColors.accent,
-                NetWorthWords.nextIs(shown.orDots(milestoneText(next))),
+                NetWorthWords.nextLine,
                 dashed: true,
               ),
             ),

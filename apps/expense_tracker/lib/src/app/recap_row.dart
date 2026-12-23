@@ -75,7 +75,6 @@ class RecapRow extends StatelessWidget {
               size: IconTile.row,
             ),
             title: RecapWords.title(month.month),
-            detail: RecapWords.entry,
             onTap: () => onOpen(month),
             trailing: IconButton(
               tooltip: RecapWords.close,

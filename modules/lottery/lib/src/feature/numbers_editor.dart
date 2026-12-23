@@ -106,7 +106,12 @@ class _NumbersEditorState extends State<_NumbersEditor> {
             ),
             for (final (i, field) in _fields.indexed) ...[
               SizedBox(height: i == 0 ? Space.s3 : Space.s2),
-              _field(field, _labels[i], last: i == _fields.length - 1),
+              _field(
+                field,
+                _labels[i],
+                hinted: i == 0,
+                last: i == _fields.length - 1,
+              ),
             ],
             if (_tried) ...[
               const SizedBox(height: Space.s2),
@@ -137,11 +142,13 @@ class _NumbersEditorState extends State<_NumbersEditor> {
   );
 
   /// One number on a line: which it is at the start, its digits at the
-  /// end under each other. With large text the name goes over the digits,
+  /// end under each other; how many there are is hinted at once, not on
+  /// every line. With large text the name goes over the digits,
   /// as both do not fit a small phone's width.
   Widget _field(
     TextEditingController field,
     String label, {
+    required bool hinted,
     required bool last,
   }) {
     final over = largeText(context);
@@ -165,7 +172,7 @@ class _NumbersEditorState extends State<_NumbersEditor> {
           labelText: over ? label : null,
           prefixIcon: over ? null : _name(label),
           prefixIconConstraints: const BoxConstraints(minHeight: Space.target),
-          hintText: over ? null : LotteryWords.digitsHint,
+          hintText: over || !hinted ? null : LotteryWords.digitsHint,
           hintStyle: mutedSmall,
           filled: true,
           fillColor: AppColors.surface,

@@ -107,7 +107,7 @@ void main() {
     for (final heading in ['ETF · 1 檔', '個股 · 2 檔', '已賣光 · 1 檔']) {
       expect(find.semantics.byLabel(heading), findsOne);
     }
-    expect(find.text('10/8 收盤 · 下拉更新'), findsOneWidget);
+    expect(find.text('10/8 收盤'), findsOneWidget);
     expect(find.text('成本 514,050'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('2330')));
     expect(frame.asked, ['open investments.holding 2330']);
@@ -117,7 +117,7 @@ void main() {
         .onRefresh();
     expect(quotes.refreshed, [true]);
     // So does a tap on the closes' day, for who cannot pull.
-    await tester.tap(find.text('10/8 收盤 · 下拉更新'));
+    await tester.tap(find.text('10/8 收盤'));
     expect(quotes.refreshed, [true, true]);
     quotes.busy = true;
     quotes.tell();

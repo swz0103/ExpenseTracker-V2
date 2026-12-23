@@ -231,7 +231,8 @@ class TagPage extends StatelessWidget {
                       size: IconTile.row,
                     ),
                     title: e.title,
-                    detail: '${e.category} · ${formatMd(e.date)}',
+                    detail: formatMd(e.date),
+                    spokenDetail: '${e.category}，${formatMd(e.date)}',
                     trailing: EntryFigure(ledger, e),
                     onTap: () => nav.showEntry(e),
                   ),
@@ -285,13 +286,13 @@ class _VisitsCard extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(
-        Space.s5,
         Space.s4,
-        Space.s4,
-        Space.s4,
+        Space.s3,
+        Space.s3,
+        Space.s3,
       ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.extraLarge),
+        borderRadius: BorderRadius.circular(Radii.largeIncreased),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -305,35 +306,34 @@ class _VisitsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '去過',
-                  style: TextStyle(
-                    fontSize: TextSize.body,
-                    fontWeight: FontWeight.w700,
-                    color: ink,
-                  ),
-                ),
                 Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(
+                        text: '去過 ',
+                        style: TextStyle(
+                          fontSize: TextSize.body,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
+                      ),
+                      TextSpan(
                         text: '${been.length}',
                         style: const TextStyle(
-                          fontSize: TextSize.hero,
+                          fontSize: TextSize.big,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const TextSpan(
                         text: ' 次',
                         style: TextStyle(
-                          fontSize: TextSize.heading,
+                          fontSize: TextSize.title,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: Space.s2),
                 Text(
                   visitsLine(
                     today: today,

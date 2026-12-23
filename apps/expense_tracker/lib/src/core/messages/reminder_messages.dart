@@ -136,8 +136,8 @@ abstract final class ReminderMessages {
   /// 到期提醒: the card's line, the panel's, and the heading of what
   /// comes next.
   static const due = '到期提醒';
-  static String dueCard(String time) => '每天 $time 一則 · 扣款、卡費、開獎';
-  static const dueAbout = '每天早上合成一則通知';
+  static String dueCard(String time) => '每天 $time';
+  static const dueAbout = '扣款、卡費、開獎合成一則';
   static const dueComing = '接下來會提醒';
 
   /// 預算提醒: the card's line, the panel's, its heading, what it says

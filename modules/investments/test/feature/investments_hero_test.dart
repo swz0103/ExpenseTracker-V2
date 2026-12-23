@@ -116,7 +116,6 @@ void main() {
     await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
     expect(find.byType(ShareRing), findsNothing);
     expect(find.text('−2,000'), findsOneWidget);
-    expect(find.text('已賣出'), findsOneWidget);
   });
 
   testWidgets('the figures are read with their way in words, and hidden as '

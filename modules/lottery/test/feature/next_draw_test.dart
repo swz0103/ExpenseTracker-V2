@@ -4,12 +4,12 @@ import 'package:ledger_lottery/src/feature/next_draw.dart';
 import '../support/screen.dart';
 
 void main() {
-  testWidgets('the draw to come: its day, and what there is for it', (
+  testWidgets('the draw to come: its day, and how many there are for it', (
     tester,
   ) async {
     var taps = 0;
-    Future<void> show(FakeBook book, {bool hidden = false}) {
-      final scope = scopeOf(book, FakeFrame()..amountsHidden = hidden);
+    Future<void> show(FakeBook book) {
+      final scope = scopeOf(book);
       return onCard(
         tester,
         NextDraw(
@@ -21,7 +21,9 @@ void main() {
     }
 
     await show(FakeBook(const []));
-    expect(find.text('還沒有發票'), findsOneWidget);
+    expect(find.text('下一期'), findsOneWidget);
+    expect(find.text('1/25 開獎'), findsOneWidget);
+    expect(tester.getSize(find.byType(NextDraw)).height, 48);
     await tester.tap(find.byType(NextDraw));
     expect(taps, 1);
 
@@ -30,8 +32,6 @@ void main() {
       bought('BB00000002', month: 12, amount: 20),
     ]);
     await show(book);
-    expect(find.text('已收集 2 張 · 共 1,520'), findsOneWidget);
-    await show(book, hidden: true);
-    expect(find.text('已收集 2 張 · 共 ••••'), findsOneWidget);
+    expect(find.text('下一期 · 2 張'), findsOneWidget);
   });
 }

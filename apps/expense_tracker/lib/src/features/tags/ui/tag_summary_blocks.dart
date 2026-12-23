@@ -53,9 +53,9 @@ class TagSummaryCard extends StatelessWidget {
     final spent = project.spent;
     final card = Container(
       padding: const EdgeInsets.fromLTRB(
-        Space.s5,
         Space.s4,
-        Space.s4,
+        Space.s3,
+        Space.s3,
         Space.s4,
       ),
       decoration: BoxDecoration(
@@ -82,7 +82,7 @@ class TagSummaryCard extends StatelessWidget {
           else
             _figures(ink),
           if (parts.isNotEmpty && spent > 0) ...[
-            const SizedBox(height: Space.s4),
+            const SizedBox(height: Space.s3),
             TagCategoryShares(
               categories: [
                 for (final (name, amount) in parts)
@@ -112,7 +112,7 @@ class TagSummaryCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       TagSummaryHeading(project: project, recent: recent, today: today),
-      const SizedBox(height: Space.s2),
+      const SizedBox(height: Space.s1),
       OneLine(
         shown.money(project.spent),
         semanticsLabel: spokenTotal(project, shown),
@@ -192,33 +192,40 @@ class TagSummaryHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (recent) _RecentBadge(color: color),
+        if (recent)
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  TagsWords.tag(project.tag),
+                  style: TextStyle(
+                    fontSize: TextSize.large,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.s2),
+              _RecentBadge(color: color),
+            ],
+          ),
         Text(
-          tagDays(project, today),
+          // How many days they are is on the tag's own page.
+          recent
+              ? formatDayRange(project.from, project.to, today: today)
+              : tagDays(project, today),
           style: TextStyle(
-            fontSize: TextSize.body,
+            fontSize: recent ? TextSize.small : TextSize.body,
             fontWeight: FontWeight.w700,
             color: ink,
           ),
         ),
-        if (recent)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s1),
-            child: Text(
-              TagsWords.tag(project.tag),
-              style: TextStyle(
-                fontSize: TextSize.large,
-                fontWeight: FontWeight.w800,
-                color: ink,
-              ),
-            ),
-          ),
       ],
     );
   }
 }
 
-/// 最近: a small solid label in the tag's colour, over the cover's days.
+/// 最近: a small solid label in the tag's colour, beside its name.
 class _RecentBadge extends StatelessWidget {
   const _RecentBadge({required this.color});
 
@@ -227,7 +234,6 @@ class _RecentBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: Space.s2),
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s2,
         vertical: Space.half,

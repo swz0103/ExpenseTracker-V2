@@ -56,20 +56,22 @@ class GoalSaved extends StatelessWidget {
 }
 
 /// A goal still saved for, on the line of 存錢目標: its icon, then a card
-/// in its own colour with how it stands, how far it is, and what it takes
-/// a month.
+/// in its own colour with how far it is and what it takes a month; how it
+/// stands only when that needs looking at (落後, 已過期).
 class GoalRow extends StatelessWidget {
   const GoalRow({
     super.key,
     required this.scope,
     required this.plan,
+    required this.first,
     required this.last,
   });
 
   final GoalsScope scope;
   final GoalPlan plan;
 
-  /// Nothing under it on the line.
+  /// Nothing over it on the line, and nothing under it.
+  final bool first;
   final bool last;
 
   @override
@@ -84,7 +86,7 @@ class GoalRow extends StatelessWidget {
         color,
         size: IconTile.small,
       ),
-      above: true,
+      above: !first,
       below: !last,
       onTap: () => scope.nav.open(GoalsPages.goal, id: goal.id),
       body: Column(
@@ -101,12 +103,14 @@ class GoalRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: Space.s2),
-              Pill(
-                standingWord(standing),
-                color: standingColor(standing, color),
-                tinted: true,
-              ),
+              if (standing is GoalBehind || standing is GoalOverdue) ...[
+                const SizedBox(width: Space.s2),
+                Pill(
+                  standingWord(standing),
+                  color: standingColor(standing, color),
+                  tinted: true,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: Space.s1),
@@ -136,13 +140,12 @@ class GoalRow extends StatelessWidget {
     );
   }
 
-  /// 還有 5 個月 · 每月要 6,800 · 最近平均 5,200, as much as is known.
+  /// 還有 5 個月 · 每月要 6,800: two facts at most, the rest is on the
+  /// goal's page.
   String _under() => [
     dueWords(plan),
     if (plan.monthly case final monthly? when monthly > 0)
       GoalWords.needsMonthly(scope.money(monthly)),
-    if (plan.pace case final pace?)
-      GoalWords.average(scope.money(pace.perMonth)),
   ].join(GoalWords.separator);
 }
 

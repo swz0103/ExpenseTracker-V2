@@ -59,7 +59,9 @@ class GoalsMonthCard extends StatelessWidget {
                 const Pill(GoalWords.monthDone, tinted: true),
             ],
           ),
-          if (_asks) ...[
+          // Nothing put in yet: what is left is the figure over it, and the
+          // bar has nothing to show.
+          if (_asks && goals.put > 0) ...[
             const SizedBox(height: Space.s2),
             GoalBar(share: goals.share, color: AppColors.accent),
             const SizedBox(height: Space.s2),

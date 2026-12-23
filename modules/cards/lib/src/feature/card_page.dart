@@ -262,7 +262,7 @@ class CardPage extends StatelessWidget {
   }
 
   /// What has been spent since the close, the credit left, and the year's
-  /// cashback with its annual fee; a tap on the cashback records one.
+  /// cashback, with the annual fee in a year it was charged; a tap on the cashback records one.
   Widget _figures(CardSummary card) {
     final available = card.available;
     final reward = card.markedThisYear(EntryMark.reward);
@@ -288,7 +288,7 @@ class CardPage extends StatelessWidget {
         value: _money(reward),
         spoken: _spoken(reward),
         color: AppColors.positive,
-        sub: CardWords.fee(_money(fee)),
+        sub: fee == 0 ? null : CardWords.fee(_money(fee)),
         hint: CardWords.addReward,
         onTap: () => nav.compose(
           type: EntryType.income,
@@ -302,10 +302,10 @@ class CardPage extends StatelessWidget {
   List<Widget> _plans(CardSummary card) => [
     SectionTitle(
       CardWords.plans,
-      trailing: Text(
-        CardWords.pending(_money(card.pending)),
-        style: mutedSmall,
-      ),
+      // With one plan its own row says it.
+      trailing: card.plans.length < 2
+          ? null
+          : Text(CardWords.pending(_money(card.pending)), style: mutedSmall),
     ),
     GroupBox(
       padding: const EdgeInsets.symmetric(
@@ -328,13 +328,7 @@ class CardPage extends StatelessWidget {
 
   /// The entries since the close.
   List<Widget> _unbilled(CardSummary card) => [
-    SectionTitle(
-      CardWords.unbilled,
-      trailing: Text(
-        CardWords.from(_day(card.end.add(const Duration(days: 1)))),
-        style: mutedSmall,
-      ),
-    ),
+    const SectionTitle(CardWords.unbilled),
     if (card.unbilled.isEmpty)
       const EmptyState.inline(CardWords.noneSince)
     else

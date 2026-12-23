@@ -12,7 +12,7 @@ void main() {
     final today = DateTime.utc(2026, 10, 4);
     expect(
       SearchWords.day(DateTime.utc(2026, 9, 1), today: today),
-      '9 月 1 日 · 週二',
+      '9 月 1 日 週二',
     );
     expect(
       SearchWords.day(DateTime.utc(2025, 9, 1), today: today),

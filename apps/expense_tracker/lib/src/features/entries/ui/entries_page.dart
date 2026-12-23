@@ -326,7 +326,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// The search box's look, with a clear button once something is typed.
   InputDecoration _searchDecoration() => searchBoxLook(
     context,
-    hint: '搜尋備註、商家、分類、標籤、金額',
+    hint: '搜尋紀錄',
     onClear: _searchText.text.isEmpty ? null : _clearSearch,
   );
 

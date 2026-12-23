@@ -98,6 +98,8 @@ void installModules(Contributions contributions, ModuleHost host) {
         entry: entry,
         onOpen: onOpen,
         line: line,
+        // On the card's own page.
+        on: entry.account,
       ),
       billWords: cardBillWords,
       pickDate: pickDate,

@@ -7,10 +7,11 @@ import 'package:ledger_recap/src/feature/story_card.dart';
 import '../support/screen.dart';
 
 void main() {
-  testWidgets('what it comes down to stands on the tint, under the month, '
-      'what is told and whose app it is from; the rest under it', (
+  testWidgets('what it comes down to stands on the tint, under what is '
+      'told, whose app it is from and the month; the rest under it', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await onScreen(
       tester,
       StoryCard(
@@ -23,15 +24,17 @@ void main() {
     );
     double top(String words) => tester.getTopLeft(find.text(words)).dy;
     final down = [
-      for (final words in ['2026 年 9 月', '存下多少', '數字', '內容']) top(words),
+      for (final words in ['存下多少', '數字', '內容']) top(words),
     ];
     expect(down, [...down]..sort());
     Finder tinted(Finder what) =>
         find.descendant(of: find.byType(ColorCard), matching: what);
-    expect(tinted(find.text('記帳本')), findsOneWidget);
+    expect(tinted(find.text('2026/9')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('記帳本，2026 年 9 月')), findsOneWidget);
     expect(tinted(find.byType(AppMark)), findsOneWidget);
     expect(tinted(find.text('數字')), findsOneWidget);
     expect(tinted(find.text('內容')), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('small cards stand side by side, and under one another with '
@@ -60,6 +63,29 @@ void main() {
     expect((one.dy, one.dx < two.dx), (two.dy, true));
     final (first, second) = await at(2);
     expect((first.dx, first.dy < second.dy), (second.dx, true));
+  });
+
+  testWidgets('what a card is about has its figure beside it, under it when '
+      'both do not fit', (tester) async {
+    Future<(Rect, Rect)> at(String name) async {
+      await onScreen(
+        tester,
+        Align(
+          alignment: Alignment.topCenter,
+          child: StoryNamed(name, figure: const StoryFigure('8 次')),
+        ),
+      );
+      return (
+        tester.getRect(find.text(name)),
+        tester.getRect(find.text('8 次')),
+      );
+    }
+
+    final (name, figure) = await at('星巴克');
+    expect(figure.left, greaterThan(name.right));
+    expect((figure.center.dy - name.center.dy).abs(), lessThan(1));
+    final (long, under) = await at('一個名字長到放不進同一行的商家信義門市');
+    expect(under.top, greaterThanOrEqualTo(long.bottom));
   });
 
   testWidgets('a figure is said as it is spoken', (tester) async {

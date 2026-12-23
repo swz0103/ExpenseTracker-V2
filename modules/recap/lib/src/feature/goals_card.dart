@@ -40,11 +40,13 @@ class GoalsCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(goal.name, style: _said),
-              StoryFigure(
-                goal.left == 0
-                    ? RecapWords.goalDone
-                    : RecapWords.goalAt(goal.percent),
+              StoryNamed(
+                goal.name,
+                figure: StoryFigure(
+                  goal.left == 0
+                      ? RecapWords.goalDone
+                      : RecapWords.goalAt(goal.percent),
+                ),
               ),
               KeepFigures(
                 child: Text(
@@ -74,21 +76,17 @@ class GoalsCard extends StatelessWidget {
                 glyph: scope.looks.glyphOf(goal.icon),
               ),
               const SizedBox(height: Space.s2),
-              for (final said in _about(goal))
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.half),
-                  child: KeepFigures(
-                    child: Text(
-                      said,
-                      style: const TextStyle(fontSize: TextSize.body),
-                    ),
-                  ),
+              KeepFigures(
+                child: Text(
+                  RecapWords.together(_about(goal)),
+                  style: const TextStyle(fontSize: TextSize.body),
                 ),
+              ),
             ],
           ),
         ),
         if (story.others.isNotEmpty) ...[
-          const StoryLabel(RecapWords.others),
+          const SizedBox(height: Space.s3),
           Sections([
             for (final other in story.others.take(_othersShown))
               _Other(scope: scope, goal: other),
@@ -99,22 +97,19 @@ class GoalsCard extends StatelessWidget {
   }
 
   static const _othersShown = 3;
-  static const _said = TextStyle(
-    fontSize: TextSize.title,
-    fontWeight: FontWeight.w700,
-  );
 
-  /// What was put in over the month, how long the rest takes at that, and
-  /// what each month needs to be in time.
+  /// What was put in over the month, and how long the rest takes at that;
+  /// or what each month needs to be in time, when that cannot be said.
   List<String> _about(RecapGoal goal) => [
     switch (goal.put) {
       0 => RecapWords.goalNoPut(month.month),
       > 0 => RecapWords.goalPut(month.month, scope.money(goal.put)),
       _ => RecapWords.goalTaken(month.month, scope.money(-goal.put)),
     },
-    if (goal.monthsMore case final months?) RecapWords.monthsMore(months),
     if (goal.late)
       RecapWords.goalLate
+    else if (goal.monthsMore case final months?)
+      RecapWords.monthsMore(months)
     else if (goal.monthly case final monthly? when monthly > 0)
       RecapWords.monthly(scope.money(monthly)),
   ];

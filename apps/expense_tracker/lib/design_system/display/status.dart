@@ -73,7 +73,7 @@ DateTime _day(BusinessDate d) => d.asUtcMidnight;
 
 /// A card bill's words with [postponed] (「順延至 11/23」, from
 /// `postponedTo`) after the due day while it is due on a day off and not
-/// yet late: 「11/21 繳款 · 順延至 11/23 · 還有 2 天」. The card's page and the account
+/// yet late: 「11/21 繳款，順延至 11/23 · 還有 2 天」. The card's page and the account
 /// list write it this way.
 String cardBillWords(CardBillStatus status, {String? postponed}) =>
     status is BillDue && postponed != null
@@ -81,10 +81,9 @@ String cardBillWords(CardBillStatus status, {String? postponed}) =>
     : cardBillLook(status).words;
 
 /// A bill due in some days: its due day, when it moved the day it can be
-/// paid, and the days left: 「11/21 繳款 · 順延至 11/23 · 還有 2 天」.
+/// paid, and the days left: 「11/21 繳款，順延至 11/23 · 還有 2 天」.
 String _dueWords(BillDue status, {String? postponed}) => [
-  '${formatMd(_day(status.dueOn))} 繳款',
-  ?postponed,
+  ['${formatMd(_day(status.dueOn))} 繳款', ?postponed].join('，'),
   '${StatusWords.daysLeft} ${countOf(status.daysLeft, CountUnit.days)}',
 ].join(' · ');
 

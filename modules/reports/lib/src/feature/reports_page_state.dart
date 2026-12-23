@@ -236,7 +236,6 @@ class ReportsPageState extends State<ReportsPage> {
               biggest,
               wholePercent(report.spending[biggest]!, report.spentOnBlocks),
             ),
-            trailing: const Text(ReportWords.tapCategory, style: mutedSmall),
           ),
         section(null, _mix(report)),
         if (biggest == null && report.refunded.isEmpty)
@@ -285,8 +284,6 @@ class ReportsPageState extends State<ReportsPage> {
           color: _tabs[0].$3,
           label: !byMonth
               ? ReportWords.weeklyAverage
-              : report.leavesOutRunning
-              ? ReportWords.monthlyAverageOver
               : ReportWords.monthlyAverage,
           value: average,
           sub: _versus(report.expense, report.lastExpense),

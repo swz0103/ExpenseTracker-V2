@@ -89,7 +89,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '#日本');
     await tester.pumpAndSettle();
     expect(find.text('#日本旅遊'), findsOneWidget);
-    expect(find.text('2025/8 · 2 筆'), findsOneWidget);
+    expect(find.text('2 筆'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '沒有這家');
     await tester.pumpAndSettle();
     expect(find.text('找不到「沒有這家」'), findsOneWidget);

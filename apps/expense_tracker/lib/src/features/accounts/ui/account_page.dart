@@ -208,6 +208,7 @@ class _AccountBodyState extends State<AccountBody> {
               entry: e,
               onOpen: widget.nav.showEntry,
               line: (above: i > 0, below: i < list.length - 1),
+              on: account.id,
             ),
         ],
       ],

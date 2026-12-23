@@ -208,7 +208,7 @@ class HoldingPriceLegend extends StatelessWidget {
       alignment: WrapAlignment.center,
       children: [
         if (average) _key(_Mark.dashes, AppColors.muted, ChartWords.average),
-        if (buys) _key(_Mark.circle, color, ChartWords.boughtTap),
+        if (buys) _key(_Mark.circle, color, InvestWords.buy),
         _key(_Mark.dot, color, last),
         if (range case final range?)
           KeepFigures(child: Text(range, style: mutedSmall)),
