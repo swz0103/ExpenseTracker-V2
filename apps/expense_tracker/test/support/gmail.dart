@@ -4,13 +4,15 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 
-/// A Gmail in memory: [mails], the latest first, each by its id, found by
-/// every search and opened on asking. What is not a mail is what asking
-/// for it throws, or its answer's status.
+/// A Gmail in memory: a bank's [mails] and the ministry's [invoices], the
+/// latest first, each by its id, found by every search for theirs and
+/// opened on asking. What is not a mail is what asking for it throws, or
+/// its answer's status.
 final class FakeGmail implements MailPort {
   FakeGmail([this.mails = const {}]);
 
   Map<String, Object?> mails;
+  Map<String, Object?> invoices = const {};
 
   /// Thrown in place of any answer while set, as with the phone offline.
   Exception? down;
@@ -18,8 +20,10 @@ final class FakeGmail implements MailPort {
   /// Waited for before each answer while set.
   Completer<void>? held;
 
-  /// The searches made, and the mails opened, in turn.
+  /// The searches made for the bank's and for the ministry's, and the
+  /// mails opened, in turn.
   final searches = <String>[];
+  final invoiceSearches = <String>[];
   final opened = <String>[];
 
   static const offline = SocketException('offline');
@@ -31,14 +35,17 @@ final class FakeGmail implements MailPort {
   }) async {
     final search = url.queryParameters['q'];
     final id = url.pathSegments.last;
-    search == null ? opened.add(id) : searches.add(search);
+    final ministry = search?.contains('einvoice') ?? false;
+    search == null
+        ? opened.add(id)
+        : (ministry ? invoiceSearches : searches).add(search);
     if (held case final held?) await held.future;
     if (down case final error?) throw error;
     final answer = search == null
-        ? mails[id]
+        ? mails[id] ?? invoices[id]
         : {
             'messages': [
-              for (final id in mails.keys) {'id': id},
+              for (final id in (ministry ? invoices : mails).keys) {'id': id},
             ],
           };
     return switch (answer) {
@@ -64,6 +71,39 @@ Map<String, Object?> cathayMail(
       {'name': 'Subject', 'value': subject},
     ],
     'body': {'data': base64Url.encode(utf8.encode(_page(bought)))},
+  },
+};
+
+/// The ministry's mail of 2 December 2026 as Gmail gives it, its file
+/// within: each of [bought], the number and the sum of an e-invoice of 5
+/// November 2026.
+Map<String, Object?> invoiceMail(List<(String number, int amount)> bought) => {
+  'internalDate': '${DateTime(2026, 12, 2, 10).millisecondsSinceEpoch}',
+  'payload': {
+    'mimeType': 'multipart/mixed',
+    'headers': [
+      {'name': 'From', 'value': 'einvoice@einvoice.nat.gov.tw'},
+      {'name': 'Subject', 'value': '財政部 消費發票彙整通知'},
+    ],
+    'parts': [
+      {
+        'mimeType': 'application/octet-stream',
+        'filename': '20261202.csv',
+        'body': {
+          'data': base64Url.encode(
+            utf8.encode(
+              [
+                '表頭=M|載具名稱|載具號碼|發票日期|商店統編|商店店名|發票號碼|總金額|發票狀態|',
+                for (final (number, amount) in bought) ...[
+                  'M|手機條碼|/ABC1234|20261105|12345678|早餐店|$number|$amount|開立|',
+                  'D|$number|$amount|拿鐵|',
+                ],
+              ].join('\r\n'),
+            ),
+          ),
+        },
+      },
+    ],
   },
 };
 

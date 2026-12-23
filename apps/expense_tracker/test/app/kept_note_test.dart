@@ -35,7 +35,7 @@ void main() {
       'wait there again, not in the trash', (tester) async {
     final ledger = previewLedger();
     await show(tester, 360, 1, book: ledger);
-    await go(tester, ['~通知匣，5 筆待處理', 'UBER *TRIP']);
+    await go(tester, ['~通知匣，14 筆待處理', 'UBER *TRIP']);
     await tester.tap(find.byKey(Keys.save));
     await tester.pumpAndSettle();
     final capture = ledger.captures.all.singleWhere((c) => c.amount == 268);
@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(ledger.entries.byId(capture.entryId), isNull);
     expect(ledger.trash.all, isEmpty);
-    expect(ledger.captures.waiting, hasLength(5));
+    expect(ledger.captures.waiting, hasLength(14));
     expect(find.text('UBER *TRIP'), findsOneWidget);
   });
 
@@ -55,21 +55,21 @@ void main() {
       '略過 in place of 刪除, told with 復原', (tester) async {
     final ledger = previewLedger();
     await show(tester, 360, 1, book: ledger);
-    await go(tester, ['~通知匣，5 筆待處理', 'UBER *TRIP']);
+    await go(tester, ['~通知匣，14 筆待處理', 'UBER *TRIP']);
     expect(find.text('編輯中'), findsOneWidget);
     expect(find.text('收入'), findsNothing);
     await go(tester, ['^略過']);
-    expect(ledger.captures.waiting, hasLength(4));
+    expect(ledger.captures.waiting, hasLength(13));
     expect(ledger.drafts.of('expense'), isNull);
     await tester.tap(find.byKey(Keys.snack('復原')));
     await tester.pumpAndSettle();
-    expect(ledger.captures.waiting, hasLength(5));
+    expect(ledger.captures.waiting, hasLength(14));
   });
 
   testWidgets('one no reader could read is written as a new entry, the '
       'keypad ready for its amount', (tester) async {
     await show(tester, 360, 1, book: previewLedger());
-    await go(tester, ['~通知匣，5 筆待處理', '國泰世華通知']);
+    await go(tester, ['~通知匣，14 筆待處理', '國泰世華通知']);
     expect(find.text('編輯中'), findsNothing);
     expect(find.text('收入'), findsOneWidget);
     expect(find.byKey(Keys.pad('7')), findsOneWidget);

@@ -134,8 +134,9 @@ final class MailBox {
     ];
   }
 
-  /// The mail [id].
-  Future<Mail> open(String id) async {
+  /// The mail [id], with its own words, or those of the `.csv` sent along
+  /// when [inFile]; none where it has none.
+  Future<Mail> open(String id, {bool inFile = false}) async {
     final json = await _get(
       _messages.replace(
         path: '${_messages.path}/${Uri.encodeComponent(id)}',
@@ -158,8 +159,37 @@ final class MailBox {
       from: mailAddress(_header(page, 'from')),
       at: dayOf(at).add(Duration(hours: at.hour, minutes: at.minute)),
       subject: _header(page, 'subject'),
-      text: _wordsOf(page),
+      text: inFile ? await _fileOf(id, page) : _wordsOf(page),
     );
+  }
+
+  /// The words of the `.csv` sent along with the mail [id], the [payload]
+  /// of which names it: asked for by itself unless it came within.
+  Future<String> _fileOf(String id, JsonFields payload) async {
+    final file = _everyPart(payload)
+        .where((p) => (p.text('filename') ?? '').toLowerCase().endsWith('.csv'))
+        .firstOrNull;
+    if (file == null) return '';
+    final body = file.object('body');
+    final apart = body?.text('attachmentId');
+    if (apart == null) return _body(body);
+    return _body(
+      await _get(
+        _messages.replace(
+          path:
+              '${_messages.path}/${Uri.encodeComponent(id)}'
+              '/attachments/${Uri.encodeComponent(apart)}',
+          queryParameters: {'fields': 'data'},
+        ),
+      ),
+    );
+  }
+
+  static Iterable<JsonFields> _everyPart(JsonFields part) sync* {
+    yield part;
+    for (final inner in part.objects('parts') ?? const <JsonFields>[]) {
+      yield* _everyPart(inner);
+    }
   }
 
   /// When the mail [json] came. Gmail writes the milliseconds as words,
@@ -188,7 +218,7 @@ final class MailBox {
     final parts = _partsOf(payload).toList();
     String? of(String type) => parts
         .where((p) => p.text('mimeType')?.toLowerCase() == type)
-        .map(_body)
+        .map((p) => _body(p.object('body')))
         .where((words) => words.trim().isNotEmpty)
         .firstOrNull;
     return of('text/plain')?.trim() ?? textOfPage(of('text/html') ?? '');
@@ -203,10 +233,10 @@ final class MailBox {
     }
   }
 
-  /// The words of one [part]. Gmail hands them over in UTF-8 whatever the
-  /// sender wrote them in.
-  static String _body(JsonFields part) {
-    final data = part.object('body')?.text('data') ?? '';
+  /// The words in the [body] of a part. Gmail hands a mail's own over in
+  /// UTF-8 whatever the sender wrote them in; a file is as it was sent.
+  static String _body(JsonFields? body) {
+    final data = body?.text('data') ?? '';
     try {
       return utf8.decode(
         base64Url.decode(base64Url.normalize(data)),

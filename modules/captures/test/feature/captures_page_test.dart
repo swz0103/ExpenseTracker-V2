@@ -156,6 +156,37 @@ void main() {
     });
   });
 
+  testWidgets('the e-invoices are booked on the account picked for them', (
+    tester,
+  ) async {
+    final asked = <String>[];
+    final book = await show(
+      tester,
+      FakeBook([for (var i = 0; i < 9; i++) invoiced('i$i', amount: 10 + i)]),
+      picked: 'cash',
+      asked: asked,
+    );
+    expect(find.byType(FilledButton), findsNothing);
+    await tap(tester, find.text('選帳戶'));
+    expect(asked, ['這些發票從哪個帳戶付 / null / (現金, 日常卡, 另一張卡)']);
+    // Those not shown yet are ticked, and counted, too.
+    expect(find.text('入帳 9 筆 · 126'), findsOneWidget);
+    expect(tickOf('i8'), findsNothing);
+    await tap(tester, find.text('看全部 9 筆'));
+    await tap(tester, tickOf('i8'));
+    await tap(tester, find.text('入帳 8 筆 · 108'));
+    expect({for (final e in book.entries) e.account}, {'cash'});
+    expect(book.stateOf('i8'), CaptureState.waiting);
+  });
+
+  testWidgets('what pays the e-invoices stays when the choice is closed', (
+    tester,
+  ) async {
+    await show(tester, FakeBook([invoiced('i')])..lastPayer = 'cash');
+    await tap(tester, find.text('現金'));
+    expect(find.text('現金'), findsOneWidget);
+  });
+
   testWidgets('what could not be read is shown as written, opened with it as '
       'the note, or left out', (tester) async {
     final book = await show(

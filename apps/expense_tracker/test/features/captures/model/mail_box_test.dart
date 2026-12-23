@@ -161,6 +161,64 @@ void main() {
       expect(mail.text, '內文');
     });
 
+    test(
+      'the .csv sent along is asked for by itself, and read whole',
+      () async {
+        Map<String, Object?> file(String name, Map<String, Object?> body) => {
+          'mimeType': 'application/octet-stream',
+          'filename': name,
+          'body': body,
+        };
+        Map<String, Object?> mailWith(List<Object?> parts) => {
+          'internalDate': '${at.millisecondsSinceEpoch}',
+          'payload': {
+            'mimeType': 'multipart/mixed',
+            'parts': [part('text/html', '內文'), ...parts],
+          },
+        };
+        const rows = '\u{FEFF}表頭=M|\r\nM|手機條碼|\r\n';
+        final gmail = _Gmail([
+          ok(
+            mailWith([
+              file('說明.pdf', {'attachmentId': 'x'}),
+              {
+                'mimeType': 'multipart/mixed',
+                'parts': [
+                  file('A1.CSV', {'attachmentId': 'f/1', 'size': 5}),
+                ],
+              },
+            ]),
+          ),
+          ok({'size': 5, 'data': data(rows)}),
+        ]);
+        final mail = await over(gmail).open('m/1', inFile: true);
+        expect(mail.text, contains('M|手機條碼|'));
+        expect(mail.text, contains('表頭=M|'));
+        final url = gmail.asked.last;
+        expect(url.path, endsWith('/messages/m%2F1/attachments/f%2F1'));
+        expect(url.queryParameters, {'fields': 'data'});
+        expect(gmail.tokens, ['Bearer t1', 'Bearer t1']);
+        // One small enough came with the mail; one with none has no words.
+        for (final (parts, words) in [
+          (
+            [
+              file('a.csv', {'data': data('M|a')}),
+            ],
+            'M|a',
+          ),
+          (
+            [
+              file('說明.pdf', {'attachmentId': 'x'}),
+            ],
+            '',
+          ),
+        ]) {
+          final box = over(_Gmail([ok(mailWith(parts))]));
+          expect((await box.open('m', inFile: true)).text, words);
+        }
+      },
+    );
+
     test('one with no words at all is empty', () async {
       expect((await open({'mimeType': 'image/png'})).text, '');
     });

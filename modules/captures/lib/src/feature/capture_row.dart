@@ -21,6 +21,7 @@ class CaptureRow extends StatelessWidget {
     required this.line,
     required this.spoken,
     required this.onTap,
+    this.message = false,
     this.amount,
     this.end,
   });
@@ -29,9 +30,13 @@ class CaptureRow extends StatelessWidget {
   final (Glyph, Color) mark;
   final String title;
 
-  /// What is told of it under its name, on as many lines as it takes: a
-  /// message no reader could read is judged by its own words.
-  final InlineSpan line;
+  /// What is told of it under its name: words alone on one line, those
+  /// with a part set apart, or a [message], on as many as they take.
+  final TextSpan line;
+
+  /// Whether [line] is a message no reader could read, which is judged by
+  /// all its words.
+  final bool message;
 
   /// All of it as a screen reader says it, the amount included.
   final String spoken;
@@ -53,7 +58,13 @@ class CaptureRow extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        Text.rich(line, style: mutedSmall),
+        switch (line.text) {
+          final words? when line.children == null && !message => OneLine(
+            words,
+            style: mutedSmall,
+          ),
+          _ => Text.rich(line, style: mutedSmall),
+        },
       ],
     );
     final row = Semantics(
@@ -112,6 +123,8 @@ String shopOf(Capture capture, {String? known}) {
       : sourceLabel(capture.sources.first.from);
 }
 
-/// When [capture] was spent, as a list of recent events tells it.
-String whenOf(Capture capture, DateTime today) =>
-    formatWhen(capture.at, today: today);
+/// When [capture] was spent, as a list of recent events tells it: an
+/// e-invoice has only its day.
+String whenOf(Capture capture, DateTime today) => capture.invoice == null
+    ? formatWhen(capture.at, today: today)
+    : relativeDay(capture.at, today: today);

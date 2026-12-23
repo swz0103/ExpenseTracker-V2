@@ -1,4 +1,6 @@
 import 'package:ledger_captures/ledger_captures.dart';
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show invoiceNote;
 
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
@@ -17,8 +19,9 @@ typedef MailBook = ({
   SelfBooked? Function(List<Capture> heard) take,
 });
 
-/// The mails a bank writes of each purchase, read from the person's Gmail
-/// into 通知匣 ([MailReader]) while they have it on ([MailSettings]): as
+/// The mails a bank writes of each purchase, and the ministry of each
+/// month's e-invoices, read from the person's Gmail into 通知匣
+/// ([MailReader]) while they have it on ([MailSettings]): as
 /// the ledger is opened, and as the app comes back, at most once an hour
 /// ([tryAgainAfter]). Which mails were read is known by the purchases the
 /// book keeps, so a restored book reads again what it lacks.
@@ -143,12 +146,9 @@ final class MailFeed extends SyncJob implements MailAccess {
   /// is not wanted.
   Stream<List<Capture>> _new(MailReader reader, MailBook book) async* {
     final (:today, :captures, take: _) = book;
-    final found = await _box.find(reader.searchSince(_from(today)));
+    final found = await _box.find(reader.searchSince(_from(today, reader)));
     if (_over) return;
-    final read = {
-      for (final c in captures.all)
-        for (final s in c.sources) ?reader.mailOf(s),
-    };
+    final read = _readOf(reader, captures);
     for (final id in found.reversed) {
       if (read.contains(id) || _passed.contains(id)) continue;
       final told = await _open(reader, id, today);
@@ -157,9 +157,17 @@ final class MailFeed extends SyncJob implements MailAccess {
         _passed.add(id);
       } else {
         yield told;
+        // One the book has all of already is not opened again this run.
+        if (!_readOf(reader, captures).contains(id)) _passed.add(id);
       }
     }
   }
+
+  /// The mails of [reader] the book keeps a purchase of.
+  static Set<String> _readOf(MailReader reader, CaptureReader captures) => {
+    for (final c in captures.all)
+      for (final s in c.sources) ?reader.mailOf(s),
+  };
 
   /// The purchases the mail [id] tells of; none when it is not [reader]'s.
   Future<List<Capture>> _open(
@@ -168,8 +176,10 @@ final class MailFeed extends SyncJob implements MailAccess {
     DateTime today,
   ) async {
     try {
-      final mail = await _box.open(id);
-      return reader.reads(mail) ? reader.purchasesIn(mail) : const [];
+      final mail = await _box.open(id, inFile: reader.inFile);
+      return reader.reads(mail)
+          ? reader.purchasesIn(mail, noteOf: invoiceNote)
+          : const [];
     } on MailException catch (error, stack) {
       if (error.problem != MailProblem.unreadable) rethrow;
       // Told once, to be looked at in Gmail, rather than tried for good.
@@ -178,11 +188,13 @@ final class MailFeed extends SyncJob implements MailAccess {
     }
   }
 
-  /// The day the mails are looked for from on [today]: the day before they
-  /// were last all read (that day's own may have come after), or
-  /// [lookBack] where that is earlier; never before it was turned on.
-  DateTime _from(DateTime today) {
-    final since = _settings.since ?? today;
+  /// The day [reader]'s mails are looked for from on [today]: the day
+  /// before they were last all read (that day's own may have come after),
+  /// or [lookBack] where that is earlier; never before it was turned on,
+  /// but for how much earlier the last one may have come
+  /// ([MailReader.before]).
+  DateTime _from(DateTime today, MailReader reader) {
+    final since = (_settings.since ?? today).subtract(reader.before);
     final readOn = _settings.readOn;
     if (readOn == null) return since;
     final last = readOn.subtract(const Duration(days: 1));

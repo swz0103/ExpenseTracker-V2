@@ -5,7 +5,8 @@ import 'package:ledger_entries/model/capture.dart';
 import '../model/captures_book.dart';
 
 /// What a [capture] would be booked as: its [entry], on [card]; null for a
-/// card the book does not know by its digits.
+/// card the book does not know by its digits, and for an e-invoice before
+/// the person says what pays them.
 final class CaptureDraft {
   const CaptureDraft({
     required this.capture,
@@ -19,7 +20,7 @@ final class CaptureDraft {
   final CaptureCard? card;
 
   /// Whether the book seems to have it already: written by hand that day,
-  /// of the same amount.
+  /// or heard of some other way, of the same amount.
   final bool like;
 
   /// Whether it can be booked as it stands, by a tick.
@@ -27,37 +28,75 @@ final class CaptureDraft {
 }
 
 /// What waits in [book], the latest spent first, each as it would be
-/// booked: on the card its digits name, under the shop's name and the
+/// booked: on the card its digits name, or, of an e-invoice, on [payer]
+/// ([CapturesBook.lastPayer] unless given), under the shop's name and the
 /// category the person last gave that shop.
-List<CaptureDraft> draftsOf(CapturesBook book) {
+List<CaptureDraft> draftsOf(CapturesBook book, {String? payer}) {
   final cards = book.cards;
-  // One written by hand stands for one purchase, not for every one like
-  // it that day.
-  final written = <DateTime, List<Entry>>{};
-  bool takeLike(Capture capture) {
-    final day = dayOf(capture.at);
-    final left = written[day] ??= [
-      for (final e in book.spentOn(day))
-        if (!e.id.startsWith(Capture.entryPrefix)) e,
-    ];
-    final at = left.indexWhere(
-      (e) => e.amount == capture.amount && mayBeOn(e.account, capture, cards),
-    );
-    if (at < 0) return false;
-    left.removeAt(at);
-    return true;
-  }
-
+  final paying = payer ?? book.lastPayer;
+  final pays = book.payers.where((a) => a.id == paying).firstOrNull;
+  final waiting = book.waiting;
+  final likely = _likely(book, waiting, cards);
   return [
-    for (final capture in book.waiting)
+    for (final capture in waiting)
       _draftOf(
         capture,
         book,
         cards,
-        like: capture.text == null && takeLike(capture),
+        pays: pays,
+        like: likely.contains(capture.id),
       ),
   ];
 }
+
+/// Which of [waiting] the book seems to have already, by id: an entry of
+/// that day and amount, or, for an e-invoice, one of the bank's that waits
+/// as well. Each stands for one purchase, not for every one like it: the
+/// bank's take theirs first, and what is left is for the invoices.
+Set<String> _likely(
+  CapturesBook book,
+  List<Capture> waiting,
+  List<CaptureCard> cards,
+) {
+  final booked = {for (final c in book.done) c.entryId: c};
+  final left = <DateTime, List<Entry>>{};
+  final read = waiting.where((c) => c.text == null);
+  final told = [...read.where((c) => c.invoice == null)];
+  bool take(Capture capture) {
+    final day = dayOf(capture.at);
+    final entries = left[day] ??= [...book.spentOn(day)];
+    final at = entries.indexWhere(
+      (e) =>
+          e.amount == capture.amount &&
+          mayBeOn(e.account, capture, cards) &&
+          !_toldAlike(e, booked[e.id], capture),
+    );
+    if (at >= 0) entries.removeAt(at);
+    return at >= 0;
+  }
+
+  bool takeTold(Capture invoice) {
+    final at = told.indexWhere(
+      (c) => c.amount == invoice.amount && dayOf(c.at) == dayOf(invoice.at),
+    );
+    if (at >= 0) told.removeAt(at);
+    return at >= 0;
+  }
+
+  return {
+    for (final c in [...told])
+      if (take(c)) c.id,
+    for (final c in read)
+      if (c.invoice != null && (take(c) || takeTold(c))) c.id,
+  };
+}
+
+/// Whether [entry] was booked from one [heard] of the way [capture] was:
+/// two of those are two purchases.
+bool _toldAlike(Entry entry, Capture? heard, Capture capture) =>
+    entry.id.startsWith(Capture.entryPrefix) &&
+    (heard == null ||
+        heard.sources.any((s) => capture.sources.any((o) => o.from == s.from)));
 
 /// Whether an entry on [account] can be [capture]'s: not when that is a
 /// card known to end in other digits.
@@ -72,8 +111,10 @@ CaptureDraft _draftOf(
   Capture capture,
   CapturesBook book,
   List<CaptureCard> cards, {
+  required CaptureCard? pays,
   required bool like,
 }) {
+  final invoice = capture.invoice;
   final digits = capture.lastFour;
   final named = digits == null
       ? const <CaptureCard>[]
@@ -82,7 +123,11 @@ CaptureDraft _draftOf(
             if (c.lastFour == digits) c,
         ];
   // Two cards ending alike are not guessed between.
-  final card = named.length == 1 ? named.single : null;
+  final card = invoice != null
+      ? pays
+      : named.length == 1
+      ? named.single
+      : null;
   final told = capture.merchant;
   final before = told.isEmpty ? null : book.lastBookedAt(told);
   final shop = before == null || before.merchant.isEmpty
@@ -98,9 +143,10 @@ CaptureDraft _draftOf(
       type: EntryType.expense,
       amount: capture.amount,
       account: card?.id ?? '',
-      category: book.categoryFor(shop, kind: capture.kind ?? ''),
+      category: book.categoryFor(shop, kind: capture.kind ?? invoice ?? ''),
       merchant: shop,
-      note: capture.text ?? '',
+      note: capture.text ?? invoice ?? '',
+      mark: invoice == null ? null : EntryMark.invoice,
     ),
   );
 }

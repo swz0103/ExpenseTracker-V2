@@ -57,8 +57,8 @@ void main() {
     tester,
   ) async {
     await show(tester, 360, 1, book: previewLedger());
-    await go(tester, ['~通知匣，5 筆待處理']);
+    await go(tester, ['~通知匣，14 筆待處理']);
     await go(tester, ['入帳 2 筆', '~返回']);
-    expect(find.byTooltip('通知匣，3 筆待處理'), findsOneWidget);
+    expect(find.byTooltip('通知匣，12 筆待處理'), findsOneWidget);
   });
 }

@@ -3,13 +3,18 @@ import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_entries/model/capture.dart';
 
 import '../support/cathay_mail.dart';
+import '../support/invoice_mail.dart';
 
 /// What a bank's mail is read as.
 void main() {
   const reader = MailReader.cathayMail;
+  String noteOf(List<String> items, String number) =>
+      [...items, '發票 $number'].join(' ');
+  List<Capture> purchasesIn(Mail mail) =>
+      reader.purchasesIn(mail, noteOf: noteOf);
 
   test('國泰世華: every purchase of the day, each on its own card', () {
-    final all = reader.purchasesIn(
+    final all = purchasesIn(
       cathayMail([
         ('1234', [bought(amount: r'NT$60', minute: '9:05', shop: '早餐店')]),
         (
@@ -37,7 +42,7 @@ void main() {
   });
 
   test('two alike in one mail are two purchases', () {
-    final [one, two] = reader.purchasesIn(
+    final [one, two] = purchasesIn(
       cathayMail([
         ('1234', [bought(), bought()]),
       ]),
@@ -57,13 +62,11 @@ void main() {
             '16:19在ＡＢＣ早餐店刷卡，點擊查看消費明細',
       ),
     );
-    final mail = reader
-        .purchasesIn(
-          cathayMail([
-            ('1234', [bought(shop: 'ＡＢＣ早餐店')]),
-          ]),
-        )
-        .single;
+    final mail = purchasesIn(
+      cathayMail([
+        ('1234', [bought(shop: 'ＡＢＣ早餐店')]),
+      ]),
+    ).single;
     expect(notice.sameAs(mail), isTrue);
     // By one name, however wide either wrote its letters.
     expect((notice.merchant, mail.merchant), ('ABC早餐店', 'ABC早餐店'));
@@ -71,7 +74,7 @@ void main() {
   });
 
   test('columns are told by their heads, not their places', () {
-    final read = reader.purchasesIn(
+    final read = purchasesIn(
       Mail(
         id: 'm1',
         from: '',
@@ -103,7 +106,7 @@ void main() {
       (bought(minute: '16:60'), r'正卡 2026/12/20 16:60 TW NT$160 餐飲'),
       (bought(minute: '下午'), r'正卡 2026/12/20 下午 TW NT$160 餐飲'),
     ]) {
-      final [good, kept] = reader.purchasesIn(
+      final [good, kept] = purchasesIn(
         cathayMail([
           ('1234', [bought(), odd]),
         ]),
@@ -117,7 +120,7 @@ void main() {
   });
 
   test('a purchase cut short after its first rows is kept as written', () {
-    final read = reader.purchasesIn(
+    final read = purchasesIn(
       Mail(
         id: 'm1',
         from: '',
@@ -130,7 +133,7 @@ void main() {
   });
 
   test('a mail laid out anew is told by its subject, once', () {
-    final read = reader.purchasesIn(cathayMail([]));
+    final read = purchasesIn(cathayMail([]));
     expect(read.single.text, '國泰世華銀行消費彙整通知（請勿直接回覆）');
     expect(read.single.id, 'm1.0');
     final not = reader.unreadable('m2', DateTime.utc(2026, 12, 21));
@@ -166,8 +169,74 @@ void main() {
     expect(reads(subject: '信用卡電子帳單'), isFalse);
   });
 
+  group('財政部: the e-invoices of the month', () {
+    const ministry = MailReader.invoiceMail;
+    List<Capture> invoicesIn(String file) =>
+        ministry.purchasesIn(invoiceMail(file), noteOf: noteOf);
+
+    test('each with its day, its shop and what was bought', () {
+      final all = invoicesIn(
+        invoiceFile([
+          (day: '20261120', shop: '某某書店', number: 'AB00000002', sum: '380'),
+          (day: '20261105', shop: '早餐店', number: 'AB00000001', sum: '1,065'),
+        ]),
+      );
+      expect(
+        [for (final c in all) (c.id, c.amount, c.merchant, c.invoice)],
+        [
+          ('i1.0', 1065, '早餐店', '拿鐵 御飯糰 發票 AB00000001'),
+          ('i1.1', 380, '某某書店', '拿鐵 御飯糰 發票 AB00000002'),
+        ],
+      );
+      expect(all.first.at, DateTime.utc(2026, 11, 5));
+      expect(all.first.sources, [const CaptureSource('i1.0', 'invoiceMail')]);
+      expect(all.map((c) => (c.lastFour, c.text)), everyElement((null, null)));
+    });
+
+    test('one voided, given away or told twice is none; one that cannot be '
+        'read is kept by its shop and number', () {
+      final read = invoicesIn(
+        invoiceFile([
+          (day: '20261105', shop: '甲', number: 'AB00000001', sum: '65'),
+          (day: '20261105', shop: '甲', number: 'AB00000001', sum: '65'),
+          (day: '20261106', shop: '乙', number: 'AB00000002', sum: '0'),
+          (day: '20261106', shop: '丙', number: 'AB00000003', sum: '40|作廢'),
+          (day: '20261131', shop: '丁', number: 'AB00000004', sum: '40'),
+          (day: '20261107', shop: '戊', number: 'AB00000005', sum: '四十'),
+        ]),
+      );
+      expect(
+        [for (final c in read) (c.merchant, c.text)],
+        [('甲', null), ('', '丁 AB00000004'), ('', '戊 AB00000005')],
+      );
+      expect(read.last.invoice, isNull);
+    });
+
+    test('a file of none tells nothing; one laid out anew, or none at all, '
+        'is told by the subject', () {
+      expect(invoicesIn(invoiceFile([])), isEmpty);
+      for (final file in ['', '日期,店名\r\n20261105,甲\r\n']) {
+        expect(invoicesIn(file).single.text, '財政部 消費發票彙整通知');
+      }
+    });
+
+    test('its file is what is read, and the last one is looked for from '
+        'longer ago', () {
+      expect((ministry.inFile, reader.inFile), (true, false));
+      expect(ministry.reads(invoiceMail('')), isTrue);
+      expect(reader.reads(invoiceMail('')), isFalse);
+      // The seven days the others are read from, and these: any month.
+      expect(
+        ministry.before + const Duration(days: 7),
+        greaterThanOrEqualTo(const Duration(days: 31)),
+      );
+      expect(reader.before, Duration.zero);
+    });
+  });
+
   test('a source is told by its reader, no two by one name', () {
     expect(sourceLabel('cathayMail'), '國泰世華信件');
+    expect(sourceLabel('invoiceMail'), '財政部載具信');
     final names = [
       for (final r in NoticeReader.values) r.name,
       for (final r in MailReader.values) r.name,

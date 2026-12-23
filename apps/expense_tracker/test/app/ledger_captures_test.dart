@@ -163,6 +163,52 @@ void main() {
     );
   });
 
+  group('what pays the e-invoices', () {
+    test('is an account in use, in NT\$, a shop is paid from', () {
+      final ledger = bookOf();
+      ledger.accountCommands
+        ..addAccount(
+          const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
+        )
+        ..addAccount(const Account('loan', '貸款', AccountKind.loan, 0));
+      expect(
+        [for (final p in LedgerCaptures(ledger).payers) p.id],
+        ['bank', 'cube', 'other'],
+      );
+    });
+
+    test('is what most of the latest month\'s were booked on', () {
+      final ledger = bookOf();
+      final book = LedgerCaptures(ledger);
+      void booked(String id, DateTime at, String account) {
+        ledger.captureCommands.hear([invoiced(id, at)]);
+        final entry = draftsOf(
+          book,
+          payer: account,
+        ).singleWhere((d) => d.capture.id == id).entry;
+        // Exception to undo rule: a test's own book.
+        book.book([entry]);
+      }
+
+      // What a bank told of says nothing of it.
+      ledger.captureCommands.hear([captureOf('a')]);
+      book.book([draftsOf(book).single.entry]);
+      expect(book.lastPayer, isNull);
+      for (final id in ['m', 'n', 'o']) {
+        booked(id, day(2026, 10, 5), 'other');
+      }
+      expect(book.lastPayer, 'other');
+      booked('p', day(2026, 11, 7), 'cube');
+      booked('q', day(2026, 11, 6), 'bank');
+      booked('r', day(2026, 11, 5), 'bank');
+      expect(book.lastPayer, 'bank');
+      // Moved to another account since, it counts there.
+      final moved = ledger.entries.byId('capture-q')!;
+      ledger.entryCommands.moveToAccount([moved], 'cube');
+      expect(book.lastPayer, 'cube');
+    });
+  });
+
   test('a page watching the captures hears of one', () {
     final ledger = bookOf();
     var heard = 0;

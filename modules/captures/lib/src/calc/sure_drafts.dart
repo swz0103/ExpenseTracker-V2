@@ -10,11 +10,12 @@ import 'capture_draft.dart';
 /// category given it then, and in the book in no other way: neither
 /// written by hand, nor told of from elsewhere, in the days about it, nor
 /// taken by something repeating. Any other waits for the person, as all do
-/// with that turned off.
+/// with that turned off; an e-invoice always, as it never says what paid.
 List<CaptureDraft> sureOf(CapturesBook book, Set<String> heard) => [
   for (final draft in draftsOf(book))
     if (heard.contains(draft.capture.id) &&
         draft.ready &&
+        draft.capture.invoice == null &&
         book.knows(draft.entry.merchant) &&
         !book.repeats(draft.entry.amount, draft.entry.account) &&
         !_written(book, draft.capture) &&
@@ -49,7 +50,7 @@ bool _toldElsewhere(CapturesBook book, Capture capture) {
     (c) =>
         c.id != capture.id &&
         c.amount == capture.amount &&
-        c.lastFour == capture.lastFour &&
+        (c.lastFour ?? capture.lastFour) == capture.lastFour &&
         dayOf(c.at).difference(day).inDays.abs() <= _near &&
         !c.sources.any((s) => from.contains(s.from)),
   );

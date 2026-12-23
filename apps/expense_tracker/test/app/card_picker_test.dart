@@ -10,7 +10,7 @@ void main() {
   Future<Ledger> ask(WidgetTester tester) async {
     final ledger = previewLedger();
     await show(tester, 360, 1, book: ledger);
-    await go(tester, ['~通知匣，5 筆待處理', '選卡片']);
+    await go(tester, ['~通知匣，14 筆待處理', '選卡片']);
     return ledger;
   }
 
@@ -49,5 +49,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(ledger.accounts.all, hasLength(accounts));
     expect(ledger.captures.waiting, hasLength(waiting));
+  });
+
+  testWidgets('what pays the e-invoices is asked once, and is one that can '
+      'pay NT\$', (tester) async {
+    final ledger = previewLedger();
+    await show(tester, 360, 1, book: ledger);
+    await go(tester, ['~通知匣，14 筆待處理', '選帳戶']);
+    expect(find.text('這些發票從哪個帳戶付'), findsOneWidget);
+    await go(tester, ['^隨身現金', '入帳 11 筆', '~返回']);
+    final paid = [
+      for (final e in ledger.entries.all)
+        if (e.mark == EntryMark.invoice && e.account == 'cash') e,
+    ];
+    expect(paid, hasLength(9));
+    expect(
+      paid.map((e) => (e.merchant, e.amount, e.note)),
+      contains(('路易莎咖啡', 95, '美式咖啡 發票 EF10000001')),
+    );
   });
 }
