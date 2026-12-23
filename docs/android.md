@@ -161,7 +161,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md 的「Google Play 資料安全表單」](privacy.md#google-play-資料安全表單)逐項填，那裡寫了每一項的答案與理由（股票代號、雲端硬碟、日曆同步怎麼判斷）。隱私權政策網址見同一份的[「這份政策的公開網址」](privacy.md#這份政策的公開網址)。
 5. **自動帶入要的權限**（路線圖第 6 階段，[D209](decisions.md#d209)）：
    - **通知存取權**（`BIND_NOTIFICATION_LISTENER_SERVICE`，讀刷卡通知；兩個版本的 `CardNotices` 都宣告了）：使用者在系統設定自己開。打開系統設定前，「讀刷卡通知」的面板先寫讀什麼、不留什麼、存在哪裡。Play Console 的「敏感權限」申報清單目前沒有它，但 Play 的使用者資料政策要求在要求權限前，App 內先清楚說明讀什麼、做什麼用（顯著揭露）並取得同意；上架時照 Google 當時的說明再核對一次。
-   - **Gmail 唯讀**（`gmail.readonly`，讀刷卡通知信與載具信件；還沒做，也沒有宣告）：Google 的受限範圍，OAuth 同意畫面要通過 Google 驗證，通常還要第三方安全評估，並遵守「有限使用」規定；側載版一樣要。驗證沒過就不做這個來源。
+   - **Gmail 唯讀**（`gmail.readonly`，讀刷卡通知信與載具信件；只做了連線，App 裡還沒有開關）：Google 的受限範圍。只給擁有者自己用（[D213](decisions.md#d213)），不送審，所以上架版不提供；要開放給大家，OAuth 同意畫面得先通過 Google 驗證，通常還要第三方安全評估，並遵守「有限使用」規定。設定步驟見 [backup.md](android/backup.md#gmail-唯讀自己用)。
    - **`POST_NOTIFICATIONS`** 已宣告（提醒用），Play 不需要另外申報。
 
 ## 分支保護

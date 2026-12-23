@@ -1,0 +1,342 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:expense_tracker/src/core/platform/bounded_https.dart';
+import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart' show Mail;
+
+typedef _Answer = ({int status, String body});
+
+/// Gmail in memory: each GET kept, and answered with the next of
+/// [answers], or thrown.
+final class _Gmail implements MailPort {
+  _Gmail(this.answers);
+
+  final List<Object> answers;
+  final asked = <Uri>[];
+  final tokens = <String?>[];
+
+  @override
+  Future<_Answer> get(Uri url, {required Map<String, String> headers}) async {
+    asked.add(url);
+    tokens.add(headers['authorization']);
+    return switch (answers.removeAt(0)) {
+      final _Answer answer => answer,
+      final Object error => throw error as Exception,
+    };
+  }
+}
+
+void main() {
+  /// Whether Google's screens were allowed, at each ask for access.
+  final screens = <bool>[];
+  final forgotten = <String>[];
+  setUp(() {
+    screens.clear();
+    forgotten.clear();
+  });
+
+  MailBox over(_Gmail gmail, {String? Function(int ask)? token}) => MailBox(
+    gmail,
+    token: ({required interactive}) async {
+      screens.add(interactive);
+      return token == null ? 't${screens.length}' : token(screens.length);
+    },
+    forget: (token) async => forgotten.add(token),
+  );
+
+  _Answer ok(Object? json) => (status: 200, body: jsonEncode(json));
+  _Answer refused(int status, [Object? json]) =>
+      (status: status, body: json == null ? '' : jsonEncode(json));
+
+  String data(String words) =>
+      base64Url.encode(utf8.encode(words)).replaceAll('=', '');
+  Map<String, Object?> part(String type, String words) => {
+    'mimeType': type,
+    'body': {'data': data(words)},
+  };
+
+  Matcher fails(MailProblem problem, [Object? detail]) => throwsA(
+    isA<MailException>()
+        .having((e) => e.problem, 'problem', problem)
+        .having((e) => e.detail, 'detail', detail ?? anything),
+  );
+
+  test('a search is asked for as it is, and gives the ids it found', () async {
+    final gmail = _Gmail([
+      ok({
+        'messages': [
+          {'id': 'b'},
+          {'threadId': 'x'},
+          {'id': 'a'},
+        ],
+      }),
+      ok(const <String, Object?>{}),
+    ]);
+    final box = over(gmail);
+    expect(await box.find('from:(a@b.example) 刷卡', most: 20), ['b', 'a']);
+    final url = gmail.asked.single;
+    expect((url.scheme, url.host), ('https', 'gmail.googleapis.com'));
+    expect(url.path, '/gmail/v1/users/me/messages');
+    expect(url.queryParameters, {
+      'q': 'from:(a@b.example) 刷卡',
+      'maxResults': '20',
+      'fields': 'messages(id)',
+    });
+    expect(await box.find('none', most: 1), isEmpty);
+    expect(gmail.tokens, ['Bearer t1', 'Bearer t1']);
+    expect(screens, [false], reason: "Google's screens are never shown");
+  });
+
+  group('a mail', () {
+    final at = DateTime(2026, 12, 20, 16, 53, 40);
+
+    Future<Mail> open(Map<String, Object?> payload) async {
+      final gmail = _Gmail([
+        ok({
+          'id': 'm/1',
+          'internalDate': '${at.millisecondsSinceEpoch}',
+          'payload': payload,
+        }),
+      ]);
+      final mail = await over(gmail).open('m/1');
+      expect(gmail.asked.single.path, endsWith('/messages/m%2F1'));
+      expect(gmail.asked.single.queryParameters['format'], 'full');
+      return mail;
+    }
+
+    test('its sender, subject and minute, and its plain words', () async {
+      final mail = await open({
+        'mimeType': 'multipart/alternative',
+        'headers': [
+          {'name': 'FROM', 'value': '某銀行 <Card@Bank.example>'},
+          {'name': 'Subject', 'value': '消費通知'},
+          {'name': 'Subject', 'value': '第二個'},
+        ],
+        'parts': [
+          part('text/html', '<p>網頁</p>'),
+          part('text/plain', ' 金額 75 元\n'),
+        ],
+      });
+      expect(mail.id, 'm/1');
+      expect(mail.from, 'card@bank.example');
+      expect(mail.subject, '消費通知');
+      // The clock on the wall, in UTC as every day of the book is.
+      expect(mail.at, DateTime.utc(2026, 12, 20, 16, 53));
+      expect(mail.text, '金額 75 元');
+    });
+
+    test('the words of its page where it has no plain ones', () async {
+      final mail = await open({
+        'mimeType': 'multipart/mixed',
+        'parts': [
+          {
+            'mimeType': 'multipart/related',
+            'parts': [
+              part('text/plain', ' \n'),
+              part('TEXT/HTML', '<tr><td>金額</td><td>75</td></tr>'),
+            ],
+          },
+        ],
+      });
+      expect(mail.text, '金額 75');
+      expect((mail.from, mail.subject), ('', ''));
+    });
+
+    test('a file sent along is not its words', () async {
+      final mail = await open({
+        'mimeType': 'multipart/mixed',
+        'filename': '',
+        'parts': [
+          {...part('text/plain', '附件'), 'filename': 'a.txt'},
+          part('text/html', '內文'),
+        ],
+      });
+      expect(mail.text, '內文');
+    });
+
+    test('one with no words at all is empty', () async {
+      expect((await open({'mimeType': 'image/png'})).text, '');
+    });
+
+    test('one that cannot be read is refused, its words not told', () async {
+      for (final json in [
+        {'internalDate': '5'},
+        {'payload': part('text/plain', 'a')},
+        {'internalDate': 'x', 'payload': part('text/plain', 'a')},
+      ]) {
+        await expectLater(
+          over(_Gmail([ok(json)])).open('m'),
+          fails(MailProblem.refused),
+        );
+      }
+      await expectLater(
+        over(
+          _Gmail([
+            ok({
+              'internalDate': '5',
+              'payload': {
+                'mimeType': 'text/plain',
+                'body': {'data': '密碼!'},
+              },
+            }),
+          ]),
+        ).open('m'),
+        fails(MailProblem.refused, isNot(contains('密碼'))),
+      );
+    });
+  });
+
+  group('access', () {
+    test('asked for with Google\'s screens, and held', () async {
+      final gmail = _Gmail([ok(const <String, Object?>{})]);
+      final box = over(gmail);
+      expect(await box.signIn(), isTrue);
+      expect(screens, [true]);
+      await box.find('a', most: 1);
+      expect(screens, [true]);
+      expect(gmail.tokens, ['Bearer t1']);
+    });
+
+    test('not given: nothing is asked of Gmail', () async {
+      final gmail = _Gmail([]);
+      final box = over(gmail, token: (_) => null);
+      expect(await box.signIn(interactive: false), isFalse);
+      await expectLater(box.find('a', most: 1), fails(MailProblem.notAllowed));
+      expect(screens, [false, false]);
+      expect(gmail.asked, isEmpty);
+    });
+
+    test('run out: taken anew once, the old one forgotten', () async {
+      final gmail = _Gmail([
+        refused(401),
+        ok({
+          'messages': [
+            {'id': 'a'},
+          ],
+        }),
+        refused(401),
+        refused(401),
+      ]);
+      final box = over(gmail);
+      expect(await box.find('a', most: 1), ['a']);
+      expect(gmail.tokens, ['Bearer t1', 'Bearer t2']);
+      expect(forgotten, ['t1']);
+      await expectLater(
+        box.find('a', most: 1),
+        fails(MailProblem.refused, 'HTTP 401'),
+      );
+      expect(forgotten, ['t1', 't2']);
+    });
+
+    test('let go: forgotten once, and asked for again after', () async {
+      final box = over(_Gmail([ok(const <String, Object?>{})]));
+      await box.letGo();
+      expect(forgotten, isEmpty);
+      await box.signIn();
+      await box.letGo();
+      await box.letGo();
+      expect(forgotten, ['t1']);
+      await box.find('a', most: 1);
+      expect(screens, [true, false]);
+    });
+
+    testWidgets('a sign-in that never answers is given up on', (tester) async {
+      final box = MailBox(
+        _Gmail([]),
+        token: ({required interactive}) => Completer<String?>().future,
+        forget: (_) async {},
+      );
+      for (final (interactive, wait) in [
+        (true, MailBox.signInWait),
+        (false, MailBox.quietSignInWait),
+      ]) {
+        Object? problem;
+        box
+            .signIn(interactive: interactive)
+            .then(
+              (_) {},
+              onError: (Object e) {
+                problem = e;
+              },
+            )
+            .ignore();
+        await tester.pump(wait - const Duration(seconds: 1));
+        expect(problem, isNull);
+        await tester.pump(const Duration(seconds: 1));
+        expect('$problem', 'MailException(offline)');
+      }
+    });
+  });
+
+  group('a request that fails', () {
+    Future<Object> problemOf(Object answer) async {
+      try {
+        await over(_Gmail([answer])).find('a', most: 1);
+      } on MailException catch (error) {
+        return (error.problem, error.detail);
+      }
+      return 'none';
+    }
+
+    test('no connection, or none in time', () async {
+      expect(
+        await problemOf(const SocketException('Failed host lookup: gmail')),
+        (MailProblem.offline, 'SocketException'),
+      );
+      expect(await problemOf(TimeoutException('x')), (
+        MailProblem.offline,
+        'TimeoutException',
+      ));
+    });
+
+    test('an answer too large, or sent elsewhere', () async {
+      final url = Uri.parse('https://gmail.googleapis.com/x');
+      for (final error in [AnswerTooLarge(5, url), RedirectRefused(url)]) {
+        expect(await problemOf(error), (
+          MailProblem.refused,
+          '${error.runtimeType}',
+        ));
+      }
+    });
+
+    test('the Gmail API not turned on is told apart', () async {
+      Map<String, Object?> error(String reason) => {
+        'error': {
+          'message': 'Gmail API has not been used in project 5',
+          'errors': [
+            {'reason': reason},
+          ],
+        },
+      };
+      expect(await problemOf(refused(403, error('accessNotConfigured'))), (
+        MailProblem.notSetUp,
+        'HTTP 403 accessNotConfigured',
+      ));
+      expect(await problemOf(refused(403, error('insufficientPermissions'))), (
+        MailProblem.refused,
+        'HTTP 403 insufficientPermissions',
+      ));
+      // Never a sentence, whatever stands where the code should.
+      expect(await problemOf(refused(403, error('me@example.com said'))), (
+        MailProblem.refused,
+        'HTTP 403',
+      ));
+    });
+
+    test('an answer that is no JSON, or not Gmail\'s', () async {
+      expect(await problemOf((status: 200, body: '<html>')), (
+        MailProblem.refused,
+        'FormatException',
+      ));
+      for (final body in ['', '<html>', '{}', '{"error":{"errors":[]}}']) {
+        expect(await problemOf((status: 500, body: body)), (
+          MailProblem.refused,
+          'HTTP 500',
+        ));
+      }
+    });
+  });
+}
