@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/core/messages/trade_messages.dart';
 import 'package:expense_tracker/src/core/messages/widget_messages.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/features/overview/forms/overview_cards.dart';
+import 'package:expense_tracker/src/features/overview/forms/widget_face.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -48,8 +49,14 @@ void main() {
     for (final f in WidgetFigures.values) {
       expect(find.text(f.label), findsWidgets, reason: f.name);
     }
+    // One sample, of the choice as it is.
+    Finder sample(String words) =>
+        find.descendant(of: find.byType(WidgetRow), matching: find.text(words));
+    expect(find.byType(WidgetRow), findsOneWidget);
+    expect(sample(AppearanceWords.sampleUsed), findsNothing);
     await go(tester, ['^${WidgetFigures.percent.label}']);
     expect(overview.widgetFigures, WidgetFigures.percent);
+    expect(sample(AppearanceWords.sampleUsed), findsOneWidget);
   });
 
   testWidgets('who can see the widget is said whole, not cut at a line', (

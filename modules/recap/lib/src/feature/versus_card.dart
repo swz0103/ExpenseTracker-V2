@@ -30,7 +30,8 @@ class VersusCard extends StatelessWidget {
     return StoryCard(
       month: month,
       title: RecapWords.versus,
-      children: [
+      color: AppColors.accent,
+      head: [
         if (change == 0)
           const StoryFigure(RecapWords.spentSame)
         else ...[
@@ -41,10 +42,11 @@ class VersusCard extends StatelessWidget {
           StoryFigure(
             scope.money(change.abs()),
             spoken: scope.spoken(change.abs()),
-            color: change < 0 ? AppColors.positive : AppColors.negative,
+            color: deepOf(change < 0 ? AppColors.positive : AppColors.negative),
           ),
         ],
-        const SizedBox(height: Space.s4),
+      ],
+      children: [
         _Side(
           scope: scope,
           title: RecapWords.less,

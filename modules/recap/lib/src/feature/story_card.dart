@@ -8,69 +8,112 @@ import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
-/// The paper a story is told on: the page's own ground with a thin edge,
-/// the month and what it tells at the top, the app's name at the foot, so
-/// it says where it is from once kept as a picture.
+/// A story as every card tells it: what it comes down to on a tint of
+/// [color], with the month, what is told and whose app it is from over it
+/// ([head]), and the rest ([children]) under that on the page itself.
+///
+/// No paper of its own with an edge around it, as before 2026-12-22: on
+/// the page's own ground the edge was all there was to see, and a short
+/// story left half of it empty.
 class StoryCard extends StatelessWidget {
   const StoryCard({
     super.key,
     required this.month,
     required this.title,
+    required this.color,
+    required this.head,
     required this.children,
   });
 
   final YearMonth month;
   final String title;
+  final Color color;
+  final List<Widget> head;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(Space.s5),
-    decoration: BoxDecoration(
-      color: AppColors.paper,
-      border: Border.all(color: AppColors.line),
-      borderRadius: BorderRadius.circular(Radii.extraLarge),
-    ),
-    // As tall as the page, when what it tells is shorter: the foot stays
-    // at the bottom.
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ColorCard(
+        color: color,
+        radius: Radii.largeIncreased,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(formatYMMM(month.asUtcMidnight), style: mutedCaption),
-            Semantics(header: true, child: Text(title, style: _title)),
-            const SizedBox(height: Space.s4),
-            ...children,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatYMMM(month.asUtcMidnight),
+                        style: mutedCaption,
+                      ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: TextSize.title,
+                            fontWeight: FontWeight.w800,
+                            color: deepOf(color),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const _From(),
+              ],
+            ),
+            const SizedBox(height: Space.s3),
+            ...head,
           ],
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: Space.s4),
-          child: _Foot(),
-        ),
-      ],
-    ),
-  );
-
-  static const _title = TextStyle(
-    fontSize: TextSize.heading,
-    fontWeight: FontWeight.w800,
+      ),
+      const SizedBox(height: Space.s3),
+      ...children,
+    ],
   );
 }
 
-class _Foot extends StatelessWidget {
-  const _Foot();
+/// Whose app it is from, said on the card itself for once it is kept as a
+/// picture.
+class _From extends StatelessWidget {
+  const _From();
 
   @override
   Widget build(BuildContext context) => const Row(
-    mainAxisAlignment: MainAxisAlignment.end,
+    mainAxisSize: MainAxisSize.min,
     children: [
       ExcludeSemantics(child: AppMark(size: Space.s4)),
       SizedBox(width: Space.s1),
       Text(Words.appName, style: mutedCaption),
     ],
+  );
+}
+
+/// What the smaller cards under it are ([SmallCards]): the next ones, the
+/// other goals.
+class StoryLabel extends StatelessWidget {
+  const StoryLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s4, bottom: Space.s2),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: TextSize.body,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
   );
 }
 

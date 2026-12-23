@@ -30,10 +30,12 @@ class GoalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goal = story.main;
+    final color = shownColor(Color(goal.color));
     return StoryCard(
       month: month,
       title: RecapWords.goals,
-      children: [
+      color: color,
+      head: [
         MergeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,27 +62,33 @@ class GoalsCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Space.s3),
-        GoalRoute(
-          share: goal.target <= 0 ? 0 : goal.saved / goal.target,
-          color: shownColor(Color(goal.color)),
-          glyph: scope.looks.glyphOf(goal.icon),
-        ),
-        const SizedBox(height: Space.s3),
-        for (final said in _about(goal))
-          Padding(
-            padding: const EdgeInsets.only(top: Space.half),
-            child: KeepFigures(
-              child: Text(
-                said,
-                style: const TextStyle(fontSize: TextSize.body),
+      ],
+      children: [
+        GroupBox(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GoalRoute(
+                share: goal.target <= 0 ? 0 : goal.saved / goal.target,
+                color: color,
+                glyph: scope.looks.glyphOf(goal.icon),
               ),
-            ),
+              const SizedBox(height: Space.s2),
+              for (final said in _about(goal))
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.half),
+                  child: KeepFigures(
+                    child: Text(
+                      said,
+                      style: const TextStyle(fontSize: TextSize.body),
+                    ),
+                  ),
+                ),
+            ],
           ),
+        ),
         if (story.others.isNotEmpty) ...[
-          const SizedBox(height: Space.s4),
-          const Text(RecapWords.others, style: mutedSmall),
-          const SizedBox(height: Space.s2),
+          const StoryLabel(RecapWords.others),
           Sections([
             for (final other in story.others.take(_othersShown))
               _Other(scope: scope, goal: other),

@@ -288,7 +288,7 @@ class _Week extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: widgetText(
                     10,
-                    i == today ? WidgetColors.accent : WidgetColors.day,
+                    i == today ? WidgetColors.accent : WidgetColors.muted,
                   ),
                 ),
               ),

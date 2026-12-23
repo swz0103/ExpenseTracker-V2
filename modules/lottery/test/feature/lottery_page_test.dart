@@ -184,7 +184,7 @@ void main() {
     frame.changed();
     await tester.pump();
     expect(find.text('201,200'), findsOneWidget);
-    expect(find.text('三獎以上會先扣 20% 所得稅'), findsOneWidget);
+    expect(find.text('三獎以上會先扣 20%'), findsOneWidget);
   });
 
   testWidgets('over its claim: what was won, with no more on how to', (

@@ -73,7 +73,7 @@ void main() {
     Color? color(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
     await put(tester, TodayFace(snapshot: {...snapshot, 'dayState': 'near'}));
-    expect(color('今天還能花'), WidgetColors.pace);
+    expect(color('今天還能花'), WidgetColors.near);
     await put(tester, TodayFace(snapshot: {...snapshot, 'dayState': 'over'}));
     expect(color('今天還能花'), WidgetColors.expense);
   });
