@@ -8,14 +8,16 @@ import 'package:ledger_entries/model.dart' show EntryType;
 import '../calc/capture_draft.dart';
 import '../calc/capture_groups.dart';
 import '../model/captures_book.dart';
+import '../model/mail_access.dart';
 import '../model/words.dart';
 import 'access_sheet.dart';
 import 'capture_group_card.dart';
 import 'captures_foot.dart';
 import 'captures_looks.dart';
+import 'mail_sheet.dart';
 import 'quiet_row.dart';
 
-/// 通知匣: the purchases read from the phone's notices, a card at a time,
+/// 通知匣: the purchases read from outside the book, a card at a time,
 /// ticked and booked in one go. A tap on one opens it in 記一筆 to change
 /// it first. One the book seems to have already is left unticked.
 class CapturesPage extends StatefulWidget {
@@ -87,6 +89,17 @@ class _CapturesPageState extends State<CapturesPage> {
         label: CaptureWords.access,
         value: CaptureWords.accessOff,
         onTap: () => showNoticeAccess(context, scope.access),
+      ),
+    if (scope.mail case MailAccess(
+      on: true,
+      stuck: true,
+      busy: false,
+      :final problem?,
+    ))
+      QuietRow(
+        label: CaptureWords.mail,
+        value: problem,
+        onTap: () => showMailAccess(context, scope.mail),
       ),
     if (scope.book.done.length case final done when done > 0)
       QuietRow(

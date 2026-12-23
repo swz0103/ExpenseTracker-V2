@@ -26,6 +26,7 @@ final class DriveSync extends ChangeNotifier {
     this._epoch,
     this._unmetered,
     this._facts,
+    this._leaveShared,
     DateTime Function()? clock,
   }) : _clock = clock ?? AppClock.now;
 
@@ -54,6 +55,10 @@ final class DriveSync extends ChangeNotifier {
   /// Whether the phone is on Wi-Fi: a backup with the photos carries
   /// every one, so it waits for one rather than spend mobile data.
   final Future<bool> Function()? _unmetered;
+
+  /// Whether the leave Google gave the app is used for something else too,
+  /// reading the person's Gmail: it is taken back only whole.
+  final bool Function()? _leaveShared;
   final DateTime Function() _clock;
 
   bool get linked => _preferences.driveLinked;
@@ -120,7 +125,7 @@ final class DriveSync extends ChangeNotifier {
   Future<void> unlink() async {
     _preferences.update(driveLinked: false);
     _preferences.driveAccountIs(null);
-    await _drive.signOut();
+    await _drive.signOut(keepLeave: _leaveShared?.call() ?? false);
     notifyListeners();
   }
 

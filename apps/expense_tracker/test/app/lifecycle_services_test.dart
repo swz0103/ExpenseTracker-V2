@@ -106,6 +106,7 @@ void main() {
       s.update,
       s.receipts,
     ], everyElement(isNull));
+    expect(s.mail.offered, isFalse, reason: 'only on Android');
     await s.weeklyBackup();
     expect(said, isEmpty, reason: 'the weekly backup went through');
     s.dispose();
@@ -175,7 +176,8 @@ void main() {
       s.resumed();
     }
     // Each return: the look for a newer version, the phone's folder, the
-    // lottery's numbers and whether the phone's notices are read.
+    // lottery's numbers and 通知匣: whether the phone's notices are
+    // read, and the mails that came.
     expect(s.running, 20);
     await s.settled;
     expect(s.running, 0);

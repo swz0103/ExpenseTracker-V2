@@ -180,9 +180,11 @@ void installModules(Contributions contributions, ModuleHost host) {
     contributions,
     host,
     // The pages are given the app's book, LedgerBook, with whether the
-    // phone's notices are read (module_pages.dart, settings_page.dart).
+    // phone's notices and the person's mail are read (module_pages.dart,
+    // settings_page.dart).
     reads: (book) => LedgerCaptures((book as LedgerBook).ledger),
     access: (book) => (book as LedgerBook).notices,
+    mail: (book) => (book as LedgerBook).mail,
     looks: CapturesLooks(
       categoryLook: (book, name) {
         final category = (book as LedgerBook).ledger.category(name);

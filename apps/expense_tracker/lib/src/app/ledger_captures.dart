@@ -48,14 +48,14 @@ final class LedgerCaptures implements CapturesBook {
   }
 
   @override
-  String categoryFor(String shop) {
+  String categoryFor(String shop, {String kind = ''}) {
     final open = ledger.categories.forEntries(income: false);
-    final last = ledger.nameService.categoryAt(shop);
+    final last = shop.isEmpty ? null : ledger.nameService.categoryAt(shop);
     return guessCategory(
       open.any((c) => c.name == last) ? last : null,
       () => open,
       shop,
-      '',
+      kind,
     );
   }
 

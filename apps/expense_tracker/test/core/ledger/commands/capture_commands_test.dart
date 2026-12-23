@@ -57,6 +57,18 @@ void main() {
       expect(heard, hasLength(2));
     });
 
+    test('two alike in one mail are the two their notices told of', () {
+      captures.hear([captureOf('a'), captureOf('b')]);
+      final heard = captures.hear([
+        captureOf('m.0', from: 'mail', kind: '餐飲'),
+        captureOf('m.1', from: 'mail', kind: '餐飲'),
+      ]);
+      expect(heard, isEmpty);
+      expect([for (final s in of('a').sources) s.id], ['a', 'm.0']);
+      expect([for (final s in of('b').sources) s.id], ['b', 'm.1']);
+      expect((of('a').kind, of('b').kind), ('餐飲', '餐飲'));
+    });
+
     test('one told of again once booked or left out does not wait again', () {
       captures.hear([captureOf('a')]);
       captures.ignore(['a']);

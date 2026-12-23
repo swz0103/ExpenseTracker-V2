@@ -192,6 +192,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
           market: _stand.market,
           backupManager: _stand.backupManager,
           notices: _stand.notices,
+          mail: _stand.mail,
           sample: previewLedger,
           quick: _quick,
         ),

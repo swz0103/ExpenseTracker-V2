@@ -10,18 +10,28 @@ void main() {
   });
 
   group('the words of a page', () {
-    test('a line for each row and paragraph, cells a space apart', () {
+    test('a line for each row and paragraph, cells a tab apart', () {
       expect(
         textOfPage(
           '<table><tr><th>金額</th><td>NT\$75</td></tr>\r\n'
           '<TR><td>商家</td>\n<td>早餐\n店</td></TR ></table>'
           '<p>第一段<br>換行<BR />再換</p><div>最後</div>',
         ),
-        '金額 NT\$75\n商家 早餐 店\n第一段\n換行\n再換\n最後',
+        '金額\tNT\$75\n商家\t早餐 店\n第一段\n換行\n再換\n最後',
       );
       expect(
         textOfPage('<ul><li>一</li><li>二</li></ul><h1>大</h1><h6>小</h6>尾'),
         '一\n二\n大\n小\n尾',
+      );
+    });
+
+    test('a cell left blank keeps the others in their columns', () {
+      expect(
+        textOfPage(
+          '<tr><td> </td><td>二</td><td>&nbsp;</td><td>四</td><td></td></tr>'
+          '<tr><td></td><td> </td></tr><tr><td>一</td></tr>',
+        ),
+        '\t二\t\t四\n一',
       );
     });
 

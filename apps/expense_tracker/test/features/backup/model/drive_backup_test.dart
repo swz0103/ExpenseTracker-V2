@@ -197,6 +197,25 @@ void main() {
     expect(sync.account, isNull);
   });
 
+  test('while Gmail is read too, unlinking leaves Google\'s leave as it is: '
+      'it is one for both', () async {
+    final sync = DriveSync(
+      drive(),
+      BackupSettings(),
+      withBackup: (use, {withPhotos = true}) =>
+          use(backup('記帳本-1.etbk', 'one')),
+      revision: () => 1,
+      ledger: 'L1',
+      leaveShared: () => true,
+    );
+    addTearDown(sync.dispose);
+    await sync.link();
+    await sync.unlink();
+    expect(sync.linked, isFalse);
+    expect(http.revoked, isEmpty);
+    expect(forgotten, ['token0']);
+  });
+
   test('a backup sent through DriveSync is marked with the key epoch now, '
       'listed and moved to the trash by it (D15)', () async {
     var epoch = 1;

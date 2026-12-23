@@ -36,7 +36,7 @@ void main() {
     );
     final box = androidMailBox();
     expect(await box.signIn(), isTrue);
-    await box.letGo();
+    await box.signOut(keepLeave: true);
     expect(await box.signIn(interactive: false), isTrue);
     expect(
       [for (final c in calls) '${c.method} ${c.arguments}'],

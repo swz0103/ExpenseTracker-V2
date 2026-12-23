@@ -14,22 +14,23 @@ void main() {
   test('a capture reads back whole; one with little told keeps only that', () {
     final whole = captureOf(
       'a',
+      kind: '餐飲',
       text: '消費通知',
       state: CaptureState.booked,
-    ).heardFrom(const [CaptureSource('w', 'wallet')]);
+    ).heardAs(captureOf('w', from: 'wallet'));
     final back = captureFromJson(kept(whole));
     expect(kept(back), kept(whole));
     expect((back.at, back.state), (whole.at, CaptureState.booked));
     expect(back.sources, whole.sources);
-    expect(back.text, '消費通知');
+    expect((back.kind, back.text), ('餐飲', '消費通知'));
     expect(kept(whole).keys.toSet(), recordFields['capture']);
 
     final plain = captureOf('b', merchant: '', lastFour: null);
     expect(kept(plain).keys, ['id', 'amount', 'day', 'minute', 'sources']);
     final read = captureFromJson(kept(plain));
     expect(
-      (read.merchant, read.lastFour, read.state),
-      ('', null, CaptureState.waiting),
+      (read.merchant, read.lastFour, read.kind, read.state),
+      ('', null, null, CaptureState.waiting),
     );
   });
 
