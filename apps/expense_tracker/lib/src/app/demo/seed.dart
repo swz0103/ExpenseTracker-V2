@@ -1,5 +1,6 @@
 import '../../core/ledger/ledger.dart';
 
+import 'seed_goals.dart';
 import 'seed_history.dart';
 
 /// A ledger just made, as 建立新帳本 makes one: the starting categories,
@@ -424,6 +425,7 @@ Ledger demoLedger({DateTime? today}) {
       Budget(starterTravel, 2500),
       Budget(starterShopping, 5000),
     ],
+    goals: demoGoals(),
     recurring: [
       Recurring(
         id: 'car-insurance',

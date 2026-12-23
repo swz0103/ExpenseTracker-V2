@@ -354,3 +354,25 @@ final class NegativeBudgetLimit extends RecordIssue {
 final class WarningOutOfRange extends RecordIssue {
   const WarningOutOfRange();
 }
+
+// ---- savings goals -------------------------------------------------------
+
+/// A savings goal with no name.
+final class BlankGoalName extends RecordIssue {
+  const BlankGoalName();
+}
+
+/// A savings goal with no target, or one below nothing.
+final class MissingGoalTarget extends RecordIssue {
+  const MissingGoalTarget();
+}
+
+/// A savings goal to be reached before the month it was set in.
+final class GoalDueBeforeStart extends RecordIssue {
+  const GoalDueBeforeStart();
+}
+
+/// More taken out of a savings goal than it held on some day.
+final class GoalOverdrawn extends RecordIssue {
+  const GoalOverdrawn();
+}

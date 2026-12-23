@@ -5,6 +5,7 @@ import 'package:ledger_trade_costs/calc/broker_discount.dart'
 
 import '../../models/models.dart';
 import 'category_refs.dart';
+import 'field_reads.dart';
 import 'same_values.dart';
 
 // The ledger's records as JSON, as the data source keeps them and a backup
@@ -33,14 +34,14 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   'months': ?loan?.months,
   'repay': ?loan?.repay?.name,
   'payFrom': ?loan?.payFrom,
-  if (loan?.start case final start?) 'loanStart': _day(start),
-  if (loan?.changedOn case final changed?) 'loanChangedOn': _day(changed),
+  if (loan?.start case final start?) 'loanStart': dayText(start),
+  if (loan?.changedOn case final changed?) 'loanChangedOn': dayText(changed),
   if (loan?.anchor case final anchor?)
-    'loanAnchor': {'periods': anchor.periods, 'asOf': _day(anchor.asOf)},
+    'loanAnchor': {'periods': anchor.periods, 'asOf': dayText(anchor.asOf)},
   if (loan?.prepay case final prepay?)
     'loanPrepay': {
       'kind': prepay.kind.name,
-      'on': _day(prepay.on),
+      'on': dayText(prepay.on),
       'keep': ?prepay.keep,
     },
   // What the prepayment was kept for (review 78, 6; review 82, 5).
@@ -49,7 +50,7 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   if (a.closes.isNotEmpty)
     'closes': {
       for (final MapEntry(:key, :value) in a.closes.entries)
-        _day(key): _day(value),
+        dayText(key): dayText(value),
     },
   if (a.history.isNotEmpty)
     'history': [
@@ -66,30 +67,30 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
 /// none is there.
 LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
   final terms = LoanTerms(
-    rate: _maybe(json['rate']),
-    months: _maybe(json['months']),
+    rate: intOrNone(json['rate']),
+    months: intOrNone(json['months']),
     repay: switch (json['repay']) {
       final String name => LoanRepay.values.byName(name),
       _ => null,
     },
-    payFrom: _text(json, 'payFrom'),
-    start: switch (_text(json, 'loanStart')) {
-      final String day => _date(day),
+    payFrom: wordsOrNone(json, 'payFrom'),
+    start: switch (wordsOrNone(json, 'loanStart')) {
+      final String day => dateOf(day),
       null => null,
     },
-    changedOn: switch (_text(json, 'loanChangedOn')) {
-      final String day => _date(day),
+    changedOn: switch (wordsOrNone(json, 'loanChangedOn')) {
+      final String day => dateOf(day),
       null => null,
     },
-    anchor: switch (_object(json, 'loanAnchor')) {
+    anchor: switch (objectOrNone(json, 'loanAnchor')) {
       {'periods': final int periods, 'asOf': final String day}
           when periods >= 0 =>
-        (periods: periods, asOf: _date(day)),
+        (periods: periods, asOf: dateOf(day)),
       null => null,
       _ => throw const FormatException('loanAnchor'),
     },
-    prepay: _prepay(_object(json, 'loanPrepay')),
-  ).sealedAs(_text(json, 'loanTermsSeal'));
+    prepay: _prepay(objectOrNone(json, 'loanPrepay')),
+  ).sealedAs(wordsOrNone(json, 'loanTermsSeal'));
   return terms.isEmpty ? null : terms;
 }
 
@@ -101,10 +102,10 @@ LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
 LoanPrepayChoice? _prepay(Map<String, Object?>? json) {
   if (json == null || prepayUnread(json)) return null;
   final kind = LoanPrepay.values.asNameMap()[json['kind']]!;
-  final keep = _maybe(json['keep']);
+  final keep = intOrNone(json['keep']);
   if (keep != null && keep <= 0) return null;
   if (kind == LoanPrepay.shorten && keep == null) return null;
-  return (kind: kind, on: _date(_words(json['on'])), keep: keep);
+  return (kind: kind, on: dateOf(wordsOf(json['on'])), keep: keep);
 }
 
 /// Whether a kept `loanPrepay` is of a way this version does not know
@@ -116,35 +117,35 @@ bool prepayUnread(Object? json) =>
 /// An account's own broker discount; null when none is kept, or when
 /// what is kept is no discount a fee is charged at, which then takes the
 /// phone-wide one (a book of a later version, or a damaged one).
-int? _discount(Object? value) => switch (_maybe(value)) {
+int? _discount(Object? value) => switch (intOrNone(value)) {
   final int points when BrokerDiscountRange.holds(points) => points,
   _ => null,
 };
 
-Account accountFromJson(Map<String, Object?> json) => _read(
+Account accountFromJson(Map<String, Object?> json) => readRecord(
   () => Account(
-    _need(json, 'id'),
-    _need(json, 'name'),
-    AccountKind.values.byName(_need(json, 'kind')),
-    _int(json['opening']),
-    currency: _text(json, 'currency') ?? homeCode,
-    icon: _text(json, 'icon'),
-    closingDay: _maybe(json['closingDay']),
-    dueDay: _maybe(json['dueDay']),
-    limit: _maybe(json['limit']),
+    needWords(json, 'id'),
+    needWords(json, 'name'),
+    AccountKind.values.byName(needWords(json, 'kind')),
+    intOf(json['opening']),
+    currency: wordsOrNone(json, 'currency') ?? homeCode,
+    icon: wordsOrNone(json, 'icon'),
+    closingDay: intOrNone(json['closingDay']),
+    dueDay: intOrNone(json['dueDay']),
+    limit: intOrNone(json['limit']),
     archived: json['archived'] == true,
     inNetWorth: json['inNetWorth'] != false,
-    principal: _maybe(json['principal']),
-    place: _maybe(json['place']),
-    color: _maybe(json['color']),
+    principal: intOrNone(json['principal']),
+    place: intOrNone(json['place']),
+    color: intOrNone(json['color']),
     brokerDiscount: _discount(json['brokerDiscount']),
     closes: {
       for (final MapEntry(:key, :value)
-          in (_object(json, 'closes') ?? const {}).entries)
-        _date(key): _date(_words(value)),
+          in (objectOrNone(json, 'closes') ?? const {}).entries)
+        dateOf(key): dateOf(wordsOf(value)),
     },
     history: [
-      for (final h in _list(json, 'history') ?? const [])
+      for (final h in listOrNone(json, 'history') ?? const [])
         if (h case {
           'until': final String until,
           'closingDay': final int closingDay,
@@ -177,16 +178,16 @@ Map<String, Object?> categoryToJson(Category c, [CategoryRefs? refs]) => {
 /// The category [categoryToJson] wrote; one kept before ids has none, and
 /// is given one.
 Category categoryFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
-    _read(
+    readRecord(
       () => Category(
-        _need(json, 'name'),
-        _need(json, 'icon'),
-        _int(json['color']),
-        id: _text(json, 'id'),
+        needWords(json, 'name'),
+        needWords(json, 'icon'),
+        intOf(json['color']),
+        id: wordsOrNone(json, 'id'),
         income: json['income'] == true,
         parent: _refName(json, 'parent', refs),
         archived: json['archived'] == true,
-        place: _maybe(json['place']),
+        place: intOrNone(json['place']),
       ),
     );
 
@@ -195,7 +196,7 @@ Category categoryFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
 /// category renamed leaves the entry as it is.
 Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'id': e.id,
-  'date': _day(e.date),
+  'date': dayText(e.date),
   'type': e.type.name,
   'amount': e.amount,
   'account': e.account,
@@ -251,30 +252,30 @@ Entry entryFromJson(
   Map<String, Object?> json, [
   CategoryRefs? refs,
   SameValues? same,
-]) => _read(
+]) => readRecord(
   () => Entry(
-    id: _need(json, 'id'),
-    date: switch (_need(json, 'date')) {
-      final day when same != null => same.day(day, _date),
-      final day => _date(day),
+    id: needWords(json, 'id'),
+    date: switch (needWords(json, 'date')) {
+      final day when same != null => same.day(day, dateOf),
+      final day => dateOf(day),
     },
-    type: EntryType.values.byName(_need(json, 'type')),
-    amount: _int(json['amount']),
-    account: _same(same, _need(json, 'account')),
+    type: EntryType.values.byName(needWords(json, 'type')),
+    amount: intOf(json['amount']),
+    account: _same(same, needWords(json, 'account')),
     category: _same(same, _refName(json, 'category', refs) ?? ''),
-    note: switch (_text(json, 'note')) {
+    note: switch (wordsOrNone(json, 'note')) {
       null => '',
       final note => same == null ? note : same.note(note),
     },
-    to: _sameOrNone(same, _text(json, 'to')),
-    holding: _sameOrNone(same, _text(json, 'holding')),
-    shares: _int(json['shares']),
-    recurring: _sameOrNone(same, _text(json, 'recurring')),
-    merchant: _same(same, _text(json, 'merchant') ?? ''),
+    to: _sameOrNone(same, wordsOrNone(json, 'to')),
+    holding: _sameOrNone(same, wordsOrNone(json, 'holding')),
+    shares: intOf(json['shares']),
+    recurring: _sameOrNone(same, wordsOrNone(json, 'recurring')),
+    merchant: _same(same, wordsOrNone(json, 'merchant') ?? ''),
     // None shares one empty list: a book's every entry comes through
     // here, most with neither, and each list made is one more object kept
     // and handed from the worker the book is read on.
-    tags: switch (_list(json, 'tags')) {
+    tags: switch (listOrNone(json, 'tags')) {
       null => const [],
       // Each once, where first written (review 88, R88-6): a book an
       // import wrote twice into reads as one carrying it once.
@@ -282,7 +283,7 @@ Entry entryFromJson(
         ...{for (final t in tags) _same(same, t! as String)},
       ],
     },
-    parts: switch (_list(json, 'parts')) {
+    parts: switch (listOrNone(json, 'parts')) {
       null => const [],
       final parts => [
         for (final p in parts)
@@ -297,26 +298,26 @@ Entry entryFromJson(
             throw const FormatException('parts'),
       ],
     },
-    fee: _int(json['fee']),
-    tax: _int(json['tax']),
-    refundOf: _text(json, 'refundOf'),
-    installments: _int(json['installments']),
+    fee: intOf(json['fee']),
+    tax: intOf(json['tax']),
+    refundOf: wordsOrNone(json, 'refundOf'),
+    installments: intOf(json['installments']),
     average: json['average'] == true,
     split: json['split'] == true,
     // Only a sale is a day trade: an older version that kept the field
     // of a sale it changed into something else left it behind.
     dayTrade: json['dayTrade'] == true && json['type'] == EntryType.sell.name,
-    home: _maybe(json['home']),
-    received: _maybe(json['received']),
-    group: _text(json, 'group'),
+    home: intOrNone(json['home']),
+    received: intOrNone(json['received']),
+    group: wordsOrNone(json, 'group'),
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
     feeAs: _refName(json, 'feeAs', refs),
-    loanPeriod: switch (_maybe(json['loanPeriod'])) {
+    loanPeriod: switch (intOrNone(json['loanPeriod'])) {
       final int period when period > 0 => period,
       _ => null,
     },
-    settles: switch (_list(json, 'settles')) {
+    settles: switch (listOrNone(json, 'settles')) {
       null => const [],
       final ids => [
         for (final id in ids)
@@ -352,35 +353,36 @@ Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
   'limit': b.limit,
   if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
-  if (b.since case final since?) 'since': _day(since),
+  if (b.since case final since?) 'since': dayText(since),
   if (b.earlier.isNotEmpty)
     'earlier': [
       for (final step in b.earlier)
-        {'until': _day(step.until), 'limit': step.limit},
+        {'until': dayText(step.until), 'limit': step.limit},
     ],
 };
 
-Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) => _read(
-  () => Budget(
-    _refName(json, 'category', refs)!,
-    _int(json['limit']),
-    warning: _maybe(json['warning']) ?? storedBudgetWarning,
-    carry: json['carry'] == true,
-    since: switch (json['since']) {
-      final String day => _date(day),
-      _ => null,
-    },
-    // A book kept before the history (D128) has none: its one limit
-    // counts for every month, as it did.
-    earlier: switch (json['earlier']) {
-      final List<Object?> steps => [
-        for (final step in steps.cast<Map<String, Object?>>())
-          BudgetStep(_date(_words(step['until'])), _int(step['limit'])),
-      ],
-      _ => const [],
-    },
-  ),
-);
+Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
+    readRecord(
+      () => Budget(
+        _refName(json, 'category', refs)!,
+        intOf(json['limit']),
+        warning: intOrNone(json['warning']) ?? storedBudgetWarning,
+        carry: json['carry'] == true,
+        since: switch (json['since']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        // A book kept before the history (D128) has none: its one limit
+        // counts for every month, as it did.
+        earlier: switch (json['earlier']) {
+          final List<Object?> steps => [
+            for (final step in steps.cast<Map<String, Object?>>())
+              BudgetStep(dateOf(wordsOf(step['until'])), intOf(step['limit'])),
+          ],
+          _ => const [],
+        },
+      ),
+    );
 
 Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   'id': r.id,
@@ -392,71 +394,71 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   if (!r.active) 'active': false,
   if (r.unit != RepeatUnit.month) 'unit': r.unit.name,
   if (r.every != 1) 'every': r.every,
-  if (r.start case final start?) 'start': _day(start),
-  if (r.end case final end?) 'end': _day(end),
+  if (r.start case final start?) 'start': dayText(start),
+  if (r.end case final end?) 'end': dayText(end),
   if (r.income) 'income': true,
   if (r.merchant.isNotEmpty) 'merchant': r.merchant,
   if (r.auto) 'auto': true,
   if (r.skipped.isNotEmpty)
-    'skipped': [for (final d in r.skipped.toList()..sort()) _day(d)],
+    'skipped': [for (final d in r.skipped.toList()..sort()) dayText(d)],
   if (r.byHand.isNotEmpty)
-    'byHand': [for (final d in r.byHand.toList()..sort()) _day(d)],
-  if (r.openFrom case final from?) 'openFrom': _day(from),
-  if (r.firstDue case final first?) 'firstDue': _day(first),
-  if (r.movedBack case final back?) 'movedBack': _day(back),
+    'byHand': [for (final d in r.byHand.toList()..sort()) dayText(d)],
+  if (r.openFrom case final from?) 'openFrom': dayText(from),
+  if (r.firstDue case final first?) 'firstDue': dayText(first),
+  if (r.movedBack case final back?) 'movedBack': dayText(back),
 };
 
-Recurring recurringFromJson(
-  Map<String, Object?> json, [
-  CategoryRefs? refs,
-]) => _read(
-  () => Recurring(
-    id: _need(json, 'id'),
-    name: _need(json, 'name'),
-    amount: _int(json['amount']),
-    day: _int(json['day']),
-    account: _need(json, 'account'),
-    category: _refName(json, 'category', refs)!,
-    active: json['active'] != false,
-    unit: RepeatUnit.values.byName(_text(json, 'unit') ?? 'month'),
-    every: _maybe(json['every']) ?? 1,
-    start: switch (json['start']) {
-      final String day => _date(day),
-      _ => null,
-    },
-    end: switch (json['end']) {
-      final String day => _date(day),
-      _ => null,
-    },
-    income: json['income'] == true,
-    merchant: _text(json, 'merchant') ?? '',
-    auto: json['auto'] == true,
-    skipped: {
-      for (final day in _list(json, 'skipped') ?? const []) _date(_words(day)),
-    },
-    byHand: {
-      for (final day in _list(json, 'byHand') ?? const []) _date(_words(day)),
-    },
-    openFrom: switch (json['openFrom']) {
-      final String day => _date(day),
-      _ => null,
-    },
-    firstDue: switch (json['firstDue']) {
-      final String day => _date(day),
-      _ => null,
-    },
-    movedBack: switch (json['movedBack']) {
-      final String day => _date(day),
-      _ => null,
-    },
-  ),
-);
+Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
+    readRecord(
+      () => Recurring(
+        id: needWords(json, 'id'),
+        name: needWords(json, 'name'),
+        amount: intOf(json['amount']),
+        day: intOf(json['day']),
+        account: needWords(json, 'account'),
+        category: _refName(json, 'category', refs)!,
+        active: json['active'] != false,
+        unit: RepeatUnit.values.byName(wordsOrNone(json, 'unit') ?? 'month'),
+        every: intOrNone(json['every']) ?? 1,
+        start: switch (json['start']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        end: switch (json['end']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        income: json['income'] == true,
+        merchant: wordsOrNone(json, 'merchant') ?? '',
+        auto: json['auto'] == true,
+        skipped: {
+          for (final day in listOrNone(json, 'skipped') ?? const [])
+            dateOf(wordsOf(day)),
+        },
+        byHand: {
+          for (final day in listOrNone(json, 'byHand') ?? const [])
+            dateOf(wordsOf(day)),
+        },
+        openFrom: switch (json['openFrom']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        firstDue: switch (json['firstDue']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        movedBack: switch (json['movedBack']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+      ),
+    );
 
 Map<String, Object?> trashedToJson(Trashed t, [CategoryRefs? refs]) => {
-  'on': _day(t.on),
+  'on': dayText(t.on),
   'entry': entryToJson(t.entry, refs),
-  if (t.letGo case final day?) 'letGo': _day(day),
-  if (t.spentOn case final day?) 'spentOn': _day(day),
+  if (t.letGo case final day?) 'letGo': dayText(day),
+  if (t.spentOn case final day?) 'spentOn': dayText(day),
   if (t.since case final since?) ...{
     'clock': since.clock,
     'at': since.at.inMilliseconds,
@@ -467,16 +469,16 @@ Trashed trashedFromJson(
   Map<String, Object?> json, [
   CategoryRefs? refs,
   SameValues? same,
-]) => _read(
+]) => readRecord(
   () => Trashed(
-    entryFromJson(_needObject(json, 'entry'), refs, same),
-    _date(_need(json, 'on')),
+    entryFromJson(needObject(json, 'entry'), refs, same),
+    dateOf(needWords(json, 'on')),
     letGo: switch (json['letGo']) {
-      final String day => _date(day),
+      final String day => dateOf(day),
       _ => null,
     },
     spentOn: switch (json['spentOn']) {
-      final String day => _date(day),
+      final String day => dateOf(day),
       _ => null,
     },
     since: switch ((json['clock'], json['at'])) {
@@ -513,77 +515,5 @@ String? _refName(
 }) {
   final id = json[idKey ?? '${key}Id'];
   if (id is String) return refs?.nameOf(id) ?? id;
-  return _text(json, key);
-}
-
-/// [read], with any slip in the JSON's shape a [FormatException].
-T _read<T>(T Function() read) {
-  try {
-    return read();
-  } on FormatException {
-    rethrow;
-  } on Object catch (error) {
-    throw FormatException('Unreadable record: ${error.runtimeType}');
-  }
-}
-
-int _int(Object? value) => _maybe(value) ?? 0;
-
-// Each field read as its type, a slip named by its field. Written out for
-// each type rather than through JsonFields' generic need: a book's every
-// record comes through here, and the generic check cost a fifth more.
-
-String _need(Map<String, Object?> json, String key) => switch (json[key]) {
-  final String value => value,
-  final other => throw _slip(key, 'words', other),
-};
-
-String? _text(Map<String, Object?> json, String key) => switch (json[key]) {
-  null => null,
-  final String value => value,
-  final other => throw _slip(key, 'words', other),
-};
-
-Map<String, Object?> _needObject(Map<String, Object?> json, String key) =>
-    switch (json[key]) {
-      final Map<String, Object?> value => value,
-      final other => throw _slip(key, 'an object', other),
-    };
-
-Map<String, Object?>? _object(Map<String, Object?> json, String key) =>
-    switch (json[key]) {
-      null => null,
-      final Map<String, Object?> value => value,
-      final other => throw _slip(key, 'an object', other),
-    };
-
-List<Object?>? _list(Map<String, Object?> json, String key) =>
-    switch (json[key]) {
-      null => null,
-      final List<Object?> value => value,
-      final other => throw _slip(key, 'a list', other),
-    };
-
-FormatException _slip(String key, String expected, Object? found) =>
-    FormatException(
-      '$key: expected $expected, found ${found?.runtimeType ?? 'nothing'}',
-    );
-
-String _words(Object? value) => switch (value) {
-  final String words => words,
-  _ => throw const FormatException('Expected words'),
-};
-
-int? _maybe(Object? value) => switch (value) {
-  null => null,
-  final int n => n,
-  _ => throw const FormatException('Expected a whole number'),
-};
-
-/// A day as `2026-10-21`: the screens keep days as UTC midnights.
-String _day(DateTime d) => BusinessDate(d.year, d.month, d.day).toString();
-
-DateTime _date(String text) {
-  final day = BusinessDate.parse(text);
-  return day.asUtcMidnight;
+  return wordsOrNone(json, key);
 }

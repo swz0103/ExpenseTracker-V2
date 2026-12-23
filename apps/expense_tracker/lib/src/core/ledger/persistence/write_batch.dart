@@ -1,9 +1,21 @@
 import '../models/models.dart';
 
 /// The kinds of record a [WriteBatch] carries, each kept by its own key: an
-/// account, entry, category or recurring item by id, a budget
+/// account, entry, category, recurring item or savings goal by id, a budget
 /// by what it covers, a deleted entry and a receipt by the entry's id.
-enum Collection { account, category, entry, budget, recurring, trash, receipt }
+enum Collection {
+  account,
+  category,
+  entry,
+  budget,
+  recurring,
+  trash,
+  receipt,
+
+  /// A savings goal, by id: a shelf no version before 0.23 reads, which
+  /// keeps its rows aside and carries them in its backups (ADR-0017).
+  goal,
+}
 
 /// The records one change of the ledger put in place, and those it
 /// took away.
@@ -22,6 +34,7 @@ final class WriteBatch {
     this.loans = const {},
     this.broker,
     this.seenFixes = const [],
+    this.goals = const [],
   });
 
   /// The broker's terms the book keeps (D146), when changed: kept on the
@@ -54,6 +67,7 @@ final class WriteBatch {
           putBack: putBack,
           broker: broker,
           seenFixes: seenFixes,
+          goals: goals,
           loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
         );
 
@@ -69,6 +83,7 @@ final class WriteBatch {
   final List<Entry> entries;
   final List<Budget> budgets;
   final List<Recurring> recurring;
+  final List<Goal> goals;
   final List<Trashed> trash;
 
   /// Each entry's receipt photo, by entry id; null takes it away.
@@ -89,6 +104,7 @@ final class WriteBatch {
       entries.isEmpty &&
       budgets.isEmpty &&
       recurring.isEmpty &&
+      goals.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
       broker == null &&
@@ -101,6 +117,7 @@ final class WriteBatch {
       entries.isEmpty &&
       budgets.isEmpty &&
       recurring.isEmpty &&
+      goals.isEmpty &&
       trash.isEmpty &&
       receipts.isEmpty &&
       dropped.isEmpty &&

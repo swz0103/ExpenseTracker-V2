@@ -89,6 +89,10 @@ void main() {
     // The market rows, kept since 0.23 (closes, a price typed by hand):
     // compared apart, as a book before kept none in its file.
     final market = written.remove(_marketKey);
+    // The savings goals, kept since 0.23: a book before has none.
+    written
+      ..putIfAbsent('goals', () => [])
+      ..putIfAbsent('order of goals', () => []);
     // As the book read is compared: a trashed entry without the count of
     // time the book gives it as it opens, which a book kept since review
     // 139 lists too.
@@ -432,6 +436,33 @@ void _fill(Ledger live) {
         active: false,
       ),
     );
+  live.goalCommands
+    ..save(
+      Goal(
+        id: 'trip',
+        name: '東京旅行',
+        icon: 'plane',
+        color: 0xFF5B8DB8,
+        target: 60000,
+        since: DateTime.utc(2026, 5),
+        due: DateTime.utc(2027, 3),
+        opening: 5000,
+      ),
+    )
+    ..put('trip', 5000, on: ago(30))
+    ..put('trip', -800)
+    ..save(
+      Goal(
+        id: 'camera',
+        name: '二手相機',
+        icon: 'camera',
+        color: 0xFF888888,
+        target: 18000,
+        since: DateTime.utc(2026, 1),
+        opening: 18000,
+      ),
+    )
+    ..setClosed('camera', closed: true);
   // A form put aside as the entry form keeps it, with a share for someone.
   live.attachmentCommands.setDraft(
     'expense',

@@ -81,6 +81,19 @@ void main() {
     });
   });
 
+  test('a small mark shows on a card of its own colour and on the page, its '
+      'words reading at 4.5:1', () {
+    everyHue((color) {
+      final (:ground, :words) = badgeOf(color);
+      final card = contrastOf(ground, tintOf(color, 0.3));
+      final page = contrastOf(ground, AppColors.paper);
+      final read = contrastOf(words, ground);
+      return card > 1.2 && page > 1.35 && read >= 4.5
+          ? null
+          : 'card $card, page $page, words $read';
+    });
+  });
+
   test('a bar is as deep as a button, income\'s as spending\'s', () {
     everyHue(
       (color) => markOf(color) == solidFill(color) ? null : 'not a button\'s',

@@ -1,6 +1,7 @@
 import 'package:design/design_system.dart' show ActionButton;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
+import 'package:ledger_goals/feature.dart';
 import 'package:ledger_import_export/feature.dart';
 import 'package:domain/data_exchange.dart' show FileText;
 import 'package:ledger_import_export/ledger_import_export.dart'
@@ -32,6 +33,7 @@ import 'ledger_budgets.dart';
 import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
 import 'ledger_recurring.dart';
+import 'ledger_goals.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_investments.dart';
 import 'ledger_reports.dart';
@@ -123,6 +125,29 @@ void installModules(Contributions contributions, ModuleHost host) {
             minor: minor,
             currency: currency,
           ),
+    ),
+  );
+  GoalsModule.install(
+    contributions,
+    host,
+    // The pages are given the app's book, LedgerBook (module_pages.dart).
+    reads: (book) => LedgerGoals((book as LedgerBook).ledger),
+    looks: GoalsLooks(
+      glyphOf: iconFor,
+      calculator: showCalculator,
+      amountTap:
+          ({
+            required label,
+            required onTap,
+            required minor,
+            required currency,
+          }) => AmountTap(
+            label: label,
+            onTap: onTap,
+            minor: minor,
+            currency: currency,
+          ),
+      refusalShown: refusalShown,
     ),
   );
   RecurringModule.install(

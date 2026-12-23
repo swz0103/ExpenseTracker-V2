@@ -180,6 +180,65 @@ class TimelineRecord extends StatelessWidget {
   }
 }
 
+/// A point on the line down a list of [TimelineRecord]s with no card of
+/// its own, such as 今天 above what is still to come: a dot in [color]
+/// and [label] beside it.
+class TimelinePoint extends StatelessWidget {
+  const TimelinePoint(
+    this.label, {
+    super.key,
+    this.color = AppColors.accent,
+    this.above = false,
+    this.below = false,
+  });
+
+  final String label;
+  final Color color;
+
+  /// Whether the line goes on up to the row before, and down to the next.
+  final bool above;
+  final bool below;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: IconTile.row,
+          child: CustomPaint(
+            painter: _Line(above: above, below: below),
+            child: Center(
+              child: Container(
+                width: Space.s3,
+                height: Space.s3,
+                decoration: BoxDecoration(
+                  color: markOf(color),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.s2),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s2),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: TextSize.body,
+                fontWeight: FontWeight.w800,
+                color: deepOf(color),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// The line down the icons: up to the row before when [above], down to
 /// the next when [below], in the colour of thin rules.
 class _Line extends CustomPainter {

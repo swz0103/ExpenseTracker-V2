@@ -224,6 +224,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_goals:
+    dependency: "direct main"
+    description:
+      path: "../../modules/goals"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_import_export:
     dependency: "direct main"
     description:

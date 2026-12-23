@@ -275,8 +275,8 @@ class Pill extends StatelessWidget {
   final String text;
   final Color color;
 
-  /// Drawn as the design system's deep tint of [color]: on a tint of it,
-  /// in words a step deeper (lighter on the dark theme), 4.5:1 on both.
+  /// Drawn on a strong tint of [color], in words of it that read there at
+  /// 4.5:1 ([badgeOf]).
   final bool tinted;
 
   /// An amount with a sign written in [text], read out with its
@@ -290,13 +290,16 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (:ground, :words) = tinted
+        ? badgeOf(color)
+        : (ground: AppColors.glass, words: color);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s2,
         vertical: Space.half,
       ),
       decoration: BoxDecoration(
-        color: tinted ? tintOf(color, 0.3) : AppColors.glass,
+        color: ground,
         borderRadius: BorderRadius.circular(Radii.small),
       ),
       child: Text(
@@ -307,10 +310,7 @@ class Pill extends StatelessWidget {
         },
         maxLines: 1,
         softWrap: false,
-        style: TextStyle(
-          fontSize: TextSize.caption,
-          color: tinted ? deepOf(color) : color,
-        ),
+        style: TextStyle(fontSize: TextSize.caption, color: words),
       ),
     );
   }

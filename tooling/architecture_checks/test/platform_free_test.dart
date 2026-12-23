@@ -18,6 +18,8 @@ const platformFree = [
   'modules/reports/lib/src/model',
   'modules/budgets/lib/src/calc',
   'modules/budgets/lib/src/model',
+  'modules/goals/lib/src/calc',
+  'modules/goals/lib/src/model',
   'modules/import_export/lib/src/calc',
   'modules/import_export/lib/src/model',
   'modules/recurring/lib/src/calc',

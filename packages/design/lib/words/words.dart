@@ -92,6 +92,12 @@ abstract final class Words {
   /// The choice that adds a person to lend to or share with, among the
   /// people (review 159, R159-11: once three files' own).
   static const addPerson = '新增對象';
+
+  /// Under a tool that has nothing set yet, such as 預算管理 on 更多.
+  static const notSet = '還沒設定';
+
+  /// The steps on the way to an amount: of 淨資產, of a savings goal.
+  static const milestones = '里程碑';
   static const back = '返回';
 
   /// The ✕ that puts a page's search away, what was typed with it.

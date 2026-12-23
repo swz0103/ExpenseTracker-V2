@@ -9,6 +9,7 @@ import 'shape.dart';
 import 'package:core/constants/category_colors.dart';
 
 export 'press_colors.dart';
+export 'tool_colors.dart';
 export 'type.dart';
 
 /// A colour with a light and a dark value, read when painted: the whole
@@ -585,16 +586,4 @@ ThemeData appTheme() {
         .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink)
         .merge(_textInAppLocale),
   );
-}
-
-/// The colour of each tool, on its tile in 更多, its own page and its card in 總覽.
-abstract final class ToolColors {
-  static const reports = Palette.blue;
-  static const investments = Palette.indigo;
-  static const budgets = Palette.green;
-  static const recurring = Palette.orange;
-  static const loans = Palette.violet;
-  static const categories = Palette.rose;
-  static const tags = Palette.gold;
-  static const settings = Palette.slate;
 }

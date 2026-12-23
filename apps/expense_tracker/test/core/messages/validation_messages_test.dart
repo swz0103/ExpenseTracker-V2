@@ -60,6 +60,10 @@ void main() {
     const ClosingDayOutOfRange(): '結帳日要在 1 到 31 日之間',
     const DueDayOutOfRange(): '繳款日要在 1 到 31 日之間',
     const NegativeCreditLimit(): '信用額度不能是負數',
+    const BlankGoalName(): '請輸入目標名稱',
+    const MissingGoalTarget(): '請輸入目標金額',
+    const GoalDueBeforeStart(): '期限不能早於開始存的月份',
+    const GoalOverdrawn(): '拿出來的錢不能超過目標裡存的',
     const NegativeLoanRate(): '利率不能是負數',
     // 10000 hundredths of a percent is 100%.
     const LoanRateTooHigh(10000): '利率不能超過 100%，請確認是否打錯',

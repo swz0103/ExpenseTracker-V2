@@ -4,6 +4,7 @@
 library;
 
 import 'package:design/words/status_words.dart';
+import 'package:design/words/words.dart';
 
 /// The words of 預算管理's button on 更多, its page and its sheets.
 abstract final class BudgetWords {
@@ -11,7 +12,7 @@ abstract final class BudgetWords {
   static const title = '預算管理';
 
   /// The button's line when no whole budget is set.
-  static const notSet = '還沒設定';
+  static const notSet = Words.notSet;
 
   /// The whole month's budget, by name (also on 提醒).
   static const total = '總預算';

@@ -216,6 +216,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       holdings: holdingsOf(market),
       budgets: book.budgets,
       recurring: book.recurring,
+      goals: book.goals,
       rates: market.rates,
       sellRates: market.sellRates,
       moves: movesOf(market),
@@ -350,6 +351,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       batch.entries.length +
       batch.budgets.length +
       batch.recurring.length +
+      batch.goals.length +
       batch.trash.length +
       batch.receipts.length +
       batch.dropped.length +
