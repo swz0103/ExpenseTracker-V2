@@ -29,7 +29,7 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
       'exactReminders',
       'budgetAlerts',
     ],
-    privateKeys: ['budgetAlerted', 'noticeSalt'],
+    privateKeys: ['budgetAlerted', 'budgetTold', 'noticeSalt'],
     // Random, naming nothing: a notice's tag must stay the same at each
     // start, or the budgets' notices are taken away and posted anew.
     plainWhenUnsealed: ['noticeSalt'],
@@ -54,6 +54,13 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
     if (json.json.containsKey('budgetAlerted')) {
       _budgetAlerted = {...?json.texts('budgetAlerted')};
     }
+    if (json.object('budgetTold') case final told?) {
+      _budgetTold = {
+        for (final key in told.json.keys)
+          if (told.whole(key) case final at?)
+            key: DateTime.fromMillisecondsSinceEpoch(at),
+      };
+    }
     // One damaged is made anew at its first use: notices showing are
     // cleared once.
     if (json.text('noticeSalt') case final salt?) {
@@ -77,11 +84,17 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
   @override
   Map<String, Object?> get privateFields => {
     'budgetAlerted': _budgetAlerted.toList(),
+    if (_budgetTold.isNotEmpty)
+      'budgetTold': {
+        for (final MapEntry(:key, value: at) in _budgetTold.entries)
+          key: at.millisecondsSinceEpoch,
+      },
     'noticeSalt': _noticeSalt?.value,
   };
 
   @override
-  bool get noPrivate => _budgetAlerted.isEmpty && _noticeSalt == null;
+  bool get noPrivate =>
+      _budgetAlerted.isEmpty && _budgetTold.isEmpty && _noticeSalt == null;
 
   @override
   List<Object?> of(ReminderTopic topic) => switch (topic) {
@@ -152,10 +165,18 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
 
   NameSalt? _noticeSalt;
 
-  /// Keeps [keys] as the budget notifications posted; those of earlier
-  /// months are let go by the caller. Tells no one.
-  void budgetAlertedSet(Set<String> keys) =>
-      change(() => _budgetAlerted = {...keys});
+  /// When each of [budgetAlerted] still in the phone's plan was first
+  /// seen: its notice is of that time. Sealed with them.
+  Map<String, DateTime> get budgetTold => Map.unmodifiable(_budgetTold);
+  var _budgetTold = <String, DateTime>{};
+
+  /// Keeps [keys] as the budget notifications told, and [told] as the
+  /// times of those still in the plan; those of earlier months are let go
+  /// by the caller. Tells no one.
+  void budgetsTold(Set<String> keys, Map<String, DateTime> told) => change(() {
+    _budgetAlerted = {...keys};
+    _budgetTold = {...told};
+  });
 
   void update({
     bool? dueAlerts,

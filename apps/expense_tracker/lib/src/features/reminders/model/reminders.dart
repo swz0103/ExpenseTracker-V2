@@ -86,6 +86,7 @@ final class ReminderBook implements Listenable {
     required this.entries,
     required this.budgetService,
     required this.categories,
+    required this.usual,
     this._amountsHidden,
   });
 
@@ -106,6 +107,10 @@ final class ReminderBook implements Listenable {
 
   /// The categories, for the id a budget is known by (`budgetIdOf`).
   final CategoryReader categories;
+
+  /// What is recorded again and again lately, the most often first, each
+  /// as its latest entry; what the evening nudge offers.
+  final List<Entry> Function() usual;
 
   final bool Function()? _amountsHidden;
 

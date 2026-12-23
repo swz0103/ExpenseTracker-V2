@@ -32,7 +32,7 @@ final class CalendarEvent {
   });
 
   /// [reminder] as its event, with its amount when [amounts]: at
-  /// [ReminderTiming.dueHour] on its day, reminding then and its days
+  /// [ReminderTiming.calendarHour] on its day, reminding then and its days
   /// ahead before.
   factory CalendarEvent.of(Reminder reminder, {required bool amounts}) {
     final r = amounts ? reminder : reminder.withoutAmount;
@@ -44,7 +44,7 @@ final class CalendarEvent {
         r.day.year,
         r.day.month,
         r.day.day,
-        ReminderTiming.dueHour,
+        ReminderTiming.calendarHour,
       ),
       remind: [
         0,

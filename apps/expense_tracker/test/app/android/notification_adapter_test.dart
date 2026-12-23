@@ -1,6 +1,8 @@
 import 'package:expense_tracker/src/app/android/notification_adapter.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
+import 'package:expense_tracker/src/features/reminders/model/evening_nudges.dart'
+    show nudgeTag;
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_rules.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,11 @@ void main() {
   test('the plan goes with the most alerts the phone is to arm', () {
     // ReminderTiming.most: 160.
     expect(AndroidNotifications.planFields(plan)['most'], 160);
+  });
+
+  test('the plan goes with the quiet hours', () {
+    final fields = AndroidNotifications.planFields(plan);
+    expect((fields['quietFrom'], fields['quietUntil']), (22, 8));
   });
 
   test('alerts the phone left out are recorded, not passed over', () async {
@@ -48,34 +55,49 @@ void main() {
 
   test('an alert goes with its wall-clock time, grace, channel and words', () {
     final alert = Alert(
-      DateTime(2026, 11, 20, 9),
-      '扣款：健身房 1,200',
-      '定期交易，扣款帳戶：銀行',
+      DateTime(2026, 11, 20, 8),
+      '今天 2 件事',
+      '扣款：健身房 1,200\n扣款：房租 12,000',
       kind: ReminderKind.due,
-      tag: 'due:r:gym:2026-11-20',
-      confirms: ('gym', DateTime.utc(2026, 11, 20)),
+      tag: 'due:2026-11-20',
+      actions: [
+        BookItems('全部入帳', [
+          ('gym', DateTime.utc(2026, 11, 20)),
+          ('rent', DateTime.utc(2026, 11, 20)),
+        ]),
+        const OpenApp('看一下'),
+      ],
     );
     final fields = AndroidNotifications.alertFields(alert)..remove('at');
     expect(fields, {
-      'id': 'due|due:r:gym:2026-11-20|2026-11-20',
+      'id': 'due|due:2026-11-20|2026-11-20',
       'y': 2026,
       'm': 11,
       'd': 20,
-      'hour': 9,
+      'hour': 8,
       'minute': 0,
       // 7 days: 7 × 24 × 60 × 60 × 1000 milliseconds.
       'grace': 604800000,
       'channel': 'due',
-      'title': '扣款：健身房 1,200',
-      'text': '定期交易，扣款帳戶：銀行',
+      'title': '今天 2 件事',
+      'text': '扣款：健身房 1,200\n扣款：房租 12,000',
       'quick': '',
-      'tag': 'due:r:gym:2026-11-20',
-      'recurring': 'gym',
-      'day': '2026-11-20',
+      'tag': 'due:2026-11-20',
+      'quiet': true,
+      'actions': [
+        {
+          'label': '全部入帳',
+          'do': 'book',
+          'recurring': 'gym,rent',
+          'day': '2026-11-20,2026-11-20',
+        },
+        {'label': '看一下', 'do': 'open', 'quick': ''},
+      ],
     });
   });
 
-  test('the nudge opens the composer and confirms nothing', () {
+  test('the nudge opens the composer, records again and rings in the '
+      'quiet hours too', () {
     final fields = AndroidNotifications.alertFields(
       Alert(
         DateTime(2026, 11, 23, 21, 30),
@@ -84,6 +106,17 @@ void main() {
         kind: ReminderKind.nudge,
         quick: QuickAction.expense,
         tag: nudgeTag,
+        actions: [
+          RecordAgain(
+            '記 早餐店 65',
+            entry: 'e1',
+            day: DateTime.utc(2026, 11, 23),
+            done: '記好了：早餐店 65',
+            doneText: '下次打開 App 就會寫進帳本',
+            undo: '復原',
+          ),
+          const OpenApp('記一筆', QuickAction.expense),
+        ],
       ),
     );
     expect(
@@ -91,12 +124,24 @@ void main() {
       // 3 hours: 3 × 60 × 60 × 1000 milliseconds.
       ('nudge', 'expense', 10800000, 30),
     );
-    expect(fields.containsKey('recurring'), isFalse);
+    expect(fields['quiet'], isFalse);
+    expect(fields['actions'], [
+      {
+        'label': '記 早餐店 65',
+        'do': 'record',
+        'entry': 'e1',
+        'day': '2026-11-23',
+        'done': '記好了：早餐店 65',
+        'doneText': '下次打開 App 就會寫進帳本',
+        'undo': '復原',
+      },
+      {'label': '記一筆', 'do': 'open', 'quick': 'expense'},
+    ]);
   });
 
   test('AND-11: the channels go with their names', () {
     expect(AndroidNotifications.channels, [
-      {'id': 'due', 'name': '到期提醒', 'about': '定期扣款、卡費到期'},
+      {'id': 'due', 'name': '到期提醒', 'about': '每天早上一則：扣款、卡費、發票開獎'},
       {'id': 'nudge', 'name': '每日記帳提醒', 'about': '當天還沒記帳時提醒'},
       {'id': 'budget', 'name': '預算提醒', 'about': '預算用到警示比例或超支時'},
     ]);

@@ -142,9 +142,6 @@ final class ReviewPhone implements NotifyPort {
   Future<void> test({required bool exact}) async {}
 
   @override
-  Future<void> post(Alert alert, int id) async {}
-
-  @override
   Future<ReminderStatus> status() async => allowed;
 
   @override

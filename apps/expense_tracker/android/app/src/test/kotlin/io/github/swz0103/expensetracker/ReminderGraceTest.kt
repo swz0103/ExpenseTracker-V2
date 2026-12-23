@@ -3,9 +3,11 @@ package io.github.swz0103.expensetracker
 import io.github.swz0103.expensetracker.ReminderGrace.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.TimeZone
 
 /**
  * AND-02, AND-03: what becomes of a kept alert when the plan is armed
@@ -41,6 +43,35 @@ class ReminderGraceTest {
         assertEquals(Step.DROP, ReminderGrace.step(nine, 3 * hour, nine + 3 * hour + 1, posted = false))
         // An alert of an earlier version has no grace.
         assertEquals(Step.DROP, ReminderGrace.step(nine, 0, nine + 1, posted = false))
+    }
+
+    @Test
+    fun inTheQuietHoursAnAlertDueWaits() {
+        assertEquals(Step.WAIT, ReminderGrace.step(nine, 12 * hour, nine + hour, posted = false, quiet = true))
+        // Still to come, posted, or past its grace, it is as at any hour.
+        assertEquals(Step.ARM, ReminderGrace.step(nine, 12 * hour, nine - 1, posted = false, quiet = true))
+        assertEquals(Step.DONE, ReminderGrace.step(nine, 12 * hour, nine + hour, posted = true, quiet = true))
+        assertEquals(Step.DROP, ReminderGrace.step(nine, hour, nine + hour + 1, posted = false, quiet = true))
+    }
+
+    @Test
+    fun theQuietHoursEndAtTheNextMorning() {
+        val taipei = TimeZone.getTimeZone("Asia/Taipei")
+        fun at(day: Int, h: Int, m: Int = 0) = Reminders.wallClock(2026, 11, day, h, m, taipei)
+        fun end(now: Long) = ReminderGrace.quietEnd(now, 22, 8, taipei)
+        // From 22:00 to 8:00, midnight between.
+        assertNull(end(at(19, 21, 59)))
+        assertEquals(at(20, 8), end(at(19, 22)))
+        assertEquals(at(20, 8), end(at(19, 23, 30)))
+        assertEquals(at(20, 8), end(at(20, 0)))
+        assertEquals(at(20, 8), end(at(20, 7, 59)))
+        assertNull(end(at(20, 8)))
+        assertNull(end(at(20, 12)))
+        // Within one day, over a month's end, and with none.
+        assertEquals(at(19, 15), ReminderGrace.quietEnd(at(19, 13, 20), 13, 15, taipei))
+        assertNull(ReminderGrace.quietEnd(at(19, 15), 13, 15, taipei))
+        assertEquals(Reminders.wallClock(2026, 12, 1, 8, 0, taipei), end(at(30, 23)))
+        assertNull(ReminderGrace.quietEnd(at(19, 23), 0, 0, taipei))
     }
 
     @Test
