@@ -260,6 +260,8 @@ const capturePaths = <(String, List<String>)>[
   ('通知匣 選卡片', [_inbox, '選卡片']),
   ('通知匣 記一筆', [_inbox, 'UBER *TRIP']),
   ('通知匣 讀不懂的', [_inbox, '國泰世華通知']),
+  ('通知匣 電子發票 選帳戶', [_inbox, '選帳戶']),
+  ('通知匣 電子發票 全部', [_inbox, '選帳戶', '^隨身現金', '看全部 9 筆']),
   ('通知匣 處理過的', [_inbox, '處理過的']),
   ('自動帶入', _carried),
   ('刷卡自動入帳 開著', [..._carried, '刷卡自動入帳']),
@@ -268,7 +270,7 @@ const capturePaths = <(String, List<String>)>[
   ('從 Gmail 帶入 未經驗證', [..._carried, '從 Gmail 帶入', '出現「未經驗證」的畫面？']),
   ('從 Gmail 帶入 開著', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入']),
 ];
-const _inbox = '~通知匣，5 筆待處理';
+const _inbox = '~通知匣，14 筆待處理';
 const _carried = ['更多', '設定', '匯入與匯出'];
 
 /// To 紀錄, with those ticked booked.

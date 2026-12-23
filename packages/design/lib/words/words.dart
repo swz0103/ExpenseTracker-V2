@@ -71,6 +71,9 @@ abstract final class Words {
   /// An e-invoice: the tag an invoice entry carries, and the word its
   /// number follows in the note (`invoiceNote`).
   static const invoice = '發票';
+
+  /// The invoices of a carrier: what an import takes and a mail brings.
+  static const eInvoices = '電子發票';
   static const receipt = '收據';
   static const date = '日期';
   static const amount = '金額';

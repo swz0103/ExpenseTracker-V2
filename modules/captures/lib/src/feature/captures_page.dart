@@ -36,8 +36,21 @@ class _CapturesPageState extends State<CapturesPage> {
   /// are ticked as [_isTicked] says.
   final _byHand = <String, bool>{};
 
+  /// The account picked to pay the e-invoices; until one is, the one that
+  /// paid the last.
+  String? _payer;
+
+  /// The long groups shown whole, by what tells them apart.
+  final _whole = <String>{};
+
   bool _isTicked(CaptureDraft draft) =>
       draft.ready && (_byHand[draft.capture.id] ?? !draft.like);
+
+  static String _nameOf(CaptureGroup group) => group.invoices
+      ? CaptureWords.invoices
+      : group.unread
+      ? CaptureWords.unread
+      : group.card?.id ?? group.digits ?? CaptureWords.noCard;
 
   void _book(BuildContext context, List<CaptureDraft> ticked) => scope.tell(
     context,
@@ -83,6 +96,17 @@ class _CapturesPageState extends State<CapturesPage> {
     );
   }
 
+  Future<void> _pickPayer(BuildContext context, CaptureGroup group) async {
+    final picked = await scope.looks.pickPayer(
+      context,
+      scope.page.book,
+      title: CaptureWords.whichPayer,
+      selected: group.card?.id,
+      among: scope.book.payers,
+    );
+    if (picked != null && mounted) setState(() => _payer = picked);
+  }
+
   List<Widget> _foot(BuildContext context) => [
     if (scope.access.offered && !scope.access.on)
       QuietRow(
@@ -113,7 +137,7 @@ class _CapturesPageState extends State<CapturesPage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: scope.changes,
     builder: (context, _) {
-      final drafts = draftsOf(scope.book);
+      final drafts = draftsOf(scope.book, payer: _payer);
       final ticked = drafts.where(_isTicked).toList();
       final ids = {for (final d in ticked) d.capture.id};
       final sum = ticked.fold(0, (sum, d) => sum + d.capture.amount);
@@ -151,7 +175,11 @@ class _CapturesPageState extends State<CapturesPage> {
                       ),
                       onOpen: _open,
                       onPickCard: () => _pickCard(context, group).ignore(),
+                      onPickPayer: () => _pickPayer(context, group).ignore(),
                       onSkip: () => _skip(context, group.ids),
+                      onAll: _whole.contains(_nameOf(group))
+                          ? null
+                          : () => setState(() => _whole.add(_nameOf(group))),
                     ),
                   ),
                 ..._foot(context),

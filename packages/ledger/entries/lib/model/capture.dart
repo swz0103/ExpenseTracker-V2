@@ -28,8 +28,9 @@ final class CaptureSource {
   String toString() => 'CaptureSource($id, $from)';
 }
 
-/// Money a card spent, as a message told of it: how much, when, where and
-/// on which card. Nothing of it is in the book until it is booked.
+/// Money spent, as a message told of it: how much, when, where and on which
+/// card, or, of an e-invoice, for what ([invoice]). Nothing of it is in the
+/// book until it is booked.
 ///
 /// A message that tells of a purchase in words no reader knows is one too,
 /// with its own [text] and no [amount], for the person to read and book.
@@ -42,6 +43,7 @@ final class Capture {
     required this.sources,
     this.lastFour,
     this.kind,
+    this.invoice,
     this.text,
     this.state = CaptureState.waiting,
   });
@@ -54,7 +56,8 @@ final class Capture {
   final int amount;
 
   /// The minute it was spent, as the clock on the wall said, kept in UTC
-  /// as every day in the book is.
+  /// as every day in the book is; of an e-invoice, which has only its day,
+  /// that day.
   final DateTime at;
 
   /// The shop as the message names it; empty when it names none.
@@ -66,6 +69,11 @@ final class Capture {
   /// What the message says the money went on, such as 餐飲: the bank's word,
   /// told where it does not name the shop; null when it says none.
   final String? kind;
+
+  /// Of an e-invoice, the note its entry takes: what was bought and its
+  /// number, as one scanned or imported has. Null for what a card's bank
+  /// tells of; an invoice in turn never says what paid it.
+  final String? invoice;
 
   /// The message itself, when it could not be read; null for one that was.
   final String? text;
@@ -120,6 +128,7 @@ final class Capture {
     merchant: merchant ?? this.merchant,
     lastFour: lastFour,
     kind: kind ?? this.kind,
+    invoice: invoice,
     text: text,
     sources: sources ?? this.sources,
     state: state ?? this.state,

@@ -25,6 +25,32 @@ abstract final class DemoInvoiceWords {
   static const _market = '全聯福利中心';
 }
 
+/// The ministry's monthly mail the demo book's 通知匣 was read from: a
+/// longer month's e-invoices, their file laid out as the ministry does.
+abstract final class DemoInvoiceMailWords {
+  /// The day of September 2026, the shop, the sum, and what was bought.
+  static const bought = [
+    ('28', '全聯福利中心', 236, '雞蛋'),
+    ('26', '路易莎咖啡', 95, '美式咖啡'),
+    ('24', '誠品書店', 450, '小說'),
+    ('22', '全家便利商店', 58, '御飯糰'),
+    ('19', '台灣中油', 1050, '95 無鉛'),
+    ('16', '屈臣氏', 329, '洗髮精'),
+    ('11', '麥當勞', 169, '套餐'),
+    ('08', '全聯福利中心', 412, '衛生紙'),
+    ('03', '八方雲集', 110, '鍋貼'),
+  ];
+
+  static String file() => [
+    '表頭=M|載具名稱|載具號碼|發票日期|商店統編|商店店名|發票號碼|總金額|發票狀態|',
+    for (final (i, (day, shop, sum, item)) in bought.indexed) ...[
+      'M|手機條碼|/ABC1234|202609$day|12345678|$shop|'
+          'EF1000000$i|$sum|開立|',
+      'D|EF1000000$i|$sum|$item|',
+    ],
+  ].join('\n');
+}
+
 /// The notices the demo book's 通知匣 was read from, written as the bank
 /// writes them.
 abstract final class DemoNoticeWords {

@@ -1,3 +1,4 @@
+import 'package:core/time/utc_days.dart';
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show guessCategory;
@@ -23,6 +24,40 @@ final class LedgerCaptures implements CapturesBook {
       if (a.kind == AccountKind.card)
         CaptureCard(id: a.id, name: a.name, lastFour: a.lastFour),
   ];
+
+  /// The kinds of account a shop is paid from.
+  static const _pays = {
+    AccountKind.cash,
+    AccountKind.bank,
+    AccountKind.wallet,
+    AccountKind.card,
+  };
+
+  @override
+  List<CaptureCard> get payers => [
+    for (final a in ledger.accounts.open)
+      // An invoice is in NT$: only an account in it can pay one.
+      if (_pays.contains(a.kind) && a.currency == homeCode)
+        CaptureCard(id: a.id, name: a.name, lastFour: a.lastFour),
+  ];
+
+  @override
+  String? get lastPayer {
+    final on = <String, int>{};
+    DateTime? month;
+    for (final c in ledger.captures.done) {
+      if (c.invoice == null) continue;
+      final account = entryOf(c)?.account;
+      if (account == null || !payers.any((p) => p.id == account)) continue;
+      // The latest month's alone: what the person does now.
+      if (monthStart(c.at) != (month ??= monthStart(c.at))) break;
+      on[account] = (on[account] ?? 0) + 1;
+    }
+    return on.keys.fold<String?>(
+      null,
+      (most, id) => most == null || on[id]! > on[most]! ? id : most,
+    );
+  }
 
   @override
   DateTime get today => ledger.today;

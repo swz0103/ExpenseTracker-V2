@@ -32,6 +32,30 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('its line stays one where there is little room; a message is '
+      'told whole', (tester) async {
+    Future<double> tall({required bool message}) async {
+      await onScreen(
+        tester,
+        SizedBox(
+          width: 130,
+          child: CaptureRow(
+            mark: (Glyph.food, AppColors.accent),
+            title: '店',
+            line: const TextSpan(text: '昨天 · 交通通勤'),
+            message: message,
+            spoken: '',
+            onTap: null,
+          ),
+        ),
+      );
+      return tester.getSize(find.text('昨天 · 交通通勤')).height;
+    }
+
+    final one = await tall(message: false);
+    expect(await tall(message: true), greaterThan(one * 1.5));
+  });
+
   test('a shop not told is called by where it was heard of', () {
     expect(shopOf(captureOf('a')), '早餐店');
     expect(shopOf(captureOf('a'), known: '豆漿店'), '豆漿店');
@@ -47,5 +71,7 @@ void main() {
   test('when it was, as a list of recent events tells it', () {
     final today = DateTime.utc(2026, 12, 21);
     expect(whenOf(captureOf('a'), today), '昨天 16:53');
+    // An e-invoice has only its day.
+    expect(whenOf(invoiced('i'), today), '昨天');
   });
 }

@@ -1,3 +1,5 @@
+import 'package:domain/data_exchange.dart'
+    show InvoiceRefusal, readInvoiceLines;
 import 'package:ledger_entries/model.dart' show homeCode;
 import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;
@@ -5,6 +7,10 @@ import 'package:ledger_entries/rules.dart' show captureIssues;
 import '../model/words.dart';
 import 'bank_words.dart';
 import 'mail.dart';
+
+/// The note an e-invoice's entry takes, from the [items] bought and the
+/// invoice's [number].
+typedef InvoiceNote = String Function(List<String> items, String number);
 
 /// The mails that are read, each with how: a bank's is added once there is
 /// a sample of it (docs/ui-redesign/auto-import-samples.md). Its name is
@@ -15,11 +21,30 @@ enum MailReader {
     MailWords.cathaySubject,
     CaptureWords.cathayMail,
     _cathay,
+  ),
+
+  /// The month's e-invoices on the person's carrier, in the file sent
+  /// along on the 2nd of the next: the last such mail is looked for too as
+  /// the reading is turned on.
+  invoiceMail(
+    'einvoice.nat.gov.tw',
+    MailWords.invoiceSubject,
+    CaptureWords.invoiceMail,
+    _invoices,
+    inFile: true,
+    before: Duration(days: 24),
   );
 
-  const MailReader(this.domain, this.subject, this.label, this._read);
+  const MailReader(
+    this.domain,
+    this.subject,
+    this.label,
+    this._read, {
+    this.inFile = false,
+    this.before = Duration.zero,
+  });
 
-  /// Where the bank writes from: the name its addresses end in, as the
+  /// Where its sender writes from: the name its addresses end in, as the
   /// machine that sends them is not always the same one.
   final String domain;
 
@@ -29,7 +54,14 @@ enum MailReader {
   /// Where a purchase heard of through it is said to come from.
   final String label;
 
-  final List<_Told> Function(String text) _read;
+  /// Whether what it tells is in the file sent along, not in its words.
+  final bool inFile;
+
+  /// How much longer ago than the others such a mail may have come and
+  /// still be read, as the reading is turned on.
+  final Duration before;
+
+  final List<_Told>? Function(String text, InvoiceNote noteOf) _read;
 
   /// What finds these mails, those that came since [since], in Gmail's own
   /// search box: thrown away or not, as many a person does with them once
@@ -46,11 +78,12 @@ enum MailReader {
   /// The purchases [mail] tells of, each by the mail's id and its place in
   /// it ([mailOf]). One in words not known, such as a refund, is not
   /// guessed at: its own words are kept ([Capture.text]) for the person
-  /// to read; and of a mail with none that is known, its subject.
-  List<Capture> purchasesIn(Mail mail) {
-    final told = _read(mail.text);
+  /// to read; and of a mail with none that is known, its subject. [noteOf]
+  /// writes an e-invoice's note.
+  List<Capture> purchasesIn(Mail mail, {required InvoiceNote noteOf}) {
+    final told = _read(mail.text, noteOf);
+    if (told == null) return [_unread(mail, 0, mail.subject)];
     return [
-      if (told.isEmpty) _unread(mail, 0, mail.subject),
       for (final (i, one) in told.indexed)
         _purchase(mail, i, one) ?? _unread(mail, i, one.words),
     ];
@@ -85,6 +118,7 @@ enum MailReader {
       merchant: shopName(told.shop),
       lastFour: told.lastFour,
       kind: told.kind.isEmpty ? null : told.kind,
+      invoice: told.invoice,
       sources: [source],
     );
     return captureIssues(read, currency: homeCode).isEmpty ? read : null;
@@ -104,16 +138,17 @@ enum MailReader {
 }
 
 /// A purchase as a mail tells of it: null for an [amount] or a time not
-/// written as its reader knows them, and all of it in the bank's own
-/// [words].
+/// written as its reader knows them, and all of it in its sender's own
+/// [words]; the note of an e-invoice ([invoice]).
 final class _Told {
   const _Told({
     required this.amount,
     required this.at,
-    required this.lastFour,
     required this.shop,
-    required this.kind,
     required this.words,
+    this.lastFour,
+    this.kind = '',
+    this.invoice,
   });
 
   final int? amount;
@@ -121,6 +156,7 @@ final class _Told {
   final String? lastFour;
   final String shop;
   final String kind;
+  final String? invoice;
   final String words;
 }
 
@@ -131,8 +167,8 @@ final _minute = RegExp(r'^(\d{1,2}):(\d{2})$');
 
 /// The purchases of 國泰世華's daily mail ([MailWords.cathaySubject]): each
 /// cell under the head of its column, so one more or in another order does
-/// not put a figure in another's place.
-List<_Told> _cathay(String text) {
+/// not put a figure in another's place. Null for a mail with none.
+List<_Told>? _cathay(String text, InvoiceNote noteOf) {
   final told = <({String? digits, Map<String, String> cells})>[];
   String? digits;
   List<String>? heads;
@@ -154,6 +190,7 @@ List<_Told> _cathay(String text) {
       heads = null;
     }
   }
+  if (told.isEmpty) return null;
   return [
     for (final (:digits, :cells) in told)
       _Told(
@@ -184,3 +221,34 @@ DateTime? _when(String day, String minute) =>
       ]),
       _ => null,
     };
+
+/// The e-invoices of the file the ministry sends along ([text]), the same
+/// lines a carrier's file has: voided ones and those of nothing left out,
+/// and one that cannot be read told by its shop and number. Null for a
+/// file laid out some other way, or none.
+List<_Told>? _invoices(String text, InvoiceNote noteOf) {
+  if (!text.contains(MailWords.invoiceHead)) return null;
+  final (:invoices, :refused) = readInvoiceLines(text);
+  final lines = text.split('\n');
+  return [
+    for (final i in invoices)
+      _Told(
+        amount: i.amount.minorUnits.toInt(),
+        at: i.date.asUtcMidnight,
+        shop: i.seller,
+        invoice: noteOf(i.items, i.number),
+        words: '${i.seller} ${i.number}',
+      ),
+    for (final (:number, :seller, :line, :why) in refused)
+      if (switch (why) {
+        InvoiceRefusal.voided || InvoiceRefusal.repeated => false,
+        InvoiceRefusal.badAmount => !_ofNothing.hasMatch(lines[line - 1]),
+        _ => true,
+      })
+        _Told(amount: null, at: null, shop: seller, words: '$seller $number'),
+  ];
+}
+
+/// An invoice's line whose total, its eighth cell, is nothing: what was
+/// bought was given away.
+final _ofNothing = RegExp(r'^(?:[^|]*\|){7}\s*0+(?:\.0+)?\s*\|');

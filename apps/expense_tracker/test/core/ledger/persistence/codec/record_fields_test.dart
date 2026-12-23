@@ -172,6 +172,7 @@ void main() {
           merchant: 'm',
           lastFour: '1234',
           kind: 'k',
+          invoice: 'i',
           text: 't',
           sources: const [CaptureSource('c', 'bank')],
           state: CaptureState.booked,

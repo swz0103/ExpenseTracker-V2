@@ -36,6 +36,7 @@ class CapturesDonePage extends StatelessWidget {
           : (Glyph.close, AppColors.muted),
       title: shop,
       line: TextSpan(text: capture.text ?? CaptureWords.line([when, from])),
+      message: capture.text != null,
       spoken: CaptureWords.spokenLine([
         shop,
         if (amount > 0) scope.spoken(amount),
