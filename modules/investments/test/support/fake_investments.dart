@@ -114,11 +114,12 @@ final class FakeInvestments implements InvestmentsBook {
     this.typedDays = const {},
     this.olderDays = const {},
     this.quotes,
-    this.shortNames,
+    ShortNamesKept? shortNames,
     this.prices,
     this.hidden = false,
     DateTime? day,
-  }) : today = day ?? DateTime.utc(2026, 10, 9);
+  }) : today = day ?? DateTime.utc(2026, 10, 9),
+       shortNames = shortNames ?? FakeShortNames();
 
   @override
   final List<Holding> holdings;
@@ -157,7 +158,7 @@ final class FakeInvestments implements InvestmentsBook {
   final Quotes? quotes;
 
   @override
-  final ShortNamesKept? shortNames;
+  final ShortNamesKept shortNames;
 
   @override
   final PriceHistory? prices;

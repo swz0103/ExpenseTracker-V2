@@ -226,12 +226,11 @@ void installModules(Contributions contributions, ModuleHost host) {
     contributions,
     host,
     // The pages are given the app's book, LedgerBook, and its frame,
-    // AppShellNav, with the market feed and the short names given to
-    // stocks (module_pages.dart); 更多 gives no frame.
+    // AppShellNav, with the market feed (module_pages.dart); 更多 gives
+    // no frame.
     reads: (book, nav) => LedgerInvestments(
       (book as LedgerBook).ledger,
       market: nav is AppShellNav ? nav.market : null,
-      names: nav is AppShellNav ? nav.holdingNames : null,
     ),
     headerEnd: (book, nav) => InboxButton(
       (book as LedgerBook).ledger,

@@ -36,6 +36,18 @@ void main() {
     expect(book.today, today);
   });
 
+  test('a shop given another name in 商家 is booked under it from then on', () {
+    const told = 'GOOGLE*YOUTUBE MEMBER';
+    final ledger = bookOf();
+    final book = LedgerCaptures(ledger);
+    ledger.captureCommands.hear([captureOf('a', merchant: told)]);
+    book.book([draftsOf(book).single.entry]);
+    ledger.entryCommands.renameMerchant(told, 'YouTube');
+    final next = DateTime.utc(2027, 1, 20, 16, 53);
+    ledger.captureCommands.hear([captureOf('b', merchant: told, at: next)]);
+    expect(draftsOf(book).single.entry.merchant, 'YouTube');
+  });
+
   test('what waits is booked as an entry, taken out again by its undo', () {
     final ledger = bookOf();
     final book = LedgerCaptures(ledger);

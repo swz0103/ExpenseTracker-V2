@@ -74,9 +74,8 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// Each stock's past daily closes, when [quotes] keeps them.
   PriceHistory? get prices;
 
-  /// The short names the person gave stocks, read and kept; null where
-  /// none can be kept.
-  ShortNamesKept? get shortNames;
+  /// The short names the person gave stocks, read and kept.
+  ShortNamesKept get shortNames;
 
   /// Keeps a fault a page caught and went on from in the app's error log,
   /// under [what] it was doing.
@@ -104,8 +103,8 @@ abstract interface class Quotes {
 }
 
 /// The short names the person gave stocks on 投資 (長按改名), by code: kept
-/// by the app among its settings, on this phone; a listener added hears
-/// each change.
+/// in the book, so a backup carries them; a listener added hears each
+/// change.
 abstract interface class ShortNamesKept {
   /// What the person calls [code]; null for the name it comes with.
   String? of(String code);

@@ -48,7 +48,7 @@ void main() {
           held: held,
           name: name ?? held.name,
           onTap: onTap ?? () {},
-          onRename: onRename,
+          onRename: onRename ?? () {},
         ),
       ),
     ),
@@ -175,6 +175,7 @@ void main() {
       'first, two to a row', (tester) async {
     final semantics = tester.ensureSemantics();
     final opened = <String>[];
+    final renamed = <String>[];
     await onScreen(
       tester,
       StockGroup(
@@ -187,6 +188,7 @@ void main() {
         ],
         names: const {'1': '少少', '2': '多', '3': '中'},
         onOpen: (h) => opened.add(h.code),
+        onRename: (h) => renamed.add(h.code),
       ),
     );
     expect(
@@ -209,9 +211,8 @@ void main() {
     expect(next.width, most.width);
     await tester.tap(find.text('中'));
     expect(opened, ['3']);
-    // None can be kept: nothing to rename.
     await tester.longPress(find.text('中'));
-    expect(find.byType(Dialog), findsNothing);
+    expect(renamed, ['3']);
     semantics.dispose();
   });
 }
