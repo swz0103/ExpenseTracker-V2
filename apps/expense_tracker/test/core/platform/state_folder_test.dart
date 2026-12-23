@@ -114,9 +114,9 @@ void main() {
     // Kept since 0.22: the overview's backup reminder closed (UX-02),
     // 隱藏金額 (SEC-03), its first steps closed (UX-12), 開始使用
     // closed (N2), the month whose 回顧 was put away, the photos for
-    // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the short names given
-    // to stocks on 投資, the invoice lottery's winning numbers, and when
-    // each budget notice in the phone's plan was first seen.
+    // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
+    // lottery's winning numbers, and when each budget notice in the
+    // phone's plan was first seen.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -125,7 +125,6 @@ void main() {
       'startCardClosed',
       'recapClosed',
       'drivePhotosWaiting',
-      'holdingNames',
       'milestoneStep',
       'winningNumbers',
       'budgetTold',
@@ -136,12 +135,12 @@ void main() {
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still, and which
-    // stocks were named and which budgets were told are.
+    // budgets were told are.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
-        'budgetAlerted', 'budgetTold', 'noticeSalt', 'holdingNames',
+        'budgetAlerted', 'budgetTold', 'noticeSalt',
       },
     );
   });
@@ -663,7 +662,7 @@ void main() {
       // Every part with private keys, whether or not it had any there.
       expect(
         jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
-        containsPair('elsewhere', ['reminders', 'backup', 'investments']),
+        containsPair('elsewhere', ['reminders', 'backup']),
       );
       await IOOverrides.runWithIOOverrides(() async {
         final c = await open(keystore: keystore);

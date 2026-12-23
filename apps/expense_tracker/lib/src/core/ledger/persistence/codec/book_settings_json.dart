@@ -18,6 +18,10 @@ const brokerSettingId = 'broker';
 /// The id on [settingShelf] of what book step 9 put right (D153).
 const autoFixSettingId = 'autoFixes';
 
+/// The id on [settingShelf] of the short names given to stocks (改簡稱).
+/// A version before them lets the row be, and carries it in its backups.
+const stockNamesSettingId = 'stockNames';
+
 /// [s] as kept on [settingShelf]. The data source adds the row's version
 /// and keeps any field a later version wrote (record_fields.dart).
 Map<String, Object?> brokerSettingsToJson(BrokerSettings s) => {
@@ -116,6 +120,22 @@ List<AutoFix> autoFixesKept(String? body) {
   ];
 }
 
+/// [names], by code, as the row of [stockNamesSettingId] keeps them.
+String stockNamesBody(Map<String, String> names) => jsonEncode({
+  'id': stockNamesSettingId,
+  'names': names,
+  '_v': recordVersion,
+});
+
+/// The names the row [body] of [stockNamesSettingId] keeps, by code; none
+/// for no row, and one that is no name is left out.
+Map<String, String> stockNamesKept(String? body) => {
+  if (body != null)
+    if (readableRecord(body)?['names'] case final Map<String, Object?> names)
+      for (final MapEntry(key: code, value: name) in names.entries)
+        if (name is String && name.isNotEmpty) code: name,
+};
+
 /// [value] when it is text, else null.
 String? _textOrNull(Object? value) => value is String ? value : null;
 
@@ -133,7 +153,8 @@ String autoFixesSeenBody(String? body, List<AutoFix> seen) {
 
 /// The rows of [settingShelf] [batch] changes, by id, each made from the
 /// row kept before it (null for none), at [at] (ms since the epoch): the
-/// broker's terms (D146), and the fixes the person said 看過了 of (D161).
+/// broker's terms (D146), the fixes the person said 看過了 of (D161), and
+/// the short names given to stocks.
 List<(String, String Function(String? kept))> settingRowsOf(
   WriteBatch batch,
   int at,
@@ -142,4 +163,6 @@ List<(String, String Function(String? kept))> settingRowsOf(
     (brokerSettingId, (kept) => brokerSettingsBody(broker, kept, at)),
   if (batch.seenFixes case final seen when seen.isNotEmpty)
     (autoFixSettingId, (kept) => autoFixesSeenBody(kept, seen)),
+  if (batch.stockNames case final names?)
+    (stockNamesSettingId, (_) => stockNamesBody(names)),
 ];

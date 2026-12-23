@@ -16,6 +16,9 @@ abstract interface class BookSettingsReader {
   /// What the book step of D153 put right by itself, oldest first.
   List<AutoFix> get autoFixes;
 
+  /// The short names the person gave stocks on 投資 (改簡稱), by code.
+  Map<String, String> get stockNames;
+
   /// Told when the settings change, and when the book is read again
   /// (reloaded or reset): never by an entry or any other record, so what
   /// follows the settings does no work when an entry is saved.
@@ -25,11 +28,16 @@ abstract interface class BookSettingsReader {
 /// The settings kept in the book rather than on the phone, so a backup
 /// carries them. Plain state; the ledger decides when a change is kept.
 final class BookSettingsRepository implements BookSettingsReader {
-  BookSettingsRepository({this._broker, List<AutoFix> autoFixes = const []})
-    : _autoFixes = List.unmodifiable(autoFixes);
+  BookSettingsRepository({
+    this._broker,
+    List<AutoFix> autoFixes = const [],
+    Map<String, String> stockNames = const {},
+  }) : _autoFixes = List.unmodifiable(autoFixes),
+       _stockNames = Map.unmodifiable(stockNames);
 
   BrokerSettings? _broker;
   List<AutoFix> _autoFixes;
+  Map<String, String> _stockNames;
 
   @override
   List<AutoFix> get autoFixes => _autoFixes;
@@ -39,6 +47,21 @@ final class BookSettingsRepository implements BookSettingsReader {
 
   @override
   bool get brokerKept => _broker != null;
+
+  @override
+  Map<String, String> get stockNames => _stockNames;
+
+  /// Calls the stock [code] by [name], or by the name it comes with for
+  /// null; whether that changed what is kept.
+  bool nameStock(String code, String? name) {
+    if (_stockNames[code] == name) return false;
+    _stockNames = Map.unmodifiable({
+      for (final MapEntry(key: other, value: kept) in _stockNames.entries)
+        if (other != code) other: kept,
+      code: ?name,
+    });
+    return true;
+  }
 
   /// Sets the broker's terms; whether that changed what is kept.
   bool setBroker(BrokerSettings broker) {
@@ -73,6 +96,7 @@ final class BookSettingsRepository implements BookSettingsReader {
   void replaceWith(BookSettingsRepository other) {
     _broker = other._broker;
     _autoFixes = other._autoFixes;
+    _stockNames = other._stockNames;
   }
 
   @override

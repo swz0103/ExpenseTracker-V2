@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:expense_tracker/src/app/review_list.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/book_settings_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/account_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/category_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.dart';
@@ -437,9 +438,11 @@ void main() {
       holdings: const [],
       budgets: const [],
       recurring: const [],
-      autoFixes: [
-        AutoFix(entry: 'usd-fee', kind: AutoFixKind.fee, on: day(10, 1)),
-      ],
+      settings: BookSettingsRepository(
+        autoFixes: [
+          AutoFix(entry: 'usd-fee', kind: AutoFixKind.fee, on: day(10, 1)),
+        ],
+      ),
     );
     List<(String, String)> listed(ReviewList list) => [
       for (final i in [...list.toFix, ...list.autoFixed])
@@ -483,7 +486,9 @@ void main() {
           holdings: const [],
           budgets: const [],
           recurring: const [],
-          autoFixes: ledger.settings.autoFixes,
+          settings: BookSettingsRepository(
+            autoFixes: ledger.settings.autoFixes,
+          ),
         ),
       );
       expect(kept.count, afresh.count, reason: 'step $step');
@@ -502,7 +507,7 @@ void main() {
         holdings: const [],
         budgets: const [],
         recurring: const [],
-        autoFixes: fixes,
+        settings: BookSettingsRepository(autoFixes: fixes),
       ),
     );
     List<String> shown(ReviewList list) => [

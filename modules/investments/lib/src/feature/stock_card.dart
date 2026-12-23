@@ -26,7 +26,7 @@ class StockGroup extends StatelessWidget {
     required this.stocks,
     required this.names,
     required this.onOpen,
-    this.onRename,
+    required this.onRename,
   });
 
   final InvestmentsPageBook book;
@@ -39,14 +39,13 @@ class StockGroup extends StatelessWidget {
   final Map<String, String> names;
   final ValueChanged<Holding> onOpen;
 
-  /// Calls a stock by another name; null where none can be kept.
-  final ValueChanged<Holding>? onRename;
+  /// Calls a stock by another name.
+  final ValueChanged<Holding> onRename;
 
   @override
   Widget build(BuildContext context) {
     final ordered = [...stocks]..sort((a, b) => b.value.compareTo(a.value));
     final count = countOf(ordered.length, CountUnit.stocks);
-    final rename = onRename;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -82,7 +81,7 @@ class StockGroup extends StatelessWidget {
                 held: h,
                 name: names[h.code] ?? h.code,
                 onTap: () => onOpen(h),
-                onRename: rename == null ? null : () => rename(h),
+                onRename: () => onRename(h),
               ),
           ],
           columns: largeText(context) ? 1 : 2,
@@ -110,14 +109,14 @@ class StockCard extends StatelessWidget {
     required this.held,
     required this.name,
     required this.onTap,
-    this.onRename,
+    required this.onRename,
   });
 
   final InvestmentsPageBook book;
   final Holding held;
   final String name;
   final VoidCallback onTap;
-  final VoidCallback? onRename;
+  final VoidCallback onRename;
 
   static const padding = Space.s3;
 
@@ -164,15 +163,14 @@ class StockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(Radii.largeIncreased);
-    final rename = onRename;
     return Semantics(
       container: true,
       button: true,
       label: _said,
       onTap: onTap,
-      customSemanticsActions: rename == null
-          ? null
-          : {const CustomSemanticsAction(label: ListWords.rename): rename},
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: ListWords.rename): onRename,
+      },
       excludeSemantics: true,
       child: Pressable(
         depth: 0.98,
@@ -185,7 +183,7 @@ class StockCard extends StatelessWidget {
               Haptics.selection();
               onTap();
             },
-            onLongPress: rename,
+            onLongPress: onRename,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: padding,

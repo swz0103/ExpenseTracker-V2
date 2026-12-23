@@ -22,6 +22,7 @@ import 'market_sync.dart';
 import 'damage_report.dart';
 import 'opening_apart.dart';
 import 'ledger_data_source.dart';
+import '../repositories/book_settings_repository.dart';
 import '../ledger.dart';
 import 'codec/category_refs.dart';
 import 'quarantine.dart';
@@ -229,8 +230,11 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       trashClock: _trash.clock,
       receipts: book.receipts,
       drafts: book.drafts,
-      broker: brokerSettingsKept(book.settings[brokerSettingId]),
-      autoFixes: autoFixesKept(book.settings[autoFixSettingId]),
+      settings: BookSettingsRepository(
+        broker: brokerSettingsKept(book.settings[brokerSettingId]),
+        autoFixes: autoFixesKept(book.settings[autoFixSettingId]),
+        stockNames: stockNamesKept(book.settings[stockNamesSettingId]),
+      ),
       readHoldings: book.holdings,
       dataSource: this,
     );

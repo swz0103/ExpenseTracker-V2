@@ -39,6 +39,7 @@ final class WriteBatch {
     this.loans = const {},
     this.broker,
     this.seenFixes = const [],
+    this.stockNames,
     this.goals = const [],
     this.captures = const [],
   });
@@ -50,6 +51,10 @@ final class WriteBatch {
   /// The book step's fixes the person said 看過了 of (D161): kept seen in
   /// the settings shelf's row of fixes, and carried by a backup.
   final List<AutoFix> seenFixes;
+
+  /// The short names given to stocks (改簡稱), all of them, when changed:
+  /// kept on the settings shelf, and carried by a backup.
+  final Map<String, String>? stockNames;
 
   /// The terms of the loans among [accounts], by account id: written with
   /// the account they belong to (D142). The ledger fills them in as it
@@ -73,6 +78,7 @@ final class WriteBatch {
           putBack: putBack,
           broker: broker,
           seenFixes: seenFixes,
+          stockNames: stockNames,
           goals: goals,
           captures: captures,
           loans: {for (final a in accounts) a.id: ?loanOf(a.id)},
@@ -118,6 +124,7 @@ final class WriteBatch {
       receipts.isEmpty &&
       broker == null &&
       seenFixes.isEmpty &&
+      stockNames == null &&
       dropped.isEmpty;
 
   bool get isEmpty =>
@@ -133,5 +140,6 @@ final class WriteBatch {
       dropped.isEmpty &&
       broker == null &&
       seenFixes.isEmpty &&
+      stockNames == null &&
       drafts.isEmpty;
 }

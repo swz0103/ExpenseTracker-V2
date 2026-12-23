@@ -72,8 +72,6 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   /// Asks what to call [held] on this page, and keeps it; the name it
   /// goes by on its own takes the person's away.
   Future<void> _rename(Holding held) async {
-    final kept = _book.reads.shortNames;
-    if (kept == null) return;
     final own = _book.shortNames(given: false)[held.code] ?? held.code;
     final name = await askText(
       context,
@@ -82,7 +80,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       body: ListWords.renameWhy(own, longestGivenName),
     );
     if (name == null) return;
-    kept.keep(
+    _book.reads.shortNames.keep(
       held.code,
       name == own ? null : name.characters.take(longestGivenName).toString(),
     );
@@ -175,7 +173,6 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       ];
     }
     final names = book.shortNames();
-    final renames = book.reads.shortNames != null;
     // Sold-out stocks are listed apart and not counted as holdings.
     final groups = [
       (
@@ -205,17 +202,16 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
             stocks: stocks,
             names: names,
             onOpen: _open,
-            onRename: renames ? _rename : null,
+            onRename: _rename,
           ),
-      if (renames)
-        Center(
-          child: TextButton.icon(
-            onPressed: _renameOne,
-            icon: const GlyphIcon(Glyph.edit, size: 16),
-            label: const Text(ListWords.rename),
-            style: wordButton(AppColors.accent),
-          ),
+      Center(
+        child: TextButton.icon(
+          onPressed: _renameOne,
+          icon: const GlyphIcon(Glyph.edit, size: 16),
+          label: const Text(ListWords.rename),
+          style: wordButton(AppColors.accent),
         ),
+      ),
     ];
   }
 
@@ -228,7 +224,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       listenable: Listenable.merge([
         book.view.watch(const {BookTopic.entries, BookTopic.market}),
         if (market != null) _Heard(market.addListener, market.removeListener),
-        if (names != null) _Heard(names.addListener, names.removeListener),
+        _Heard(names.addListener, names.removeListener),
       ]),
       builder: (context, _) {
         final list = HeadedList(
