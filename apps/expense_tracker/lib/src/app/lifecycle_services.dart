@@ -14,9 +14,9 @@ import 'package:vault/ledger_vault.dart';
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
-import 'android/mail_adapter.dart';
 import 'android/notice_adapter.dart';
 import 'lottery_mornings.dart';
+import 'mail_book.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
@@ -43,7 +43,6 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/lottery/model/lottery_feed.dart';
-import '../features/captures/model/mail_feed.dart';
 import '../features/captures/model/notice_feed.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
@@ -242,12 +241,7 @@ final class LifecycleServices {
   /// build that Google Play gives to others (D213).
   late final MailAccess mail = _mail ?? const NoMail();
   late final _mail = android && canSelfUpdate
-      ? MailFeed(
-          preferences.mail,
-          androidMailBox(),
-          ledger: () => _ledger,
-          leaveShared: () => preferences.backup.driveLinked,
-        )
+      ? androidMailFeed(preferences, () => _ledger)
       : null;
 
   /// Closing prices and rates, once started.

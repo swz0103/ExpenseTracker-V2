@@ -7,6 +7,14 @@ import '../../../core/platform/sync_job.dart';
 import 'mail_box.dart';
 import 'mail_settings.dart';
 
+/// What the reading takes of the open book: the day it is there, the
+/// purchases it keeps, and where those a mail tells of go.
+typedef MailBook = ({
+  DateTime today,
+  CaptureReader captures,
+  void Function(List<Capture> heard) take,
+});
+
 /// The mails a bank writes of each purchase, read from the person's Gmail
 /// into 通知匣 ([MailReader]) while they have it on ([MailSettings]): as
 /// the ledger is opened, and as the app comes back, at most once an hour
@@ -16,7 +24,7 @@ final class MailFeed extends SyncJob implements MailAccess {
   MailFeed(
     this._settings,
     this._box, {
-    required this._ledger,
+    required this._book,
     required this._leaveShared,
     super.clock,
   }) : super(ErrorSteps.mail, gap: tryAgainAfter);
@@ -36,7 +44,7 @@ final class MailFeed extends SyncJob implements MailAccess {
   final MailBox _box;
 
   /// The open book; null before it is.
-  final Ledger? Function() _ledger;
+  final MailBook? Function() _book;
 
   /// Whether the leave Google gives the app is used for something else
   /// too, the backups on Drive: it is taken back only whole.
@@ -66,7 +74,7 @@ final class MailFeed extends SyncJob implements MailAccess {
     if (!await _box.signIn()) {
       throw const MailException(MailProblem.notAllowed);
     }
-    if (_ledger()?.today case final today?) {
+    if (_book()?.today case final today?) {
       _settings.turnOn(today.subtract(firstLook));
       await _readNew();
     }
@@ -108,14 +116,14 @@ final class MailFeed extends SyncJob implements MailAccess {
       }, force: force);
 
   Future<void> _readNew() async {
-    final ledger = _ledger();
-    if (ledger == null) return;
-    final today = ledger.today;
+    final book = _book();
+    if (book == null) return;
+    final (:today, :captures, :take) = book;
     for (final reader in MailReader.values) {
       final found = await _box.find(reader.searchSince(_from(today)));
       if (_over) return;
       final read = {
-        for (final c in [...ledger.captures.waiting, ...ledger.captures.done])
+        for (final c in captures.all)
           for (final s in c.sources) ?reader.mailOf(s),
       };
       // The earliest first, so one cut short goes on where it stopped.
@@ -123,7 +131,7 @@ final class MailFeed extends SyncJob implements MailAccess {
         if (read.contains(id) || _passed.contains(id)) continue;
         final told = await _open(reader, id, today);
         if (_over) return;
-        told.isEmpty ? _passed.add(id) : ledger.captureCommands.hear(told);
+        told.isEmpty ? _passed.add(id) : take(told);
       }
     }
     _settings.readUpTo(today);

@@ -27,7 +27,7 @@ void main() {
   final dart = appSources(root);
 
   test('every method the app asks of Android is answered there', () {
-    final sent = <String>{for (final s in dart) ..._sentNames(s.unit)};
+    final sent = _sentNames([for (final s in dart) s.unit]);
     final answered = <String>{for (final k in kotlin) ..._whenBranches(k)};
     expect(sent, isNotEmpty);
     expect(
@@ -89,30 +89,39 @@ Set<String> _whenBranches(String source) {
   return names;
 }
 
-/// The method names a unit sends with `invokeMethod` (or its list and map
-/// forms): a literal, or a
-/// parameter of the function around it, filled with a literal by each call
-/// of that function in the same unit (as the keystore's wrap and unwrap).
-Set<String> _sentNames(CompilationUnit unit) {
-  final finder = _Invokes()..run(unit);
+/// The method names [units] send with `invokeMethod` (or its list and map
+/// forms): a literal, or a parameter of the function around it, filled
+/// with a literal by each call of that function: a method's in the same
+/// unit (as the keystore's wrap and unwrap), a top-level function's in any
+/// (as `androidGoogleToken`'s).
+Set<String> _sentNames(List<CompilationUnit> units) {
+  final finders = [for (final unit in units) _Invokes()..run(unit)];
+  final everywhere = [for (final f in finders) ...f.calls];
   final names = <String>{};
-  for (final call in finder.found) {
-    final first = call.argumentList.arguments.first.argumentExpression;
-    if (first is SimpleStringLiteral) {
-      names.add(first.value);
-      continue;
-    }
-    if (first is! SimpleIdentifier) continue;
-    final function = call.thisOrAncestorOfType<MethodDeclaration>();
-    final name = function?.name.lexeme;
-    final at = function?.parameters?.parameters.indexWhere(
-      (parameter) => parameter.name?.lexeme == first.name,
-    );
-    if (name == null || at == null || at < 0) continue;
-    for (final caller in finder.calls) {
-      if (caller.methodName.name != name) continue;
-      final value = caller.argumentList.arguments[at].argumentExpression;
-      if (value is SimpleStringLiteral) names.add(value.value);
+  for (final finder in finders) {
+    for (final call in finder.found) {
+      final first = call.argumentList.arguments.first.argumentExpression;
+      if (first is SimpleStringLiteral) {
+        names.add(first.value);
+        continue;
+      }
+      if (first is! SimpleIdentifier) continue;
+      final method = call.thisOrAncestorOfType<MethodDeclaration>();
+      final function = call.thisOrAncestorMatching<FunctionDeclaration>(
+        (node) => node is FunctionDeclaration && node.parent is CompilationUnit,
+      );
+      final name = method?.name.lexeme ?? function?.name.lexeme;
+      final parameters =
+          method?.parameters ?? function?.functionExpression.parameters;
+      final at = parameters?.parameters.indexWhere(
+        (parameter) => parameter.name?.lexeme == first.name,
+      );
+      if (name == null || at == null || at < 0) continue;
+      for (final caller in method == null ? everywhere : finder.calls) {
+        if (caller.methodName.name != name) continue;
+        final value = caller.argumentList.arguments[at].argumentExpression;
+        if (value is SimpleStringLiteral) names.add(value.value);
+      }
     }
   }
   return names;
