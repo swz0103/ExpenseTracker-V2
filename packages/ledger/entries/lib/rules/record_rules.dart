@@ -1,4 +1,5 @@
 import '../model/account_kind.dart';
+import '../model/capture.dart';
 import '../model/goal.dart';
 import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf;
 import 'issues.dart';
@@ -155,3 +156,13 @@ List<RecordIssue> goalShapeIssues(Goal goal, {String? currency}) {
     if (least < 0) const GoalOverdrawn(),
   ];
 }
+
+/// Why a purchase read from outside the book cannot be kept to be booked:
+/// an amount of nothing, or more than an amount of [currency] may be (any
+/// currency's when none is given, as one read back is checked). One kept as
+/// the message it came in ([Capture.text]) has no amount yet.
+List<RecordIssue> captureIssues(Capture capture, {String? currency}) => [
+  if (capture.amount <= 0 && capture.text == null)
+    const MissingAmount(trade: false),
+  if (capture.amount > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
+];

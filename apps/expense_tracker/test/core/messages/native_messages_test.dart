@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/core/messages/native_messages.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart' show NoticeWords;
 
 /// The phone's own side shows no words and keeps no mark of its own
 /// (NAT-1): the app hands them over with each call, and the side keeps
@@ -47,6 +48,7 @@ void main() {
       'REMINDER_CONFIRM': NativeWords.reminderConfirm,
       'REMINDER_PUBLIC_TITLE': NativeWords.reminderPublicTitle,
       'REMINDER_PUBLIC_TEXT': NativeWords.reminderPublicText,
+      'CATHAY_CARD_NOTICE': NoticeWords.cathayMark,
       'UPDATE_CHANNEL': NativeWords.updateChannel,
       'UPDATE_CHANNEL_ABOUT': NativeWords.updateChannelAbout,
       'UPDATE_TITLE': NativeWords.updateTitle,

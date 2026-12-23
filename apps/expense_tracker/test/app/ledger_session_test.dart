@@ -224,6 +224,35 @@ void main() {
       disk = _Disk(steps, () => kept());
     });
 
+    test('a bank\'s notice waits in 通知匣, kept before it is taken out; '
+        'the rest is told of as before', () async {
+      final ledger = kept();
+      final (open, removed) = logged([
+        (
+          name: 'notice-n1.json',
+          plain: utf8.encode(
+            jsonEncode({
+              'kind': 'notice',
+              'id': 'n1',
+              'from': 'com.cathaybk.mymobibank.android',
+              'at': '2026-10-05T16:54',
+              'text':
+                  r'【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/10/05 16:53'
+                  '在早餐店刷卡，點擊查看消費明細',
+            }),
+          ),
+        ),
+        confirm('rent', '2026-10-05'),
+      ]);
+      final session = LedgerSession(load: () async => ledger, inbox: open);
+      final outcome = await session.readInbox(ledger);
+      expect(outcome?.booked, 1);
+      expect(outcome?.review, isEmpty);
+      expect(ledger.captures.waiting.single.merchant, '早餐店');
+      expect(removed, hasLength(2));
+      expect(steps.first, isNot(startsWith('removed')));
+    });
+
     test('REM-01: coming back books what was confirmed on a notification '
         'meanwhile', () async {
       final ledger = kept();

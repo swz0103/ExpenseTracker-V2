@@ -17,6 +17,8 @@ export 'package:ledger_entries/model/recurring.dart';
 
 export 'package:ledger_entries/model/goal.dart';
 
+export 'package:ledger_entries/model/capture.dart';
+
 export 'trashed.dart';
 export 'auto_fix.dart';
 export 'broker_settings.dart';

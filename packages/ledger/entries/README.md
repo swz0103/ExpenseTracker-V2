@@ -10,6 +10,7 @@
 - 問題分兩種嚴重度：`error` 拒絕寫入；`warning` 儲存前提醒、仍可儲存（目前只有「買股票後扣款帳戶餘額為負」）。
 - 紀錄：金額大於 0 且不超過 App 唯一的上限（`core` 的 `maxMinorUnits`：新台幣 999,999,999、美元 999,999,999.99）、日期是 UTC 午夜、轉帳要有另一個存在的轉入帳戶、外幣收支要有台幣金額、拆分每項大於 0 且合計等於總額、分期只限信用卡支出且 0–60 期，以及原有的投資、退款、卡費規則。
 - 定期項目：金額大於 0、間隔至少 1、日期 1–31、結束不早於開始。
+- 讀到、等著入帳的刷卡：金額大於 0、不超過上限（`captureIssues`）。
 - 帳戶：名稱不可空白、結帳日與繳款日 1–31、信用額度不為負。預算：額度不為負、提醒比例 1–100%。
 - 從備份讀回的紀錄另有一組「形狀」規則（`entryShapeIssues` 等）：只拒絕任何版本都不會寫出、也無法計算的資料，舊帳本照樣能還原。
 
@@ -21,6 +22,7 @@
 | `model/budget.dart` | `Budget`、`BudgetStep`、`allSpending` |
 | `model/budget_reads.dart` | `BudgetSpending`：預算、某月支出與紀錄、分類的上層 |
 | `model/recurring.dart` | `Recurring`、`RepeatUnit` |
+| `model/capture.dart` | `Capture`（讀到、還沒入帳的一筆刷卡）、`CaptureSource`、`CaptureState`；兩則訊息是不是同一筆的規則 `sameAs` |
 | `rules.dart` | `entryIssues`、`EntryFacts`、`RefundFacts`、`entryShapeIssues`、`recurringIssues`、`accountIssues`、`budgetIssues`（及各自的 shape 版本）、`RecordIssue` 與各問題、`Severity` |
 
 ## 不做什麼

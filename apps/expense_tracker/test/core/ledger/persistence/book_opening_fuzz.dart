@@ -19,6 +19,16 @@ const _goals = [
       '"since":"2026-05-01"}',
 ];
 
+/// Purchases read from outside the book, which none has kept yet either:
+/// one with all it can hold, and one with only what it must.
+const _captures = [
+  '{"id":"c1","amount":75,"day":"2026-12-20","minute":1013,'
+      '"merchant":"早餐店","lastFour":"1234","sources":[{"id":"c1",'
+      '"from":"cathay"},{"id":"w1","from":"wallet"}],"state":"booked"}',
+  '{"id":"c2","amount":5,"day":"2026-12-20","minute":0,'
+      '"sources":[{"id":"c2","from":"cathay"}]}',
+];
+
 /// R12, run by book_opening_test.dart: the books kept by every released
 /// version, their rows mutated at random (seeded), opened. Reading never throws, every row is read or
 /// set aside, and nothing read breaks restore's shape rules. A few
@@ -52,9 +62,11 @@ void bookOpeningFuzz() {
         rows.add(StoredRow(seq++, shelf, id, body));
       }
     }
-    for (final body in _goals) {
-      final id = (jsonDecode(body) as Map<String, Object?>)['id']! as String;
-      rows.add(StoredRow(seq++, 'goal', id, body));
+    for (final (shelf, bodies) in [('goal', _goals), ('capture', _captures)]) {
+      for (final body in bodies) {
+        final id = (jsonDecode(body) as Map<String, Object?>)['id']! as String;
+        rows.add(StoredRow(seq++, shelf, id, body));
+      }
     }
     return rows;
   }
@@ -153,6 +165,7 @@ void bookOpeningFuzz() {
           book.budgets.length +
           book.recurring.length +
           book.goals.length +
+          book.captures.length +
           book.trash.length;
       final expired = book.expired.where((c) => c.shelf == 'trash').length;
       // A mutated id can repeat another's, which the shelf keeps once.
@@ -168,6 +181,7 @@ void bookOpeningFuzz() {
         ...book.budgets,
         ...book.recurring,
         ...book.goals,
+        ...book.captures,
         ...book.trash,
       ]) {
         expect(shapeIssues(record), isEmpty, reason: 'case $iteration');

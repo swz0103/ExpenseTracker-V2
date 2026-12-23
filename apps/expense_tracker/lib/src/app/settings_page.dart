@@ -365,7 +365,11 @@ class SettingsPage extends StatelessWidget {
     final modules = _modules;
     // The preview keeps no file: none, so 匯出 copies, and 匯入 is pasted
     // (review 105, R105-4).
-    final book = LedgerBook(ledger, files: filesOf(services.backupManager));
+    final book = LedgerBook(
+      ledger,
+      files: filesOf(services.backupManager),
+      notices: services.notices,
+    );
     final frame = AppShellNav(nav, route: modules.route);
     return [
       for (final item in modules.contributions.sorted(ShellPoints.settings))

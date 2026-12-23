@@ -125,7 +125,7 @@ int? _discount(Object? value) => switch (intOrNone(value)) {
 
 /// A card's last four digits; null when none are kept, or when what is
 /// kept is not four digits, by which no notice could name the card.
-String? _lastFour(Object? value) => switch (value) {
+String? lastFourOf(Object? value) => switch (value) {
   final String digits when LastFour.holds(digits) => digits,
   _ => null,
 };
@@ -147,7 +147,7 @@ Account accountFromJson(Map<String, Object?> json) => readRecord(
     place: intOrNone(json['place']),
     color: intOrNone(json['color']),
     brokerDiscount: _discount(json['brokerDiscount']),
-    lastFour: _lastFour(json['lastFour']),
+    lastFour: lastFourOf(json['lastFour']),
     closes: {
       for (final MapEntry(:key, :value)
           in (objectOrNone(json, 'closes') ?? const {}).entries)

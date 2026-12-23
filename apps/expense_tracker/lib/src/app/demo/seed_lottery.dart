@@ -6,10 +6,16 @@ import 'package:ledger_lottery/ledger_lottery.dart';
 import '../../core/ledger/ledger.dart';
 import '../../core/messages/demo_messages.dart';
 import 'seed.dart';
+import 'seed_captures.dart';
 
-/// The demo book with invoices in it ([demoInvoices]), as the web preview
-/// opens it.
-Ledger previewLedger() => demoLedger()..entryCommands.addAll(demoInvoices());
+/// The demo book with invoices in it ([demoInvoices]) and what a bank's
+/// notices told of its card ([hearDemoNotices]), as the web preview opens
+/// it.
+Ledger previewLedger() {
+  final ledger = demoLedger()..entryCommands.addAll(demoInvoices());
+  hearDemoNotices(ledger);
+  return ledger;
+}
 
 /// Invoices for the demo book as a scan writes them, dated about the draw
 /// of September 2026: of July's and August's, one wins 五獎 and one 六獎

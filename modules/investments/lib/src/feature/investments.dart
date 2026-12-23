@@ -25,10 +25,18 @@ import 'stock_card.dart';
 /// 投資: what is held as a ring, what it made, then 持股, a card for each
 /// stock, two to a row, or 股息, what they pay.
 class InvestmentsPage extends StatefulWidget {
-  const InvestmentsPage({super.key, required this.book, required this.nav});
+  const InvestmentsPage({
+    super.key,
+    required this.book,
+    required this.nav,
+    this.headerEnd,
+  });
 
   final InvestmentsPageBook book;
   final ShellNav nav;
+
+  /// What the app has beside the title: the way to 通知匣.
+  final Widget? headerEnd;
 
   @override
   State<InvestmentsPage> createState() => _InvestmentsPageState();
@@ -227,7 +235,11 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           // Pulled down to fetch the closes again, even when empty.
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
-          header: CenterHeader(ListWords.title, onBack: widget.nav.back),
+          header: CenterHeader(
+            ListWords.title,
+            onBack: widget.nav.back,
+            actions: [?widget.headerEnd],
+          ),
           children: [
             if (book.reads.holdings.isNotEmpty)
               InvestHero(book: book, onOthers: _showHoldings),

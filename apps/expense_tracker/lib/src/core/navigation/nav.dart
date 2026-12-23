@@ -205,6 +205,9 @@ abstract final class AppRoutes {
   /// 月結回顧 of a month, the recap module's page (`RecapPages.recap`).
   static AppRoute recap(YearMonth month) =>
       ModuleRoute(const PageKey('recap.recap'), id: '$month');
+
+  /// 通知匣, the captures module's page (`CapturesPages.captures`).
+  static const captures = ModuleRoute(PageKey('captures.captures'));
   static const categories = SectionRoute(MoreDestination.categories);
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);

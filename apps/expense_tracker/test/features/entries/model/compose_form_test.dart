@@ -36,6 +36,52 @@ void main() {
     dataSource: _Nowhere(),
   );
 
+  group('filled in from a draft', () {
+    Entry draft({
+      String id = 'capture-a',
+      String account = 'cash',
+      int amount = 75,
+    }) => Entry(
+      id: id,
+      date: DateTime.utc(2026, 10, 3),
+      type: EntryType.expense,
+      amount: amount,
+      account: account,
+      category: '飲食',
+      merchant: '早餐店',
+    );
+    ComposeForm formOf(Ledger ledger, Entry draft) =>
+        ComposeForm(ledger, type: EntryType.expense, draft: draft);
+
+    test('that has an id, the entry written is that one', () {
+      final form = formOf(book(), draft());
+      expect((form.build().id, form.build().account), ('capture-a', 'cash'));
+      expect(form.build().merchant, '早餐店');
+    });
+
+    test('that has none, it gets its own', () {
+      expect(formOf(book(), draft(id: '')).build().id, isNotEmpty);
+    });
+
+    test('its shop shows as an entry\'s does, but with the amount still to '
+        'type the keypad stays', () {
+      expect(formOf(book(), draft()).more, isTrue);
+      expect(formOf(book(), draft(amount: 0)).more, isFalse);
+    });
+
+    test('with the id of an entry in the book, that one is not written '
+        'over', () {
+      final ledger = book()..entryCommands.add(draft());
+      expect(formOf(ledger, draft()).build().id, isNot('capture-a'));
+    });
+
+    test('that names no account, the usual one stays', () {
+      final ledger = book();
+      final usual = ComposeForm(ledger, type: EntryType.expense).account;
+      expect(formOf(ledger, draft(account: '')).build().account, usual);
+    });
+  });
+
   test('review 88, R88-6: an entry carrying a tag twice loads it once', () {
     final form = ComposeForm(book(), type: EntryType.expense)
       ..load(
@@ -456,6 +502,26 @@ void main() {
     ..accountCommands.addAccount(
       const Account('bo', '小博', AccountKind.receivable, 0),
     );
+
+  test('one from 通知匣 paid for others keeps its id once: on the own '
+      'share, or on the first person when nothing is one\'s own', () {
+    final draft = Entry(
+      id: 'capture-a',
+      date: DateTime.utc(2026, 10, 3),
+      type: EntryType.expense,
+      amount: 1800,
+      account: 'cash',
+      category: '飲食',
+    );
+    ComposeForm shared() =>
+        ComposeForm(withFriends(), type: EntryType.expense, draft: draft)
+          ..lendTo(['ann', 'bo']);
+    List<bool> kept(ComposeForm form) => [
+      for (final e in form.buildAll()) e.id == 'capture-a',
+    ];
+    expect(kept(shared()), [true, false, false]);
+    expect(kept(shared()..lent = [('ann', 900), ('bo', 900)]), [true, false]);
+  });
 
   test('a spending paid partly for others is written as one', () {
     final ledger = withFriends();

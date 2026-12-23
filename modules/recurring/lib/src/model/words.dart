@@ -75,7 +75,7 @@ abstract final class RecurringWords {
   /// An item's line: its status or how often it comes round, then what
   /// goes with it, such as its account.
   static String line(String first, String then) => '$first · $then';
-  static const book = '入帳';
+  static const book = Words.book;
 
   /// Beside 入帳: let the day go without booking it.
   static const skipDay = '略過';

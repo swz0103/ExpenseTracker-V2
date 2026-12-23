@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ import 'package:storage/storage.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 
+import '../../../support/captures.dart';
 import '../../../support/goals.dart';
 
 /// The screens' ledger on the real encrypted store: every change is kept
@@ -65,6 +67,7 @@ void main() {
     'budgets': [for (final b in l.budgets.all) budgetToJson(b)],
     'recurring': [for (final r in l.recurring.all) recurringToJson(r)],
     'goals': [for (final g in l.goals.all) goalToJson(g)],
+    'captures': [for (final c in l.captures.all) captureToJson(c)],
   };
 
   test('an opening is timed, the worker part when one reads it', () async {
@@ -164,6 +167,7 @@ void main() {
         budgets: demo.budgets.all,
         recurring: demo.recurring.all,
         goals: demo.goals.all,
+        captures: demo.captures.all,
       ).withLoans(demo.loanOf),
     );
     final ledger = await reopen();
@@ -319,7 +323,8 @@ void main() {
           merchant: '全聯',
         ),
       )
-      ..goalCommands.save(goalOf('trip', opening: 100));
+      ..goalCommands.save(goalOf('trip', opening: 100))
+      ..captureCommands.hear([captureOf('heard')]);
     ledger = await reopen(ledger);
     final undos = <Undo Function(Ledger)>[
       (l) => (l.categoryCommands.mergeCategory('飲食日常', '其他支出') as Merged).undo,
@@ -333,6 +338,7 @@ void main() {
       (l) => l.goalCommands.put('trip', 300)!,
       (l) => l.goalCommands.setClosed('trip', closed: true)!,
       (l) => l.goalCommands.removeGoal('trip')!,
+      (l) => l.captureCommands.ignore(['heard'])!,
     ];
     // Every record, each list in the order of its rows' JSON: a record
     // put back is kept again as new, so it reads back after those kept
@@ -646,6 +652,13 @@ void main() {
       'budget': [
         '{"category":"c","limit":-1}',
         '{"category":"c","limit":1,"warning":0}',
+      ],
+      'capture': [
+        '{"id":"c","amount":0,"day":"2026-10-01","minute":0,"sources":[{"id":"c","from":"cathay"}]}',
+        '{"id":"c","amount":5,"day":"2026-10-01","minute":1440,"sources":[{"id":"c","from":"cathay"}]}',
+        '{"id":"c","amount":5,"day":"2026-10-01","minute":0}',
+        '{"id":"c","amount":5,"day":"2026-10-01","minute":0,"sources":[{"id":"c"}]}',
+        '{"id":"c","amount":5,"day":"2026-10-01","minute":0,"sources":[{"id":"c","from":"cathay"}],"state":"x"}',
       ],
       'goal': [
         '{"id":"g","name":"g","icon":"i","color":0,"target":0,"since":"2026-10-01"}',

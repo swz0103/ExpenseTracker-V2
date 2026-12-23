@@ -19,6 +19,7 @@ AREAS = {
  'goals':   ('modules/goals', 'flutter test test/calc'),
  'recap':   ('modules/recap', 'flutter test test/calc'),
  'lottery': ('modules/lottery', 'flutter test test/calc'),
+ 'captures': ('modules/captures', 'flutter test test/calc'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -35,7 +36,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','captures','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 MUTANTS = []
@@ -562,6 +563,31 @@ M('lottery',LC,'if (entry.type != EntryType.expense) continue;','')
 M('lottery',LC,'byNumber.putIfAbsent(number, () => []).add(entry)','byNumber[number] = [entry]')
 M('lottery',LC,'return byDay != 0 ? byDay : a.number.compareTo(b.number);','return byDay;')
 M('lottery',LC,'for (final prize in Prize.values) {','for (final prize in Prize.values.reversed) {')
+
+# ---------------- captures ----------------
+# What a bank's notice is read as and booked as, in the captures module.
+CN = 'modules/captures/lib/src/calc/notice.dart'
+CD = 'modules/captures/lib/src/calc/capture_draft.dart'
+CG = 'modules/captures/lib/src/calc/capture_groups.dart'
+M('captures',CN,'read != null && captureIssues(read, currency: homeCode).isEmpty','read != null')
+M('captures',CN,'text: notice.text,','')
+M('captures',CN,"replaceAll(',', '')","replaceAll(',', '.')")
+M('captures',CN,'lastFour: _four.hasMatch(digits) ? digits : null','lastFour: digits')
+M('captures',CN,'at.month == month && at.hour == hour','at.hour == hour')
+M('captures',CN,'at.month == month && at.hour == hour','at.month == month')
+M('captures',CD,'bool get ready => card != null && capture.text == null;','bool get ready => card != null;')
+M('captures',CD,'if (!e.id.startsWith(Capture.entryPrefix)) e,','e,')
+M('captures',CD,'left.removeAt(at);','')
+M('captures',CD,'e.amount == capture.amount && _mayBeOn(','_mayBeOn(')
+M('captures',CD,'e.amount == capture.amount && _mayBeOn(e.account, capture, cards)','e.amount == capture.amount')
+M('captures',CD,'like: capture.text == null && takeLike(capture)','like: takeLike(capture)')
+M('captures',CD,'named.length == 1 ? named.single : null','named.firstOrNull')
+M('captures',CD,'before == null || before.merchant.isEmpty','before == null')
+M('captures',CD,"account: card?.id ?? '',","account: '',")
+M('captures',CD,"note: capture.text ?? '',","")
+M('captures',CG,'draft.capture.text != null','draft.capture.text == null')
+M('captures',CG,'CaptureGroup(group, digits: digits)','CaptureGroup(group)')
+M('captures',CG,'if (unread.isNotEmpty) ','')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'

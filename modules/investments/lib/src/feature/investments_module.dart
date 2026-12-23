@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -36,6 +37,7 @@ abstract final class InvestmentsModule {
     Contributions contributions,
     ModuleHost host, {
     required InvestmentsBook Function(BookView book, ShellNav? nav) reads,
+    Widget Function(BookView book, ShellNav nav)? headerEnd,
   }) {
     contributions.on(ShellPoints.pages)
       ..add(
@@ -45,6 +47,7 @@ abstract final class InvestmentsModule {
           build: (context, page) => InvestmentsPage(
             book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
             nav: page.nav,
+            headerEnd: headerEnd?.call(page.book, page.nav),
           ),
         ),
       )

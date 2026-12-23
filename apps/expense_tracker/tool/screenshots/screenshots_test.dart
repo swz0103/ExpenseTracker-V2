@@ -31,7 +31,8 @@ void main() {
   final all = [
     for (final (name, taps) in places) (name, taps, null),
     for (final (name, taps) in recapPaths) (name, taps, recapLedger),
-    for (final (name, taps) in lotteryPaths) (name, taps, previewLedger),
+    for (final (name, taps) in [...lotteryPaths, ...capturePaths])
+      (name, taps, previewLedger),
   ];
   for (final (i, (name, taps, book)) in all.indexed) {
     if (only != null && !only.contains(name)) continue;

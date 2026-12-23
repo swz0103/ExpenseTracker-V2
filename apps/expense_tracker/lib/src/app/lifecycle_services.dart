@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:ledger_captures/ledger_captures.dart'
+    show NoNotices, NoticeAccess;
 import 'package:market/market_adapters.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
@@ -12,6 +14,7 @@ import 'package:vault/ledger_vault.dart';
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
+import 'android/notice_adapter.dart';
 import 'lottery_mornings.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
@@ -39,6 +42,7 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/lottery/model/lottery_feed.dart';
+import '../features/captures/model/notice_feed.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
 import '../features/reminders/model/calendar_sync.dart';
@@ -227,6 +231,10 @@ final class LifecycleServices {
   /// The invoice lottery's winning numbers and their download.
   late final lottery = LotteryFeed(preferences.lottery, port: _lotteryPort);
 
+  /// Whether the phone lets its notices be read (自動帶入).
+  late final NoticeAccess notices = _notices ?? const NoNotices();
+  late final _notices = android ? NoticeFeed(const AndroidNoticePort()) : null;
+
   /// Closing prices and rates, once started.
   MarketFeed? get market => _market;
   MarketFeed? _market;
@@ -282,6 +290,7 @@ final class LifecycleServices {
     );
     _beside(refreshMarket());
     _beside(refreshLottery());
+    _beside(refreshNotices());
     _beside(_followMarket());
     _beside(weeklyBackup());
     if (android && canSelfUpdate) {
@@ -349,6 +358,10 @@ final class LifecycleServices {
     if (lottery.wanted(ledger.entries, ledger.today)) await lottery.refresh();
   }
 
+  /// Asks the phone again whether its notices are read: only its own
+  /// settings change that, away from the app.
+  Future<void> refreshNotices() async => _notices?.refresh();
+
   /// What the market's background job fetches while the app is closed:
   /// the exchanges' lists while shares are held, the bank's rates while an
   /// account is kept in another currency (AND-05).
@@ -408,6 +421,7 @@ final class LifecycleServices {
   void resumed() {
     refreshMarket().ignore();
     _beside(refreshLottery());
+    _beside(refreshNotices());
     _beside(checkUpdate());
     if (_ledger != null) {
       collectOutbox();
@@ -537,6 +551,7 @@ final class LifecycleServices {
     phone?.dispose();
     _market?.dispose();
     lottery.dispose();
+    _notices?.dispose();
     _update?.dispose();
   }
 }

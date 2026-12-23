@@ -214,14 +214,12 @@ extension ComposerFields on ComposerState {
           if (form.onCard)
             Padding(
               padding: const EdgeInsets.only(top: Space.s2),
-              child: FigureCard(
-                color: color,
+              child: PickCard(
                 icon: Glyph.card,
                 label: '分期付款',
                 value: form.installments < 2
                     ? '不分期'
                     : installmentPlan(form.amount, form.installments),
-                size: TextSize.body,
                 onTap: chooseInstallments,
               ),
             ),

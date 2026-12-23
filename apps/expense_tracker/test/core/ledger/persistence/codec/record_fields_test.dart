@@ -4,6 +4,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/book_settings_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,6 +159,21 @@ void main() {
           opening: 1,
           puts: [GoalPut(day, 1)],
           closedOn: day,
+        ),
+      ),
+    );
+    allKnown(
+      'capture',
+      captureToJson(
+        Capture(
+          id: 'c',
+          amount: 1,
+          at: day,
+          merchant: 'm',
+          lastFour: '1234',
+          text: 't',
+          sources: const [CaptureSource('c', 'bank')],
+          state: CaptureState.booked,
         ),
       ),
     );

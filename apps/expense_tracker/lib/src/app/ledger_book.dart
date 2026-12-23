@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:ledger_captures/ledger_captures.dart'
+    show NoNotices, NoticeAccess;
 import 'package:shell/book.dart';
 
 import '../core/ledger/ledger.dart';
@@ -15,7 +17,12 @@ import '../features/lottery/model/lottery_feed.dart';
 /// [BookEdits]), over the app's [ledger]: the one place a module's page
 /// reaches the ledger, and only for what the shell's interfaces name.
 final class LedgerBook implements BookView, BookEdits {
-  const LedgerBook(this.ledger, {this.files, this.lottery});
+  const LedgerBook(
+    this.ledger, {
+    this.files,
+    this.lottery,
+    this.notices = const NoNotices(),
+  });
 
   final Ledger ledger;
 
@@ -26,6 +33,9 @@ final class LedgerBook implements BookView, BookEdits {
   /// The invoice lottery's winning numbers, for 發票對獎 and its button on
   /// 更多; null where no page asks for them.
   final LotteryFeed? lottery;
+
+  /// Whether the phone lets its notices be read, for 通知匣.
+  final NoticeAccess notices;
 
   BookAccount _view(Account a) {
     final terms = ledger.loanOf(a.id);
@@ -68,6 +78,7 @@ final class LedgerBook implements BookView, BookEdits {
     BookTopic.budgets => Topic.budgets,
     BookTopic.recurring => Topic.recurring,
     BookTopic.goals => Topic.goals,
+    BookTopic.captures => Topic.captures,
   };
 
   @override
@@ -174,13 +185,15 @@ final class LedgerBook implements BookView, BookEdits {
       other is LedgerBook &&
       identical(other.ledger, ledger) &&
       identical(other.files, files) &&
-      identical(other.lottery, lottery);
+      identical(other.lottery, lottery) &&
+      identical(other.notices, notices);
 
   @override
   int get hashCode => Object.hash(
     identityHashCode(ledger),
     identityHashCode(files),
     identityHashCode(lottery),
+    identityHashCode(notices),
   );
 }
 

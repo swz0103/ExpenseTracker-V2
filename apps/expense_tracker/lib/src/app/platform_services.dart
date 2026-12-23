@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:ledger_captures/ledger_captures.dart'
+    show NoNotices, NoticeAccess;
 
 import '../core/platform/sync_job.dart';
 import '../features/settings/model/app_update.dart';
@@ -36,6 +38,7 @@ final class PlatformServices {
     this.phone,
     this.market,
     this.lottery,
+    this.notices = const NoNotices(),
     this.update,
     this.scanQr,
     this.pinWidget,
@@ -90,6 +93,9 @@ final class PlatformServices {
   /// The invoice lottery's winning numbers and their download; without it
   /// (the preview, a test) those of the preferences, none downloaded.
   final LotteryFeed? lottery;
+
+  /// Whether the phone lets its notices be read, on Android.
+  final NoticeAccess notices;
 
   /// Newer versions of the app, on Android.
   final AppUpdate? update;

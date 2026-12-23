@@ -31,4 +31,14 @@ void main() {
     await go(tester, ['^匯出一份']);
     expect(find.textContaining('網頁預覽不會產生檔案'), findsOneWidget);
   });
+
+  test('讀刷卡通知 is turned on and off by going to its settings', () async {
+    final notices = DemoNotices();
+    addTearDown(notices.dispose);
+    var told = 0;
+    notices.addListener(() => told++);
+    expect((notices.offered, notices.on), (true, true));
+    await notices.openSettings();
+    expect((notices.on, told), (false, 1));
+  });
 }
