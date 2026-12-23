@@ -88,6 +88,11 @@ class AccountEditorState extends State<AccountEditor> {
     text: accountForm.limit,
   )..addListener(() => setState(() => accountForm.limit = limitField.text));
 
+  late final TextEditingController lastFourField =
+      TextEditingController(text: accountForm.lastFour)..addListener(
+        () => setState(() => accountForm.lastFour = lastFourField.text),
+      );
+
   late final TextEditingController discountField =
       TextEditingController(text: accountForm.discount)..addListener(
         () => setState(() => accountForm.discount = discountField.text),
@@ -114,6 +119,7 @@ class AccountEditorState extends State<AccountEditor> {
     openingField.dispose();
     principalField.dispose();
     limitField.dispose();
+    lastFourField.dispose();
     discountField.dispose();
     rateField.dispose();
     monthsField.dispose();
@@ -554,17 +560,7 @@ class AccountEditorState extends State<AccountEditor> {
       kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),
-      if (accountForm.kind == AccountKind.card) _cardDays(),
-      if (accountForm.kind == AccountKind.card)
-        FormGroup(
-          title: '信用額度',
-          child: AccountField(
-            controller: limitField,
-            hint: '額度',
-            number: true,
-            error: accountForm.limitProblem,
-          ),
-        ),
+      if (accountForm.card) ...[_cardDays(), cardFields()],
       if (accountForm.trades) brokerShown ? discountGroup() : brokerAsk(),
       countedRow,
       buttons(old),

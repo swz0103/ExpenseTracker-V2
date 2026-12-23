@@ -35,6 +35,7 @@ const recordFields = <String, Set<String>>{
     'loanPrepay',
     'loanTermsSeal',
     'brokerDiscount',
+    'lastFour',
     'closes',
     'history',
   },

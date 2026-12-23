@@ -214,6 +214,12 @@
 - 需要使用者提供：各銀行/支付 App 通知文字樣本、銀行 PDF 帳單樣本、載具/發票相關信件樣本（可遮個資）；沒樣本的先不支援
 - 注意：Gmail 讀信屬 Google 受限權限，正式上架前要通過 Google 審查（可能含安全評估），實作前先確認
 - 通知匣頁等這個功能做時再設計
+- Google 對 Gmail 的規定（2026-12-23 查）：
+  - `gmail.readonly` 是受限權限，公開給別人用就要送審；只在手機上讀、不經過伺服器的 App 也沒有列在免審的例外裡（[受限權限審查](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification)）
+  - 每年一次的第三方安全評估，條件寫的是「資料存到或經過伺服器」；只在手機上讀的 App 要不要做，文件沒寫，要問 Google
+  - 核可的用途只列四類：寄收信程式、備份信件、提高信箱效率、替使用者整理信裡的資訊（例如行程、包裹）。沒有列記帳，過不過要送審才知道（[Gmail 政策](https://developers.google.com/gmail/api/policy)）
+  - 只給自己或少數認識的人用，不用送審
+  - 所以先做手機通知和帳單 PDF；Gmail 等使用者決定要不要送審
 
 ## 其他新功能（定案 2026-12-20）四個都做
 - 發票對獎、存錢目標、月結回顧、淨資產走勢；各自畫面再逐一挑

@@ -7,11 +7,11 @@
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
 import 'package:core/percent/percent.dart' show rateText;
+import 'package:design/display/amount.dart';
 import 'package:domain/credit_cards.dart' show CardSchedule;
 
-import 'package:design/display/amount.dart';
-
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 
@@ -34,6 +34,7 @@ final class AccountForm {
       _balanceAtOpen = _startBalance(ledger, old),
       _openingAtOpen = _startOpening(old),
       limit = '${old?.limit ?? ''}',
+      lastFour = old?.lastFour ?? '',
       kind = old?.kind ?? AccountKind.bank,
       icon = old?.icon,
       closing = old?.closingDay ?? CardSchedule.defaultClosingDay,
@@ -70,6 +71,7 @@ final class AccountForm {
     balance,
     opening,
     limit,
+    lastFour,
     kind,
     icon,
     closing,
@@ -103,6 +105,10 @@ final class AccountForm {
 
   /// A card's credit limit as typed.
   String limit;
+
+  /// The last four digits of a card's number as typed, by which a bank's
+  /// notice of a payment names it (自動帶入).
+  String lastFour;
   AccountKind kind;
   String? icon;
   int closing;
@@ -358,6 +364,7 @@ final class AccountForm {
     _kindAgreed = next;
     balance = '0';
     limit = '';
+    lastFour = '';
     closing = 1;
     due = 15;
     if (!foreignAllowed) currency = homeCode;
@@ -402,6 +409,7 @@ final class AccountForm {
               startProblem ??
               periodsProblem ??
               limitProblem ??
+              lastFourProblem ??
               discountProblem
         : validationMessage(found.first);
   }
@@ -428,6 +436,17 @@ final class AccountForm {
   /// The card's credit limit as typed; null when left empty or not a
   /// limit ([limitProblem]).
   int? get typedLimit => card ? _limitTyped.minorOrNull : null;
+
+  /// What is wrong with the card's last four digits as typed; null when
+  /// they are four, or left empty.
+  String? get lastFourProblem =>
+      card && lastFour.trim().isNotEmpty && typedLastFour == null
+      ? AccountWords.lastFourShort
+      : null;
+
+  /// The card's last four digits as typed; null when left empty, not four
+  /// digits ([lastFourProblem]) or not a card.
+  String? get typedLastFour => card ? LastFour.read(lastFour) : null;
 
   AmountResult get _limitTyped =>
       parseAmount(limit, scale: Currency.scaleOf(homeCode));
@@ -467,12 +486,8 @@ final class AccountForm {
   /// The place after every placed account, so a new one comes last on
   /// 帳戶; null while none has been placed.
   int? get _nextPlace {
-    int? last;
-    for (final a in ledger.accounts.all) {
-      final place = a.place;
-      if (place != null && (last == null || place > last)) last = place;
-    }
-    return last == null ? null : last + 1;
+    final placed = [for (final a in ledger.accounts.all) ?a.place]..sort();
+    return placed.isEmpty ? null : placed.last + 1;
   }
 
   /// A new loan whose money went into [fundInto] opens at nothing owed;
@@ -505,6 +520,7 @@ final class AccountForm {
             ? null
             : _nextPlace,
         brokerDiscount: typedDiscount,
+        lastFour: typedLastFour,
       );
     }
     return Account(
@@ -526,6 +542,7 @@ final class AccountForm {
       color: color,
       place: before.place,
       brokerDiscount: typedDiscount,
+      lastFour: typedLastFour,
     );
   }
 
@@ -608,23 +625,6 @@ final class AccountForm {
     return FlowWords.reconcileAhead(
       reconcileNote,
       '$sign${amountIn(entry.amount, currency)}',
-    );
-  }
-
-  /// The transfer that settles [account] before it is archived: what is
-  /// left once what is dated ahead has come moves to [into], or a debt is
-  /// paid from it, on the day of the last entry dated ahead or today when
-  /// none is (D120).
-  static Entry settlement(Ledger ledger, Account account, String into) {
-    final balances = ledger.balanceService;
-    final left = balances.finalBalance(account.id);
-    return TransferDrafts.between(
-      id: ledger.newId(),
-      date: balances.lastDayAhead(account.id),
-      amount: left.abs(),
-      from: left > 0 ? account.id : into,
-      note: '${account.name}結清',
-      to: left > 0 ? into : account.id,
     );
   }
 }
