@@ -110,7 +110,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       (final problem?, _) => problem,
       (_, null) => InvestWords.offline,
       _ when busy => InvestWords.updating,
-      (_, final day?) => InvestWords.pullToUpdate(formatMd(day)),
+      (_, final day?) => InvestWords.closedOn(formatMd(day)),
     };
     final said = WholeText(words, lines: 2, style: mutedSmall);
     final closes = market == null

@@ -12,10 +12,11 @@ void main() {
   test('the sum, a term at a time and as it is said', () {
     expect(RecapWords.sum('30', '20', '5', '15'), [
       '上月 30',
-      '− 省下 20',
-      '＋ 多花 5',
+      '− 20',
+      '＋ 5',
       '＝ 這月 15',
     ]);
+    expect(RecapWords.sum('30', null, '5', '35'), ['上月 30', '＋ 5', '＝ 這月 35']);
     expect(
       RecapWords.spokenSum('30', '20', '5', '15'),
       '上月 30，省下 20，多花 5，這月 15',

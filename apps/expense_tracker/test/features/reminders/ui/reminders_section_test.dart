@@ -212,7 +212,7 @@ void main() {
     tester,
   ) async {
     await put(tester);
-    await go(tester, ['每天 08:00 一則 · 扣款、卡費、開獎']);
+    await go(tester, ['每天 08:00']);
     expect(find.text('接下來會提醒'), findsOneWidget);
     final coming = reminderBookOf(ledger).reminders().take(4).toList();
     expect(coming, isNotEmpty);

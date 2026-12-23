@@ -100,7 +100,23 @@ void main() {
 
     final one = await height('回到畫面');
     expect(await height('一二三四五六七八九十一二'), closeTo(one, 1));
-    expect(await height('懷疑密碼或救援碼外流時使用，舊的都會失效'), greaterThan(one * 1.5));
+    expect(await height('密碼或救援碼外流時，舊的都會失效，要再設一次'), greaterThan(one * 1.5));
+  });
+
+  testWidgets('one with only a name is 48 dp to press', (tester) async {
+    for (final half in [false, true]) {
+      await show(
+        tester,
+        AcrossCard(
+          glyph: Glyph.safe,
+          color: Palette.orange,
+          title: '還原',
+          half: half,
+          onTap: () {},
+        ),
+      );
+      expect(tester.getSize(find.byType(AcrossCard)).height, 48);
+    }
   });
 
   testWidgets('two fit a row while no name shrinks by over a tenth', (

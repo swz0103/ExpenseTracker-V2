@@ -23,23 +23,13 @@ import '../model/words.dart';
 
 // 習慣: where the money goes most, on which days, and under which tags.
 
-/// 年度總結: the year in a few lines, atop 習慣 for a year.
+/// 年度總結: the year in a few lines, atop 習慣 for a year. What was kept
+/// is at the top of the page, and the merchant gone to most right under
+/// this.
 List<Widget> yearSummarySection(ReportBook book, Report report) {
-  final income = report.income;
-  final kept = income - report.expense;
   final biggest = report.biggestSpend;
   final busiest = report.peak == null ? null : report.buckets[report.peak!];
-  final merchant = report.merchants.isEmpty ? null : report.merchants.first;
   final lines = <(String, String)>[
-    (
-      ReportWords.kept,
-      income <= 0
-          ? book.moneySigned(kept)
-          : ReportWords.keptOfIncome(
-              book.moneySigned(kept),
-              wholePercent(kept, income),
-            ),
-    ),
     (
       ReportWords.recorded,
       ReportWords.daysAndEntries(
@@ -57,14 +47,6 @@ List<Widget> yearSummarySection(ReportBook book, Report report) {
         ReportWords.biggestSpend,
         '${formatMd(biggest.date)} ${biggest.title} '
             '${book.money(biggest.spending)}',
-      ),
-    if (merchant != null)
-      (
-        ReportWords.mostVisited,
-        ReportWords.merchantVisits(
-          merchant.$1,
-          countOf(merchant.$2, CountUnit.times),
-        ),
       ),
   ];
   return [
@@ -144,7 +126,7 @@ List<Widget> merchantsSection(ReportBook book, Report report) {
     TitleRow(
       ReportWords.merchants,
       trailing: Text(
-        ReportWords.merchantsTotal(rows.length, book.money(total)),
+        ReportWords.merchantsTotal(book.money(total)),
         style: mutedSmall,
       ),
     ),

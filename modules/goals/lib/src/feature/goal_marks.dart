@@ -54,7 +54,7 @@ class GoalMarks extends StatelessWidget {
       kind: _Kind.now,
       label: '${GoalWords.now} ${scope.money(plan.saved)}',
       spoken: '${GoalWords.now} ${scope.spoken(plan.saved)}',
-      beside: GoalWords.percent(plan.percent),
+      beside: '',
     );
     final marks = plan.marks;
     return [
@@ -81,13 +81,19 @@ class GoalMarks extends StatelessWidget {
       label: GoalWords.mark(mark.percent, scope.money(mark.level)),
       spoken: GoalWords.mark(mark.percent, scope.spoken(mark.level)),
       beside: switch ((mark, month)) {
-        (GoalMark(:final reachedOn?), _) => GoalWords.reachedOn(
-          formatYMd(reachedOn),
-        ),
+        (GoalMark(:final reachedOn?), _) => formatYMd(reachedOn),
         (GoalMark(reached: true), _) => GoalWords.fromStart,
         (GoalMark(late: true), final month?) => GoalWords.late(month),
-        (_, final month?) => GoalWords.planned(month),
+        (_, final month?) => month,
         _ => '',
+      },
+      besideSpoken: switch ((mark, month)) {
+        (GoalMark(:final reachedOn?), _) => GoalWords.spokenReachedOn(
+          formatYMd(reachedOn),
+        ),
+        (GoalMark(reached: false, late: false), final month?) =>
+          GoalWords.spokenPlanned(month),
+        _ => null,
       },
       late: mark.late,
     );
@@ -104,6 +110,7 @@ final class _Stop {
     required this.label,
     required this.beside,
     this.spoken,
+    this.besideSpoken,
     this.late = false,
   });
 
@@ -111,6 +118,10 @@ final class _Stop {
   final String label;
   final String? spoken;
   final String beside;
+
+  /// What a screen reader says for [beside], where the tick or the empty
+  /// dot says it to the eye: that it was come to, or is planned.
+  final String? besideSpoken;
   final bool late;
 }
 
@@ -172,15 +183,14 @@ class _StopRow extends StatelessWidget {
                       if (stop.beside.isNotEmpty)
                         Text(
                           stop.beside,
+                          semanticsLabel: stop.besideSpoken,
                           style: TextStyle(
                             fontSize: TextSize.small,
-                            fontWeight: now || stop.late
+                            fontWeight: stop.late
                                 ? FontWeight.w800
                                 : FontWeight.w400,
                             color: stop.late
                                 ? AppColors.negative
-                                : now
-                                ? deepOf(color)
                                 : AppColors.muted,
                           ),
                         ),

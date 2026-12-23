@@ -66,7 +66,7 @@ void main() {
     expect(find.text('1,500'), findsOneWidget);
     expect(find.byType(DividendBars), findsOneWidget);
     expect(find.byType(DividendTimeline), findsOneWidget);
-    expect(find.text('依去年同月的配息推估，實際以公司公告為準'), findsOneWidget);
+    expect(find.text('依去年的配息推估'), findsOneWidget);
     semantics.dispose();
   });
 }

@@ -45,18 +45,22 @@ class GoalHead extends StatelessWidget {
                 size: IconTile.large,
               ),
               const SizedBox(width: Space.s3),
-              Expanded(
-                child: KeepFigures(child: Text(_when(), style: mutedSmall)),
-              ),
+              Expanded(child: KeepFigures(child: _when())),
               const SizedBox(width: Space.s2),
               Pill(
-                standingWord(standing),
+                switch (standing) {
+                  GoalBehind(:final by) => GoalWords.behindBy(
+                    standingWord(standing),
+                    scope.money(by),
+                  ),
+                  _ => standingWord(standing),
+                },
                 color: standingColor(standing, color),
                 tinted: true,
               ),
             ],
           ),
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.s1),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -80,35 +84,29 @@ class GoalHead extends StatelessWidget {
           ),
           const SizedBox(height: Space.s2),
           GoalBar(share: plan.share, color: color),
-          if (standing case GoalBehind(:final by)) ...[
-            const SizedBox(height: Space.s2),
-            KeepFigures(
-              child: Text(
-                GoalWords.behindBy(scope.money(by)),
-                style: const TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.negative,
-                ),
-              ),
-            ),
-          ],
-          if (!goal.closed) ...[FigureColumns(_figures())],
+          if (!goal.closed) FigureColumns(_figures(), inCard: true),
         ],
       ),
     );
   }
 
-  /// 2027 年 5 月底前 · 還有 5 個月, or what there is to say of its month.
-  String _when() => switch ((plan.standing, plan.due)) {
-    (GoalClosed(:final on), _) => GoalWords.endedIn(formatYMMM(on)),
-    (GoalReached(:final on?), _) => GoalWords.reachedIn(formatYMMM(on)),
-    (_, final due?) when plan.monthsLeft != 0 => [
-      GoalWords.dueBy(formatYMMM(due.asUtcMidnight)),
-      dueWords(plan),
-    ].join(GoalWords.separator),
-    _ => dueWords(plan),
-  };
+  /// 2027/5 底前, or what there is to say of its month. How many months
+  /// that is, the list of goals says.
+  Widget _when() {
+    final (words, spoken) = switch ((plan.standing, plan.due)) {
+      (GoalClosed(:final on), _) => (GoalWords.endedIn(formatYMMM(on)), null),
+      (GoalReached(:final on?), _) => (
+        GoalWords.reachedIn(formatYMMM(on)),
+        null,
+      ),
+      (_, final due?) when plan.monthsLeft != 0 => (
+        GoalWords.dueShort(formatYM(due.asUtcMidnight)),
+        GoalWords.dueBy(formatYMMM(due.asUtcMidnight)),
+      ),
+      _ => (dueWords(plan), null),
+    };
+    return Text(words, semanticsLabel: spoken, style: mutedSmall);
+  }
 
   List<FigureColumn> _figures() {
     FigureColumn figure(String label, int value) => FigureColumn(

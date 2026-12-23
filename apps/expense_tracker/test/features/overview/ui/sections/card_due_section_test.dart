@@ -157,7 +157,7 @@ void main() {
       // 12 - 9 = 3 days, not the 1 day to 10/10.
       final book = _book(DateTime.utc(2026, 10, 9), dueDay: 10);
       await _show(tester, page(book));
-      expect(find.text('10/10 繳款 · 順延至 10/12 · 還有 3 天'), findsOneWidget);
+      expect(find.text('10/10 繳款，順延至 10/12 · 還有 3 天'), findsOneWidget);
       await _show(tester, card(book));
       expect(find.text('順延至 10/12'), findsOneWidget);
     });

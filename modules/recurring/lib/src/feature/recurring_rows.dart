@@ -50,10 +50,13 @@ class RecurringDayRow extends StatelessWidget {
       scope: scope,
       item: item,
       color: ToolColors.recurring,
-      line: RecurringWords.line(
-        late ? recurringLook(due.statusOn(today)).words : rhythmOf(item),
-        account,
-      ),
+      // Its day is the heading over it.
+      line: late
+          ? RecurringWords.line(
+              recurringLook(due.statusOn(today)).words,
+              account,
+            )
+          : account,
       late: late,
       above: above,
       below: below,
@@ -271,10 +274,7 @@ class RecurringRow extends StatelessWidget {
             final d? => formatDay(d, today: scope.today),
             null => '',
           };
-    final sub = RecurringWords.line(
-      rhythmOf(item),
-      scope.book.accountOf(item.account).name,
-    );
+    final rhythm = rhythmOf(item);
     return ColorCard(
       color: color,
       amount: 0.14,
@@ -282,8 +282,15 @@ class RecurringRow extends StatelessWidget {
       onTap: onTap,
       controlsInside: trailing != null,
       label: [
-        RecurringWords.rowLabel(item.name, sub, next),
-        ..._yearParts((n) => scope.shown.spoken(n, sense: AmountSense.plain)),
+        RecurringWords.rowLabel(
+          item.name,
+          RecurringWords.line(rhythm, scope.book.accountOf(item.account).name),
+          next,
+        ),
+        ..._yearParts(
+          (n) => scope.shown.spoken(n, sense: AmountSense.plain),
+          monthly: true,
+        ),
       ].join('，'),
       spoken: scope.spokenOf(item),
       padding: const EdgeInsets.fromLTRB(
@@ -301,31 +308,37 @@ class RecurringRow extends StatelessWidget {
           ),
           const SizedBox(width: Space.s3),
           // Read in the card's label already.
-          Expanded(child: ExcludeSemantics(child: _words(context, sub, next))),
+          Expanded(
+            child: ExcludeSemantics(child: _words(context, rhythm, next)),
+          ),
           if (trailing case final t?) ...[const SizedBox(width: Space.s2), t],
         ],
       ),
     );
   }
 
-  /// 一年 12,000, 每月 1,000 and 佔 8%, each amount written by [write]:
-  /// 每月 only when it is not the amount beside it already. None for an
-  /// item not counted.
-  List<String> _yearParts(String Function(int amount) write) {
+  /// 一年 12,000 and 佔 8%, each amount written by [write], and read out
+  /// with 每月 1,000 between them ([monthly]) when that is not the amount
+  /// beside it already. None for an item not counted.
+  List<String> _yearParts(
+    String Function(int amount) write, {
+    bool monthly = false,
+  }) {
     final yearly = this.yearly;
     if (yearly == null) return const [];
-    final monthly = perMonth(yearly);
+    final aMonth = perMonth(yearly);
     return [
       RecurringWords.aYear(write(yearly)),
-      if (monthly != scope.book.worth(item))
-        RecurringWords.aMonth(write(monthly)),
+      if (monthly && aMonth != scope.book.worth(item))
+        RecurringWords.aMonth(write(aMonth)),
       RecurringWords.shareOf(wholePercent(yearly, total)),
     ];
   }
 
-  /// The name beside the amount, [sub] beside the [next] date, and what a
-  /// year of it costs across the whole card, where every figure has room.
-  Widget _words(BuildContext context, String sub, String next) {
+  /// The name beside the amount, its [rhythm] beside the [next] date, and
+  /// what a year of it costs across the whole card, where every figure has
+  /// room. The account is on the item's own form, and read out here.
+  Widget _words(BuildContext context, String rhythm, String next) {
     final yearly = _yearParts(scope.shown.money);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,7 +350,7 @@ class RecurringRow extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: Space.s2,
           children: [
-            KeepFigures(child: Text(sub, style: mutedSmall)),
+            KeepFigures(child: Text(rhythm, style: mutedSmall)),
             if (next.isNotEmpty)
               KeepFigures(
                 child: Text(

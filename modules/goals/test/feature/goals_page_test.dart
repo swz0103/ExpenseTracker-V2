@@ -33,7 +33,7 @@ void main() {
     tester,
   ) async {
     await show(tester, const []);
-    expect(find.textContaining('還沒有目標'), findsOneWidget);
+    expect(find.textContaining('每個月該存的會幫你算好'), findsOneWidget);
     await tester.tap(find.text('新增目標'));
     await tester.pumpAndSettle();
     expect(find.text('什麼時候要'), findsOneWidget);
@@ -51,20 +51,20 @@ void main() {
       trip,
       phone,
     ]);
-    expect(find.text('今天 10/4'), findsOneWidget);
     double top(String words) => tester.getTopLeft(find.text(words)).dy;
     final down = [
-      for (final words in ['今天 10/4', '換手機', '日本旅行', '備用金', '已完成', '相機'])
-        top(words),
+      for (final words in ['換手機', '日本旅行', '備用金', '已完成', '相機']) top(words),
     ];
     expect(down, [...down]..sort());
     expect(find.byType(FinishedGoalRow), findsOneWidget);
-    expect(find.text('只是把帳戶裡的錢分開記，不會動到帳戶餘額'), findsOneWidget);
+    // Money is in one already: that it moves no balance was seen.
+    expect(find.text('只是分開記，帳戶餘額不變'), findsNothing);
   });
 
-  testWidgets('only finished ones: no line from today', (tester) async {
+  testWidgets('only finished ones: no line of those still going', (
+    tester,
+  ) async {
     await show(tester, [goalOf(target: 500, opening: 500)]);
-    expect(find.textContaining('今天'), findsNothing);
     expect(find.byType(GoalRow), findsNothing);
   });
 
@@ -72,6 +72,7 @@ void main() {
     tester,
   ) async {
     await show(tester, [trip, phone, rainy]);
+    expect(find.text('只是分開記，帳戶餘額不變'), findsOneWidget);
     await tester.tap(find.text('一次撥入'));
     await tester.pumpAndSettle();
     expect([for (final goal in goals.goals) goal.saved], [1000, 400, 0]);

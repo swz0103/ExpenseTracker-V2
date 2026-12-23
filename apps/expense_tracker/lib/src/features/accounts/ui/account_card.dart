@@ -116,7 +116,7 @@ class AccountCard extends StatelessWidget {
 
   /// The figure, and [note] under it when there is one.
   Widget _foot(int amount, String note, Color color) => Padding(
-    padding: const EdgeInsets.only(top: Space.s4),
+    padding: const EdgeInsets.only(top: Space.s1),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

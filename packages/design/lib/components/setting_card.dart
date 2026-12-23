@@ -112,9 +112,9 @@ class AcrossCard extends StatelessWidget {
 
   static EdgeInsets _padding(bool half) => EdgeInsets.fromLTRB(
     Space.s3,
-    Space.s3,
+    Space.s2,
     half ? Space.s1 : Space.s2,
-    Space.s3,
+    Space.s2,
   );
 
   @override
@@ -125,25 +125,31 @@ class AcrossCard extends StatelessWidget {
     label: label,
     radius: Radii.largeIncreased,
     padding: _padding(half),
-    child: Row(
-      children: [
-        TintedIcon(glyph, color, size: half ? IconTile.small : IconTile.row),
-        SizedBox(width: half ? _near : Space.s3),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              OneLine(title, style: titleStyle),
-              if (detail case final detail?)
-                half || detail.length <= _short
-                    ? OneLine(detail, style: detailStyle)
-                    : WholeText(detail, lines: 3, style: detailStyle),
-            ],
+    child: ConstrainedBox(
+      // One with only a name is still 48 dp to press.
+      constraints: BoxConstraints(
+        minHeight: Space.target - _padding(half).vertical,
+      ),
+      child: Row(
+        children: [
+          TintedIcon(glyph, color, size: half ? IconTile.small : IconTile.row),
+          SizedBox(width: half ? _near : Space.s3),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                OneLine(title, style: titleStyle),
+                if (detail case final detail?)
+                  half || detail.length <= _short
+                      ? OneLine(detail, style: detailStyle)
+                      : WholeText(detail, lines: 3, style: detailStyle),
+              ],
+            ),
           ),
-        ),
-        ?trailing,
-      ],
+          ?trailing,
+        ],
+      ),
     ),
   );
 }

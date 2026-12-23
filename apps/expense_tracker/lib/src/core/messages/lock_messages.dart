@@ -77,8 +77,8 @@ abstract final class LockWords {
 
   /// 安全 › 生物辨識解鎖.
   static const fingerprint = '生物辨識解鎖';
-  static const fingerprintOn = '已開啟 · 可用生物辨識打開帳本';
-  static const fingerprintOff = '已關閉 · 只用密碼打開帳本';
+  static const fingerprintOn = '已開啟';
+  static const fingerprintOff = '已關閉';
   static const fingerprintTurnedOn = '已開啟生物辨識解鎖';
   static const fingerprintTurnedOff = '已關閉生物辨識解鎖';
   static const fingerprintNotTurned = KeyWords.notDoneTryAgain;
@@ -87,7 +87,7 @@ abstract final class LockWords {
   /// 安全 › 自動上鎖.
   static const autoLock = '自動上鎖';
   static final autoLockWhy =
-      '離開 App 多久之後，回來要重新解鎖。拍收據、選檔案這類由 App 帶出去的畫面，'
+      '離開 App 多久後要重新解鎖。拍收據、選檔案時，'
       '至少 ${AutoLock.errand.inMinutes} 分鐘內不會上鎖。';
 
   /// What finds 自動上鎖 in the settings' search, beside its name.
@@ -103,7 +103,7 @@ abstract final class LockWords {
   /// 安全 › 禁止截圖.
   static const hideScreen = '禁止截圖';
   static const hideScreenOn = '截圖、錄影都擋下';
-  static const hideScreenOff = '只有解鎖畫面擋下截圖';
+  static const hideScreenOff = '只擋解鎖畫面';
   static const hideScreenHeading = '截圖設定';
   static const hideScreenFailed = '這支手機無法切換截圖設定';
 

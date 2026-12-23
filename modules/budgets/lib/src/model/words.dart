@@ -3,7 +3,6 @@
 /// picker.
 library;
 
-import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 
 /// The words of 預算管理's button on 更多, its page and its sheets.
@@ -28,12 +27,11 @@ abstract final class BudgetWords {
 
   // The page.
   static const limitsHeading = '分類與標籤額度';
-  static const overFirst = '${StatusWords.over}、${StatusWords.near}的排前面';
   static const addLimitLabel = '為分類或標籤設定額度';
   static const addLimit = '分類或標籤';
   static const backToThisMonth = '回到本月';
   static const used = '已用 ';
-  static String ofTotal(String amount) => ' / $total $amount';
+  static String ofTotal(String amount) => ' / $amount';
   static String withCarried(String amount) => '（含上月剩 $amount）';
   static const ended = ' · 已結束';
   static String carriedTo(String amount, int month) =>
@@ -68,12 +66,11 @@ abstract final class BudgetWords {
   static const usedThisMonth = '這個月已用 ';
   static String warnAtPercent(int percent) => '$percent% 時提醒';
   static const carryOver = '沒用完的留到下個月';
-  static const carryOverHint = '上個月剩的，加到這個月的額度';
+  static const carryOverHint = '加到這個月的額度';
 
   // The month picker and the sheet that adds an allowance.
   static const previousYear = '前一年';
   static const nextYear = '下一年';
-  static const pickerHint = '每個月下面寫用了幾成；${StatusWords.over}紅、到警示比例金色';
   static const addLimitTitle = '幫哪個設額度';
   static const addLimitHint = '已經設過額度的不會出現在這裡';
 }

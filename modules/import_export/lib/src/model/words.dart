@@ -300,11 +300,11 @@ String importFileTooLargeWords(int maxBytes) =>
 
 /// What 匯入 says it reads, under its example: e-invoices.
 const importInvoicesHint =
-    '財政部「消費明細」的 CSV 或載具的 M／D 行都可以，記過的發票不會重複。'
-    '紙本發票的 QR Code 請在「記一筆」按「掃發票」';
+    '財政部「消費明細」CSV 或載具的 M／D 行，記過的不會重複。'
+    '紙本的用「記一筆」的「掃發票」';
 
 /// What 匯入 says it reads, under its example: a CSV.
-const importCsvHint = '本 App 匯出的 CSV 可以完整匯回；沒有的帳戶與分類會自動新增';
+const importCsvHint = '沒有的帳戶與分類會自動新增';
 
 /// What search finds in ImportExportSection (N8): each setting's name and the other
 /// words a person may type for it, marking the card that section builds.

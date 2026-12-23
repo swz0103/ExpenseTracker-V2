@@ -32,7 +32,18 @@ void main() {
       tester,
       FakeBook(autumnEntries, day: DateTime.utc(2026, 11, 25)),
     );
-    expect(find.text('12/6 開始領 · 領到 3/5 · 還有 100 天'), findsOneWidget);
+    expect(find.text('12/6 開始領 · 領到 3/5'), findsOneWidget);
+  });
+
+  testWidgets('what was won stands beside how many, the rest on one line', (
+    tester,
+  ) async {
+    await show(tester, FakeBook(autumnEntries));
+    final many = tester.getRect(find.text('2 張中獎'));
+    final sum = tester.getRect(find.text('1,200'));
+    expect(sum.left, greaterThan(many.right));
+    expect(sum.overlaps(many.translate(sum.left - many.left, 0)), isTrue);
+    expect(find.text('領到 3/5 · 還有 73 天'), findsOneWidget);
   });
 
   testWidgets('on the last day it says so', (tester) async {
@@ -54,19 +65,21 @@ void main() {
   testWidgets('a period without invoices says which count', (tester) async {
     await show(tester, FakeBook(const []));
     expect(find.text('這一期沒有發票'), findsOneWidget);
-    expect(find.text('掃發票和匯入的都算，手動記的沒有號碼'), findsOneWidget);
+    expect(find.text('掃過或匯入的才會對'), findsOneWidget);
   });
 
-  testWidgets('not drawn yet: when, and what there is for it', (tester) async {
+  testWidgets('not drawn yet: when; which count only while there are none', (
+    tester,
+  ) async {
     await show(
       tester,
       FakeBook([bought('BB00000001', month: 11, day: 8, amount: 1500)]),
       period: autumn.next,
     );
     expect(find.text('1/25 開獎 · 還有 34 天'), findsOneWidget);
-    expect(find.text('已收集 1 張 · 共 1,500'), findsOneWidget);
+    expect(find.text('掃過或匯入的才會對'), findsNothing);
     await show(tester, FakeBook(const []), period: autumn.next);
-    expect(find.text('還沒有發票'), findsOneWidget);
+    expect(find.text('掃過或匯入的才會對'), findsOneWidget);
   });
 
   group('without its numbers', () {

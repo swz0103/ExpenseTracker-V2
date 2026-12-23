@@ -2,6 +2,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_lottery/src/feature/invoice_rows.dart';
+import 'package:ledger_lottery/src/feature/more_row.dart';
 
 import '../support/screen.dart';
 
@@ -39,13 +40,13 @@ void main() {
     ]);
     await onCard(
       tester,
-      InvoicesRow(
-        scope: scope,
-        label: '其他 80 張沒中',
-        invoices: book.invoicesIn(autumn),
+      MoreRow(
+        label: '沒中的 80 張',
+        builder: (_) =>
+            InvoicesList(scope: scope, invoices: book.invoicesIn(autumn)),
       ),
     );
-    await tester.tap(find.text('其他 80 張沒中'));
+    await tester.tap(find.text('沒中的 80 張'));
     await tester.pumpAndSettle();
     final last = find.text(book.invoicesIn(autumn).last.number);
     expect(last, findsNothing);

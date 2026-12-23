@@ -187,12 +187,14 @@ class StockCard extends StatelessWidget {
             },
             onLongPress: rename,
             child: Padding(
-              padding: const EdgeInsets.all(padding),
+              padding: const EdgeInsets.symmetric(
+                horizontal: padding,
+                vertical: Space.s2,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _nameAndCode(),
-                  const SizedBox(height: Space.s1),
                   _middle(
                     figureOf(book, held),
                     figureStyle.copyWith(color: _tone),

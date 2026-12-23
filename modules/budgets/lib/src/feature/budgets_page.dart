@@ -228,10 +228,7 @@ class _LimitsHeading extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          current ? BudgetWords.overFirst : BudgetWords.monthName(month),
-          style: mutedSmall,
-        ),
+        if (!current) Text(BudgetWords.monthName(month), style: mutedSmall),
       ],
     ),
   );
@@ -250,20 +247,26 @@ class _AddLimitCard extends StatelessWidget {
     amount: 0.22,
     onTap: onTap,
     label: BudgetWords.addLimitLabel,
-    padding: const EdgeInsets.symmetric(vertical: Space.s6),
-    child: const Column(
-      children: [
-        GlyphIcon(Glyph.add, size: 24, color: AppColors.accent),
-        SizedBox(height: Space.s2),
-        Text(
-          BudgetWords.addLimit,
-          style: TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w800,
-            color: AppColors.accent,
+    padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Space.target),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GlyphIcon(Glyph.add, size: 20, color: AppColors.accent),
+          SizedBox(width: Space.s1),
+          Flexible(
+            child: OneLine(
+              BudgetWords.addLimit,
+              style: TextStyle(
+                fontSize: TextSize.body,
+                fontWeight: FontWeight.w800,
+                color: AppColors.accent,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -303,12 +306,6 @@ class _Main extends StatelessWidget {
         ? 0
         : service.carriedIn(whole, next.year, next.month);
     return HeroCard(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s3,
-        Space.s4,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

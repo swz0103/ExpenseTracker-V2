@@ -119,11 +119,10 @@ class GoalPage extends StatelessWidget {
 }
 
 /// What can be said ahead of a goal still saved for: when it would be
-/// there at its own pace, and what a month takes to be in time when that
-/// is late or cannot be said.
+/// there at its own pace. What a month takes to be in time is among the
+/// figures at the top.
 List<String> outlookOf(GoalsScope scope, GoalPlan plan) {
   if (plan.goal.closed || plan.left == 0) return const [];
-  final inTime = plan.estimate != null && plan.monthsLate == null;
   return [
     if (plan.estimate case final month?)
       GoalWords.estimate(
@@ -132,7 +131,5 @@ List<String> outlookOf(GoalsScope scope, GoalPlan plan) {
       )
     else if (plan.pace case final pace? when pace.perMonth <= 0)
       GoalWords.noPace(pace.months),
-    if (plan.monthly case final monthly? when monthly > 0 && !inTime)
-      GoalWords.toKeepUp(scope.money(monthly)),
   ];
 }

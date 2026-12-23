@@ -50,8 +50,8 @@ String formatYMMM(DateTime d) => '${d.year} 年 ${d.month} 月';
 String formatYMMMs(DateTime from, DateTime to) =>
     '${from.year} 年 ${from.month}–${to.month} 月';
 
-/// 「10 月 4 日 · 週日」.
-String formatMMMEd(DateTime d) => '${formatMMMd(d)} · ${formatE(d)}';
+/// 「10 月 4 日 週日」.
+String formatMMMEd(DateTime d) => '${formatMMMd(d)} ${formatE(d)}';
 
 /// 「09:05」.
 String formatHm(int hour, int minute) =>

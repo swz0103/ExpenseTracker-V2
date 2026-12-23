@@ -44,20 +44,19 @@ void main() {
       '開始',
       '2026/7',
       '25% · 250',
-      '2026/8/3 存到',
+      '2026/8/3',
       '現在 300',
-      '30%',
       '50% · 500',
       '晚了，原定 2026/9',
       '75% · 750',
-      '計畫 2026/11',
+      '2026/11',
       '100% · 1,000',
-      '計畫 2026/12',
+      '2026/12',
     ]);
     final late = tester.widget<Text>(find.textContaining('晚了'));
     expect(late.style!.color, AppColors.negative);
     expect(
-      tester.widget<Text>(find.text('計畫 2026/11')).style!.color,
+      tester.widget<Text>(find.text('2026/11')).style!.color,
       AppColors.muted,
     );
   });
@@ -76,7 +75,6 @@ void main() {
       '開始',
       '2026/1',
       '現在 0',
-      '0%',
       '25% · 250',
       '50% · 500',
       '75% · 750',

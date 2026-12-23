@@ -120,7 +120,7 @@ void main() {
       );
       final named = drawn ? findsOneWidget : findsNothing;
       expect(find.text('均價'), named);
-      expect(find.text('買進（點一下看那批）'), named);
+      expect(find.text('買進'), named);
       expect(find.text('現價'), findsOneWidget);
       expect(find.text('最高 509 · 最低 500'), named);
       expect(find.bySemanticsLabel(RegExp('均價|現價|最高')), findsNothing);

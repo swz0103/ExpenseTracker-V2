@@ -229,9 +229,12 @@ class BudgetLimit extends StatelessWidget {
 
   /// Squares showing [figures] ([figureOf]): one to a row when they do
   /// not fit two to a row (D160). Across a square besides its figure: its
-  /// padding.
-  static FigureFit fitOf(List<String> figures) =>
-      FigureFit(figures, _style, across: _padding.horizontal);
+  /// padding and the ring.
+  static FigureFit fitOf(List<String> figures) => FigureFit(
+    figures,
+    _style,
+    across: _padding.horizontal + _Ring.size + Space.s2,
+  );
 
   /// The square's padding, which [fitOf] reads too.
   static const _padding = EdgeInsets.fromLTRB(
@@ -268,92 +271,94 @@ class BudgetLimit extends StatelessWidget {
           '${book.spoken(book.looks.figure(status))}',
       padding: _padding,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _LimitHead(
-            share: share,
-            tone: color,
-            glyph: glyph,
-            alert: status is BudgetWithin ? null : look,
+          Row(
+            children: [
+              _Ring(share: share, tone: color, glyph: glyph),
+              const SizedBox(width: Space.s2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _name(
+                      TextStyle(
+                        fontSize: TextSize.body,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
+                    OneLine(
+                      figureOf(book, budget, used: used, limit: limit),
+                      style: _style,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: Space.s2),
-          WholeText(
-            budget.category,
-            style: TextStyle(
-              fontSize: TextSize.body,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              figureOf(book, budget, used: used, limit: limit),
-              style: _style,
-            ),
-          ),
-          Text(
-            '${book.money(used)} / '
-            '${book.money(limit)}',
-            style: mutedSmall,
-          ),
+          const SizedBox(height: Space.s1),
+          _foot(context, status is BudgetWithin ? null : look),
         ],
       ),
     );
   }
+
+  /// What is used of the limit, [alert] (超支 or 快用完) beside it when
+  /// there is one; under it with large text.
+  Widget _foot(BuildContext context, StatusLook? alert) {
+    final amounts = OneLine(
+      '${book.money(used)} / ${book.money(limit)}',
+      style: mutedSmall,
+    );
+    if (alert == null) return amounts;
+    final badge = StatusBadge(alert);
+    return largeText(context)
+        ? Wrap(spacing: Space.s1, children: [amounts, badge])
+        : Row(
+            children: [
+              Expanded(child: amounts),
+              const SizedBox(width: Space.s1),
+              badge,
+            ],
+          );
+  }
+
+  /// The name on one line, a little smaller where it just does not fit; a
+  /// long one on two rather than cut.
+  Widget _name(TextStyle style) => budget.category.characters.length <= 8
+      ? OneLine(budget.category, style: style)
+      : WholeText(budget.category, lines: 2, style: style);
 }
 
-/// The top of a [BudgetLimit] square: the ring of [share] used around its
-/// [glyph], and [alert] (超支 or 快用完) in the corner when there is one.
-class _LimitHead extends StatelessWidget {
-  const _LimitHead({
-    required this.share,
-    required this.tone,
-    required this.glyph,
-    required this.alert,
-  });
+/// The ring of [share] used around a [BudgetLimit]'s [glyph].
+class _Ring extends StatelessWidget {
+  const _Ring({required this.share, required this.tone, required this.glyph});
 
   final double share;
   final Color tone;
   final Glyph glyph;
-  final StatusLook? alert;
+
+  static const size = 38.0;
 
   @override
-  Widget build(BuildContext context) {
-    final alert = this.alert;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Stack(
+      fit: StackFit.expand,
       children: [
-        SizedBox.square(
-          dimension: 38,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CircularProgressIndicator(
-                value: share,
-                semanticsLabel: ProgressWords.used,
-                semanticsValue: ratioWholePercent(share),
-                strokeWidth: 4,
-                strokeCap: StrokeCap.round,
-                color: markOf(tone),
-                backgroundColor: trackOf(tone, 0.3),
-              ),
-              Center(child: GlyphIcon(glyph, size: 16, color: tone)),
-            ],
-          ),
+        CircularProgressIndicator(
+          value: share,
+          semanticsLabel: ProgressWords.used,
+          semanticsValue: ratioWholePercent(share),
+          strokeWidth: 4,
+          strokeCap: StrokeCap.round,
+          color: markOf(tone),
+          backgroundColor: trackOf(tone, 0.3),
         ),
-        // Beside the ring on a narrow card with the largest text it draws a
-        // little smaller rather than run off.
-        Expanded(
-          child: Align(
-            alignment: AlignmentDirectional.topEnd,
-            child: alert == null
-                ? null
-                : FittedBox(fit: BoxFit.scaleDown, child: StatusBadge(alert)),
-          ),
-        ),
+        Center(child: GlyphIcon(glyph, size: 16, color: tone)),
       ],
-    );
-  }
+    ),
+  );
 }

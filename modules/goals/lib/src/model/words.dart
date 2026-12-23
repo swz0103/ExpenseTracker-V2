@@ -19,7 +19,7 @@ abstract final class GoalWords {
 
   // The page.
   static const add = '新增目標';
-  static const none = '還沒有目標。想買什麼、想存多少，記在這裡，每個月該存多少會幫你算好';
+  static const none = '想買什麼、要存多少，每個月該存的會幫你算好';
   static String monthNeeds(int month) => '$month 月要存';
   static const heldInAll = '目標裡一共';
   static String heldIs(String amount) => '$heldInAll $amount';
@@ -29,9 +29,8 @@ abstract final class GoalWords {
   static String putBesides(String amount) => '另外多存了 $amount';
   static const putAll = '一次撥入';
   static String overHeld(String amount) => '比帳戶裡的錢多 $amount，看看是不是有的已經花掉了';
-  static String todayIs(String day) => '${Words.today} $day';
   static const finished = '已完成';
-  static const apart = '只是把帳戶裡的錢分開記，不會動到帳戶餘額';
+  static const apart = '只是分開記，帳戶餘額不變';
 
   // A goal's figures.
   static String ofTarget(String target) => ' / $target';
@@ -39,9 +38,11 @@ abstract final class GoalWords {
   static String monthsLeft(int months) =>
       months == 1 ? '這個月到期' : '還有 $months 個月';
   static String dueBy(String month) => '$month底前';
+
+  /// The same with the month as 2027/3, beside a pill.
+  static String dueShort(String month) => '$month 底前';
   static String wasDue(String month) => '原定$month';
   static String needsMonthly(String amount) => '每月要 $amount';
-  static String average(String amount) => '最近平均 $amount';
   static const separator = ' · ';
   static String reachedIn(String month) => '$month存到';
   static String endedIn(String month) => '$month結束';
@@ -53,18 +54,17 @@ abstract final class GoalWords {
   static const monthly = '每月要';
   static const averageHead = '最近平均';
   static const thisMonth = '本月已存';
-  static String behindBy(String amount) => '比計畫少 $amount';
+  static String behindBy(String behind, String amount) => '$behind $amount';
   static const marks = Words.milestones;
   static const start = '開始';
   static const now = '現在';
   static String mark(int percent, String level) => '$percent%$separator$level';
-  static String reachedOn(String day) => '$day 存到';
+  static String spokenReachedOn(String day) => '$day 存到';
   static const fromStart = '開始時就有';
-  static String planned(String month) => '計畫 $month';
+  static String spokenPlanned(String month) => '計畫 $month';
   static String late(String month) => '晚了，原定 $month';
-  static String toKeepUp(String amount) => '要準時，每月要存 $amount';
   static String estimate(String month, int late) =>
-      late > 0 ? '照最近的速度，約$month存到，晚 $late 個月' : '照最近的速度，約$month存到';
+      late > 0 ? '約$month存到，晚 $late 個月' : '約$month存到';
   static String noPace(int months) => '最近 $months 個月沒有存，算不出什麼時候存到';
 
   static const gone = '這個目標已經刪除';

@@ -90,9 +90,13 @@ class TagTiles extends StatelessWidget {
               ? OneLine(name, style: nameStyle)
               : WholeText(name, lines: 2, style: nameStyle),
           Padding(
-            padding: const EdgeInsets.only(top: Space.s2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            padding: const EdgeInsets.only(top: Space.s1),
+            // How many entries beside the figure, or under it when both do
+            // not fit on a line.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: Space.s2,
               children: [
                 OneLine(
                   _amount(tag),
@@ -100,9 +104,8 @@ class TagTiles extends StatelessWidget {
                       ? _figure.copyWith(color: AppColors.positive)
                       : _figure,
                 ),
-                const SizedBox(height: Space.half),
                 OneLine(
-                  '$months · $entries',
+                  entries,
                   style: TextStyle(fontSize: TextSize.caption, color: ink),
                 ),
               ],
