@@ -19,6 +19,7 @@ import '../platform_services.dart';
 import '../shell.dart';
 import 'preview_services.dart';
 import 'seed.dart';
+import 'seed_lottery.dart';
 
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -66,7 +67,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
   var _start = PreviewStart.plain;
 
   /// The made-up book, kept while the app is closed and opened again.
-  var _ledger = demoLedger();
+  var _ledger = previewLedger();
 
   /// [_ledger] is the empty one 建立新帳本 made, not the made-up book.
   var _empty = false;
@@ -121,7 +122,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
           if (start == PreviewStart.first || _empty) {
             _started = false;
             _empty = false;
-            _ledger = demoLedger();
+            _ledger = previewLedger();
           }
         }),
         onOpen: _open,
@@ -140,7 +141,7 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
           privacy: _stand.privacy,
           market: _stand.market,
           backupManager: _stand.backupManager,
-          sample: demoLedger,
+          sample: previewLedger,
           quick: _quick,
         ),
       ),

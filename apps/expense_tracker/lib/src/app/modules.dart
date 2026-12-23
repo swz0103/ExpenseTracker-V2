@@ -10,8 +10,10 @@ import 'package:ledger_import_export/ledger_import_export.dart'
 import 'package:ledger_cards/feature.dart';
 import 'package:ledger_investments/feature.dart';
 import 'package:ledger_loans/feature.dart';
+import 'package:ledger_lottery/feature.dart';
 import 'package:ledger_recurring/feature.dart';
 import 'package:ledger_reports/feature.dart';
+import 'package:shell/book.dart' show BookView;
 
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/amount_messages.dart' show boardTooOldWords;
@@ -30,6 +32,8 @@ import '../features/backup/model/backup_manager.dart';
 import '../features/debts/model/debts.dart' show addPerson;
 import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
+import '../features/lottery/model/lottery_feed.dart';
+import '../features/lottery/model/lottery_numbers.dart';
 import 'ledger_budgets.dart';
 import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
@@ -38,6 +42,7 @@ import 'ledger_goals.dart';
 import 'ledger_recap.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_investments.dart';
+import 'ledger_lottery.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
 
@@ -163,6 +168,14 @@ void installModules(Contributions contributions, ModuleHost host) {
       record: ErrorLog.instance.record,
     ),
   );
+  LotteryModule.install(
+    contributions,
+    host,
+    // The pages and the button on 更多 are given the app's book,
+    // LedgerBook, with the winning numbers (module_pages.dart).
+    reads: _lotteryOf,
+    changes: (book) => _lotteryOf(book).changes,
+  );
   RecurringModule.install(
     contributions,
     host,
@@ -268,4 +281,10 @@ final class _BackupFiles implements ImportFiles {
   @override
   Future<bool> exportFile(String name, String text) =>
       _manager.exportFile(name, text);
+}
+
+/// The invoices and winning numbers of the app's [book].
+LedgerLottery _lotteryOf(BookView book) {
+  final LedgerBook(:ledger, :lottery) = book as LedgerBook;
+  return LedgerLottery(ledger, lottery ?? LotteryFeed(LotteryNumbers()));
 }

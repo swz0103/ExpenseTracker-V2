@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -230,14 +231,28 @@ const recapPaths = <(String, List<String>)>[
   ('月結回顧 目標', ['9 月回顧', '~下一張', '~下一張', '~下一張', '~下一張']),
 ];
 
+/// 發票對獎 on the demo with invoices ([previewLedger]): a draw two of
+/// them won, the ones that did not, one still to come, one with no
+/// numbers, and the form they are typed in.
+const lotteryPaths = <(String, List<String>)>[
+  ('發票對獎', ['更多', '發票對獎']),
+  ('發票對獎 沒中的', ['更多', '發票對獎', '其他 3 張沒中']),
+  ('發票對獎 還沒開獎', ['更多', '發票對獎', '~下一期']),
+  ('發票對獎 沒中', ['更多', '發票對獎', '~上一期']),
+  ('發票對獎 沒有號碼', ['更多', '發票對獎', '~上一期', '~上一期']),
+  ('發票對獎 輸入號碼', ['更多', '發票對獎', '~上一期', '~上一期', '自己輸入']),
+];
+
 /// Every place, to check: the paths of [places] on the demo ledger, the
-/// paths of [recapPaths] on [recapLedger], the
+/// paths of [recapPaths] on [recapLedger], those of [lotteryPaths] on
+/// [previewLedger], the
 /// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
 /// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
 /// what is built where it stands ([builtPlaces]).
 final allPlaces = <Place>[
   ...placesOn(),
   ...placesOn(recapLedger, recapPaths),
+  ...placesOn(previewLedger, lotteryPaths),
   ...reviewPlaces,
   newBookPlace,
   settledPlace,

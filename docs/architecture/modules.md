@@ -201,6 +201,13 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - App 的實作是 `app/ledger_recap.dart` 的 `LedgerRecap`：目標用 goals 模組的 `GoalPlan` 算到月底那天，之後撥的、之後才設的都不算。
 - 首頁的入口是 `app/recap_row.dart` 的 `RecapRow`，不走擴充點：只有這一個，畫在月份切換下面（`OverviewPage.lead`）。
 
+### lottery
+
+- `lib/src/calc`：`DrawPeriod`（兩個月一期、開獎日、領獎期間）、`WinningNumbers`（中獎號碼、中哪一獎、讀財政部的檔案）與 `PeriodCheck`（一期的發票對號碼）。
+- `lib/src/feature`：對獎頁、自己輸入號碼的表單與更多頁的按鈕。
+- App 的實作是 `app/ledger_lottery.dart` 的 `LedgerLottery`：發票是備註裡有發票號碼的支出（`modules/import_export` 的 `invoiceNumberIn` 寫和讀同一個格式），帳本不多存任何東西。
+- 號碼的下載與保存留在 App：`features/lottery/model/lottery_feed.dart` 的 `LotteryFeed`（什麼時候下載）、`lottery_numbers.dart`（存在 `settings/lottery.json`，不進備份，隨時可以再下載）與 `app/android/lottery_adapter.dart`（連線）。
+
 ### reports
 
 - 財務報表頁與更多頁的按鈕在 `lib/src/feature/`；期間合計 `PeriodTally`、兩期比較與期間在 `lib/src/calc/`。

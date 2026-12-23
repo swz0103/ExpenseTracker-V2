@@ -73,6 +73,8 @@ const _forms = <String, String?>{
   'features/tags/ui/tag_page.dart': 'features/tags/ui/tag_page.dart',
   'modules/goals/lib/src/feature/goal_editor.dart':
       'modules/goals/lib/src/feature/goal_editor.dart',
+  'modules/lottery/lib/src/feature/numbers_editor.dart':
+      'modules/lottery/lib/src/feature/numbers_editor.dart',
   // 對帳 and every amount: a keypad with no 取消 of its own (an open
   // decision); what was typed is asked about before it goes.
   'core/widgets/calculator.dart': null,

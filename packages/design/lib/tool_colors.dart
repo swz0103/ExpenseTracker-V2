@@ -8,6 +8,7 @@ abstract final class ToolColors {
   static const goals = Palette.teal;
   static const recurring = Palette.orange;
   static const loans = Palette.violet;
+  static const lottery = Palette.gold;
   static const categories = Palette.rose;
   static const tags = Palette.gold;
   static const settings = Palette.slate;

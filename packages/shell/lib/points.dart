@@ -91,6 +91,9 @@ abstract final class MoreOrder {
   /// 代墊與借貸 (loans module).
   static const loans = 30;
 
+  /// 發票對獎 (lottery module).
+  static const lottery = 40;
+
   // 分類與設定 ([MoreGroup.setup]): the app's own.
 
   /// 分類.
