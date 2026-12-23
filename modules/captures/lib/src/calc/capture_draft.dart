@@ -98,7 +98,7 @@ CaptureDraft _draftOf(
       type: EntryType.expense,
       amount: capture.amount,
       account: card?.id ?? '',
-      category: book.categoryFor(shop),
+      category: book.categoryFor(shop, kind: capture.kind ?? ''),
       merchant: shop,
       note: capture.text ?? '',
     ),

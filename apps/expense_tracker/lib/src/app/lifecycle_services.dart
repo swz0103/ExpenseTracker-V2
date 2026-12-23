@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:ledger_captures/ledger_captures.dart'
-    show NoNotices, NoticeAccess;
+    show MailAccess, NoMail, NoNotices, NoticeAccess;
 import 'package:market/market_adapters.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
@@ -16,6 +16,7 @@ import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
 import 'android/notice_adapter.dart';
 import 'lottery_mornings.dart';
+import 'mail_book.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
@@ -189,6 +190,7 @@ final class LifecycleServices {
           epoch: () => backupManager.backupEpoch,
           unmetered: androidUnmetered,
           facts: EncryptedBackupManager.facts,
+          leaveShared: () => mail.on,
         )
       : null;
 
@@ -234,6 +236,13 @@ final class LifecycleServices {
   /// Whether the phone lets its notices be read (自動帶入).
   late final NoticeAccess notices = _notices ?? const NoNotices();
   late final _notices = android ? NoticeFeed(const AndroidNoticePort()) : null;
+
+  /// The person's Gmail (自動帶入): theirs alone to read, so not in the
+  /// build that Google Play gives to others (D213).
+  late final MailAccess mail = _mail ?? const NoMail();
+  late final _mail = android && canSelfUpdate
+      ? androidMailFeed(preferences, () => _ledger)
+      : null;
 
   /// Closing prices and rates, once started.
   MarketFeed? get market => _market;
@@ -290,7 +299,7 @@ final class LifecycleServices {
     );
     _beside(refreshMarket());
     _beside(refreshLottery());
-    _beside(refreshNotices());
+    _beside(refreshCaptures());
     _beside(_followMarket());
     _beside(weeklyBackup());
     if (android && canSelfUpdate) {
@@ -358,9 +367,12 @@ final class LifecycleServices {
     if (lottery.wanted(ledger.entries, ledger.today)) await lottery.refresh();
   }
 
-  /// Asks the phone again whether its notices are read: only its own
-  /// settings change that, away from the app.
-  Future<void> refreshNotices() async => _notices?.refresh();
+  /// Asks the phone again whether its notices are read, which only its own
+  /// settings change, away from the app; and reads the mails that came.
+  Future<void> refreshCaptures() async {
+    await _notices?.refresh();
+    await _mail?.refresh();
+  }
 
   /// What the market's background job fetches while the app is closed:
   /// the exchanges' lists while shares are held, the bank's rates while an
@@ -421,7 +433,7 @@ final class LifecycleServices {
   void resumed() {
     refreshMarket().ignore();
     _beside(refreshLottery());
-    _beside(refreshNotices());
+    _beside(refreshCaptures());
     _beside(checkUpdate());
     if (_ledger != null) {
       collectOutbox();
@@ -552,6 +564,7 @@ final class LifecycleServices {
     _market?.dispose();
     lottery.dispose();
     _notices?.dispose();
+    _mail?.dispose();
     _update?.dispose();
   }
 }

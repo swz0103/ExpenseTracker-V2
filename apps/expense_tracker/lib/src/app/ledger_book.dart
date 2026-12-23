@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:ledger_captures/ledger_captures.dart'
-    show NoNotices, NoticeAccess;
+    show MailAccess, NoMail, NoNotices, NoticeAccess;
 import 'package:shell/book.dart';
 
 import '../core/ledger/ledger.dart';
@@ -21,6 +21,7 @@ final class LedgerBook implements BookView, BookEdits {
     this.files,
     this.lottery,
     this.notices = const NoNotices(),
+    this.mail = const NoMail(),
   });
 
   final Ledger ledger;
@@ -35,6 +36,9 @@ final class LedgerBook implements BookView, BookEdits {
 
   /// Whether the phone lets its notices be read, for 通知匣.
   final NoticeAccess notices;
+
+  /// Whether the person's Gmail is read, for 通知匣.
+  final MailAccess mail;
 
   BookAccount _view(Account a) {
     final terms = ledger.loanOf(a.id);
@@ -185,7 +189,8 @@ final class LedgerBook implements BookView, BookEdits {
       identical(other.ledger, ledger) &&
       identical(other.files, files) &&
       identical(other.lottery, lottery) &&
-      identical(other.notices, notices);
+      identical(other.notices, notices) &&
+      identical(other.mail, mail);
 
   @override
   int get hashCode => Object.hash(
@@ -193,6 +198,7 @@ final class LedgerBook implements BookView, BookEdits {
     identityHashCode(files),
     identityHashCode(lottery),
     identityHashCode(notices),
+    identityHashCode(mail),
   );
 }
 

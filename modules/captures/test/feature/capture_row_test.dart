@@ -36,6 +36,8 @@ void main() {
     expect(shopOf(captureOf('a')), '早餐店');
     expect(shopOf(captureOf('a'), known: '豆漿店'), '豆漿店');
     expect(shopOf(captureOf('a', merchant: '')), '沒寫商家');
+    expect(shopOf(captureOf('a', merchant: '', kind: '餐飲')), '餐飲');
+    expect(shopOf(captureOf('a', kind: '餐飲')), '早餐店');
     expect(
       shopOf(captureOf('a', merchant: '', text: '原文', amount: 0)),
       '國泰世華通知',

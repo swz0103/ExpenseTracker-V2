@@ -3,6 +3,8 @@ import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;
 
 import '../model/words.dart';
+import 'bank_words.dart';
+import 'mail_reader.dart';
 
 /// A notice as the phone showed it: which app it is [from], when it came
 /// ([at], the clock on the wall, in UTC as every day of the book is) and
@@ -51,7 +53,9 @@ enum NoticeReader {
 
 /// What a source called [from] (`CaptureSource.from`) is told as.
 String sourceLabel(String from) =>
-    NoticeReader.values.asNameMap()[from]?.label ?? CaptureWords.otherSource;
+    NoticeReader.values.asNameMap()[from]?.label ??
+    MailReader.values.asNameMap()[from]?.label ??
+    CaptureWords.otherSource;
 
 /// The purchase [notice] tells of. One in words its reader does not know,
 /// such as a foreign amount or a refund, is not guessed at: it is kept as
@@ -78,26 +82,17 @@ Capture? _cathay(Notice notice, CaptureSource source) {
   final match = _cathayShape.firstMatch(notice.text.trim());
   if (match == null) return null;
   final amount = int.tryParse(match[1]!.replaceAll(',', ''));
-  final at = _minute([for (var i = 3; i <= 7; i++) int.parse(match[i]!)]);
+  final at = minuteOf([for (var i = 3; i <= 7; i++) int.parse(match[i]!)]);
   if (amount == null || at == null) return null;
   final digits = match[2]!;
   return Capture(
     id: notice.id,
     amount: amount,
     at: at,
-    merchant: match[8]!,
+    merchant: shopName(match[8]!),
     lastFour: _four.hasMatch(digits) ? digits : null,
     sources: [source],
   );
 }
 
 final _four = RegExp(r'^[0-9]{4}$');
-
-/// The minute of [parts] (year, month, day, hour, minute); null when the
-/// calendar or the clock has none such: a day past its month's end moves
-/// the month, an hour or a minute past its end the hour.
-DateTime? _minute(List<int> parts) {
-  final [year, month, day, hour, minute] = parts;
-  final at = DateTime.utc(year, month, day, hour, minute);
-  return at.month == month && at.hour == hour ? at : null;
-}

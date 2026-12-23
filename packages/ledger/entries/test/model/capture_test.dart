@@ -9,12 +9,14 @@ void main() {
     String? lastFour = '1234',
     String from = 'bank',
     String merchant = '',
+    String? kind,
   }) => Capture(
     id: id,
     amount: amount,
     at: DateTime.utc(2026, 12, 20, 16, minute),
     merchant: merchant,
     lastFour: lastFour,
+    kind: kind,
     sources: [CaptureSource(id, from)],
   );
 
@@ -43,25 +45,32 @@ void main() {
     });
   });
 
-  test('heard of again, it lists where, each message once, and keeps the '
-      'shop it knew', () {
-    final more = of('a').heardFrom(const [
-      CaptureSource('a', 'bank'),
-      CaptureSource('b', 'wallet'),
-    ], merchant: '早餐店');
+  test('told by another too, it lists both, each message once, and keeps '
+      'what it knew', () {
+    final other = of('b', from: 'wallet', merchant: '早餐店', kind: '餐飲');
+    final more = of('a').heardAs(other);
     expect(more.sources, const [
       CaptureSource('a', 'bank'),
       CaptureSource('b', 'wallet'),
     ]);
-    expect(more.merchant, '早餐店');
-    expect(more.heardFrom(const [], merchant: '別家').merchant, '早餐店');
+    expect((more.merchant, more.kind), ('早餐店', '餐飲'));
     expect((more.id, more.amount, more.lastFour), ('a', 75, '1234'));
+
+    final again = more.heardAs(of('b', from: 'wallet', merchant: '別家'));
+    expect((again.merchant, again.kind), ('早餐店', '餐飲'));
+    expect(again.sources, more.sources);
+    expect(more.heardAs(of('c', kind: '超市')).kind, '餐飲');
   });
 
   test('a change of state keeps the rest, and the entry it is booked as', () {
-    final booked = of('a', merchant: '早餐店').inState(CaptureState.booked);
+    final booked = of(
+      'a',
+      merchant: '早餐店',
+      kind: '餐飲',
+    ).inState(CaptureState.booked);
     expect(booked.state, CaptureState.booked);
-    expect((booked.merchant, booked.sources.length), ('早餐店', 1));
+    expect((booked.merchant, booked.kind), ('早餐店', '餐飲'));
+    expect(booked.sources, hasLength(1));
     expect(booked.entryId, 'capture-a');
     expect(of('a').entryId, booked.entryId);
   });

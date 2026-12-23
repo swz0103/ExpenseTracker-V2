@@ -41,6 +41,7 @@ final class Capture {
     required this.merchant,
     required this.sources,
     this.lastFour,
+    this.kind,
     this.text,
     this.state = CaptureState.waiting,
   });
@@ -61,6 +62,10 @@ final class Capture {
 
   /// The last four digits of the card; null when the message has none.
   final String? lastFour;
+
+  /// What the message says the money went on, such as 餐飲: the bank's word,
+  /// told where it does not name the shop; null when it says none.
+  final String? kind;
 
   /// The message itself, when it could not be read; null for one that was.
   final String? text;
@@ -92,19 +97,20 @@ final class Capture {
       at.difference(other.at).abs() <= window &&
       !sources.any((s) => other.sources.any((o) => o.from == s.from));
 
-  /// This capture heard of from [more] too; a shop it did not know is
-  /// taken from [merchant].
-  Capture heardFrom(Iterable<CaptureSource> more, {String merchant = ''}) =>
-      _with(
-        merchant: this.merchant.isEmpty ? merchant : this.merchant,
-        sources: List.unmodifiable({...sources, ...more}),
-      );
+  /// This capture as [other] tells of it too ([sameAs]): heard of from
+  /// both, with the shop and the kind it did not know taken from there.
+  Capture heardAs(Capture other) => _with(
+    merchant: merchant.isEmpty ? other.merchant : merchant,
+    kind: kind ?? other.kind,
+    sources: List.unmodifiable({...sources, ...other.sources}),
+  );
 
   /// This capture in [state].
   Capture inState(CaptureState state) => _with(state: state);
 
   Capture _with({
     String? merchant,
+    String? kind,
     List<CaptureSource>? sources,
     CaptureState? state,
   }) => Capture(
@@ -113,6 +119,7 @@ final class Capture {
     at: at,
     merchant: merchant ?? this.merchant,
     lastFour: lastFour,
+    kind: kind ?? this.kind,
     text: text,
     sources: sources ?? this.sources,
     state: state ?? this.state,

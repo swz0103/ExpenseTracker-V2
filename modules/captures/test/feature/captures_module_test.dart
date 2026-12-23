@@ -10,7 +10,7 @@ import 'package:shell/points.dart';
 import '../support/screen.dart';
 
 void main() {
-  testWidgets('it adds its two pages and its card of 設定, each over the book '
+  testWidgets('it adds its two pages and its cards of 設定, each over the book '
       'it is given', (tester) async {
     final contributions = Contributions();
     final book = FakeBook([captureOf('a')]);
@@ -26,6 +26,10 @@ void main() {
       access: (view) {
         given.add(view);
         return FakeAccess();
+      },
+      mail: (view) {
+        given.add(view);
+        return FakeMail();
       },
       looks: scopeOf(book).looks,
     );
@@ -44,11 +48,16 @@ void main() {
     await show(done.build);
     expect(find.byType(CapturesDonePage), findsOneWidget);
 
-    final card = contributions.of(ShellPoints.settings).single;
+    final [card, mail] = contributions.of(ShellPoints.settings);
     expect((card.page, card.key), (CapturesModule.settingsPage, 'captures'));
     expect(card.topics, AccessCard.topics);
     await show(card.build);
     expect(find.byType(AccessCard), findsOneWidget);
+    expect(mail.page, CapturesModule.settingsPage);
+    expect(mail.order, greaterThan(card.order));
+    expect(mail.topics, MailCard.topics);
+    await show(mail.build);
+    expect(find.byType(MailCard), findsOneWidget);
     expect(given, everyElement(frame));
   });
 }
