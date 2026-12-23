@@ -32,4 +32,10 @@ abstract final class ShellWords {
   /// the heading of what it could not.
   static String inboxBooked(String count) => '已依通知上的確認記下 $count';
   static const inboxHeading = '通知上的確認';
+
+  /// What was recorded from a notification or the widget: [what] it was,
+  /// or how many; with [booked] recurring ones beside, when any.
+  static String inboxRecorded(String what, [String? booked]) =>
+      '記好了：$what${booked == null ? '' : '，另外入帳 $booked'}';
+  static const inboxGone = '要再記一次的那筆已經刪掉了，沒有記下';
 }

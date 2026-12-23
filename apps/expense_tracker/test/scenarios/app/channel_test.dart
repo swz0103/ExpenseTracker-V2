@@ -80,6 +80,8 @@ void main() {
       // Read on their own (Reminders.replace).
       'at',
       'grace',
+      'quiet',
+      'actions',
     };
     final adapter = File('lib/src/app/android/notification_adapter.dart')
         .readAsStringSync();

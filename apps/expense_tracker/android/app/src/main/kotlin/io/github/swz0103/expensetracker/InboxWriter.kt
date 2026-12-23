@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.crypto.tink.subtle.Hkdf
 import com.google.crypto.tink.subtle.X25519
 import java.io.File
+import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -50,17 +51,46 @@ object InboxWriter {
 
     /**
      * Seals [plain] for the ledger kept in the app's files and puts it in
-     * the inbox. False when there is no inbox key yet (the ledger has not
-     * been opened since this version was installed).
+     * the inbox, as [name] when given: a second under the same name takes
+     * the first one's place. The item's file name, which [takeBack] takes;
+     * null when there is no inbox key yet (the ledger has not been opened
+     * since this version was installed), or it could not be written.
      */
-    fun post(context: Context, plain: ByteArray): Boolean {
+    fun post(context: Context, plain: ByteArray, name: String = freshName()): String? {
         val publicFile = File(context.filesDir, "inbox.pub")
-        if (!publicFile.exists()) return false
-        val public = decodeBase64(publicFile.readText().trim()) ?: return false
-        if (public.size != 32) return false
-        val folder = File(context.filesDir, "inbox").apply { mkdirs() }
-        val name = "${System.currentTimeMillis()}-${random.nextInt(1 shl 30)}.json"
-        return File(folder, name).replaceSynced(seal(public, plain), File(folder, "$name.new"))
+        if (!publicFile.exists()) return null
+        val public = decodeBase64(publicFile.readText().trim()) ?: return null
+        if (public.size != 32) return null
+        val folder = File(context.filesDir, FOLDER).apply { mkdirs() }
+        val kept = File(folder, name).replaceSynced(seal(public, plain), File(folder, "$name.new"))
+        return if (kept) name else null
+    }
+
+    /**
+     * Takes the item [name] out of the inbox again, before the ledger has
+     * read it. False when it is not there: read already, or no such name.
+     */
+    fun takeBack(context: Context, name: String): Boolean =
+        names(name) && File(File(context.filesDir, FOLDER), name).delete()
+
+    private const val FOLDER = "inbox"
+
+    /** Whether [name] is what an item's file is called: no folder, and no
+     *  other file's name. */
+    fun names(name: String): Boolean = NAME.matches(name)
+
+    private val NAME = Regex("^[A-Za-z0-9-]{1,80}\\.json$")
+
+    private fun freshName(): String = "${System.currentTimeMillis()}-${random.nextInt(1 shl 30)}.json"
+
+    /**
+     * The name of an item that is one and the same however often it is
+     * asked for: [day], so items stay in the order of their days, and
+     * [key] as a digest.
+     */
+    fun nameOf(day: String, key: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+        return day + "-" + digest.take(16).joinToString("") { "%02x".format(it) } + ".json"
     }
 
     private const val ALPHABET =

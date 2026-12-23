@@ -4,6 +4,7 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
+import 'package:expense_tracker/src/features/reminders/model/budget_notices.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminders.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
@@ -122,6 +123,7 @@ void main() {
         budgetService: BudgetService(ledger.budgetSpending),
         categories: ledger.categories,
         amountsHidden: () => ledger.amounts.hidden,
+        usual: () => ledger.entryQueryService.usual().take(3).toList(),
       );
       final preferences = ReminderSettings()
         ..update(dueAlerts: true, dailyNudge: true, budgetAlerts: true);
@@ -132,6 +134,7 @@ void main() {
         expect(identical(shared, reminderBookOf(ledger)), isTrue);
         final now = DateTime(day.year, day.month, day.day, r.nextInt(24));
         // In the order the notifier and the calendar ask, then again.
+        noteBudgets(shared, preferences, now);
         for (var round = 0; round < 2; round++) {
           final plan = planFor(shared, preferences, now);
           final crossings = budgetCrossings(shared, preferences);

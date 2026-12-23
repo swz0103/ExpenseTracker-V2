@@ -152,12 +152,7 @@ final class LedgerSession {
       final source = await open();
       final items = await source.read();
       if (items.isEmpty) return null;
-      final outcome = applyInbox(
-        items,
-        recurring: ledger.recurring,
-        service: ledger.recurringService,
-        commands: ledger.recurringCommands,
-      );
+      final outcome = applyInbox(items, inboxBookOf(ledger));
       if (!await ledger.keptAll()) {
         // The book is read back without the bookings; the items stay.
         ErrorLog.instance.record(
@@ -211,3 +206,14 @@ final class LedgerSession {
     }
   }
 }
+
+/// [ledger] as the inbox is applied to it.
+InboxBook inboxBookOf(Ledger ledger) => (
+  recurring: ledger.recurring,
+  service: ledger.recurringService,
+  commands: ledger.recurringCommands,
+  entries: ledger.entries,
+  refusal: ledger.entryValidator.validate,
+  record: ledger.entryCommands.addAll,
+  isOpen: (account) => !(ledger.accounts.byId(account)?.archived ?? true),
+);

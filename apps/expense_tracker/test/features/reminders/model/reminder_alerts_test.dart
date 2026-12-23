@@ -3,6 +3,7 @@ import 'package:core/foundation_values.dart' show UtcInstant;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
+import 'package:expense_tracker/src/features/reminders/model/budget_notices.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_rules.dart';
 import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart'
@@ -53,10 +54,10 @@ void main() {
   group(
     'F48: what is due today or overdue is told when the plan is written',
     () {
-      test('a day 3 days overdue is handed over (posted at once), one 8 days '
-          'overdue is past its 7 days of grace', () {
+      test('a day 3 days overdue is handed over (posted at once), with '
+          'what fell due before it', () {
         final ledger = book(
-          recurring: [monthly('gym', 20), monthly('rent', 15)],
+          recurring: [monthly('gym', 20), monthly('rent', 17)],
         );
         final alerts = alertsFor(
           reminderBookOf(ledger),
@@ -64,20 +65,34 @@ void main() {
           DateTime(2026, 11, 23, 10),
         );
         expect(
-          [for (final a in alerts) (a.at, a.title)],
+          [for (final a in alerts) (a.at, a.title, a.text)],
           [
-            // Nov 20 9:00 is 3 days 1 hour ago: within 7 days.
-            (DateTime(2026, 11, 20, 9), '扣款：gym 300'),
-            (DateTime(2026, 12, 15, 9), '扣款：rent 300'),
-            (DateTime(2026, 12, 20, 9), '扣款：gym 300'),
-            // Nov 23 + 62 days is Jan 24: Jan 15 and 20 are within it.
-            (DateTime(2027, 1, 15, 9), '扣款：rent 300'),
-            (DateTime(2027, 1, 20, 9), '扣款：gym 300'),
+            // Nov 20 8:00 is 3 days 2 hours ago: within 7 days. The rent
+            // of Nov 17, still open, is told with it, once.
+            (
+              DateTime(2026, 11, 20, 8),
+              '還有 2 件沒處理',
+              '扣款：rent 300（11/17）\n扣款：gym 300（11/20）',
+            ),
+            (DateTime(2026, 12, 17, 8), '今天 1 件事', '扣款：rent 300'),
+            (DateTime(2026, 12, 20, 8), '今天 1 件事', '扣款：gym 300'),
+            // Nov 23 + 62 days is Jan 24: Jan 17 and 20 are within it.
+            (DateTime(2027, 1, 17, 8), '今天 1 件事', '扣款：rent 300'),
+            (DateTime(2027, 1, 20, 8), '今天 1 件事', '扣款：gym 300'),
           ],
         );
-        // Nov 15 9:00 was 8 days 1 hour ago: not told.
         expect(alerts.first.kind, ReminderKind.due);
-        expect(alerts.first.confirms, ('gym', DateTime.utc(2026, 11, 20)));
+      });
+
+      test('overdue for 8 days and nothing since, it is past its 7 days of '
+          'grace', () {
+        // Nov 15 8:00 was 8 days 2 hours ago.
+        final alerts = alertsFor(
+          reminderBookOf(book(recurring: [monthly('rent', 15)])),
+          due,
+          DateTime(2026, 11, 23, 10),
+        );
+        expect(alerts.first.at, DateTime(2026, 12, 15, 8));
       });
 
       test('a card payment overdue and unpaid is told, its early warning '
@@ -100,10 +115,16 @@ void main() {
           DateTime(2026, 11, 23, 10),
         );
         // The statement closed on Nov 5 and was due on Nov 20 (a Friday);
-        // its early warning on Nov 18 is a kind not told late.
+        // its early warning, of Nov 18, is not told any more.
         expect(
-          [for (final a in alerts) (a.at, a.kind, a.title)],
-          [(DateTime(2026, 11, 20, 9), ReminderKind.due, '繳卡費：玉山卡 1,000')],
+          [for (final a in alerts) (a.at, a.kind, a.text)],
+          [
+            (
+              DateTime(2026, 11, 20, 8),
+              ReminderKind.due,
+              '繳卡費：玉山卡 1,000（11/20）',
+            ),
+          ],
         );
       });
 
@@ -128,12 +149,12 @@ void main() {
     ];
     expect(
       ids(DateTime(2026, 11, 23, 10)).first,
-      'due|due:r:gym:2026-11-20|2026-11-20',
+      'due|due:2026-11-20|2026-11-20',
     );
     expect(ids(DateTime(2026, 11, 23, 10)), ids(DateTime(2026, 11, 23, 11)));
   });
 
-  test('the plan holds at most so many, soonest first', () {
+  test('the plan holds one notice a morning, soonest first', () {
     final nudge = ReminderSettings()..update(dailyNudge: true, dueAlerts: true);
     final ledger = book(
       recurring: [
@@ -143,15 +164,20 @@ void main() {
     final alerts = alertsFor(
       reminderBookOf(ledger),
       nudge,
-      DateTime(2026, 11, 23, 8),
+      DateTime(2026, 11, 23, 7),
     );
-    expect(alerts, hasLength(160));
-    expect(alerts.first.at, DateTime(2026, 11, 16, 9));
-    // Two items a day at 9:00 and, from today, the nudge at 21:00:
-    // Nov 16-22 give 14, Nov 23-28 give 18, Nov 29-30 give 2 nudges,
-    // Dec 1-28 give 84, Dec 29-31 give 3 nudges: 121; Jan 1-13 give 39
-    // more, 160, the last the nudge of Jan 13.
-    expect(alerts.last.at, DateTime(2027, 1, 13, 21));
+    // One notice a morning whatever falls due, so the plan stays well
+    // under its limit: one of the days gone by (Nov 22), the mornings of
+    // Nov 23-28, Dec 1-28 and Jan 1-24 (Nov 23 + 62 days): 59; and 62
+    // nudges.
+    expect(alerts, hasLength(121));
+    expect(alerts.length, lessThan(ReminderTiming.most));
+    expect(alerts.first.at, DateTime(2026, 11, 22, 8));
+    expect(
+      [for (var i = 1; i < alerts.length; i++) alerts[i].at].indexed
+          .every((a) => !a.$2.isBefore(alerts[a.$1].at)),
+      isTrue,
+    );
   });
 
   test('a plan is the same as another saying the same', () {
@@ -164,11 +190,7 @@ void main() {
     final exact = ReminderSettings()
       ..update(dueAlerts: true, exactReminders: true);
     expect(a.sameAs(planFor(reminderBookOf(ledger), exact, now)), isFalse);
-    expect(a.wanted, {
-      'due:r:gym:2026-11-20',
-      'due:r:gym:2026-12-20',
-      'due:r:gym:2027-1-20',
-    });
+    expect(a.wanted, {'due:2026-11-20', 'due:2026-12-20', 'due:2027-01-20'});
   });
 
   group('Notifier', () {
@@ -203,7 +225,7 @@ void main() {
         final before = port.plans.length;
         expect(before, 1);
 
-        // A purchase of the last statement, then paying it.
+        // A purchase of the last statement, due Nov 20, then paying it.
         ledger.entryCommands.add(
           Entry(
             id: 'old',
@@ -216,7 +238,7 @@ void main() {
         );
         await notifier.idle;
         expect(port.plans.length, before + 1);
-        expect(port.plans.last.wanted, contains('due:c:card:2026-11-5'));
+        expect(port.plans.last.wanted, contains('due:2026-11-20'));
 
         ledger.entryCommands.add(
           Entry(
@@ -231,7 +253,7 @@ void main() {
         );
         await notifier.idle;
         expect(port.plans.length, before + 2);
-        expect(port.plans.last.wanted, isNot(contains('due:c:card:2026-11-5')));
+        expect(port.plans.last.wanted, isNot(contains('due:2026-11-20')));
         notifier.stop();
       },
     );
@@ -295,15 +317,16 @@ void main() {
     final prefs = ReminderSettings()
       ..update(dueAlerts: true, budgetAlerts: true);
     String first() =>
-        alertsFor(reminders, prefs, DateTime(2026, 11, 23, 10)).first.title;
-    expect(first(), '扣款：gym 300');
-    expect(budgetCrossings(reminders, prefs).single.text, isNotEmpty);
+        alertsFor(reminders, prefs, DateTime(2026, 11, 23, 10)).first.text;
+    expect(first(), '扣款：gym 300（11/20）');
+    // November has 7 days left after the 23rd.
+    expect(budgetCrossings(reminders, prefs).single.text, '超出 200，這個月還有 7 天');
     ledger.amounts.toggle();
     expect(heard, 1);
-    expect(first(), '扣款：gym');
+    expect(first(), '扣款：gym（11/20）');
     final over = budgetCrossings(reminders, prefs).single;
     expect(over.title, contains('本月總預算'));
-    expect(over.text, isEmpty);
+    expect(over.text, '這個月還有 7 天');
   });
 
   test('review 159 R159-8: a budget notification says over or near exactly '
@@ -363,9 +386,6 @@ final class _Port implements NotifyPort {
 
   @override
   Future<void> test({required bool exact}) async {}
-
-  @override
-  Future<void> post(Alert alert, int id) async {}
 
   @override
   Future<ReminderStatus> status() async =>

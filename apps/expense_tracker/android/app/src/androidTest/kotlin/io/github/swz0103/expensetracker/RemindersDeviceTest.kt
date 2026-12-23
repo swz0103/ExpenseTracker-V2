@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -18,6 +20,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.util.Calendar
 
 /**
  * Notifications on the phone itself (Reminders.kt): posted on the channel
@@ -171,6 +175,127 @@ class RemindersDeviceTest {
             context, 2001, forA, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )
         assertEquals(aAction, found)
+    }
+
+    /** An alert of an hour ago, still within its grace. */
+    private fun alert(tag: String, id: String, vararg more: Pair<String, Any>) = mapOf(
+        "at" to System.currentTimeMillis() - 3_600_000L,
+        "grace" to 86_400_000L,
+        "id" to id,
+        "title" to "今天 2 件事",
+        "text" to "扣款：房租 12,000\n扣款：健身房 900",
+        "tag" to tag,
+        "channel" to CHANNEL,
+        *more,
+    )
+
+    private fun shown(tag: String) = manager.activeNotifications.filter { it.tag == tag }
+
+    private fun title(tag: String) =
+        shown(tag).singleOrNull()?.notification?.extras?.getCharSequence("android.title")?.toString()
+
+    @Test
+    fun aNoticeStillWantedIsWordedAgainWhereItStands() {
+        val tag = "due:test-day"
+        Reminders.replace(context, listOf(alert(tag, "$tag@1")), wanted = setOf(tag))
+        val first = manager.settled { all -> all.any { it.tag == tag } }.single { it.tag == tag }
+        // One of the two was booked: the same notice, told as it now is.
+        Reminders.replace(
+            context,
+            listOf(alert(tag, "$tag@1", "title" to "今天 1 件事", "text" to "扣款：健身房 900")),
+            wanted = setOf(tag),
+        )
+        manager.settled { title(tag) == "今天 1 件事" }
+        assertEquals("今天 1 件事", title(tag))
+        assertEquals(first.id, shown(tag).single().id)
+        Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun aLaterNoticeOfTheSameThingTakesTheFirstOnesPlace() {
+        // A budget near its end, then used up: another id, the same tag.
+        val tag = "budget:test-food"
+        Reminders.replace(context, listOf(alert(tag, "near")), wanted = setOf(tag))
+        manager.settled { all -> all.any { it.tag == tag } }
+        val later = System.currentTimeMillis() + 86_400_000L
+        Reminders.replace(
+            context,
+            listOf(
+                mapOf("at" to later, "title" to "繳卡費", "channel" to CHANNEL, "id" to "later"),
+                alert(tag, "over", "title" to "已超支"),
+            ),
+            wanted = setOf(tag),
+        )
+        manager.settled { title(tag) == "已超支" }
+        assertEquals("已超支", title(tag))
+        Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun inTheQuietHoursAnAlertWaitsButTheOnesThatDoNotKeepThem() {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        // Quiet from this hour for two: whenever the test runs, now is in.
+        Reminders.replace(
+            context,
+            listOf(
+                alert("due:test-quiet", "quiet@1", "quiet" to true),
+                alert("nudge", "nudge@1", "quiet" to false),
+            ),
+            quietFrom = hour,
+            quietUntil = (hour + 2) % 24,
+        )
+        val tags = manager.settledTags { "nudge" in it }
+        assertTrue("nudge" in tags)
+        assertTrue("due:test-quiet" !in tags)
+        // Over, it is posted.
+        Reminders.replace(context, listOf(alert("due:test-quiet", "quiet@1", "quiet" to true)))
+        assertTrue("due:test-quiet" in manager.settledTags { "due:test-quiet" in it })
+        Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun anEntryIsRecordedAgainFromTheNudgeOnceAndTakenBack() {
+        // The inbox's public key, as the app writes it for the open ledger:
+        // the worked example's (InboxWriterTest.kt).
+        val key = File(context.filesDir, "inbox.pub")
+        val kept = if (key.exists()) key.readText() else null
+        val folder = File(context.filesDir, "inbox")
+        fun items() = folder.listFiles { file -> file.name.endsWith(".json") }?.map { it.name }?.toSet() ?: emptySet()
+        try {
+            key.writeText("B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9/AsrhtHHw=")
+            val before = items()
+            Reminders.show(
+                context, 4250, "今天記帳了嗎？", "最近常記：早餐店 65", "expense", tag = "nudge", channel = CHANNEL,
+                key = "nudge@test",
+                actions = JSONArray(
+                    listOf(
+                        JSONObject(
+                            mapOf(
+                                "do" to "record", "label" to "記 早餐店 65", "entry" to "e1", "day" to "2026-11-23",
+                                "done" to "記好了：早餐店 65", "doneText" to "下次打開 App 就會寫進帳本", "undo" to "復原",
+                            ),
+                        ),
+                        JSONObject(mapOf("do" to "open", "label" to "記一筆", "quick" to "expense")),
+                    ),
+                ),
+            )
+            val nudge = manager.settled { all -> all.any { it.id == 4250 } }.single { it.id == 4250 }.notification
+            assertEquals(listOf("記 早餐店 65", "記一筆"), nudge.actions.map { it.title.toString() })
+            nudge.actions.first().actionIntent.send()
+            val done = manager.settled { title(AlertButtons.DONE_TAG) != null }.single { it.id == 4250 }
+            assertEquals("記好了：早餐店 65", title(AlertButtons.DONE_TAG))
+            assertTrue(shown("nudge").isEmpty())
+            assertEquals(1, (items() - before).size)
+            // Pressed again before it went: the same item.
+            nudge.actions.first().actionIntent.send()
+            manager.settled(steady = 500) { true }
+            assertEquals(1, (items() - before).size)
+            done.notification.actions.single().actionIntent.send()
+            manager.settled { title(AlertButtons.DONE_TAG) == null }
+            assertEquals(before, items())
+        } finally {
+            if (kept == null) key.delete() else key.writeText(kept)
+        }
     }
 
     private companion object {

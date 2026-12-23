@@ -167,8 +167,8 @@ class MainActivity : FlutterFragmentActivity() {
         const val EXTRA_QUICK = "quick"
 
         /**
-         * Opens the app, and the composer when [quick] names one (`expense`,
-         * `income`); [code] keeps each one's PendingIntent apart.
+         * Opens the app, on what [quick] names (`expense` or `income`, the
+         * composer; `budgets`, 預算管理); [code] keeps each one's PendingIntent apart.
          */
         fun opening(context: Context, quick: String, code: Int, data: String? = null): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)

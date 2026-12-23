@@ -84,7 +84,7 @@ void main() {
       RegExp(
         r'Reminders\.keepWords\(activity, call\.argument<Map<String, Any\?>>\("words"\)\)',
       ).allMatches(read('$main/RemindersHandler.kt')),
-      hasLength(3),
+      hasLength(2),
     );
   });
 

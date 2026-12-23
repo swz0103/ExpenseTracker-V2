@@ -929,7 +929,7 @@ months of days due, its bookings), the same in both books.
 
 `plan`, a row of the same gate: what the notifications and the calendar
 work out after an ordinary save, on any tab, as they follow the book
-(`Notifier.sync`: `planFor`, then `postBudgets`' `budgetCrossings`;
+(`Notifier.sync`: the budgets past their mark, then `planFor`;
 `CalendarSync.sync`: `dueReminders()`), every reminder asked for, at
 100,000 entries against 3,600, the books of `recurring` with five
 budgets (two categories', all spending's, a carried one, a tag's). Before,
