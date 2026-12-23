@@ -73,5 +73,7 @@ void main() {
     expect(whenOf(captureOf('a'), today), '昨天 16:53');
     // An e-invoice has only its day.
     expect(whenOf(invoiced('i'), today), '昨天');
+    // So has a line of a bill.
+    expect(whenOf(captureOf('a', from: 'cathayBill'), today), '昨天');
   });
 }

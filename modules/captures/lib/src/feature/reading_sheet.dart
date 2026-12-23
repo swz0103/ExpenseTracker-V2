@@ -18,6 +18,7 @@ class ReadingSheet extends StatefulWidget {
     required this.facts,
     required this.action,
     required this.onAction,
+    this.field,
     this.note,
     this.more = const [],
     this.question,
@@ -30,7 +31,10 @@ class ReadingSheet extends StatefulWidget {
   /// None while it cannot be pressed.
   final VoidCallback? onAction;
 
-  /// What went wrong the last time, over the button.
+  /// What the reading needs told, over the button.
+  final Widget? field;
+
+  /// What went wrong the last time, under that.
   final String? note;
 
   /// What else can be done, under the button.
@@ -77,6 +81,11 @@ class _ReadingSheetState extends State<ReadingSheet> {
         ),
         const SizedBox(height: Space.s4),
         for (final (glyph, text) in widget.facts) _fact(glyph, text),
+        if (widget.field case final field?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s3),
+            child: field,
+          ),
         if (widget.note case final note?)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s3),

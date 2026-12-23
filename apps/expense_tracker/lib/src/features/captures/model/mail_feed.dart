@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show invoiceNote;
@@ -10,17 +15,16 @@ import 'mail_box.dart';
 import 'mail_settings.dart';
 import 'self_booked.dart';
 
-/// What the reading takes of the open book: the day it is there, the
-/// purchases it keeps, and where those a mail tells of go, which says
-/// what it booked of them by itself.
+/// What the reading takes of the open book: what it has of the purchases
+/// read, and where those a mail tells of go, which says what it booked of
+/// them by itself.
 typedef MailBook = ({
-  DateTime today,
-  CaptureReader captures,
+  CapturesBook captures,
   SelfBooked? Function(List<Capture> heard) take,
 });
 
-/// The mails a bank writes of each purchase, and the ministry of each
-/// month's e-invoices, read from the person's Gmail into 通知匣
+/// The mails a bank writes of each purchase and with each month's bill, and
+/// the ministry of each month's e-invoices, read from the person's Gmail into 通知匣
 /// ([MailReader]) while they have it on ([MailSettings]): as
 /// the ledger is opened, and as the app comes back, at most once an hour
 /// ([tryAgainAfter]). Which mails were read is known by the purchases the
@@ -83,14 +87,32 @@ final class MailFeed extends SyncJob implements MailAccess {
     if (!await _box.signIn()) {
       throw const MailException(MailProblem.notAllowed);
     }
-    if (_book()?.today case final today?) {
+    if (_book()?.captures.today case final today?) {
       _settings.turnOn(today.subtract(firstLook));
       await _readNew();
     }
   }, force: true);
 
   @override
+  BillLock get bill => _settings.billPassword != null
+      ? BillLock.open
+      : _billWrong
+      ? BillLock.wrong
+      : BillLock.shut;
+  var _billWrong = false;
+
+  /// A person's number has its letter in capitals, as the bank wants it.
+  @override
+  Future<void> openBills(String? password) async {
+    _billWrong = false;
+    _settings.openBillsWith(password?.trim().toUpperCase());
+    notifyListeners();
+    if (password != null) await refresh(force: true);
+  }
+
+  @override
   Future<void> disconnect() async {
+    _billWrong = false;
     _settings.turnOff();
     notifyListeners();
     await _box.signOut(keepLeave: _leaveShared());
@@ -130,11 +152,12 @@ final class MailFeed extends SyncJob implements MailAccess {
     SelfBooked? booked;
     try {
       for (final reader in MailReader.values) {
+        if (reader.locked && _settings.billPassword == null) continue;
         await for (final told in _new(reader, book)) {
           booked = bothBooked(booked, book.take(told));
         }
       }
-      if (!_over) _settings.readUpTo(book.today);
+      if (!_over) _settings.readUpTo(book.captures.today);
     } finally {
       // Also when a later mail stopped the run.
       if (booked != null && !_gone) _told(booked);
@@ -143,18 +166,23 @@ final class MailFeed extends SyncJob implements MailAccess {
 
   /// What each of [reader]'s mails not read before tells of, the earliest
   /// first, so a run cut short goes on where it stopped; no more once it
-  /// is not wanted.
+  /// is not wanted, or one stays shut.
   Stream<List<Capture>> _new(MailReader reader, MailBook book) async* {
-    final (:today, :captures, take: _) = book;
-    final found = await _box.find(reader.searchSince(_from(today, reader)));
+    final (:captures, take: _) = book;
+    final found = await _box.find(
+      reader.searchSince(_from(captures.today, reader)),
+    );
     if (_over) return;
     final read = _readOf(reader, captures);
     for (final id in found.reversed) {
       if (read.contains(id) || _passed.contains(id)) continue;
-      final told = await _open(reader, id, today);
-      if (_over) return;
+      if (reader.locked && id == _settings.billRead) continue;
+      final told = await _open(reader, id, captures);
+      if (_over || told == null) return;
       if (told.isEmpty) {
         _passed.add(id);
+        // A large file: not fetched again at the next start either.
+        if (reader.locked) _settings.readBill(id);
       } else {
         yield told;
         // One the book has all of already is not opened again this run.
@@ -164,28 +192,54 @@ final class MailFeed extends SyncJob implements MailAccess {
   }
 
   /// The mails of [reader] the book keeps a purchase of.
-  static Set<String> _readOf(MailReader reader, CaptureReader captures) => {
-    for (final c in captures.all)
+  static Set<String> _readOf(MailReader reader, CapturesBook captures) => {
+    for (final c in [...captures.waiting, ...captures.done])
       for (final s in c.sources) ?reader.mailOf(s),
   };
 
-  /// The purchases the mail [id] tells of; none when it is not [reader]'s.
-  Future<List<Capture>> _open(
+  /// The purchases the mail [id] tells of; none when it is not [reader]'s,
+  /// and null when its file did not open, with the password forgotten.
+  Future<List<Capture>?> _open(
     MailReader reader,
     String id,
-    DateTime today,
+    CapturesBook captures,
   ) async {
     try {
-      final mail = await _box.open(id, inFile: reader.inFile);
-      return reader.reads(mail)
-          ? reader.purchasesIn(mail, noteOf: invoiceNote)
-          : const [];
+      final mail = await _box.open(id, file: reader.file);
+      if (!reader.reads(mail)) return const [];
+      final told = reader.purchasesIn(mail, (
+        noteOf: invoiceNote,
+        inflate: _inflated,
+        billPassword: _settings.billPassword,
+        book: captures,
+      ));
+      if (told == null) {
+        // Asked for again, not tried again.
+        _settings.openBillsWith(null);
+        _billWrong = true;
+      }
+      return told;
     } on MailException catch (error, stack) {
       if (error.problem != MailProblem.unreadable) rethrow;
       // Told once, to be looked at in Gmail, rather than tried for good.
       ErrorLog.instance.record(label, error, stack);
-      return [reader.unreadable(id, today)];
+      return [reader.unreadable(id, captures.today)];
     }
+  }
+
+  /// The most a packed part of a file may hold: a page's words are a
+  /// thousandth of it. One made to fill the phone's memory is refused.
+  static const mostInflated = 16 * 1024 * 1024;
+
+  static List<int> _inflated(List<int> packed) {
+    final out = BytesBuilder(copy: false);
+    final into = ZLibDecoder().startChunkedConversion(_UpTo(out, mostInflated));
+    const step = 16 * 1024;
+    for (var at = 0; at < packed.length; at += step) {
+      into.add(packed.sublist(at, min(at + step, packed.length)));
+    }
+    into.close();
+    return out.takeBytes();
   }
 
   /// The day [reader]'s mails are looked for from on [today]: the day
@@ -208,4 +262,23 @@ final class MailFeed extends SyncJob implements MailAccess {
     _gone = true;
     super.dispose();
   }
+}
+
+/// Gathers bytes in [_out], [_most] at most.
+final class _UpTo extends ByteConversionSinkBase {
+  _UpTo(this._out, this._most);
+
+  final BytesBuilder _out;
+  final int _most;
+
+  @override
+  void add(List<int> chunk) {
+    if (_out.length + chunk.length > _most) {
+      throw const FormatException('A file that unpacks to too much.');
+    }
+    _out.add(chunk);
+  }
+
+  @override
+  void close() {}
 }

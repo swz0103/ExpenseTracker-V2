@@ -5,7 +5,7 @@ import 'package:domain/data_exchange.dart' show FileText;
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:ledger_captures/ledger_captures.dart'
-    show CaptureSources, MailAccess, NoticeAccess, SelfBooking;
+    show BillLock, CaptureSources, MailAccess, NoticeAccess, SelfBooking;
 
 import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
@@ -233,8 +233,19 @@ final class DemoMail extends ChangeNotifier implements MailAccess {
   @override
   bool get stuck => false;
 
+  @override
+  BillLock get bill => _bill;
+  var _bill = BillLock.shut;
+
+  @override
+  Future<void> openBills(String? password) async {
+    _bill = password == null ? BillLock.shut : BillLock.open;
+    notifyListeners();
+  }
+
   Future<void> _turn({required bool on}) async {
     _on = on;
+    _bill = BillLock.shut;
     notifyListeners();
   }
 

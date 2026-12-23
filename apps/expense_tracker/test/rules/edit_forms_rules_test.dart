@@ -119,5 +119,7 @@ const _notForms = <String, String>{
       'password panels with 取消; a secret is not kept to ask about',
   'packages/design/lib/dialogs.dart': 'askText: a dialog with 取消',
   'packages/design/lib/password_field.dart': 'a field of the lock screens',
+  'modules/captures/lib/src/feature/bill_sheet.dart':
+      'the password of the bills, not an edit',
   'core/widgets/pickers_days.dart': 'a picker; a choice closes it',
 };

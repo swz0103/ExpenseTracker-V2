@@ -5,7 +5,8 @@ import '../../../core/platform/saved_state.dart';
 
 /// The part of [MailSettings] to follow.
 enum MailTopic {
-  /// Whether the person's Gmail is read, and from which day on.
+  /// Whether the person's Gmail is read, from which day on, and whether
+  /// the bills in it open.
   reading,
 }
 
@@ -18,10 +19,16 @@ final class MailSettings extends SavedState<MailTopic> {
   /// its file (`StateFolder.keep`).
   MailSettings() : super(MailTopic.values);
 
-  static const savedAs = StatePart('mail', keys: ['mailSince', 'mailReadOn']);
+  static const savedAs = StatePart(
+    'mail',
+    keys: ['mailSince', 'mailReadOn', 'mailBill'],
+    privateKeys: ['billPassword'],
+  );
 
   DateTime? _since;
   DateTime? _readOn;
+  String? _billRead;
+  String? _billPassword;
 
   @override
   StatePart get part => savedAs;
@@ -30,6 +37,14 @@ final class MailSettings extends SavedState<MailTopic> {
   void readPlain(JsonFields json) {
     _since = _day(json.text('mailSince'));
     _readOn = _day(json.text('mailReadOn'));
+    _billRead = json.text('mailBill');
+  }
+
+  @override
+  bool readPrivate(JsonFields json) {
+    if (!json.json.containsKey('billPassword')) return false;
+    _billPassword = json.text('billPassword');
+    return true;
   }
 
   /// The day [text] says; null for none, which leaves the reading off.
@@ -48,11 +63,19 @@ final class MailSettings extends SavedState<MailTopic> {
   Map<String, Object?> get plainFields => {
     'mailSince': ?_text(_since),
     'mailReadOn': ?_text(_readOn),
+    'mailBill': ?_billRead,
   };
+
+  /// The bill's password, which is who the person is: sealed, or not kept.
+  @override
+  Map<String, Object?> get privateFields => {'billPassword': _billPassword};
+
+  @override
+  bool get noPrivate => _billPassword == null;
 
   @override
   List<Object?> of(MailTopic topic) => switch (topic) {
-    MailTopic.reading => [_since],
+    MailTopic.reading => [_since, _billPassword],
   };
 
   /// The first day whose mails are read; null while none are.
@@ -61,10 +84,31 @@ final class MailSettings extends SavedState<MailTopic> {
   /// The day the mails were last all read; null when they never were.
   DateTime? get readOn => _readOn;
 
+  /// What the bills of the person's card open with; null while none was
+  /// given, and none is read.
+  String? get billPassword => _billPassword;
+
+  /// The mail of the last bill read that told nothing the book lacks.
+  String? get billRead => _billRead;
+
+  /// Opens the bills with [password] from now on; null reads none.
+  void openBillsWith(String? password) => change(() {
+    privateChosen = true;
+    _billPassword = password;
+    _billRead = null;
+  });
+
+  /// Notes that the bill of the mail [id] was read and told nothing new.
+  void readBill(String id) => change(() => _billRead = id);
+
   /// Reads the mails from the day [since] on; one already set stays.
   void turnOn(DateTime since) => change(() => _since ??= since);
 
+  /// Reads no more, and lets go of what the bills open with.
   void turnOff() => change(() {
+    if (_billPassword != null) privateChosen = true;
+    _billPassword = null;
+    _billRead = null;
     _since = null;
     _readOn = null;
   });

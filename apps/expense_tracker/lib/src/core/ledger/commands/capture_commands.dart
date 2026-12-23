@@ -30,8 +30,8 @@ final class CaptureCommands {
 
   /// Keeps each of [heard] to be booked, and returns those new to the
   /// book. One read before is let go; one that tells of a purchase the
-  /// book has heard of elsewhere ([Capture.sameAs]) is only added to
-  /// where that was heard; one the rules refuse is left out.
+  /// book has heard of elsewhere ([Capture.sameAs]), or given as that one
+  /// by its id, is only added to where that was heard; one the rules refuse is left out.
   List<Capture> hear(Iterable<Capture> heard) {
     final known = {
       for (final c in _captures.all)
@@ -42,7 +42,9 @@ final class CaptureCommands {
     for (final capture in heard) {
       if (capture.sources.every((s) => known.contains(s.id))) continue;
       if (captureIssues(capture, currency: homeCode).isNotEmpty) continue;
-      final same = _captures.all.where(capture.sameAs).firstOrNull;
+      final same =
+          _captures.byId(capture.id) ??
+          _captures.all.where(capture.sameAs).firstOrNull;
       _captures.put(same?.heardAs(capture) ?? capture);
       known.addAll([for (final s in capture.sources) s.id]);
       changed.add(same?.id ?? capture.id);

@@ -1,14 +1,16 @@
 /// A mail as its sender wrote it: who it is [from] (the address alone, in
 /// small letters), when it came ([at], the clock on the wall, in UTC as
-/// every day of the book is), its [subject] and its [text], without the
-/// page it was laid out as. Its [id] is the same however often it is read.
+/// every day of the book is), its [subject], its [text], without the page
+/// it was laid out as, and the [file] sent along, where it is that one is
+/// read. Its [id] is the same however often it is read.
 final class Mail {
   const Mail({
     required this.id,
     required this.from,
     required this.at,
     required this.subject,
-    required this.text,
+    this.text = '',
+    this.file = const [],
   });
 
   final String id;
@@ -16,6 +18,7 @@ final class Mail {
   final DateTime at;
   final String subject;
   final String text;
+  final List<int> file;
 }
 
 /// The address in a mail's `From`, such as `某銀行 <Card@Bank.example>`, in

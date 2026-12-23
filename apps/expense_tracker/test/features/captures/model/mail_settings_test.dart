@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/formatting/json_fields.dart';
@@ -51,5 +52,37 @@ void main() {
     expect(told, 1);
     settings.turnOff();
     expect(told, 2);
+  });
+
+  test("the bill's password is sealed, never plain, and let go of with the "
+      'rest', () async {
+    final files = Directory.systemTemp.createTempSync('mail_settings');
+    addTearDown(() => files.deleteSync(recursive: true));
+    final settings = await keptIn(MailSettings(), files);
+    settings
+      ..turnOn(day(2026, 12, 14))
+      ..openBillsWith('A123456789')
+      ..readBill('b1');
+    await settings.saved;
+    for (final file in files.listSync(recursive: true).whereType<File>()) {
+      expect(
+        latin1.decode(file.readAsBytesSync()),
+        isNot(contains('A123456789')),
+        reason: file.path,
+      );
+    }
+    final again = await keptIn(MailSettings(), files);
+    expect((again.billPassword, again.billRead), ('A123456789', 'b1'));
+    again.turnOff();
+    await again.saved;
+    final off = await keptIn(MailSettings(), files);
+    expect((off.billPassword, off.billRead), (null, null));
+  });
+
+  test('another password reads the last bill again', () {
+    final settings = MailSettings()
+      ..readBill('b1')
+      ..openBillsWith('B123456789');
+    expect(settings.billRead, isNull);
   });
 }

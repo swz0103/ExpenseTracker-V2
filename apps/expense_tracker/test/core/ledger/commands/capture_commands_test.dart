@@ -49,6 +49,21 @@ void main() {
       expect(ledger.captures.all, hasLength(1));
     });
 
+    test('one given as one the book has is that one, whatever its day', () {
+      captures.hear([captureOf('a', merchant: '')]);
+      final told = Capture(
+        id: 'a',
+        amount: 77,
+        at: DateTime.utc(2026, 12, 22),
+        merchant: '早餐店',
+        sources: const [CaptureSource('b.0', 'bill')],
+      );
+      expect(captures.hear([told]), isEmpty);
+      expect(ledger.captures.all, hasLength(1));
+      expect((of('a').amount, of('a').merchant), (75, '早餐店'));
+      expect([for (final s in of('a').sources) s.id], ['a', 'b.0']);
+    });
+
     test('two like it through one reader, in one reading, are two', () {
       final heard = captures.hear([
         captureOf('a'),
