@@ -101,6 +101,12 @@ void main() {
         'today': 2,
         'shortLabel': '10 月預算剩',
         'shortFigure': '7,655',
+        // Nothing before today, twelve days left: a share of 1,666.
+        'dayLabel': '今天多花了',
+        'dayFigure': '10,679',
+        'dayDetail': '今天花了 12,345',
+        'dayProgress': 100,
+        'dayState': 'near',
         'stale': {'title': '本月概況', 'figure': '—', 'detail': '打開 App 更新本月數字'},
       },
     );
@@ -259,6 +265,11 @@ void main() {
         'today': 4,
         'shortLabel': '10 月超支',
         'shortFigure': '345',
+        'dayLabel': '10 月超支',
+        'dayFigure': '345',
+        'dayDetail': '今天花了 8,000',
+        'dayProgress': 100,
+        'dayState': 'over',
       });
       expect(
         aheadOf(written(day, entries, figures: WidgetFigures.percent))['2026-'
@@ -390,6 +401,125 @@ void main() {
     widget.stop();
   });
 
+  group('一鍵記: what is recorded again and again', () {
+    Ledger often({int times = 3}) => Ledger(
+      today: day,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      entries: [
+        for (var i = 0; i < times; i++)
+          Entry(
+            id: 'breakfast-$i',
+            date: day.subtract(Duration(days: i)),
+            type: EntryType.expense,
+            amount: 65,
+            account: 'bank',
+            category: '飲食',
+            merchant: '早餐店',
+          ),
+      ],
+      holdings: const [],
+      budgets: const [total],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+
+    test('no shop is written unless a widget lists them', () {
+      final snapshot = widgetSnapshot(
+        widgetBookOf(often()),
+        WidgetFigures.amounts,
+      );
+      expect(jsonEncode(snapshot), isNot(contains('早餐店')));
+      expect(snapshot, isNot(contains('usual')));
+    });
+
+    test('it is beside the month\'s figures, each way of showing them', () {
+      final book = widgetBookOf(often());
+      final amounts = widgetSnapshot(
+        book,
+        WidgetFigures.amounts,
+        listsUsual: true,
+      );
+      expect(amounts?['figure'], '195');
+      expect(_amountsOf(amounts), ['65']);
+      // The share alone: the shop without its amount.
+      final percent = widgetSnapshot(
+        book,
+        WidgetFigures.percent,
+        listsUsual: true,
+      );
+      expect(percent?['figure'], '已用 1%');
+      expect(_amountsOf(percent), ['']);
+      expect(jsonEncode(percent?['usual']), isNot(contains('65')));
+    });
+
+    test('with no figures shown it is all there is, without amounts', () {
+      final ledger = often();
+      final off = widgetSnapshot(
+        widgetBookOf(ledger),
+        WidgetFigures.off,
+        listsUsual: true,
+      );
+      expect(off?.keys, ['v', 'usual']);
+      expect(_amountsOf(off), ['']);
+      ledger.amounts.toggle();
+      expect(
+        widgetSnapshot(
+          widgetBookOf(ledger),
+          WidgetFigures.amounts,
+          listsUsual: true,
+        ),
+        off,
+      );
+    });
+
+    test('the phone is asked before each writing, and one taken off the '
+        'home screen takes the shops off the disk', () async {
+      final directory = Directory.systemTemp.createTempSync('home-widget-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final file = File('${directory.path}/widget.json');
+      var placed = false;
+      final widget = HomeWidget(
+        file,
+        OverviewSettings(),
+        refresh: () async {},
+        listsUsual: () async => placed,
+        wait: Duration.zero,
+      );
+      widget.follow(widgetBookOf(often()));
+      await widget.update();
+      expect(file.existsSync(), isFalse);
+      placed = true;
+      await widget.update(again: true);
+      expect(file.readAsStringSync(), contains('早餐店'));
+      placed = false;
+      await widget.update(again: true);
+      expect(file.existsSync(), isFalse);
+      widget.stop();
+    });
+  });
+
+  test('coming back tells the widget though nothing changed: what was '
+      'recorded with a tap is in the book now', () async {
+    final directory = Directory.systemTemp.createTempSync('home-widget-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    var refreshed = 0;
+    final widget = HomeWidget(
+      File('${directory.path}/widget.json'),
+      OverviewSettings(),
+      refresh: () async => refreshed++,
+      wait: Duration.zero,
+    );
+    widget.follow(widgetBookOf(book()));
+    await widget.update();
+    expect(refreshed, 1);
+    await widget.update();
+    expect(refreshed, 1);
+    await widget.update(again: true);
+    expect(refreshed, 2);
+    widget.stop();
+  });
+
   test('the file follows the choice, and the widget is told', () async {
     final directory = Directory.systemTemp.createTempSync('home-widget-');
     addTearDown(() => directory.deleteSync(recursive: true));
@@ -425,6 +555,13 @@ void main() {
   });
 }
 
+/// The amounts of 一鍵記 in [snapshot].
+List<Object?> _amountsOf(Map<String, Object?>? snapshot) => [
+  for (final item
+      in (snapshot!['usual']! as Map<String, Object?>)['items']! as List)
+    (item as Map<String, Object?>)['amount'],
+];
+
 /// What is said of the snapshot as a whole rather than of a day.
 const _whole = {'v', 'month', 'date', 'title', 'budget', 'ahead', 'stale'};
 
@@ -439,6 +576,22 @@ Map<String, Object?> _calendar(Object? day) => {
 // it writes must be what it wrote when every day ahead read its own week:
 // [_before] is the snapshot as it was before that change, kept here only
 // to be compared with.
+
+/// [snapshot] without today's own figures, which [_before] never had
+/// (widget_today_test.dart).
+Map<String, Object?>? _withoutDay(Map<String, Object?>? snapshot) =>
+    snapshot == null
+    ? null
+    : {
+        for (final MapEntry(:key, :value) in snapshot.entries)
+          if (!key.startsWith('day'))
+            key: key == 'ahead'
+                ? {
+                    for (final day in (value! as Map<String, Object?>).entries)
+                      day.key: _withoutDay(day.value! as Map<String, Object?>),
+                  }
+                : value,
+      };
 
 /// The one-pass snapshot against [_before] (R115-7).
 void _onePass() {
@@ -506,7 +659,7 @@ void _onePass() {
           final book = widgetBookOf(on(DateTime.utc(2026, month, d), budgets));
           for (final figures in WidgetFigures.values) {
             expect(
-              widgetSnapshot(book, figures),
+              _withoutDay(widgetSnapshot(book, figures)),
               _before(book, budgets, figures),
               reason: '2026-$month-$d, $figures, $budgets',
             );

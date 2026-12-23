@@ -684,7 +684,7 @@ class RestartReceiver : BroadcastReceiver() {
             } finally {
                 // A changed clock or time zone may have changed the day,
                 // and moves midnight; after a restart its alarm is gone.
-                SummaryWidget.updateAll(context)
+                HomeWidgets.updateAll(context)
                 WidgetMidnight.arm(context)
             }
         }

@@ -88,10 +88,16 @@ object InboxWriter {
      * asked for: [day], so items stay in the order of their days, and
      * [key] as a digest.
      */
-    fun nameOf(day: String, key: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
-        return day + "-" + digest.take(16).joinToString("") { "%02x".format(it) } + ".json"
-    }
+    fun nameOf(day: String, key: String): String = "$day-${digest(key, 16)}.json"
+
+    /** The first [bytes] of [text]'s SHA-256, in hex. */
+    fun digest(text: String, bytes: Int): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            .take(bytes).joinToString("") { "%02x".format(it) }
+
+    /** The names of the items that wait for the app to read them. */
+    fun waiting(context: Context): List<String> =
+        File(context.filesDir, FOLDER).list()?.filter(::names) ?: emptyList()
 
     private const val ALPHABET =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"

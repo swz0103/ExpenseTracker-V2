@@ -9,7 +9,10 @@ buildscript {
 allprojects {
     repositories {
         google()
-        mavenCentral()
+        // Flutter's own libraries are only in Flutter's repository, which
+        // its plugin adds. Asked for here first, Maven Central's 429 (too
+        // many requests) failed the build where its 404 would not.
+        mavenCentral { content { excludeGroup("io.flutter") } }
     }
 }
 

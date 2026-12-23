@@ -59,12 +59,28 @@
 
 ## 桌面小工具
 
-- 「記一筆」（`QuickWidget.kt`）只有按鈕。
-- 「本月概況」（`SummaryWidget.kt`）顯示 App 寫在 `filesDir/widget.json` 的文字，自己不讀帳本，所以帳本鎖著也能顯示。
-- App 在帳本變動後 1 秒、或改了設定時重寫這個檔（`lib/src/features/overview/model/home_widget.dart`），再經 `refreshWidgets` 通知小工具。讀檔、解析與畫小工具都在主執行緒外依序做，兩種小工具共用一次解析。
-- 選「只顯示百分比」時檔案裡只有百分比；選「不顯示數字」時檔案刪除。
+- 五種（`HomeWidgets.kt` 的 `WidgetKind`，名字和 App 的 `HomeWidgetKind` 一一對應，`widget_words_test.dart` 核對）：
+
+  | 名稱 | 檔案 | 大小 |
+  |---|---|---|
+  | 本月概況 | `SummaryWidget.kt` | 大，可縮成一列或方形 |
+  | 預算剩多少 | `QuickWidget.kt` | 一列高 |
+  | 今天還能花 | `TodayWidget.kt` | 小 |
+  | 一鍵記 | `UsualWidget.kt` | 兩列，每列兩筆 |
+  | 今天和本月 | `CombinedWidget.kt` | 大 |
+
+- 都只顯示 App 寫在 `filesDir/widget.json` 的文字，自己不讀帳本，所以帳本鎖著也能顯示。
+- 「設定 › 外觀與操作 › 桌面小工具」的「加到桌面」走 `requestPinAppWidget`（Android 8 起），由手機的桌面自己問要不要放；桌面不支援時 App 改說怎麼手動放。
+- App 在帳本變動後 1 秒、或改了設定時重寫這個檔（`lib/src/features/overview/model/home_widget.dart`），再經 `refreshWidgets` 通知小工具。讀檔、解析與畫小工具都在主執行緒外依序做，所有小工具共用一次解析。回到 App 時也重畫一次，因為收件匣裡的那幾筆已經進帳本、不能再復原。
+- 選「只顯示百分比」時檔案裡只有百分比；選「不顯示數字」時沒有任何數字，沒放「一鍵記」類的小工具時整個檔案刪除。
+- 常記的店名只有「一鍵記」或「今天和本月」放在桌面上時才寫進檔案；寫之前先用 `placedWidgets` 問手機，拿掉後下一次重寫就不再有。
+- 「一鍵記」按一下（`WidgetTaps.kt`）：
+  - 照通知按鈕的做法，把「再記一次這筆」密封放進收件匣，不用解鎖；打開 App 時才進帳本。
+  - 收件匣的檔名就是唯一的紀錄：`<日期>-tap-<時刻>-<紀錄編號的摘要>.json`，沒有帳本看不出是哪一筆。小工具靠檔名說「記好了」、算筆數；「復原」刪掉那個檔案。
+  - 同一筆 1 秒內再按算同一下。
+  - 還沒打開 App 前，「今天還能花」不會跟著減，所以寫「打開 App 才會算進去」。
 - 每天午夜後重畫一次（`WidgetMidnight.kt`）：不用 Android 的定時更新（`updatePeriodMillis` 為 0），改設一個不精確、不喚醒手機的鬧鐘，手機午夜後第一次醒來時才畫，不需要權限。有小工具時才設；畫小工具、App 更新小工具、開機、改時間或時區時重設。月份不是這個月就請使用者打開 App。
-- `widget.json` 不進雲端備份也不隨裝置轉移；`WidgetViewTest.kt` 驗證顯示規則。
+- `widget.json` 不進雲端備份也不隨裝置轉移；`WidgetViewTest.kt`、`UsualViewTest.kt` 驗證顯示規則，`HomeWidgetsDeviceTest.kt` 在模擬器上把五種都畫一次。
 
 ## 生物辨識解鎖
 

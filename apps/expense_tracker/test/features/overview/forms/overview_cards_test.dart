@@ -1,6 +1,7 @@
 import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/messages/trade_messages.dart';
+import 'package:expense_tracker/src/core/messages/widget_messages.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/features/overview/forms/overview_cards.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
@@ -16,7 +17,10 @@ void main() {
   late OverviewSettings overview;
   setUp(() => overview = OverviewSettings());
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(
+    WidgetTester tester, {
+    Future<bool> Function(HomeWidgetKind kind)? pinWidget,
+  }) async {
     tester.view.physicalSize = const Size(420, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -26,7 +30,8 @@ void main() {
         home: Scaffold(
           body: ListenableBuilder(
             listenable: overview.watch(const {OverviewTopic.homeWidget}),
-            builder: (context, _) => CardGrid(overviewCards(overview)),
+            builder: (context, _) =>
+                CardGrid(overviewCards(overview, pinWidget: pinWidget)),
           ),
         ),
       ),
@@ -59,6 +64,39 @@ void main() {
     );
     expect(words.didExceedMaxLines, isFalse);
     expect(words.maxLines, isNull);
+  });
+
+  testWidgets('every widget can be put on the home screen from here', (
+    tester,
+  ) async {
+    final asked = <HomeWidgetKind>[];
+    await show(
+      tester,
+      pinWidget: (kind) async {
+        asked.add(kind);
+        return true;
+      },
+    );
+    await go(tester, [AppearanceWords.homeWidget]);
+    for (final kind in HomeWidgetKind.values) {
+      expect(find.text(kind.about), findsOneWidget, reason: kind.name);
+      final row = find.byKey(Keys.placeWidget(kind.name));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+    expect(asked, HomeWidgetKind.values);
+    expect(find.text(WidgetWords.placeByHand), findsNothing);
+  });
+
+  testWidgets('where the phone cannot, it says how by hand', (tester) async {
+    await show(tester, pinWidget: (_) async => false);
+    await go(tester, [AppearanceWords.homeWidget]);
+    final row = find.byKey(Keys.placeWidget(HomeWidgetKind.today.name));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text(WidgetWords.placeByHand), findsOneWidget);
   });
 
   testWidgets('the blocks card opens 總覽\'s editor', (tester) async {

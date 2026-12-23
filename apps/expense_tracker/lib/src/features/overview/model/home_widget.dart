@@ -16,6 +16,8 @@ import 'package:core/foundation_values.dart'
 
 import '../../../core/ledger/ledger.dart';
 import 'overview_settings.dart';
+import 'widget_today.dart';
+import 'widget_usual.dart';
 import '../../../core/platform/preference_choices.dart';
 import '../../../core/platform/replaced_files.dart';
 import '../../../core/diagnostics/error_log.dart';
@@ -46,6 +48,8 @@ final class WidgetBook implements Listenable {
     required this._clock,
     required this.reportService,
     required this.budgetService,
+    required this.usual,
+    required this.currencyOf,
     this._amountsHidden,
   });
 
@@ -60,6 +64,12 @@ final class WidgetBook implements Listenable {
   bool get amountsHidden => _amountsHidden?.call() ?? false;
   final ReportService reportService;
   final BudgetService budgetService;
+
+  /// What is recorded again and again lately, the most often first
+  /// (`EntryQueryService.usual`), and the currency an entry's account
+  /// keeps: 一鍵記's.
+  final List<Entry> Function() usual;
+  final String Function(Entry entry) currencyOf;
 
   /// The ledger's today, read each time.
   DateTime get today => _clock();
@@ -98,9 +108,38 @@ final class WidgetBook implements Listenable {
 /// 預定 entry counted once its day comes (D25, review 113, R113-1). So
 /// the widget moves on by itself while the app is not opened; `stale`
 /// holds the words it shows once the month is over.
-Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
-  if (figures == WidgetFigures.off) return null;
-  if (figures == WidgetFigures.amounts && book.amountsHidden) return null;
+///
+/// `usual` is 一鍵記's ([usualFace]), only with [listsUsual]: while a
+/// widget that lists them is on the home screen. It is there whatever
+/// [figures] are chosen, as placing it chose it, and names amounts only
+/// where the figures do; with no figures it is all there is.
+Map<String, Object?>? widgetSnapshot(
+  WidgetBook book,
+  WidgetFigures figures, {
+  bool listsUsual = false,
+}) {
+  final amounts = figures == WidgetFigures.amounts && !book.amountsHidden;
+  final month = amounts || figures == WidgetFigures.percent
+      ? _monthFace(book, amounts: amounts)
+      : null;
+  if (!listsUsual) return month;
+  return {
+    'v': _version,
+    ...?month,
+    'usual': usualFace(
+      book.usual(),
+      currencyOf: book.currencyOf,
+      amounts: amounts,
+    ),
+  };
+}
+
+/// The snapshot's shape.
+const _version = 2;
+
+/// The month's part of [widgetSnapshot]: its figures, and today's, with
+/// [amounts] or only as shares.
+Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
   final today = book.today;
   final m = today.month;
   final written = BusinessDate.of(today);
@@ -112,7 +151,6 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
   final hasBudget = limits != null;
   final allowance = limits?.allowed ?? 0;
   final days = monthEnd(today.year, m).day;
-  const noBudget = '沒有設定每月總預算';
 
   // What each day spent once come, read once (review 115 R115-7), from
   // the Sunday of the week written to the month's end: every day a face
@@ -153,12 +191,22 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     ];
     final weekday = weekdayIndex(day);
     final week = _weekHeights(daySpent, weekday);
-    if (figures != WidgetFigures.amounts) {
+    final onDay = daySpent[weekday];
+    final today = todayFace(
+      amounts: amounts,
+      month: m,
+      allowance: limits?.allowed,
+      before: spent - onDay,
+      spent: onDay,
+      daysLeft: days - day.day + 1,
+      state: state,
+    );
+    if (!amounts) {
       // No amount at all: the share used, and the week only as heights.
       return {
         'figure': used == null ? '—' : usedShare(used),
         'detail': used == null
-            ? noBudget
+            ? WidgetWords.noBudget
             : over
             ? StatusWords.over
             : '',
@@ -168,14 +216,15 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
         'week': week,
         'weekTotal': '',
         'today': weekday,
-        'shortLabel': '$m 月預算',
+        'shortLabel': WidgetWords.monthBudget(m),
         'shortFigure': used == null ? '—' : usedShare(used),
+        ...today,
       };
     }
     return {
       'figure': groupDigits(spent),
       'detail': status == null
-          ? noBudget
+          ? WidgetWords.noBudget
           : '${budgetLead(status)} ${groupDigits(budgetFigure(status))}',
       'state': state,
       'progress': used?.clamp(0, 100),
@@ -184,13 +233,14 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
       'weekTotal': groupDigits(daySpent.fold(0, (a, b) => a + b)),
       'today': weekday,
       'shortLabel': status == null
-          ? '$m 月支出'
+          ? WidgetWords.monthSpent(m)
           : over
-          ? '$m 月${StatusWords.over}'
-          : '$m 月預算剩',
+          ? WidgetWords.monthOver(m)
+          : WidgetWords.monthLeft(m),
       'shortFigure': status == null
           ? groupDigits(spent)
           : groupDigits(budgetFigure(status)),
+      ...today,
     };
   }
 
@@ -205,13 +255,14 @@ Map<String, Object?>? widgetSnapshot(WidgetBook book, WidgetFigures figures) {
     spent += spentBy(at, at);
     ahead[BusinessDate.of(at).toString()] = face(BusinessDate.of(at), spent);
   }
-  final amounts = figures == WidgetFigures.amounts;
   return {
-    'v': 2,
+    'v': _version,
     'month': YearMonth(today.year, m).toString(),
     'date': written.toString(),
-    'title': amounts ? '$m 月支出' : '$m 月預算',
-    'budget': amounts && hasBudget ? '預算 ${groupDigits(allowance)}' : '',
+    'title': amounts ? WidgetWords.monthSpent(m) : WidgetWords.monthBudget(m),
+    'budget': amounts && hasBudget
+        ? WidgetWords.budgetOf(groupDigits(allowance))
+        : '',
     ...shown,
     'ahead': ahead,
     'stale': widgetStaleFace,
@@ -243,8 +294,11 @@ final class HomeWidget {
     this._file,
     this._preferences, {
     required this._refresh,
+    this._listsUsual = _never,
     this._wait = const Duration(seconds: 1),
   });
+
+  static Future<bool> _never() async => false;
 
   final File _file;
   final OverviewSettings _preferences;
@@ -255,6 +309,11 @@ final class HomeWidget {
 
   /// Tells the widget to read the file again.
   final Future<void> Function() _refresh;
+
+  /// Whether a widget that lists what is recorded again and again
+  /// ([HomeWidgetKind.listsUsual]) is on the home screen now, asked before
+  /// each writing: no shop's name is written for a phone without one.
+  final Future<bool> Function() _listsUsual;
 
   /// Changes made one after another are written once.
   final Duration _wait;
@@ -271,7 +330,7 @@ final class HomeWidget {
     _book = book;
     book.addListener(_soon);
     _figures.addListener(_soon);
-    unawaited(update());
+    unawaited(update(again: true));
   }
 
   void stop() {
@@ -287,19 +346,32 @@ final class HomeWidget {
   }
 
   /// Writes the snapshot when it changed, and tells the widget; one after
-  /// another, so the file is never written twice at once.
-  Future<void> update() => _pending = _pending.then((_) => _update());
+  /// another, so the file is never written twice at once. With [again] the
+  /// widget is told even when nothing changed: the app came back, so what
+  /// was recorded with a tap is in the book and is no longer to be undone
+  /// there, and a widget may have been placed meanwhile.
+  Future<void> update({bool again = false}) =>
+      _pending = _pending.then((_) => _update(again: again));
   Future<void> _pending = Future.value();
 
-  Future<void> _update() async {
-    final book = _book;
-    if (book == null) return;
-    final snapshot = widgetSnapshot(book, _preferences.widgetFigures);
-    final text = snapshot == null ? null : jsonEncode(snapshot);
-    if (_written && text == _last) return;
-    _written = true;
-    _last = text;
+  Future<void> _update({required bool again}) async {
     try {
+      final listsUsual = await _listsUsual();
+      // Read after the phone answered: the book may be closed since.
+      final book = _book;
+      if (book == null) return;
+      final snapshot = widgetSnapshot(
+        book,
+        _preferences.widgetFigures,
+        listsUsual: listsUsual,
+      );
+      final text = snapshot == null ? null : jsonEncode(snapshot);
+      if (_written && text == _last) {
+        if (again) await _refresh();
+        return;
+      }
+      _written = true;
+      _last = text;
       if (text == null) {
         if (_file.existsSync()) await _file.delete();
       } else {

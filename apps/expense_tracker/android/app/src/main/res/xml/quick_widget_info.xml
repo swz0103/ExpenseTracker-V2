@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 記一筆 (QuickWidget.kt): 本月概況 one row high. No longer offered in
-     the picker, where 本月概況 shrinks to the same; the ones already
-     placed stay and can grow. Shown again just after midnight
-     (WidgetMidnight.kt), not on Android's own timer. -->
+<!-- 預算剩多少 (QuickWidget.kt): 本月概況 one row high, with 記支出 and
+     記收入. Shown again just after midnight (WidgetMidnight.kt), not on
+     Android's own timer. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/quick_widget"
     android:previewLayout="@layout/quick_widget"
@@ -15,5 +14,4 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="hide_from_picker"
     android:description="@string/widget_description" />
