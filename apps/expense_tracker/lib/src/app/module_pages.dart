@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:kernel/kernel.dart' show Contributions;
-import 'package:ledger_captures/ledger_captures.dart'
-    show MailAccess, NoMail, NoNotices, NoticeAccess;
+import 'package:ledger_captures/ledger_captures.dart' show CaptureSources;
 import 'package:shell/points.dart';
 
 import 'module_registry.dart';
@@ -17,8 +16,7 @@ final class ModulePages {
   ModulePages(
     this.contributions, {
     this.lottery,
-    this.notices = const NoNotices(),
-    this.mail = const NoMail(),
+    this.captures = const CaptureSources(),
   });
 
   /// The modules of [registry], or, with none (a preview, a test), as
@@ -26,13 +24,11 @@ final class ModulePages {
   factory ModulePages.installed([
     ModuleRegistry? registry,
     LotteryFeed? lottery,
-    NoticeAccess notices = const NoNotices(),
-    MailAccess mail = const NoMail(),
+    CaptureSources captures = const CaptureSources(),
   ]) => ModulePages(
     (registry ?? ModuleRegistry()).contributions,
     lottery: lottery,
-    notices: notices,
-    mail: mail,
+    captures: captures,
   );
 
   final Contributions contributions;
@@ -41,11 +37,8 @@ final class ModulePages {
   /// page asks for them.
   final LotteryFeed? lottery;
 
-  /// Whether the phone lets its notices be read, for 通知匣.
-  final NoticeAccess notices;
-
-  /// Whether the person's Gmail is read, for 通知匣.
-  final MailAccess mail;
+  /// Where 通知匣 hears of purchases from.
+  final CaptureSources captures;
 
   /// The module page [key], if a module adds it.
   ShellPage? pageOf(PageKey key) {
@@ -73,12 +66,7 @@ final class ModulePages {
   Widget? build(Ledger ledger, Nav nav, PageKey key, String? id) {
     final page = pageOf(key);
     if (page == null) return null;
-    final book = LedgerBook(
-      ledger,
-      lottery: lottery,
-      notices: notices,
-      mail: mail,
-    );
+    final book = LedgerBook(ledger, lottery: lottery, captures: captures);
     final frame = AppShellNav(nav, route: route);
     return KeyedSubtree(
       key: ValueKey((key, id)),

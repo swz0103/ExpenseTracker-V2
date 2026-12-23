@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:ledger_captures/ledger_captures.dart'
-    show MailAccess, NoMail, NoNotices, NoticeAccess;
 import 'package:market/market_adapters.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/backup_security.dart';
@@ -14,9 +12,8 @@ import 'package:vault/ledger_vault.dart';
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
-import 'android/notice_adapter.dart';
+import 'capture_services.dart';
 import 'lottery_mornings.dart';
-import 'mail_book.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
@@ -43,7 +40,7 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/lottery/model/lottery_feed.dart';
-import '../features/captures/model/notice_feed.dart';
+import '../features/captures/model/self_booked.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
 import '../features/reminders/model/calendar_sync.dart';
@@ -72,6 +69,7 @@ final class LifecycleServices {
     required this.vault,
     required this.preferences,
     required this.say,
+    required this.tellBooked,
     required this.offerUpdate,
     required this.run,
     this.still,
@@ -97,6 +95,9 @@ final class LifecycleServices {
 
   /// Tells the person something, briefly.
   final void Function(String note) say;
+
+  /// Tells what 刷卡自動入帳 booked, with a way to take it back.
+  final void Function(SelfBooked booked) tellBooked;
 
   /// Offers a newer version found.
   final Future<void> Function(AppUpdate update) offerUpdate;
@@ -190,7 +191,7 @@ final class LifecycleServices {
           epoch: () => backupManager.backupEpoch,
           unmetered: androidUnmetered,
           facts: EncryptedBackupManager.facts,
-          leaveShared: () => mail.on,
+          leaveShared: () => captures.sources.mail.on,
         )
       : null;
 
@@ -233,16 +234,13 @@ final class LifecycleServices {
   /// The invoice lottery's winning numbers and their download.
   late final lottery = LotteryFeed(preferences.lottery, port: _lotteryPort);
 
-  /// Whether the phone lets its notices be read (自動帶入).
-  late final NoticeAccess notices = _notices ?? const NoNotices();
-  late final _notices = android ? NoticeFeed(const AndroidNoticePort()) : null;
-
-  /// The person's Gmail (自動帶入): theirs alone to read, so not in the
-  /// build that Google Play gives to others (D213).
-  late final MailAccess mail = _mail ?? const NoMail();
-  late final _mail = android && canSelfUpdate
-      ? androidMailFeed(preferences, () => _ledger)
-      : null;
+  /// What hears of purchases for 通知匣 (自動帶入).
+  late final captures = CaptureServices(
+    preferences,
+    android: android,
+    ledger: () => _ledger,
+    told: tellBooked,
+  );
 
   /// Closing prices and rates, once started.
   MarketFeed? get market => _market;
@@ -299,7 +297,7 @@ final class LifecycleServices {
     );
     _beside(refreshMarket());
     _beside(refreshLottery());
-    _beside(refreshCaptures());
+    _beside(captures.refresh());
     _beside(_followMarket());
     _beside(weeklyBackup());
     if (android && canSelfUpdate) {
@@ -367,13 +365,6 @@ final class LifecycleServices {
     if (lottery.wanted(ledger.entries, ledger.today)) await lottery.refresh();
   }
 
-  /// Asks the phone again whether its notices are read, which only its own
-  /// settings change, away from the app; and reads the mails that came.
-  Future<void> refreshCaptures() async {
-    await _notices?.refresh();
-    await _mail?.refresh();
-  }
-
   /// What the market's background job fetches while the app is closed:
   /// the exchanges' lists while shares are held, the bank's rates while an
   /// account is kept in another currency (AND-05).
@@ -433,7 +424,7 @@ final class LifecycleServices {
   void resumed() {
     refreshMarket().ignore();
     _beside(refreshLottery());
-    _beside(refreshCaptures());
+    _beside(captures.refresh());
     _beside(checkUpdate());
     if (_ledger != null) {
       collectOutbox();
@@ -563,8 +554,7 @@ final class LifecycleServices {
     phone?.dispose();
     _market?.dispose();
     lottery.dispose();
-    _notices?.dispose();
-    _mail?.dispose();
+    captures.dispose();
     _update?.dispose();
   }
 }

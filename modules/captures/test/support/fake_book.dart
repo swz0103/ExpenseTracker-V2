@@ -15,6 +15,7 @@ Capture captureOf(
   String? lastFour = '1234',
   String? kind,
   String? text,
+  String from = 'cathay',
   CaptureState state = CaptureState.waiting,
 }) => Capture(
   id: id,
@@ -24,14 +25,19 @@ Capture captureOf(
   lastFour: lastFour,
   kind: kind,
   text: text,
-  sources: [CaptureSource(id, 'cathay')],
+  sources: [CaptureSource(id, from)],
   state: state,
 );
 
-/// An entry written by hand on 20 December 2026.
-Entry written(String id, {int amount = 75, String account = 'cash'}) => Entry(
+/// An entry written by hand on [day] December 2026.
+Entry written(
+  String id, {
+  int amount = 75,
+  String account = 'cash',
+  int day = 20,
+}) => Entry(
   id: id,
-  date: DateTime.utc(2026, 12, 20),
+  date: DateTime.utc(2026, 12, day),
   type: EntryType.expense,
   amount: amount,
   account: account,
@@ -88,6 +94,15 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
   @override
   String categoryFor(String shop, {String kind = ''}) =>
       shop == '早餐店' || kind == '餐飲' ? '飲食' : '其他支出';
+
+  @override
+  bool knows(String shop) => shop == '早餐店';
+
+  /// What something repeating takes, and from which card.
+  (int, String)? repeating;
+
+  @override
+  bool repeats(int amount, String card) => repeating == (amount, card);
 
   VoidCallback? _move(Iterable<String> ids, CaptureState state) {
     final before = {for (final id in ids) id: _captures[id]!};
@@ -158,6 +173,20 @@ final class FakeAccess extends ChangeNotifier implements NoticeAccess {
 
   @override
   Future<void> openSettings() async => opened++;
+}
+
+/// 刷卡自動入帳, turned on and off.
+final class FakeSelfBooking extends ChangeNotifier implements SelfBooking {
+  var _on = false;
+
+  @override
+  bool get on => _on;
+
+  @override
+  void turn({required bool on}) {
+    _on = on;
+    notifyListeners();
+  }
 }
 
 /// A Gmail that answers [connect] with [answers], a problem, or, with

@@ -172,4 +172,52 @@ void main() {
     ledger.captureCommands.hear([captureOf('a')]);
     expect(heard, 1);
   });
+
+  test('a shop is known once money was spent there under a category still '
+      'in use', () {
+    Entry spent(String id, String shop, {String category = starterFood}) =>
+        Entry(
+          id: id,
+          date: day(2026, 12, 1),
+          type: EntryType.expense,
+          amount: 60,
+          account: 'bank',
+          category: category,
+          merchant: shop,
+        );
+    final book = LedgerCaptures(
+      bookOf(
+        entries: [
+          spent('a', '早餐店'),
+          spent('b', '舊店', category: '不用的分類'),
+        ],
+      ),
+    );
+    expect(book.knows('早餐店'), isTrue);
+    for (final shop in ['舊店', '書店', '']) {
+      expect(book.knows(shop), isFalse, reason: shop);
+    }
+  });
+
+  test('something repeating takes its sum from its card while it runs', () {
+    Recurring item(String id, int amount, {bool active = true}) => Recurring(
+      id: id,
+      name: id,
+      amount: amount,
+      day: 5,
+      account: 'cube',
+      category: starterFood,
+      active: active,
+      start: day(2026, 10, 5),
+    );
+    final ledger = bookOf();
+    ledger.recurringCommands
+      ..saveRecurring(item('video', 390))
+      ..saveRecurring(item('music', 149, active: false));
+    final book = LedgerCaptures(ledger);
+    expect(book.repeats(390, 'cube'), isTrue);
+    expect(book.repeats(390, 'other'), isFalse);
+    expect(book.repeats(391, 'cube'), isFalse);
+    expect(book.repeats(149, 'cube'), isFalse);
+  });
 }

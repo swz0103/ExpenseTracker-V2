@@ -5,6 +5,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_feed.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
+import 'package:expense_tracker/src/features/captures/model/self_booked.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
@@ -21,6 +22,8 @@ void main() {
   late bool shared;
   late String? token;
   late List<String> revoked;
+  late SelfBooked? Function(Ledger ledger, List<Capture> heard) take;
+  late List<SelfBooked> told;
 
   setUp(() {
     gmail = FakeGmail();
@@ -30,6 +33,11 @@ void main() {
     shared = false;
     token = 'token';
     revoked = [];
+    take = (ledger, heard) {
+      ledger.captureCommands.hear(heard);
+      return null;
+    };
+    told = [];
   });
 
   MailFeed feedOf({bool disposed = false}) {
@@ -41,7 +49,8 @@ void main() {
         forget: (_) async {},
         revoke: (t) async => revoked.add(t),
       ),
-      book: () => mailBookOf(ledger),
+      book: () => mailBookOf(ledger, take),
+      told: told.add,
       leaveShared: () => shared,
       clock: () => now,
     );
@@ -271,5 +280,48 @@ void main() {
     await reading;
     expect(waiting(), isEmpty);
     expect((feed.on, settings.readOn), (false, null));
+  });
+
+  group('what is booked by itself', () {
+    late List<int> undone;
+    setUp(() {
+      undone = [];
+      take = (ledger, heard) {
+        ledger.captureCommands.hear(heard);
+        final sum = heard.first.amount;
+        return (count: heard.length, undo: () => undone.add(sum));
+      };
+      gmail.mails = {
+        'm2': cathayMail([('16:19', 160)]),
+        'm1': cathayMail([('9:05', 60), ('12:00', 90)]),
+      };
+    });
+
+    test('of all the mails read is told once, as one', () async {
+      await feedOf().connect();
+      expect(told.single.count, 3);
+      told.single.undo();
+      expect(undone, [160, 60]);
+    });
+
+    test('is told also when a later mail stops the run', () async {
+      gmail.mails['m2'] = FakeGmail.offline;
+      final feed = feedOf();
+      await feed.connect();
+      expect(told.single.count, 2);
+      expect(feed.problem, isNotNull);
+    });
+
+    test('is not told once the ledger is closed', () async {
+      gmail.held = Completer();
+      settings.turnOn(day(2026, 12, 14));
+      final feed = feedOf(disposed: true);
+      final reading = feed.refresh();
+      await pumpEventQueue();
+      feed.dispose();
+      gmail.held!.complete();
+      await reading;
+      expect(told, isEmpty);
+    });
   });
 }

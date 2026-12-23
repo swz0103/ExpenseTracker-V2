@@ -1,9 +1,8 @@
 import 'package:kernel/kernel.dart';
 import 'package:shell/points.dart';
 
+import '../model/capture_sources.dart';
 import '../model/captures_book.dart';
-import '../model/mail_access.dart';
-import '../model/notice_access.dart';
 import 'access_card.dart';
 import 'captures_looks.dart';
 import 'captures_page.dart';
@@ -19,25 +18,22 @@ abstract final class CapturesModule {
   static const settingsPage = SettingsPageKey('importExport');
 
   /// Adds the module's contributions to [contributions]: 通知匣, those
-  /// done with, and the cards of 設定 that turn the reading on. [reads]
-  /// reads what waits in the book a page is given, [access] is whether
-  /// the phone's notices are read, [mail] whether the person's mail is,
-  /// and [looks] is what the app draws for it; [host] is what the app
-  /// gives every module.
+  /// done with, and the cards of 設定 that turn the reading on, and the
+  /// booking by itself. [reads] reads what waits in the book a page is
+  /// given, [sources] is where that is heard of, and [looks] is what the
+  /// app draws for it; [host] is what the app gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required CapturesBook Function(BookView book) reads,
-    required NoticeAccess Function(BookView book) access,
-    required MailAccess Function(BookView book) mail,
+    required CaptureSources Function(BookView book) sources,
     required CapturesLooks looks,
   }) {
     CapturesScope scopeOf(PageContext page) => CapturesScope(
       page,
       reads(page.book),
       looks,
-      access: access(page.book),
-      mail: mail(page.book),
+      sources: sources(page.book),
     );
     contributions.on(ShellPoints.pages)
       ..add(
@@ -63,7 +59,8 @@ abstract final class CapturesModule {
           key: 'captures',
           topics: AccessCard.topics,
           order: 10,
-          build: (context, page) => AccessCard(access: access(page.book)),
+          build: (context, page) =>
+              AccessCard(access: sources(page.book).notices),
         ),
       )
       ..add(
@@ -73,7 +70,18 @@ abstract final class CapturesModule {
           key: 'captures.mail',
           topics: MailCard.topics,
           order: 11,
-          build: (context, page) => MailCard(mail: mail(page.book)),
+          build: (context, page) => MailCard(mail: sources(page.book).mail),
+        ),
+      )
+      ..add(
+        owner,
+        SettingsItem(
+          page: settingsPage,
+          key: 'captures.booking',
+          topics: SelfBookingCard.topics,
+          order: 12,
+          build: (context, page) =>
+              SelfBookingCard(sources: sources(page.book)),
         ),
       );
   }

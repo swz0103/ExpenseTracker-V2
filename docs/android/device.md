@@ -35,7 +35,7 @@
 - 只看 `APPS` 列的銀行 App，而且通知要有那家的標記（國泰是「【刷卡通知】」）；從標記開始留，最多 500 字。其他通知不寫任何東西。
 - 檔名是 `notice-<摘要>.json`，由手機給那則通知的 key 與內容算出：同一則再跳一次、手機重連後重讀，都落在同一個檔。
 - 手機重開機或服務重連時，會把還掛著的通知再看一遍，補上沒開著時漏掉的。
-- App 開帳時由 `app/inbox_notices.dart` 分出來，先進「通知匣」，不會自己入帳。
+- App 開帳時由 `app/inbox_notices.dart` 分出來，先進「通知匣」；使用者開了「刷卡自動入帳」時，認得的卡、記過的店才直接入帳。
 - 加密用 Tink（`tink-android`）的 X25519 與 HKDF，加上系統的 AES-GCM。
 - `InboxWriterTest.kt` 在 CI 以 `testSideloadDebugUnitTest` 驗證與 Dart 端相同的範例。
 
