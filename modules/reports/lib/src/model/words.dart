@@ -65,9 +65,9 @@ abstract final class ReportWords {
   static const sameStretch = '同期';
   static const compareRange = '要比較的期間';
   static const mostChanged = '變化最多的分類';
-  static const savePicture = '存成圖片';
-  static const pictureSaved = '已存成圖片';
-  static const pictureNotSaved = '沒有存成圖片';
+  static const savePicture = Words.savePicture;
+  static const pictureSaved = Words.pictureSaved;
+  static const pictureNotSaved = Words.pictureNotSaved;
 
   /// The file a report saved as a picture is named, by its period.
   static String pictureName(String period) =>
@@ -100,7 +100,7 @@ abstract final class ReportWords {
   static const busiestMonth = '花最多的月份';
   static String monthSpent(String month, String amount) => '$month 月 $amount';
   static const biggestSpend = '最大一筆支出';
-  static const mostVisited = '最常去';
+  static const mostVisited = Words.mostVisited;
   static String merchantVisits(String name, String times) => '$name（$times）';
   static const yearSummary = '年度總結';
   static const arrowsMean = '▲▼ 是跟去年同期比';

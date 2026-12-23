@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:expense_tracker/src/app/module_pages.dart';
 import 'package:expense_tracker/src/app/modules.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
@@ -25,16 +26,17 @@ void main() {
     // Core spells each key alone, so it needs no module: a key renamed in
     // its module would leave 總覽 and 設定 opening nothing.
     final pages = ModulePages.installed();
-    const named = [
+    final named = [
       AppRoutes.investments,
       AppRoutes.budgets,
       AppRoutes.recurring,
+      AppRoutes.recap(YearMonth(2026, 9)) as ModuleRoute,
     ];
     for (final route in named) {
       expect(pages.pageOf(route.page), isNotNull, reason: '${route.page}');
     }
     // Each of AppRoutes' module routes is among those checked above.
-    final written = RegExp(r"ModuleRoute\(PageKey\('([^']+)'\)\)")
+    final written = RegExp(r"ModuleRoute\((?:const )?PageKey\('([^']+)'\)")
         .allMatches(File('lib/src/core/navigation/nav.dart').readAsStringSync())
         .map((m) => PageKey(m[1]!))
         .toSet();

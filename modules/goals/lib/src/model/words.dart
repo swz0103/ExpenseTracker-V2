@@ -8,7 +8,7 @@ import 'package:design/words/words.dart';
 /// The words of 存錢目標's button on 更多, its pages and its form.
 abstract final class GoalWords {
   /// The page's name.
-  static const title = '存錢目標';
+  static const title = Words.savingsGoals;
 
   // The button on 更多.
   static const notSet = Words.notSet;

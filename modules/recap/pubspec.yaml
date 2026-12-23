@@ -1,0 +1,23 @@
+name: ledger_recap
+description: "The month in review: what a month over saved, was spent on most, where it went most often, how it differs from the one before and how far the savings goals are, as story cards that can be kept as pictures."
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../../packages/core
+  design:
+    path: ../../packages/design
+  kernel:
+    path: ../../packages/kernel
+  ledger_entries:
+    path: ../../packages/ledger/entries
+  shell:
+    path: ../../packages/shell
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
