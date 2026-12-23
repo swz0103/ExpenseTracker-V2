@@ -5,19 +5,19 @@
     <color name="widget_card">#2F373C</color>
     <color name="widget_ink">#B9C3C7</color>
     <color name="widget_muted">#A6B0B4</color>
-    <color name="widget_day">#8E9AA0</color>
     <color name="widget_track">#252D31</color>
     <color name="widget_accent">#81B7D0</color>
     <color name="widget_fill">#2A6F8B</color>
     <color name="widget_bar">#385B6A</color>
     <color name="widget_pace">#C2AB7B</color>
+    <color name="widget_near">#C2AB7B</color>
     <color name="widget_dot">#55626A</color>
     <color name="widget_expense">#D79E92</color>
     <color name="widget_income">#7FBDA8</color>
     <color name="widget_expense_button">#905347</color>
     <color name="widget_income_button">#257660</color>
     <color name="widget_on_button">#E7ECEE</color>
-    <color name="widget_expense_tint">#513C38</color>
+    <color name="widget_expense_tint">#503B37</color>
     <color name="widget_income_tint">#314740</color>
     <color name="widget_tile">#3E4E57</color>
 </resources>

@@ -86,14 +86,19 @@ abstract final class LotteryWords {
 
   // How to claim.
   static const howTo = '怎麼領';
+  static const claimWhen = '什麼時候領';
+  static const paperHead = '紙本發票';
+  static const carrierHead = '載具發票';
+  static const taxHead = '所得稅';
+  static const severalHead = '同時中好幾個獎';
   static String claimWindow(DateTime from, DateTime until) =>
       '${formatYMd(from)} 到 ${formatYMd(until)}，過了就不能領';
   static const paper =
       '帶身分證和中獎的發票，到超商、全聯、美廉社、第一銀行、彰化銀行、'
       '信用合作社或農漁會信用部領；金額大的先問櫃台能不能領';
-  static const carrier = '載具發票在「統一發票兌獎」App 設好領獎帳戶，中獎會直接匯入';
-  static const tax = '三獎以上會先扣 20% 所得稅';
-  static const onlyOne = '一張發票同時中好幾個獎，只能領最大的那個';
+  static const carrier = '在「統一發票兌獎」App 設好領獎帳戶，中獎會直接匯入';
+  static const tax = '三獎以上會先扣 20%';
+  static const onlyOne = '一張發票只能領最大的那個';
   static const cloudApart =
       '載具發票另外抽的「雲端發票專屬獎」號碼太多，這裡沒有對，'
       '要到「統一發票兌獎」App 查';
@@ -107,7 +112,8 @@ abstract final class LotteryWords {
   // The form.
   static String formTitle(DrawPeriod period) => '${months(period)}$numbers';
   static String firstOf(int place) => '$first $place';
-  static const eightDigits = '每個號碼都是 8 個數字';
+  static const digitsHint = '8 個數字';
+  static const eightDigits = '每個號碼都是 $digitsHint';
 }
 
 /// What the ministry's file is read by: its own words, which the page

@@ -31,7 +31,6 @@ abstract final class RecapWords {
 
   // 存下多少.
   static const saved = '存下多少';
-  static String left(int month) => '$month 月存下';
   static String overspent(int month) => '$month 月多花了';
   static String flow(String income, String expense) =>
       '${Words.income} $income · ${Words.expense} $expense';

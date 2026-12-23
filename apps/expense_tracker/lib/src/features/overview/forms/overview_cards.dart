@@ -6,7 +6,6 @@ import 'package:design/design_system.dart';
 import 'package:design/dialogs.dart' show tell;
 import 'package:design/glyphs.dart';
 import 'package:design/settings_colors.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 
@@ -95,8 +94,9 @@ class _BlocksCard extends StatelessWidget {
   }
 }
 
-/// The three choices for 本月概況, each drawn one row high with made-up
-/// figures, the chosen one framed and ticked.
+/// The three choices for 本月概況: how it looks with the chosen one, with
+/// made-up figures, over the three to pick from. One sample rather than
+/// three, which filled the panel and left 加到桌面 under its edge.
 class _WidgetChoices extends StatelessWidget {
   const _WidgetChoices({required this.current, required this.onPick});
 
@@ -120,22 +120,41 @@ class _WidgetChoices extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => _RowsBox([
+    Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.s3,
+        Space.s3,
+        Space.s3,
+        Space.s2,
+      ),
+      child: ExcludeSemantics(
+        child: IgnorePointer(child: WidgetRow(snapshot: _samples[current])),
+      ),
+    ),
+    for (final f in _samples.keys)
+      _WidgetChoice(
+        label: f.label,
+        chosen: f == current,
+        onTap: () => onPick(f),
+      ),
+  ]);
+}
+
+/// Rows pressed each on its own, on one flat box.
+class _RowsBox extends StatelessWidget {
+  const _RowsBox(this.rows);
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => GroupBox(
+    padding: const EdgeInsets.symmetric(vertical: Space.s1),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final f in _samples.keys) ...[
-          _WidgetChoice(
-            label: f.label,
-            chosen: f == current,
-            onTap: () => onPick(f),
-            child: WidgetRow(snapshot: _samples[f]),
-          ),
-          const SizedBox(height: Space.s2),
-        ],
-      ],
-    );
-  }
+      children: rows,
+    ),
+  );
 }
 
 /// 加到桌面: every widget there is, each put on the home screen with a tap.
@@ -161,10 +180,10 @@ class _Place extends StatelessWidget {
       const SizedBox(height: Space.s1),
       const Text(WidgetWords.placeNote, style: mutedBody),
       const SizedBox(height: Space.s2),
-      for (final kind in HomeWidgetKind.values) ...[
-        _PlaceRow(kind, onTap: () => unawaited(_put(context, kind))),
-        const SizedBox(height: Space.s2),
-      ],
+      _RowsBox([
+        for (final kind in HomeWidgetKind.values)
+          _PlaceRow(kind, onTap: () => unawaited(_put(context, kind))),
+      ]),
     ],
   );
 }
@@ -181,118 +200,77 @@ class _PlaceRow extends StatelessWidget {
   Widget build(BuildContext context) => ReadAsButton(
     label: '${WidgetWords.place} ${kind.label}',
     onTap: onTap,
-    child: Material(
-      color: tintOf(SettingsColors.widget, 0.1),
-      borderRadius: BorderRadius.circular(Radii.large),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.s4,
-            vertical: Space.s2,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      kind.label,
-                      style: const TextStyle(
-                        fontSize: TextSize.body,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(kind.about, style: mutedBody),
-                  ],
-                ),
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s4,
+          vertical: Space.s2,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kind.label, style: _rowName),
+                  Text(kind.about, style: mutedSmall),
+                ],
               ),
-              const SizedBox(width: Space.s3),
-              GlyphIcon(Glyph.add, color: SettingsColors.widget, size: 20),
-            ],
-          ),
+            ),
+            const SizedBox(width: Space.s3),
+            GlyphIcon(Glyph.add, color: SettingsColors.widget, size: 20),
+          ],
         ),
       ),
     ),
   );
 }
 
+const _rowName = TextStyle(
+  fontSize: TextSize.body,
+  fontWeight: FontWeight.w700,
+);
+
+/// One choice: its name, and a tick on the one chosen.
 class _WidgetChoice extends StatelessWidget {
   const _WidgetChoice({
     required this.label,
     required this.chosen,
     required this.onTap,
-    required this.child,
   });
 
   final String label;
   final bool chosen;
   final VoidCallback onTap;
-  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    const color = SettingsColors.widget;
-    return ReadAsButton(
-      selected: chosen,
-      label: label,
+  Widget build(BuildContext context) => ReadAsButton(
+    selected: chosen,
+    label: label,
+    onTap: onTap,
+    child: InkWell(
       onTap: onTap,
-      child: Material(
-        color: tintOf(color, chosen ? 0.2 : 0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.large),
-          side: BorderSide(
-            color: chosen && !Shade.dark ? color : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s4,
-              Space.s2,
-              Space.s2,
-              Space.s3,
-            ),
-            // The sample under the choice's name and switch, as wide as
-            // the card: beside the switch, on a small phone, the widget's
-            // row had no room for 10 月預算剩 or 7,660 (review 128).
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: const TextStyle(
-                          fontSize: TextSize.body,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s2),
-                    IgnorePointer(
-                      child: TickSwitch(
-                        value: chosen,
-                        color: color,
-                        label: label,
-                        onChanged: null,
-                      ),
-                    ),
-                  ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.target),
+        child: Padding(
+          padding: const EdgeInsets.only(left: Space.s4, right: Space.s1),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: _rowName)),
+              const SizedBox(width: Space.s2),
+              IgnorePointer(
+                child: TickSwitch(
+                  value: chosen,
+                  color: SettingsColors.widget,
+                  label: label,
+                  onChanged: null,
                 ),
-                const SizedBox(height: Space.s2),
-                IgnorePointer(child: child),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

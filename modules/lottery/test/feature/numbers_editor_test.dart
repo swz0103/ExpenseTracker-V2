@@ -53,6 +53,22 @@ void main() {
     ]);
   });
 
+  testWidgets('each number says which it is, once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final scale in [1.0, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      for (final (i, name) in ['特別獎', '特獎', '頭獎 1', '頭獎 2', '頭獎 3'].indexed) {
+        final said = tester.getSemantics(find.byType(EditableText).at(i)).label;
+        expect(name.allMatches(said), hasLength(1), reason: '$scale $said');
+      }
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+    }
+    semantics.dispose();
+  });
+
   testWidgets('starts from those there are, and asks before a change is '
       'given up', (tester) async {
     await open(tester, autumnNumbers);

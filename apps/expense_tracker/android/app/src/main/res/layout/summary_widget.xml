@@ -423,7 +423,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="日"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
@@ -433,7 +433,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="一"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
@@ -443,7 +443,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="二"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
@@ -463,7 +463,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="四"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
@@ -473,7 +473,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="五"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             <TextView
@@ -483,7 +483,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="六"
-                android:textColor="@color/widget_day"
+                android:textColor="@color/widget_muted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
             </LinearLayout>

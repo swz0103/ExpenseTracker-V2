@@ -193,26 +193,21 @@ class _StoriesState extends State<_Stories> {
     ],
   );
 
-  /// A card as tall as its room, or taller and scrolled when it has more
-  /// to tell than fits.
-  Widget _page(int i, RecapStory story) => LayoutBuilder(
-    builder: (context, box) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s5,
-        Space.s2,
-        Space.s5,
-        Space.s2,
-      ),
-      child: RepaintBoundary(
-        key: i == _at ? _picture : null,
-        child: ColoredBox(
-          color: AppColors.paper,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: box.maxHeight - Space.s2 * 2,
-            ),
-            child: _card(story),
+  /// A card, scrolled when it has more to tell than fits. The room around
+  /// it is part of the picture, which would else be cut at its edges.
+  Widget _page(int i, RecapStory story) => SingleChildScrollView(
+    child: RepaintBoundary(
+      key: i == _at ? _picture : null,
+      child: ColoredBox(
+        color: AppColors.paper,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.s5,
+            Space.s2,
+            Space.s5,
+            Space.s5,
           ),
+          child: _card(story),
         ),
       ),
     ),

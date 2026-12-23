@@ -31,20 +31,17 @@ class SavedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = story.now;
     final short = now.left < 0;
+    final color = short ? AppColors.negative : AppColors.positive;
     return StoryCard(
       month: month,
       title: RecapWords.saved,
-      children: [
-        Text(
-          short
-              ? RecapWords.overspent(month.month)
-              : RecapWords.left(month.month),
-          style: mutedSmall,
-        ),
+      color: color,
+      head: [
+        if (short) Text(RecapWords.overspent(month.month), style: mutedSmall),
         StoryFigure(
           scope.money(now.left.abs()),
           spoken: scope.spoken(now.left.abs()),
-          color: short ? AppColors.negative : AppColors.positive,
+          color: deepOf(color),
         ),
         KeepFigures(
           child: Text(
@@ -56,29 +53,37 @@ class SavedCard extends StatelessWidget {
             style: mutedSmall,
           ),
         ),
-        const SizedBox(height: Space.s4),
-        _jar(),
-        const SizedBox(height: Space.s5),
-        Text(
-          RecapWords.daysKept(now.days.length, month.days),
-          style: const TextStyle(
-            fontSize: TextSize.small,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: Space.s1),
-        // The line above says it; the days one by one would be thirty
-        // stops to a screen reader.
-        ExcludeSemantics(
-          child: MonthGrid(
-            year: month.year,
-            month: month.month,
-            day: (day) => _Day(day, kept: now.days.contains(day)),
-          ),
-        ),
+      ],
+      children: [
+        GroupBox(child: _jar()),
+        const SizedBox(height: Space.s3),
+        GroupBox(child: _days()),
       ],
     );
   }
+
+  Widget _days() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        RecapWords.daysKept(story.now.days.length, month.days),
+        style: const TextStyle(
+          fontSize: TextSize.body,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: Space.s1),
+      // The line above says it; the days one by one would be thirty stops
+      // to a screen reader.
+      ExcludeSemantics(
+        child: MonthGrid(
+          year: month.year,
+          month: month.month,
+          day: (day) => _Day(day, kept: story.now.days.contains(day)),
+        ),
+      ),
+    ],
+  );
 
   Widget _jar() {
     final kept = story.now.kept;
