@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expense_tracker/src/app/mail_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_feed.dart';
@@ -40,7 +41,7 @@ void main() {
         forget: (_) async {},
         revoke: (t) async => revoked.add(t),
       ),
-      ledger: () => ledger,
+      book: () => mailBookOf(ledger),
       leaveShared: () => shared,
       clock: () => now,
     );
