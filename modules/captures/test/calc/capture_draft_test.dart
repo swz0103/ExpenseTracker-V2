@@ -22,6 +22,12 @@ void main() {
     expect(entry.note, isEmpty);
   });
 
+  test('with no shop told, under the category the bank\'s word names', () {
+    final entry = only(FakeBook([captureOf('a', merchant: '', kind: '餐飲')]))
+        .entry;
+    expect((entry.merchant, entry.category), ('', '飲食'));
+  });
+
   test('on no card when none, or more than one, ends so', () {
     final book = FakeBook([captureOf('a', lastFour: '9999')]);
     expect(only(book).card, isNull);

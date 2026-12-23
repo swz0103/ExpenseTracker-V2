@@ -41,8 +41,9 @@ abstract interface class CapturesBook {
   Entry? lastBookedAt(String told);
 
   /// The category spending at [shop] goes under: the one last used
-  /// there, or a guess.
-  String categoryFor(String shop);
+  /// there, or a guess from its name and [kind], what the bank says the
+  /// money went on; from that alone where no shop is named.
+  String categoryFor(String shop, {String kind = ''});
 
   /// Books [entries], each of a capture (`Capture.entryId`), all or none;
   /// what takes them out again (D82).

@@ -250,7 +250,7 @@ const lotteryPaths = <(String, List<String>)>[
 /// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
 /// waits, a card to be told, one opened to be changed before it is
 /// booked, one no reader could read, those done with, and what is said
-/// before the phone's settings are opened.
+/// before the phone's settings are opened, and before Google's screens.
 const capturePaths = <(String, List<String>)>[
   ('首頁 有刷卡通知', []),
   ('紀錄 有刷卡通知', ['紀錄']),
@@ -261,9 +261,14 @@ const capturePaths = <(String, List<String>)>[
   ('通知匣 記一筆', [_inbox, 'UBER *TRIP']),
   ('通知匣 讀不懂的', [_inbox, '國泰世華通知']),
   ('通知匣 處理過的', [_inbox, '處理過的']),
-  ('讀刷卡通知', ['更多', '設定', '匯入與匯出', ..._turnOn]),
+  ('自動帶入', _carried),
+  ('讀刷卡通知', [..._carried, ..._turnOn]),
+  ('從 Gmail 帶入', [..._carried, '從 Gmail 帶入']),
+  ('從 Gmail 帶入 未經驗證', [..._carried, '從 Gmail 帶入', '出現「未經驗證」的畫面？']),
+  ('從 Gmail 帶入 開著', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入']),
 ];
 const _inbox = '~通知匣，5 筆待處理';
+const _carried = ['更多', '設定', '匯入與匯出'];
 
 /// To 紀錄, with those ticked booked.
 const _booked = [_inbox, '入帳 2 筆', '~返回', '紀錄'];
@@ -423,6 +428,7 @@ Future<void> show(
             market: stand.market,
             backupManager: keys ?? stand.backupManager,
             notices: stand.notices,
+            mail: stand.mail,
             calendar: calendar,
             phone: phone?.call(preferences.backup),
           ),

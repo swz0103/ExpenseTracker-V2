@@ -18,18 +18,20 @@
 
 **停止與還原**：
 
-- 「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號。已上傳的備份不刪。
+- 「停止」會呼叫 `oauth2.googleapis.com/revoke` 撤銷授權，下次連結重新選帳號；還在從 Gmail 帶入時不撤銷（見下節）。已上傳的備份不刪。
 - 還原畫面的「從 Google 雲端硬碟選擇」把挑到的那份下載到快取 `restore.etbk`（啟動時清掉）。
 
 ### Gmail 唯讀（自己用）
 
-讀刷卡通知信用同一個 `GoogleHandler.kt`（`mailToken`，權限 `gmail.readonly`），和雲端硬碟分開要授權（[D213](../decisions.md#d213)）。用上面同一個 Google Cloud 專案，不要另開：`drive.file` 只看得到同一個專案存的檔。
+「從 Gmail 帶入」用同一個 `GoogleHandler.kt`（`mailToken`，權限 `gmail.readonly`），和雲端硬碟分開要授權（[D213](../decisions.md#d213)）。用上面同一個 Google Cloud 專案，不要另開：`drive.file` 只看得到同一個專案存的檔。Play 版沒有這個功能。
 
-1. 在同一個專案啟用 Gmail API。沒啟用時 Google 回 `accessNotConfigured`，App 認得這一種。
-2. 目標對象要是「外部」而且已發布。停在「測試」時，每 7 天要重新同意一次。
-3. 不用送審。第一次同意時 Google 會說這個應用程式未經驗證，按「進階」再繼續。同一個專案一輩子最多 100 個人能這樣同意。
+第一次要在 [Google Cloud Console](https://console.cloud.google.com/) 做三件事，做完在 App 按「連結 Gmail」：
 
-撤銷授權是整個 App 一起撤的：停用雲端硬碟備份時呼叫的 `oauth2.googleapis.com/revoke` 也會把 Gmail 的收回去，反過來也一樣。
+1. 「API 和服務 › 程式庫」啟用 **Gmail API**。沒啟用時 Google 回 `accessNotConfigured`，App 寫「Google 專案還沒開啟 Gmail API」。剛啟用要等幾分鐘。
+2. 「Google Auth Platform › 目標對象」要是「外部」，而且發布狀態是「實際運作中」（已發布）。停在「測試」時，每 7 天要重新同意一次。
+3. 不用送審。第一次同意時 Google 會說這個應用程式未經驗證，按「進階」，再按「前往記帳本」繼續；下一頁如果有「查看電子郵件」的勾選框，要勾起來。同一個專案一輩子最多 100 個人能這樣同意。
+
+撤銷授權是整個 App 一起撤的（`oauth2.googleapis.com/revoke`），所以停用其中一個時，另一個還開著就不呼叫，只丟掉手上的權杖（[D214](../decisions.md#d214)）。兩個用不同 Google 帳號的情況還沒在真機上試過。
 
 ## 備份到手機資料夾
 

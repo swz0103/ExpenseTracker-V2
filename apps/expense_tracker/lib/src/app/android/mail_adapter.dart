@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../core/platform/bounded_https.dart';
+import '../../features/backup/model/drive_backup.dart';
 import '../../features/captures/model/mail_box.dart';
 import 'google_adapter.dart';
 
@@ -54,4 +55,8 @@ MailBox androidMailBox() => MailBox(
   token: ({required interactive}) =>
       androidGoogleToken('mailToken', interactive: interactive),
   forget: androidClearGoogleToken,
+  revoke: (token) => DriveBackup.revoke(
+    const IoDriveHttp(saveLimit: IoMailPort.maxAnswerBytes),
+    token,
+  ),
 );

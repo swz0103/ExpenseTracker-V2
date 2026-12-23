@@ -57,11 +57,25 @@ void main() {
 
   test('search offers only what this phone and build show: no updates '
       'outside the sideload build, no sample reset outside the preview, no '
-      'fingerprint, lock or screen hiding without them (review 39 #4)', () {
+      'fingerprint, lock, screen hiding, notices or mail without them '
+      '(review 39 #4)', () {
     final offered = offeredTopics(const PlatformServices());
-    for (final word in ['自動檢查', '範例', '指紋', '上鎖', '現在鎖上', '截圖', '日曆', '每日']) {
+    for (final word in [
+      '自動檢查',
+      '範例',
+      '指紋',
+      '上鎖',
+      '現在鎖上',
+      '截圖',
+      '日曆',
+      '每日',
+      '刷卡通知',
+      'gmail',
+    ]) {
       expect(findSettings(word, among: offered), isEmpty, reason: word);
     }
+    expect(findSettings('刷卡通知'), isNotEmpty);
+    expect(findSettings('gmail'), isNotEmpty);
     // 版本, 匯入 CSV and 最近刪除 are on every phone.
     expect(
       [for (final t in findSettings('版本', among: offered)) t.topic.name],

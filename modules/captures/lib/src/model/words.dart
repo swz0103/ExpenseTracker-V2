@@ -77,9 +77,29 @@ abstract final class CaptureWords {
   /// What a person may type to find the setting.
   static const accessTopics = ['自動帶入', '刷卡', '銀行通知', '通知存取權'];
 
+  // Reading the person's mail.
+  static const mail = '從 Gmail 帶入';
+  static const mailReads = '只讀國泰世華的消費彙整信';
+  static const mailRest = '其他信都不打開，也不寄信、刪信';
+  static const mailBusy = '正在讀信';
+  static const mailNotAllowed = '要重新允許讀信';
+  static const mailNotSetUp = 'Google 專案還沒開啟 Gmail API';
+  static const mailRefused = 'Gmail 沒有給信，稍後再試';
+  static const connect = '連結 Gmail';
+  static const connectAgain = '重新連結';
+  static const disconnect = '停止讀信';
+  static const unverified = '出現「未經驗證」的畫面？';
+  static const unverifiedHow =
+      '這個 App 是自己用的，沒有送 Google 審查。'
+      '按「進階」，再按「前往${Words.appName}」就能繼續';
+
+  /// What a person may type to find that setting.
+  static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件'];
+
   // Where a purchase was heard of.
   static const from = '來源';
   static const cathay = '國泰世華通知';
+  static const cathayMail = '國泰世華信件';
   static const otherSource = '通知';
 }
 
@@ -96,4 +116,23 @@ abstract final class NoticeWords {
       r'\s*金額\s*NT\$\s*(\d[\d,]*)元\s*卡號末四碼(\S{4})\s*於\s*'
       r'(\d{4})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*在\s*(.+?)\s*'
       r'刷卡(?:[，,。]|$)';
+}
+
+/// The words a bank writes its mails in: read for, never shown.
+abstract final class MailWords {
+  /// 國泰世華's 消費彙整通知, one a day with the purchases of the day
+  /// before, by their cards. A purchase is two rows under their heads:
+  ///
+  ///     卡號後4碼： 1234
+  ///     卡別      行動卡號後4碼  授權日期    授權時間  消費地區
+  ///     正卡                    2026/12/20  16:53    TW
+  ///     消費金額  商店名稱       消費類別    備註
+  ///     NT$160                  餐飲        註一
+  static const cathaySubject = '消費彙整通知';
+  static const cathayCard = r'^卡號後4碼\s*[：:]\s*([0-9]{4})$';
+  static const cathayDay = '授權日期';
+  static const cathayMinute = '授權時間';
+  static const cathayAmount = '消費金額';
+  static const cathayShop = '商店名稱';
+  static const cathayKind = '消費類別';
 }

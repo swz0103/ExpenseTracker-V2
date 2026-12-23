@@ -577,6 +577,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
           market: _services.market,
           lottery: _services.lottery,
           notices: _services.notices,
+          mail: _services.mail,
           update: _services.update,
           // The camera is a trip the app sends the person on.
           scanQr: Platform.isAndroid

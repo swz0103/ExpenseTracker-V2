@@ -33,9 +33,11 @@ void main() {
   /// Whether Google's screens were allowed, at each ask for access.
   final screens = <bool>[];
   final forgotten = <String>[];
+  final revoked = <String>[];
   setUp(() {
     screens.clear();
     forgotten.clear();
+    revoked.clear();
   });
 
   MailBox over(_Gmail gmail, {String? Function(int ask)? token}) => MailBox(
@@ -45,6 +47,7 @@ void main() {
       return token == null ? 't${screens.length}' : token(screens.length);
     },
     forget: (token) async => forgotten.add(token),
+    revoke: (token) async => revoked.add(token),
   );
 
   _Answer ok(Object? json) => (status: 200, body: jsonEncode(json));
@@ -76,16 +79,17 @@ void main() {
       ok(const <String, Object?>{}),
     ]);
     final box = over(gmail);
-    expect(await box.find('from:(a@b.example) 刷卡', most: 20), ['b', 'a']);
+    expect(await box.find('from:(a@b.example) 刷卡'), ['b', 'a']);
     final url = gmail.asked.single;
     expect((url.scheme, url.host), ('https', 'gmail.googleapis.com'));
     expect(url.path, '/gmail/v1/users/me/messages');
     expect(url.queryParameters, {
       'q': 'from:(a@b.example) 刷卡',
-      'maxResults': '20',
+      'includeSpamTrash': 'true',
+      'maxResults': '500',
       'fields': 'messages(id)',
     });
-    expect(await box.find('none', most: 1), isEmpty);
+    expect(await box.find('none'), isEmpty);
     expect(gmail.tokens, ['Bearer t1', 'Bearer t1']);
     expect(screens, [false], reason: "Google's screens are never shown");
   });
@@ -141,7 +145,7 @@ void main() {
           },
         ],
       });
-      expect(mail.text, '金額 75');
+      expect(mail.text, '金額\t75');
       expect((mail.from, mail.subject), ('', ''));
     });
 
@@ -161,7 +165,7 @@ void main() {
       expect((await open({'mimeType': 'image/png'})).text, '');
     });
 
-    test('one that cannot be read is refused, its words not told', () async {
+    test('one that cannot be read is told apart, its words not told', () async {
       for (final json in [
         {'internalDate': '5'},
         {'payload': part('text/plain', 'a')},
@@ -169,7 +173,7 @@ void main() {
       ]) {
         await expectLater(
           over(_Gmail([ok(json)])).open('m'),
-          fails(MailProblem.refused),
+          fails(MailProblem.unreadable),
         );
       }
       await expectLater(
@@ -184,7 +188,7 @@ void main() {
             }),
           ]),
         ).open('m'),
-        fails(MailProblem.refused, isNot(contains('密碼'))),
+        fails(MailProblem.unreadable, isNot(contains('密碼'))),
       );
     });
   });
@@ -195,7 +199,7 @@ void main() {
       final box = over(gmail);
       expect(await box.signIn(), isTrue);
       expect(screens, [true]);
-      await box.find('a', most: 1);
+      await box.find('a');
       expect(screens, [true]);
       expect(gmail.tokens, ['Bearer t1']);
     });
@@ -204,7 +208,7 @@ void main() {
       final gmail = _Gmail([]);
       final box = over(gmail, token: (_) => null);
       expect(await box.signIn(interactive: false), isFalse);
-      await expectLater(box.find('a', most: 1), fails(MailProblem.notAllowed));
+      await expectLater(box.find('a'), fails(MailProblem.notAllowed));
       expect(screens, [false, false]);
       expect(gmail.asked, isEmpty);
     });
@@ -221,26 +225,39 @@ void main() {
         refused(401),
       ]);
       final box = over(gmail);
-      expect(await box.find('a', most: 1), ['a']);
+      expect(await box.find('a'), ['a']);
       expect(gmail.tokens, ['Bearer t1', 'Bearer t2']);
       expect(forgotten, ['t1']);
-      await expectLater(
-        box.find('a', most: 1),
-        fails(MailProblem.refused, 'HTTP 401'),
-      );
+      await expectLater(box.find('a'), fails(MailProblem.refused, 'HTTP 401'));
       expect(forgotten, ['t1', 't2']);
     });
 
-    test('let go: forgotten once, and asked for again after', () async {
+    test('taken back from Google, or only forgotten where it is used for '
+        'something else', () async {
       final box = over(_Gmail([ok(const <String, Object?>{})]));
-      await box.letGo();
-      expect(forgotten, isEmpty);
       await box.signIn();
-      await box.letGo();
-      await box.letGo();
+      await box.signOut(keepLeave: true);
+      await box.signOut(keepLeave: true);
+      expect(revoked, isEmpty);
       expect(forgotten, ['t1']);
-      await box.find('a', most: 1);
-      expect(screens, [true, false]);
+      await box.signOut(keepLeave: false);
+      expect(revoked, ['t2']);
+      expect(forgotten, ['t1', 't2']);
+      await box.find('a');
+      expect(screens, [true, false, false], reason: 'asked anew, unseen');
+    });
+
+    test('none held, or the phone offline: nothing to take back', () async {
+      await over(_Gmail([]), token: (_) => null).signOut(keepLeave: false);
+      expect([...revoked, ...forgotten], isEmpty);
+      final box = MailBox(
+        _Gmail([]),
+        token: ({required interactive}) async => 't',
+        forget: (token) async => forgotten.add(token),
+        revoke: (_) async => throw const SocketException('offline'),
+      );
+      await box.signOut(keepLeave: false);
+      expect(forgotten, ['t']);
     });
 
     testWidgets('a sign-in that never answers is given up on', (tester) async {
@@ -248,6 +265,7 @@ void main() {
         _Gmail([]),
         token: ({required interactive}) => Completer<String?>().future,
         forget: (_) async {},
+        revoke: (_) async {},
       );
       for (final (interactive, wait) in [
         (true, MailBox.signInWait),
@@ -274,7 +292,7 @@ void main() {
   group('a request that fails', () {
     Future<Object> problemOf(Object answer) async {
       try {
-        await over(_Gmail([answer])).find('a', most: 1);
+        await over(_Gmail([answer])).find('a');
       } on MailException catch (error) {
         return (error.problem, error.detail);
       }

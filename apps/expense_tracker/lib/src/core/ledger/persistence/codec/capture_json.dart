@@ -11,6 +11,7 @@ Map<String, Object?> captureToJson(Capture c) => {
   'minute': c.at.hour * 60 + c.at.minute,
   if (c.merchant.isNotEmpty) 'merchant': c.merchant,
   'lastFour': ?c.lastFour,
+  'kind': ?c.kind,
   'text': ?c.text,
   'sources': [
     for (final s in c.sources) {'id': s.id, 'from': s.from},
@@ -36,6 +37,7 @@ Capture captureFromJson(Map<String, Object?> json) => readRecord(() {
     at: dateOf(needWords(json, 'day')).add(Duration(minutes: minute)),
     merchant: wordsOrNone(json, 'merchant') ?? '',
     lastFour: lastFourOf(json['lastFour']),
+    kind: wordsOrNone(json, 'kind'),
     text: wordsOrNone(json, 'text'),
     sources: List.unmodifiable(sources),
     state: switch (wordsOrNone(json, 'state')) {

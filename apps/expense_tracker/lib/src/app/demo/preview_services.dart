@@ -4,7 +4,8 @@ import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:domain/data_exchange.dart' show FileText;
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/services.dart' show PlatformException;
-import 'package:ledger_captures/ledger_captures.dart' show NoticeAccess;
+import 'package:ledger_captures/ledger_captures.dart'
+    show MailAccess, NoticeAccess;
 
 import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
@@ -19,7 +20,7 @@ import '../../core/time/app_clock.dart';
 import 'package:core/time/utc_days.dart';
 
 /// The web preview's stand-ins for the phone: notifications that go
-/// nowhere, 讀刷卡通知 turned on and off here, screen hiding kept in memory, made-up daily closes and keys
+/// nowhere, 讀刷卡通知 and 從 Gmail 帶入 turned on and off here, screen hiding kept in memory, made-up daily closes and keys
 /// that keep nothing, so 通知與提醒, 安全, 備份與還原, their panels and
 /// each holding's chart can be looked at; nothing leaves the browser. The
 /// invoice lottery's numbers of 2026 are put among the [preferences].
@@ -29,6 +30,7 @@ import 'package:core/time/utc_days.dart';
   DemoPrices market,
   BackupManager backupManager,
   NoticeAccess notices,
+  MailAccess mail,
 })
 previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
   preferences.lottery.keep(demoNumbers());
@@ -38,6 +40,7 @@ previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
     market: DemoPrices(ledger),
     backupManager: DemoBackupManager(),
     notices: DemoNotices(),
+    mail: DemoMail(),
   );
 }
 
@@ -206,6 +209,38 @@ final class DemoNotices extends ChangeNotifier implements NoticeAccess {
     _on = !_on;
     notifyListeners();
   }
+}
+
+/// 從 Gmail 帶入 with no Google to ask: turned on and off at once, and
+/// nothing read. Off, as it is until the person turns it on.
+final class DemoMail extends ChangeNotifier implements MailAccess {
+  var _on = false;
+
+  @override
+  bool get offered => true;
+
+  @override
+  bool get on => _on;
+
+  @override
+  bool get busy => false;
+
+  @override
+  String? get problem => null;
+
+  @override
+  bool get stuck => false;
+
+  Future<void> _turn({required bool on}) async {
+    _on = on;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> connect() => _turn(on: true);
+
+  @override
+  Future<void> disconnect() => _turn(on: false);
 }
 
 final class _NoNotifications implements NotifyPort {

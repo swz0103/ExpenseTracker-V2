@@ -1,6 +1,6 @@
 /// Whether the phone lets the app see its notices, which only the person
 /// can turn on, in the phone's own settings; tells when that changes, as
-/// Flutter's `Listenable` does (`accessChanges` in the feature).
+/// Flutter's `Listenable` does (`changesOf` in the feature).
 abstract interface class NoticeAccess {
   /// Whether this phone can be asked at all: not the preview.
   bool get offered;

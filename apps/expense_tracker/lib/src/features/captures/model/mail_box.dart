@@ -8,6 +8,7 @@ import 'package:ledger_captures/ledger_captures.dart'
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_log.dart';
+import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/bounded_https.dart';
 
@@ -34,6 +35,9 @@ enum MailProblem {
 
   /// Gmail refused or failed the request.
   refused,
+
+  /// One mail came in a form it should not have; the others may be read.
+  unreadable,
 }
 
 /// A request to Gmail that failed: [detail] is what the app can say of it
@@ -55,11 +59,19 @@ final class MailException implements AppFault {
 /// `gmail.readonly` scope: the mails a search finds, one by one. Nothing
 /// is written, moved or marked read.
 final class MailBox {
-  MailBox(this._port, {required this._token, required this._forget});
+  MailBox(
+    this._port, {
+    required this._token,
+    required this._forget,
+    required this._revoke,
+  });
 
   final MailPort _port;
   final Future<String?> Function({required bool interactive}) _token;
   final Future<void> Function(String token) _forget;
+
+  /// Takes the leave a token stands for back from Google.
+  final Future<void> Function(String token) _revoke;
 
   static final _messages = Uri.https(
     'gmail.googleapis.com',
@@ -78,21 +90,39 @@ final class MailBox {
   Future<bool> signIn({bool interactive = true}) async =>
       await _access(interactive: interactive) != null;
 
-  /// Has Google forget the access held here; what the person allowed
-  /// stays allowed.
-  Future<void> letGo() async {
+  /// Lets go of the access: what the person allowed is taken back from
+  /// Google, unless the leave is kept for something else the app does
+  /// with it ([keepLeave]). Best effort, offline it only forgets here.
+  Future<void> signOut({required bool keepLeave}) async {
+    try {
+      final token = keepLeave ? null : await _access(interactive: false);
+      if (token != null) await _revoke(token);
+    } on Object catch (error, stack) {
+      // Taken back later in the Google account's settings, if wanted.
+      ErrorLog.instance.record(ErrorSteps.driveRevoke, error, stack);
+    }
+    await _letGo();
+  }
+
+  /// Has Google forget the access held here.
+  Future<void> _letGo() async {
     final token = _cached;
     _cached = null;
     if (token != null) await _forget(token);
   }
 
+  /// The most mails one search finds: Gmail's own bound.
+  static const most = 500;
+
   /// The ids of the mails [search] finds, as Gmail's own search box does,
-  /// the latest first and [most] at most.
-  Future<List<String>> find(String search, {required int most}) async {
+  /// the latest first and [most] at most; those thrown away too, unless
+  /// it says otherwise.
+  Future<List<String>> find(String search) async {
     final found = await _get(
       _messages.replace(
         queryParameters: {
           'q': search,
+          'includeSpamTrash': 'true',
           'maxResults': '$most',
           'fields': 'messages(id)',
         },
@@ -118,7 +148,10 @@ final class MailBox {
     final page = json.object('payload');
     final at = _cameAt(json);
     if (page == null) {
-      throw const MailException(MailProblem.refused, 'a mail without a body');
+      throw const MailException(
+        MailProblem.unreadable,
+        'a mail without a body',
+      );
     }
     return Mail(
       id: id,
@@ -138,7 +171,7 @@ final class MailBox {
       );
     } on FormatException catch (error) {
       // Its words can quote the mail: the type alone.
-      throw MailException(MailProblem.refused, ErrorLog.describe(error));
+      throw MailException(MailProblem.unreadable, ErrorLog.describe(error));
     }
   }
 
@@ -181,7 +214,7 @@ final class MailBox {
       );
     } on FormatException catch (error) {
       // Its words can quote the body: the type alone.
-      throw MailException(MailProblem.refused, ErrorLog.describe(error));
+      throw MailException(MailProblem.unreadable, ErrorLog.describe(error));
     }
   }
 
@@ -213,7 +246,7 @@ final class MailBox {
         throw MailException(MailProblem.offline, ErrorLog.describe(error));
       }
       if (answer.status == 401 && attempt == 0) {
-        await letGo();
+        await _letGo();
         continue;
       }
       if (answer.status != 200) _refuse(answer.status, answer.body);
@@ -234,9 +267,12 @@ final class MailBox {
       final errors = JsonFields.decode(body).object('error')?.objects('errors');
       reason = errors?.firstOrNull?.text('reason') ?? '';
     } on FormatException {
-      // A body that is not JSON has no reason.
+      // Exception to error data: a body that is not JSON has no reason;
+      // the status is a number of Gmail's.
       throw MailException(MailProblem.refused, 'HTTP $status');
     }
+    // Exception to error data: the status, and a reason held to [_code],
+    // one word of Google's own.
     throw MailException(
       reason == _notTurnedOn ? MailProblem.notSetUp : MailProblem.refused,
       'HTTP $status ${_code.hasMatch(reason) ? reason : ''}'.trim(),

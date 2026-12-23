@@ -26,7 +26,8 @@ String mailAddress(String from) =>
 final _bracketed = RegExp('<([^<>]*)>');
 
 /// The words of a mail laid out as the page [html]: a line for each
-/// paragraph and each row of a table, its cells a space apart; none of
+/// paragraph and each row of a table, its cells a tab apart, one left
+/// blank between others kept so the rest stay in their columns; none of
 /// its styles, nor of what it says to a program.
 String textOfPage(String html) {
   final words = html
@@ -34,16 +35,21 @@ String textOfPage(String html) {
       // A page's own line ends are spaces, as a browser shows them.
       .replaceAll(_space, ' ')
       .replaceAll(_lineEnd, '\n')
-      .replaceAll(_cellEnd, ' ')
+      .replaceAll(_cellEnd, '\t')
       .replaceAll(_tag, '')
       .replaceAllMapped(_entity, (m) => _character(m[1]!) ?? m[0]!);
   return [
     for (final line in words.split('\n'))
-      if (line.replaceAll(_space, ' ').trim() case final line
-          when line.isNotEmpty)
-        line,
+      if (_cells(line) case final line when line.isNotEmpty) line,
   ].join('\n');
 }
+
+/// [line] with one space for any of its spaces, but the tabs between its
+/// cells, and nothing blank at its end.
+String _cells(String line) =>
+    [for (final cell in line.split('\t')) cell.replaceAll(_space, ' ').trim()]
+        .join('\t')
+        .trimRight();
 
 final _unseen = RegExp(
   r'<!--.*?-->|<(style|script|head|title)\b.*?</\1\s*>',

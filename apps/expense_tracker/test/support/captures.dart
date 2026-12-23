@@ -9,6 +9,7 @@ Capture captureOf(
   String merchant = '早餐店',
   String? lastFour = '1234',
   String from = 'bank',
+  String? kind,
   String? text,
   CaptureState state = CaptureState.waiting,
 }) => Capture(
@@ -17,6 +18,7 @@ Capture captureOf(
   at: at ?? DateTime.utc(2026, 12, 20, 16, 53),
   merchant: merchant,
   lastFour: lastFour,
+  kind: kind,
   text: text,
   sources: [CaptureSource(id, from)],
   state: state,

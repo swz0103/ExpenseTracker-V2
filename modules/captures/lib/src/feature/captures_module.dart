@@ -2,6 +2,7 @@ import 'package:kernel/kernel.dart';
 import 'package:shell/points.dart';
 
 import '../model/captures_book.dart';
+import '../model/mail_access.dart';
 import '../model/notice_access.dart';
 import 'access_card.dart';
 import 'captures_looks.dart';
@@ -18,19 +19,26 @@ abstract final class CapturesModule {
   static const settingsPage = SettingsPageKey('importExport');
 
   /// Adds the module's contributions to [contributions]: 通知匣, those
-  /// done with, and the card of 設定 that turns the reading on. [reads]
+  /// done with, and the cards of 設定 that turn the reading on. [reads]
   /// reads what waits in the book a page is given, [access] is whether
-  /// the phone's notices are read, and [looks] is what the app draws for
-  /// it; [host] is what the app gives every module.
+  /// the phone's notices are read, [mail] whether the person's mail is,
+  /// and [looks] is what the app draws for it; [host] is what the app
+  /// gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required CapturesBook Function(BookView book) reads,
     required NoticeAccess Function(BookView book) access,
+    required MailAccess Function(BookView book) mail,
     required CapturesLooks looks,
   }) {
-    CapturesScope scopeOf(PageContext page) =>
-        CapturesScope(page, reads(page.book), access(page.book), looks);
+    CapturesScope scopeOf(PageContext page) => CapturesScope(
+      page,
+      reads(page.book),
+      looks,
+      access: access(page.book),
+      mail: mail(page.book),
+    );
     contributions.on(ShellPoints.pages)
       ..add(
         owner,
@@ -47,17 +55,26 @@ abstract final class CapturesModule {
           build: (context, page) => CapturesDonePage(scope: scopeOf(page)),
         ),
       );
-    contributions
-        .on(ShellPoints.settings)
-        .add(
-          owner,
-          SettingsItem(
-            page: settingsPage,
-            key: 'captures',
-            topics: AccessCard.topics,
-            order: 10,
-            build: (context, page) => AccessCard(access: access(page.book)),
-          ),
-        );
+    contributions.on(ShellPoints.settings)
+      ..add(
+        owner,
+        SettingsItem(
+          page: settingsPage,
+          key: 'captures',
+          topics: AccessCard.topics,
+          order: 10,
+          build: (context, page) => AccessCard(access: access(page.book)),
+        ),
+      )
+      ..add(
+        owner,
+        SettingsItem(
+          page: settingsPage,
+          key: 'captures.mail',
+          topics: MailCard.topics,
+          order: 11,
+          build: (context, page) => MailCard(mail: mail(page.book)),
+        ),
+      );
   }
 }

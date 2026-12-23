@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/src/feature/access_card.dart';
 import 'package:ledger_captures/src/feature/access_sheet.dart';
+import 'package:ledger_captures/src/feature/mail_sheet.dart';
 
 import '../support/screen.dart';
 
@@ -21,5 +22,36 @@ void main() {
   testWidgets('is not there where the phone cannot be asked', (tester) async {
     await onScreen(tester, AccessCard(access: FakeAccess(offered: false)));
     expect(find.text('讀刷卡通知'), findsNothing);
+  });
+
+  testWidgets('of the mail: whether it is on, being read, or stopped by '
+      'something, and opens what is read', (tester) async {
+    final mail = FakeMail();
+    await onScreen(tester, ListView(children: [MailCard(mail: mail)]));
+    expect(find.text('沒開'), findsOneWidget);
+    mail.answers = '要重新允許讀信';
+    await mail.connect();
+    await tester.pump();
+    expect(find.text('沒開'), findsOneWidget, reason: 'said on its page');
+    mail.answers = null;
+    await mail.connect();
+    await tester.pump();
+    expect(find.text('開著'), findsOneWidget);
+    mail.busy = true;
+    await tester.pump();
+    expect(find.text('正在讀信'), findsOneWidget);
+    mail
+      ..busy = false
+      ..problem = '要重新允許讀信';
+    await tester.pump();
+    expect(find.text('要重新允許讀信'), findsOneWidget);
+    await tester.tap(find.text('從 Gmail 帶入'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MailSheet), findsOneWidget);
+  });
+
+  testWidgets('of the mail is not there where none is read', (tester) async {
+    await onScreen(tester, MailCard(mail: FakeMail(offered: false)));
+    expect(find.text('從 Gmail 帶入'), findsNothing);
   });
 }
