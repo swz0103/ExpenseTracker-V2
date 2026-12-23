@@ -13,6 +13,7 @@ void main() {
     WidgetTester tester,
     FakeBook book, {
     bool hidden = false,
+    bool whole = true,
   }) async {
     done.clear();
     await onScreen(
@@ -25,7 +26,9 @@ void main() {
           onTick: (d) => done.add('tick ${d.capture.id}'),
           onOpen: (d) => done.add('open ${d.capture.id}'),
           onPickCard: () => done.add('pick'),
+          onPickPayer: () => done.add('payer'),
           onSkip: () => done.add('skip'),
+          onAll: whole ? null : () => done.add('all'),
         ),
       ),
     );
@@ -68,5 +71,41 @@ void main() {
     await tester.tap(find.text('都略過'));
     await tester.tap(find.text('早餐店'));
     expect(done, ['skip', 'open a']);
+  });
+
+  testWidgets('the e-invoices ask for what pays them, and say it once it is '
+      'known', (tester) async {
+    final handle = tester.ensureSemantics();
+    final book = FakeBook([invoiced('i')]);
+    await show(tester, book);
+    expect(find.text('電子發票'), findsOneWidget);
+    expect(find.textContaining('昨天', findRichText: true), findsOneWidget);
+    expect(find.textContaining(':', findRichText: true), findsNothing);
+    expect(tickOf('i'), findsNothing);
+    await tester.tap(find.text('選帳戶'));
+    book.lastPayer = 'cash';
+    await show(tester, book);
+    expect(tickOf('i'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('付款帳戶，現金'));
+    expect(done, ['payer']);
+    handle.dispose();
+  });
+
+  testWidgets('a long group begins with a few, the rest one tap away', (
+    tester,
+  ) async {
+    FakeBook of(int count) =>
+        FakeBook([for (var i = 0; i < count; i++) invoiced('i$i')])
+          ..lastPayer = 'cash';
+    int rows() => tester.widgetList(find.textContaining('早餐店')).length;
+    await show(tester, of(9), whole: false);
+    expect(rows(), CaptureGroupCard.few);
+    await tester.tap(find.text('看全部 9 筆'));
+    expect(done, ['all']);
+    await show(tester, of(9));
+    expect(rows(), 9);
+    await show(tester, of(8), whole: false);
+    expect(rows(), 8);
+    expect(find.textContaining('看全部'), findsNothing);
   });
 }

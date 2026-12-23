@@ -195,6 +195,21 @@ void installModules(Contributions contributions, ModuleHost host) {
       },
       pickCard: (context, book, {required title, required skip}) =>
           pickCardOf(context, (book as LedgerBook).ledger, title, skip: skip),
+      pickPayer:
+          (
+            context,
+            book, {
+            required title,
+            required selected,
+            required among,
+          }) => pickAccountOf(
+            context,
+            title,
+            selected: selected,
+            among: [
+              for (final a in among) (book as LedgerBook).ledger.account(a.id),
+            ],
+          ),
       refusalShown: refusalShown,
     ),
   );
@@ -271,18 +286,12 @@ void installModules(Contributions contributions, ModuleHost host) {
     looks: ImportLooks(
       ensureAccount: (context, book) =>
           ensureAccount(context, (book as LedgerBook).ledger),
-      pickAccount:
-          (context, {required title, required selected, required among}) =>
-              pickOption<String>(
-                context,
-                title: title,
-                selected: selected,
-                columns: 3,
-                options: [
-                  for (final a in among)
-                    Option(a.id, a.name, accountIcon(a), accountColor(a)),
-                ],
-              ),
+      pickAccount: (
+        context, {
+        required title,
+        required selected,
+        required among,
+      }) => pickAccountOf(context, title, selected: selected, among: among),
       pickDate: pickDate,
       refusalShown: refusalShown,
       problemNote: problemNote,

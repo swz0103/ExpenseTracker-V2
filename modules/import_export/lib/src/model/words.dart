@@ -318,7 +318,10 @@ abstract final class ImportExportTopics {
 
   static const importCsv = SettingTopic('匯入 CSV', words: ['CSV', '匯入']);
 
-  static const invoices = SettingTopic('電子發票', words: [Words.invoice, '載具']);
+  static const invoices = SettingTopic(
+    Words.eInvoices,
+    words: [Words.invoice, '載具'],
+  );
 }
 
 /// An e-invoice file imported onto an account not in NT\$: refused, as
@@ -549,7 +552,7 @@ abstract final class ExportWords {
   static const importHead = '匯入';
   static const csvFile = 'CSV 檔案';
   static const csvFileDetail = '別的 App 匯出的';
-  static const invoices = '電子發票';
+  static const invoices = Words.eInvoices;
   static const invoicesDetail = '貼上載具或財政部 CSV';
 
   /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.

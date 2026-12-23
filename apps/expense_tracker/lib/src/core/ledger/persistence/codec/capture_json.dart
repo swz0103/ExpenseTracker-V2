@@ -12,6 +12,7 @@ Map<String, Object?> captureToJson(Capture c) => {
   if (c.merchant.isNotEmpty) 'merchant': c.merchant,
   'lastFour': ?c.lastFour,
   'kind': ?c.kind,
+  'invoice': ?c.invoice,
   'text': ?c.text,
   'sources': [
     for (final s in c.sources) {'id': s.id, 'from': s.from},
@@ -38,6 +39,7 @@ Capture captureFromJson(Map<String, Object?> json) => readRecord(() {
     merchant: wordsOrNone(json, 'merchant') ?? '',
     lastFour: lastFourOf(json['lastFour']),
     kind: wordsOrNone(json, 'kind'),
+    invoice: wordsOrNone(json, 'invoice'),
     text: wordsOrNone(json, 'text'),
     sources: List.unmodifiable(sources),
     state: switch (wordsOrNone(json, 'state')) {

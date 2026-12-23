@@ -10,6 +10,7 @@ Capture captureOf(
   String? lastFour = '1234',
   String from = 'bank',
   String? kind,
+  String? invoice,
   String? text,
   CaptureState state = CaptureState.waiting,
 }) => Capture(
@@ -19,7 +20,23 @@ Capture captureOf(
   merchant: merchant,
   lastFour: lastFour,
   kind: kind,
+  invoice: invoice,
   text: text,
   sources: [CaptureSource(id, from)],
   state: state,
+);
+
+/// One of the ministry's e-invoices, [number], on [at].
+Capture invoiced(
+  String id,
+  DateTime at, {
+  String number = 'AB12345678',
+  int amount = 65,
+}) => captureOf(
+  id,
+  amount: amount,
+  at: at,
+  lastFour: null,
+  from: 'invoiceMail',
+  invoice: '拿鐵 發票 $number',
 );

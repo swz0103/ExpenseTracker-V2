@@ -35,7 +35,7 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
 
   @override
   BookAccount account(String id) {
-    final card = book.cards.singleWhere((c) => c.id == id);
+    final card = book.payers.singleWhere((c) => c.id == id);
     return BookAccount(
       id: id,
       name: card.name,
@@ -83,6 +83,11 @@ CapturesScope scopeOf(
         asked?.add('$title / $skip');
         return picked;
       },
+      pickPayer:
+          (_, _, {required title, required selected, required among}) async {
+            asked?.add('$title / $selected / ${among.map((a) => a.name)}');
+            return picked;
+          },
       refusalShown: (_, command) {
         if (refused) return false;
         command();

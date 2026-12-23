@@ -23,7 +23,7 @@ void main() {
       'on', (tester) async {
     final mail = FakeMail();
     await open(tester, mail);
-    expect(find.text('只讀國泰世華的消費彙整信'), findsOneWidget);
+    expect(find.text('只讀國泰世華的刷卡信、財政部的載具信'), findsOneWidget);
     expect(find.text('其他信都不打開，也不寄信、刪信'), findsOneWidget);
     expect(find.text('只存進你的帳本，不傳給任何人'), findsOneWidget);
     expect(find.text('停止讀信'), findsNothing);

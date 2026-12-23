@@ -45,6 +45,7 @@ final class CapturesLooks {
     required this.categoryLook,
     required this.cardLook,
     required this.pickCard,
+    required this.pickPayer,
     required this.refusalShown,
   });
 
@@ -63,6 +64,17 @@ final class CapturesLooks {
     required String skip,
   })
   pickCard;
+
+  /// Asks which of `among` pays, under `title`, `selected` marked: its id,
+  /// or null when closed.
+  final Future<String?> Function(
+    BuildContext context,
+    BookView book, {
+    required String title,
+    required String? selected,
+    required List<CaptureCard> among,
+  })
+  pickPayer;
 
   /// Runs `command`; when the book refuses it, says why and returns
   /// false.

@@ -15,6 +15,7 @@ void main() {
     final whole = captureOf(
       'a',
       kind: '餐飲',
+      invoice: '拿鐵 發票 AB12345678',
       text: '消費通知',
       state: CaptureState.booked,
     ).heardAs(captureOf('w', from: 'wallet'));
@@ -22,7 +23,10 @@ void main() {
     expect(kept(back), kept(whole));
     expect((back.at, back.state), (whole.at, CaptureState.booked));
     expect(back.sources, whole.sources);
-    expect((back.kind, back.text), ('餐飲', '消費通知'));
+    expect(
+      (back.kind, back.invoice, back.text),
+      ('餐飲', '拿鐵 發票 AB12345678', '消費通知'),
+    );
     expect(kept(whole).keys.toSet(), recordFields['capture']);
 
     final plain = captureOf('b', merchant: '', lastFour: null);
