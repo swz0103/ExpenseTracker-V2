@@ -2,6 +2,7 @@ import '../core/ledger/ledger.dart';
 import '../features/captures/model/mail_feed.dart';
 import '../features/captures/model/self_booked.dart';
 import 'android/mail_adapter.dart';
+import 'ledger_captures.dart';
 import 'saved_choices.dart';
 
 /// Keeps the purchases [heard] of in [ledger]; what was booked of them by
@@ -28,8 +29,4 @@ MailFeed androidMailFeed(
 /// which keeps what it tells of by [take]; null before there is one.
 MailBook? mailBookOf(Ledger? open, TakeHeard take) => open == null
     ? null
-    : (
-        today: open.today,
-        captures: open.captures,
-        take: (heard) => take(open, heard),
-      );
+    : (captures: LedgerCaptures(open), take: (heard) => take(open, heard));

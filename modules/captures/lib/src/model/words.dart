@@ -6,6 +6,7 @@ library;
 import 'package:design/display/amount.dart';
 import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_entries/model.dart' show homeCode;
 
 /// The words of 通知匣.
 abstract final class CaptureWords {
@@ -84,7 +85,7 @@ abstract final class CaptureWords {
 
   // Reading the person's mail.
   static const mail = '從 Gmail 帶入';
-  static const mailReads = '只讀國泰世華的刷卡信、財政部的載具信';
+  static const mailReads = '只讀國泰世華的刷卡信和帳單、財政部的載具信';
   static const mailRest = '其他信都不打開，也不寄信、刪信';
   static const mailBusy = '正在讀信';
   static const mailNotAllowed = '要重新允許讀信';
@@ -97,6 +98,21 @@ abstract final class CaptureWords {
   static const unverifiedHow =
       '這個 App 是自己用的，沒有送 Google 審查。'
       '按「進階」，再按「前往${Words.appName}」就能繼續';
+
+  // The card's bill, which only a password opens.
+  static const bill = '信用卡帳單';
+  static const billShut = '要密碼';
+  static const billCard = '$accessOn · 帳單$billShut';
+  static const billCardWrong = '帳單$billWrong';
+  static const billWrong = '密碼不對';
+  static const billOpen = '密碼設好了';
+  static const billHint = '身分證字號';
+  static const billHere = '密碼只存在這支手機，不進備份';
+  static const billNew = '只列出帳本還沒有的';
+  static const billRead = '讀帳單';
+  static const billForget = '不讀帳單';
+  static String billOff(int off) =>
+      '帳單總額和讀到的明細差 ${amountIn(off.abs(), homeCode)}';
 
   /// What a person may type to find that setting.
   static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件', '載具', Words.eInvoices];
@@ -114,6 +130,7 @@ abstract final class CaptureWords {
   static const cathay = '國泰世華通知';
   static const cathayMail = '國泰世華信件';
   static const invoiceMail = '財政部載具信';
+  static const cathayBill = '國泰世華帳單';
   static const otherSource = '通知';
 }
 
@@ -156,4 +173,33 @@ abstract final class MailWords {
 
   /// How the file begins: what each invoice's line holds.
   static const invoiceHead = '表頭=M|';
+
+  /// 國泰世華's bill of the month ([BillWords]): 「國泰世華銀行信用卡2026年
+  /// 12月電子帳單」, its file one only a password opens.
+  static const billSubject = '電子帳單';
+}
+
+/// The words 國泰世華 heads the columns and the sums of a card's bill with:
+/// read for, never shown. The heads of a column stand on two lines:
+///
+///     消費日          交易說明      新臺幣金額                    幣別
+///            起息日                            後四碼  後四碼  國家
+///     12/05  12/07   早餐店               120  1234            TW    TWD
+abstract final class BillWords {
+  static const day = '消費日';
+  static const posted = '起息日';
+  static const what = '交易說明';
+  // Exception to glossary: as the bank writes it on its bills.
+  static const amount = '新臺幣金額';
+  static const card = '後四碼';
+  static const country = '國家';
+  static const currency = '幣別';
+
+  static const before = '上期帳單總額';
+  static const paid = '繳款小計';
+  static const total = '本期應繳總額';
+
+  /// The table of what is paid in instalments.
+  static const plan = '分期交易摘要';
+  static const whole = '分期總金額';
 }

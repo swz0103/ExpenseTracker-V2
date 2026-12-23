@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_captures/ledger_captures.dart'
@@ -134,9 +135,9 @@ final class MailBox {
     ];
   }
 
-  /// The mail [id], with its own words, or those of the `.csv` sent along
-  /// when [inFile]; none where it has none.
-  Future<Mail> open(String id, {bool inFile = false}) async {
+  /// The mail [id], with its own words; or, given how the name of a [file]
+  /// sent along ends, with that instead. None where it has none.
+  Future<Mail> open(String id, {String? file}) async {
     final json = await _get(
       _messages.replace(
         path: '${_messages.path}/${Uri.encodeComponent(id)}',
@@ -159,21 +160,23 @@ final class MailBox {
       from: mailAddress(_header(page, 'from')),
       at: dayOf(at).add(Duration(hours: at.hour, minutes: at.minute)),
       subject: _header(page, 'subject'),
-      text: inFile ? await _fileOf(id, page) : _wordsOf(page),
+      text: file == null ? _wordsOf(page) : '',
+      file: file == null ? const [] : await _fileOf(id, page, file),
     );
   }
 
-  /// The words of the `.csv` sent along with the mail [id], the [payload]
-  /// of which names it: asked for by itself unless it came within.
-  Future<String> _fileOf(String id, JsonFields payload) async {
+  /// The file sent along with the mail [id] whose name ends in [end], the
+  /// [payload] of which names it: asked for by itself unless it came
+  /// within.
+  Future<Uint8List> _fileOf(String id, JsonFields payload, String end) async {
     final file = _everyPart(payload)
-        .where((p) => (p.text('filename') ?? '').toLowerCase().endsWith('.csv'))
+        .where((p) => (p.text('filename') ?? '').toLowerCase().endsWith(end))
         .firstOrNull;
-    if (file == null) return '';
+    if (file == null) return Uint8List(0);
     final body = file.object('body');
     final apart = body?.text('attachmentId');
-    if (apart == null) return _body(body);
-    return _body(
+    if (apart == null) return _bytesOf(body);
+    return _bytesOf(
       await _get(
         _messages.replace(
           path:
@@ -234,14 +237,13 @@ final class MailBox {
   }
 
   /// The words in the [body] of a part. Gmail hands a mail's own over in
-  /// UTF-8 whatever the sender wrote them in; a file is as it was sent.
-  static String _body(JsonFields? body) {
-    final data = body?.text('data') ?? '';
+  /// UTF-8 whatever the sender wrote them in.
+  static String _body(JsonFields? body) =>
+      utf8.decode(_bytesOf(body), allowMalformed: true);
+
+  static Uint8List _bytesOf(JsonFields? body) {
     try {
-      return utf8.decode(
-        base64Url.decode(base64Url.normalize(data)),
-        allowMalformed: true,
-      );
+      return base64Url.decode(base64Url.normalize(body?.text('data') ?? ''));
     } on FormatException catch (error) {
       // Its words can quote the body: the type alone.
       throw MailException(MailProblem.unreadable, ErrorLog.describe(error));

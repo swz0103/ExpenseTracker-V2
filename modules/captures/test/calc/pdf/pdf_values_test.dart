@@ -1,0 +1,48 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/src/calc/pdf/pdf_values.dart';
+
+void main() {
+  PdfValues of(String words) => PdfValues(latin1.encode(words));
+
+  test('numbers, names, words and references', () {
+    final values = of('12 -3.5 .25 /Type%a remark\n true null obj 7 0 R 7 0 x');
+    expect([for (var i = 0; i < 3; i++) values.value()], [12, -3.5, .25]);
+    expect((values.value()! as PdfName).name, 'Type');
+    expect([values.value(), values.value()], [true, null]);
+    expect((values.value()! as PdfWord).word, 'obj');
+    final ref = values.value()! as PdfRef;
+    expect((ref.number, ref.edition), (7, 0));
+    expect([values.value(), values.value()], [7, 0]);
+    expect((values.value()! as PdfWord).word, 'x');
+    expect(values.atEnd, isTrue);
+  });
+
+  test('strings, by letters and by figures', () {
+    final values = of(
+      r'(a(b)\)\n\101\0612\'
+      '\n'
+      r'c\q)<48 656c6C7>()',
+    );
+    expect(latin1.decode(values.value()! as List<int>), 'a(b))\nA12cq');
+    expect(latin1.decode(values.value()! as List<int>), 'Hellp');
+    expect(values.value(), isEmpty);
+  });
+
+  test('lists and dictionaries within one another', () {
+    final dict = of('<</A[1 2 0 R/B]/C<</D(x)>>/E 5>>').value()! as PdfDict;
+    expect(dict.keys, ['A', 'C', 'E']);
+    expect((dict['A']! as List)[0], 1);
+    expect((dict['A']! as List)[1], isA<PdfRef>());
+    expect((dict['C']! as PdfDict)['D'], latin1.encode('x'));
+    expect(dict['E'], 5);
+  });
+
+  test('what never ends, or goes too deep, does not hang', () {
+    expect(of('[1 2').value(), [1, 2]);
+    expect(of('<</A 1').value(), {'A': 1});
+    expect(of('(open').value(), latin1.encode('open'));
+    expect(() => of('[' * 1000).value(), throwsFormatException);
+  });
+}

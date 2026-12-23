@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/captures_page.dart';
+import 'package:ledger_captures/src/feature/bill_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
 import 'package:ledger_entries/model/capture.dart';
 
@@ -253,4 +254,18 @@ void main() {
     expect(mail.asked, ['connect']);
     expect(find.text('要重新允許讀信'), findsNothing);
   });
+
+  testWidgets(
+    "a bill's wrong password is told, and goes to where it is typed",
+    (tester) async {
+      final mail = FakeMail(on: true);
+      await show(tester, FakeBook(), mail: mail);
+      expect(find.text('信用卡帳單'), findsNothing);
+      await mail.openBills('B123456789');
+      await tester.pump();
+      expect(find.text('密碼不對'), findsOneWidget);
+      await tap(tester, find.text('信用卡帳單'));
+      expect(find.byType(BillSheet), findsOneWidget);
+    },
+  );
 }

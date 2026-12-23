@@ -217,6 +217,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - 入口是 `app/inbox_button.dart` 的 `InboxButton`，畫在首頁、紀錄與投資的標題右邊，不走擴充點；投資頁由 `InvestmentsModule` 的 `headerEnd` 帶進去。
 - 手機准不准讀通知由 `features/captures/model/notice_feed.dart` 的 `NoticeFeed` 記著：開帳時與每次回到 App 時問一次。
 - 信件的路：同一個資料夾的 `MailFeed`（什麼時候讀、哪些讀過了）→ `MailBox`（向 Gmail 找信、開信，只讀）→ `MailReader` → `CaptureIntake`（發票號碼帳本已有的在這裡丟掉）。讀過哪些信看帳本裡 `capture` 的來源，不另外記；開著沒有與從哪天開始在 `settings/mail.json`（`MailSettings`），不進備份。連線與授權在 `app/android/mail_adapter.dart`。
+- 帳單（[D217](../decisions.md#d217)）：密碼在 `MailSettings` 的加密那一半（`settings/mail.sealed`），由 `MailFeed` 連同解壓縮、帳本一起交給 `MailReader`（`MailDesk`）；打不開（`purchasesIn` 給 null）就清掉密碼。比對帳本在模組的 `newOn`；它把已經讀過的那一筆用原來的 id 交回來，`CaptureCommands.hear` 就併進去。沒有新東西的帳單不留下任何 `capture`，所以另外記一個「上次讀過哪一封」。
 - 自動入帳（[D215](../decisions.md#d215)）只在 `CaptureIntake` 一個地方：新聽到的收進帳本後，開關開著就把 `sureOf` 挑出來的走 `CaptureCommands.book`，記了幾筆交給 `app/inbox_told.dart` 說。通知和信件在 `app/capture_services.dart` 接上它；開關在 `settings/captures.json`（`CaptureSettings`），不進備份。
 
 ### reports

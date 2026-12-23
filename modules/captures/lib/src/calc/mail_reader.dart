@@ -1,16 +1,35 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:domain/data_exchange.dart'
     show InvoiceRefusal, readInvoiceLines;
 import 'package:ledger_entries/model.dart' show homeCode;
 import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;
 
+import '../model/captures_book.dart';
 import '../model/words.dart';
 import 'bank_words.dart';
+import 'bill.dart';
+import 'bill_check.dart';
 import 'mail.dart';
+import 'pdf/pdf_file.dart';
+import 'pdf/pdf_lock.dart';
+import 'pdf/pdf_text.dart';
 
 /// The note an e-invoice's entry takes, from the [items] bought and the
 /// invoice's [number].
 typedef InvoiceNote = String Function(List<String> items, String number);
+
+/// What a mail is read with: what writes an e-invoice's note, what unpacks
+/// a bill's file and the password it opens with, and the book, as a bill
+/// tells of a whole month and only what is not in it yet is asked about.
+typedef MailDesk = ({
+  InvoiceNote noteOf,
+  Inflate inflate,
+  String? billPassword,
+  CapturesBook book,
+});
 
 /// The mails that are read, each with how: a bank's is added once there is
 /// a sample of it (docs/ui-redesign/auto-import-samples.md). Its name is
@@ -31,7 +50,19 @@ enum MailReader {
     MailWords.invoiceSubject,
     CaptureWords.invoiceMail,
     _invoices,
-    inFile: true,
+    file: '.csv',
+    before: Duration(days: 24),
+  ),
+
+  /// 國泰世華's bill of the month, in a file only the person's password
+  /// opens. After the others, whose purchases it has again.
+  cathayBill(
+    'cathaybk.com.tw',
+    MailWords.billSubject,
+    CaptureWords.cathayBill,
+    _bill,
+    file: '.pdf',
+    locked: true,
     before: Duration(days: 24),
   );
 
@@ -40,9 +71,14 @@ enum MailReader {
     this.subject,
     this.label,
     this._read, {
-    this.inFile = false,
+    this.file,
+    this.locked = false,
     this.before = Duration.zero,
   });
+
+  /// The one [capture] was first heard of through; null for a notice's.
+  static MailReader? of(Capture capture) =>
+      values.asNameMap()[capture.sources.first.from];
 
   /// Where its sender writes from: the name its addresses end in, as the
   /// machine that sends them is not always the same one.
@@ -54,14 +90,22 @@ enum MailReader {
   /// Where a purchase heard of through it is said to come from.
   final String label;
 
-  /// Whether what it tells is in the file sent along, not in its words.
-  final bool inFile;
+  /// How the name of the file ends that what it tells is in; null where
+  /// that is in its own words.
+  final String? file;
+
+  /// Whether that opens only with a password ([MailDesk]).
+  final bool locked;
+
+  /// Whether what it tells has only its day: a file has no minutes.
+  bool get dayAlone => file != null;
 
   /// How much longer ago than the others such a mail may have come and
   /// still be read, as the reading is turned on.
   final Duration before;
 
-  final List<_Told>? Function(String text, InvoiceNote noteOf) _read;
+  final List<Capture>? Function(MailReader reader, Mail mail, MailDesk desk)
+  _read;
 
   /// What finds these mails, those that came since [since], in Gmail's own
   /// search box: thrown away or not, as many a person does with them once
@@ -76,26 +120,28 @@ enum MailReader {
       mail.subject.contains(subject);
 
   /// The purchases [mail] tells of, each by the mail's id and its place in
-  /// it ([mailOf]). One in words not known, such as a refund, is not
-  /// guessed at: its own words are kept ([Capture.text]) for the person
-  /// to read; and of a mail with none that is known, its subject. [noteOf]
-  /// writes an e-invoice's note.
-  List<Capture> purchasesIn(Mail mail, {required InvoiceNote noteOf}) {
-    final told = _read(mail.text, noteOf);
-    if (told == null) return [_unread(mail, 0, mail.subject)];
-    return [
-      for (final (i, one) in told.indexed)
-        _purchase(mail, i, one) ?? _unread(mail, i, one.words),
-    ];
+  /// it ([mailOf]), read with [desk]. One in words not known, such as a
+  /// refund, is not guessed at: its own words are kept ([Capture.text]) for
+  /// the person to read; and of a mail with none that is known, its
+  /// subject. Null when its file stayed shut: the password is not its.
+  List<Capture>? purchasesIn(Mail mail, MailDesk desk) {
+    try {
+      return _read(this, mail, desk) ?? [_unread(mail, 0, mail.subject)];
+    } on WrongPassword {
+      // Told by the null: the person is asked for it again.
+      return null;
+    }
   }
+
+  List<Capture> _all(Mail mail, List<_Told> told) => [
+    for (final (i, one) in told.indexed)
+      _purchase(mail, i, one) ?? _unread(mail, i, one.words),
+  ];
 
   /// What stands for the mail [id], found and opened on [day], when it came
   /// in a form no reader gets to: its subject, for the person to look for.
-  Capture unreadable(String id, DateTime day) => _unread(
-    Mail(id: id, from: '', at: day, subject: subject, text: ''),
-    0,
-    subject,
-  );
+  Capture unreadable(String id, DateTime day) =>
+      _unread(Mail(id: id, from: '', at: day, subject: subject), 0, subject);
 
   /// The id of the mail a purchase's [source] is; null for one of another
   /// reader.
@@ -168,11 +214,11 @@ final _minute = RegExp(r'^(\d{1,2}):(\d{2})$');
 /// The purchases of 國泰世華's daily mail ([MailWords.cathaySubject]): each
 /// cell under the head of its column, so one more or in another order does
 /// not put a figure in another's place. Null for a mail with none.
-List<_Told>? _cathay(String text, InvoiceNote noteOf) {
+List<Capture>? _cathay(MailReader reader, Mail mail, MailDesk _) {
   final told = <({String? digits, Map<String, String> cells})>[];
   String? digits;
   List<String>? heads;
-  for (final line in text.split('\n')) {
+  for (final line in mail.text.split('\n')) {
     if (_cathayCard.firstMatch(line) case final card?) {
       digits = card[1];
       continue;
@@ -191,7 +237,7 @@ List<_Told>? _cathay(String text, InvoiceNote noteOf) {
     }
   }
   if (told.isEmpty) return null;
-  return [
+  return reader._all(mail, [
     for (final (:digits, :cells) in told)
       _Told(
         amount: switch (_ntDollars.firstMatch(
@@ -209,7 +255,7 @@ List<_Told>? _cathay(String text, InvoiceNote noteOf) {
         kind: cells[MailWords.cathayKind] ?? '',
         words: cells.values.where((w) => w.isNotEmpty).join(' '),
       ),
-  ];
+  ]);
 }
 
 /// The minute [day] (`2026/12/20`) and [minute] (`16:53`) tell of; null
@@ -222,21 +268,22 @@ DateTime? _when(String day, String minute) =>
       _ => null,
     };
 
-/// The e-invoices of the file the ministry sends along ([text]), the same
+/// The e-invoices of the file the ministry sends along, the same
 /// lines a carrier's file has: voided ones and those of nothing left out,
 /// and one that cannot be read told by its shop and number. Null for a
 /// file laid out some other way, or none.
-List<_Told>? _invoices(String text, InvoiceNote noteOf) {
+List<Capture>? _invoices(MailReader reader, Mail mail, MailDesk desk) {
+  final text = utf8.decode(mail.file, allowMalformed: true);
   if (!text.contains(MailWords.invoiceHead)) return null;
   final (:invoices, :refused) = readInvoiceLines(text);
   final lines = text.split('\n');
-  return [
+  return reader._all(mail, [
     for (final i in invoices)
       _Told(
         amount: i.amount.minorUnits.toInt(),
         at: i.date.asUtcMidnight,
         shop: i.seller,
-        invoice: noteOf(i.items, i.number),
+        invoice: desk.noteOf(i.items, i.number),
         words: '${i.seller} ${i.number}',
       ),
     for (final (:number, :seller, :line, :why) in refused)
@@ -246,9 +293,33 @@ List<_Told>? _invoices(String text, InvoiceNote noteOf) {
         _ => true,
       })
         _Told(amount: null, at: null, shop: seller, words: '$seller $number'),
-  ];
+  ]);
 }
 
 /// An invoice's line whose total, its eighth cell, is nothing: what was
 /// bought was given away.
 final _ofNothing = RegExp(r'^(?:[^|]*\|){7}\s*0+(?:\.0+)?\s*\|');
+
+/// What the bill sent along has that the book does not ([newOn]). Null for
+/// a file laid out some other way, or none.
+List<Capture>? _bill(MailReader reader, Mail mail, MailDesk desk) {
+  final CardBill? bill;
+  try {
+    final file = PdfFile(
+      Uint8List.fromList(mail.file),
+      inflate: desk.inflate,
+      password: desk.billPassword,
+    );
+    bill = billOn(linesOf(file), sent: mail.at);
+  } on FormatException {
+    // Told as one that could not be read, by its subject.
+    return null;
+  }
+  if (bill == null) return null;
+  return newOn(
+    bill,
+    desk.book,
+    source: (place) => reader._source(mail, place),
+    sent: mail.at,
+  );
+}

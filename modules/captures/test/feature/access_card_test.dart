@@ -39,6 +39,12 @@ void main() {
     mail.answers = null;
     await mail.connect();
     await tester.pump();
+    expect(find.text('開著 · 帳單要密碼'), findsOneWidget);
+    await mail.openBills('B123456789');
+    await tester.pump();
+    expect(find.text('帳單密碼不對'), findsOneWidget);
+    await mail.openBills(FakeMail.opensBill);
+    await tester.pump();
     expect(find.text('開著'), findsOneWidget);
     mail.busy = true;
     await tester.pump();

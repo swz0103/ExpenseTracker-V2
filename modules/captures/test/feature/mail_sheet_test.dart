@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/src/feature/bill_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
 
 import '../support/screen.dart';
@@ -23,7 +24,7 @@ void main() {
       'on', (tester) async {
     final mail = FakeMail();
     await open(tester, mail);
-    expect(find.text('只讀國泰世華的刷卡信、財政部的載具信'), findsOneWidget);
+    expect(find.text('只讀國泰世華的刷卡信和帳單、財政部的載具信'), findsOneWidget);
     expect(find.text('其他信都不打開，也不寄信、刪信'), findsOneWidget);
     expect(find.text('只存進你的帳本，不傳給任何人'), findsOneWidget);
     expect(find.text('停止讀信'), findsNothing);
@@ -66,6 +67,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(mail.asked, ['disconnect']);
     expect(find.byType(MailSheet), findsNothing);
+  });
+
+  testWidgets("while on, the card's bill is a line of its own", (tester) async {
+    final mail = FakeMail(on: true);
+    await open(tester, mail);
+    expect(find.text('要密碼'), findsOneWidget);
+    await tester.tap(find.text('信用卡帳單'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillSheet), findsOneWidget);
+  });
+
+  testWidgets('off, there is no bill to open', (tester) async {
+    await open(tester, FakeMail());
+    expect(find.text('信用卡帳單'), findsNothing);
   });
 
   testWidgets('on but stuck, it can be connected again or stopped', (

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../model/mail_access.dart';
 import '../model/words.dart';
+import 'bill_sheet.dart';
 import 'captures_looks.dart';
 import 'quiet_row.dart';
 import 'reading_sheet.dart';
@@ -58,6 +59,12 @@ class MailSheet extends StatelessWidget {
             ? () => _disconnect(context)
             : () => _connect(context).ignore(),
         more: [
+          if (mail.on && !mail.busy)
+            QuietRow(
+              label: CaptureWords.bill,
+              value: lockWords(mail.bill),
+              onTap: () => showBillAccess(context, mail),
+            ),
           if (mail.on && !going && !mail.busy)
             QuietRow(
               label: CaptureWords.disconnect,

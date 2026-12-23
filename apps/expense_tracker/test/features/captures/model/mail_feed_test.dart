@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:expense_tracker/src/app/mail_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -7,6 +8,7 @@ import 'package:expense_tracker/src/features/captures/model/mail_feed.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
 import 'package:expense_tracker/src/features/captures/model/self_booked.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart' show BillLock;
 
 import '../../../baseline/baseline_ledger.dart';
 import '../../../support/captures.dart';
@@ -318,6 +320,128 @@ void main() {
     expect((feed.on, settings.readOn), (false, null));
   });
 
+  group("the card's bill", () {
+    List<(int, String)> asked() => [
+      for (final c in ledger!.captures.waiting) (c.amount, c.merchant),
+    ];
+    setUp(() => gmail.bills = {'b': billMail(billFile)});
+
+    test('is not looked for without its password', () async {
+      final feed = feedOf();
+      await feed.connect();
+      expect(feed.bill, BillLock.shut);
+      expect(gmail.billSearches, isEmpty);
+    });
+
+    test('opens with it, and what the book lacks is asked about', () async {
+      ledger!.captureCommands.hear([
+        captureOf('n', amount: 75, merchant: '', at: day(2026, 12, 5)),
+      ]);
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(' a123456789 ');
+      expect((feed.bill, feed.problem), (BillLock.open, null));
+      expect(settings.billPassword, billPassword);
+      expect(
+        asked(),
+        unorderedEquals([
+          (75, '早餐店'),
+          (6, '國外交易手續費'),
+          (390, 'STREAM*SHOW'),
+          (380, '測試書店'),
+        ]),
+      );
+      expect(ledger!.captures.byId('n')!.sources, hasLength(2));
+      // The last one may have come a month ago.
+      final from = gmail.billSearches.last.split('after:').last;
+      expect(
+        DateTime.fromMillisecondsSinceEpoch(
+          int.parse(from) * 1000,
+          isUtc: true,
+        ).isBefore(day(2026, 11, 22)),
+        isTrue,
+      );
+      await feed.refresh(force: true);
+      expect(gmail.opened, ['b']);
+    });
+
+    test('with a wrong one is let be, the password asked for again', () async {
+      gmail.mails = {
+        'm': cathayMail([('9:05', 60)]),
+      };
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills('B123456789');
+      expect((feed.bill, feed.problem), (BillLock.wrong, null));
+      expect((settings.billPassword, settings.billRead), (null, null));
+      expect(waiting(), [60]);
+      gmail.billSearches.clear();
+      await feed.refresh(force: true);
+      expect(gmail.billSearches, isEmpty);
+      await feed.openBills(billPassword);
+      expect(feed.bill, BillLock.open);
+      expect(waiting(), hasLength(5));
+    });
+
+    test('that tells nothing new is not fetched again, at the next start '
+        'either', () async {
+      take = (_, heard) => null;
+      ledger = ledgerOf(
+        today: today,
+        entries: [
+          for (final (id, date, amount) in [
+            ('a', 5, 75),
+            ('b', 6, 6),
+            ('c', 6, 390),
+            ('d', 8, 380),
+          ])
+            Entry(
+              id: id,
+              date: day(2026, 12, date),
+              type: EntryType.expense,
+              amount: amount,
+              account: 'cash',
+              category: '餐飲',
+              merchant: '',
+              note: '',
+            ),
+        ],
+      );
+      settings
+        ..turnOn(day(2026, 12, 14))
+        ..openBillsWith(billPassword);
+      await feedOf().refresh();
+      expect(gmail.opened, ['b']);
+      expect(settings.billRead, 'b');
+      await feedOf().refresh();
+      expect(gmail.opened, ['b']);
+    });
+
+    test('is not read any more once let go of, or with the reading', () async {
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(billPassword);
+      final searched = gmail.billSearches.length;
+      await feed.openBills(null);
+      expect((feed.bill, settings.billPassword), (BillLock.shut, null));
+      expect(gmail.billSearches, hasLength(searched));
+      await feed.openBills('B123456789');
+      await feed.disconnect();
+      expect((feed.bill, settings.billPassword), (BillLock.shut, null));
+    });
+
+    test(
+      'made to fill the memory is refused, and told by its subject',
+      () async {
+        final feed = feedOf();
+        await feed.connect();
+        gmail.bills = {'b': billMail(_swollenPdf())};
+        await feed.openBills(billPassword);
+        expect(ledger!.captures.waiting.single.text, '國泰世華銀行信用卡2026年12月電子帳單');
+      },
+    );
+  });
+
   group('what is booked by itself', () {
     late List<int> undone;
     setUp(() {
@@ -360,4 +484,44 @@ void main() {
       expect(told, isEmpty);
     });
   });
+}
+
+/// A PDF of a page that unpacks to more than a mail's file may.
+List<int> _swollenPdf() {
+  final packed = zlib.encode(List.filled(MailFeed.mostInflated + 1, 0x20));
+  final objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>'.codeUnits,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'.codeUnits,
+    '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>'.codeUnits,
+    [
+      ...'<< /Filter /FlateDecode /Length ${packed.length} >> stream\n'
+          .codeUnits,
+      ...packed,
+      ...'\nendstream'.codeUnits,
+    ],
+  ];
+  final file = [...'%PDF-1.4\n'.codeUnits];
+  final places = <int>[];
+  for (final (i, object) in objects.indexed) {
+    places.add(file.length);
+    file.addAll([
+      ...'${i + 1} 0 obj\n'.codeUnits,
+      ...object,
+      ...'\nendobj\n'.codeUnits,
+    ]);
+  }
+  final table = file.length;
+  return [
+    ...file,
+    ...[
+      'xref',
+      '0 5',
+      '0000000000 65535 f ',
+      for (final place in places) '${'$place'.padLeft(10, '0')} 00000 n ',
+      'trailer << /Root 1 0 R /Size 5 >>',
+      'startxref',
+      '$table',
+      '%%EOF',
+    ].join('\n').codeUnits,
+  ];
 }

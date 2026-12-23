@@ -1,3 +1,15 @@
+/// Whether the bills of the person's card open (信用卡帳單).
+enum BillLock {
+  /// No password was given for them: none is read.
+  shut,
+
+  /// The one given did not open the last, and is not kept.
+  wrong,
+
+  /// One is kept to open them with.
+  open,
+}
+
 /// Whether the person's Gmail is read for the mails their bank writes of
 /// each purchase, which they turn on through Google's own screens; tells
 /// when that changes, as Flutter's `Listenable` does.
@@ -28,6 +40,14 @@ abstract interface class MailAccess {
   /// Reads no more. What was read stays in the book.
   Future<void> disconnect();
 
+  /// Whether the bills of the person's card open.
+  BillLock get bill;
+
+  /// Opens the bills with [password] from now on, and reads the last one;
+  /// null reads none any more, and lets go of the password. One that does
+  /// not open it is told as [bill], not thrown.
+  Future<void> openBills(String? password);
+
   /// Has [listener] told of each change, until it is removed.
   void addListener(void Function() listener);
   void removeListener(void Function() listener);
@@ -51,6 +71,12 @@ final class NoMail implements MailAccess {
 
   @override
   bool get stuck => false;
+
+  @override
+  BillLock get bill => BillLock.shut;
+
+  @override
+  Future<void> openBills(String? password) async {}
 
   @override
   Future<void> connect() async {}
