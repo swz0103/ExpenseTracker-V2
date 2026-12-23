@@ -257,6 +257,23 @@ final class FakeMail extends ChangeNotifier implements MailAccess {
   }
 
   @override
+  BillLock bill = BillLock.shut;
+
+  /// The password that opens the bill.
+  static const opensBill = 'A123456789';
+
+  @override
+  Future<void> openBills(String? password) async {
+    asked.add('openBills $password');
+    bill = switch (password) {
+      null => BillLock.shut,
+      opensBill => BillLock.open,
+      _ => BillLock.wrong,
+    };
+    notifyListeners();
+  }
+
+  @override
   Future<void> disconnect() async {
     asked.add('disconnect');
     _on = false;

@@ -11,6 +11,7 @@ import '../model/captures_book.dart';
 import '../model/mail_access.dart';
 import '../model/words.dart';
 import 'access_sheet.dart';
+import 'bill_sheet.dart';
 import 'capture_group_card.dart';
 import 'captures_foot.dart';
 import 'captures_looks.dart';
@@ -124,6 +125,12 @@ class _CapturesPageState extends State<CapturesPage> {
         label: CaptureWords.mail,
         value: problem,
         onTap: () => showMailAccess(context, scope.mail),
+      ),
+    if (scope.mail case MailAccess(on: true, bill: BillLock.wrong))
+      QuietRow(
+        label: CaptureWords.bill,
+        value: CaptureWords.billWrong,
+        onTap: () => showBillAccess(context, scope.mail),
       ),
     if (scope.book.done.length case final done when done > 0)
       QuietRow(

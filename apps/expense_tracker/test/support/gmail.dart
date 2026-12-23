@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 
-/// A Gmail in memory: a bank's [mails] and the ministry's [invoices], the
+/// A Gmail in memory: a bank's [mails], the ministry's [invoices] and the
+/// bank's [bills], the
 /// latest first, each by its id, found by every search for theirs and
 /// opened on asking. What is not a mail is what asking for it throws, or
 /// its answer's status.
@@ -13,6 +14,7 @@ final class FakeGmail implements MailPort {
 
   Map<String, Object?> mails;
   Map<String, Object?> invoices = const {};
+  Map<String, Object?> bills = const {};
 
   /// Thrown in place of any answer while set, as with the phone offline.
   Exception? down;
@@ -20,10 +22,11 @@ final class FakeGmail implements MailPort {
   /// Waited for before each answer while set.
   Completer<void>? held;
 
-  /// The searches made for the bank's and for the ministry's, and the
-  /// mails opened, in turn.
+  /// The searches made for the bank's, for the ministry's and for the
+  /// bills, and the mails opened, in turn.
   final searches = <String>[];
   final invoiceSearches = <String>[];
+  final billSearches = <String>[];
   final opened = <String>[];
 
   static const offline = SocketException('offline');
@@ -35,17 +38,19 @@ final class FakeGmail implements MailPort {
   }) async {
     final search = url.queryParameters['q'];
     final id = url.pathSegments.last;
-    final ministry = search?.contains('einvoice') ?? false;
-    search == null
-        ? opened.add(id)
-        : (ministry ? invoiceSearches : searches).add(search);
+    final (among, asked) = switch (search ?? '') {
+      final s when s.contains('einvoice') => (invoices, invoiceSearches),
+      final s when s.contains('電子帳單') => (bills, billSearches),
+      _ => (mails, searches),
+    };
+    search == null ? opened.add(id) : asked.add(search);
     if (held case final held?) await held.future;
     if (down case final error?) throw error;
     final answer = search == null
-        ? mails[id] ?? invoices[id]
+        ? mails[id] ?? invoices[id] ?? bills[id]
         : {
             'messages': [
-              for (final id in (ministry ? invoices : mails).keys) {'id': id},
+              for (final id in among.keys) {'id': id},
             ],
           };
     return switch (answer) {
@@ -106,6 +111,32 @@ Map<String, Object?> invoiceMail(List<(String number, int amount)> bought) => {
     ],
   },
 };
+
+/// 國泰世華's mail of 9 December 2026 as Gmail gives it, its [file] within.
+Map<String, Object?> billMail(List<int> file) => {
+  'internalDate': '${DateTime(2026, 12, 9, 11).millisecondsSinceEpoch}',
+  'payload': {
+    'mimeType': 'multipart/mixed',
+    'headers': [
+      {'name': 'From', 'value': 'service@pxbillrc01.cathaybk.com.tw'},
+      {'name': 'Subject', 'value': '國泰世華銀行信用卡2026年12月電子帳單'},
+    ],
+    'parts': [
+      {
+        'mimeType': 'application/pdf',
+        'filename': '信用卡電子帳單消費明細_11512.pdf',
+        'body': {'data': base64Url.encode(file)},
+      },
+    ],
+  },
+};
+
+/// A made-up bill opened by [billPassword]: 早餐店 75 on 5 December, STREAM
+/// 390 abroad and its fee of 6 on the 6th, 測試書店 380 on the 8th, on the
+/// card ending 1234. The captures module's tests say how it is made.
+final billFile = File('../../modules/captures/test/fixtures/bill.pdf')
+    .readAsBytesSync();
+const billPassword = 'A123456789';
 
 String _page(List<(String minute, int amount)> bought) => [
   '<tr><td>卡號後4碼：1234</td></tr>',

@@ -81,6 +81,11 @@ void main() {
     expect(sure(book), isEmpty);
   });
 
+  test('a line of a bill, told of by nothing on the day, is asked about', () {
+    expect(sure(FakeBook([captureOf('a', from: 'cathayMail')])), ['a']);
+    expect(sure(FakeBook([captureOf('a', from: 'cathayBill')])), isEmpty);
+  });
+
   test('one the bank told of some other way, too far apart to be taken for '
       'the same, is asked about', () {
     for (final (name, other, asked) in [

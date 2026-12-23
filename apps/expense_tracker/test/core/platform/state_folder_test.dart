@@ -116,7 +116,8 @@ void main() {
     // closed (N2), the month whose 回顧 was put away, the photos for
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
-    // plan was first seen, whether Gmail is read and up to when, and
+    // plan was first seen, whether Gmail is read and up to when, the
+    // last bill read and what the bills open with, and
     // whether purchases heard of are booked by themselves.
     const since = {
       'highContrast',
@@ -131,6 +132,8 @@ void main() {
       'budgetTold',
       'mailSince',
       'mailReadOn',
+      'mailBill',
+      'billPassword',
       'bookSure',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
@@ -139,12 +142,12 @@ void main() {
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still, and which
-    // budgets were told are.
+    // budgets were told and the bills' password are.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
-        'budgetAlerted', 'budgetTold', 'noticeSalt',
+        'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword',
       },
     );
   });
@@ -666,7 +669,7 @@ void main() {
       // Every part with private keys, whether or not it had any there.
       expect(
         jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
-        containsPair('elsewhere', ['reminders', 'backup']),
+        containsPair('elsewhere', ['reminders', 'backup', 'mail']),
       );
       await IOOverrides.runWithIOOverrides(() async {
         final c = await open(keystore: keystore);
