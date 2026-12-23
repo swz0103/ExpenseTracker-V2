@@ -8,6 +8,7 @@ import '../../core/messages/preview_messages.dart';
 import '../../core/platform/sync_job.dart';
 import '../../core/ledger/ledger.dart';
 import '../saved_choices.dart';
+import 'seed_lottery.dart';
 import '../../core/platform/screen_privacy.dart';
 import '../../features/backup/model/backup_manager.dart';
 import '../../features/reminders/model/reminder_alerts.dart';
@@ -18,19 +19,23 @@ import 'package:core/time/utc_days.dart';
 /// The web preview's stand-ins for the phone: notifications that go
 /// nowhere, screen hiding kept in memory, made-up daily closes and keys
 /// that keep nothing, so 通知與提醒, 安全, 備份與還原, their panels and
-/// each holding's chart can be looked at; nothing leaves the browser.
+/// each holding's chart can be looked at; nothing leaves the browser. The
+/// invoice lottery's numbers of 2026 are put among the [preferences].
 ({
   Notifier notifier,
   ScreenPrivacy privacy,
   DemoPrices market,
   BackupManager backupManager,
 })
-previewServices(SavedChoices preferences, {Ledger Function()? ledger}) => (
-  notifier: Notifier(const _NoNotifications(), preferences.reminders),
-  privacy: ScreenPrivacy.inMemory(),
-  market: DemoPrices(ledger),
-  backupManager: DemoBackupManager(),
-);
+previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
+  preferences.lottery.keep(demoNumbers());
+  return (
+    notifier: Notifier(const _NoNotifications(), preferences.reminders),
+    privacy: ScreenPrivacy.inMemory(),
+    market: DemoPrices(ledger),
+    backupManager: DemoBackupManager(),
+  );
+}
 
 /// Keys and backups that keep nothing: every export ends in an error the
 /// screens say as 網頁預覽不會產生檔案 (rather than seeming to do nothing),

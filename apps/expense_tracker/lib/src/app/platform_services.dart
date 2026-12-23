@@ -7,6 +7,7 @@ import '../features/backup/model/backup_manager.dart';
 import '../features/backup/model/phone_backup.dart';
 import '../features/reminders/model/calendar_sync.dart';
 import '../features/entries/forms/receipt_images.dart';
+import '../features/lottery/model/lottery_feed.dart';
 import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart' show AppRoute;
@@ -33,6 +34,7 @@ final class PlatformServices {
     this.drive,
     this.phone,
     this.market,
+    this.lottery,
     this.update,
     this.scanQr,
     this.onPlace,
@@ -82,6 +84,10 @@ final class PlatformServices {
 
   /// Closing prices and rates; none in the preview.
   final SyncJob? market;
+
+  /// The invoice lottery's winning numbers and their download; without it
+  /// (the preview, a test) those of the preferences, none downloaded.
+  final LotteryFeed? lottery;
 
   /// Newer versions of the app, on Android.
   final AppUpdate? update;

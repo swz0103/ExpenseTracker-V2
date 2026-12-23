@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/platform/background_plan.dart';
@@ -12,6 +13,7 @@ import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_settings.dart';
 import 'package:expense_tracker/src/features/investments/model/holding_names.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
+import 'package:expense_tracker/src/features/lottery/model/lottery_numbers.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
@@ -623,6 +625,9 @@ void main() {
       for (final t in AccountTopic.values) {
         follow(t.name, choices.accounts.watch({t}));
       }
+      for (final t in LotteryTopic.values) {
+        follow(t.name, choices.lottery.watch({t}));
+      }
     });
 
     test('a backup noted in the background plans no reminders and writes '
@@ -643,6 +648,7 @@ void main() {
       choices.app.update(started: true);
       choices.holdingNames.keep('2330', '台積');
       choices.accounts.setMilestoneStep(50000);
+      choices.lottery.keep(demoNumbers());
       expect(told, {
         'look': 1,
         'reminders': 1,
@@ -653,6 +659,7 @@ void main() {
         'start': 1,
         'names': 1,
         'milestones': 1,
+        'numbers': 1,
       });
     });
 
@@ -715,13 +722,14 @@ void main() {
       // Before: the first part's failure alone, the others never read.
       const shown = '讀取設定：StateError: Bad state: unsure ';
       expect(failed, hasLength(1));
-      expect(noted, hasLength(7));
+      final parts = SavedChoices.parts.length;
+      expect(noted, hasLength(parts - 1));
       expect(noted, everyElement(startsWith(shown)));
       expect(
         {
           for (final text in [...failed, ...noted]) text.split(' ').last,
         },
-        {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'},
+        {for (var i = 1; i <= parts; i++) _unsureOf(i)},
       );
     });
   });
@@ -759,6 +767,9 @@ final class _HeldKeystore implements DeviceKeyWrapper {
   }
 }
 
+/// The letter of the [i]th part to fail.
+String _unsureOf(int i) => String.fromCharCode('a'.codeUnitAt(0) + i - 1);
+
 /// Files as they are, but whether the settings folder is there cannot be
 /// told: each part's clearing of what a stop left fails, lettered in the
 /// order asked (a number would be told as the same problem again).
@@ -789,7 +800,7 @@ final class _Unsure implements Directory {
 
   @override
   Future<bool> exists() async =>
-      throw StateError('unsure ${'abcdefgh'[_ask() - 1]}');
+      throw StateError('unsure ${_unsureOf(_ask())}');
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

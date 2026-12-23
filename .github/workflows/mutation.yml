@@ -51,6 +51,7 @@ jobs:
           - budget
           - goals
           - recap
+          - lottery
           - statement
           - recurring
           - cardcycle

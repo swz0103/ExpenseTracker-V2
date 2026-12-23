@@ -11,6 +11,7 @@ import 'package:vault/ledger_vault.dart';
 
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
+import 'android/lottery_adapter.dart';
 import 'android/market_cache_adapter.dart';
 import 'android/update_adapter.dart';
 import 'platform.dart';
@@ -36,6 +37,7 @@ import '../features/investments/model/price_months.dart';
 import '../features/backup/model/phone_backup.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
+import '../features/lottery/model/lottery_feed.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
 import '../features/reminders/model/calendar_sync.dart';
@@ -69,11 +71,16 @@ final class LifecycleServices {
     this.still,
     this.android = false,
     MarketTransport? transport,
+    this._lotteryPort = const MinistryLotteryPort(),
   }) : _transport = transport ?? const IoMarketTransport();
 
   /// Where closing prices and rates are asked for: the network, or a fake
   /// in tests.
   final MarketTransport _transport;
+
+  /// Where the lottery's winning numbers are asked for: the ministry, or a
+  /// fake in tests.
+  final LotteryPort _lotteryPort;
 
   final Startup startup;
   final OpenVault vault;
@@ -211,6 +218,9 @@ final class LifecycleServices {
         )
       : null;
 
+  /// The invoice lottery's winning numbers and their download.
+  late final lottery = LotteryFeed(preferences.lottery, port: _lotteryPort);
+
   /// Closing prices and rates, once started.
   MarketFeed? get market => _market;
   MarketFeed? _market;
@@ -265,6 +275,7 @@ final class LifecycleServices {
       kept: prices,
     );
     _beside(refreshMarket());
+    _beside(refreshLottery());
     _beside(_followMarket());
     _beside(weeklyBackup());
     if (android && canSelfUpdate) {
@@ -321,6 +332,15 @@ final class LifecycleServices {
     if (market.failed && (wanted.stocks || wanted.rates)) {
       quiet.failed(QuietStep.marketRefresh);
     }
+  }
+
+  /// Looks for the winning numbers of the last draw while the book holds an
+  /// invoice for it and they are not here yet; one that fails is told on
+  /// 發票對獎, where it can be asked for again.
+  Future<void> refreshLottery() async {
+    final ledger = _ledger;
+    if (ledger == null) return;
+    if (lottery.wanted(ledger.entries, ledger.today)) await lottery.refresh();
   }
 
   /// What the market's background job fetches while the app is closed:
@@ -381,6 +401,7 @@ final class LifecycleServices {
   /// looked for again, and what the background job did is noted.
   void resumed() {
     refreshMarket().ignore();
+    _beside(refreshLottery());
     _beside(checkUpdate());
     if (_ledger != null) {
       collectOutbox();
@@ -508,6 +529,7 @@ final class LifecycleServices {
     drive?.dispose();
     phone?.dispose();
     _market?.dispose();
+    lottery.dispose();
     _update?.dispose();
   }
 }

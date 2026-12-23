@@ -1,0 +1,101 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_lottery/src/calc/draw_period.dart';
+import 'package:ledger_lottery/src/feature/result_card.dart';
+
+import '../support/screen.dart';
+
+void main() {
+  Future<void> show(
+    WidgetTester tester,
+    FakeBook book, {
+    DrawPeriod? period,
+    bool hidden = false,
+  }) async {
+    final scope = scopeOf(
+      book,
+      FakeFrame(today: book.day)..amountsHidden = hidden,
+    );
+    await onCard(
+      tester,
+      ResultCard(
+        scope: scope,
+        check: scope.checkOf(period ?? autumn),
+        onType: () => book.asked.add('type'),
+      ),
+    );
+  }
+
+  testWidgets('before the first day to claim it says when that is', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      FakeBook(autumnEntries, day: DateTime.utc(2026, 11, 25)),
+    );
+    expect(find.text('12/6 開始領 · 領到 3/5 · 還有 100 天'), findsOneWidget);
+  });
+
+  testWidgets('on the last day it says so', (tester) async {
+    await show(tester, FakeBook(autumnEntries, day: DateTime.utc(2027, 3, 5)));
+    expect(find.text('領到 3/5 · 今天是最後一天'), findsOneWidget);
+  });
+
+  testWidgets('what was won is dots while amounts are hidden, and read so', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, FakeBook(autumnEntries), hidden: true);
+    expect(find.text('1,200'), findsNothing);
+    expect(find.text('••••'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('金額已隱藏')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a period without invoices says which count', (tester) async {
+    await show(tester, FakeBook(const []));
+    expect(find.text('這一期沒有發票'), findsOneWidget);
+    expect(find.text('掃發票和匯入的都算，手動記的沒有號碼'), findsOneWidget);
+  });
+
+  testWidgets('not drawn yet: when, and what there is for it', (tester) async {
+    await show(
+      tester,
+      FakeBook([bought('BB00000001', month: 11, day: 8, amount: 1500)]),
+      period: autumn.next,
+    );
+    expect(find.text('1/25 開獎 · 還有 34 天'), findsOneWidget);
+    expect(find.text('已收集 1 張 · 共 1,500'), findsOneWidget);
+    await show(tester, FakeBook(const []), period: autumn.next);
+    expect(find.text('還沒有發票'), findsOneWidget);
+  });
+
+  group('without its numbers', () {
+    testWidgets('on the day of the draw they are on their way', (tester) async {
+      await show(
+        tester,
+        FakeBook(autumnEntries, numbers: {}, day: DateTime.utc(2026, 11, 25)),
+      );
+      expect(find.text('今天下午開獎，財政部公布後就會自動對'), findsOneWidget);
+    });
+
+    testWidgets('a download that failed says why', (tester) async {
+      final book = FakeBook(autumnEntries, numbers: {})..problem = '沒有連上，稍後再試';
+      await show(tester, book);
+      expect(find.text('沒有連上，稍後再試'), findsOneWidget);
+      await tester.tap(find.text('重新下載'));
+      await tester.tap(find.text('自己輸入'));
+      expect(book.asked, ['fetch now', 'type']);
+    });
+
+    testWidgets('where nothing can be downloaded they are typed in', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        FakeBook(autumnEntries, numbers: {})..canFetch = false,
+      );
+      expect(find.text('重新下載'), findsNothing);
+      expect(find.text('自己輸入'), findsOneWidget);
+    });
+  });
+}
