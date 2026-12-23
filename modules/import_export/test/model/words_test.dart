@@ -9,11 +9,11 @@ void main() {
   });
 
   test('a merchant hints at one category only', () {
-    final hinted = [for (final words in merchantHints.values) ...words];
+    final hinted = [for (final (_, words) in merchantHints) ...words];
     expect(hinted.toSet().length, hinted.length);
     // Each hint is keyed by a starter category's mark.
     final marks = {for (final c in starterCategories()) c.icon};
-    expect(marks, containsAll(merchantHints.keys));
+    expect(marks, containsAll({for (final (mark, _) in merchantHints) mark}));
     expect(importCardEnding, '卡');
   });
 }

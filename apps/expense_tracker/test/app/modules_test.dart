@@ -30,6 +30,7 @@ void main() {
       AppRoutes.investments,
       AppRoutes.budgets,
       AppRoutes.recurring,
+      AppRoutes.captures,
       AppRoutes.recap(YearMonth(2026, 9)) as ModuleRoute,
     ];
     for (final route in named) {

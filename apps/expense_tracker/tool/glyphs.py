@@ -1308,6 +1308,12 @@ ICONS = {
             poly(6, 6, 7.4, 7.4), poly(16.6, 16.6, 18, 18),
             poly(18, 6, 16.6, 7.4), poly(6, 18, 7.4, 16.6)],
     },
+    "inbox": {
+        T: [svg("M3.5 13.5H8.5L10 16h4l1.5-2.5h5V17.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2Z")],
+        L: [svg("M3.5 13.5L6 6.6A2 2 0 0 1 7.9 5.3h8.2A2 2 0 0 1 18 6.6l2.5 6.9"),
+            svg("M3.5 13.5H8.5L10 16h4l1.5-2.5h5V17.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2Z"),
+            poly(9.5, 9.2, 14.5, 9.2)],
+    },
 }
 
 # Comment lines written into the enum just above the named glyph.

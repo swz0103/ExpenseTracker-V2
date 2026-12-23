@@ -210,6 +210,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ledger_captures:
+    dependency: "direct main"
+    description:
+      path: "../../modules/captures"
+      relative: true
+    source: path
+    version: "0.1.0"
   ledger_cards:
     dependency: "direct main"
     description:

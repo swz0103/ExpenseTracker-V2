@@ -66,7 +66,7 @@ final class UnitOfWork {
         _goals.remove(key);
       case Collection.trash:
         _trash.remove(key);
-      case Collection.account || Collection.receipt:
+      case Collection.account || Collection.receipt || Collection.capture:
         break;
     }
     _deleted.add((collection, key));

@@ -15,7 +15,8 @@ extension type const PageKey(String value) implements Object {}
 /// change and only then.
 ///
 /// `budgets` is the budgets, which 預算管理 follows; `recurring` is the
-/// recurring items, which 定期交易's pages follow.
+/// recurring items, which 定期交易's pages follow; `captures` is what was
+/// read from outside the book, which 通知匣 follows.
 enum BookTopic {
   entries,
   accounts,
@@ -24,6 +25,7 @@ enum BookTopic {
   budgets,
   recurring,
   goals,
+  captures,
 }
 
 /// An account as a module's page reads it: its [id], [name] and [kind],

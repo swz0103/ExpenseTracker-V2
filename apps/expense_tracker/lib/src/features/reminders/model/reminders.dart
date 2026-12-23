@@ -6,6 +6,7 @@ import 'package:design/display/amount.dart';
 import '../../../core/ledger/ledger.dart';
 
 import 'package:design/display/date.dart';
+import 'package:design/words/words.dart';
 
 import 'reminder_rules.dart';
 
@@ -191,7 +192,7 @@ final class ReminderBook implements Listenable {
       final currency = account(r.account).currency;
       final amount = amountIn(r.amount, currency);
       // Paid in or taken out: its account named the same way.
-      final verb = r.income ? '入帳' : '扣款';
+      final verb = r.income ? Words.book : '扣款';
       for (final d in unposted) {
         found.add(
           Reminder(

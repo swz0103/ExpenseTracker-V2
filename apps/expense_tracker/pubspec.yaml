@@ -27,6 +27,8 @@ dependencies:
     path: ../../packages/ledger/entries
   ledger_budgets:
     path: ../../modules/budgets
+  ledger_captures:
+    path: ../../modules/captures
   ledger_goals:
     path: ../../modules/goals
   ledger_recap:

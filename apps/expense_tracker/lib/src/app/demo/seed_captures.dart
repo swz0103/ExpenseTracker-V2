@@ -1,0 +1,26 @@
+import 'package:ledger_captures/ledger_captures.dart';
+
+import '../../core/ledger/ledger.dart';
+import '../../core/messages/demo_messages.dart';
+
+/// Puts into the demo book what a bank's notices told of its card
+/// ([DemoNoticeWords]), as the phone would have: what waits in 通知匣, and
+/// the last one left out.
+void hearDemoNotices(Ledger ledger) {
+  ledger.accountCommands.updateAccount(
+    ledger.account('card').copyWith(lastFour: '1234'),
+  );
+  final notices = [
+    for (final (i, said) in DemoNoticeWords.bought.indexed)
+      Notice(
+        id: 'demo-notice-$i',
+        from: NoticeReader.cathay.app,
+        at: DateTime.utc(2026, 10, 2, 22, 10),
+        text: DemoNoticeWords.notice(said),
+      ),
+  ];
+  // Exception to undo rule: the demo book as it opens, told nowhere.
+  ledger.captureCommands
+    ..hear(notices.map(captureFrom))
+    ..ignore([notices.last.id]);
+}

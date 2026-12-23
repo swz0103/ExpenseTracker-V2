@@ -1,8 +1,8 @@
 package io.github.swz0103.expensetracker
 
 /**
- * The only words this side keeps: those it must show while the app cannot
- * run to hand its own over. Everywhere else the app hands the words over
+ * The only words this side keeps: those it must show, or read for, while
+ * the app cannot run to hand its own over. Everywhere else the app hands the words over
  * with the call (lib/src/core/messages/native_messages.dart). A test
  * there holds each word here to the app's
  * (test/core/messages/native_messages_test.dart), and another keeps
@@ -33,6 +33,10 @@ internal object NativeWords {
     const val REMINDER_CONFIRM = "確認入帳"
     const val REMINDER_PUBLIC_TITLE = "記帳本"
     const val REMINDER_PUBLIC_TEXT = "有一則提醒"
+
+    /** What 國泰世華 begins the notice of a card purchase with
+     *  (CardNotices.kt), as `NoticeWords.cathayMark` reads it. */
+    const val CATHAY_CARD_NOTICE = "【刷卡通知】"
 
     /** A newer version noticed in the background (UpdateWorker, sideload build). */
     const val UPDATE_CHANNEL = "新版本"

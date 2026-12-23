@@ -2,6 +2,8 @@ import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, Listenable, ValueNotifier;
+import 'package:ledger_accounts/billing.dart' show BillingPolicy;
+import 'package:ledger_entries/model/budget_reads.dart' show BudgetSpending;
 
 import 'amount_visibility.dart';
 import 'card_cycle.dart' show ScheduleBilling;
@@ -11,6 +13,7 @@ import 'cache/topic_notifier.dart';
 import 'commands/account_commands.dart';
 import 'commands/attachment_commands.dart';
 import 'commands/budget_commands.dart';
+import 'commands/capture_commands.dart';
 import 'commands/category_commands.dart';
 import 'commands/command_context.dart';
 import 'commands/ledger_context.dart';
@@ -24,6 +27,7 @@ import 'persistence/ledger_data_source.dart';
 import 'persistence/write_queue.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/budget_repository.dart';
+import 'repositories/capture_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/draft_repository.dart';
 import 'repositories/book_settings_repository.dart';
@@ -38,11 +42,6 @@ import 'repositories/recurring_repository.dart';
 import 'repositories/trash_repository.dart';
 import 'models/models.dart';
 import 'services/balance_service.dart';
-
-import 'package:ledger_accounts/billing.dart' show BillingPolicy;
-
-import 'package:ledger_entries/model/budget_reads.dart' show BudgetSpending;
-
 import 'services/ledger_budget_spending.dart';
 import 'services/entry_query_service.dart';
 import 'services/entry_validator.dart';
@@ -74,6 +73,7 @@ export 'commands/category_commands.dart'
     show CategoryMerge, Merged, MergeRefused, MergeRefusal;
 export 'commands/undo.dart' show Undo;
 export 'commands/attachment_commands.dart' show AttachmentCommands;
+export 'commands/capture_commands.dart' show CaptureCommands;
 export 'commands/entry_commands.dart'
     show
         ClosedAccounts,
@@ -87,6 +87,7 @@ export 'commands/recurring_commands.dart'
     show AutoBooking, HeldBooking, RecurringCommands;
 export 'repositories/account_repository.dart' show AccountReader;
 export 'repositories/budget_repository.dart' show BudgetReader;
+export 'repositories/capture_repository.dart' show CaptureReader;
 export 'repositories/category_repository.dart' show CategoryReader;
 export 'repositories/draft_repository.dart' show DraftReader;
 export 'repositories/goal_repository.dart' show GoalReader;
@@ -124,6 +125,7 @@ final class Ledger extends ChangeNotifier {
     required List<Budget> budgets,
     required List<Recurring> recurring,
     List<Goal> goals = const [],
+    List<Capture> captures = const [],
     this.dataSource,
     Map<String, double> rates = const {},
     Map<String, double> sellRates = const {},
@@ -164,7 +166,8 @@ final class Ledger extends ChangeNotifier {
            : EntryRepository.placed(entries, entryPlaces),
        _budgets = BudgetRepository(budgets),
        _recurring = RecurringRepository(recurring),
-       _goals = GoalRepository(goals) {
+       _goals = GoalRepository(goals),
+       _captures = CaptureRepository(captures) {
     _holdings = HoldingRepository(
       holdings,
       moveOf: _market.latestMoveOf,
@@ -241,6 +244,7 @@ final class Ledger extends ChangeNotifier {
   final BudgetRepository _budgets;
   final RecurringRepository _recurring;
   final GoalRepository _goals;
+  final CaptureRepository _captures;
 
   /// Entries deleted lately, newest first, until restored.
   final TrashRepository _trash;
@@ -268,6 +272,7 @@ final class Ledger extends ChangeNotifier {
   BudgetReader get budgets => _budgets;
   RecurringReader get recurring => _recurring;
   GoalReader get goals => _goals;
+  CaptureReader get captures => _captures;
   TrashReader get trash => _trash;
   MarketDataReader get marketData => _market;
   ReceiptReader get receipts => _receipts;
@@ -504,6 +509,12 @@ final class Ledger extends ChangeNotifier {
     context: _context,
     goalRepository: _goals,
   );
+  late final captureCommands = CaptureCommands(
+    context: _context,
+    captures: _captures,
+    entries: entryCommands,
+    book: (entries: _entries, trash: _trash),
+  );
   late final recurringCommands = RecurringCommands(
     context: _context,
     recurringRepository: _recurring,
@@ -571,6 +582,7 @@ final class Ledger extends ChangeNotifier {
     _budgets.replaceWith(fresh._budgets.all);
     _recurring.replaceWith(fresh._recurring.all);
     _goals.replaceWith(fresh._goals.all);
+    _captures.replaceWith(fresh._captures.all);
     _trash.replaceWith(fresh._trash.all);
     // The book read again counts on with the same clock
     // (`keptTrashClock`), or one of its own where its count is another.

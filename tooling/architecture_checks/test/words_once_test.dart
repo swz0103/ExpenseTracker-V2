@@ -90,7 +90,9 @@ const _apart = {
   '還原備份':
       "the diagnostics' heading of an unforeseen restore failure, "
       "and the load-failed page's button",
-  '略過': "the tour's way out, and a recurring item's day let go",
+  '略過':
+      "the tour's way out, a recurring item's day let go, and a purchase "
+      'of 通知匣 left out',
 };
 
 /// The files that hold the words.

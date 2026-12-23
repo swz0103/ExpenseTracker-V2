@@ -40,11 +40,17 @@ Future<bool> editAccount(
   BuildContext context,
   Ledger ledger, {
   Account? account,
+  AccountKind? kind,
   String? currency,
 }) async {
   final gone = await showSheet<bool>(
     context,
-    (_) => AccountEditor(ledger: ledger, account: account, currency: currency),
+    (_) => AccountEditor(
+      ledger: ledger,
+      account: account,
+      kind: kind,
+      currency: currency,
+    ),
   );
   return gone ?? false;
 }

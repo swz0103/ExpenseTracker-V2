@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-
-import '../sizes.dart';
-
 import 'package:flutter/rendering.dart';
 
 import '../glyphs.dart';
+import '../shape.dart';
+import '../sizes.dart';
 import '../theme.dart';
+import 'colours.dart';
 import 'one_line.dart';
 import '../spacing.dart';
 import '../words/words.dart';
@@ -184,17 +186,68 @@ class HeaderButton extends StatelessWidget {
     required this.glyph,
     required this.label,
     required this.onTap,
+    this.count = 0,
   });
 
   final Glyph glyph;
+
+  /// What it opens, read out with how many wait there when some do.
   final String label;
   final VoidCallback onTap;
+
+  /// How many wait behind it, on a mark at its corner; none for 0.
+  final int count;
 
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: label,
     onPressed: onTap,
-    icon: GlyphIcon(glyph, size: 24),
+    icon: count == 0
+        ? GlyphIcon(glyph, size: 24)
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GlyphIcon(glyph, size: 24),
+              Positioned(
+                left: Space.s4,
+                bottom: Space.s4 - Space.half,
+                child: _CountMark(count),
+              ),
+            ],
+          ),
+  );
+}
+
+/// How many wait behind a [HeaderButton]: at most 99, as a mark as small
+/// as an icon's corner has room for, its figures not made larger with the
+/// text (the button's label says them).
+class _CountMark extends StatelessWidget {
+  const _CountMark(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: Space.s4,
+    constraints: const BoxConstraints(minWidth: Space.s4),
+    padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: solidFill(AppColors.accent),
+      borderRadius: BorderRadius.circular(Radii.full),
+    ),
+    child: ExcludeSemantics(
+      child: Text(
+        '${math.min(count, 99)}',
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+          fontSize: TextSize.tiny,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          color: solidInk(AppColors.accent),
+        ),
+      ),
+    ),
   );
 }
 

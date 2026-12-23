@@ -196,6 +196,7 @@ const _forms = {
   '定期交易 其他設定',
   'review: 編輯券商帳戶',
   '編輯目標',
+  '編輯紀錄',
 };
 
 /// The made-up figures a place shows as a sample of what it does.

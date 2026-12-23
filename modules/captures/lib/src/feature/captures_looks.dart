@@ -1,0 +1,128 @@
+import 'package:design/display/amount.dart';
+import 'package:design/feedback.dart';
+import 'package:design/glyphs.dart';
+import 'package:flutter/material.dart';
+import 'package:shell/book.dart';
+
+import '../model/captures_book.dart';
+import '../model/notice_access.dart';
+
+/// Tells when [access] changes: a model knows no Flutter to say so in.
+Listenable accessChanges(NoticeAccess access) => _AccessChanges(access);
+
+final class _AccessChanges implements Listenable {
+  const _AccessChanges(this._access);
+
+  final NoticeAccess _access;
+
+  @override
+  void addListener(VoidCallback listener) => _access.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _access.removeListener(listener);
+}
+
+/// The captures module's pages.
+abstract final class CapturesPages {
+  /// 通知匣.
+  static const captures = PageKey('captures.captures');
+
+  /// 處理過的.
+  static const done = PageKey('captures.done');
+}
+
+/// What the app draws and asks for 通知匣: how a category and a card look,
+/// a card picked among the book's, and a change the book may refuse.
+final class CapturesLooks {
+  const CapturesLooks({
+    required this.categoryLook,
+    required this.cardLook,
+    required this.pickCard,
+    required this.refusalShown,
+  });
+
+  /// The icon and colour of the category of a name.
+  final (Glyph, Color) Function(BookView book, String category) categoryLook;
+
+  /// The icon and colour of the card of an id.
+  final (Glyph, Color) Function(BookView book, String card) cardLook;
+
+  /// Asks which card, under `title`, or none of them, said as `skip`:
+  /// the card's id, [CaptureCard.none], or null when closed.
+  final Future<String?> Function(
+    BuildContext context,
+    BookView book, {
+    required String title,
+    required String skip,
+  })
+  pickCard;
+
+  /// Runs `command`; when the book refuses it, says why and returns
+  /// false.
+  final bool Function(BuildContext context, void Function() command)
+  refusalShown;
+}
+
+/// One page of 通知匣 as it is given: the book and frame ([page]), what
+/// waits in that book ([book]), whether the phone's notices are read
+/// ([access]) and what the app draws for it ([looks]).
+final class CapturesScope {
+  const CapturesScope(this.page, this.book, this.access, this.looks);
+
+  final PageContext page;
+  final CapturesBook book;
+  final NoticeAccess access;
+  final CapturesLooks looks;
+
+  ShellNav get nav => page.nav;
+
+  bool get _hidden => page.book.amountsHidden;
+
+  /// [value] spent as it is written, dots while amounts are hidden.
+  String spent(int value) =>
+      shownAmount(value, sense: AmountSense.spending, hidden: _hidden);
+
+  /// [value] as it is written, dots while amounts are hidden.
+  String money(int value) => shownAmount(value, hidden: _hidden);
+
+  /// [value] spent as a screen reader says it.
+  String spoken(int value) =>
+      spokenAmount(value, sense: AmountSense.spending, hidden: _hidden);
+
+  /// Tells when what the pages show changes.
+  Listenable get changes => Listenable.merge([
+    page.book.watch(const {
+      BookTopic.captures,
+      BookTopic.entries,
+      BookTopic.accounts,
+      BookTopic.categories,
+    }),
+    accessChanges(access),
+  ]);
+
+  /// Makes [change], one that can be taken back, and tells it as [done]
+  /// with 復原; a change the book refuses, here or on 復原, is said
+  /// instead. Whether it went through.
+  bool tell(
+    BuildContext context,
+    String done,
+    VoidCallback? Function() change,
+  ) {
+    VoidCallback? undo;
+    final went = looks.refusalShown(context, () => undo = change());
+    final back = undo;
+    if (!went || back == null) return false;
+    // The page may be gone by then; the note is still there.
+    final messenger = ScaffoldMessenger.of(context);
+    showUndo(
+      context,
+      done,
+      () => looks.refusalShown(
+        context.mounted ? context : messenger.context,
+        back,
+      ),
+    );
+    return true;
+  }
+}

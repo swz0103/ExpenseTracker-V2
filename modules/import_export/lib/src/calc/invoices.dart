@@ -28,7 +28,7 @@ String guessCategory(
   if (usedBefore != null) return usedBefore;
   final known = spending();
   final text = '$merchant $items'.toUpperCase();
-  for (final MapEntry(key: mark, value: words) in merchantHints.entries) {
+  for (final (mark, words) in merchantHints) {
     if (!words.any((w) => text.contains(w.toUpperCase()))) continue;
     final named = _starterNames[mark];
     final hinted =

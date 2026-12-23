@@ -5,6 +5,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 
 import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
@@ -52,6 +53,14 @@ class ComposerState extends State<Composer>
 
   Ledger get composerLedger => widget.ledger;
 
+  /// The purchase of 通知匣 the form is opened for, if any.
+  late final _heard = composerLedger.captures.ofEntry(widget.draft?.id ?? '');
+
+  /// Whether it is changed, not made: an entry, or a purchase read; one no
+  /// reader could read is written as a new entry.
+  late final _changing =
+      widget.entry != null || (_heard != null && _heard.text == null);
+
   /// This ledger's forms put aside, by tab.
   ComposeDrafts get _drafts => ComposeDrafts(
     composerLedger.drafts,
@@ -65,6 +74,9 @@ class ComposerState extends State<Composer>
 
   /// The draft that tab had before, put back when the app returns.
   String? _before;
+
+  /// The tab whose form put aside was taken up: done with once kept.
+  ComposeMode? _taken;
 
   /// A choice open in place of the form, if any.
   ComposerPage? _page;
@@ -112,6 +124,7 @@ class ComposerState extends State<Composer>
   void _takeDraft(ComposeDraft draft) {
     form.restore(draft.entry, draft.receipt, picked: draft.picked);
     form.date = draft.dateOn(composerLedger.today);
+    _taken = form.tab;
     if (draft.lent != null && form.mode == ComposeMode.expense) {
       form.lent = draft.lent;
       form.notePeopleGone();
@@ -217,7 +230,7 @@ class ComposerState extends State<Composer>
   /// row; a new plain entry needs none.
   List<(String, Color)> get _marks => [
     if (form.refunded != null) (Words.refund, AppColors.positive),
-    if (widget.entry != null && !viewing) ('編輯中', AppColors.accent),
+    if (_changing && !viewing) ('編輯中', AppColors.accent),
   ];
 
   @override
@@ -265,9 +278,7 @@ class ComposerState extends State<Composer>
   /// away again, unless it was put aside with 暫存 before.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (widget.entry != null || viewing || form.refunded != null) {
-      return;
-    }
+    if (_changing || _heard != null || form.refunded != null) return;
     switch (state) {
       case AppLifecycleState.paused || AppLifecycleState.hidden:
         if (_keptAway || (form.amount == 0 && form.receipt == null)) {
@@ -312,7 +323,7 @@ class ComposerState extends State<Composer>
       setState(() => shownProblem = describeProblem(error));
       return;
     }
-    _drafts.remove(form.tab);
+    if (_taken == form.tab) _drafts.remove(form.tab);
     EditGuard.close(context, (ComposeOutcome.saved, entry));
   }
 
@@ -322,12 +333,9 @@ class ComposerState extends State<Composer>
     EditGuard.close(context);
   }
 
-  /// Closes for the entry to be deleted, told with 復原 (D82).
-  void _delete() {
-    final entry = widget.entry;
-    if (entry == null) return;
-    EditGuard.close(context, (ComposeOutcome.deleted, entry));
-  }
+  /// Closes for [gone] to be deleted, or left out of 通知匣 (D82).
+  void _leaveOut(Entry gone) =>
+      EditGuard.close(context, (ComposeOutcome.deleted, gone));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -344,6 +352,7 @@ class ComposerState extends State<Composer>
       );
     }
     final entry = widget.entry;
+    final gone = entry ?? (_heard == null ? null : widget.draft);
     final refunded = form.refunded;
     final canRefund =
         viewing &&
@@ -380,9 +389,13 @@ class ComposerState extends State<Composer>
         // 刪除 or 暫存 and the main button stay at the foot of the sheet,
         // in reach however long the form is.
         FormFooter(
-          discard: entry != null ? Words.delete : '暫存',
+          discard: entry != null
+              ? Words.delete
+              : _heard != null
+              ? CaptureWords.skip
+              : '暫存',
           discardColor: entry != null ? AppColors.danger : AppColors.muted,
-          onDiscard: entry != null ? _delete : _putAside,
+          onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
           onRefund: canRefund
               ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
               : null,
@@ -496,7 +509,7 @@ class ComposerState extends State<Composer>
             )
           else if (viewing)
             Center(child: Pill(form.mode.label, color: form.mode.color))
-          else if (entry == null)
+          else if (!_changing)
             EntryTypeTabs(
               labels: [for (final m in ComposeForm.tabs) m.label],
               selected: ComposeForm.tabs.indexOf(form.tab),
@@ -508,18 +521,7 @@ class ComposerState extends State<Composer>
                 _fresh();
               }),
             ),
-          if (_marks.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s1, right: Space.s2),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                children: [
-                  for (final (label, color) in _marks)
-                    Pill(label, color: color, tinted: true),
-                ],
-              ),
-            ),
+          if (_marks.isNotEmpty) FormMarks(_marks),
         ],
       ),
     );

@@ -44,6 +44,7 @@ class EntriesPage extends StatefulWidget {
     required this.ledger,
     required this.nav,
     this.search = '',
+    this.inbox,
   });
 
   final Ledger ledger;
@@ -52,6 +53,9 @@ class EntriesPage extends StatefulWidget {
   /// The words the page opens searching for, from 看全部 on 搜尋; none
   /// when opened from its tab.
   final String search;
+
+  /// The way to 通知匣, beside the title; none on 看全部.
+  final Widget? inbox;
 
   @override
   State<EntriesPage> createState() => _EntriesPageState();
@@ -85,6 +89,18 @@ class _EntriesPageState extends State<EntriesPage> {
   final _opened = <DateTime>{};
 
   String get _words => (_search ?? '').trim();
+
+  /// The title, named as its tab is (UX-08): kept, as nothing in it
+  /// follows the entries.
+  late Widget _title = _titled();
+
+  Widget _titled() => PageHeader(Words.records, trailing: widget.inbox);
+
+  @override
+  void didUpdateWidget(EntriesPage old) {
+    super.didUpdateWidget(old);
+    if (old.inbox != widget.inbox) _title = _titled();
+  }
 
   @override
   void dispose() {
@@ -340,8 +356,7 @@ class _EntriesPageState extends State<EntriesPage> {
     final searching = words.isNotEmpty;
     final account = filter.account;
     return [
-      // Named as its tab is (UX-08).
-      const PageHeader(Words.records),
+      _title,
       // On a row of its own, in words (2026-12-20).
       MonthSwitch(
         month: _month,

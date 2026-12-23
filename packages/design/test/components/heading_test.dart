@@ -1,4 +1,5 @@
 import 'package:design/components.dart';
+import 'package:design/glyphs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,5 +34,58 @@ void main() {
       );
     }
     semantics.dispose();
+  });
+
+  group('a button of a title row', () {
+    Future<void> show(WidgetTester tester, int count, {double text = 1}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(text)),
+              child: Scaffold(
+                body: Center(
+                  child: HeaderButton(
+                    glyph: Glyph.inbox,
+                    label: '通知匣，$count 筆',
+                    count: count,
+                    onTap: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('has a mark with how many wait, at most 99, and none for '
+        'none', (tester) async {
+      await show(tester, 0);
+      expect(find.byType(Text), findsNothing);
+      await show(tester, 7);
+      expect(find.text('7'), findsOneWidget);
+      await show(tester, 120);
+      expect(find.text('99'), findsOneWidget);
+    });
+
+    testWidgets('is as large with the mark as without, in large text too', (
+      tester,
+    ) async {
+      await show(tester, 0);
+      final plain = tester.getRect(find.byType(HeaderButton));
+      final icon = tester.getRect(find.byType(GlyphIcon));
+      await show(tester, 7, text: 2);
+      expect(tester.getRect(find.byType(HeaderButton)), plain);
+      expect(tester.getRect(find.byType(GlyphIcon)), icon);
+      final mark = tester.getRect(find.text('7'));
+      expect(plain.contains(mark.topLeft), isTrue);
+      expect(plain.contains(mark.bottomRight), isTrue);
+    });
+
+    testWidgets('is read as its label alone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(tester, 7);
+      expect(find.bySemanticsLabel('7'), findsNothing);
+      expect(find.byTooltip('通知匣，7 筆'), findsOneWidget);
+      semantics.dispose();
+    });
   });
 }
