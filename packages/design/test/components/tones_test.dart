@@ -246,6 +246,36 @@ void main() {
     );
   });
 
+  test('the home-screen widget\'s words read in both themes', () {
+    double light(int value) => Color(value).computeLuminance();
+    double contrast(int a, int b) {
+      final (x, y) = (light(a), light(b));
+      return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+    }
+
+    for (final of in <int Function(Shade)>[
+      (shade) => shade.light,
+      (shade) => shade.darkValue,
+    ]) {
+      for (final (words, on) in const [
+        (WidgetColors.ink, WidgetColors.card),
+        (WidgetColors.ink, WidgetColors.tile),
+        (WidgetColors.muted, WidgetColors.card),
+        (WidgetColors.near, WidgetColors.card),
+        (WidgetColors.accent, WidgetColors.card),
+        (WidgetColors.expense, WidgetColors.card),
+        (WidgetColors.expense, WidgetColors.expenseTint),
+        (WidgetColors.income, WidgetColors.incomeTint),
+      ]) {
+        expect(
+          contrast(of(words), of(on)),
+          greaterThanOrEqualTo(4.5),
+          reason: '$words on $on',
+        );
+      }
+    }
+  });
+
   test('the light theme fills with the colour itself', () {
     Shade.dark = false;
     everyHue(

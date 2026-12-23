@@ -33,7 +33,8 @@ class MostCard extends StatelessWidget {
     return StoryCard(
       month: month,
       title: RecapWords.most,
-      children: [
+      color: color,
+      head: [
         MergeSemantics(
           child: Row(
             children: [
@@ -60,15 +61,20 @@ class MostCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Space.s4),
-        if (story.lunches case final lunches?)
-          _Lunches(scope: scope, lunches: lunches, color: color)
-        else
-          _OfHundred(part: story.ofHundred, color: color),
+      ],
+      children: [
+        GroupBox(
+          child: switch (story.lunches) {
+            final lunches? => _Lunches(
+              scope: scope,
+              lunches: lunches,
+              color: color,
+            ),
+            null => _OfHundred(part: story.ofHundred, color: color),
+          },
+        ),
         if (story.next.isNotEmpty) ...[
-          const SizedBox(height: Space.s4),
-          const Text(RecapWords.next, style: mutedSmall),
-          const SizedBox(height: Space.s2),
+          const StoryLabel(RecapWords.next),
           SmallCards([
             for (final (name, amount) in story.next)
               SmallCard(
@@ -113,12 +119,26 @@ class _Lunches extends StatelessWidget {
         Text(RecapWords.lunches(lunches.count), style: _said),
         const SizedBox(height: Space.s2),
         ExcludeSemantics(
-          child: Wrap(
-            spacing: Space.half,
-            runSpacing: Space.half,
+          child: Column(
             children: [
-              for (var i = 0; i < bowls; i++)
-                GlyphIcon(Glyph.food, size: IconTile.inline, color: color),
+              for (var row = 0; row < bowls; row += _bowlsAcross)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.half / 2),
+                  child: Row(
+                    children: [
+                      for (var i = row; i < row + _bowlsAcross; i++)
+                        Expanded(
+                          child: i < bowls
+                              ? GlyphIcon(
+                                  Glyph.food,
+                                  size: IconTile.inline,
+                                  color: color,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
@@ -149,6 +169,10 @@ class _Lunches extends StatelessWidget {
 }
 
 const _mostBowls = 50;
+
+/// Ten to a row, as wide as the card: easy to count, and even at its
+/// right edge.
+const _bowlsAcross = 10;
 
 /// A hundred squares, the part of every hundred dollars that went there
 /// filled.

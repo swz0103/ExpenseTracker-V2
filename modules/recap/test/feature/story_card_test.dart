@@ -1,4 +1,5 @@
 import 'package:design/app_mark.dart';
+import 'package:design/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recap/src/feature/story_card.dart';
@@ -6,20 +7,31 @@ import 'package:ledger_recap/src/feature/story_card.dart';
 import '../support/screen.dart';
 
 void main() {
-  testWidgets('a card says its month and what it tells, and whose app it is '
-      'from at its foot', (tester) async {
+  testWidgets('what it comes down to stands on the tint, under the month, '
+      'what is told and whose app it is from; the rest under it', (
+    tester,
+  ) async {
     await onScreen(
       tester,
-      StoryCard(month: month, title: '存下多少', children: const [Text('內容')]),
+      StoryCard(
+        month: month,
+        title: '存下多少',
+        color: Colors.teal,
+        head: const [Text('數字')],
+        children: const [Text('內容')],
+      ),
     );
     double top(String words) => tester.getTopLeft(find.text(words)).dy;
     final down = [
-      for (final words in ['2026 年 9 月', '存下多少', '內容', '記帳本']) top(words),
+      for (final words in ['2026 年 9 月', '存下多少', '數字', '內容']) top(words),
     ];
     expect(down, [...down]..sort());
-    // As tall as its room: the foot stays at the bottom.
-    expect(top('記帳本'), greaterThan(1500));
-    expect(find.byType(AppMark), findsOneWidget);
+    Finder tinted(Finder what) =>
+        find.descendant(of: find.byType(ColorCard), matching: what);
+    expect(tinted(find.text('記帳本')), findsOneWidget);
+    expect(tinted(find.byType(AppMark)), findsOneWidget);
+    expect(tinted(find.text('數字')), findsOneWidget);
+    expect(tinted(find.text('內容')), findsNothing);
   });
 
   testWidgets('small cards stand side by side, and under one another with '

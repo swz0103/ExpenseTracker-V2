@@ -12,10 +12,13 @@ void main() {
     );
     expect(find.text('2026/12/6 到 2027/3/5，過了就不能領'), findsOneWidget);
     expect(find.textContaining('帶身分證和中獎的發票'), findsOneWidget);
-    expect(find.textContaining('所得稅'), findsNothing);
+    for (final head in ['什麼時候領', '紙本發票', '載具發票', '同時中好幾個獎']) {
+      expect(find.text(head), findsOneWidget);
+    }
+    expect(find.text('所得稅'), findsNothing);
 
     final third = FakeBook([bought('AA10096005')]);
     await onCard(tester, ClaimCard(scopeOf(third).checkOf(autumn)));
-    expect(find.textContaining('所得稅'), findsOneWidget);
+    expect(find.text('所得稅'), findsOneWidget);
   });
 }

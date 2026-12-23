@@ -33,12 +33,10 @@ class VisitsCard extends StatelessWidget {
   Widget build(BuildContext context) => StoryCard(
     month: month,
     title: RecapWords.often,
-    children: [
+    color: _color,
+    head: [
       Text(story.merchant, style: _name),
       StoryFigure(RecapWords.times(story.days.length)),
-      const SizedBox(height: Space.s3),
-      _Stamps(days: story.days, color: _color),
-      const SizedBox(height: Space.s4),
       FigureColumns([
         FigureColumn(
           label: RecapWords.spentThere,
@@ -60,10 +58,13 @@ class VisitsCard extends StatelessWidget {
             },
           ),
       ]),
+    ],
+    children: [
+      GroupBox(
+        child: _Stamps(days: story.days, color: _color),
+      ),
       if (story.next.isNotEmpty) ...[
-        const SizedBox(height: Space.s4),
-        const Text(RecapWords.next, style: mutedSmall),
-        const SizedBox(height: Space.s2),
+        const StoryLabel(RecapWords.next),
         SmallCards([
           for (final (merchant, times, spent) in story.next)
             SmallCard(
