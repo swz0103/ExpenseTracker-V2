@@ -41,7 +41,7 @@ List<CaptureDraft> draftsOf(CapturesBook book) {
         if (!e.id.startsWith(Capture.entryPrefix)) e,
     ];
     final at = left.indexWhere(
-      (e) => e.amount == capture.amount && _mayBeOn(e.account, capture, cards),
+      (e) => e.amount == capture.amount && mayBeOn(e.account, capture, cards),
     );
     if (at < 0) return false;
     left.removeAt(at);
@@ -61,7 +61,7 @@ List<CaptureDraft> draftsOf(CapturesBook book) {
 
 /// Whether an entry on [account] can be [capture]'s: not when that is a
 /// card known to end in other digits.
-bool _mayBeOn(String account, Capture capture, List<CaptureCard> cards) {
+bool mayBeOn(String account, Capture capture, List<CaptureCard> cards) {
   final digits = cards.where((c) => c.id == account).firstOrNull?.lastFour;
   return digits == null ||
       capture.lastFour == null ||

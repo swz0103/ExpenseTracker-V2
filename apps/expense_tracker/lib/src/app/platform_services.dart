@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:ledger_captures/ledger_captures.dart'
-    show MailAccess, NoMail, NoNotices, NoticeAccess;
+import 'package:ledger_captures/ledger_captures.dart' show CaptureSources;
 
 import '../core/platform/sync_job.dart';
 import '../features/settings/model/app_update.dart';
@@ -38,8 +37,7 @@ final class PlatformServices {
     this.phone,
     this.market,
     this.lottery,
-    this.notices = const NoNotices(),
-    this.mail = const NoMail(),
+    this.captures = const CaptureSources(),
     this.update,
     this.scanQr,
     this.pinWidget,
@@ -95,11 +93,8 @@ final class PlatformServices {
   /// (the preview, a test) those of the preferences, none downloaded.
   final LotteryFeed? lottery;
 
-  /// Whether the phone lets its notices be read, on Android.
-  final NoticeAccess notices;
-
-  /// Whether the person's Gmail is read, on Android.
-  final MailAccess mail;
+  /// Where 通知匣 hears of purchases from.
+  final CaptureSources captures;
 
   /// Newer versions of the app, on Android.
   final AppUpdate? update;

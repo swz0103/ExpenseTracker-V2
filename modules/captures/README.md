@@ -4,9 +4,9 @@
 
 ## 做什麼
 
-- `calc/`：`NoticeReader` 是讀得懂的銀行，一家一個；`captureFrom` 把一則通知讀成 `Capture`，看不懂的（外幣、退款）不猜，原文留著給人看。`draftsOf` 算出每一筆入帳後的樣子：末四碼對到哪張卡、店名與分類照你上次怎麼記、帳本裡是不是像已經記過了。`groupsOf` 一張卡一組。
-- `model/`：`CapturesBook` 是讀寫帳本的窄介面、`NoticeAccess` 是「手機准不准讀通知」，都由 App 實作；`CaptureWords` 是模組的全部用詞，`NoticeWords` 是銀行通知的寫法。
-- `feature/`：頁面 `CapturesPage`（通知匣）、`CapturesDonePage`（處理過的），「設定 › 匯入與匯出」的 `AccessCard`（讀刷卡通知）；`CapturesModule.install` 把它們加到 `ShellPoints`。
+- `calc/`：`NoticeReader` 是讀得懂的銀行，一家一個；`captureFrom` 把一則通知讀成 `Capture`，看不懂的（外幣、退款）不猜，原文留著給人看。`draftsOf` 算出每一筆入帳後的樣子：末四碼對到哪張卡、店名與分類照你上次怎麼記、帳本裡是不是像已經記過了。`groupsOf` 一張卡一組。`sureOf` 挑出什麼都不用問的，給「刷卡自動入帳」用。
+- `model/`：`CapturesBook` 是讀寫帳本的窄介面、`CaptureSources` 是從哪裡聽到消費（通知、信件）與開著自動入帳沒有，都由 App 實作；`CaptureWords` 是模組的全部用詞，`NoticeWords` 是銀行通知的寫法。
+- `feature/`：頁面 `CapturesPage`（通知匣）、`CapturesDonePage`（處理過的），「設定 › 匯入與匯出」的 `AccessCard`（讀刷卡通知）、`MailCard`（從 Gmail 帶入）與 `SelfBookingCard`（刷卡自動入帳）；`CapturesModule.install` 把它們加到 `ShellPoints`。
 
 ## 加一家銀行
 
@@ -27,5 +27,5 @@
 ## 不做什麼
 
 - 不碰手機：收通知在 Android 的 `CardNotices.kt`，問權限在 App 的 `features/captures/`。
-- 不自己入帳：按了「入帳」才寫進帳本。
+- 不自己入帳：按了「入帳」才寫進帳本；「刷卡自動入帳」由 App 的 `CaptureIntake` 做，這裡只說哪幾筆夠確定。
 - 不判斷兩則通知是不是同一筆：那是 `ledger_entries` 的 `Capture.sameAs`。

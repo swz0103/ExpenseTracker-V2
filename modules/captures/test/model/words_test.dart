@@ -17,6 +17,7 @@ void main() {
   test('what was done is told in the past, with how many', () {
     expect(CaptureWords.didBook(2), '已入帳 2 筆');
     expect(CaptureWords.didSkip(1), '已略過 1 筆');
+    expect(CaptureWords.didBookSelf(3), '刷卡自動入帳 3 筆');
     expect(CaptureWords.didCard('5678', '日常卡'), '以後末四碼 5678 就記在「日常卡」');
   });
 

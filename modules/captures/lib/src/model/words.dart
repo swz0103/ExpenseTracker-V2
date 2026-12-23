@@ -96,6 +96,14 @@ abstract final class CaptureWords {
   /// What a person may type to find that setting.
   static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件'];
 
+  // Booking what leaves nothing to ask.
+  static const selfBooking = '刷卡自動入帳';
+  static const selfBookingWhich = '認得的卡、記過的店';
+  static String didBookSelf(int count) => '$selfBooking ${_entries(count)}';
+
+  /// What a person may type to find that setting.
+  static const selfBookingTopics = ['自動帶入', '自動記帳', '通知匣'];
+
   // Where a purchase was heard of.
   static const from = '來源';
   static const cathay = '國泰世華通知';

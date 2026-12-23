@@ -368,8 +368,7 @@ class SettingsPage extends StatelessWidget {
     final book = LedgerBook(
       ledger,
       files: filesOf(services.backupManager),
-      notices: services.notices,
-      mail: services.mail,
+      captures: services.captures,
     );
     final frame = AppShellNav(nav, route: modules.route);
     return [

@@ -89,6 +89,9 @@ abstract final class ErrorSteps {
   /// A bank's mails could not be read from the person's Gmail.
   static const mail = 'Gmail 讀信';
 
+  /// Purchases heard of could not be booked by themselves.
+  static const captures = '刷卡自動入帳';
+
   /// The chosen calendar could not be brought up to date: tried again at
   /// the next change or start.
   static const calendarSync = '日曆同步';

@@ -12,6 +12,7 @@ import 'package:expense_tracker/src/core/platform/preferences.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/accounts/model/account_settings.dart';
 import 'package:expense_tracker/src/features/lock/model/lock_settings.dart';
+import 'package:expense_tracker/src/features/captures/model/capture_settings.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
 import 'package:expense_tracker/src/features/lottery/model/lottery_numbers.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
@@ -628,6 +629,9 @@ void main() {
       for (final t in MailTopic.values) {
         follow(t.name, choices.mail.watch({t}));
       }
+      for (final t in CaptureTopic.values) {
+        follow(t.name, choices.captures.watch({t}));
+      }
     });
 
     test('a backup noted in the background plans no reminders and writes '
@@ -649,6 +653,7 @@ void main() {
       choices.accounts.setMilestoneStep(50000);
       choices.lottery.keep(demoNumbers());
       choices.mail.turnOn(DateTime.utc(2026, 12, 14));
+      choices.captures.update(bookSure: true);
       expect(told, {
         'look': 1,
         'reminders': 1,
@@ -660,6 +665,7 @@ void main() {
         'milestones': 1,
         'numbers': 1,
         'reading': 1,
+        'booking': 1,
       });
     });
 

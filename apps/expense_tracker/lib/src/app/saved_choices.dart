@@ -12,6 +12,7 @@ import '../core/platform/saved_state.dart';
 import '../core/platform/state_folder.dart';
 import '../features/accounts/model/account_settings.dart';
 import '../features/backup/model/backup_settings.dart';
+import '../features/captures/model/capture_settings.dart';
 import '../features/captures/model/mail_settings.dart';
 import '../features/lock/model/lock_settings.dart';
 import '../features/lottery/model/lottery_numbers.dart';
@@ -35,7 +36,8 @@ final class SavedChoices {
       updates = UpdateSettings(),
       accounts = AccountSettings(),
       lottery = LotteryNumbers(),
-      mail = MailSettings();
+      mail = MailSettings(),
+      captures = CaptureSettings();
 
   /// What the whole app keeps: its look, the first-start tour, the broker
   /// terms' copy.
@@ -65,6 +67,9 @@ final class SavedChoices {
   /// Whether the person's Gmail is read.
   final MailSettings mail;
 
+  /// Whether purchases heard of are booked by themselves.
+  final CaptureSettings captures;
+
   /// Every part, the app's first.
   List<SavedState<Enum>> get _all => [
     app,
@@ -76,6 +81,7 @@ final class SavedChoices {
     accounts,
     lottery,
     mail,
+    captures,
   ];
 
   /// Every part's keys, as the one settings file of 0.22 had them: what
@@ -90,6 +96,7 @@ final class SavedChoices {
     AccountSettings.savedAs,
     LotteryNumbers.savedAs,
     MailSettings.savedAs,
+    CaptureSettings.savedAs,
   ];
 
   /// What the background jobs read; null in memory only.

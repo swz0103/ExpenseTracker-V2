@@ -4,6 +4,7 @@ import 'package:design/glyphs.dart';
 import 'package:flutter/material.dart';
 import 'package:shell/book.dart';
 
+import '../model/capture_sources.dart';
 import '../model/captures_book.dart';
 import '../model/mail_access.dart';
 import '../model/notice_access.dart';
@@ -70,23 +71,23 @@ final class CapturesLooks {
 }
 
 /// One page of 通知匣 as it is given: the book and frame ([page]), what
-/// waits in that book ([book]), whether the phone's notices and the
-/// person's mail are read ([access], [mail]) and what the app draws for it
-/// ([looks]).
+/// waits in that book ([book]), where that is heard of ([sources]) and
+/// what the app draws for it ([looks]).
 final class CapturesScope {
   const CapturesScope(
     this.page,
     this.book,
     this.looks, {
-    required this.access,
-    required this.mail,
+    required this.sources,
   });
 
   final PageContext page;
   final CapturesBook book;
-  final NoticeAccess access;
-  final MailAccess mail;
+  final CaptureSources sources;
   final CapturesLooks looks;
+
+  NoticeAccess get access => sources.notices;
+  MailAccess get mail => sources.mail;
 
   ShellNav get nav => page.nav;
 

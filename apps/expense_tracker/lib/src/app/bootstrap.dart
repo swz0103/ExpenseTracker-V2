@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-import 'package:design/display/amount.dart';
-
 import 'android/scanner_adapter.dart';
 import 'app.dart';
+import '../features/captures/model/self_booked.dart';
+import 'inbox_told.dart';
 import 'ledger_session.dart';
 import 'lifecycle_services.dart';
 import 'load_failed_page.dart';
@@ -27,10 +27,8 @@ import 'package:design/design_system.dart';
 import '../core/diagnostics/error_log.dart';
 import '../core/messages/loading_messages.dart';
 import '../features/backup/ui/restore_from_backup.dart';
-import '../core/messages/usual_name.dart';
 import '../core/ledger/ledger.dart';
 import '../features/recurring/ui/held_bookings.dart';
-import '../features/reminders/model/inbox_apply.dart';
 import '../core/platform/restore_sources.dart';
 import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
@@ -58,7 +56,6 @@ import '../core/platform/startup.dart';
 import '../core/platform/startup_state.dart';
 import '../core/time/app_clock.dart';
 import '../core/platform/uptime.dart';
-import '../core/messages/shell_messages.dart';
 
 /// Follows [startup] through the one lock gate ([LockGate]): the lock
 /// screen until a ledger is open, then the app on that ledger. Every
@@ -295,6 +292,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
     say: (note) {
       if (mounted) showNote(context, note);
     },
+    tellBooked: _tellSelfBooked,
     offerUpdate: (update) async {
       if (mounted) await showUpdatePanel(context, update);
     },
@@ -308,6 +306,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
     bringUp: _services.dataSource.bringUp,
     quarantined: () => _services.dataSource.quarantined,
     failed: (step) => _services.quiet.failed(step),
+    take: _services.captures.take,
     inbox: Platform.isAndroid
         ? () async {
             final inbox = await LedgerInbox.open(
@@ -337,8 +336,11 @@ class _OpenedLedgerState extends State<OpenedLedger>
     final tell = await QuarantineNotices(widget.startup.folder.quarantineTold)
         .toTell(start.quarantined);
     _afterFrame(() {
-      if (start.inbox case final inbox?) _tellInbox(start.ledger, inbox);
+      if (start.inbox case final inbox?) {
+        tellInbox(context, start.ledger, inbox);
+      }
       _tellBooked(start.ledger, start.booked, start.held);
+      _tellSelfBooked(start.selfBooked);
       if (tell.isNotEmpty) {
         unawaited(_tellQuarantined(tell, all: start.quarantined));
       }
@@ -410,36 +412,16 @@ class _OpenedLedgerState extends State<OpenedLedger>
         if (mounted) then();
       });
 
-  /// What the inbox booked, and what it could not, listed once.
-  void _tellInbox(Ledger ledger, InboxOutcome outcome) {
-    final booked = countOf(outcome.booked, CountUnit.entries);
-    if ((outcome.recorded, outcome.takeBack) case (final all, final undo?)) {
-      showUndo(
-        context,
-        ShellWords.inboxRecorded(
-          all.length == 1
-              ? usualName(
-                  all.single,
-                  currency: ledger.account(all.single.account).currency,
-                  hidden: ledger.amounts.hidden,
-                )
-              : countOf(all.length, CountUnit.entries),
-          outcome.booked > 0 ? booked : null,
-        ),
-        undo,
-      );
-    } else if (outcome.booked > 0) {
-      showNote(context, ShellWords.inboxBooked(booked));
-    }
-    if (outcome.review.isEmpty) return;
-    unawaited(_notice(ShellWords.inboxHeading, outcome.review.join('\n')));
-  }
-
   /// What the automatic booking did and left, told once (D61).
   late final _held = HeldBookings(notice: _notice);
   void _tellBooked(Ledger l, int booked, List<HeldBooking> held) => unawaited(
     _held.tell(context, l.recurringCommands, booked, held, today: l.today),
   );
+
+  /// What 刷卡自動入帳 booked, of the inbox or the mail.
+  void _tellSelfBooked(SelfBooked? booked) {
+    if (booked != null && mounted) tellSelfBooked(context, booked);
+  }
 
   Future<void> _notice(String title, String text) => tell(context, title, text);
 
@@ -516,8 +498,11 @@ class _OpenedLedgerState extends State<OpenedLedger>
       ledger.checkDay();
       _watchMidnight(ledger);
       final back = await _session.resume(ledger);
-      if (back.inbox case final inbox? when mounted) _tellInbox(ledger, inbox);
+      if (back.inbox case final inbox? when mounted) {
+        tellInbox(context, ledger, inbox);
+      }
       if (mounted) _tellBooked(ledger, back.booked, back.held);
+      _tellSelfBooked(back.selfBooked);
       if (_writable) _services.resumed();
     }).ignore();
   }
@@ -576,8 +561,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
           phone: _services.phone,
           market: _services.market,
           lottery: _services.lottery,
-          notices: _services.notices,
-          mail: _services.mail,
+          captures: _services.captures.sources,
           update: _services.update,
           // The camera is a trip the app sends the person on.
           scanQr: Platform.isAndroid
