@@ -32,6 +32,10 @@ Map<String, List<String>> bookRecords(Ledger l) {
     'goals': sorted(l.goals.all.map((g) => jsonEncode(goalToJson(g)))),
     'captures': sorted(l.captures.all.map((c) => jsonEncode(captureToJson(c)))),
     'trash': sorted(l.trash.all.map((t) => jsonEncode(trashedToJson(t)))),
+    'stock names': sorted([
+      for (final MapEntry(:key, :value) in l.settings.stockNames.entries)
+        '$key $value',
+    ]),
     'receipts': sorted(l.attachmentCommands.receiptFiles),
     'drafts': [for (final tab in draftTabs) '$tab ${l.drafts.of(tab)}'],
     'order of accounts': [for (final a in l.accounts.all) a.id],

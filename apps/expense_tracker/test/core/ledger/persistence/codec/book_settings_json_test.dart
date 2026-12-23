@@ -98,6 +98,70 @@ void main() {
     });
   });
 
+  group('the short names given to stocks (D212)', () {
+    test('codec: the row reads back; what is no name is left out, and a '
+        'row that cannot be read keeps none', () {
+      const names = {'2330': '護國神山', '0050': '大盤'};
+      expect(stockNamesKept(stockNamesBody(names)), names);
+      expect(jsonDecode(stockNamesBody(names)), {
+        'id': stockNamesSettingId,
+        'names': names,
+        '_v': recordVersion,
+      });
+      expect(stockNamesKept(null), isEmpty);
+      expect(
+        stockNamesKept('{"names": {"2330": 5, "0050": "", "2317": "鴻海"}}'),
+        {'2317': '鴻海'},
+      );
+      for (final body in ['{', '[]', '{"names": 3}', '{}']) {
+        expect(stockNamesKept(body), isEmpty, reason: body);
+      }
+    });
+
+    test('a name given is told once and kept; taken away it is gone, and '
+        'the broker\'s terms beside it stay', () async {
+      final ledger = await reopen();
+      expect(ledger.settings.stockNames, isEmpty);
+      ledger.settingsCommands.setBroker(mine);
+      var told = 0;
+      ledger.settings.changes.addListener(() => told++);
+      ledger.settingsCommands
+        ..nameStock('2330', '護國神山')
+        ..nameStock('0050', '大盤')
+        ..nameStock('2330', '台積')
+        ..nameStock('2330', '台積')
+        ..nameStock('2317', null);
+      expect(told, 3);
+      final again = await reopen(ledger);
+      expect(again.settings.stockNames, {'2330': '台積', '0050': '大盤'});
+      expect(again.settings.broker, mine);
+      again.settingsCommands.nameStock('2330', null);
+      final last = await reopen(again);
+      expect(last.settings.stockNames, {'0050': '大盤'});
+    });
+
+    test('a name kept is a change of the book, so a backup is due', () {
+      final batch = WriteBatch(
+        stockNames: const {},
+        drafts: const {'expense': null},
+      );
+      expect(batch.onlyDrafts, isFalse);
+      expect(WriteBatch(stockNames: const {}).isEmpty, isFalse);
+      expect(batch.withLoans((_) => null).stockNames, isEmpty);
+      final withAccount = WriteBatch(
+        accounts: const [Account('a', '錢包', AccountKind.cash, 0)],
+        stockNames: const {'2330': '台積'},
+      ).withLoans((_) => null);
+      expect(withAccount.stockNames, {'2330': '台積'});
+    });
+
+    test('a book read again takes the names of the one read', () {
+      final kept = BookSettingsRepository(stockNames: const {'2330': '台積'})
+        ..replaceWith(BookSettingsRepository(stockNames: const {'0050': '大盤'}));
+      expect(kept.stockNames, {'0050': '大盤'});
+    });
+  });
+
   group('看過了 is kept with the fixes (D161)', () {
     final home = AutoFix(
       entry: 'e1',
@@ -291,9 +355,12 @@ void main() {
     expect(json['discount'], 5000);
   });
 
-  test('a backup carries the terms to another phone', () async {
+  test('a backup carries the terms and the short names of stocks to '
+      'another phone', () async {
     final ledger = await reopen();
-    ledger.settingsCommands.setBroker(mine);
+    ledger.settingsCommands
+      ..setBroker(mine)
+      ..nameStock('2330', '台積');
     await ledger.settled;
     final keys = (await KeyringCodec(
       kdf: PasswordKdf.insecureForTests,
@@ -320,6 +387,7 @@ void main() {
     SqlLedgerDataSource.checkRestored(into);
     final restored = await SqlLedgerDataSource(into, clock: clock()).load();
     expect(restored.settings.broker, mine);
+    expect(restored.settings.stockNames, {'2330': '台積'});
   });
 
   test("the phone's old preference is brought in once; the book's own "
@@ -557,7 +625,7 @@ final class _Disk implements LedgerDataSource {
       holdings: const [],
       budgets: const [],
       recurring: const [],
-      broker: broker,
+      settings: BookSettingsRepository(broker: broker),
       dataSource: this,
     );
   }

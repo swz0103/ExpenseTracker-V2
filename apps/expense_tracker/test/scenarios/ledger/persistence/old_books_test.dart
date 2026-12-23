@@ -95,7 +95,9 @@ void main() {
       ..putIfAbsent('order of goals', () => [])
       // Nor any purchase read from outside it, kept since then too.
       ..putIfAbsent('captures', () => [])
-      ..putIfAbsent('order of captures', () => []);
+      ..putIfAbsent('order of captures', () => [])
+      // Nor a short name given to a stock (D212).
+      ..putIfAbsent('stock names', () => []);
     // As the book read is compared: a trashed entry without the count of
     // time the book gives it as it opens, which a book kept since review
     // 139 lists too.

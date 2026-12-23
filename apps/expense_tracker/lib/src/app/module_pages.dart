@@ -7,7 +7,6 @@ import 'package:shell/points.dart';
 import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
-import '../features/investments/model/holding_names.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import 'ledger_book.dart';
 
@@ -17,7 +16,6 @@ import 'ledger_book.dart';
 final class ModulePages {
   ModulePages(
     this.contributions, {
-    this.holdingNames,
     this.lottery,
     this.notices = const NoNotices(),
   });
@@ -26,20 +24,15 @@ final class ModulePages {
   /// `installModules` installs them.
   factory ModulePages.installed([
     ModuleRegistry? registry,
-    HoldingNames? holdingNames,
     LotteryFeed? lottery,
     NoticeAccess notices = const NoNotices(),
   ]) => ModulePages(
     (registry ?? ModuleRegistry()).contributions,
-    holdingNames: holdingNames,
     lottery: lottery,
     notices: notices,
   );
 
   final Contributions contributions;
-
-  /// The short names given to stocks, for 投資; null where none are kept.
-  final HoldingNames? holdingNames;
 
   /// The invoice lottery's winning numbers, for 發票對獎; null where no
   /// page asks for them.
@@ -75,7 +68,7 @@ final class ModulePages {
     final page = pageOf(key);
     if (page == null) return null;
     final book = LedgerBook(ledger, lottery: lottery, notices: notices);
-    final frame = AppShellNav(nav, route: route, holdingNames: holdingNames);
+    final frame = AppShellNav(nav, route: route);
     return KeyedSubtree(
       key: ValueKey((key, id)),
       child: Builder(

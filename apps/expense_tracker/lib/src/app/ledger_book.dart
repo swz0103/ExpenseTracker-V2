@@ -10,7 +10,6 @@ import '../core/platform/sync_job.dart';
 import '../features/accounts/forms/account_editor.dart' as accounts;
 import '../features/accounts/forms/reconcile_sheet.dart';
 import '../features/backup/model/backup_manager.dart';
-import '../features/investments/model/holding_names.dart';
 import '../features/lottery/model/lottery_feed.dart';
 
 /// The book as a module's page reads and changes it ([BookView],
@@ -201,14 +200,10 @@ final class LedgerBook implements BookView, BookEdits {
 /// [Nav]: a module's page opens as the [ModuleRoute] [route] makes of
 /// it, returning to the page its module names.
 final class AppShellNav implements ShellNav {
-  const AppShellNav(this._nav, {required this.route, this.holdingNames});
+  const AppShellNav(this._nav, {required this.route});
 
   final Nav _nav;
   final ModuleRoute Function(PageKey page, {String? id}) route;
-
-  /// The short names given to stocks, for 投資; none where they are not
-  /// kept.
-  final HoldingNames? holdingNames;
 
   @override
   void back() => _nav.back();
