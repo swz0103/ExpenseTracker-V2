@@ -138,7 +138,6 @@ class LoanPage extends StatelessWidget {
 
   /// 原借 | 已還; none without the amount taken out.
   Widget? _figures(LoanReading reading) {
-    final share = debts.paidShare(reading.loan.id);
     return switch ((reading.loan.principal, reading.repaid)) {
       (final principal?, final repaid?) => FigureColumns([
         FigureColumn(
@@ -151,7 +150,6 @@ class LoanPage extends StatelessWidget {
           value: _shown.money(repaid),
           spoken: _spoken(repaid),
           color: AppColors.positive,
-          sub: share == null ? null : ratioWholePercent(share),
         ),
       ]),
       _ => null,

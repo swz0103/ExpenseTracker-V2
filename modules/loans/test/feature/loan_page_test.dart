@@ -57,7 +57,7 @@ void main() {
     // 120,000 - 90,000 = 30,000 paid, a quarter.
     expect(find.text('已還'), findsOneWidget);
     expect(find.text('30,000'), findsOneWidget);
-    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('已還 25%'), findsOneWidget);
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
@@ -334,7 +334,7 @@ void main() {
         ),
       );
       expect(find.text('本息平均 · 每月約 7,099'), findsOneWidget);
-      expect(find.text('填入目前已繳期數，計算會更準'), findsOneWidget);
+      expect(find.text('填已繳期數會更準'), findsOneWidget);
       await tester.tap(find.text('記一筆還款'));
       final draft = b.drafted!;
       // The bank's payment, its interest on what is owed now: not 286,000
@@ -405,7 +405,7 @@ void main() {
       ),
     );
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
-    await tester.tap(find.text('填入目前已繳期數，計算會更準'));
+    await tester.tap(find.text('填已繳期數會更準'));
     expect(b.asked, contains('editLoan car'));
   });
 
@@ -421,7 +421,7 @@ void main() {
         LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
       ),
     );
-    expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
+    expect(find.text('填已繳期數會更準'), findsNothing);
     expect(find.text('已繳 6／12 期'), findsOneWidget);
     expect(find.text('本息平均 · 每月約 10,000'), findsOneWidget);
     await tester.tap(find.text('記一筆還款'));
@@ -489,7 +489,7 @@ void main() {
         LoanPage(page: b.page(), debts: b, looks: b.looks, loanId: 'car'),
       ),
     );
-    expect(find.text('填入目前已繳期數，計算會更準'), findsNothing);
+    expect(find.text('填已繳期數會更準'), findsNothing);
     await tester.tap(find.text('記一筆還款'));
     expect((b.drafted!.amount, b.drafted!.loanPeriod), (0, null));
   });

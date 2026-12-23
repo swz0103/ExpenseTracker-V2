@@ -9,9 +9,7 @@ abstract final class RecapWords {
   /// The page's name: 9 月回顧.
   static String title(int month) => '$month 月回顧';
 
-  /// What it holds, under its name on 首頁, and the cross that puts it
-  /// away there.
-  static const entry = '存下多少、錢花在哪裡，用幾張圖看完';
+  /// The cross that puts it away on 首頁.
   static const close = '收起這個月的回顧';
 
   // Around the cards.
@@ -42,11 +40,10 @@ abstract final class RecapWords {
   // 最多花在.
   static const most = '最多花在';
   static const lunch = '午餐';
-  static String lunches(int count) => '大約 $count 頓午餐';
-  static String lunchEach(String amount) => '這個月的午餐平均一頓 $amount';
-  static String eachBowlIs(int lunches) => '一碗代表 $lunches 頓';
-  static String ofHundred(int part) => '每花 100 元，有 $part 元在這裡';
-  static const next = '接著是';
+  static String lunches(int count) => '約 $count 頓午餐';
+  static String lunchEach(String amount) => '一頓 $amount';
+  static String eachBowlIs(int lunches) => '一碗 $lunches 頓';
+  static String ofHundred(int part) => '每 100 元有 $part 元';
 
   // 最常去.
   static const often = Words.mostVisited;
@@ -66,19 +63,23 @@ abstract final class RecapWords {
   static const spentSame = '花得一樣多';
   static const less = '省下來的';
   static const more = '多花的';
-  static const nothingLess = '沒有比上月省的';
-  static const nothingMore = '沒有比上月多花的';
   static String otherKinds(int count) => '其他 $count 類';
   static String once(String what, String amount) => '$what 一次 $amount';
 
   /// The sum that takes last month to this, each term on its own so a
-  /// line breaks only between them.
+  /// line breaks only between them; a side with nothing in it is left out
+  /// (null).
   static List<String> sum(
     String before,
-    String less,
-    String more,
+    String? less,
+    String? more,
     String now,
-  ) => ['上月 $before', '− 省下 $less', '＋ 多花 $more', '＝ 這月 $now'];
+  ) => [
+    '上月 $before',
+    if (less != null) '− $less',
+    if (more != null) '＋ $more',
+    '＝ 這月 $now',
+  ];
   static String spokenSum(
     String before,
     String less,
@@ -88,18 +89,17 @@ abstract final class RecapWords {
 
   // 存錢目標.
   static const goals = Words.savingsGoals;
-  static String goalAt(int percent) => '走到 $percent%';
+  static String goalAt(int percent) => '$percent%';
   static const goalDone = '存到了';
   static String goalPut(int month, String amount) => '$month 月存了 $amount';
   static String goalTaken(int month, String amount) => '$month 月拿出 $amount';
   static String goalNoPut(int month) => '$month 月沒有存進去';
-  static String monthsMore(int months) => '照這個速度，再 $months 個月就到';
-  static String monthly(String amount) => '想準時到，每月要存 $amount';
+  static String monthsMore(int months) => '再 $months 個月就到';
+  static String monthly(String amount) => '準時要每月存 $amount';
   static const goalLate = '過了期限，還沒存到';
   static String savedOf(String saved, String target) => '$saved / $target';
   static String spokenSaved(String saved, String target) =>
       '已存 $saved，目標 $target';
-  static const others = '其他目標';
 
   /// What is told on one line.
   static String together(List<String> parts) => parts.join(' · ');

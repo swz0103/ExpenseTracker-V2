@@ -14,16 +14,12 @@ void main() {
   });
 
   test('an estimate says how late it is only when it is', () {
-    expect(GoalWords.estimate(' 2027 年 3 月', 0), '照最近的速度，約 2027 年 3 月存到');
-    expect(
-      GoalWords.estimate(' 2027 年 3 月', 2),
-      '照最近的速度，約 2027 年 3 月存到，晚 2 個月',
-    );
+    expect(GoalWords.estimate(' 2027 年 3 月', 0), '約 2027 年 3 月存到');
+    expect(GoalWords.estimate(' 2027 年 3 月', 2), '約 2027 年 3 月存到，晚 2 個月');
   });
 
-  test('one that is late says by how much to put in more', () {
-    expect(GoalWords.behindBy('300'), '比計畫少 300');
-    expect(GoalWords.toKeepUp('500'), '要準時，每月要存 500');
+  test('one that is late says by how much', () {
+    expect(GoalWords.behindBy('落後', '300'), '落後 300');
     expect(GoalWords.noPace(3), '最近 3 個月沒有存，算不出什麼時候存到');
   });
 

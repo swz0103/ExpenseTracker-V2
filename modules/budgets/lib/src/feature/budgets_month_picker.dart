@@ -113,12 +113,6 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
           CardGrid(columns: 4, gap: 8, [
             for (final month in _shownMonths) _monthCell(context, month),
           ]),
-          const SizedBox(height: Space.s3),
-          const Text(
-            BudgetWords.pickerHint,
-            textAlign: TextAlign.center,
-            style: mutedSmall,
-          ),
         ],
       ),
     );

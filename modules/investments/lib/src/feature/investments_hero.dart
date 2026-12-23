@@ -167,7 +167,6 @@ class InvestHero extends StatelessWidget {
         value: book.orDots(signed(realized)),
         spoken: book.spoken(realized, sense: AmountSense.gain),
         color: _tone(realized),
-        sub: InvestWords.soldShares,
       ),
       FigureColumn(
         label: InvestWords.yearly,

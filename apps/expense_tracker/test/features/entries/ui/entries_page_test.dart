@@ -176,17 +176,8 @@ void main() {
     expect(find.text('已刪除 2 筆'), findsOneWidget);
   });
 
-  testWidgets('review 159 R159-11: the search box names every field the '
-      'search looks in, the category too', (tester) async {
+  test('a category\'s name alone finds its entries (R159-11)', () {
     final ledger = demoLedger();
-    await show(tester, 360, 1, height: 800, book: ledger);
-    await go(tester, ['紀錄']);
-    final hint = tester
-        .widget<TextField>(find.byType(TextField).first)
-        .decoration!
-        .hintText!;
-    expect(hint, '搜尋備註、商家、分類、標籤、金額');
-    // A category's name alone finds its entries.
     final spending = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense && e.category.isNotEmpty,
     );

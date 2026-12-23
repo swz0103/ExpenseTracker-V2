@@ -532,17 +532,17 @@ class BackupHero extends StatelessWidget {
       label: BackupWords.heroLabel(small, big),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
+        Space.s3,
         Space.s4,
-        Space.s4,
-        Space.s4,
+        Space.s3,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              SquareIcon(Glyph.safe, color, size: IconTile.hero),
-              const SizedBox(width: Space.s4),
+              SquareIcon(Glyph.safe, color, size: IconTile.large),
+              const SizedBox(width: Space.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,7 +573,7 @@ class BackupHero extends StatelessWidget {
             ],
           ),
           if (trailing != null) ...[
-            const SizedBox(height: Space.s3),
+            const SizedBox(height: Space.s2),
             trailing!,
           ],
         ],

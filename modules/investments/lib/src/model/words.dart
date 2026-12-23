@@ -24,7 +24,7 @@ abstract final class InvestWords {
   /// Where the closes stand.
   static const offline = '連上網路後更新收盤價';
   static const updating = '更新收盤價中…';
-  static String pullToUpdate(String day) => '$day 收盤 · 下拉更新';
+  static String closedOn(String day) => '$day 收盤';
 
   /// No holdings yet, and the button that books the first.
   static const noHoldings = '還沒有持股';
@@ -45,7 +45,7 @@ abstract final class InvestWords {
 
   /// The dividends expected over the next twelve months.
   static const noOutlook = '記下領到的股息後，這裡會推估接下來 12 個月的配息';
-  static const guessNote = '依去年同月的配息推估，實際以公司公告為準';
+  static const guessNote = '依去年的配息推估';
 
   /// The button that books a dividend of a holding.
   static const addDividend = '記股息';
@@ -131,8 +131,8 @@ abstract final class ChartWords {
   /// What the change is counted over: all of it, or the span picked.
   /// Said as the share price's move, not the holding's return, which the
   /// page shows apart (損益).
-  static const sinceFirstBuy = '股價漲跌 · 從第一次買到現在';
-  static const thisSpan = '股價漲跌 · 這段期間';
+  static const sinceFirstBuy = '從第一次買到現在';
+  static const thisSpan = '這段期間';
 
   /// A day's close under the finger.
   static String close(String price) => '收盤 $price';
@@ -167,8 +167,7 @@ abstract final class ChartWords {
   /// What the error log calls a failed reading of the closes.
   static const readingStep = '讀取收盤價';
 
-  /// The legend's circles of the buys, and its dashed average.
-  static const boughtTap = '買進（點一下看那批）';
+  /// The legend's dashed average.
   static const average = '均價';
 }
 

@@ -37,7 +37,7 @@ void main() {
   testWidgets('the span, or the day under the finger, and how far the price '
       'moved over it', (tester) async {
     await open(tester, sinceFirstBuy: true);
-    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.text('從第一次買到現在'), findsOneWidget);
     // 500 to 550.
     expect(
       tester.widget<Text>(find.text('+10.0%')).style!.color,

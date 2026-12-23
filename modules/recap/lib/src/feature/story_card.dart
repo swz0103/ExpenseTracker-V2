@@ -9,7 +9,7 @@ import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 /// A story as every card tells it: what it comes down to on a tint of
-/// [color], with the month, what is told and whose app it is from over it
+/// [color], with what is told, whose app it is from and the month over it
 /// ([head]), and the rest ([children]) under that on the page itself.
 ///
 /// No paper of its own with an edge around it, as before 2026-12-22: on
@@ -39,38 +39,32 @@ class StoryCard extends StatelessWidget {
       ColorCard(
         color: color,
         radius: Radii.largeIncreased,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s4,
+          vertical: Space.s3,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        formatYMMM(month.asUtcMidnight),
-                        style: mutedCaption,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: TextSize.title,
+                        fontWeight: FontWeight.w800,
+                        color: deepOf(color),
                       ),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: TextSize.title,
-                            fontWeight: FontWeight.w800,
-                            color: deepOf(color),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                const _From(),
+                _From(month),
               ],
             ),
-            const SizedBox(height: Space.s3),
+            const SizedBox(height: Space.s1),
             ...head,
           ],
         ),
@@ -81,38 +75,25 @@ class StoryCard extends StatelessWidget {
   );
 }
 
-/// Whose app it is from, said on the card itself for once it is kept as a
-/// picture.
+/// Whose app it is from and of which month, on the card itself for once
+/// it is kept as a picture: the app's mark in place of its name, which a
+/// screen reader says, and 2026/9.
 class _From extends StatelessWidget {
-  const _From();
+  const _From(this.month);
+
+  final YearMonth month;
 
   @override
-  Widget build(BuildContext context) => const Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ExcludeSemantics(child: AppMark(size: Space.s4)),
-      SizedBox(width: Space.s1),
-      Text(Words.appName, style: mutedCaption),
-    ],
-  );
-}
-
-/// What the smaller cards under it are ([SmallCards]): the next ones, the
-/// other goals.
-class StoryLabel extends StatelessWidget {
-  const StoryLabel(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s4, bottom: Space.s2),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: TextSize.body,
-        fontWeight: FontWeight.w800,
-      ),
+  Widget build(BuildContext context) => Semantics(
+    label: '${Words.appName}，${formatYMMM(month.asUtcMidnight)}',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const AppMark(size: Space.s4),
+        const SizedBox(width: Space.s1),
+        Text(formatYM(month.asUtcMidnight), style: mutedCaption),
+      ],
     ),
   );
 }
@@ -135,6 +116,44 @@ class StoryFigure extends StatelessWidget {
       fontSize: TextSize.hero,
       fontWeight: FontWeight.w800,
       color: color,
+    ),
+  );
+}
+
+/// The one a card is about at the left, its [figure] at the right; under
+/// the name when both do not fit on a line.
+class StoryNamed extends StatelessWidget {
+  const StoryNamed(this.name, {super.key, required this.figure, this.lead});
+
+  final String name;
+  final StoryFigure figure;
+
+  /// A mark before the name.
+  final Widget? lead;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      children: [
+        if (lead case final lead?) ...[lead, const SizedBox(width: Space.s2)],
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.s2,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: TextSize.title,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              figure,
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

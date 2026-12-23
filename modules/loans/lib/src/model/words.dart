@@ -16,7 +16,7 @@ abstract final class LoansWords {
 
   /// 代墊與借貸 with no one paid for yet: what will stand here, over the
   /// button that starts it.
-  static const noPeopleYet = '還沒幫人付過錢。付了會記在這裡，對方還錢時按「收回」';
+  static const noPeopleYet = '還沒幫人付過錢';
 
   /// 代墊與借貸 with no loan yet.
   static const noLoansYet = '房貸、信貸或車貸，按右上的＋新增';
@@ -137,7 +137,7 @@ abstract final class LoansWords {
       '預繳 $periods 期，其餘 $amount 提前還本金（降低月付金）';
 
   /// A loan with no count of its own (D144): what the page asks.
-  static const askPeriods = '填入目前已繳期數，計算會更準';
+  static const askPeriods = '填已繳期數會更準';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';
   static String payment(String day) => '還款 $day';

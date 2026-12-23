@@ -144,8 +144,8 @@ class MilestoneRuler extends StatelessWidget {
       NetWorthWords.pace(pace.months, _shown.money(pace.perMonth)),
     ],
     Milestones(outlook: MilestoneOutlook.far, :final pace?) => [
-      NetWorthWords.pace(pace.months, _shown.money(pace.perMonth)),
-      NetWorthWords.far,
+      '${NetWorthWords.far} · '
+          '${NetWorthWords.pace(pace.months, _shown.money(pace.perMonth))}',
     ],
     Milestones(:final pace?) => [NetWorthWords.still(pace.months)],
     _ => const [NetWorthWords.young],

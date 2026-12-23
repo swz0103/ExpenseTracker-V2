@@ -31,16 +31,18 @@ void main() {
   /// under the title (2026-12-21). 690, 95 and 120 since the lower rows
   /// of 2026-12-22: one more week folded is on screen, and the filter
   /// button is a `ButtonFace`, its face drawn apart from what is pressed.
+  /// 688, 97 and 122 since 收入 and 支出 stand beside their figures
+  /// (2026-12-23): two columns fewer to build, two gaps more to paint.
   const most = {
-    'built': 690,
+    'built': 688,
     'laid out': 20,
     // Render objects painted: the timeline's blocks named for a render
     // object (debugProfilePaintsEnabled), as RenderParagraph.
-    'painted': 95,
+    'painted': 97,
     // Every block of the frame's timeline: the render objects painted,
     // and the frame's phases (BUILD, LAYOUT, PAINT, COMPOSITING,
     // SEMANTICS and the rest) and the layout's dry baselines.
-    'timeline blocks': 120,
+    'timeline blocks': 122,
     'words': 0,
   };
 

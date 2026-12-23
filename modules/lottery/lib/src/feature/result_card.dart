@@ -12,7 +12,6 @@ import '../calc/draw_period.dart';
 import '../calc/period_check.dart';
 import '../model/words.dart';
 import 'lottery_scope.dart';
-import 'next_draw.dart' show collectedWords;
 
 /// What came of a period, on gold: what its invoices won and how long it
 /// can be claimed, or that none did. On grey while there is nothing to
@@ -52,6 +51,10 @@ class ResultCard extends StatelessWidget {
           color: ToolColors.lottery,
           amount: 0.24,
           radius: Radii.largeIncreased,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s4,
+            vertical: Space.s3,
+          ),
           child: _columns(check.wins.isEmpty ? _nothing() : _won()),
         )
       : GroupBox(
@@ -80,37 +83,40 @@ class ResultCard extends StatelessWidget {
             size: IconTile.small,
           ),
           const SizedBox(width: Space.s2),
+          // What they come to beside how many, or under it with large text.
           Expanded(
-            child: Text(
-              LotteryWords.wonIn(_period),
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w700,
-                color: deepOf(ToolColors.lottery),
-              ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.s2,
+              children: [
+                Text(
+                  LotteryWords.wins(check.wins.length),
+                  style: TextStyle(
+                    fontSize: TextSize.title,
+                    fontWeight: FontWeight.w800,
+                    color: deepOf(ToolColors.lottery),
+                  ),
+                ),
+                OneLine(
+                  scope.money(check.won),
+                  semanticsLabel: scope.spoken(check.won),
+                  style: _big,
+                ),
+              ],
             ),
           ),
         ],
       ),
-      const SizedBox(height: Space.s1),
-      OneLine(
-        scope.money(check.won),
-        semanticsLabel: scope.spoken(check.won),
-        style: _big,
-      ),
-      Text(
-        LotteryWords.line([
-          LotteryWords.wins(check.wins.length),
-          LotteryWords.checked(check.invoices.length),
-        ]),
-        style: mutedSmall,
-      ),
       Text(
         left == null
             ? LotteryWords.over
+            : _period.claimFrom.isAfter(scope.today)
+            ? LotteryWords.line([
+                LotteryWords.claimFrom(_period.claimFrom),
+                LotteryWords.claimUntil(_period.claimUntil),
+              ])
             : LotteryWords.line([
-                if (_period.claimFrom.isAfter(scope.today))
-                  LotteryWords.claimFrom(_period.claimFrom),
                 LotteryWords.claimUntil(_period.claimUntil),
                 left == 0 ? LotteryWords.lastDay : LotteryWords.inDays(left),
               ]),
@@ -119,39 +125,26 @@ class ResultCard extends StatelessWidget {
     ];
   }
 
-  List<Widget> _nothing() => [
-    Text(LotteryWords.noWin(_period), style: _plain),
-    Text(LotteryWords.checked(check.invoices.length), style: mutedSmall),
-  ];
+  List<Widget> _nothing() => const [Text(LotteryWords.noWin, style: _plain)];
 
   List<Widget> _noInvoices() => const [
     Text(LotteryWords.noInvoices, style: _plain),
     Text(LotteryWords.from, style: mutedSmall),
   ];
 
-  List<Widget> _notDrawn() {
-    final invoices = check.invoices;
-    return [
-      Text(LotteryWords.waits(_period), style: _plain),
-      Text(
-        LotteryWords.line([
-          LotteryWords.drawsOn(_period.drawnOn),
-          LotteryWords.inDays(_period.drawnOn.difference(scope.today).inDays),
-        ]),
-        style: mutedSmall,
-      ),
-      Text(
-        invoices.isEmpty
-            ? LotteryWords.noneYet
-            : collectedWords(scope, invoices),
-        semanticsLabel: invoices.isEmpty
-            ? null
-            : collectedWords(scope, invoices, spoken: true),
-        style: mutedSmall,
-      ),
-      const Text(LotteryWords.from, style: mutedCaption),
-    ];
-  }
+  /// The invoices there are so far have a row of their own under it.
+  List<Widget> _notDrawn() => [
+    const Text(LotteryWords.waits, style: _plain),
+    Text(
+      LotteryWords.line([
+        LotteryWords.drawsOn(_period.drawnOn),
+        LotteryWords.inDays(_period.drawnOn.difference(scope.today).inDays),
+      ]),
+      style: mutedSmall,
+    ),
+    if (check.invoices.isEmpty)
+      const Text(LotteryWords.from, style: mutedSmall),
+  ];
 
   /// Why the numbers are not here, then 重新下載 and 自己輸入.
   List<Widget> _noNumbers() => [

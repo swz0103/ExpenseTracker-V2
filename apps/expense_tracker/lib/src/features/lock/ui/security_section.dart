@@ -290,10 +290,10 @@ class _SecuritySectionState extends State<SecuritySection> {
                 : SettingsColors.password,
             title: KeyWords.password,
             detail: !keys.hasPassword
-                ? KeyWords.passwordNotSet
+                ? Words.notSet
                 : keys.passwordBelowRule
                 ? KeyWords.passwordBelowRule
-                : KeyWords.passwordSetTap,
+                : KeyWords.isSet,
             onTap: () => _changePassword(keys),
           ),
           // Only where the phone can confirm one and there is a password
@@ -340,9 +340,7 @@ class _SecuritySectionState extends State<SecuritySection> {
             glyph: Glyph.safe,
             color: SettingsColors.backup,
             title: KeyWords.passphrase,
-            detail: keys.hasBackupPassphrase
-                ? KeyWords.passphraseOn
-                : KeyWords.passphraseOff,
+            detail: keys.hasBackupPassphrase ? KeyWords.isSet : Words.notSet,
             onTap: () => _passphrase(keys),
           ),
         ],

@@ -35,7 +35,7 @@ void main() {
     await show(tester, {'甲': 100, '乙': 80}, {'甲': 400, '乙': 50});
     expect(find.text('少花了'), findsOneWidget);
     expect(find.text('270'), findsOneWidget);
-    for (final term in ['上月 450', '− 省下 300', '＋ 多花 30', '＝ 這月 180']) {
+    for (final term in ['上月 450', '− 300', '＋ 30', '＝ 這月 180']) {
       expect(find.text(term), findsOneWidget);
     }
     final semantics = tester.ensureSemantics();
@@ -67,12 +67,15 @@ void main() {
     expect(find.text('燦坤 一次 7,000'), findsOneWidget);
   });
 
-  testWidgets('more, with nothing saved to show', (tester) async {
+  testWidgets('a side with nothing in it is not shown', (tester) async {
     await show(tester, {'甲': 500}, {'甲': 400});
     expect(find.text('多花了'), findsOneWidget);
-    expect(find.text('沒有比上月省的'), findsOneWidget);
+    expect(find.text('多花的'), findsOneWidget);
+    expect(find.text('省下來的'), findsNothing);
+    expect(find.textContaining('−'), findsNothing);
     await show(tester, {'甲': 100}, {'甲': 400});
-    expect(find.text('沒有比上月多花的'), findsOneWidget);
+    expect(find.text('省下來的'), findsOneWidget);
+    expect(find.text('多花的'), findsNothing);
   });
 
   testWidgets('the same in all, though not by category', (tester) async {

@@ -77,7 +77,7 @@ void main() {
       FakePrices(PriceLine.none, partial: days(from), fails: StateError('x')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.text('從第一次買到現在'), findsOneWidget);
     expect(find.text('無法讀取收盤價，稍後再試'), findsNothing);
   });
 
@@ -102,7 +102,7 @@ void main() {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3)));
     await open(tester, prices);
     expect(prices.asked, [DateTime.utc(2025, 3, 3)]);
-    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.text('從第一次買到現在'), findsOneWidget);
     final chart = find.byType(HoldingPriceLine);
     // A day under the finger reads its close.
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(60, 20));
@@ -126,7 +126,7 @@ void main() {
       expect(prices.asked.last, from, reason: span);
       expect(line(tester).points.first.day, from, reason: span);
     }
-    expect(find.text('股價漲跌 · 這段期間'), findsOneWidget);
+    expect(find.text('這段期間'), findsOneWidget);
   });
 
   testWidgets('the line has the average dashed, a circle at each day bought '
@@ -142,7 +142,7 @@ void main() {
       {DateTime.utc(2025, 3, 3), DateTime.utc(2026, 7, 1)},
     );
     expect(drawn.color, AppColors.rise);
-    for (final key in ['均價', '買進（點一下看那批）', '現價', '最高 1,085 · 最低 500']) {
+    for (final key in ['均價', '買進', '現價', '最高 1,085 · 最低 500']) {
       expect(find.text(key), findsOneWidget, reason: key);
     }
     // A price typed by hand is not the last close: the dot says so.

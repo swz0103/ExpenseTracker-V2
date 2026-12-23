@@ -191,7 +191,7 @@ void main() {
     await open(tester, market: prices);
     final from = firstBuy().date;
     expect(prices.asked.single, from);
-    expect(find.text('股價漲跌 · 從第一次買到現在'), findsOneWidget);
+    expect(find.text('從第一次買到現在'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^走勢圖')), findsOneWidget);
     // From the close of the first buy's day to the last one given.
     final first = 500.0 + from.difference(start).inDays;
@@ -207,7 +207,7 @@ void main() {
     await open(tester, market: prices);
     await go(tester, ['3月']);
     expect(prices.asked.last, DateTime.utc(2026, 7, 4));
-    expect(find.text('股價漲跌 · 這段期間'), findsOneWidget);
+    expect(find.text('這段期間'), findsOneWidget);
   });
 
   testWidgets('a finger on the line reads the close of that day', (
@@ -220,7 +220,7 @@ void main() {
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(2, 100));
     await tester.pumpAndSettle();
     expect(find.textContaining('收盤').evaluate(), hasLength(closes + 1));
-    expect(find.text('股價漲跌 · 這段期間'), findsNothing);
+    expect(find.text('這段期間'), findsNothing);
   });
 
   testWidgets('over all of it, a finger on a buy reads that buy', (
@@ -282,7 +282,7 @@ void main() {
       find.text('自 ${buy.date.year}/${buy.date.month} 月均價'),
       findsOneWidget,
     );
-    expect(find.text('股價漲跌 · 從第一次買到現在'), findsNothing);
+    expect(find.text('從第一次買到現在'), findsNothing);
     // Each point is as far across as its day is in time, not as its place
     // in the list: a month's average takes a month's width.
     final drawn = tester.widget<TrendLine>(find.byType(TrendLine));

@@ -21,10 +21,11 @@ void main() {
       '02096005',
       '28745017',
       '76740352',
-      '財政部公布的號碼',
     ]) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
+    // Whose they are only when not the ministry's.
+    expect(find.textContaining('自己輸入的'), findsNothing);
     await onCard(
       tester,
       NumbersCard(
@@ -36,6 +37,6 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('自己輸入的號碼'), findsOneWidget);
+    expect(find.textContaining('自己輸入的'), findsOneWidget);
   });
 }

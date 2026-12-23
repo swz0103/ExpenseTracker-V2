@@ -87,8 +87,8 @@ void main() {
       return outlookOf(scopeOf(goals), GoalPlan(goal, goals.today));
     }
 
-    test('late: when it would be there, and what being in time takes', () {
-      expect(of(due), ['照最近的速度，約 2027 年 7 月存到，晚 6 個月', '要準時，每月要存 1,250']);
+    test('late: when it would be there, and by how much too late', () {
+      expect(of(due), ['約 2027 年 7 月存到，晚 6 個月']);
     });
 
     test('in time: only when it would be there', () {
@@ -101,14 +101,13 @@ void main() {
             puts: [(day(2026, 8, 31), 2000), (day(2026, 9, 30), 2000)],
           ),
         ),
-        ['照最近的速度，約 2026 年 10 月存到'],
+        ['約 2026 年 10 月存到'],
       );
     });
 
     test('nothing put in lately: no month can be said', () {
       expect(of(goalOf(target: 6000, since: (2026, 5), due: (2026, 12))), [
         '最近 3 個月沒有存，算不出什麼時候存到',
-        '要準時，每月要存 2,000',
       ]);
     });
 

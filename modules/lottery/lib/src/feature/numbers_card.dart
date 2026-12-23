@@ -27,10 +27,8 @@ class NumbersCard extends StatelessWidget {
         _row(Prize.first, numbers.first),
         const SizedBox(height: Space.s3),
         const Text(LotteryWords.lowerPrizes, style: mutedCaption),
-        Text(
-          numbers.typed ? LotteryWords.typedNote : LotteryWords.official,
-          style: mutedCaption,
-        ),
+        if (numbers.typed)
+          const Text(LotteryWords.typedNote, style: mutedCaption),
       ],
     ),
   );

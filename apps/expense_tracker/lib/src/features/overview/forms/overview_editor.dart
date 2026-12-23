@@ -95,11 +95,7 @@ class _OverviewEditorState extends State<_OverviewEditor> {
             ),
           ),
           const SizedBox(height: Space.s1),
-          const Text(
-            '拖曳右側把手排序，關掉的區塊不會顯示',
-            textAlign: TextAlign.center,
-            style: mutedSmall,
-          ),
+          const Text('拖曳右側排序', textAlign: TextAlign.center, style: mutedSmall),
           const SizedBox(height: Space.s2),
           ReorderableListView(
             shrinkWrap: true,

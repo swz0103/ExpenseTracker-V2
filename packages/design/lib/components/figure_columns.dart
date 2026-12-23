@@ -55,9 +55,12 @@ final class FigureColumn {
 /// to stand side by side, each takes a row: its label, then its figure at
 /// the end.
 class FigureColumns extends StatelessWidget {
-  const FigureColumns(this.items, {super.key});
+  const FigureColumns(this.items, {super.key, this.inCard = false});
 
   final List<FigureColumn> items;
+
+  /// At the foot of a card, whose padding is room enough around them.
+  final bool inCard;
 
   static const _value = TextStyle(
     fontSize: TextSize.title,
@@ -82,7 +85,7 @@ class FigureColumns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: Space.s2),
+    padding: EdgeInsets.symmetric(vertical: inCard ? 0 : Space.s2),
     child: LayoutBuilder(
       builder: (context, box) =>
           _fits(context, box.maxWidth) ? _columns() : _rows(),

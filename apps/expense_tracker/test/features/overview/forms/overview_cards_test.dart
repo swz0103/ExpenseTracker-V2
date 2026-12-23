@@ -86,7 +86,12 @@ void main() {
     );
     await go(tester, [AppearanceWords.homeWidget]);
     for (final kind in HomeWidgetKind.values) {
-      expect(find.text(kind.about), findsOneWidget, reason: kind.name);
+      // What it shows is read out; its name says it on the screen.
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(kind.about))),
+        findsOneWidget,
+        reason: kind.name,
+      );
       final row = find.byKey(Keys.placeWidget(kind.name));
       await tester.ensureVisible(row);
       await tester.tap(row);

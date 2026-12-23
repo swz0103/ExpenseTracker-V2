@@ -98,8 +98,13 @@ void main() {
     await open(tester, ['#旅行']);
     expect(find.text('#旅行'), findsWidgets);
     expect(find.text('紀錄 · 2 筆'), findsOneWidget);
-    expect(find.text('交通通勤 · 9/22'), findsOneWidget);
-    expect(find.text('交通通勤 · 9/20'), findsOneWidget);
+    expect(find.text('9/22'), findsOneWidget);
+    expect(find.text('9/20'), findsOneWidget);
+    // Its category, the icon says; to a screen reader it is read out.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('交通通勤，9/22')), findsOneWidget);
+    semantics.dispose();
     await go(tester, ['高鐵']);
     expect(find.byKey(Keys.discard), findsOneWidget, reason: 'the entry');
   });
@@ -197,8 +202,7 @@ void main() {
   ) async {
     await open(tester, ['星巴克']);
     final visits = at('星巴克').length;
-    expect(find.text('去過'), findsOneWidget);
-    expect(find.text('$visits 次', findRichText: true), findsOneWidget);
+    expect(find.text('去過 $visits 次', findRichText: true), findsOneWidget);
     final first = [
       for (final e in ledger.entries.all)
         if (e.merchant == '星巴克') e.date,
@@ -323,7 +327,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('0 次', findRichText: true), findsOneWidget);
+    expect(find.text('去過 0 次', findRichText: true), findsOneWidget);
     // Another renamed to it: merged, and said so.
     await go(tester, ['~返回']);
     await go(tester, ['星巴克']);

@@ -256,7 +256,7 @@ void main() {
       '(UX-05)', (tester) async {
     await tester.pumpWidget(opener(made(), invoices: true));
     await tap(tester, 'open');
-    expect(find.textContaining('紙本發票的 QR Code 請在「記一筆」按「掃發票」'), findsOneWidget);
+    expect(find.textContaining('紙本的用「記一筆」的「掃發票」'), findsOneWidget);
   });
 
   testWidgets('pasted text with no invoice says so, and 重新貼上 reads the '

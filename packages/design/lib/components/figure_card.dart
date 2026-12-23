@@ -195,12 +195,6 @@ class HeroFigure extends StatelessWidget {
     return HeroCard(
       onTap: onTap,
       spoken: spoken,
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s4,
-        Space.s4,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
