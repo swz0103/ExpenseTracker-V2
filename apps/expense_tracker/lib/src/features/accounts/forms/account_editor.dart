@@ -8,7 +8,7 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../../../core/widgets/problem_note.dart';
 
-import '../model/account_form.dart';
+import '../model/settlement.dart';
 
 import 'package:design/words/done_messages.dart';
 
@@ -87,7 +87,7 @@ class AccountEditor extends StatefulWidget {
 
 /// Archives [account], settling it first when something is left once what
 /// is dated ahead has come: the account picked, of its currency, takes
-/// the balance or pays the debt ([AccountForm.settlement], D120). With no
+/// the balance or pays the debt ([settlementOf], D120). With no
 /// such account, says so and offers to add one, or to keep [account] as
 /// it is. Told with 復原, which takes the settlement back too (D82).
 /// Whether it was archived; a refusal of the ledger is said. [left] is
@@ -103,7 +103,12 @@ Future<bool> settleAndArchive(
   if (left != 0) {
     final into = await _settleInto(context, ledger, account, owing: left < 0);
     if (into == null || !context.mounted) return false;
-    final made = AccountForm.settlement(ledger, account, into);
+    final made = settlementOf(
+      ledger.balanceService,
+      account,
+      into,
+      id: ledger.newId(),
+    );
     if (!refusalShown(
       context,
       () => ledger.entryCommands.addSettlement(made, account.id),

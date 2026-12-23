@@ -176,6 +176,25 @@ void main() {
     });
   });
 
+  test('a card keeps the last four of its number, and what is not four '
+      'digits is read as none', () {
+    const card = Account('c', '卡', AccountKind.card, 0, lastFour: '0012');
+    final json = accountToJson(card);
+    expect(json['lastFour'], '0012');
+    expect(accountFromJson(json).lastFour, '0012');
+    for (final kept in [null, '12', '12345', 'abcd', 1234]) {
+      expect(
+        accountFromJson({...json, 'lastFour': kept}).lastFour,
+        isNull,
+        reason: '$kept',
+      );
+    }
+    expect(
+      accountToJson(card.copyWith(cleared: {AccountOptional.lastFour})),
+      isNot(contains('lastFour')),
+    );
+  });
+
   group('D7: an account keeps its own broker discount', () {
     test('read back as written', () {
       const broker = Account(

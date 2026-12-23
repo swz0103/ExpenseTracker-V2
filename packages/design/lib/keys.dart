@@ -181,6 +181,9 @@ abstract final class Keys {
   /// The account form's 證券交割戶？, which shows the broker discount.
   static const accountBroker = ValueKey('account:broker');
 
+  /// 卡號末四碼 on a card's form.
+  static const accountLastFour = ValueKey('account:last-four');
+
   /// The button of a page with nothing on it (EmptyState), by page.
   static Key emptyAction(String page) => ValueKey('empty:$page');
 

@@ -16,6 +16,13 @@ abstract final class AccountWords {
       '$kind，$count，$sum';
   static String sum(String money) => '小計 $money';
 
+  // A card's own fields on the account form, side by side.
+  static const creditLimit = Words.creditLimit;
+  static const limitHint = '額度';
+  static const lastFour = '卡號末四碼';
+  static const lastFourHint = '選填';
+  static const lastFourShort = '要 4 個數字';
+
   // How an account's balance is said before its figure.
   static const balance = '餘額';
   static const dueNow = '本期應繳';

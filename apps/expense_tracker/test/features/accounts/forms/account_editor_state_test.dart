@@ -14,7 +14,7 @@ import 'package:expense_tracker/src/core/messages/validation_messages.dart'
     show lateMonthDayHint, negativeOpeningWords;
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
-import 'package:expense_tracker/src/features/accounts/model/account_form.dart';
+import 'package:expense_tracker/src/features/accounts/model/settlement.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,7 +125,9 @@ void main() {
     await open(tester);
     await tester.enterText(find.byType(TextField).first, '旅遊卡');
     await go(tester, ['信用卡', '圖示：鑽石', '結帳日', '20', '繳款日', '^5']);
-    await tester.enterText(find.byType(TextField).last, '80000');
+    // 信用額度, then 卡號末四碼: digits alone, and four of them.
+    await tester.enterText(find.byType(TextField).at(2), '80000');
+    await tester.enterText(find.byType(TextField).last, '00-1234');
     await go(tester, ['卡片顏色']);
     // The first colour after 預設.
     await tester.tap(find.byType(SwatchButton).at(1));
@@ -136,7 +138,7 @@ void main() {
       (card.name, card.kind, card.icon, card.closingDay, card.dueDay),
       ('旅遊卡', AccountKind.card, 'diamond', 20, 5),
     );
-    expect(card.limit, 80000);
+    expect((card.limit, card.lastFour), (80000, '0012'));
     expect(card.color, isNotNull);
     expect(card.inNetWorth, isFalse);
     expect(gone, [false]);
@@ -262,7 +264,9 @@ void main() {
 
   testWidgets('an archived account is brought back', (tester) async {
     final bank = ledger.account('bank');
-    ledger.entryCommands.add(AccountForm.settlement(ledger, bank, 'cash'));
+    ledger.entryCommands.add(
+      settlementOf(ledger.balanceService, bank, 'cash', id: 'settling'),
+    );
     ledger.accountCommands.updateAccount(
       ledger.account('bank').copyWith(archived: true),
     );

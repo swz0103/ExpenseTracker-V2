@@ -66,6 +66,6 @@ abstract final class CardWords {
   static const closingDay = '結帳日';
   static const dueDay = '繳款日';
   static String monthly(int day) => '每月 $day 日';
-  static const creditLimit = '信用額度';
+  static const creditLimit = Words.creditLimit;
   static const notSet = '未設定';
 }
