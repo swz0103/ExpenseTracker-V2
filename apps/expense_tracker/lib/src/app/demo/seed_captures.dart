@@ -1,11 +1,14 @@
 import 'package:ledger_captures/ledger_captures.dart';
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show invoiceNote;
 
 import '../../core/ledger/ledger.dart';
 import '../../core/messages/demo_messages.dart';
 
 /// Puts into the demo book what a bank's notices told of its card
 /// ([DemoNoticeWords]), as the phone would have: what waits in 通知匣, and
-/// the last one left out.
+/// the last one left out; and the e-invoices of the month before
+/// ([DemoInvoiceMailWords]), which nothing said the payer of yet.
 void hearDemoNotices(Ledger ledger) {
   ledger.accountCommands.updateAccount(
     ledger.account('card').copyWith(lastFour: '1234'),
@@ -22,5 +25,17 @@ void hearDemoNotices(Ledger ledger) {
   // Exception to undo rule: the demo book as it opens, told nowhere.
   ledger.captureCommands
     ..hear(notices.map(captureFrom))
+    ..hear(
+      MailReader.invoiceMail.purchasesIn(
+        Mail(
+          id: 'demo-mail',
+          from: '',
+          at: DateTime.utc(2026, 10, 2, 10),
+          subject: '',
+          text: DemoInvoiceMailWords.file(),
+        ),
+        noteOf: invoiceNote,
+      ),
+    )
     ..ignore([notices.last.id]);
 }

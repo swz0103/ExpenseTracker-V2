@@ -75,6 +75,12 @@ void main() {
     expect(sure(FakeBook([captureOf('a')])..repeating = (75, 'other')), ['a']);
   });
 
+  test('an e-invoice never says what paid it, so it is asked about', () {
+    final book = FakeBook([invoiced('a')])..lastPayer = 'cash';
+    expect(draftsOf(book).single.ready, isTrue);
+    expect(sure(book), isEmpty);
+  });
+
   test('one the bank told of some other way, too far apart to be taken for '
       'the same, is asked about', () {
     for (final (name, other, asked) in [
@@ -85,6 +91,7 @@ void main() {
       ('two rides', captureOf('z', at: onDay(20)), false),
       ('another sum', captureOf('z', from: 'mail', amount: 76), false),
       ('another card', captureOf('z', from: 'mail', lastFour: '9'), false),
+      ('its e-invoice', invoiced('z', day: 22), true),
     ]) {
       final book = FakeBook([captureOf('a'), other]);
       expect(sure(book, {'a'}), asked ? isEmpty : ['a'], reason: name);

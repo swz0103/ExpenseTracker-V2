@@ -145,6 +145,42 @@ void main() {
     expect(searchedFrom(), day(2026, 10, 9), reason: 'away for long');
   });
 
+  test('the month\'s e-invoices are read from the file sent along, the last '
+      'mail looked for from longer ago', () async {
+    gmail.invoices = {
+      'i': invoiceMail([('AB00000001', 65), ('AB00000002', 120)]),
+    };
+    final feed = feedOf();
+    await feed.connect();
+    expect(waiting(), [65, 120]);
+    expect(
+      [for (final c in ledger!.captures.waiting) c.invoice],
+      ['拿鐵 發票 AB00000001', '拿鐵 發票 AB00000002'],
+    );
+    final from = gmail.invoiceSearches.single.split('after:').last;
+    expect(
+      DateTime.fromMillisecondsSinceEpoch(int.parse(from) * 1000, isUtc: true),
+      day(2026, 11, 20),
+    );
+    await feed.refresh(force: true);
+    expect(gmail.opened, ['i']);
+  });
+
+  test(
+    'one whose e-invoices the book has already is not opened again',
+    () async {
+      // Nothing of it is kept, as when all were scanned.
+      take = (_, _) => null;
+      gmail.invoices = {
+        'i': invoiceMail([('AB00000001', 65)]),
+      };
+      final feed = feedOf();
+      await feed.connect();
+      await feed.refresh(force: true);
+      expect(gmail.opened, ['i']);
+    },
+  );
+
   test('a mail that is none after all is left, and not opened twice', () async {
     gmail.mails = {
       'a': cathayMail([('9:05', 60)], from: 'a@example.com'),

@@ -43,3 +43,21 @@ Future<String?> pickCardOf(
 
 /// What no account's id is.
 const _new = '+';
+
+/// Asks under [title] which of [among], [selected] marked: its id, or null
+/// when closed.
+Future<String?> pickAccountOf(
+  BuildContext context,
+  String title, {
+  required String? selected,
+  required List<Account> among,
+}) => pickOption<String>(
+  context,
+  title: title,
+  selected: selected,
+  columns: 3,
+  options: [
+    for (final a in among)
+      Option(a.id, a.name, accountIcon(a), accountColor(a)),
+  ],
+);

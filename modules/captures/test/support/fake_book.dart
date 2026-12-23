@@ -14,6 +14,7 @@ Capture captureOf(
   String merchant = '早餐店',
   String? lastFour = '1234',
   String? kind,
+  String? invoice,
   String? text,
   String from = 'cathay',
   CaptureState state = CaptureState.waiting,
@@ -24,8 +25,25 @@ Capture captureOf(
   merchant: merchant,
   lastFour: lastFour,
   kind: kind,
+  invoice: invoice,
   text: text,
   sources: [CaptureSource(id, from)],
+  state: state,
+);
+
+/// NT\$75 at 早餐店 on 20 December 2026, by its e-invoice.
+Capture invoiced(
+  String id, {
+  int amount = 75,
+  int day = 20,
+  CaptureState state = CaptureState.waiting,
+}) => captureOf(
+  id,
+  amount: amount,
+  at: DateTime.utc(2026, 12, day),
+  lastFour: null,
+  invoice: '拿鐵 發票 AB12345678',
+  from: 'invoiceMail',
   state: state,
 );
 
@@ -58,6 +76,15 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
     CaptureCard(id: 'cube', name: '日常卡', lastFour: '1234'),
     CaptureCard(id: 'other', name: '另一張卡'),
   ];
+
+  @override
+  List<CaptureCard> get payers => [
+    const CaptureCard(id: 'cash', name: '現金'),
+    ...cards,
+  ];
+
+  @override
+  String? lastPayer;
 
   CaptureState stateOf(String id) => _captures[id]!.state;
 
@@ -93,7 +120,7 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
 
   @override
   String categoryFor(String shop, {String kind = ''}) =>
-      shop == '早餐店' || kind == '餐飲' ? '飲食' : '其他支出';
+      shop == '早餐店' || kind.startsWith('餐') ? '飲食' : '其他支出';
 
   @override
   bool knows(String shop) => shop == '早餐店';

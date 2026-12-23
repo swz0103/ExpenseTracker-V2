@@ -1,4 +1,7 @@
+import 'package:core/time/utc_days.dart';
 import 'package:ledger_captures/ledger_captures.dart';
+import 'package:ledger_import_export/ledger_import_export.dart'
+    show hasInvoice, invoiceNumberIn;
 
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
@@ -34,7 +37,7 @@ final class CaptureIntake implements SelfBooking {
   /// Keeps [heard] in [ledger]; what was booked of it, for the person to
   /// be told, or null when nothing was.
   SelfBooked? take(Ledger ledger, List<Capture> heard) {
-    final fresh = ledger.captureCommands.hear(heard);
+    final fresh = ledger.captureCommands.hear(_unrecorded(ledger, heard));
     if (!on || fresh.isEmpty) return null;
     final sure = [
       for (final draft in sureOf(LedgerCaptures(ledger), {
@@ -52,4 +55,28 @@ final class CaptureIntake implements SelfBooking {
       return null;
     }
   }
+
+  /// [heard] without the e-invoices the book has by their numbers, scanned,
+  /// imported or told of by another mail.
+  static List<Capture> _unrecorded(Ledger ledger, List<Capture> heard) {
+    final known = {for (final c in ledger.captures.all) ?_numberOf(c)};
+    bool isNew(Capture c) => switch (_numberOf(c)) {
+      null => true,
+      final number =>
+        !known.contains(number) &&
+            !hasInvoice(
+              ledger.entries.inMonth,
+              dayOf(c.at),
+              number,
+              shop: c.merchant,
+              amount: c.amount,
+            ),
+    };
+    return heard.where(isNew).toList();
+  }
+
+  static String? _numberOf(Capture c) => switch (c.invoice) {
+    final note? => invoiceNumberIn(note),
+    null => null,
+  };
 }

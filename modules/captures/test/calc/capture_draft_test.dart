@@ -108,6 +108,97 @@ void main() {
     });
   });
 
+  group('an e-invoice', () {
+    test('is on what paid the last, or is said to pay, with its note', () {
+      final book = FakeBook([invoiced('i')]);
+      expect(only(book).ready, isFalse);
+      expect(only(book).entry.account, isEmpty);
+      book.lastPayer = 'cash';
+      final draft = only(book);
+      expect((draft.ready, draft.card?.name), (true, '現金'));
+      final entry = draft.entry;
+      expect((entry.account, entry.mark), ('cash', EntryMark.invoice));
+      expect((entry.note, entry.category), ('拿鐵 發票 AB12345678', '飲食'));
+      expect(entry.date, DateTime.utc(2026, 12, 20));
+      final said = draftsOf(book, payer: 'other').single;
+      expect((said.card?.id, said.entry.account), ('other', 'other'));
+      // One no longer in use pays nothing.
+      expect(draftsOf(book, payer: 'gone').single.ready, isFalse);
+    });
+
+    test('pays nothing a bank told of', () {
+      final book = FakeBook([captureOf('a', lastFour: '9999')])
+        ..lastPayer = 'cash';
+      expect(only(book).card, isNull);
+      expect(only(book).entry.mark, isNull);
+    });
+
+    List<(String, bool)> likes(FakeBook book) => [
+      for (final d in draftsOf(book)) (d.capture.id, d.like),
+    ];
+
+    test('the bank told of too, waiting or booked, seems to be in the book; '
+        'each stands for one', () {
+      expect(likes(FakeBook([captureOf('a'), invoiced('i'), invoiced('j')])), [
+        ('a', false),
+        ('i', true),
+        ('j', false),
+      ]);
+      final book = FakeBook(
+        [captureOf('a', state: CaptureState.booked), invoiced('i')],
+        [written('capture-a', account: 'cube')],
+      );
+      expect(likes(book), [('i', true)]);
+      expect(likes(FakeBook([captureOf('a', amount: 76), invoiced('i')])), [
+        ('a', false),
+        ('i', false),
+      ]);
+    });
+
+    test('another day it is another purchase', () {
+      final book = FakeBook([captureOf('a'), invoiced('i', day: 19)]);
+      expect(likes(book), [('a', false), ('i', false)]);
+    });
+
+    test('one booked before is another purchase, but the bank telling of it '
+        'is not', () {
+      final entries = [written('capture-i')];
+      final before = invoiced('i', state: CaptureState.booked);
+      expect(likes(FakeBook([before, invoiced('j')], entries)), [('j', false)]);
+      expect(likes(FakeBook([before, captureOf('a')], entries)), [('a', true)]);
+    });
+
+    test('written by hand, the entry is both the bank\'s and its', () {
+      final book = FakeBook([captureOf('a'), invoiced('i')], [written('e')]);
+      expect(likes(book), [('a', true), ('i', true)]);
+    });
+
+    test('that entry, the bank and one invoice are one purchase: a second '
+        'invoice is another', () {
+      // At midnight, too, when the bank's comes no earlier than they do.
+      for (final hour in [16, 0]) {
+        final bank = captureOf('z', at: DateTime.utc(2026, 12, 20, hour));
+        final book = FakeBook([invoiced('i'), invoiced('j'), bank]);
+        expect(likes(book).where((l) => l.$2).map((l) => l.$1), ['i']);
+        book.entries = [written('e')];
+        final like = {
+          for (final (id, like) in likes(book))
+            if (like) id,
+        };
+        expect(like, {'z', 'i'}, reason: '$hour');
+        book.entries = [written('e'), written('f')];
+        expect(likes(book).map((l) => l.$2), everyElement(isTrue));
+      }
+    });
+
+    test('at a shop not known is guessed by what was bought', () {
+      final book = FakeBook([
+        captureOf('i', merchant: '某店', invoice: '餐盒 發票 AB12345678'),
+      ]);
+      expect(only(book).entry.category, '飲食');
+    });
+  });
+
   test('one that could not be read keeps its message as the note', () {
     final draft = only(
       FakeBook(

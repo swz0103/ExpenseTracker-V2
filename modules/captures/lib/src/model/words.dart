@@ -31,6 +31,7 @@ abstract final class CaptureWords {
   static String lastFour(String digits) => '末四碼 $digits';
   static const noCard = '沒寫哪張卡';
   static const unread = '讀不懂的';
+  static const invoices = Words.eInvoices;
   static const noShop = '沒寫商家';
 
   // What can be done with it.
@@ -43,6 +44,10 @@ abstract final class CaptureWords {
       count == 0 ? bookNone : spokenLine(['$bookNone ${_entries(count)}', sum]);
   static const bookNone = Words.book;
   static const pickCard = '選卡片';
+  static const pickPayer = '選帳戶';
+  static const whichPayer = '這些發票從哪個帳戶付';
+  static String spokenPayer(String name) => '付款帳戶，$name';
+  static String all(int count) => '看全部 ${_entries(count)}';
   static String whichCard(String digits) => '末四碼 $digits 是哪張卡';
   static const newCard = '新增信用卡';
 
@@ -79,7 +84,7 @@ abstract final class CaptureWords {
 
   // Reading the person's mail.
   static const mail = '從 Gmail 帶入';
-  static const mailReads = '只讀國泰世華的消費彙整信';
+  static const mailReads = '只讀國泰世華的刷卡信、財政部的載具信';
   static const mailRest = '其他信都不打開，也不寄信、刪信';
   static const mailBusy = '正在讀信';
   static const mailNotAllowed = '要重新允許讀信';
@@ -94,7 +99,7 @@ abstract final class CaptureWords {
       '按「進階」，再按「前往${Words.appName}」就能繼續';
 
   /// What a person may type to find that setting.
-  static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件'];
+  static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件', '載具', Words.eInvoices];
 
   // Booking what leaves nothing to ask.
   static const selfBooking = '刷卡自動入帳';
@@ -108,6 +113,7 @@ abstract final class CaptureWords {
   static const from = '來源';
   static const cathay = '國泰世華通知';
   static const cathayMail = '國泰世華信件';
+  static const invoiceMail = '財政部載具信';
   static const otherSource = '通知';
 }
 
@@ -143,4 +149,11 @@ abstract final class MailWords {
   static const cathayAmount = '消費金額';
   static const cathayShop = '商店名稱';
   static const cathayKind = '消費類別';
+
+  /// The ministry's 消費發票彙整通知, one a month with the month's e-invoices
+  /// in a file sent along (`readInvoiceLines`).
+  static const invoiceSubject = '消費發票彙整通知';
+
+  /// How the file begins: what each invoice's line holds.
+  static const invoiceHead = '表頭=M|';
 }

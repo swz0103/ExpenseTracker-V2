@@ -84,6 +84,35 @@ void main() {
     expect(waiting(), ['a']);
   });
 
+  test('an e-invoice the book has by its number is not kept again', () {
+    ledger.entryCommands.add(
+      Entry(
+        id: 'scanned',
+        date: day(2026, 12, 5),
+        type: EntryType.expense,
+        amount: 65,
+        account: 'cube',
+        category: starterFood,
+        note: '拿鐵 發票 AB00000001',
+        mark: EntryMark.invoice,
+      ),
+    );
+    final at = day(2026, 12, 5);
+    intake.take(ledger, [
+      invoiced('a', at, number: 'AB00000001'),
+      invoiced('b', at, number: 'AB00000002'),
+    ]);
+    expect(waiting(), ['b']);
+    // Nor one another mail told of, left out since.
+    ledger.captureCommands.ignore(['b']);
+    intake.take(ledger, [invoiced('c', at, number: 'AB00000002')]);
+    expect(waiting(), isEmpty);
+    intake
+      ..turn(on: true)
+      ..take(ledger, [invoiced('d', at, number: 'AB00000004')]);
+    expect(waiting(), ['d']);
+  });
+
   test('those following it are told when it is turned on or off', () {
     var told = 0;
     void heard() => told++;

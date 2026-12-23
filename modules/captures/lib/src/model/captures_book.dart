@@ -1,8 +1,9 @@
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
-/// A card a purchase can be booked on: its [name], and the last four
-/// digits it is known by; null when none were typed.
+/// A card a purchase can be booked on, or another account that can have
+/// paid an e-invoice: its [name], and the last four digits a card is known
+/// by; null when none were typed.
 final class CaptureCard {
   const CaptureCard({required this.id, required this.name, this.lastFour});
 
@@ -27,6 +28,13 @@ abstract interface class CapturesBook {
   /// The cards in use, in the order of 帳戶.
   List<CaptureCard> get cards;
 
+  /// The accounts that can have paid an e-invoice, in the order of 帳戶.
+  List<CaptureCard> get payers;
+
+  /// The one of [payers] most of the last e-invoices booked from here went
+  /// on; null before any was.
+  String? get lastPayer;
+
   /// The book's day today, as a UTC midnight.
   DateTime get today;
 
@@ -42,7 +50,8 @@ abstract interface class CapturesBook {
 
   /// The category spending at [shop] goes under: the one last used
   /// there, or a guess from its name and [kind], what the bank says the
-  /// money went on; from that alone where no shop is named.
+  /// money went on or the invoice what was bought; from that alone where
+  /// no shop is named.
   String categoryFor(String shop, {String kind = ''});
 
   /// Whether money was spent at [shop] before, under a category still in
