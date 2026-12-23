@@ -71,11 +71,13 @@ void main() {
       '每日',
       '刷卡通知',
       'gmail',
+      '刷卡自動入帳',
     ]) {
       expect(findSettings(word, among: offered), isEmpty, reason: word);
     }
     expect(findSettings('刷卡通知'), isNotEmpty);
     expect(findSettings('gmail'), isNotEmpty);
+    expect(findSettings('刷卡自動入帳'), isNotEmpty);
     // 版本, 匯入 CSV and 最近刪除 are on every phone.
     expect(
       [for (final t in findSettings('版本', among: offered)) t.topic.name],

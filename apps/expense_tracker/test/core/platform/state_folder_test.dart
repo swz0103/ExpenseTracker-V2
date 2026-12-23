@@ -116,7 +116,8 @@ void main() {
     // closed (N2), the month whose 回顧 was put away, the photos for
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
-    // plan was first seen, and whether Gmail is read and up to when.
+    // plan was first seen, whether Gmail is read and up to when, and
+    // whether purchases heard of are booked by themselves.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -130,6 +131,7 @@ void main() {
       'budgetTold',
       'mailSince',
       'mailReadOn',
+      'bookSure',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});

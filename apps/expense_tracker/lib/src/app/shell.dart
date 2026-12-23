@@ -95,8 +95,7 @@ class _AppShellState extends State<AppShell> {
     widget.services.modules,
     widget.services.lottery ??
         LotteryFeed(widget.services.preferences?.lottery ?? LotteryNumbers()),
-    widget.services.notices,
-    widget.services.mail,
+    widget.services.captures,
   );
 
   late final Nav _nav = Nav(

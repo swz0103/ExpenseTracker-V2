@@ -45,6 +45,14 @@ abstract interface class CapturesBook {
   /// money went on; from that alone where no shop is named.
   String categoryFor(String shop, {String kind = ''});
 
+  /// Whether money was spent at [shop] before, under a category still in
+  /// use; false where no shop is named.
+  bool knows(String shop);
+
+  /// Whether something repeating, still running, takes [amount] from the
+  /// card [card]: it may be booked by that as well.
+  bool repeats(int amount, String card);
+
   /// Books [entries], each of a capture (`Capture.entryId`), all or none;
   /// what takes them out again (D82).
   // Exception to undo rule: a declaration; the pages tell it with 復原.

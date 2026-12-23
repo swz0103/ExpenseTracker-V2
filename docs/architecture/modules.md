@@ -210,13 +210,14 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### captures
 
-- `lib/src/calc`：`NoticeReader`（讀得懂的銀行通知）、`MailReader`（讀得懂的銀行信件：去哪找、每一列怎麼讀）、`draftsOf`（入帳後會是什麼樣子）與 `groupsOf`（一張卡一組）。
-- `lib/src/feature`：通知匣、處理過的，與「設定 › 匯入與匯出」的「讀刷卡通知」和「從 Gmail 帶入」。
+- `lib/src/calc`：`NoticeReader`（讀得懂的銀行通知）、`MailReader`（讀得懂的銀行信件：去哪找、每一列怎麼讀）、`draftsOf`（入帳後會是什麼樣子）、`groupsOf`（一張卡一組）與 `sureOf`（什麼都不用問、可以自動入帳的）。
+- `lib/src/feature`：通知匣、處理過的，與「設定 › 匯入與匯出」的「讀刷卡通知」、「從 Gmail 帶入」和「刷卡自動入帳」。
 - App 的實作是 `app/ledger_captures.dart` 的 `LedgerCaptures`；哪張卡要問人時，選卡片的面板是 `app/card_picker.dart`（新增信用卡的表單在 App）。
-- 通知的路：Android 的 `CardNotices.kt` 密封放進收件匣 → 開帳時 `app/inbox_notices.dart` 分出來 → `CaptureCommands.hear` 收進帳本的 `capture` 架。入帳走 `CaptureCommands.book`，和別的紀錄一樣過寫入規則。
+- 通知的路：Android 的 `CardNotices.kt` 密封放進收件匣 → 開帳時 `app/inbox_notices.dart` 分出來 → `app/capture_intake.dart` 的 `CaptureIntake` → `CaptureCommands.hear` 收進帳本的 `capture` 架。入帳走 `CaptureCommands.book`，和別的紀錄一樣過寫入規則。
 - 入口是 `app/inbox_button.dart` 的 `InboxButton`，畫在首頁、紀錄與投資的標題右邊，不走擴充點；投資頁由 `InvestmentsModule` 的 `headerEnd` 帶進去。
 - 手機准不准讀通知由 `features/captures/model/notice_feed.dart` 的 `NoticeFeed` 記著：開帳時與每次回到 App 時問一次。
-- 信件的路：同一個資料夾的 `MailFeed`（什麼時候讀、哪些讀過了）→ `MailBox`（向 Gmail 找信、開信，只讀）→ `MailReader` → `CaptureCommands.hear`。讀過哪些信看帳本裡 `capture` 的來源，不另外記；開著沒有與從哪天開始在 `settings/mail.json`（`MailSettings`），不進備份。連線與授權在 `app/android/mail_adapter.dart`。
+- 信件的路：同一個資料夾的 `MailFeed`（什麼時候讀、哪些讀過了）→ `MailBox`（向 Gmail 找信、開信，只讀）→ `MailReader` → `CaptureIntake`。讀過哪些信看帳本裡 `capture` 的來源，不另外記；開著沒有與從哪天開始在 `settings/mail.json`（`MailSettings`），不進備份。連線與授權在 `app/android/mail_adapter.dart`。
+- 自動入帳（[D215](../decisions.md#d215)）只在 `CaptureIntake` 一個地方：新聽到的收進帳本後，開關開著就把 `sureOf` 挑出來的走 `CaptureCommands.book`，記了幾筆交給 `app/inbox_told.dart` 說。通知和信件在 `app/capture_services.dart` 接上它；開關在 `settings/captures.json`（`CaptureSettings`），不進備份。
 
 ### reports
 

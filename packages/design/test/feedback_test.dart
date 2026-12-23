@@ -93,6 +93,19 @@ void main() {
     expect(find.text('已記下 早餐'), findsNothing);
   });
 
+  testWidgets('one that waits comes after the note showing', (tester) async {
+    await open(tester, (c) {
+      showNote(c, '已入帳 1 筆');
+      showUndo(c, '刷卡自動入帳 2 筆', () {}, waits: true);
+    });
+    expect(find.text('已入帳 1 筆'), findsOneWidget);
+    expect(find.text('刷卡自動入帳 2 筆'), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.text('已入帳 1 筆'), findsNothing);
+    expect(find.text('刷卡自動入帳 2 筆'), findsOneWidget);
+  });
+
   testWidgets('each button is at least 48 dp', (tester) async {
     await open(
       tester,

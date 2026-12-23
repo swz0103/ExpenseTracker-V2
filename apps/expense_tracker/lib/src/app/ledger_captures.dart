@@ -48,16 +48,28 @@ final class LedgerCaptures implements CapturesBook {
   }
 
   @override
-  String categoryFor(String shop, {String kind = ''}) {
+  String categoryFor(String shop, {String kind = ''}) => guessCategory(
+    _lastAt(shop),
+    () => ledger.categories.forEntries(income: false),
+    shop,
+    kind,
+  );
+
+  /// The category last used at [shop], while it is still in use.
+  String? _lastAt(String shop) {
+    if (shop.isEmpty) return null;
+    final last = ledger.nameService.categoryAt(shop);
     final open = ledger.categories.forEntries(income: false);
-    final last = shop.isEmpty ? null : ledger.nameService.categoryAt(shop);
-    return guessCategory(
-      open.any((c) => c.name == last) ? last : null,
-      () => open,
-      shop,
-      kind,
-    );
+    return open.any((c) => c.name == last) ? last : null;
   }
+
+  @override
+  bool knows(String shop) => _lastAt(shop) != null;
+
+  @override
+  bool repeats(int amount, String card) => ledger.recurring.all.any(
+    (r) => r.active && !r.income && r.amount == amount && r.account == card,
+  );
 
   @override
   // Exception to undo rule: the module's pages tell it with 復原.

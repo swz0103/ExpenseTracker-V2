@@ -43,7 +43,9 @@ void showNoteOn(ScaffoldMessengerState messenger, String message) =>
 /// The note counts down the seconds it has left beside 復原 (「復原 · 5」,
 /// confirmation level 1); [again] with [onAgain] puts a second button
 /// before it, such as 再記一筆 after a record is kept. [spoken], when
-/// given, is what a screen reader says for [done].
+/// given, is what a screen reader says for [done]. One told of what no
+/// one asked for just now [waits] its turn behind the note showing,
+/// rather than taking its place.
 void showUndo(
   BuildContext context,
   String done,
@@ -51,8 +53,10 @@ void showUndo(
   String? again,
   VoidCallback? onAgain,
   String? spoken,
+  bool waits = false,
 }) {
-  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+  final messenger = ScaffoldMessenger.of(context);
+  if (!waits) messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       content: UndoNote(

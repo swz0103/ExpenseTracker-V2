@@ -78,8 +78,9 @@ List<SettingTopic> offeredOn(
       // Only where the phone has said whether it is on (AccessCard), and
       // in a build that reads mail (MailCard).
       if (switch (topic.name) {
-        CaptureWords.access => services.notices.offered,
-        CaptureWords.mail => services.mail.offered,
+        CaptureWords.access => services.captures.notices.offered,
+        CaptureWords.mail => services.captures.mail.offered,
+        CaptureWords.selfBooking => services.captures.offered,
         _ => true,
       })
         topic,
