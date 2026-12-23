@@ -27,4 +27,13 @@ abstract final class StatusWords {
   static const booked = '已入帳';
   static const skipped = '已略過';
   static const paused = '已暫停';
+
+  /// A savings goal against its plan: as much saved as planned by now, or
+  /// less; its month over; no month in mind; come to; ended.
+  static const onTrack = '跟得上';
+  static const behind = '落後';
+  static const pastDue = '過了期限';
+  static const openEnded = '不設期限';
+  static const reached = '已存到';
+  static const ended = '已結束';
 }

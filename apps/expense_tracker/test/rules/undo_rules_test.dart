@@ -42,6 +42,9 @@ const _actions = <String, Safety>{
   'mergeCategory': Safety.undo,
   'removeBudget': Safety.undo,
   'removeRecurring': Safety.undo,
+  // A savings goal, and an amount put into one.
+  'removeGoal': Safety.undo,
+  'removePut': Safety.undo,
   // The book replaced: by the sample data, or by a backup.
   'resetTo': Safety.confirm,
   'restoreAnother': Safety.confirm,

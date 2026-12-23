@@ -16,20 +16,22 @@ flowchart TB
   loans["modules/loans<br/>貸款與代墊模組"]
   reports["modules/reports<br/>報表模組"]
   budgets["modules/budgets<br/>預算模組"]
+  goals["modules/goals<br/>存錢目標模組"]
   recurring["modules/recurring<br/>定期交易模組"]
   cards["modules/cards<br/>信用卡模組"]
   investments["modules/investments<br/>投資模組"]
   importexport["modules/import_export<br/>匯入匯出模組"]
   accounts["packages/ledger/accounts<br/>帳戶與分類"]
-  entries["packages/ledger/entries<br/>紀錄的資料型別：交易、預算、定期"]
+  entries["packages/ledger/entries<br/>紀錄的資料型別：交易、預算、定期、存錢目標"]
   tradecosts["packages/ledger/trade_costs<br/>交易的費稅"]
   kernel["packages/kernel<br/>模組的擴充點與擁有者"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & storage & market & domain & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & recurring & cards & investments & importexport
+  app --> vault & storage & market & domain & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & goals & recurring & cards & investments & importexport
   design --> core
   loans --> kernel & shell & design & entries & accounts & core
   reports --> kernel & shell & design & entries & core
   budgets --> kernel & shell & design & accounts & entries & core
+  goals --> kernel & shell & design & entries & core
   recurring --> kernel & shell & design & entries & core
   cards --> kernel & shell & design & accounts & domain & entries & core
   investments --> kernel & shell & design & domain & entries & core

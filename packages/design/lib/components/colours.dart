@@ -37,8 +37,22 @@ Color pastMarkOf(Color color) =>
 /// [color] a step deeper for words on its own tint, as little as reads at
 /// 4.5:1 on a tint of up to 0.3; on the dark theme lighter, and as light
 /// in every hue.
-Color deepOf(Color color) {
-  final under = tintOf(color, 0.3);
+Color deepOf(Color color) => _deepOn(tintOf(color, 0.3), color);
+
+/// The ground of a small mark in [color] such as `Pill`, and its words: a
+/// strong tint; on the dark theme a step lighter and with more colour than
+/// a card ([tintOf]), which every tint there is as light as, so the mark
+/// shows on a card of its own colour as on the page.
+({Color ground, Color words}) badgeOf(Color color) {
+  final ground = Shade.dark
+      ? toneOf(color, light: 0.43, most: 0.06)
+      : tintOf(color, 0.3);
+  return (ground: ground, words: _deepOn(ground, color));
+}
+
+/// [color] deeper, or on the dark theme lighter, by as little as reads at
+/// 4.5:1 [under] it.
+Color _deepOn(Color under, Color color) {
   if (Shade.dark) {
     for (var light = Tone.words.light; light < 1; light += 0.01) {
       final words = toneOf(color, light: light, most: Tone.words.most);

@@ -124,6 +124,10 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   CloseMoveRefused() => '結帳日只能前後調整 7 天內，要在上一期結帳日之後、下一期結帳日之前，也要在繳款日之前',
   NegativeBudgetLimit() => '預算額度不能是負數',
   WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
+  BlankGoalName() => '請輸入目標名稱',
+  MissingGoalTarget() => '請輸入目標金額',
+  GoalDueBeforeStart() => '期限不能早於開始存的月份',
+  GoalOverdrawn() => '拿出來的錢不能超過目標裡存的',
 };
 
 /// The words of a loan's 開始日 on its form (D135).

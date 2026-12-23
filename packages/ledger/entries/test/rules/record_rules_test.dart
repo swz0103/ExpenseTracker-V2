@@ -1,3 +1,4 @@
+import 'package:ledger_entries/model/goal.dart';
 import 'package:ledger_entries/model.dart' show AccountKind;
 import 'package:ledger_entries/rules.dart';
 import 'package:test/test.dart';
@@ -148,6 +149,57 @@ void main() {
     test('read back, the name is not asked for', () {
       expect(accountShapeIssues(), isEmpty);
       expect(_types(accountShapeIssues(closingDay: 0)), [ClosingDayOutOfRange]);
+    });
+  });
+
+  group('savings goals', () {
+    DateTime month(int m) => DateTime.utc(2026, m);
+    Goal goal({
+      String name = '旅行',
+      int target = 1000,
+      int opening = 0,
+      DateTime? due,
+      List<int> puts = const [],
+    }) => Goal(
+      id: 'g',
+      name: name,
+      icon: 'plane',
+      color: 0,
+      target: target,
+      since: month(5),
+      due: due,
+      opening: opening,
+      puts: [for (final amount in puts) GoalPut(month(6), amount)],
+    );
+
+    test('one with a name and a target is kept, due this month or never', () {
+      expect(goalIssues(goal()), isEmpty);
+      expect(goalIssues(goal(due: month(5))), isEmpty);
+    });
+    test('a blank name is refused; read back it is not asked for', () {
+      expect(_types(goalIssues(goal(name: '  '))), [BlankGoalName]);
+      expect(goalShapeIssues(goal(name: '')), isEmpty);
+    });
+    test('a target of nothing is refused', () {
+      expect(_types(goalIssues(goal(target: 0))), [MissingGoalTarget]);
+    });
+    test('a target, or money in it, above the most kept is refused', () {
+      expect(_types(goalIssues(goal(target: 100000000000))), [AmountTooLarge]);
+      expect(_types(goalIssues(goal(opening: 100000000000))), [AmountTooLarge]);
+      expect(_types(goalIssues(goal(opening: 99999999999, puts: [1, -5]))), [
+        AmountTooLarge,
+      ]);
+      expect(goalIssues(goal(target: 99999999999)), isEmpty);
+    });
+    test('a month before the one it was set in is refused', () {
+      expect(_types(goalIssues(goal(due: month(4)))), [GoalDueBeforeStart]);
+    });
+    test('never below nothing, not even for a while', () {
+      expect(_types(goalIssues(goal(opening: -1))), [GoalOverdrawn]);
+      expect(_types(goalIssues(goal(opening: 5, puts: [-6, 9]))), [
+        GoalOverdrawn,
+      ]);
+      expect(goalIssues(goal(opening: 5, puts: [-5, 9])), isEmpty);
     });
   });
 

@@ -45,6 +45,45 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('a point on the line has its dot under the icons and its '
+      'words beside', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const TimelinePoint('今天 10/4', below: true),
+              TimelineRecord(
+                glyph: Glyph.food,
+                color: Palette.orange,
+                title: '早餐',
+                amount: const Text('180'),
+                onTap: () {},
+                above: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final dot = find.descendant(
+      of: find.byType(TimelinePoint),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            (w.decoration as BoxDecoration?)?.shape == BoxShape.circle,
+      ),
+    );
+    expect(
+      tester.getCenter(dot).dx,
+      tester.getCenter(find.byType(GlyphIcon)).dx,
+    );
+    expect(
+      tester.getTopLeft(find.text('今天 10/4')).dx,
+      lessThan(tester.getTopLeft(find.text('早餐')).dx + 48),
+    );
+  });
+
   testWidgets('buttons under the words are pressed and read on their own, '
       'beside the row', (tester) async {
     final semantics = tester.ensureSemantics();

@@ -8,6 +8,17 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_shape.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
+/// Savings goals, which no released version has kept yet: one with all it
+/// can hold, and one with only what it must.
+const _goals = [
+  '{"id":"g1","name":"旅行","icon":"plane","color":1,"target":900,'
+      '"since":"2026-05-01","due":"2027-03-01","opening":50,'
+      '"puts":[{"on":"2026-06-01","amount":100},'
+      '{"on":"2026-07-01","amount":-20}],"closedOn":"2026-09-01"}',
+  '{"id":"g2","name":"備用金","icon":"umbrella","color":2,"target":9,'
+      '"since":"2026-05-01"}',
+];
+
 /// R12, run by book_opening_test.dart: the books kept by every released
 /// version, their rows mutated at random (seeded), opened. Reading never throws, every row is read or
 /// set aside, and nothing read breaks restore's shape rules. A few
@@ -40,6 +51,10 @@ void bookOpeningFuzz() {
         final id = (json['id'] ?? json['category'] ?? 'x$i') as String;
         rows.add(StoredRow(seq++, shelf, id, body));
       }
+    }
+    for (final body in _goals) {
+      final id = (jsonDecode(body) as Map<String, Object?>)['id']! as String;
+      rows.add(StoredRow(seq++, 'goal', id, body));
     }
     return rows;
   }
@@ -137,6 +152,7 @@ void bookOpeningFuzz() {
           book.entries.length +
           book.budgets.length +
           book.recurring.length +
+          book.goals.length +
           book.trash.length;
       final expired = book.expired.where((c) => c.shelf == 'trash').length;
       // A mutated id can repeat another's, which the shelf keeps once.
@@ -151,6 +167,7 @@ void bookOpeningFuzz() {
         ...book.entries,
         ...book.budgets,
         ...book.recurring,
+        ...book.goals,
         ...book.trash,
       ]) {
         expect(shapeIssues(record), isEmpty, reason: 'case $iteration');

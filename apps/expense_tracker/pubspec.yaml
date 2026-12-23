@@ -27,6 +27,8 @@ dependencies:
     path: ../../packages/ledger/entries
   ledger_budgets:
     path: ../../modules/budgets
+  ledger_goals:
+    path: ../../modules/goals
   ledger_import_export:
     path: ../../modules/import_export
   ledger_loans:

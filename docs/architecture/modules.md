@@ -81,7 +81,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 | 群組 | 順序 |
 | --- | --- |
-| 報表與投資 | 財務報表 10、投資與股息 20 |
+| 報表與投資 | 財務報表 10、投資與股息 20、存錢目標 30 |
 | 預算與往來 | 預算管理 10、定期交易 20、代墊與借貸 30 |
 | 分類與設定 | App 的分類 10、標籤與商家 20、設定 30 |
 
@@ -184,6 +184,15 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - App 的 `Ledger.budgetSpending` 是 `core/ledger/services/ledger_budget_spending.dart`；總覽、提醒、桌面小工具、存檔後超支的震動都讀 `BudgetService.of(ledger.budgetSpending)`。頁面拿 `app/ledger_budgets.dart` 的 `LedgerBudgets`。
 - 計算機、分類圖示與預算狀態的樣子（`budgetLook`，總覽與桌面小工具也用）由 App 經 `BudgetsLooks` 給。
 - 預算範圍、提醒、總覽區塊、備份區段等擴充點有需要時再加回。
+
+### goals
+
+- `Goal`、`GoalPut` 與寫入規則 `goalIssues` 在 `packages/ledger/entries`：App 的 core 存它、模組算它。
+- `lib/src/calc`：`GoalPlan`（每月要存、本月還差、最近平均、預估月份、里程碑、狀態）與 `GoalsMonth`（全部目標的本月合計與排列）。狀態用詞在 `packages/design` 的 `status_words.dart`。
+- `lib/src/feature`：清單、單一目標頁、表單與更多頁的按鈕。撥入、刪一筆、結束、刪除都經 `GoalsScope.tell` 說一次並附「復原」；「一次撥入」是一個動作、一個復原。
+- App 的實作是 `app/ledger_goals.dart` 的 `LedgerGoals`，寫入走 `Ledger.goalCommands`。計算機、圖示、金額的大字與被拒絕的說法由 App 經 `GoalsLooks` 給。
+- 目標裡的錢和現金、銀行、電子支付帳戶的合計比，經 `BookView.openAccounts` 與 `worthOf` 讀；不計入信用卡、投資與借貸。
+- 還沒用：桌面小工具與通知，跟著路線圖第 5 階段再加。
 
 ### reports
 

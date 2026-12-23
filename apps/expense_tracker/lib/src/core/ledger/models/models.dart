@@ -15,6 +15,8 @@ export 'package:domain/investments.dart' show Holding, Lot;
 
 export 'package:ledger_entries/model/recurring.dart';
 
+export 'package:ledger_entries/model/goal.dart';
+
 export 'trashed.dart';
 export 'auto_fix.dart';
 export 'broker_settings.dart';

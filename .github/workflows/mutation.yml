@@ -49,6 +49,7 @@ jobs:
           - balance
           - report
           - budget
+          - goals
           - statement
           - recurring
           - cardcycle

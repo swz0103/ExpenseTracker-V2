@@ -77,6 +77,9 @@ abstract final class MoreOrder {
   /// 投資與股息 (investments module).
   static const investments = 20;
 
+  /// 存錢目標 (goals module).
+  static const goals = 30;
+
   // 預算與往來 ([MoreGroup.plans]).
 
   /// 預算管理 (budgets module).
