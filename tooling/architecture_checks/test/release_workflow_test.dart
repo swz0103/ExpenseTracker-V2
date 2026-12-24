@@ -54,6 +54,26 @@ void main() {
     expect(sign, contains(r'--argjson build "$build"'));
   });
 
+  test('the test app, with its made-up book (D219), is opened on the '
+      'emulator and kept apart from what is signed and published', () {
+    final run = step('build', 'Build the test app')['run'] as String;
+    expect(run, contains('flutter build apk --profile '));
+    expect(run, contains('--target lib/main_dev.dart'));
+    expect('main_dev.dart'.allMatches(source), hasLength(2));
+    final kept = step('build', 'Keep the test app')['with'] as YamlMap;
+    expect(kept['name'], 'test-app');
+    final handed = step('build', 'Hand the APK to the sign job')['with'];
+    expect((handed as YamlMap)['path'], isNot(contains('test.apk')));
+    expect(
+      (step('build', 'Open the APKs on an emulator')['with']
+          as YamlMap)['script'],
+      contains(
+        r'"$RUNNER_TEMP/ExpenseTracker-test.apk" '
+        'io.github.swz0103.expensetracker.dev',
+      ),
+    );
+  });
+
   test('main refuses a build number not above the latest release\'s, '
       'before building, with the script the tests below run', () {
     final names = [for (final s in steps('build')) s['name']];
