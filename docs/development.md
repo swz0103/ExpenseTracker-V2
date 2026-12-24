@@ -124,6 +124,8 @@ Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
+**手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「記帳本（測試）」），和正式版並存，跑完被移除的是它（[D218](decisions.md#d218)）。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
+
 版本號（versionCode）是 `BUILD_BASE`（`android.yml`，目前 10000）加工作流程的執行次數；工作流程改名或重建會讓執行次數歸零，所以 main 的建置會先確認新版本號大於最新 release 的，否則失敗（見 [android.md](android.md#下載安裝檔)）；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
 
 ## 除錯
