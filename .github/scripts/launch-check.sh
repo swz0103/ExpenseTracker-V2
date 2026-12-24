@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Installs the APK in $1 on the running emulator, opens it, sends it to
 # the background and opens it again; fails with the crash log when the
-# app stopped. Used by android.yml.
+# app stopped. $2 is its application id, the released app's unless given;
+# $3 a file for a picture of what it shows at the end. Used by android.yml.
 set -uo pipefail
-app=io.github.swz0103.expensetracker
+app=${2:-io.github.swz0103.expensetracker}
 adb install -r "$1" || exit 1
 adb logcat -c
 open() {
@@ -26,3 +27,6 @@ sleep 5
 check 'in the background'
 open
 check 'when opened again'
+if [ -n "${3:-}" ]; then
+  adb exec-out screencap -p > "$3" || exit 1
+fi

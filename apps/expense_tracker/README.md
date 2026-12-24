@@ -7,6 +7,7 @@
 | 檔案 | 用途 |
 | --- | --- |
 | `lib/main.dart` | 正式版：`app/bootstrap.dart` → 解鎖 → 加密帳本 |
+| `lib/main_dev.dart` | 測試版：同正式版，第一次打開時在加密帳本裡放一本假帳（[D219](../../docs/decisions.md#d219)）；建 release 時不放 |
 | `lib/main_preview.dart` | 網頁預覽：範例帳本只在記憶體；正式入口碰不到它（`test/scenarios/entry_points_test.dart`） |
 
 ## 資料夾（`lib/src/`）

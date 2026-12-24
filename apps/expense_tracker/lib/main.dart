@@ -34,8 +34,10 @@ import 'src/core/ledger/persistence/trash_clock_kept.dart';
 /// The production entry: the encrypted ledger only. The web preview starts
 /// from `main_preview.dart`. Every wait before the first screen is
 /// guarded (first_screen.dart): a step that fails shows what happened and
-/// a way out, never a blank app.
-Future<void> main() async {
+/// a way out, never a blank app. The test app (`main_dev.dart`) starts
+/// here too and has [prepare] make its folder ready first; the app people
+/// use has none.
+Future<void> main({PrepareFolder? prepare}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // 關於 › 開源授權 lists what Flutter does not find itself.
   BundledLicenses.register();
@@ -59,13 +61,18 @@ Future<void> main() async {
     AppUptime.use(androidUptime);
   }
   TrashUptime.phone = const _AppUptime();
-  await _start();
+  await _start(prepare);
 }
 
 /// Puts the first screen up: the app, or what kept it from starting with
 /// a way to try again.
-Future<void> _start() async =>
-    runApp(await firstScreen(_steps, retry: () => unawaited(_start())));
+Future<void> _start(PrepareFolder? prepare) async => runApp(
+  await firstScreen(
+    _steps,
+    prepare: prepare,
+    retry: () => unawaited(_start(prepare)),
+  ),
+);
 
 final _steps = StartSteps(
   folder: applicationDirectory,

@@ -10,6 +10,16 @@ abstract final class DemoGoalNames {
   static const camera = '二手相機';
 }
 
+/// The demo book's notes that name a month or a season, for a copy of it
+/// written on another day.
+abstract final class DemoMonthWords {
+  static const _anyMonth = {'十月薪資': '每月薪資', '聖誕禮物': '生日禮物', '春節紅包': '婚禮紅包'};
+
+  /// [note] as the same entry of [month] says it.
+  static String moved(String note, int month) =>
+      note.endsWith('月房租') ? '$month月房租' : _anyMonth[note] ?? note;
+}
+
 /// What the demo book's invoices were for, and the shops they are from.
 abstract final class DemoInvoiceWords {
   static const bought = [

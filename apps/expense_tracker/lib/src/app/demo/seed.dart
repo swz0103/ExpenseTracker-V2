@@ -3,11 +3,14 @@ import '../../core/ledger/ledger.dart';
 import 'seed_goals.dart';
 import 'seed_history.dart';
 
+/// The day the made-up book is written up to: its own today.
+final demoDay = DateTime.utc(2026, 10, 4);
+
 /// A ledger just made, as 建立新帳本 makes one: the starting categories,
 /// a cash and a bank account, and nothing written yet; on [today], the
 /// demo's own day when not given.
 Ledger emptyLedger({DateTime? today}) => Ledger(
-  today: today ?? DateTime.utc(2026, 10, 4),
+  today: today ?? demoDay,
   accounts: starterAccounts(),
   categories: starterCategories(),
   entries: const [],
@@ -227,7 +230,7 @@ Ledger demoLedger({DateTime? today}) {
   ]);
 
   return Ledger(
-    today: today ?? DateTime.utc(2026, 10, 4),
+    today: today ?? demoDay,
     // Closing prices of the Friday before.
     quotedOn: DateTime.utc(2026, 10, 2),
     // A sample of 臺灣銀行's board, so a foreign account can be tried.
@@ -316,108 +319,7 @@ Ledger demoLedger({DateTime? today}) {
     ],
     categories: starterCategories(),
     entries: entries,
-    holdings: const [
-      Holding(
-        '0050',
-        '元大台灣50',
-        shares: 3000,
-        price: 58.2,
-        cost: 154000,
-        change: 900,
-        dividends: 8100,
-      ),
-      Holding(
-        '00878',
-        '國泰永續高股息',
-        shares: 5000,
-        price: 22.3,
-        cost: 103000,
-        change: 250,
-        dividends: 9450,
-      ),
-      Holding(
-        '2330',
-        '台積電',
-        shares: 100,
-        price: 1050,
-        cost: 89500,
-        change: 800,
-        dividends: 2000,
-      ),
-      Holding(
-        '0056',
-        '元大高股息',
-        shares: 1800,
-        price: 36.5,
-        cost: 60200,
-        change: 180,
-        dividends: 3800,
-      ),
-      Holding(
-        '006208',
-        '富邦台50',
-        shares: 550,
-        price: 112,
-        cost: 53500,
-        change: 330,
-        dividends: 1650,
-      ),
-      Holding(
-        '00919',
-        '群益台灣精選高息',
-        shares: 2400,
-        price: 23.6,
-        cost: 52800,
-        change: 120,
-        dividends: 3100,
-      ),
-      Holding(
-        '2884',
-        '玉山金',
-        shares: 1300,
-        price: 30.8,
-        cost: 34600,
-        change: -130,
-        dividends: 1800,
-      ),
-      Holding(
-        '2308',
-        '台達電',
-        shares: 70,
-        price: 425,
-        cost: 25600,
-        change: 280,
-        dividends: 700,
-      ),
-      Holding(
-        '2412',
-        '中華電',
-        shares: 160,
-        price: 128,
-        cost: 18800,
-        change: -80,
-        dividends: 960,
-      ),
-      Holding(
-        '2891',
-        '中信金',
-        shares: 350,
-        price: 40.2,
-        cost: 11900,
-        change: 70,
-        dividends: 500,
-      ),
-      Holding(
-        '00929',
-        '復華台灣科技優息',
-        shares: 80,
-        price: 19.8,
-        cost: 1440,
-        change: -8,
-        dividends: 60,
-      ),
-      Holding('2603', '長榮', shares: 3, price: 188, cost: 510, change: 5),
-    ],
+    holdings: demoHoldings,
     budgets: const [
       Budget(allSpending, 32000),
       Budget(starterFood, 8000),
@@ -472,3 +374,108 @@ Ledger demoLedger({DateTime? today}) {
     ],
   );
 }
+
+/// The stocks the demo book held from before its first entry, at the
+/// closes of the Friday before its day.
+const demoHoldings = [
+  Holding(
+    '0050',
+    '元大台灣50',
+    shares: 3000,
+    price: 58.2,
+    cost: 154000,
+    change: 900,
+    dividends: 8100,
+  ),
+  Holding(
+    '00878',
+    '國泰永續高股息',
+    shares: 5000,
+    price: 22.3,
+    cost: 103000,
+    change: 250,
+    dividends: 9450,
+  ),
+  Holding(
+    '2330',
+    '台積電',
+    shares: 100,
+    price: 1050,
+    cost: 89500,
+    change: 800,
+    dividends: 2000,
+  ),
+  Holding(
+    '0056',
+    '元大高股息',
+    shares: 1800,
+    price: 36.5,
+    cost: 60200,
+    change: 180,
+    dividends: 3800,
+  ),
+  Holding(
+    '006208',
+    '富邦台50',
+    shares: 550,
+    price: 112,
+    cost: 53500,
+    change: 330,
+    dividends: 1650,
+  ),
+  Holding(
+    '00919',
+    '群益台灣精選高息',
+    shares: 2400,
+    price: 23.6,
+    cost: 52800,
+    change: 120,
+    dividends: 3100,
+  ),
+  Holding(
+    '2884',
+    '玉山金',
+    shares: 1300,
+    price: 30.8,
+    cost: 34600,
+    change: -130,
+    dividends: 1800,
+  ),
+  Holding(
+    '2308',
+    '台達電',
+    shares: 70,
+    price: 425,
+    cost: 25600,
+    change: 280,
+    dividends: 700,
+  ),
+  Holding(
+    '2412',
+    '中華電',
+    shares: 160,
+    price: 128,
+    cost: 18800,
+    change: -80,
+    dividends: 960,
+  ),
+  Holding(
+    '2891',
+    '中信金',
+    shares: 350,
+    price: 40.2,
+    cost: 11900,
+    change: 70,
+    dividends: 500,
+  ),
+  Holding(
+    '00929',
+    '復華台灣科技優息',
+    shares: 80,
+    price: 19.8,
+    cost: 1440,
+    change: -8,
+    dividends: 60,
+  ),
+  Holding('2603', '長榮', shares: 3, price: 188, cost: 510, change: 5),
+];
