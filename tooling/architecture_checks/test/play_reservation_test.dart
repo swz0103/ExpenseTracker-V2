@@ -46,6 +46,19 @@ void main() {
     }
   });
 
+  test('what is run from a computer never has the released app\'s id, which '
+      'would uninstall it and its books (D218)', () {
+    final types = gradle.split('buildTypes {')[1];
+    final beforeRelease = types.split('release {')[0];
+    expect(beforeRelease, contains('listOf("debug", "profile")'));
+    expect(beforeRelease, contains('applicationIdSuffix = ".dev"'));
+    expect(
+      'applicationIdSuffix'.allMatches(types),
+      hasLength(1),
+      reason: 'the release keeps the id people have installed',
+    );
+  });
+
   test('signing still reads key.properties only, and the docs say what '
       'Google Play needs', () {
     expect(gradle, isNot(contains('ANDROID_PLAY')));
