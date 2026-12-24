@@ -7,7 +7,7 @@ Set<String> reachable(String entry) {
   final seen = <String>{};
   final pending = [entry];
   final directive = RegExp(
-    r'''^(?:import|export) '([^']+)';''',
+    r'''^(?:import|export) '([^']+)'(?=[ ;])''',
     multiLine: true,
   );
   while (pending.isNotEmpty) {
@@ -33,6 +33,19 @@ void main() {
     final libraries = reachable('lib/main.dart');
     expect(libraries, contains('lib/src/app/bootstrap.dart'));
     expect(libraries, contains('package:vault/ledger_vault.dart'));
+  });
+
+  test('only the test app has the made-up book in the encrypted ledger, and '
+      'no release of it makes one (D219)', () {
+    bool madeUp(String library) => library.contains('/demo/');
+    expect(reachable('lib/main.dart').where(madeUp), isEmpty);
+    final libraries = reachable('lib/main_dev.dart');
+    expect(libraries, contains('lib/src/app/demo/sample_book.dart'));
+    expect(libraries, contains('lib/src/app/bootstrap.dart'));
+    expect(
+      File('lib/main_dev.dart').readAsStringSync(),
+      contains('startApp(prepare: kReleaseMode ? null : makeSampleBook)'),
+    );
   });
 
   test('the preview entry uses made-up data only', () {
