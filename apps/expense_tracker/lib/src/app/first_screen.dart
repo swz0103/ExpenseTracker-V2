@@ -62,6 +62,9 @@ final class StartSteps {
   final void Function(Directory folder)? started;
 }
 
+/// Makes the app's folder ready before anything in it is read.
+typedef PrepareFolder = Future<void> Function(Directory folder);
+
 /// Runs [steps] and gives the first screen: the app, or, when a step it
 /// cannot do without fails, a page saying what happened with a way out
 /// (try again with [retry], copy the diagnostics), never a blank app. A
@@ -69,10 +72,12 @@ final class StartSteps {
 Future<Widget> firstScreen(
   StartSteps steps, {
   required VoidCallback retry,
+  PrepareFolder? prepare,
 }) async {
   final Directory folder;
   try {
     folder = await steps.folder();
+    await prepare?.call(folder);
   } on Object catch (error, stack) {
     ErrorLog.instance.record(ErrorSteps.startFolder, error, stack);
     return _failed(error, retry);

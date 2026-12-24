@@ -88,7 +88,7 @@ clone 之後依序：
 | 工作流程（檔案） | 什麼時候 | 做什麼 |
 | --- | --- | --- |
 | `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
-| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、Android Lint（兩個版本；有錯誤就失敗）、在模擬器上打開、16 KB 頁對齊；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
+| `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、Android Lint（兩個版本；有錯誤就失敗）、在模擬器上打開、16 KB 頁對齊，另建測試版（artifact `test-app`）並在模擬器打開；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
 | `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | `build` 以唯讀權限建網頁預覽並存成 artifact；main 的由不建置、只有寫入權的 `store` 推到 `refs/previews/web` |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
@@ -123,6 +123,8 @@ Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時
 5. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除，見 [D1](decisions.md#d1)），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
+
+**測試版**：同一個 App，第一次打開就有一本假帳（以打開那天為今天，加密方式和正式版一樣，沒有密碼），拿來看畫面、試操作，不動正式版的帳本（[D219](decisions.md#d219)）。在 `apps/expense_tracker` 跑 `flutter build apk --profile --flavor sideload -t lib/main_dev.dart --target-platform android-arm64`，或拿 `Android APK` 每次建置留下 3 天的 artifact `test-app`。簽章每次不同，要換新的一份，先移除手機上的「記帳本（測試）」再裝；想重新產生假帳，清除它的資料再打開。
 
 **手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「記帳本（測試）」），和正式版並存，跑完被移除的是它（[D218](decisions.md#d218)）。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
 
