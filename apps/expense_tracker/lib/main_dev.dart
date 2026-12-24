@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
-import 'main.dart' show startApp;
+import 'main.dart' as app;
 import 'src/app/demo/sample_book.dart';
 
 /// The test app (D219): the app itself, on a phone, with a made-up book in
@@ -9,4 +9,4 @@ import 'src/app/demo/sample_book.dart';
 /// beside the app people use (its id ends in `.dev`, D218). A release
 /// build of it, which would have the id people have installed, makes
 /// nothing up.
-Future<void> main() => startApp(prepare: kReleaseMode ? null : makeSampleBook);
+Future<void> main() => app.main(prepare: kReleaseMode ? null : makeSampleBook);

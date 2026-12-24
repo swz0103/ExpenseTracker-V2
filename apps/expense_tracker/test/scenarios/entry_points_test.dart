@@ -44,7 +44,7 @@ void main() {
     expect(libraries, contains('lib/src/app/bootstrap.dart'));
     expect(
       File('lib/main_dev.dart').readAsStringSync(),
-      contains('startApp(prepare: kReleaseMode ? null : makeSampleBook)'),
+      contains('app.main(prepare: kReleaseMode ? null : makeSampleBook)'),
     );
   });
 
