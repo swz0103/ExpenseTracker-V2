@@ -123,6 +123,13 @@ android {
     }
 
     buildTypes {
+        // What is run from a computer has an id of its own, and stands
+        // beside the app a person keeps their books in (D218): `flutter
+        // run`, `flutter drive` and connectedAndroidTest uninstall the app
+        // of the same id, and its books go with it.
+        listOf("debug", "profile").forEach { type ->
+            getByName(type) { applicationIdSuffix = ".dev" }
+        }
         release {
             // Phones in use are 64-bit ARM: a release carries only that
             // architecture (as CI's --target-platform android-arm64 builds
