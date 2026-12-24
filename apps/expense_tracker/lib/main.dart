@@ -32,14 +32,12 @@ import 'src/core/platform/uptime.dart';
 import 'src/core/ledger/persistence/trash_clock_kept.dart';
 
 /// The production entry: the encrypted ledger only. The web preview starts
-/// from `main_preview.dart`, the test app from `main_dev.dart`.
-Future<void> main() => startApp();
-
-/// Starts the app. Every wait before the first screen is guarded
-/// (first_screen.dart): a step that fails shows what happened and a way
-/// out, never a blank app. The test app has [prepare] make its folder
-/// ready first; the app people use has none.
-Future<void> startApp({PrepareFolder? prepare}) async {
+/// from `main_preview.dart`. Every wait before the first screen is
+/// guarded (first_screen.dart): a step that fails shows what happened and
+/// a way out, never a blank app. The test app (`main_dev.dart`) starts
+/// here too and has [prepare] make its folder ready first; the app people
+/// use has none.
+Future<void> main({PrepareFolder? prepare}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // 關於 › 開源授權 lists what Flutter does not find itself.
   BundledLicenses.register();
