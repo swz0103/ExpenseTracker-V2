@@ -158,6 +158,8 @@ void main() {
 /// take: about twice the largest measured (thresholds.md).
 const _most = 0.0005;
 
-/// How many tries each change takes the least of: fifteen of tens of
-/// microseconds cost well under a millisecond (review 23).
-const _stepTries = 15;
+/// How many tries each change takes the least of: forty of tens of
+/// microseconds cost a few milliseconds. The least of fifteen (review 23)
+/// was at times one the compiler had not got to yet: 43–52 µs on a CI
+/// host that takes 11–27 otherwise, for the same code.
+const _stepTries = 40;
