@@ -103,6 +103,10 @@ void main() {
       'b.0',
     ]);
     expect(ids(FakeBook([captureOf('m', lastFour: null)]), [line()]), ['m']);
+    // The number a phone pays with the same card under.
+    final phone = FakeBook([captureOf('m', lastFour: '5678')])
+      ..endsIn('cube', '5678');
+    expect(ids(phone, [line()]), ['m']);
     expect(ids(FakeBook([captureOf('m', text: '…')]), [line()]), ['b.0']);
     final invoice = invoiced('i', state: CaptureState.booked);
     expect(ids(FakeBook([invoice]), [line()]), ['b.0']);

@@ -49,6 +49,29 @@ void main() {
       expect(ledger.captures.all, hasLength(1));
     });
 
+    test('one told by the number a phone pays with is one purchase with '
+        "the card's own", () {
+      Capture mail() => captureOf('m', from: 'mail');
+      captures.hear([captureOf('a', lastFour: '5678')]);
+      expect(captures.hear([mail()]), hasLength(1), reason: 'not known yet');
+
+      final known = ledgerOf(
+        today: today,
+        entries: const [],
+        accounts: [
+          const Account(
+            'cube',
+            '日常卡',
+            AccountKind.card,
+            0,
+          ).withFours(['1234', '5678']),
+        ],
+      );
+      known.captureCommands.hear([captureOf('a', lastFour: '5678')]);
+      expect(known.captureCommands.hear([mail()]), isEmpty);
+      expect(known.captures.all.single.sources, hasLength(2));
+    });
+
     test('one given as one the book has is that one, whatever its day', () {
       captures.hear([captureOf('a', merchant: '')]);
       final told = Capture(

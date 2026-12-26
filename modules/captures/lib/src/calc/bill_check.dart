@@ -104,10 +104,12 @@ final class _Known {
 
   _Known._(this._book, this._heard)
     : _cards = _book.cards,
+      _digits = digitsOf(_book.cards),
       _booked = {for (final c in _heard) c.entryId};
 
   final CapturesBook _book;
   final List<CaptureCard> _cards;
+  final CardDigits _digits;
   final List<Capture> _heard;
 
   /// The entries of [_heard], which stand for the same purchases.
@@ -160,7 +162,11 @@ final class _Known {
     final at = _heard.indexWhere(
       (c) =>
           (c.amount - amount).abs() <= off &&
-          (c.lastFour ?? one.lastFour) == one.lastFour &&
+          switch ((c.lastFour, one.lastFour)) {
+            (null, _) => true,
+            (final its?, final billed?) => _digits.one(its, billed),
+            _ => false,
+          } &&
           dayOf(c.at).difference(day).inDays.abs() == apart,
     );
     return at < 0 ? null : _heard.removeAt(at);

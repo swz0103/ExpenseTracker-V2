@@ -20,29 +20,67 @@ void main() {
     sources: [CaptureSource(id, from)],
   );
 
+  // The first pays from a phone under a number of its own.
+  const cards = CardDigits([
+    ['1234', '5678'],
+    ['9012'],
+    [],
+  ]);
+
   group('the same purchase', () {
     final bank = of('a');
 
     test('is the same amount on the same card within ten minutes, told by '
         'another', () {
-      expect(bank.sameAs(of('b', from: 'wallet', minute: 10)), isTrue);
-      expect(of('b', from: 'wallet', minute: 10).sameAs(bank), isTrue);
+      final other = of('b', from: 'wallet', minute: 10);
+      expect(bank.sameAs(other, cards), isTrue);
+      expect(other.sameAs(bank, cards), isTrue);
+    });
+
+    test('is one card under a number of its own on the phone', () {
+      final phone = of('b', from: 'wallet', lastFour: '5678');
+      expect(bank.sameAs(phone, cards), isTrue);
+      expect(phone.sameAs(bank, cards), isTrue);
+      expect(bank.sameAs(phone, const CardDigits([])), isFalse);
     });
 
     test('is not one of another amount, card or time', () {
-      expect(bank.sameAs(of('b', from: 'wallet', amount: 76)), isFalse);
-      expect(bank.sameAs(of('b', from: 'wallet', lastFour: '9')), isFalse);
-      expect(bank.sameAs(of('b', from: 'wallet', minute: 11)), isFalse);
+      expect(bank.sameAs(of('b', from: 'wallet', amount: 76), cards), isFalse);
+      expect(
+        bank.sameAs(of('b', from: 'wallet', lastFour: '9'), cards),
+        isFalse,
+      );
+      expect(bank.sameAs(of('b', from: 'wallet', minute: 11), cards), isFalse);
     });
 
     test('is not told by the same reader twice: two rides are two', () {
-      expect(bank.sameAs(of('b', minute: 1)), isFalse);
+      expect(bank.sameAs(of('b', minute: 1), cards), isFalse);
     });
 
     test('is not told with no card to go by', () {
       final none = of('a', lastFour: null);
-      expect(none.sameAs(of('b', from: 'wallet', lastFour: null)), isFalse);
+      final other = of('b', from: 'wallet', lastFour: null);
+      expect(none.sameAs(other, cards), isFalse);
+      expect(none.sameAs(of('b', from: 'wallet'), cards), isFalse);
     });
+  });
+
+  test('digits can name one card when it is named by both, or by one the '
+      'book does not know', () {
+    for (final (a, b, one, may) in [
+      ('1234', '1234', true, true),
+      ('1234', '5678', true, true),
+      ('1234', '9012', false, false),
+      ('1234', '9999', false, true),
+      ('9999', '9999', true, true),
+    ]) {
+      expect(cards.one(a, b), one, reason: '$a $b');
+      expect(cards.one(b, a), one, reason: '$b $a');
+      expect(cards.mayBeOne(a, b), may, reason: '$a $b');
+      expect(cards.mayBeOne(b, a), may, reason: '$b $a');
+    }
+    expect(cards.mayBeOne(null, '1234'), isTrue);
+    expect(cards.mayBeOne('1234', null), isTrue);
   });
 
   test('told by another too, it lists both, each message once, and keeps '
