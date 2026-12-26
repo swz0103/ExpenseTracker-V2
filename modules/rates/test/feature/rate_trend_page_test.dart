@@ -37,6 +37,24 @@ void main() {
     expect(frame.asked, ['back']);
   });
 
+  testWidgets('a line of an earlier time says how far it goes', (tester) async {
+    final year = yearOfRates();
+    for (final old in [false, true]) {
+      await onScreen(
+        tester,
+        RateTrendPage(
+          key: UniqueKey(),
+          scope: scopeOf(
+            FakeBook(year: RateLine(year.days, old: old)),
+            id: 'USD',
+          ),
+        ),
+      );
+      expect(find.byType(RateTrendChart), findsOneWidget);
+      expect(find.text('沒有連上，走勢到 12/25'), old ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('opened on none, it is of the one last looked at', (
     tester,
   ) async {

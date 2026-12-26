@@ -66,6 +66,35 @@ void main() {
     expect(rateText(-300), '-3');
   });
 
+  test('the parts of a whole come to 100% all told, each within a tenth of '
+      'its own', () {
+    expect(partTenths([1, 1, 1]), [334, 333, 333]);
+    expect(partTenths([750, 250]), [750, 250]);
+    // Each on its own, they come to 100.1%.
+    final parts = [34188, 25803, 22454, 19992, 11699];
+    final whole = parts.fold(0, (a, b) => a + b);
+    expect(
+      parts.map((p) => percentTenths(p, whole)).fold(0, (a, b) => a + b),
+      1001,
+    );
+    expect(partTenths(parts).fold(0, (a, b) => a + b), 1000);
+    for (final parts in [
+      [1],
+      [999999, 1],
+      [0, 5],
+      [for (var i = 1; i <= 37; i++) i * i * 7919 % 1009 + 1],
+    ]) {
+      final tenths = partTenths(parts);
+      final whole = parts.fold(0, (a, b) => a + b);
+      expect(tenths.fold(0, (a, b) => a + b), 1000, reason: '$parts');
+      for (final (i, part) in parts.indexed) {
+        expect((tenths[i] - part * 1000 / whole).abs(), lessThan(1));
+      }
+    }
+    expect(partTenths([0, 0]), [0, 0]);
+    expect(partTenths([]), isEmpty);
+  });
+
   test('divideRounded rounds as roundedDivide does, the one rule', () {
     for (var n = -41; n <= 41; n++) {
       for (final d in [-7, -4, -2, -1, 1, 2, 3, 4, 7, 10]) {

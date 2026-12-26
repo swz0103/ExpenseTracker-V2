@@ -106,6 +106,36 @@ void main() {
       final book = FakeBook([captureOf('a'), captureOf('b')], [written('e')]);
       expect([for (final d in draftsOf(book)) d.like], [true, false]);
     });
+
+    test('waits already, told by another reader too far apart to be one, or '
+        'by a number no card has yet: once for each', () {
+      List<String> like(List<Capture> waiting) => [
+        for (final d in draftsOf(FakeBook(waiting)..endsIn('other', '9')))
+          if (d.like) d.capture.id,
+      ];
+      Capture mail(
+        String id, {
+        String? lastFour = '1234',
+        int amount = 75,
+        int day = 20,
+      }) => captureOf(
+        id,
+        from: 'mail',
+        at: DateTime.utc(2026, 12, day, 9),
+        lastFour: lastFour,
+        amount: amount,
+      );
+      expect(like([captureOf('a'), mail('m')]), ['m']);
+      // The one on no card known is the one marked, whichever is later.
+      expect(like([captureOf('a', lastFour: '0'), mail('m')]), ['a']);
+      expect(like([captureOf('a'), captureOf('b'), mail('m')]), ['m']);
+      expect(like([captureOf('a'), mail('m', lastFour: '9')]), isEmpty);
+      expect(like([captureOf('a'), mail('m', amount: 76)]), isEmpty);
+      expect(like([captureOf('a'), mail('m', day: 21)]), isEmpty);
+      // The notice stands for one of the two mails, not for both.
+      expect(like([captureOf('a'), mail('m'), mail('n')]), ['m']);
+      expect(like([captureOf('a'), captureOf('b')]), isEmpty);
+    });
   });
 
   group('an e-invoice', () {

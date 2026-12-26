@@ -20,6 +20,10 @@ final class LedgerRecurring implements RecurringBook {
       ledger.recurringService.bookedDays(item);
 
   @override
+  Entry? byHand(Recurring item, DateTime day) =>
+      ledger.recurringService.enteredByHand(item, day);
+
+  @override
   int worth(Recurring item) => ledger.recurringService.worth(item);
 
   @override

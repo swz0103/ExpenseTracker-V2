@@ -203,4 +203,7 @@ abstract final class RateLineWords {
 
   static const looking = '讀取$title…';
   static const nothing = '現在讀不到$title';
+
+  /// Under a line of an earlier time, whose last day is [day].
+  static String old(DateTime day) => '沒有連上，$title到 ${formatMd(day)}';
 }

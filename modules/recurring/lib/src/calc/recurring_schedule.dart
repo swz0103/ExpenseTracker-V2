@@ -51,7 +51,8 @@ final class Due {
 
 /// Each day of [year]/[month] with what falls due on it, the dearest
 /// first: every active item's dates that month, each with the booking
-/// that settles it, as the book matches them ([RecurringReads.bookedDays]);
+/// that settles it, as the book matches them ([RecurringReads.bookedDays],
+/// or one written by hand, [RecurringReads.byHand]);
 /// a day before the item's first open month is not asked for ([Due.asked]).
 Map<int, List<Due>> monthPlan(RecurringReads book, int year, int month) {
   final days = <int, List<Due>>{};
@@ -65,7 +66,7 @@ Map<int, List<Due>> monthPlan(RecurringReads book, int year, int month) {
         Due(
           item,
           day,
-          skipped ? null : booked[day],
+          skipped ? null : booked[day] ?? book.byHand(item, day),
           skipped: skipped,
           asked: !day.isBefore(open),
         ),

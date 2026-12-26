@@ -111,9 +111,10 @@ class CenterHeader extends StatelessWidget {
   }
 }
 
-/// Back, title, buttons: the title in the middle of the page between
-/// equal sides, as wide as the wider of back and the buttons, so it stays
-/// centred and never runs under a button; as tall as the tallest.
+/// Back, title, buttons: the title in the middle of the page and never
+/// under a button; as tall as the tallest. One too long to be in the
+/// middle has all the room between back and the buttons, and stands as
+/// near the middle as it can: broken there, 「9 月回顧」 was two lines.
 class _HeaderRow extends MultiChildRenderObjectWidget {
   const _HeaderRow({required super.children});
 
@@ -143,13 +144,10 @@ class _RenderHeaderRow extends RenderBox
     final loose = BoxConstraints(maxWidth: width * 0.4);
     back.layout(loose, parentUsesSize: true);
     actions.layout(loose, parentUsesSize: true);
-    final side = [
-      back.size.width,
-      actions.size.width,
-      48.0,
-    ].reduce((a, b) => a > b ? a : b);
+    final before = math.max(back.size.width, Space.target);
+    final after = math.max(actions.size.width, Space.target);
     title.layout(
-      BoxConstraints(maxWidth: (width - side * 2).clamp(0, width)),
+      BoxConstraints(maxWidth: math.max(0, width - before - after)),
       parentUsesSize: true,
     );
     final height = constraints.constrainHeight(
@@ -166,7 +164,8 @@ class _RenderHeaderRow extends RenderBox
           (height - child.size.height) / 2,
         );
     place(back, 0);
-    place(title, (width - title.size.width) / 2);
+    final last = math.max(before, width - after - title.size.width);
+    place(title, ((width - title.size.width) / 2).clamp(before, last));
     place(actions, width - actions.size.width);
   }
 

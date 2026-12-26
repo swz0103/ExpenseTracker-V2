@@ -63,6 +63,23 @@ void main() {
     expect((await drawn()).shouldRepaint(light), isTrue);
   });
 
+  testWidgets('the parts of the key come to 100% all told', (tester) async {
+    await onScreen(
+      tester,
+      ShareKey(
+        shares: const [
+          (code: '2330', value: 1, count: 1),
+          (code: '0050', value: 1, count: 1),
+          (code: null, value: 1, count: 3),
+        ],
+        names: names,
+        onOthers: () {},
+      ),
+    );
+    expect(find.text('33.4%'), findsOneWidget);
+    expect(find.text('33.3%'), findsNWidgets(2));
+  });
+
   testWidgets('the key names each part with its percent, said in one breath', (
     tester,
   ) async {

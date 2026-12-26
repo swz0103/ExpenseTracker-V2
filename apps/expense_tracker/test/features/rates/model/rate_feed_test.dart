@@ -79,6 +79,7 @@ void main() {
   test("a currency's year asks for that one alone, once a day", () async {
     final line = await feed.yearOf('JPY');
     expect(line!.days.map((d) => d.$2), [0.2, 0.2]);
+    expect(line.old, isFalse);
     expect(port.asked.single.$1, DateTime.utc(2025, 12, 25));
     expect(port.asked.single.$2, ['JPY']);
     expect(await feed.yearOf('JPY'), same(line));
@@ -88,12 +89,15 @@ void main() {
     expect(port.asked, hasLength(2));
   });
 
-  test('a year of an earlier time is shown, and asked for again', () async {
-    port.old = true;
-    expect(await feed.yearOf('JPY'), isNotNull);
-    await feed.yearOf('JPY');
-    expect(port.asked, hasLength(2));
-  });
+  test(
+    'a year of an earlier time is shown as one, and asked for again',
+    () async {
+      port.old = true;
+      expect((await feed.yearOf('JPY'))!.old, isTrue);
+      await feed.yearOf('JPY');
+      expect(port.asked, hasLength(2));
+    },
+  );
 
   test('a year that cannot be had is null, and in the diagnostics', () async {
     port.error = const SocketException('no network');
