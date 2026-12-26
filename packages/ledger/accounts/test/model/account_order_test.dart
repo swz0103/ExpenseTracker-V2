@@ -41,6 +41,10 @@ void main() {
       'card',
     ]);
     expect(_ids(accountsByKind(placed)).first, 'cash');
+    // Ahead already by its kind, and still ahead.
+    final cash = _account('cash', AccountKind.cash, place: 0);
+    final bank = _account('bank', AccountKind.bank);
+    expect(_ids(walletOrder([bank, cash])), ['cash', 'bank']);
   });
 
   test('by worth and by last use, the most and the latest first; alike or '
