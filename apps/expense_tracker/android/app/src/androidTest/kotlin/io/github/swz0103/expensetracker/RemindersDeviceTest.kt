@@ -145,6 +145,7 @@ class RemindersDeviceTest {
     fun theDailyNudgeStaysAwayWhileATapOnTheWidgetWaits() {
         val now = Calendar.getInstance().apply { add(Calendar.MINUTE, -1) }
         val nudge = mapOf(
+            "at" to now.timeInMillis,
             "y" to now.get(Calendar.YEAR),
             "m" to now.get(Calendar.MONTH) + 1,
             "d" to now.get(Calendar.DAY_OF_MONTH),
