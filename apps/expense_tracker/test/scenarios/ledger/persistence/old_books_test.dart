@@ -472,7 +472,7 @@ void _fill(Ledger live) {
     id: id,
     amount: 75,
     at: DateTime.utc(2026, 10, 3, 16, minute),
-    merchant: from == 'cathay' ? 'GOOGLE*YOUTUBE MEMBER' : '',
+    merchant: from == 'cathay' ? 'SPOTIFY*MEMBER' : '',
     lastFour: '1234',
     sources: [CaptureSource(id, from)],
   );

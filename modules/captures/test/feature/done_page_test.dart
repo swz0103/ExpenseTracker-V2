@@ -20,7 +20,7 @@ void main() {
   ) async {
     final book = FakeBook([captureOf('a', state: CaptureState.ignored)]);
     final frame = await show(tester, book);
-    expect(find.text('昨天 16:53 · 國泰世華通知', findRichText: true), findsOneWidget);
+    expect(find.text('昨天 10:24 · 國泰世華通知', findRichText: true), findsOneWidget);
     await tester.tap(find.text('放回'));
     await tester.pumpAndSettle();
     expect(book.stateOf('a'), CaptureState.waiting);
@@ -65,12 +65,12 @@ void main() {
       ]),
     );
     expect(
-      find.bySemanticsLabel(RegExp('^早餐店，.*75.*，昨天 16:53，已略過，國泰世華通知')),
+      find.bySemanticsLabel(RegExp('^早餐店，.*75.*，昨天 10:24，已略過，國泰世華通知')),
       findsOneWidget,
     );
     // No amount is told of one that could not be read.
     expect(
-      find.bySemanticsLabel(RegExp(r'^早餐店，昨天 16:53，已略過，原文$')),
+      find.bySemanticsLabel(RegExp(r'^早餐店，昨天 10:24，已略過，原文$')),
       findsOneWidget,
     );
     handle.dispose();

@@ -6,9 +6,8 @@ abstract final class FlowWords {
   /// Under the name on the first screen: what the app is (UX-12).
   static const welcomeValue = '資料只存在這支手機，整本加密，不用註冊帳號';
 
-  /// 總覽's first steps on a new book (UX-12), each gone once done; the
+  /// 首頁's first steps on a new book (UX-12), each gone once done; the
   /// third, a backup, is the backup reminder under them.
-  static const startTitle = '起步';
   static const startBalances = '設定帳戶的目前餘額';
   static const startBalancesDetail = '現金、銀行的餘額設好，首頁與淨資產才準';
   static const startPassword = '設定帳本密碼';

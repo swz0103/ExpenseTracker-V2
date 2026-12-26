@@ -18,10 +18,10 @@ flowchart LR
 | 層 | 是什麼 | 成員 |
 | --- | --- | --- |
 | `models/` | 不可變的資料型別，一型別一檔 | App 自己的 `Trashed`、`BrokerSettings`、`AutoFix`；`models.dart` 一起轉出共用套件的型別：`Account`、`Category`、`LoanTerms`（`ledger_accounts`），`Entry`、`Budget`、`Recurring`（`ledger_entries`），`Holding`（`domain`） |
-| `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring trash marketData receipts drafts bookSettings（帳本自己的設定：券商手續費折扣與最低手續費，[D146](../decisions.md#d146)） |
-| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery recurring integrity · entryValidator；它們用的 runningBalance、datedWorth、monthTallies（每月的常用項目分組與標籤專案加總在 monthGroups）、交給預算模組的 ledgerBudgetSpending、記下讀了哪些主題的 trackedReaders |
+| `repositories/` | 唯一擁有一種紀錄的狀態；對外只給 `*Reader` | entries accounts categories holdings budgets recurring goals captures（讀到、等著入帳的刷卡）trash marketData receipts drafts bookSettings（帳本自己的設定：券商手續費折扣與最低手續費，[D146](../decisions.md#d146)） |
+| `services/` | 只讀、跨 Repository 的計算，經 `QueryCache` 記住答案 | balance statement report entryQuery search（搜尋）name（商家與標籤用在哪、清掉前會動到幾筆）recurring integrity · entryValidator；它們用的 runningBalance、datedWorth、worthTrend（淨資產走勢）、monthTallies（每月的常用項目分組與標籤專案加總在 monthGroups）、交給預算模組的 ledgerBudgetSpending、記下讀了哪些主題的 trackedReaders |
 | `review/` | 舊資料形狀：每筆紀錄是哪些舊形狀（`OldShapes`、`OldShape`）、需要使用者檢視的舊形狀紀錄（`recordsNeedingReview`、逐筆維護的 `ReviewIndex`，[D47](../decisions.md#d47)） | models、repositories |
-| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding attachment bookSettings trash |
+| `commands/` | 寫入；跨 Repository 的修改用 `UnitOfWork` 一次交出 | entry account category budget recurring holding goal capture（聽到、入帳、略過）attachment bookSettings trash |
 | `cache/` | `Topic`（資料主題）、`TopicNotifier`、`QueryCache`（讀了哪些主題自動追蹤，主題變了才作廢） | — |
 | `persistence/` | `WriteBatch`、`UnitOfWork`、`WriteQueue`、`SqlLedgerDataSource`（只負責讀寫；一次變更寫成哪些列在 `BatchRows`，以名稱指分類的紀錄在 `NamedByName`，還原前的檢查在 `restore_check.dart`，[ADR-0015](../adr/0015-persistence-what-leaves-the-app.md)）、`MarketSync`（抓收盤價與牌告、比對後寫進行情列）、紀錄版本與升級、JSON 的編碼（`codec/`）；開帳後清掉舊版留下的分錄（`_letJournalGo`） | commands 以外全部（組合帳本）；commands 只用其中只依賴 models 的 `WriteBatch` 與 `UnitOfWork` |
 | `ledger.dart` | 只做組合與通知：`today` `newId` `watch(topics)` `settled` `problem` `amounts`；直接成員的清單在 [ADR-0008](../adr/0008-ledger-aggregates.md) | — |
@@ -101,7 +101,7 @@ App 曾在紀錄旁記一份由紀錄算出的分錄（`posting`、`month_sum`�
 
 **換了計時的項目**：
 
-- 計時名稱是隨機數，備份不帶 meta。還原的、從舊版升級的、別的計時蓋章或沒有蓋章的項目，計時不會清它們；開帳時（`decodeBook` 的 `_StampAnew`）改蓋這個計時當下的章並寫回，從那時起留滿 30 天。
+- 計時名稱是隨機數，備份不帶 meta。還原的、從舊版升級的、別的計時蓋章或沒有蓋章的項目，計時不會清它們；開帳時（`decodeBook` 的 `StampAnew`）改蓋這個計時當下的章並寫回，從那時起留滿 30 天。
 - 救回與重設金鑰沿用計時（`trashClockKeys`）。
 - 刪除紀錄的備註（`gone` 架，給之後的同步用）也記下當時的計時（`clock`、`counted`），照計時滿 30 天才丟（`noteGoneAt`），不看手機時鐘。沒有記或別的計時的（例如舊版寫的 `{at}`），開帳時補上這個計時當下的值並寫回，所以不會在計時已過 30 天的帳本一打開就全丟。
 

@@ -40,7 +40,7 @@ void main() {
   });
 
   test('under what the person last made of the name', () {
-    const told = 'GOOGLE*YOUTUBE MEMBER';
+    const told = 'SPOTIFY*MEMBER';
     final book = FakeBook([captureOf('a', merchant: told)]);
     final first = only(book).entry;
     expect((first.merchant, first.category), (told, '其他支出'));
@@ -66,7 +66,7 @@ void main() {
   });
 
   test('under the name told, once the last one of it has no shop', () {
-    const told = 'GOOGLE*YOUTUBE MEMBER';
+    const told = 'SPOTIFY*MEMBER';
     final book = FakeBook(
       [
         captureOf('a', merchant: told),

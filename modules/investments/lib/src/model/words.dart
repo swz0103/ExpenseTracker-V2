@@ -35,7 +35,6 @@ abstract final class InvestWords {
   static const marketValue = '市值';
   static const unrealized = '未實現';
   static const realizedHead = '已實現';
-  static const soldShares = '已賣出';
   static const yearly = '年化';
   static const tooLittle = '資料不足';
   static const withDividends = '含股息';

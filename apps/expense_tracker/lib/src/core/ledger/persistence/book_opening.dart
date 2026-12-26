@@ -509,9 +509,11 @@ Map<String, Object?>? _record(
       row.shelf,
       row.id,
       QuarantineReason.unreadable,
-      detail: decoded.failures.containsKey(i)
-          ? 'not JSON'
-          : 'not a JSON object',
+      detail: switch (decoded.failures[i]) {
+        null => 'not a JSON object',
+        numberTooLarge => numberTooLarge,
+        _ => 'not JSON',
+      },
     );
     return null;
   }

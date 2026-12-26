@@ -6,7 +6,7 @@ import 'package:ledger_entries/model/capture.dart';
 /// The day the tests are on: a Monday.
 final today = DateTime.utc(2026, 12, 21);
 
-/// NT\$75 on 20 December 2026 at 16:53, on the card ending 1234.
+/// NT\$75 on 20 December 2026 at 10:24, on the card ending 1234.
 Capture captureOf(
   String id, {
   int amount = 75,
@@ -21,7 +21,7 @@ Capture captureOf(
 }) => Capture(
   id: id,
   amount: amount,
-  at: at ?? DateTime.utc(2026, 12, 20, 16, 53),
+  at: at ?? DateTime.utc(2026, 12, 20, 10, 24),
   merchant: merchant,
   lastFour: lastFour,
   kind: kind,

@@ -18,7 +18,7 @@
 
 其他現況在別處量：
 
-- 舊資料：0.17.0 到 0.22.0 的帳本與備份（`apps/expense_tracker/test/fixtures/books`，0.20 起每個次版號一份），每次變更都打開比對（[ADR-0010](adr/0010-data-that-lasts.md)）。
+- 舊資料：0.17.0 到 0.23.0 的帳本與備份（`apps/expense_tracker/test/fixtures/books`，0.20 起每個次版號一份），每次變更都打開比對（[ADR-0010](adr/0010-data-that-lasts.md)）。
 - 效能：門檻在 `apps/expense_tracker/test/perf/thresholds.json`（說明在同目錄的 `thresholds.md`）；模擬器量到的數字在 `Emulator timings` 的摘要與 artifact，電腦上的計時關卡在 CI 的 `timing` artifact。
 - 變異測試：每晚的 `Mutation score (nightly)`，分數下限 `tooling/mutation/baseline.json`；失敗會自動開 issue。
 
@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：`balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）已收成一處並加 guard；2026-12-26 再收 17 項（分期帳期、定期到期、同店判斷、帳戶排序、收支認定、讀取與彙總，與已有檢查守著的版面、導覽、通道）；剩 `identifiers`、`ledger-writes`、`all-text` 三項，跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
 | 2 | 分錄的去留（[ADR-0014](adr/0014-journal-beside-records.md)、[D174](decisions.md#d174)、[D176](decisions.md#d176)） | 2026-12-18 整組移除，舊帳本的分錄開帳後刪表並釋放空間 | ✓ |
-| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 30 萬筆的匯出、匯入、還原、備份在畫面執行緒最長占用多久已寫進 `thresholds.md`（分錄移除後最長是 10 萬筆匯入的 114 ms，[D208](decisions.md#d208)）。啟動到鎖定畫面、解鎖到總覽、備份時存一筆的上限已照 48 次 `Emulator timings` 訂好 | ✓ |
+| 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 30 萬筆的匯出、匯入、還原、備份在畫面執行緒最長占用多久已寫進 `thresholds.md`（分錄移除後最長是 10 萬筆匯入的 114 ms，[D208](decisions.md#d208)）。啟動到鎖定畫面、解鎖到首頁、備份時存一筆的上限已照 48 次 `Emulator timings` 訂好 | ✓ |
 | 4 | Android 真機行為 | 模擬器上已跑 Android 端的裝置測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |
 | 5 | 真機自動測 | 手機接電腦後，在真機跑同一套 Android 測試與操作腳本，結果附截圖 | ☐ 需要作者接手機 |
 | 6 | 從未執行的程式 | `uncovered.txt` 從 35 降到 5；剩下的是程式進入點與 Android 轉接（由 #5 覆蓋）與只在網頁預覽的部分 | ◐ |

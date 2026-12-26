@@ -17,7 +17,7 @@ void main() {
       CaptureRow(
         mark: (Glyph.food, AppColors.accent),
         title: '早餐店',
-        line: const TextSpan(text: '昨天 16:53 · 飲食'),
+        line: const TextSpan(text: '昨天 10:24 · 飲食'),
         spoken: '早餐店，支出 75 元',
         amount: '−75',
         onTap: () => taps++,
@@ -100,7 +100,7 @@ void main() {
 
   test('when it was, as a list of recent events tells it', () {
     final today = DateTime.utc(2026, 12, 21);
-    expect(whenOf(captureOf('a'), today), '昨天 16:53');
+    expect(whenOf(captureOf('a'), today), '昨天 10:24');
     // An e-invoice has only its day.
     expect(whenOf(invoiced('i'), today), '昨天');
     // So has a line of a bill.
