@@ -7,7 +7,7 @@ import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
 import 'package:ledger_cards/testing.dart';
-import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
+import 'package:expense_tracker/src/features/entries/ui/entry_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';

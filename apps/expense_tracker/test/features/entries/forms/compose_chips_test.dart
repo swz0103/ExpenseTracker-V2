@@ -1,7 +1,7 @@
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/features/entries/forms/compose_chips.dart';
+import 'package:expense_tracker/src/features/entries/forms/owed_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
