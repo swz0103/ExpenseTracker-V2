@@ -120,6 +120,18 @@ Future<void> bench(
   report[key('backup_kb')] =
       File('${directory.path}/bench.etbk').lengthSync() >> 10;
   report[key('memory_peak_after_backup_mb')] = ProcessInfo.maxRss >> 20;
+  // The least of three openings: one alone is a busy moment of the host's
+  // as often as the app's (thresholds.md, "The same code on 48 runs"). The
+  // other two come after the memory is read, which they are no part of.
+  for (var again = 0; again < 2; again++) {
+    final opening = Stopwatch()..start();
+    ledger = await dataSource.load();
+    opening.stop();
+    await dataSource.journalLetGo;
+    if (opening.elapsedMilliseconds < (report[key('load_ms')] as int)) {
+      report[key('load_ms')] = opening.elapsedMilliseconds;
+    }
+  }
 
   await tester.pumpWidget(ExpenseApp(home: AppShell(ledger: ledger)));
   await tester.pumpAndSettle();
