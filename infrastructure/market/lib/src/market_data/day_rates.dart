@@ -34,7 +34,7 @@ DayRates readRates(
 }) {
   final perEuro = <String, FxRate>{};
   String? day;
-  for (final row in _rows(decoded)) {
+  for (final row in rateRows(decoded)) {
     final quote = row['quote'];
     final rate = row['rate'];
     if (row['base'] != _eur.code || quote is! String) {
@@ -76,7 +76,7 @@ DayRates readSpareRates(
   required BusinessDate today,
 }) {
   Map<String, Object?>? last;
-  for (final row in _rows(decoded)) {
+  for (final row in rateRows(decoded)) {
     final day = row['Date'];
     if (day is! String) throw const FormatException('A row without a day');
     if (last == null || day.compareTo(last['Date']! as String) > 0) last = row;
@@ -116,7 +116,7 @@ DayRates readSpareRates(
 }
 
 /// The rows of a reply; throws when it is not a list of them, or empty.
-Iterable<Map<String, Object?>> _rows(Object? decoded) {
+Iterable<Map<String, Object?>> rateRows(Object? decoded) {
   if (decoded is! List || decoded.isEmpty) {
     throw const FormatException('Expected rows');
   }
@@ -136,10 +136,14 @@ BusinessDate _dayOf(String text, BusinessDate today) {
   return said.compareTo(today) > 0 ? today : said;
 }
 
-/// [rate] at six digits, one more than the sources write: worked out from
+FxRate _rounded(FxRate rate) =>
+    FxRate.parse(rate.base, rate.quote, _written(_worth(rate)));
+
+double _worth(FxRate rate) => rate.numerator / rate.denominator;
+
+/// [worth] at six digits, one more than the sources write: worked out from
 /// two of theirs, the rest of its digits say nothing.
-FxRate _rounded(FxRate rate) => FxRate.parse(
-  rate.base,
-  rate.quote,
-  (rate.numerator / rate.denominator).toStringAsPrecision(6),
-);
+String _written(double worth) => worth.toStringAsPrecision(6);
+
+/// [worth] as [_written], as a number.
+double sixDigits(double worth) => double.parse(_written(worth));

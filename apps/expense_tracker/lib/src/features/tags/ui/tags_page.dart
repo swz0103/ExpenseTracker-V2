@@ -10,7 +10,8 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 
-import '../../../core/widgets/search_box.dart';
+import 'package:design/search_box.dart';
+
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/tags_messages.dart';
 import '../../../core/navigation/nav.dart';

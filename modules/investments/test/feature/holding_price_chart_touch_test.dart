@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:design/charts/price_chart.dart';
 import 'package:design/design_system.dart' show Segments;
 import 'package:design/paint.dart';
 import 'package:domain/investments.dart';
@@ -7,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
-import 'package:ledger_investments/src/feature/holding_price_line.dart';
 
 import '../support/fake_investments.dart';
 
@@ -83,7 +83,7 @@ void main() {
       final type = e.widget.runtimeType.toString();
       rebuilt[type] = (rebuilt[type] ?? 0) + 1;
     };
-    final chart = find.byType(HoldingPriceLine);
+    final chart = find.byType(PriceChart<Entry>);
     final finger = await tester.startGesture(
       tester.getTopLeft(chart) + const Offset(10, 60),
     );
@@ -103,7 +103,7 @@ void main() {
     expect(rebuilt['HoldingPriceLegend'] ?? 0, 0);
     // The line under the mark is not painted again: the finger's mark has
     // no words, so none is laid out.
-    expect(rebuilt['HoldingPriceLine'] ?? 0, 0);
+    expect(rebuilt['PriceChart<Entry>'] ?? 0, 0);
     expect(laidOut, isEmpty);
     // A span picked anew reads each buy a bounded number of times.
     buys.reads = 0;

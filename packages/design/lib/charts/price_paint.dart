@@ -1,18 +1,24 @@
 import 'dart:math' as math;
 
-import 'package:design/charts/trend_line.dart';
-import 'package:design/design_system.dart';
-import 'package:design/display/amount.dart' show stockPrice;
-import 'package:design/paint.dart';
-import 'package:design/theme.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/material.dart';
 
-import '../model/words.dart';
+import '../design_system.dart';
+import '../paint.dart';
+import '../theme.dart';
+import 'trend_line.dart';
 
-/// The prices written beside a holding's chart, in hundredths of a dollar:
-/// a whole step apart, one at or under the lowest price shown and one at or
-/// over the highest.
+/// A price drawn as a dashed line across a [PriceLinePainter]'s, and what
+/// it says it is: 均價 937.9.
+typedef PriceGuide = ({int value, String words});
+
+/// How a price of a chart is written: [step] is how far apart the round
+/// ones beside it are, null for a price of its own, such as the last.
+typedef PriceWords = String Function(int price, {int? step});
+
+/// The prices written beside a chart, in its smallest unit, such as a
+/// hundredth of a dollar: a whole step apart, one at or under the lowest
+/// price shown and one at or over the highest.
 @immutable
 class PriceScale {
   const PriceScale(this.low, this.high, this.step);
@@ -34,7 +40,7 @@ class PriceScale {
   }
 
   /// The least of 1, 2, 2.5, 5 and 10 times a power of ten that is at least
-  /// [part], and at least a cent.
+  /// [part], and at least the smallest unit.
   static int _round(double part) {
     for (var ten = 1; ; ten *= 10) {
       for (final times in const [1.0, 2.0, 2.5, 5.0]) {
@@ -55,25 +61,32 @@ class PriceScale {
       plot.bottom - (price - low) / (high - low) * plot.height;
 }
 
-/// A holding's closes as a line over a wash of its colour: round prices
-/// beside it at the right, the last close among them on the line's colour;
-/// the average cost as a dashed line that says what it is; a hollow gold
-/// ring at each buy; the months or days under it.
+/// A price over time, a holding's closes or a currency's rate, as a line
+/// over a wash of its colour: round prices beside it at the right, the
+/// last among them on the line's colour; one such as the average cost as a
+/// dashed line that says what it is; a hollow gold ring at each buy; the
+/// months or days under it.
 class PriceLinePainter extends CustomPainter {
   PriceLinePainter({
     required this.points,
-    required this.average,
+    required this.written,
+    required this.guide,
     required this.buys,
     required this.color,
     required this.beside,
     required this.growth,
   });
 
-  /// The closes in hundredths of a dollar.
+  /// The prices in whole units of the chart's own, such as hundredths of a
+  /// dollar.
   final List<TrendPoint> points;
 
-  /// What a share cost on average, in hundredths; null for none to draw.
-  final int? average;
+  /// How they are written: a new line of the same [points] is written the
+  /// same, so another function alone draws nothing again.
+  final PriceWords written;
+
+  /// The dashed line; null for none to draw.
+  final PriceGuide? guide;
 
   /// The points bought at.
   final Set<int> buys;
@@ -85,7 +98,7 @@ class PriceLinePainter extends CustomPainter {
   /// How much larger than usual the words are.
   final double growth;
 
-  /// What the prices are written in: the last close's [bold].
+  /// What the prices are written in: the last one's [bold].
   static TextStyle _words({bool bold = false}) => TextStyle(
     fontSize: TextSize.caption,
     fontWeight: bold ? FontWeight.w800 : FontWeight.w400,
@@ -95,27 +108,29 @@ class PriceLinePainter extends CustomPainter {
   /// text size.
   static double roomBeside(
     BuildContext context,
-    List<TrendPoint> points,
-    int? average,
-  ) {
-    double room(int price, {required bool bold}) =>
-        wordsWidth(context, stockPrice(price / 100), _words(bold: bold));
+    List<TrendPoint> points, {
+    required PriceWords written,
+    PriceGuide? guide,
+  }) {
+    double room(String price, {bool bold = false}) =>
+        wordsWidth(context, price, _words(bold: bold));
+    final scale = _scaleOf(points, guide);
     return [
-          for (final price in _scaleOf(points, average).prices)
-            room(price, bold: false),
-          room(points.last.value, bold: true),
+          for (final price in scale.prices)
+            room(written(price, step: scale.step)),
+          room(written(points.last.value), bold: true),
         ].reduce(math.max) +
         2 * _tag.dx +
         _gap;
   }
 
-  /// Between the plot and the last close's ground, and what that ground has
+  /// Between the plot and the last price's ground, and what that ground has
   /// around its words.
   static const _gap = 4.0;
   static const _tag = Offset(5, 2);
 
-  static PriceScale _scaleOf(List<TrendPoint> points, int? average) =>
-      PriceScale.of([for (final p in points) p.value, ?average]);
+  static PriceScale _scaleOf(List<TrendPoint> points, PriceGuide? guide) =>
+      PriceScale.of([for (final p in points) p.value, ?guide?.value]);
 
   /// The rings a buy is drawn as, here and in the key under the chart.
   static Color get buyColor => markOf(Palette.gold);
@@ -132,7 +147,7 @@ class PriceLinePainter extends CustomPainter {
   /// marks whole.
   List<Offset> placesIn(Size size) {
     final plot = plotIn(size);
-    final scale = _scaleOf(points, average);
+    final scale = _scaleOf(points, guide);
     return [
       for (final p in points)
         Offset(_xOf(p.day, plot), scale.yOf(p.value, plot)),
@@ -153,12 +168,12 @@ class PriceLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty || size.isEmpty) return;
     final plot = plotIn(size);
-    final scale = _scaleOf(points, average);
+    final scale = _scaleOf(points, guide);
     final at = placesIn(size);
     _prices(canvas, plot, scale, at.last.dy);
     _underneath(canvas, size, plot);
-    if (average case final average?) {
-      _average(canvas, plot, average, scale.yOf(average, plot), at);
+    if (guide case final guide?) {
+      _guide(canvas, plot, guide.words, scale.yOf(guide.value, plot), at);
     }
     final line = Path()..moveTo(at.first.dx, at.first.dy);
     for (final p in at.skip(1)) {
@@ -199,12 +214,12 @@ class PriceLinePainter extends CustomPainter {
     _last(canvas, plot, at.last.dy);
   }
 
-  TextStyle _written(Color color, {bool bold = false}) =>
+  TextStyle _styled(Color color, {bool bold = false}) =>
       _words(bold: bold)
           .copyWith(fontSize: TextSize.caption * growth, color: color);
 
   /// The round prices, each with a faint line across; one that would touch
-  /// the last close's own, at [last], is left to it.
+  /// the last one's own, at [last], is left to it.
   void _prices(Canvas canvas, Rect plot, PriceScale scale, double last) {
     final rule = Paint()
       ..color = AppColors.line
@@ -215,19 +230,19 @@ class PriceLinePainter extends CustomPainter {
       if ((y - last).abs() < 16 * growth) continue;
       paintText(
         canvas,
-        stockPrice(price / 100),
-        _written(AppColors.muted),
+        written(price, step: scale.step),
+        _styled(AppColors.muted),
         Offset(plot.right + _gap + _tag.dx, y),
         anchor: const Offset(0, 0.5),
       );
     }
   }
 
-  /// The last close on the line's colour, level with the line's end.
+  /// The last price on the line's colour, level with the line's end.
   void _last(Canvas canvas, Rect plot, double y) {
     final words = layoutText(
-      stockPrice(points.last.value / 100),
-      _written(solidInk(color), bold: true),
+      written(points.last.value),
+      _styled(solidInk(color), bold: true),
     );
     final ground = Rect.fromLTWH(
       plot.right + _gap,
@@ -244,12 +259,12 @@ class PriceLinePainter extends CustomPainter {
       ..dispose();
   }
 
-  /// The average cost: dashes across, and what they are where the line is
-  /// least in the way.
-  void _average(
+  /// The [guide]: dashes across, and what they are where the line is least
+  /// in the way.
+  void _guide(
     Canvas canvas,
     Rect plot,
-    int average,
+    String said,
     double y,
     List<Offset> line,
   ) {
@@ -264,8 +279,8 @@ class PriceLinePainter extends CustomPainter {
       );
     }
     final words = layoutText(
-      ChartWords.averageOf(stockPrice(average / 100)),
-      _written(AppColors.muted).copyWith(fontWeight: FontWeight.w700),
+      said,
+      _styled(AppColors.muted).copyWith(fontWeight: FontWeight.w700),
     );
     final size = Size(words.width + 6, words.height + 2);
     final right = plot.right - size.width;
@@ -294,7 +309,7 @@ class PriceLinePainter extends CustomPainter {
     ).marked;
     var free = plot.left;
     for (final (day, words) in marks) {
-      final painter = layoutText(words, _written(AppColors.muted));
+      final painter = layoutText(words, _styled(AppColors.muted));
       final most = math.max(plot.left, plot.right - painter.width);
       final x = clampDouble(
         _xOf(day, plot) - painter.width / 2,
@@ -313,7 +328,7 @@ class PriceLinePainter extends CustomPainter {
   @override
   bool shouldRepaint(PriceLinePainter old) =>
       old.points != points ||
-      old.average != average ||
+      old.guide != guide ||
       !_same(old.buys, buys) ||
       old.color != color ||
       old.beside != beside ||

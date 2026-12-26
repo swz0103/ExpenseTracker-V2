@@ -25,7 +25,9 @@ import 'entry_menu.dart';
 import 'pick_bar.dart';
 import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/search_box.dart';
+
+import 'package:design/search_box.dart';
+
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/spacing.dart';

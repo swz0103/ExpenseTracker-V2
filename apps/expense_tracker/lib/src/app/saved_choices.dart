@@ -17,6 +17,7 @@ import '../features/captures/model/mail_settings.dart';
 import '../features/lock/model/lock_settings.dart';
 import '../features/lottery/model/lottery_numbers.dart';
 import '../features/overview/model/overview_settings.dart';
+import '../features/rates/model/rates_kept.dart';
 import '../features/reminders/model/reminder_settings.dart';
 import '../features/settings/model/update_settings.dart';
 
@@ -36,6 +37,7 @@ final class SavedChoices {
       updates = UpdateSettings(),
       accounts = AccountSettings(),
       lottery = LotteryNumbers(),
+      rates = RatesKept(),
       mail = MailSettings(),
       captures = CaptureSettings();
 
@@ -64,6 +66,9 @@ final class SavedChoices {
   /// The winning numbers of the invoice lottery.
   final LotteryNumbers lottery;
 
+  /// The latest rates of 匯率, and how that page was left.
+  final RatesKept rates;
+
   /// Whether the person's Gmail is read.
   final MailSettings mail;
 
@@ -80,6 +85,7 @@ final class SavedChoices {
     updates,
     accounts,
     lottery,
+    rates,
     mail,
     captures,
   ];
@@ -95,6 +101,7 @@ final class SavedChoices {
     UpdateSettings.savedAs,
     AccountSettings.savedAs,
     LotteryNumbers.savedAs,
+    RatesKept.savedAs,
     MailSettings.savedAs,
     CaptureSettings.savedAs,
   ];

@@ -1,45 +1,42 @@
+import 'package:design/charts/price_chart.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_entries/model.dart';
-import 'package:ledger_investments/src/feature/holding_price_line.dart';
-import 'package:ledger_investments/src/feature/holding_price_paint.dart';
-
-import '../support/fake_investments.dart';
 
 void main() {
-  test('a price is placed to the cent, halves away from zero', () {
-    expect(HoldingPriceLine.hundredths(505.15), 50515);
-    // 1.005 is a hair under in binary; a price is as it is written.
-    expect(HoldingPriceLine.hundredths(1.005), 101);
-    expect(HoldingPriceLine.hundredths(0), 0);
-  });
-
   group('a finger', () {
     // Ten days, a dollar a day, bought on the fourth.
     final days = [for (var i = 0; i < 10; i++) DateTime.utc(2026, 10, 1 + i)];
     final points = [
       for (final (i, day) in days.indexed) (day: day, value: 50000 + 100 * i),
     ];
-    final bought = [trade('b', EntryType.buy, days[3], 503000, shares: 1000)];
+    const bought = ['1,000 股'];
 
-    Future<ValueNotifier<PriceFinger>> open(WidgetTester tester) async {
-      final finger = ValueNotifier<PriceFinger>((day: null, buys: null));
+    Future<ValueNotifier<PriceFinger<String>>> open(WidgetTester tester) async {
+      final finger = ValueNotifier<PriceFinger<String>>((
+        day: null,
+        buys: null,
+      ));
       addTearDown(finger.dispose);
-      await onScreen(
-        tester,
-        Align(
-          alignment: Alignment.topLeft,
-          child: HoldingPriceLine(
-            points: points,
-            average: 503,
-            buys: {days[3]: bought},
-            color: AppColors.rise,
-            spoken: '走勢圖',
-            finger: finger,
-            reading: (read) => Text(
-              read.buys != null ? '買' : '${read.day?.day}',
-              key: const ValueKey('reading'),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: PriceChart<String>(
+                points: points,
+                written: (price, {step}) => '${price / 100}',
+                guide: (value: 50300, words: '均價 503'),
+                buys: {days[3]: bought},
+                color: AppColors.rise,
+                spoken: '走勢圖',
+                finger: finger,
+                reading: (read) => Text(
+                  read.buys != null ? '買' : '${read.day?.day}',
+                  key: const ValueKey('reading'),
+                ),
+              ),
             ),
           ),
         ),
@@ -72,7 +69,7 @@ void main() {
       final finger = await open(tester);
       expect(mark(tester).at, isNull);
       final places = placed(tester);
-      final chart = tester.getRect(find.byType(HoldingPriceLine));
+      final chart = tester.getRect(find.byType(PriceChart<String>));
       await tester.tapAt(Offset(places[7].dx + 3, chart.top + 60));
       await tester.pump();
       expect(finger.value, (day: days[7], buys: null));
@@ -88,7 +85,7 @@ void main() {
       const nothing = (day: null, buys: null);
       final places = placed(tester);
       final reading = find.byKey(const ValueKey('reading'));
-      final chart = tester.getRect(find.byType(HoldingPriceLine));
+      final chart = tester.getRect(find.byType(PriceChart<String>));
       Offset over(int i) => Offset(places[i].dx, chart.top + 60);
       expect(tester.widget<Text>(reading).data, 'null');
       await tester.tapAt(over(6));
@@ -122,7 +119,7 @@ void main() {
         expect(mark(tester).buy, isTrue);
         expect(
           mark(tester).at,
-          places[3] - tester.getTopLeft(find.byType(HoldingPriceLine)),
+          places[3] - tester.getTopLeft(find.byType(PriceChart<String>)),
         );
       },
     );
@@ -135,18 +132,5 @@ void main() {
       expect(find.bySemanticsLabel('走勢圖'), findsOneWidget);
       semantics.dispose();
     });
-  });
-
-  testWidgets('under it how many times was bought, and that it ends on the '
-      'last close; not read out', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await onScreen(tester, const HoldingPriceLegend(buys: 2, last: false));
-    expect(find.text('買進 2 次'), findsOneWidget);
-    expect(find.textContaining('收盤'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('買進')), findsNothing);
-    await onScreen(tester, const HoldingPriceLegend(buys: 0, last: true));
-    expect(find.textContaining('買進'), findsNothing);
-    expect(find.text('線到最後收盤'), findsOneWidget);
-    semantics.dispose();
   });
 }

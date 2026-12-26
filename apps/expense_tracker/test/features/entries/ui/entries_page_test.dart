@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/features/entries/model/listed_days.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_search.dart';
 import 'package:expense_tracker/src/features/entries/ui/week_fold.dart';
 import 'package:design/design_system.dart';
-import 'package:expense_tracker/src/core/widgets/search_box.dart';
+import 'package:design/search_box.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';

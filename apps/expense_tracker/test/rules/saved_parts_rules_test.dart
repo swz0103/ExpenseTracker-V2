@@ -31,6 +31,7 @@ void main() {
       choices.updates,
       choices.accounts,
       choices.lottery,
+      choices.rates,
       choices.mail,
       choices.captures,
     ];

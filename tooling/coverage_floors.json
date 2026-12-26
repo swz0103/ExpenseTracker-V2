@@ -9,6 +9,7 @@
   "modules/goals": 99,
   "modules/recap": 99,
   "modules/lottery": 99,
+  "modules/rates": 99,
   "modules/captures": 99,
   "modules/import_export": 99,
   "modules/reports": 97,

@@ -1,5 +1,7 @@
 // SEC-01, DOC-07, SEC-02: 關於 has the app's license with the third-party
 // ones, and what the app does with data, in the app itself.
+import 'dart:io';
+
 import 'package:expense_tracker/src/app/about_legal.dart';
 import 'package:expense_tracker/src/app/about_licenses.dart';
 import 'package:expense_tracker/src/app/about_privacy.dart';
@@ -8,9 +10,6 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/core/messages/legal_messages.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
-
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,14 +67,14 @@ void main() {
         home: Scaffold(
           body: FoldRow(
             title: '收盤價與匯率',
-            detail: '只帶股票代號',
+            detail: '只帶股票代號、幣別',
             child: (_) => const Text('證交所'),
           ),
         ),
       ),
     );
     expect(find.text('證交所'), findsNothing);
-    final row = find.bySemanticsLabel('收盤價與匯率，只帶股票代號');
+    final row = find.bySemanticsLabel('收盤價與匯率，只帶股票代號、幣別');
     expect(
       tester.getSemantics(row),
       isSemantics(isButton: true, hasExpandedState: true, isExpanded: false),
@@ -119,6 +118,8 @@ void main() {
     expect(market, contains('抓不到收盤價'));
     expect(market, contains('代號'));
     expect(market, contains('有外幣帳戶時'));
+    // 匯率's own requests: only a currency's 走勢 says which one.
+    expect(market, contains('點進某個幣別的走勢時，會帶著那個幣別'));
   });
 
   group('HIGH-2 (review 120): how many backups stay', () {

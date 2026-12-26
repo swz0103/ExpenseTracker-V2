@@ -94,6 +94,9 @@ abstract final class MoreOrder {
   /// 發票對獎 (lottery module).
   static const lottery = 40;
 
+  /// 匯率 (rates module).
+  static const rates = 50;
+
   // 分類與設定 ([MoreGroup.setup]): the app's own.
 
   /// 分類.

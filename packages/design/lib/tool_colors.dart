@@ -6,6 +6,7 @@ abstract final class ToolColors {
   static const investments = Palette.indigo;
   static const budgets = Palette.green;
   static const goals = Palette.teal;
+  static const rates = Palette.olive;
   static const recurring = Palette.orange;
   static const loans = Palette.violet;
   static const lottery = Palette.gold;

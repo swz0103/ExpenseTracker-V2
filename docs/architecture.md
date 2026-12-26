@@ -19,6 +19,7 @@ flowchart TB
   goals["modules/goals<br/>存錢目標模組"]
   recap["modules/recap<br/>月結回顧模組"]
   lottery["modules/lottery<br/>發票對獎模組"]
+  rates["modules/rates<br/>匯率模組"]
   captures["modules/captures<br/>自動帶入模組"]
   recurring["modules/recurring<br/>定期交易模組"]
   cards["modules/cards<br/>信用卡模組"]
@@ -29,7 +30,7 @@ flowchart TB
   tradecosts["packages/ledger/trade_costs<br/>交易的費稅"]
   kernel["packages/kernel<br/>模組的擴充點與擁有者"]
   core["packages/core<br/>金額、日期、匯率、ID、時鐘"]
-  app --> vault & storage & market & domain & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & goals & recap & lottery & captures & recurring & cards & investments & importexport
+  app --> vault & storage & market & domain & accounts & entries & tradecosts & kernel & core & shell & design & loans & reports & budgets & goals & recap & lottery & rates & captures & recurring & cards & investments & importexport
   design --> core
   loans --> kernel & shell & design & entries & accounts & core
   reports --> kernel & shell & design & entries & core
@@ -37,6 +38,7 @@ flowchart TB
   goals --> kernel & shell & design & entries & core
   recap --> kernel & shell & design & entries & domain & core
   lottery --> kernel & shell & design & entries & core
+  rates --> kernel & shell & design & core
   captures --> kernel & shell & design & entries & core & domain
   recurring --> kernel & shell & design & entries & core
   cards --> kernel & shell & design & accounts & domain & entries & core

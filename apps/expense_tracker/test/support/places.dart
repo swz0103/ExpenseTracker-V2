@@ -1,29 +1,26 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
+import 'package:design/page_zoom.dart';
+import 'package:design/search_box.dart' show searchPause;
+import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
+import 'package:expense_tracker/src/app/platform_services.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/app/shell.dart';
 import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/widgets/search_box.dart'
-    show searchPause;
-import 'package:design/page_zoom.dart';
-import 'package:design/theme.dart';
-import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_blocks.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/start_section.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
-import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
-import 'dart:ui' show Tristate;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,10 +28,10 @@ import 'built_places.dart';
 import 'fake_calendar.dart';
 import 'fake_folder.dart';
 import 'large_book.dart';
+import 'period.dart';
 import 'place.dart';
 import 'recap_book.dart';
 import 'review_book.dart';
-import 'period.dart';
 
 export 'place.dart';
 
@@ -260,6 +257,30 @@ const lotteryPaths = <(String, List<String>)>[
   ('發票對獎 輸入號碼', ['更多', '發票對獎', '<', '<', '自己輸入']),
 ];
 
+/// 匯率 with the preview's made-up rates: a sum of NT$ and one of yen, the
+/// places to pick from, one looked for, and a currency's line.
+const ratePaths = <(String, List<String>)>[
+  ('匯率', ['更多', '匯率']),
+  ('匯率 換成台幣', ['更多', '匯率', '~對調']),
+  ('匯率 選國家', ['更多', '匯率', '新增']),
+  ('匯率 找國家', ['更多', '匯率', '新增', '~找國家', '=克朗']),
+  ('匯率 走勢', ['更多', '匯率', '走勢']),
+];
+
+/// The page of an account in another currency, which opens 匯率, on
+/// [foreignLedger].
+const foreignPaths = <(String, List<String>)>[
+  ('外幣帳戶', ['帳戶', '美元帳戶']),
+];
+
+/// The demo ledger with an account in dollars, as the demo keeps all of
+/// its own in NT\$.
+Ledger foreignLedger() => demoLedger()
+  ..accountCommands.addAccount(
+    const Account('usd', '美元帳戶', AccountKind.bank, 0, currency: 'USD'),
+  )
+  ..accountCommands.setBalance('usd', 128050);
+
 /// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
 /// waits, a card to be told, one opened to be changed before it is
 /// booked, one no reader could read, those done with, and what is said
@@ -294,15 +315,18 @@ const _booked = [_inbox, '入帳 2 筆', '~返回', '紀錄'];
 const _turnOn = ['讀刷卡通知', '去關閉', '讀刷卡通知'];
 
 /// Every place, to check: the paths of [places] on the demo ledger, the
-/// paths of [recapPaths] on [recapLedger], those of [lotteryPaths] and
-/// [capturePaths] on [previewLedger], the
-/// paths of [reviewPaths] on [reviewLedger], 總覽 of a new book with its
-/// first steps ([newBookPlace]), the people who owe nothing ([settledPlace]), and
-/// what is built where it stands ([builtPlaces]).
+/// paths of [recapPaths] on [recapLedger], those of [lotteryPaths],
+/// [ratePaths] and [capturePaths] on [previewLedger], those of
+/// [foreignPaths] on [foreignLedger], the paths of
+/// [reviewPaths] on [reviewLedger], 總覽 of a new book with its first
+/// steps ([newBookPlace]), the people who owe nothing ([settledPlace]),
+/// and what is built where it stands ([builtPlaces]).
 final allPlaces = <Place>[
   ...placesOn(),
   ...placesOn(recapLedger, recapPaths),
   ...placesOn(previewLedger, lotteryPaths),
+  ...placesOn(previewLedger, ratePaths),
+  ...placesOn(foreignLedger, foreignPaths),
   ...placesOn(previewLedger, capturePaths),
   ...reviewPlaces,
   newBookPlace,
@@ -471,6 +495,7 @@ Future<void> show(
             market: stand.market,
             backupManager: keys ?? stand.backupManager,
             captures: stand.captures,
+            rates: stand.rates,
             calendar: calendar,
             phone: phone?.call(preferences.backup),
           ),
