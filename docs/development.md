@@ -64,7 +64,8 @@ clone 之後依序：
 | --- | --- | --- | --- |
 | 2026-11-19 | 0.18.0 | 架構檢查直接用的 analyzer 14.4 → 14.7（各模組必須同一版，`lockfile_consistency_test`）；全部模組的間接套件小版本：coverage 1.16、crypto 3.0.8、native_toolchain_c 0.19.6、vm_service 15.4、shelf 1.4.3 等；直接依賴都已是最新 | 3 個：`sqlite3` 固定 3.8.0（SQLCipher 的建置設定綁這一版，`infrastructure/storage`、`vault` 一起換）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定，跟著升 Flutter |
 | 2026-11-20～11-21 | 0.18.1～0.22.0 | 沒有升級：這七版距 0.18.0 的升級只有一、兩天，各模組的 `pubspec.lock` 在這段期間沒有任何外部套件的版本變動（git 歷史） | 同 0.18.0 |
-| 2026-12-16 | 0.22.0 之後（未發布） | Dependabot #208：`test` 1.33.0 → 1.34.0（連帶 `test_api` 0.7.16、`test_core` 0.6.22，不再需要 `node_preamble`），十二個純 Dart 套件一起換（`lockfile_consistency_test`）；`unorm_dart` 0.3.3 → 0.3.4（`infrastructure/vault`，經它進到 App 的 lockfile）。這次只合併 Dependabot 的 PR，沒有跑整套 `pub upgrade` 與 `pub outdated` | `sqlite3` 仍固定 3.8.0（第 5 點）；其餘未重新清點，下次發行前的升級要補上 |
+| 2026-12-16 | 0.23.0 之前 | Dependabot #208：`test` 1.33.0 → 1.34.0（連帶 `test_api` 0.7.16、`test_core` 0.6.22，不再需要 `node_preamble`），十二個純 Dart 套件一起換（`lockfile_consistency_test`）；`unorm_dart` 0.3.3 → 0.3.4（`infrastructure/vault`，經它進到 App 的 lockfile）。這次只合併 Dependabot 的 PR，沒有跑整套 `pub upgrade` 與 `pub outdated` | `sqlite3` 仍固定 3.8.0（第 5 點）；其餘在下一列清點 |
+| 2026-12-26 | 0.23.0 | 一次換掉 Dependabot #212、#214、#222 的更新，每個 lockfile 都一致：Gradle 9.9.3 → 9.9.4，`uuid` 4.7.0，`analyzer` 14.8.0，`flutter-action` 2.24.0、`setup-dart` 1.9.0、`osv-scanner-action` 2.8.1。再跑整套 `pub upgrade`：`native_toolchain_c` 0.19.7，以及只有測試用到的 `coverage`、`cli_util`、`http_parser`、`shelf_static`、`shelf_packages_handler` 小版本 | 3 個，和 0.18.0 一樣：`sqlite3` 固定 3.8.0（第 5 點）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定 |
 
 ## 工具
 
