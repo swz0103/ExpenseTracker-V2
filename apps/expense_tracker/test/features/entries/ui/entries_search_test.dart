@@ -1,4 +1,4 @@
-import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
+import 'package:expense_tracker/src/features/entries/ui/entry_filter.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

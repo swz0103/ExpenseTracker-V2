@@ -8,8 +8,8 @@ import '../repositories/market_data_repository.dart';
 import '../repositories/recurring_repository.dart';
 
 import 'package:core/fx/dated_figures.dart' show FoundOn;
-import 'package:core/money/typed_text.dart' show searchKey;
 import 'package:core/time/utc_days.dart';
+import 'package:domain/data_exchange.dart' show ShopMatch;
 
 /// What falls due next for each recurring item, what it has booked and
 /// the entry that would book it.
@@ -216,7 +216,7 @@ final class RecurringService {
   /// of it (F14): linked to no recurring item, on the item's account, of
   /// its kind (spending or income), amount and category, and of its shop
   /// when it names one, dated that very day. The shop is compared as a
-  /// search compares words ([searchKey]: case and spaces aside), and an
+  /// search compares words ([ShopMatch.typed]), and an
   /// entry naming no shop stands for an item naming one too, at the
   /// lowest rank (review 70, 3), as before the shop was compared: a
   /// month written by hand that way still counts. Each entry stands for
@@ -258,7 +258,6 @@ final class RecurringService {
         if (claimed.containsKey(r.id)) continue;
         if (loose && r.merchant.isEmpty) continue;
         final type = r.income ? EntryType.income : EntryType.expense;
-        final shop = searchKey(r.merchant);
         for (final e in hand) {
           if (!taken.contains(e.id) &&
               e.type == type &&
@@ -266,8 +265,9 @@ final class RecurringService {
               e.amount == r.amount &&
               e.category == r.category &&
               (loose
-                  ? searchKey(e.merchant).isEmpty
-                  : shop.isEmpty || searchKey(e.merchant) == shop)) {
+                  ? ShopMatch.typed.same(e.merchant, '')
+                  : ShopMatch.typed.same(r.merchant, '') ||
+                        ShopMatch.typed.same(e.merchant, r.merchant))) {
             claimed[r.id] = e;
             taken.add(e.id);
             break;

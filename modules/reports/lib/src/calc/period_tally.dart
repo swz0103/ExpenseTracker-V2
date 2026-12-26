@@ -119,7 +119,7 @@ final class PeriodTally {
     for (final (name, value) in e.spendingParts) {
       _spending[name] = (_spending[name] ?? 0) + value;
     }
-    if (e.type == EntryType.expense && e.merchant.isNotEmpty) {
+    if (e.isVisit) {
       _merchantAmounts[e.merchant] =
           (_merchantAmounts[e.merchant] ?? 0) + spent;
       _merchantCounts[e.merchant] = (_merchantCounts[e.merchant] ?? 0) + 1;

@@ -31,3 +31,9 @@ abstract final class EndWords {
 /// said as one is.
 const draftKeptWords = '有暫存';
 String draftKeptNote(String tab) => '已暫存在「$tab」';
+
+/// On the card of a sum someone still owes.
+abstract final class OwedWords {
+  /// When it was lent, as [day], for one of several paid together.
+  static String together(String day) => '$day 一起付的';
+}

@@ -19,6 +19,7 @@ import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import 'platform_services.dart';
 import '../features/backup/model/backup_rules.dart';
+import '../features/backup/ui/backup_hero.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/backup/model/backup_manager.dart' show filesOf;
 import '../features/settings/ui/broker_section.dart';

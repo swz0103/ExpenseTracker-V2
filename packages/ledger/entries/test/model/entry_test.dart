@@ -28,6 +28,24 @@ Entry _entry(
 );
 
 void main() {
+  test('a visit is spending at a shop named: no refund, transfer or spending '
+      'with no shop', () {
+    Entry at(String shop, EntryType type, {String? refundOf}) => Entry(
+      id: 'e',
+      date: _day,
+      type: type,
+      amount: 100,
+      account: 'bank',
+      category: '餐飲',
+      merchant: shop,
+      refundOf: refundOf,
+    );
+    expect(at('測試早餐', EntryType.expense).isVisit, isTrue);
+    expect(at('', EntryType.expense).isVisit, isFalse);
+    expect(at('測試早餐', EntryType.income, refundOf: 'x').isVisit, isFalse);
+    expect(at('測試早餐', EntryType.transfer).isVisit, isFalse);
+  });
+
   group('spending', () {
     test('an expense counts its worth in NT\$', () {
       expect(_entry(EntryType.expense).spending, 1000);

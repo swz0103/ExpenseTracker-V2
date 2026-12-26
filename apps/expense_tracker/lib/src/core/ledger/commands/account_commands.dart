@@ -10,7 +10,9 @@ import 'package:ledger_entries/rules.dart'
         archiveIssues;
 
 import '../cache/topic.dart';
-import '../card_cycle.dart';
+
+import 'package:ledger_accounts/billing.dart';
+
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/account_repository.dart';

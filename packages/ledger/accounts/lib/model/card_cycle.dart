@@ -1,8 +1,9 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart';
-import 'package:ledger_accounts/billing.dart';
+import 'package:ledger_entries/model.dart' show Entry, EntryType;
 
-import 'models/models.dart';
+import 'account.dart';
+import 'billing_policy.dart';
 
 /// What each period bills of [total] paid in [count] instalments, in
 /// order: equal parts rounded down, the whole remainder in the first, as

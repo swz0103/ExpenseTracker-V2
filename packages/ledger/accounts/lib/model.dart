@@ -6,5 +6,6 @@
 library;
 
 export 'model/account.dart';
+export 'model/account_order.dart';
 export 'model/category.dart';
 export 'model/loan_terms.dart';
