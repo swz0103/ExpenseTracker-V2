@@ -36,6 +36,56 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a title too long for the middle has the room up to the '
+      'buttons, on one line in large text', (tester) async {
+    Future<(Rect, Rect)> show(String title, {double width = 320}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: width,
+                  child: CenterHeader(
+                    title,
+                    onBack: () {},
+                    actions: [
+                      for (final glyph in [Glyph.eye, Glyph.download])
+                        HeaderButton(
+                          glyph: glyph,
+                          label: '$glyph',
+                          onTap: () {},
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final buttons = find.byType(HeaderButton);
+      return (
+        tester.getRect(find.byType(OneLine)),
+        Rect.fromLTRB(
+          tester.getRect(find.byTooltip('返回')).right,
+          0,
+          tester.getRect(buttons.first).left,
+          800,
+        ),
+      );
+    }
+
+    final (short, room) = await show('首頁', width: 700);
+    expect(short.center.dx, closeTo(400, 0.6));
+    final (long, between) = await show('9 月回顧');
+    expect(long.height, lessThan(short.height * 1.3));
+    expect(long.left, greaterThanOrEqualTo(between.left));
+    expect(long.right, lessThanOrEqualTo(between.right));
+    expect(room.width, greaterThan(between.width));
+  });
+
   group('a button of a title row', () {
     Future<void> show(WidgetTester tester, int count, {double text = 1}) =>
         tester.pumpWidget(

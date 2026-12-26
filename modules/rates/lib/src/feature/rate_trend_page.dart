@@ -70,9 +70,17 @@ class _RateTrendPageState extends State<RateTrendPage> {
             move: days.moveOf(_code),
           ),
           const SizedBox(height: Space.s4),
-          if (year != null && year.days.length >= 2)
-            RateTrendChart(year: year)
-          else
+          if (year != null && year.days.length >= 2) ...[
+            RateTrendChart(year: year),
+            if (year.old)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s3),
+                child: Sentence(
+                  RateLineWords.old(year.days.last.$1),
+                  style: mutedCaption,
+                ),
+              ),
+          ] else
             SizedBox(
               height: RateTrendChart.heightOf(context),
               child: _reading

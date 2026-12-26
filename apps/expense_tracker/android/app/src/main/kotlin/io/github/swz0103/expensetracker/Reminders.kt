@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -94,6 +95,15 @@ object Reminders {
      *  of the reminders' ([REMINDER_TAG_PREFIXES]) no longer [wanted]. */
     fun clears(tag: String?, wanted: Set<String>): Boolean =
         tag != null && tag !in wanted && REMINDER_TAG_PREFIXES.any { tag.startsWith(it) }
+
+    /**
+     * Whether the daily nudge [tag]ged so, of [day], has its answer among
+     * the inbox's files [waiting]: an entry recorded that day by 一鍵記,
+     * which the app, still locked, has not read yet. Taken back, it is
+     * asked again within its grace.
+     */
+    fun answered(tag: String, day: String, waiting: List<String>): Boolean =
+        tag == "nudge" && WidgetTaps.of(waiting, day).isNotEmpty()
 
     /** The test notification's alarm, apart from the kept alerts'. */
     private const val TEST_ID = ReminderAlarms.TEST_CODE
@@ -370,6 +380,15 @@ object Reminders {
         )
     }
 
+    /** The day [alert] is due, as the inbox's files name theirs
+     *  (2026-11-03); today for one of an older version, which has none. */
+    private fun dayOf(alert: JSONObject): String =
+        if (!alert.has("y")) {
+            HomeWidgets.today()
+        } else {
+            "%04d-%02d-%02d".format(Locale.ROOT, alert.getInt("y"), alert.getInt("m"), alert.getInt("d"))
+        }
+
     /**
      * The instant a wall-clock time falls on in [zone] (the phone's own by
      * default); [month] counts from 1, as the app writes it.
@@ -426,9 +445,11 @@ object Reminders {
      * once it is showing: one that could not be posted (notifications off,
      * no channel) is posted when the plan is armed again within its grace.
      * Another about the same thing still showing, from an earlier plan,
-     * goes: a budget near its end, once it is used up.
+     * goes: a budget near its end, once it is used up. The daily nudge is
+     * not posted on a day 一鍵記 recorded something ([answered]).
      */
     fun postKept(context: Context, index: Int, alert: JSONObject) {
+        if (answered(alert.optString("tag"), dayOf(alert), InboxWriter.waiting(context))) return
         ReminderGrace.postOnce(
             show = { show(context, index, alert, idOf(alert, index)) },
             markPosted = {
