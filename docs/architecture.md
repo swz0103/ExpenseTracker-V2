@@ -79,7 +79,7 @@ flowchart TB
     boot[bootstrap · shell · 設定與更多入口 · android 轉接 · demo 預覽]
   end
   subgraph features["features/：各功能，各分 model · forms · ui"]
-    f[accounts backup categories debts entries import_export<br/>investments（行情） lock overview recurring reminders settings tags]
+    f[accounts backup captures categories debts entries import_export<br/>investments（行情） lock lottery overview rates recurring reminders<br/>search settings tags]
   end
   subgraph core["core/：共用"]
     widgets --> navigation & messages & platform & charts

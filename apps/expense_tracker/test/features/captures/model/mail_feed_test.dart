@@ -114,10 +114,10 @@ void main() {
   test('a purchase its notice told of is the same one', () async {
     ledger!.captureCommands.hear([
       captureOf('n', amount: 60, merchant: ''),
-      captureOf('o', amount: 60, at: DateTime.utc(2026, 12, 20, 16, 54)),
+      captureOf('o', amount: 60, at: DateTime.utc(2026, 12, 20, 10, 25)),
     ]);
     gmail.mails = {
-      'm': cathayMail([('16:53', 60), ('16:53', 60)]),
+      'm': cathayMail([('10:24', 60), ('10:24', 60)]),
     };
     await feedOf().connect();
     final all = ledger!.captures.waiting;

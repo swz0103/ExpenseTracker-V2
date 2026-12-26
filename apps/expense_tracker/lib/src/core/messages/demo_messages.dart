@@ -71,7 +71,7 @@ abstract final class DemoNoticeWords {
   /// the minute, and the shop: one on a card the book does not know, one
   /// it seems to have already, and one abroad, which no reader knows yet.
   static const bought = [
-    ('NT\$75元', '1234', '04 16:53', 'GOOGLE*YOUTUBE MEMBER'),
+    ('NT\$75元', '1234', '04 10:24', 'SPOTIFY*MEMBER'),
     ('NT\$268元', '1234', '04 09:05', 'UBER *TRIP'),
     ('NT\$1,290元', '1234', '03 15:20', _muji),
     ('NT\$135元', '5678', '03 08:41', _starbucks),

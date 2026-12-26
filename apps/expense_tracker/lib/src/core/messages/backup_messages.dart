@@ -162,7 +162,7 @@ abstract final class BackupWords {
   /// clock (COR-02): how long ago is not known.
   static const checkClock = '請檢查手機時間';
 
-  /// 總覽's reminder while neither way of backing up is on (UX-02): the
+  /// 首頁's reminder while neither way of backing up is on (UX-02): the
   /// ledger is only on this phone. A tap opens 備份與還原; it can be
   /// closed for good, and goes once a way is on.
   static const nudgeTitle = '還沒設定雲端硬碟或資料夾備份';

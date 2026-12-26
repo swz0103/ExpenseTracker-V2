@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:expense_tracker/src/core/ledger/persistence/book_opening.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/row_decoding.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/restore_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
@@ -112,6 +114,45 @@ void main() {
       for (var i = 0; i < 6; i++) 'entry/v$i': '_v is not a version',
     });
     expect(book.aside.map((r) => r.reason).toSet(), {QuarantineReason.invalid});
+  });
+
+  test('a number past what a number holds, in any field, sets its row '
+      'aside and the rest opens', () {
+    // Read as infinity, which no row can be written back with: stamping
+    // such an entry of the trash threw, and the book did not open.
+    String odd(String id, String field) => '{$field,${entry(id).substring(1)}';
+    final rows = [
+      ('trash', 't1', '{"entry":${entry('t1')},"on":"2026-10-01","zz":1e999}'),
+      ('trash', 't2', '{"entry":${entry('t2')},"on":"2026-10-01"}'),
+      ('entry', 'deep', odd('deep', '"zz":[1,{"a":-1e999}]')),
+      ('entry', 'long', odd('long', '"zz":${'9' * 400}')),
+      ('entry', 'ok', odd('ok', '"zz":[1.5,{"a":1e300}]')),
+    ];
+    var seq = 0;
+    final book = decodeBook(
+      shelvesOf([
+        for (final (shelf, id, body) in rows) StoredRow(++seq, shelf, id, body),
+      ]),
+      expiry: (clock: 1, elapsed: const Duration(days: 40)),
+      today: today,
+    );
+    expect(book.entries.map((e) => e.id), ['ok']);
+    expect(book.trash.map((t) => t.entry.id), ['t2']);
+    expect(asideOf(book), {
+      for (final key in ['entry/deep', 'entry/long', 'trash/t1'])
+        key: 'a number too large',
+    });
+    // As a restore weighs them: those are refused, the others are not.
+    for (final (shelf, id, body) in rows) {
+      final kept = id == 't2' || id == 'ok';
+      expect(
+        () => checkRow(shelf, id, body),
+        kept ? returnsNormally : throwsFormatException,
+        reason: id,
+      );
+      // And as an upgrade reads them, to write them again.
+      expect(readableRecord(body), kept ? isNotNull : isNull, reason: id);
+    }
   });
 
   test('a record no app would write is set aside by its shape (F2, F3)', () {
