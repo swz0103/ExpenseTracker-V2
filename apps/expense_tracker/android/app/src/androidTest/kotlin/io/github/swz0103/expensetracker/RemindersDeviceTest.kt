@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * Notifications on the phone itself (Reminders.kt): posted on the channel
@@ -137,6 +138,38 @@ class RemindersDeviceTest {
         // Handed over again with its channel, within its grace: posted now.
         Reminders.replace(context, listOf(alert(CHANNEL)))
         assertTrue("due:test-missed" in manager.settledTags { "due:test-missed" in it })
+        Reminders.replace(context, emptyList())
+    }
+
+    @Test
+    fun theDailyNudgeStaysAwayWhileATapOnTheWidgetWaits() {
+        val now = Calendar.getInstance().apply { add(Calendar.MINUTE, -1) }
+        val nudge = mapOf(
+            "at" to now.timeInMillis,
+            "y" to now.get(Calendar.YEAR),
+            "m" to now.get(Calendar.MONTH) + 1,
+            "d" to now.get(Calendar.DAY_OF_MONTH),
+            "hour" to now.get(Calendar.HOUR_OF_DAY),
+            "minute" to now.get(Calendar.MINUTE),
+            "grace" to 3_600_000L,
+            "id" to "nudge@test",
+            "title" to "今天記帳了嗎？",
+            "tag" to "nudge",
+            "channel" to CHANNEL,
+        )
+        val day = "%tF".format(Locale.ROOT, now)
+        val inbox = File(context.filesDir, "inbox").apply { mkdirs() }
+        val tap = File(inbox, WidgetTaps.nameOf(day, now.timeInMillis, "breakfast"))
+        tap.writeText("{}")
+        try {
+            Reminders.replace(context, listOf(nudge))
+            assertTrue("nudge" !in manager.settledTags(steady = 500) { "nudge" !in it })
+        } finally {
+            tap.delete()
+        }
+        // The tap taken back, the day has nothing again.
+        Reminders.replace(context, listOf(nudge))
+        assertTrue("nudge" in manager.settledTags { "nudge" in it })
         Reminders.replace(context, emptyList())
     }
 

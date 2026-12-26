@@ -13,9 +13,9 @@ void main() {
   final items = (doc['items'] as YamlList).cast<YamlMap>();
 
   test('owners.yaml lists the 97 single sources with unique kebab ids', () {
-    expect(items, hasLength(97));
+    expect(items, hasLength(98));
     final ids = [for (final i in items) i['id'] as String];
-    expect(ids.toSet(), hasLength(97));
+    expect(ids.toSet(), hasLength(98));
     final kebab = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
     for (final id in ids) {
       expect(kebab.hasMatch(id), isTrue, reason: id);

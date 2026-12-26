@@ -80,6 +80,9 @@ class _EntriesPageState extends State<EntriesPage> {
   /// each time the field is built again.
   final _searchFocus = FocusNode();
 
+  /// Where the list stands ([_relist]).
+  final _scroll = ScrollController();
+
   /// The entries picked for a change at once; a long press starts it.
   final _picked = <String>{};
 
@@ -98,13 +101,21 @@ class _EntriesPageState extends State<EntriesPage> {
     _typing?.cancel();
     _searchText.dispose();
     _searchFocus.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// A [change] of what is searched for or filtered on: another list, seen
+  /// from its top, where what it lists is said.
+  void _relist(VoidCallback change) {
+    setState(change);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   void _typed(String text) {
     _typing?.cancel();
     _typing = Timer(searchPause, () {
-      if (mounted) setState(() => _search = text);
+      if (mounted) _relist(() => _search = text);
     });
   }
 
@@ -119,7 +130,7 @@ class _EntriesPageState extends State<EntriesPage> {
     _typing?.cancel();
     _searchText.clear();
     _searchFocus.unfocus();
-    setState(() {
+    _relist(() {
       _search = null;
       _searching = false;
     });
@@ -270,7 +281,7 @@ class _EntriesPageState extends State<EntriesPage> {
 
   Future<void> _openFilter() async {
     final applied = await showLedgerFilter(context, widget.ledger, _filter);
-    if (applied != null && mounted) setState(() => _filter = applied);
+    if (applied != null && mounted) _relist(() => _filter = applied);
   }
 
   @override
@@ -306,6 +317,7 @@ class _EntriesPageState extends State<EntriesPage> {
                 // One line per heading and per entry: only the lines on
                 // screen are built, however many a day holds.
                 child: ListView.builder(
+                  controller: _scroll,
                   padding: const EdgeInsets.fromLTRB(
                     Space.s5,
                     0,
@@ -393,7 +405,7 @@ class _EntriesPageState extends State<EntriesPage> {
         kind: filter.kind,
         onKind: (kind) {
           Haptics.selection();
-          setState(() => _filter = _filter.withKind(kind));
+          _relist(() => _filter = _filter.withKind(kind));
         },
         searching: _searching,
         onSearch: _openSearch,
@@ -412,7 +424,7 @@ class _EntriesPageState extends State<EntriesPage> {
           accountName: account == null
               ? null
               : widget.ledger.account(account).name,
-          onChange: (change) => setState(() => _filter = change(_filter)),
+          onChange: (change) => _relist(() => _filter = change(_filter)),
         ),
       if (shown.rows.isEmpty)
         _empty(_words.isNotEmpty || filter.count > 0)
@@ -477,7 +489,7 @@ class _EntriesPageState extends State<EntriesPage> {
   /// Takes the search and every filter away.
   void _clearAll() {
     _closeSearch();
-    setState(() => _filter = const EntryFilter());
+    _relist(() => _filter = const EntryFilter());
   }
 
   /// A line of the list: a day's heading with what was spent, or one of
@@ -503,7 +515,11 @@ class _EntriesPageState extends State<EntriesPage> {
     final l = widget.ledger;
     final book = (l.reportService, l.accounts, Shown(l.amounts.hidden));
     final words = dayHeadingWords(book, day, sums, account: _filter.account);
-    return DayHeading(day, total: words);
+    return DayHeading(
+      day,
+      total: words,
+      among: _beyondMonth == null ? null : l.today,
+    );
   }
 
   Widget _tile(

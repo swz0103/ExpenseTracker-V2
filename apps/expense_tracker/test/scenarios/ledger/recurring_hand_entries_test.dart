@@ -1,7 +1,9 @@
 // Review 66 2 and 3: a day of a recurring item entered by hand.
+import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_recurring/ledger_recurring.dart' show Due, monthPlan;
 
 void main() {
   const accounts = [Account('bank', '銀行', AccountKind.bank, 500000)];
@@ -50,6 +52,22 @@ void main() {
     budgets: const [],
     recurring: r,
   );
+
+  // 2026-12-26: what is due said it was booked, the month's list asked for
+  // it again until the ledger was next opened, and 入帳 booked it twice.
+  test('the month\'s list has a day entered by hand as booked at once', () {
+    final netflix = item('netflix');
+    final ledger = book([netflix], const []);
+    final reads = LedgerRecurring(ledger);
+    Due due() => monthPlan(reads, 2026, 11)[5]!.single;
+    expect(due().open, isTrue);
+    expect(reads.due, [netflix]);
+
+    ledger.entryCommands.add(hand('h', nov5));
+    expect(due().open, isFalse);
+    expect(due().booked?.id, 'h');
+    expect(reads.due, isEmpty);
+  });
 
   group('review 66 2: one hand entry stands for one item-day', () {
     test('R66-2: of two items alike, the first by id takes it', () {

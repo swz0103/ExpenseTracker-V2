@@ -25,6 +25,11 @@ final class CaptureCard {
   static const none = '';
 }
 
+/// The last fours [cards] are named by, to tell whether two messages name
+/// one of them.
+CardDigits digitsOf(List<CaptureCard> cards) =>
+    CardDigits([for (final c in cards) c.fours]);
+
 /// What 通知匣 reads of the book and changes in it. The app answers it
 /// from its ledger (`app/ledger_captures.dart`), whose rules may refuse a
 /// change: the pages make it through `CapturesLooks.refusalShown`.

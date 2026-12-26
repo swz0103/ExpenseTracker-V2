@@ -24,6 +24,20 @@ void main() {
       expect(plan[25]!.first.settled, isFalse);
     });
 
+    test('a day written by hand is booked, not booked once more', () {
+      final day = DateTime.utc(2026, 10, 9);
+      final before = monthPlan(reads(), 2026, 10)[9]!.single;
+      expect(before.open, isTrue);
+      final written = bookingOf(before.item, day);
+      final after = monthPlan(
+        reads()..hand[before.item.id] = {day: written},
+        2026,
+        10,
+      )[9]!.single;
+      expect(after.booked, same(written));
+      expect(after.open, isFalse);
+    });
+
     test('where a day stands', () {
       final plan = monthPlan(reads(), 2026, 10);
       expect(plan[1]!.single.statusOn(today), RecurringPeriodStatus.booked);

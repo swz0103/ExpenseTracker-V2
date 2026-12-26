@@ -45,6 +45,18 @@ void main() {
     expect(waiting(), ['a']);
   });
 
+  test('on, a purchase its notice and its mail name by two numbers of one '
+      'card is booked once', () {
+    intake.turn(on: true);
+    ledger.accountCommands.updateAccount(
+      ledger.account('cube').withFours(['1234', '5678']),
+    );
+    expect(intake.take(ledger, [captureOf('a', lastFour: '5678')])!.count, 1);
+    expect(intake.take(ledger, [captureOf('m', from: 'mail')]), isNull);
+    expect(waiting(), isEmpty);
+    expect({for (final e in ledger.entries.all) e.id}, {'capture-a', 'before'});
+  });
+
   test('on, the sure ones are booked at once and taken back by the undo; '
       'the rest wait', () {
     intake.turn(on: true);

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:core/percent/percent.dart' show partTenths;
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/invest_colors.dart';
@@ -145,12 +146,12 @@ class ShareKey extends StatelessWidget {
   );
   static const _dot = 10.0;
 
-  /// Each part's name and its share of the whole.
+  /// Each part's name and its share of the whole, 100% all told.
   List<(String, String)> get _lines {
-    final total = shares.fold(0, (sum, share) => sum + share.value);
+    final tenths = partTenths([for (final share in shares) share.value]);
     return [
-      for (final share in shares)
-        (_nameOf(share), percentSize(share.value, total)),
+      for (final (i, share) in shares.indexed)
+        (_nameOf(share), tenthsPercent(tenths[i])),
     ];
   }
 

@@ -512,7 +512,7 @@ final class Ledger extends ChangeNotifier {
     context: _context,
     captures: _captures,
     entries: entryCommands,
-    book: (entries: _entries, trash: _trash),
+    book: (accounts: _accounts, entries: _entries, trash: _trash),
   );
   late final recurringCommands = RecurringCommands(
     context: _context,

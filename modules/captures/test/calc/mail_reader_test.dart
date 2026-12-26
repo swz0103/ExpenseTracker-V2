@@ -56,7 +56,7 @@ void main() {
       ]),
     );
     expect(one.id, isNot(two.id));
-    expect(one.sameAs(two), isFalse);
+    expect(one.sameAs(two, const CardDigits([])), isFalse);
   });
 
   test("a purchase the phone's notice told of too is the same", () {
@@ -75,7 +75,7 @@ void main() {
         ('1234', [bought(shop: 'ＡＢＣ早餐店')]),
       ]),
     ).single;
-    expect(notice.sameAs(mail), isTrue);
+    expect(notice.sameAs(mail, const CardDigits([])), isTrue);
     // By one name, however wide either wrote its letters.
     expect((notice.merchant, mail.merchant), ('ABC早餐店', 'ABC早餐店'));
     expect(notice.heardAs(mail).kind, '餐飲');

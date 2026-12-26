@@ -97,8 +97,8 @@ the app's own folder first, as an earlier start would leave it, with the product
 
 | key | what | measured | limit |
 |---|---|---|---|
-| `startup_lock_ms` | from calling `main()` until the first frame with the lock screen (the folder, the log, the fingerprint check, the screen privacy and the settings, then the vault's state read and the opening animation's first frame) | 待 CI artifact 校正 (awaiting the first CI run) | none yet |
-| `startup_overview_ms` | from the password's submission until the first frame with the shell (總覽): the key derived from the password, the book opened and its first screen built | 待 CI artifact 校正 | none yet |
+| `startup_lock_ms` | from calling `main()` until the first frame with the lock screen (the folder, the log, the fingerprint check, the screen privacy and the settings, then the vault's state read and the opening animation's first frame) | 15–80 ms, median 27 (48 CI runs) | 160 ms |
+| `startup_overview_ms` | from the password's submission until the first frame with the shell (總覽): the key derived from the password, the book opened and its first screen built | 562–1,304 ms, median 893 (48 CI runs) | 2,600 ms |
 
 Frames are drawn as the bench pumps, so each figure is to within a frame
 (about 16 ms). It is not the process's own start: the engine and the
@@ -115,11 +115,10 @@ in the field and sent as its enter key would, not through the test's
 text input: in the profile build that never reaches the field (the
 first CI run stopped there, WP9-C). Not
 measured on the host: a `flutter test` run has no engine drawing frames
-and no Keystore, so a figure there would not be this one. Once ten CI
-runs give figures, add `startup_lock_ms` and `startup_overview_ms` to
-`thresholds.json` at about twice the slowest, as `first_screen_ms`
-above, and use `startup_lock_ms` before and after a change to the steps
-before the first frame (review 148's 10–40 ms).
+and no Keystore, so a figure there would not be this one. The limits are
+about twice the slowest, as `first_screen_ms` above; use
+`startup_lock_ms` before and after a change to the steps before the first
+frame (review 148's 10–40 ms).
 
 ### The first-open journal rebuild (work package 2.0, D51; removed)
 
@@ -229,6 +228,28 @@ starts, so it carries one-time start-up cost: two runs of the same code gave
 the same runs was 72 and 76 ms. Its limit is therefore an absolute ceiling
 (400 ms), not twice a measurement; the 10k and 100k limits are the ones that
 catch a regression in loading itself.
+
+## The same code on 48 runs (2026-12-21 to 12-26)
+
+`100k_load_ms` gave 1,596 and 1,622 ms on two runs of 24 and 26 December,
+near its limit of 1,700. Every run the emulator had finished since 21
+December was read, 48 of them: 728 to 1,628 ms, median 1,207, with no
+trend. The slowest was among the first, the merge of 26 December gave
+1,486 on one runner and the next one 1,015, and `10k_load_ms`,
+`startup_overview_ms` and `100k_first_screen_ms` rose and fell with it:
+the runners differ by about two to one, not the app.
+
+So the limit stays, and the figure is taken better: the least of three
+openings in a run, not the first one alone. A runner's speed is still in
+it; a moment of its being busy no longer is.
+
+| Figure, 48 runs | Least | Median | Most | Limit |
+|---|---|---|---|---|
+| `100k_load_ms` | 728 | 1,207 | 1,628 | 1,700 |
+| `10k_load_ms` | 47 | 72 | 136 | 150 |
+| `startup_lock_ms` | 15 | 27 | 80 | 160 |
+| `startup_overview_ms` | 562 | 893 | 1,304 | 2,600 |
+| `100k_keep_beside_backup_p95_us` | 3,078 | 3,989 | 8,314 | 16,700 |
 
 ## Opening a large book (`open_gate_test.dart`, after CORR-2 and FIX-R13)
 
@@ -1475,10 +1496,9 @@ What decided it:
 
 The emulator bench measures the same since WP12-B, with the app's own
 backup and save (`keepBesideBackup`: `keep_beside_backup_p50_us`,
-`_p95_us`, `_max_us`, `_n`, at each book size), ungated: 待 CI artifact
-校正 (awaiting the first CI run). Once ten runs give figures, gate the
-p95 at 100k at about twice the slowest, as above; the aim is the tail
-within one frame (16.7 ms) on the emulator.
+`_p95_us`, `_max_us`, `_n`, at each book size). The p95 at 100k was
+3.1–8.3 ms on 48 CI runs; its limit is one frame (16.7 ms), which is also
+about twice the slowest.
 
 
 ## A book of 300,000 entries on the computer (`scale_300k_bench_test.dart`, WP9-D, PRF-05)

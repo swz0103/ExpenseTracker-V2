@@ -95,4 +95,36 @@ void main() {
     );
     expect(() => linesOf(file), throwsFormatException);
   });
+
+  test('a font whose widths run over no code, or over every one again and '
+      'again, ends', () {
+    (String, double, double) read(String widths) {
+      final file = PdfFile(
+        written([
+          '<< /Pages 2 0 R >>',
+          '<< /Kids [3 0 R] /Resources << /Font << /F 4 0 R >> >> >>',
+          '<< /Contents 6 0 R >>',
+          '<< /Subtype /Type0 /ToUnicode 5 0 R /DescendantFonts '
+              '[<< /W [$widths] >>] >>',
+          '<< /Length 45 >> stream\n<0001> <0041> <0002> <0042> endbfchar'
+              '       \nendstream',
+          '<< /Length 44 >> stream\nBT /F 10 Tf 5 5 Td <0001> Tj '
+              '<0002> Tj ET      \nendstream',
+        ]),
+        inflate: zlib.decode,
+      );
+      final words = linesOf(file).single.single.single;
+      return (words.text, words.left, words.right);
+    }
+
+    final whole = read('1 2 500');
+    // Two letters half as wide as they are high, from 5 on.
+    expect(whole, ('AB', 5, 15));
+    final clock = Stopwatch()..start();
+    // Ten thousand million codes before the first.
+    expect(read('-9999999999 2 500'), whole);
+    expect(clock.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(read('0 9999999999 700 1 2 500'), whole);
+    expect(() => read('0 65535 1 ' * 9), throwsFormatException);
+  });
 }

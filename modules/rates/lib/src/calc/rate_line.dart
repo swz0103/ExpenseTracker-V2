@@ -15,9 +15,14 @@ enum RateSpan {
 
 /// What one unit of a currency was worth in NT$ day by day, oldest first.
 final class RateLine {
-  RateLine(Iterable<(DateTime, double)> days) : days = List.unmodifiable(days);
+  RateLine(Iterable<(DateTime, double)> days, {this.old = false})
+    : days = List.unmodifiable(days);
 
   final List<(DateTime, double)> days;
+
+  /// Whether it is the one of an earlier time, as there was none to be had
+  /// now.
+  final bool old;
 
   /// The part of it over [span], the day it begins on with it.
   RateLine over(RateSpan span) {

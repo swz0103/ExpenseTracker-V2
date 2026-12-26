@@ -74,7 +74,7 @@ final class RateFeed extends SyncJob {
       final line = RateLine([
         for (final on in days)
           if (on.worth[code] case final worth?) (on.day, worth),
-      ]);
+      ], old: old);
       if (!old) _years[code] = (today, line);
       return line;
     } on Object catch (error, stack) {

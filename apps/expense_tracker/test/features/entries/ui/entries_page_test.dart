@@ -56,6 +56,76 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });
 
+  testWidgets('found in any month, a day is headed with its month, and its '
+      'year when it is another', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final ledger = demoLedger();
+    for (final (id, date) in [
+      ('now', DateTime.utc(2026, 9, 18)),
+      ('then', DateTime.utc(2025, 9, 18)),
+    ]) {
+      ledger.entryCommands.add(
+        Entry(
+          id: id,
+          date: date,
+          type: EntryType.expense,
+          amount: 120,
+          account: 'cash',
+          category: '飲食',
+          merchant: '河邊小店',
+        ),
+      );
+    }
+    await show(tester, 360, 1, height: 800, book: ledger);
+    await go(tester, ['紀錄']);
+    expect(find.text('4'), findsOneWidget);
+    await go(tester, ['~搜尋紀錄']);
+    await tester.enterText(find.byType(TextField), '河邊');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('9/18'), findsOneWidget);
+    expect(find.text('2025/9/18'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^9 月 18 日 週五')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('^2025 年 9 月 18 日 週四')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('another list is seen from its top, where what it lists is '
+      'said, with the box still typed in', (tester) async {
+    await show(tester, 360, 1, height: 800, book: demoLedger());
+    await go(tester, ['紀錄', '<']);
+    final list = tester.widget<ListView>(find.byType(ListView)).controller!;
+    void scrolled(int by) => list.jumpTo(by.toDouble());
+
+    scrolled(40);
+    await tester.tap(find.byTooltip('搜尋紀錄'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '午');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(list.offset, 0);
+    expect(
+      tester.getRect(find.text('全部月份')).top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(PageHeader)).bottom),
+    );
+    // The same box, so the keyboard stays open.
+    final box = tester.widget<TextField>(find.byType(TextField));
+    expect(box.focusNode!.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    scrolled(40);
+    await tester.tap(find.byTooltip('清除搜尋'));
+    await tester.pumpAndSettle();
+    expect(list.offset, 0);
+
+    scrolled(40);
+    await go(tester, ['支出']);
+    expect(list.offset, 0);
+  });
+
   testWidgets('no card and no line for this week over the list: 首頁 has the '
       'month\'s sums (2026-12-25)', (tester) async {
     await show(tester, 360, 1, height: 800, book: demoLedger());

@@ -35,9 +35,10 @@ void main() {
   /// (2026-12-23): two columns fewer to build, two gaps more to paint.
   /// 582 and nothing laid out or painted since 紀錄 has no card of figures
   /// at its top (2026-12-25): its pills are kept as built, and an entry of
-  /// another month changes nothing on screen.
+  /// another month changes nothing on screen. 581 since a day's heading
+  /// says its month by itself (2026-12-26).
   const most = {
-    'built': 582,
+    'built': 581,
     'laid out': 0,
     // Render objects painted: the timeline's blocks named for a render
     // object (debugProfilePaintsEnabled), as RenderParagraph.

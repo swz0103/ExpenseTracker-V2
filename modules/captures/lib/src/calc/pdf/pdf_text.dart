@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'pdf_file.dart';
@@ -298,9 +299,12 @@ final class _Page {
   }
 
   /// The widths a font lists: a first code with the widths from it on, or
-  /// a first and a last with the one width of them all.
+  /// a first and a last with the one width of them all. A run is taken as
+  /// far as there are codes, and not over and over: a small file could else
+  /// keep the phone at it for minutes.
   Map<int, num> _widthsOf(List<Object?> listed) {
     final widths = <int, num>{};
+    var told = 0;
     for (var i = 0; i + 1 < listed.length;) {
       final first = listed[i];
       final second = _file.follow(listed[i + 1]);
@@ -313,7 +317,11 @@ final class _Page {
       } else {
         final width = i + 2 < listed.length ? listed[i + 2] : null;
         if (second is! int || width is! num) break;
-        for (var code = first; code <= second && code <= 0xffff; code++) {
+        final last = math.min(second, _mostCodes - 1);
+        for (var code = math.max(first, 0); code <= last; code++) {
+          if (++told > 2 * _mostCodes) {
+            throw const FormatException('a font of too many widths');
+          }
           widths[code] = width;
         }
         i += 3;
