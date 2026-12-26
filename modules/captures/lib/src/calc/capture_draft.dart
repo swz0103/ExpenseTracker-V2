@@ -51,9 +51,10 @@ List<CaptureDraft> draftsOf(CapturesBook book, {String? payer}) {
 }
 
 /// Which of [waiting] the book seems to have already, by id: an entry of
-/// that day and amount, or, for an e-invoice, one of the bank's that waits
-/// as well. Each stands for one purchase, not for every one like it: the
-/// bank's take theirs first, and what is left is for the invoices.
+/// that day and amount, another of the bank's telling of it ([_toldTwice]),
+/// or, for an e-invoice, one of the bank's that waits as well. Each stands
+/// for one purchase, not for every one like it: the bank's take theirs
+/// first, and what is left is for the invoices.
 Set<String> _likely(
   CapturesBook book,
   List<Capture> waiting,
@@ -62,7 +63,9 @@ Set<String> _likely(
   final booked = {for (final c in book.done) c.entryId: c};
   final left = <DateTime, List<Entry>>{};
   final read = waiting.where((c) => c.text == null);
-  final told = [...read.where((c) => c.invoice == null)];
+  final banks = [...read.where((c) => c.invoice == null)];
+  final twice = _toldTwice(banks, cards);
+  final told = [...banks.where((c) => !twice.contains(c.id))];
   bool take(Capture capture) {
     final day = dayOf(capture.at);
     final entries = left[day] ??= [...book.spentOn(day)];
@@ -85,11 +88,40 @@ Set<String> _likely(
   }
 
   return {
+    ...twice,
     for (final c in [...told])
       if (take(c)) c.id,
     for (final c in read)
       if (c.invoice != null && (take(c) || takeTold(c))) c.id,
   };
+}
+
+/// Those of [told] another of them seems to tell of as well, by id: of
+/// that day and amount, on what may be the same of [cards], through
+/// another reader. They wait apart when their minutes are too far apart to
+/// be told for one (`Capture.sameAs`), or the card was not known by both
+/// their digits yet. Of the two, the one on a card known stays as it is.
+Set<String> _toldTwice(List<Capture> told, List<CaptureCard> cards) {
+  final digits = digitsOf(cards);
+  bool known(Capture c) => cards.any((card) => card.fours.contains(c.lastFour));
+  final once = <Capture>[];
+  final twice = <String>{};
+  for (final c in [...told.where(known), ...told.where((c) => !known(c))]) {
+    final at = once.indexWhere(
+      (o) =>
+          o.amount == c.amount &&
+          dayOf(o.at) == dayOf(c.at) &&
+          digits.mayBeOne(o.lastFour, c.lastFour) &&
+          !o.sharesReader(c),
+    );
+    if (at < 0) {
+      once.add(c);
+    } else {
+      once.removeAt(at);
+      twice.add(c.id);
+    }
+  }
+  return twice;
 }
 
 /// Whether [entry] was booked from one [heard] of the way [capture] was:

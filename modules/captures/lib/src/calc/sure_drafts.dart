@@ -48,13 +48,13 @@ bool _written(CapturesBook book, Capture capture) {
 /// far apart in time to be taken for the same (`Capture.sameAs`).
 bool _toldElsewhere(CapturesBook book, Capture capture) {
   final day = dayOf(capture.at);
-  final from = {for (final s in capture.sources) s.from};
+  final cards = digitsOf(book.cards);
   return [...book.waiting, ...book.done].any(
     (c) =>
         c.id != capture.id &&
         c.amount == capture.amount &&
-        (c.lastFour ?? capture.lastFour) == capture.lastFour &&
+        cards.mayBeOne(c.lastFour, capture.lastFour) &&
         dayOf(c.at).difference(day).inDays.abs() <= _near &&
-        !c.sources.any((s) => from.contains(s.from)),
+        !c.sharesReader(capture),
   );
 }

@@ -28,6 +28,28 @@ final class CaptureSource {
   String toString() => 'CaptureSource($id, $from)';
 }
 
+/// The cards of the book by the last fours each is named by. A card has
+/// more than one where a phone pays with it under a number of its own, so
+/// its bank can name one purchase by one of them in a notice and by
+/// another in a mail: digits are compared here, never as they are written.
+final class CardDigits {
+  const CardDigits(this._cards);
+
+  /// The last fours of each card.
+  final List<List<String>> _cards;
+
+  /// Whether [a] and [b] name one card of the book, or are the same.
+  bool one(String a, String b) =>
+      a == b || _cards.any((c) => c.contains(a) && c.contains(b));
+
+  /// Whether [a] and [b] can name one card: also when a message told of
+  /// none, or of one the book does not know yet.
+  bool mayBeOne(String? a, String? b) =>
+      a == null || b == null || one(a, b) || !_known(a) || !_known(b);
+
+  bool _known(String digits) => _cards.any((c) => c.contains(digits));
+}
+
 /// Money spent, as a message told of it: how much, when, where and on which
 /// card, or, of an e-invoice, for what ([invoice]). Nothing of it is in the
 /// book until it is booked.
@@ -94,16 +116,22 @@ final class Capture {
   static const window = Duration(minutes: 10);
 
   /// Whether [other] tells of the same purchase from somewhere else: the
-  /// same amount on the same card within [window], from no reader this
-  /// one was heard through. Two like it through one reader are two
-  /// purchases, such as two bus rides; and with no card to go by they are
-  /// not told to be one.
-  bool sameAs(Capture other) =>
-      lastFour != null &&
-      lastFour == other.lastFour &&
+  /// same amount on one of the [cards] within [window], from no reader
+  /// this one was heard through ([sharesReader]). With no card to go by
+  /// they are not told to be one.
+  bool sameAs(Capture other, CardDigits cards) =>
+      switch ((lastFour, other.lastFour)) {
+        (final mine?, final its?) => cards.one(mine, its),
+        _ => false,
+      } &&
       amount == other.amount &&
       at.difference(other.at).abs() <= window &&
-      !sources.any((s) => other.sources.any((o) => o.from == s.from));
+      !sharesReader(other);
+
+  /// Whether one reader told of both this and [other]: two alike through
+  /// one are two purchases, such as two bus rides.
+  bool sharesReader(Capture other) =>
+      sources.any((s) => other.sources.any((o) => o.from == s.from));
 
   /// This capture as [other] tells of it too ([sameAs]): heard of from
   /// both, with the shop and the kind it did not know taken from there.

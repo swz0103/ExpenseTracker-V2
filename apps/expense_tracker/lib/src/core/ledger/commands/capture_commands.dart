@@ -3,6 +3,7 @@ import 'package:ledger_entries/rules.dart' show captureIssues;
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
+import '../repositories/account_repository.dart';
 import '../repositories/capture_repository.dart';
 import '../repositories/entry_repository.dart';
 import '../repositories/trash_repository.dart';
@@ -18,25 +19,30 @@ final class CaptureCommands {
     required this._context,
     required this._captures,
     required this._entries,
-    required ({EntryReader entries, TrashReader trash}) book,
-  }) : _book = book.entries,
+    required ({AccountReader accounts, EntryReader entries, TrashReader trash})
+    book,
+  }) : _accounts = book.accounts,
+       _book = book.entries,
        _trash = book.trash;
 
   final CommandContext _context;
   final CaptureRepository _captures;
   final EntryCommands _entries;
+  final AccountReader _accounts;
   final EntryReader _book;
   final TrashReader _trash;
 
   /// Keeps each of [heard] to be booked, and returns those new to the
   /// book. One read before is let go; one that tells of a purchase the
   /// book has heard of elsewhere ([Capture.sameAs]), or given as that one
-  /// by its id, is only added to where that was heard; one the rules refuse is left out.
+  /// by its id, is only added to where that was heard; one the rules
+  /// refuse is left out.
   List<Capture> hear(Iterable<Capture> heard) {
     final known = {
       for (final c in _captures.all)
         for (final s in c.sources) s.id,
     };
+    final cards = CardDigits([for (final a in _accounts.all) a.fours]);
     final fresh = <String>[];
     final changed = <String>{};
     for (final capture in heard) {
@@ -44,7 +50,7 @@ final class CaptureCommands {
       if (captureIssues(capture, currency: homeCode).isNotEmpty) continue;
       final same =
           _captures.byId(capture.id) ??
-          _captures.all.where(capture.sameAs).firstOrNull;
+          _captures.all.where((c) => capture.sameAs(c, cards)).firstOrNull;
       _captures.put(same?.heardAs(capture) ?? capture);
       known.addAll([for (final s in capture.sources) s.id]);
       changed.add(same?.id ?? capture.id);

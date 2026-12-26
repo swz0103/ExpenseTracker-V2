@@ -96,9 +96,17 @@ void main() {
       ('two rides', captureOf('z', at: onDay(20)), false),
       ('another sum', captureOf('z', from: 'mail', amount: 76), false),
       ('another card', captureOf('z', from: 'mail', lastFour: '9'), false),
+      (
+        "the card's on a phone",
+        captureOf('z', from: 'mail', lastFour: '5'),
+        true,
+      ),
+      ('a card not known', captureOf('z', from: 'mail', lastFour: '0'), true),
       ('its e-invoice', invoiced('z', day: 22), true),
     ]) {
-      final book = FakeBook([captureOf('a'), other]);
+      final book = FakeBook([captureOf('a'), other])
+        ..endsIn('cube', '5')
+        ..endsIn('other', '9');
       expect(sure(book, {'a'}), asked ? isEmpty : ['a'], reason: name);
     }
   });
