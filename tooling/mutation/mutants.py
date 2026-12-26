@@ -19,6 +19,7 @@ AREAS = {
  'goals':   ('modules/goals', 'flutter test test/calc'),
  'recap':   ('modules/recap', 'flutter test test/calc'),
  'lottery': ('modules/lottery', 'flutter test test/calc'),
+ 'rates': ('modules/rates', 'flutter test test/calc'),
  'captures': ('modules/captures', 'flutter test test/calc'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
@@ -36,7 +37,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','captures','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 MUTANTS = []
@@ -563,6 +564,28 @@ M('lottery',LC,'if (entry.type != EntryType.expense) continue;','')
 M('lottery',LC,'byNumber.putIfAbsent(number, () => []).add(entry)','byNumber[number] = [entry]')
 M('lottery',LC,'return byDay != 0 ? byDay : a.number.compareTo(b.number);','return byDay;')
 M('lottery',LC,'for (final prize in Prize.values) {','for (final prize in Prize.values.reversed) {')
+
+# ---------------- rates ----------------
+# The exchange rates' calc, in the rates module.
+RE = 'modules/rates/lib/src/calc/exchange.dart'
+RD = 'modules/rates/lib/src/calc/rate_days.dart'
+RL = 'modules/rates/lib/src/calc/rate_line.dart'
+M('rates',RE,'back ? sum * worth : sum / worth','back ? sum / worth : sum * worth')
+M('rates',RE,'double get sum => hundredths / 100;','double get sum => hundredths / 10;')
+M('rates',RE,'back: back ?? !this.back','back: back ?? this.back')
+M('rates',RD,'a.day.compareTo(b.day)','b.day.compareTo(a.day)')
+M('rates',RD,'on.day.isAfter(by)','!on.day.isBefore(by)')
+M('rates',RD,'if (on.worth.containsKey(code)) return on;','return on;')
+M('rates',RD,'Duration(days: DateTime.daysPerWeek)','Duration(days: 1)')
+M('rates',RD,'now.worth[code]! / before.worth[code]! - 1','now.worth[code]! / before.worth[code]!')
+M('rates',RL,'monthsAfter(last.$1, -span.months)','monthsAfter(last.$1, -1)')
+M('rates',RL,'!d.$1.isBefore(from)','d.$1.isAfter(from)')
+M('rates',RL,'last / days.first.$2 - 1','days.first.$2 / last - 1')
+M('rates',RL,'worth < 0.01 ? 1000 : 1','worth <= 0.01 ? 1000 : 1')
+M('rates',RL,'shown >= 10','shown > 10')
+M('rates',RL,'shown >= 1\n','shown > 1\n')
+M('rates',RL,'int get _places => decimals + 2;','int get _places => decimals;')
+M('rates',RL,'decimals > 0 && rest % 10 == 0','decimals > 0 && rest % 10 != 0')
 
 # ---------------- captures ----------------
 # What a bank's notice or mail is read as and booked as, in the captures

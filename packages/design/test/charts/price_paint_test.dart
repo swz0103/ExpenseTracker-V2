@@ -1,10 +1,10 @@
 import 'dart:ui' as ui;
 
+import 'package:design/charts/price_paint.dart';
 import 'package:design/charts/trend_line.dart' show TrendPoint;
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_investments/src/feature/holding_price_paint.dart';
 
 void main() {
   group('the prices beside the line', () {
@@ -36,14 +36,15 @@ void main() {
 
   PriceLinePainter line({
     List<TrendPoint>? points,
-    int? average = 50300,
+    PriceGuide? guide = const (value: 50300, words: '均價 503'),
     Set<int> buys = const {3},
     Color color = AppColors.rise,
     double beside = 50,
     double growth = 1,
   }) => PriceLinePainter(
     points: points ?? _points,
-    average: average,
+    written: _written,
+    guide: guide,
     buys: buys,
     color: color,
     beside: beside,
@@ -65,7 +66,7 @@ void main() {
   testWidgets('it draws, with and without an average and buys', (tester) async {
     for (final painter in [
       line(),
-      line(average: null, buys: const {}),
+      line(guide: null, buys: const {}),
       line(growth: 2, beside: 90),
       line(points: const [], buys: const {}),
     ]) {
@@ -80,7 +81,7 @@ void main() {
     expect(line().shouldRepaint(line(buys: {3})), isFalse);
     for (final other in [
       line(points: [..._points]),
-      line(average: null),
+      line(guide: null),
       line(buys: {4}),
       line(color: AppColors.fall),
       line(beside: 60),
@@ -90,6 +91,8 @@ void main() {
     }
   });
 }
+
+String _written(int price, {int? step}) => '${price / 100}';
 
 final _points = [
   for (var i = 0; i < 10; i++)

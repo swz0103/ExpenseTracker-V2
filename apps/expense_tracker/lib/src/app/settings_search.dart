@@ -1,20 +1,18 @@
-import 'package:flutter/material.dart';
-
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/search_box.dart';
+import 'package:design/setting_topic.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-
+import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
 import 'package:kernel/kernel.dart' show Contributions;
 import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
-import 'package:design/setting_topic.dart';
-import 'package:design/words/words.dart';
 
 import '../core/messages/settings_messages.dart';
 import '../core/navigation/nav.dart';
-import '../core/widgets/search_box.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
 import '../features/lock/ui/security_section.dart';

@@ -33,6 +33,11 @@ abstract final class PressColors {
   static const glass = Shade(0xC0FFFFFF, 0x17D5E6EE);
   static const mist = Shade(0x33FFFFFF, 0x17D5E6EE);
 
+  /// A round button over two cards at once (`SwapButton`), and its mark:
+  /// lighter than the cards on the dark theme.
+  static const over = Shade(0xFFFFFFFF, 0xFF56656E);
+  static const overMark = Shade(0xFF356672, 0xFFE7ECEE);
+
   /// The strip the number keys of 記一筆 stand on, a key on it, and the
   /// keys that do something, as the calculator's are.
   static const pad = Shade(0xFFE8EBE7, 0xFF252D31);

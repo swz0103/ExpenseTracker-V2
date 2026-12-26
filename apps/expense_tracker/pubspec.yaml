@@ -39,6 +39,8 @@ dependencies:
     path: ../../modules/loans
   ledger_lottery:
     path: ../../modules/lottery
+  ledger_rates:
+    path: ../../modules/rates
   ledger_recurring:
     path: ../../modules/recurring
   ledger_cards:

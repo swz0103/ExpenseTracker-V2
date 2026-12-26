@@ -9,6 +9,7 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/reminders/model/calendar_sync.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/lottery/model/lottery_feed.dart';
+import '../features/rates/model/rate_feed.dart';
 import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/messages/widget_messages.dart' show HomeWidgetKind;
@@ -37,6 +38,7 @@ final class PlatformServices {
     this.phone,
     this.market,
     this.lottery,
+    this.rates,
     this.captures = const CaptureSources(),
     this.update,
     this.scanQr,
@@ -92,6 +94,10 @@ final class PlatformServices {
   /// The invoice lottery's winning numbers and their download; without it
   /// (the preview, a test) those of the preferences, none downloaded.
   final LotteryFeed? lottery;
+
+  /// The rates 匯率 shows and their download; without it (a test) those of
+  /// the preferences, none downloaded.
+  final RateFeed? rates;
 
   /// Where 通知匣 hears of purchases from.
   final CaptureSources captures;

@@ -16,6 +16,7 @@ import 'package:expense_tracker/src/features/captures/model/capture_settings.dar
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
 import 'package:expense_tracker/src/features/lottery/model/lottery_numbers.dart';
 import 'package:expense_tracker/src/features/overview/model/overview_settings.dart';
+import 'package:expense_tracker/src/features/rates/model/rates_kept.dart';
 import 'package:expense_tracker/src/features/reminders/model/reminder_settings.dart';
 import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
 import 'package:flutter/foundation.dart';
@@ -626,6 +627,9 @@ void main() {
       for (final t in LotteryTopic.values) {
         follow(t.name, choices.lottery.watch({t}));
       }
+      for (final t in RatesTopic.values) {
+        follow('rates ${t.name}', choices.rates.watch({t}));
+      }
       for (final t in MailTopic.values) {
         follow(t.name, choices.mail.watch({t}));
       }
@@ -652,6 +656,7 @@ void main() {
       choices.app.update(started: true);
       choices.accounts.setMilestoneStep(50000);
       choices.lottery.keep(demoNumbers());
+      choices.rates.show(['JPY']);
       choices.mail.turnOn(DateTime.utc(2026, 12, 14));
       choices.captures.update(bookSure: true);
       expect(told, {
@@ -664,6 +669,7 @@ void main() {
         'start': 1,
         'milestones': 1,
         'numbers': 1,
+        'rates page': 1,
         'reading': 1,
         'booking': 1,
       });

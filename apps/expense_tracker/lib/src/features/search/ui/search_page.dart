@@ -1,19 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/search_box.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
+import 'package:flutter/material.dart';
 import 'package:ledger_recurring/ledger_recurring.dart' show RecurringBook;
 
 import '../../../core/ledger/ledger.dart' show Recurring;
 import '../../../core/messages/search_messages.dart';
 import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/search_box.dart';
 import '../model/search_finder.dart';
 import 'found_rows.dart';
 
@@ -212,16 +211,11 @@ class _SearchPageState extends State<SearchPage> {
           textInputAction: TextInputAction.search,
           onChanged: _typed,
           onSubmitted: _search,
-          decoration:
-              searchBoxLook(
-                context,
-                hint: SearchWords.hint,
-                onClear: _text.text.isEmpty ? null : _clear,
-              ).copyWith(
-                // With large text the hint takes lines what is typed does
-                // not need, over the results.
-                maintainHintSize: false,
-              ),
+          decoration: searchBoxLook(
+            context,
+            hint: SearchWords.hint,
+            onClear: _text.text.isEmpty ? null : _clear,
+          ),
         ),
       ),
     ],

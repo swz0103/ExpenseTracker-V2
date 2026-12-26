@@ -36,6 +36,7 @@
 | [modules/goals](../modules/goals/README.md) | 存錢目標 |
 | [modules/recap](../modules/recap/README.md) | 月結回顧 |
 | [modules/lottery](../modules/lottery/README.md) | 發票對獎 |
+| [modules/rates](../modules/rates/README.md) | 匯率 |
 | [modules/captures](../modules/captures/README.md) | 自動帶入：讀刷卡通知、通知匣 |
 | [modules/import_export](../modules/import_export/README.md) | 匯入匯出、電子發票 |
 | [modules/investments](../modules/investments/README.md) | 投資與股息 |

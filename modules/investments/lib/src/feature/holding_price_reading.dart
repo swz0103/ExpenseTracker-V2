@@ -1,10 +1,10 @@
 import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:design/charts/price_pill.dart';
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/display/shown.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
@@ -146,49 +146,13 @@ class HoldingPriceReading extends StatelessWidget {
     String? price,
     String? more, {
     bool strong = false,
-  }) {
-    final ink = deepOf(color);
-    return Container(
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-      decoration: BoxDecoration(
-        // The line's own colour washed over the page, not a card on it.
-        color: Color.alphaBlend(color.withValues(alpha: 0.14), AppColors.paper),
-        borderRadius: BorderRadius.circular(Radii.small),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(when, style: mutedCaption),
-          if (price != null) ...[
-            const SizedBox(width: Space.s2),
-            Text(
-              price,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w800,
-                color: ink,
-              ),
-            ),
-          ],
-          if (more != null) ...[
-            const SizedBox(width: Space.s2),
-            Text(
-              more,
-              style: strong
-                  ? TextStyle(
-                      fontSize: TextSize.caption,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                    )
-                  : mutedCaption,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  }) => PricePill(
+    when: when,
+    price: price,
+    more: more,
+    strong: strong,
+    color: color,
+  );
 
   /// How far the price moved from [from] to [to], in per cent, red up and
   /// green down; marked rough when [rough]. Its size alone in ink while

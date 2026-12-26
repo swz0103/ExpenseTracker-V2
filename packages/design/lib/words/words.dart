@@ -99,6 +99,15 @@ abstract final class Words {
   static const edit = '編輯';
   static const add = '新增';
 
+  /// What turns the two ends of a transfer, or of an exchange, round.
+  static const swap = '對調';
+
+  /// What opens a figure's line over time: 淨資產's, a currency's.
+  static const trend = '走勢';
+
+  /// What currencies are worth: the page, and an account's way to it.
+  static const rates = '匯率';
+
   /// The choice that adds a person to lend to or share with, among the
   /// people (review 159, R159-11: once three files' own).
   static const addPerson = '新增對象';
@@ -134,6 +143,9 @@ abstract final class Words {
 
   /// The ✕ that puts a page's search away, what was typed with it.
   static const closeSearch = '關閉搜尋';
+
+  /// The ✕ in a search box, which empties it.
+  static const clearSearch = '清除搜尋';
 
   /// What writes an entry: the bar's round button, an account's and a
   /// card's action, and an empty list's way on (review 111 #7).

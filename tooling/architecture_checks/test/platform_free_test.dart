@@ -23,6 +23,7 @@ const platformFree = [
   'modules/recap/lib/src/calc',
   'modules/recap/lib/src/model',
   'modules/lottery/lib/src/calc',
+  'modules/rates/lib/src/calc',
   'modules/captures/lib/src/calc',
   'modules/import_export/lib/src/calc',
   'modules/import_export/lib/src/model',

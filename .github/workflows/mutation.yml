@@ -52,6 +52,7 @@ jobs:
           - goals
           - recap
           - lottery
+          - rates
           - captures
           - statement
           - recurring

@@ -18,6 +18,7 @@ export 'components/marks.dart';
 export 'components/panels.dart';
 export 'components/one_line.dart';
 export 'components/setting_card.dart';
+export 'components/swap_button.dart';
 export 'components/timeline_record.dart';
 export 'components/tool_button.dart';
 export 'components/button_face.dart';
