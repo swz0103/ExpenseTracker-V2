@@ -14,6 +14,10 @@ abstract interface class RecurringReads {
   /// The entry booked for each of [item]'s days that has one.
   Map<DateTime, Entry> bookedDays(Recurring item);
 
+  /// The entry written by hand that stands for [item]'s booking of [day],
+  /// when none is booked: the day is not booked again.
+  Entry? byHand(Recurring item, DateTime day);
+
   /// What one booking of [item] is worth in NT$ at today's rate; 0 for
   /// an item kept in a currency with no rate yet ([rated]).
   int worth(Recurring item);

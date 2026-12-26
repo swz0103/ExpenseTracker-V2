@@ -39,6 +39,12 @@ class FakeReads implements RecurringReads {
   @override
   Map<DateTime, Entry> bookedDays(Recurring item) => booked[item.id] ?? {};
 
+  /// The entries written by hand that stand for a day, by item.
+  final Map<String, Map<DateTime, Entry>> hand = {};
+
+  @override
+  Entry? byHand(Recurring item, DateTime day) => hand[item.id]?[day];
+
   @override
   bool rated(Recurring item) => !unrated.contains(item.id);
 
