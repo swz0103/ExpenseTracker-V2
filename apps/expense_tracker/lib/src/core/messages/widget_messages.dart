@@ -2,7 +2,7 @@ import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 
 /// The words of the home-screen widget while it shows no figure of the
-/// ledger: none was chosen in 設定 › 外觀 › 桌面小工具, or amounts are
+/// ledger: none was chosen in 外觀與操作 › 桌面小工具, or amounts are
 /// hidden in the app. It says so and that a tap opens the app, so it
 /// reads as meant, not as broken; its 支出 and 收入 buttons work as ever.
 ///
@@ -58,7 +58,7 @@ abstract final class WidgetWords {
   static const usualMany = '記好了 %s 筆';
   static const usualFailed = '沒記到，打開 App 再記';
 
-  /// 設定 › 桌面小工具: putting one on the home screen from there, and how
+  /// 外觀與操作 › 桌面小工具: putting one on the home screen from there, and how
   /// it is done by hand where the phone's home screen takes none that way.
   static const place = '加到桌面';
   static const placeNote = '「$usual」「$both」會列出常記的店名';
@@ -71,7 +71,7 @@ abstract final class WidgetWords {
 
 /// The home-screen widgets a person can pick, by the names the phone
 /// knows them by (`WidgetKind` in HomeWidgets.kt), with what the phone's
-/// own list and 設定 › 桌面小工具 call them and say of them
+/// own list and 外觀與操作 › 桌面小工具 call them and say of them
 /// (AndroidManifest.xml, res/values/strings.xml; a test holds them to the
 /// same words).
 enum HomeWidgetKind {

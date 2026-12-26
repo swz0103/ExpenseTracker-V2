@@ -4,7 +4,7 @@ import 'package:ledger_entries/model/capture.dart';
 
 /// What a bank's notice is read as.
 void main() {
-  final came = DateTime.utc(2026, 12, 20, 16, 54);
+  final came = DateTime.utc(2026, 12, 20, 10, 25);
 
   Capture read(String text, {String? from}) => captureFrom(
     Notice(
@@ -19,8 +19,8 @@ void main() {
   String told({
     String amount = r'NT$75元',
     String card = '1234',
-    String when = '2026/12/20 16:53',
-    String shop = 'GOOGLE*YOUTUBE MEMBER',
+    String when = '2026/12/20 10:24',
+    String shop = 'SPOTIFY*MEMBER',
   }) => '【刷卡通知】金額$amount 卡號末四碼$card於 $when在$shop刷卡，點擊查看消費明細';
 
   test('國泰世華: how much, which card, when and where', () {
@@ -28,8 +28,8 @@ void main() {
     expect((c.id, c.entryId), ('n1', 'capture-n1'));
     expect(c.amount, 75);
     expect(c.lastFour, '1234');
-    expect(c.at, DateTime.utc(2026, 12, 20, 16, 53));
-    expect(c.merchant, 'GOOGLE*YOUTUBE MEMBER');
+    expect(c.at, DateTime.utc(2026, 12, 20, 10, 24));
+    expect(c.merchant, 'SPOTIFY*MEMBER');
     expect(c.text, isNull);
     expect(c.state, CaptureState.waiting);
     expect(c.sources, [const CaptureSource('n1', 'cathay')]);

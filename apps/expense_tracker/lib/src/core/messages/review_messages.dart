@@ -14,7 +14,7 @@ abstract final class ReviewMessages {
   /// When nothing is left to look at.
   static const none = '沒有需要檢查的紀錄';
 
-  static const toFixHead = '需要您修正';
+  static const toFixHead = '需要你修正';
   static const autoFixedHead = '已自動補上，請確認';
 
   /// Under [autoFixedHead].
@@ -22,7 +22,7 @@ abstract final class ReviewMessages {
 
   /// What 更多 says of the page while it lists any.
   static String moreDetail(int count) =>
-      '${countOf(count, CountUnit.entries)}舊紀錄需要您看一下';
+      '${countOf(count, CountUnit.entries)}舊紀錄需要你看一下';
 
   /// What 更多 says of the page while nothing in it counts (D161) but
   /// records put right by themselves are yet to be checked.

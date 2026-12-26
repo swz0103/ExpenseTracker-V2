@@ -4,8 +4,8 @@ import 'package:ledger_captures/src/calc/bank_words.dart';
 void main() {
   test('a minute of the calendar and the clock, or none', () {
     expect(
-      minuteOf([2026, 12, 20, 16, 53]),
-      DateTime.utc(2026, 12, 20, 16, 53),
+      minuteOf([2026, 12, 20, 10, 24]),
+      DateTime.utc(2026, 12, 20, 10, 24),
     );
     expect(minuteOf([2028, 2, 29, 0, 0]), DateTime.utc(2028, 2, 29));
     for (final none in [

@@ -95,7 +95,7 @@ void main() {
   });
 
   group('a mail', () {
-    final at = DateTime(2026, 12, 20, 16, 53, 40);
+    final at = DateTime(2026, 12, 20, 10, 24, 40);
 
     Future<Mail> open(Map<String, Object?> payload) async {
       final gmail = _Gmail([
@@ -128,7 +128,7 @@ void main() {
       expect(mail.from, 'card@bank.example');
       expect(mail.subject, '消費通知');
       // The clock on the wall, in UTC as every day of the book is.
-      expect(mail.at, DateTime.utc(2026, 12, 20, 16, 53));
+      expect(mail.at, DateTime.utc(2026, 12, 20, 10, 24));
       expect(mail.text, '金額 75 元');
     });
 

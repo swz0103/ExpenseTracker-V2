@@ -15,9 +15,9 @@ void main() {
     'kind': 'notice',
     'id': 'n1',
     'from': 'com.cathaybk.mymobibank.android',
-    'at': '2026-12-20T16:54',
+    'at': '2026-12-20T10:25',
     'text':
-        r'【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/12/20 16:53'
+        r'【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/12/20 10:24'
         '在早餐店刷卡，點擊查看消費明細',
     ...more,
   });
@@ -36,7 +36,7 @@ void main() {
     ]);
     final heard = sorted.heard.single;
     expect((heard.id, heard.amount, heard.merchant), ('n1', 75, '早餐店'));
-    expect(heard.at, DateTime.utc(2026, 12, 20, 16, 53));
+    expect(heard.at, DateTime.utc(2026, 12, 20, 10, 24));
     expect(sorted.rest, rest);
   });
 
