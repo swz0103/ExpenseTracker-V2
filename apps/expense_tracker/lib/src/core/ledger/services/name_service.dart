@@ -182,7 +182,7 @@ final class NameService {
       if (!month.first.date.isAfter(today)) break;
       for (final e in month) {
         if (countsOn(e.date, today)) break;
-        if (e.type == EntryType.expense && e.merchant.isNotEmpty) {
+        if (e.isVisit) {
           found.add(e.merchant);
         }
       }

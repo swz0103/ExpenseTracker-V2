@@ -28,7 +28,7 @@
 
 | # | 內容 | 完成的定義 | 狀態 |
 | --- | --- | --- | --- |
-| 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：`balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）已收成一處並加 guard；下一個是 `ledger-reads`（讀取與彙總），照該項的 plan 收；其餘的跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
+| 1 | 收斂多處計算的數字（ARC-06） | `owners.yaml` 的 scattered 依出錯時的傷害排：`balance-net-worth`（餘額與淨資產）、`currency-fx`（匯率換算）已收成一處並加 guard；2026-12-26 再收 17 項（分期帳期、定期到期、同店判斷、帳戶排序、收支認定、讀取與彙總，與已有檢查守著的版面、導覽、通道）；剩 `identifiers`、`ledger-writes`、`all-text` 三項，跟著動到它的工作一起收。進度看 CI 摘要的「單一來源」 | ☐ |
 | 2 | 分錄的去留（[ADR-0014](adr/0014-journal-beside-records.md)、[D174](decisions.md#d174)、[D176](decisions.md#d176)） | 2026-12-18 整組移除，舊帳本的分錄開帳後刪表並釋放空間 | ✓ |
 | 3 | 冷啟動與 30 萬筆的量測（PRF-10、PRF-05） | 30 萬筆的匯出、匯入、還原、備份在畫面執行緒最長占用多久已寫進 `thresholds.md`（分錄移除後最長是 10 萬筆匯入的 114 ms，[D208](decisions.md#d208)）。啟動到鎖定畫面、解鎖到總覽、備份時存一筆的上限已照 48 次 `Emulator timings` 訂好 | ✓ |
 | 4 | Android 真機行為 | 模擬器上已跑 Android 端的裝置測試（Keystore、通知與加密保存、鬧鐘、相片、背景備份）；剩雲端硬碟授權，要登入 Google 帳號，留給真機 | ◐ |

@@ -113,8 +113,7 @@ final class VisitsStory extends RecapStory {
   static VisitsStory? of(MonthFlow now) {
     final visits = <String, List<Entry>>{};
     for (final e in now.entries) {
-      // As a report counts a merchant's times.
-      if (e.type != EntryType.expense || e.merchant.isEmpty) continue;
+      if (!e.isVisit) continue;
       (visits[e.merchant] ??= []).add(e);
     }
     int spentAt(String merchant) =>

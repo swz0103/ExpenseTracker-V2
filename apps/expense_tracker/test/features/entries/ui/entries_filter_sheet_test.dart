@@ -11,6 +11,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/amount_messages.dart'
     show boundsReversedWords;
 import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
+import 'package:expense_tracker/src/features/entries/ui/entry_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -230,21 +231,27 @@ void main() {
       final spend = e(EntryType.expense);
       final paid = e(EntryType.dividend);
       final moved = e(EntryType.transfer, category: '', to: 'cash');
-      expect(KindFilter.income.shows(ledger, paid), isTrue);
-      expect(KindFilter.income.shows(ledger, spend), isFalse);
-      expect(KindFilter.investment.shows(ledger, paid), isTrue);
-      expect(KindFilter.transfer.shows(ledger, moved), isTrue);
-      expect(KindFilter.all.shows(ledger, moved), isTrue);
+      expect(KindFilter.income.shows(ledger.accounts, paid), isTrue);
+      expect(KindFilter.income.shows(ledger.accounts, spend), isFalse);
+      expect(KindFilter.investment.shows(ledger.accounts, paid), isTrue);
+      expect(KindFilter.transfer.shows(ledger.accounts, moved), isTrue);
+      expect(KindFilter.all.shows(ledger.accounts, moved), isTrue);
     });
 
     test('信用卡: what is spent on a card, and what is paid to it', () {
       final paid = e(EntryType.transfer, category: '', to: 'card');
       expect(
-        KindFilter.card.shows(ledger, e(EntryType.expense, account: 'card')),
+        KindFilter.card.shows(
+          ledger.accounts,
+          e(EntryType.expense, account: 'card'),
+        ),
         isTrue,
       );
-      expect(KindFilter.card.shows(ledger, paid), isTrue);
-      expect(KindFilter.card.shows(ledger, e(EntryType.expense)), isFalse);
+      expect(KindFilter.card.shows(ledger.accounts, paid), isTrue);
+      expect(
+        KindFilter.card.shows(ledger.accounts, e(EntryType.expense)),
+        isFalse,
+      );
     });
 
     test('only days inside its span, whatever the hour', () {
@@ -257,15 +264,20 @@ void main() {
       final ledger = demoLedger();
       expect(
         filter.shows(
-          ledger,
+          ledger.accounts,
+          ledger.categories,
           e(EntryType.expense, date: DateTime.utc(2026, 10, 3, 23)),
         ),
         isTrue,
       );
-      expect(filter.shows(ledger, e(EntryType.expense)), isFalse);
+      expect(
+        filter.shows(ledger.accounts, ledger.categories, e(EntryType.expense)),
+        isFalse,
+      );
       expect(
         filter.shows(
-          ledger,
+          ledger.accounts,
+          ledger.categories,
           e(EntryType.expense, date: DateTime.utc(2026, 9, 30)),
         ),
         isFalse,
@@ -275,9 +287,30 @@ void main() {
     test('amounts within its bounds only', () {
       final ledger = demoLedger();
       const filter = EntryFilter(least: 100, most: 200);
-      expect(filter.shows(ledger, e(EntryType.expense, amount: 99)), isFalse);
-      expect(filter.shows(ledger, e(EntryType.expense, amount: 200)), isTrue);
-      expect(filter.shows(ledger, e(EntryType.expense, amount: 201)), isFalse);
+      expect(
+        filter.shows(
+          ledger.accounts,
+          ledger.categories,
+          e(EntryType.expense, amount: 99),
+        ),
+        isFalse,
+      );
+      expect(
+        filter.shows(
+          ledger.accounts,
+          ledger.categories,
+          e(EntryType.expense, amount: 200),
+        ),
+        isTrue,
+      );
+      expect(
+        filter.shows(
+          ledger.accounts,
+          ledger.categories,
+          e(EntryType.expense, amount: 201),
+        ),
+        isFalse,
+      );
       expect(const EntryFilter(least: 3).amountLabel, '金額 3 以上');
       expect(const EntryFilter(most: 3).amountLabel, '金額 3 以下');
       expect(const EntryFilter().amountLabel, '');
@@ -296,28 +329,43 @@ void main() {
         category: '居家生活',
         home: 2560,
       );
-      expect(filter.shows(ledger, dollars), isTrue);
+      expect(filter.shows(ledger.accounts, ledger.categories, dollars), isTrue);
       // ...and not over NT$3,000, though 8,000 cents is.
-      expect(const EntryFilter(least: 3000).shows(ledger, dollars), isFalse);
+      expect(
+        const EntryFilter(least: 3000)
+            .shows(ledger.accounts, ledger.categories, dollars),
+        isFalse,
+      );
     });
 
     test('money into its account as well as out of it', () {
       final ledger = demoLedger();
       const filter = EntryFilter(account: 'cash');
       expect(
-        filter.shows(ledger, e(EntryType.transfer, category: '', to: 'cash')),
+        filter.shows(
+          ledger.accounts,
+          ledger.categories,
+          e(EntryType.transfer, category: '', to: 'cash'),
+        ),
         isTrue,
       );
-      expect(filter.shows(ledger, e(EntryType.expense)), isFalse);
+      expect(
+        filter.shows(ledger.accounts, ledger.categories, e(EntryType.expense)),
+        isFalse,
+      );
     });
 
     test('its category, and a split part in it', () {
       final ledger = demoLedger();
       const filter = EntryFilter(category: '飲食日常');
-      expect(filter.shows(ledger, e(EntryType.expense)), isFalse);
+      expect(
+        filter.shows(ledger.accounts, ledger.categories, e(EntryType.expense)),
+        isFalse,
+      );
       expect(
         filter.shows(
-          ledger,
+          ledger.accounts,
+          ledger.categories,
           e(EntryType.expense, parts: const [('居家生活', 60), ('飲食日常', 40)]),
         ),
         isTrue,
@@ -368,6 +416,6 @@ void main() {
       category: '交通',
       parts: const [('交通', 60), ('早餐', 40)],
     );
-    expect(filter.shows(ledger, split), isTrue);
+    expect(filter.shows(ledger.accounts, ledger.categories, split), isTrue);
   });
 }

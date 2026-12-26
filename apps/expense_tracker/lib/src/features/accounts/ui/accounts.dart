@@ -26,33 +26,9 @@ import '../model/stale_rates.dart';
 import 'account_groups.dart';
 import 'sort_accounts.dart';
 
-/// The kinds 帳戶 holds, in the order 依類型重新排 puts them. Money
-/// paid for someone and loans have a page of their own.
-const walletKinds = [
-  AccountKind.cash,
-  AccountKind.wallet,
-  AccountKind.bank,
-  AccountKind.card,
-];
-
-/// The open accounts of [walletKinds]: those placed on 帳戶 in their
-/// places, then the others by kind.
-List<Account> walletAccounts(Ledger ledger) {
-  final open = [
-    for (final a in ledger.accounts.open)
-      if (walletKinds.contains(a.kind)) a,
-  ];
-  final order = {for (final (i, a) in open.indexed) a.id: i};
-  int rank(Account a) => walletKinds.indexOf(a.kind);
-  return open..sort((a, b) {
-    final pa = a.place, pb = b.place;
-    if (pa != null && pb != null && pa != pb) return pa.compareTo(pb);
-    if (pa != null && pb == null) return -1;
-    if (pa == null && pb != null) return 1;
-    final byKind = rank(a).compareTo(rank(b));
-    return byKind != 0 ? byKind : order[a.id]!.compareTo(order[b.id]!);
-  });
-}
+/// The open accounts 帳戶 lists, in its order ([walletOrder]).
+List<Account> walletAccounts(Ledger ledger) =>
+    walletOrder(ledger.accounts.open);
 
 /// 帳戶: the net worth and what it is made of, then every account as a
 /// card under its kind, two to a row; a tap opens it. 排序 sets the order.

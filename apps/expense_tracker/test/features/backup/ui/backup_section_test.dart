@@ -13,6 +13,7 @@ import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
+import 'package:expense_tracker/src/features/backup/ui/backup_hero.dart';
 import 'package:expense_tracker/src/features/backup/ui/backup_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

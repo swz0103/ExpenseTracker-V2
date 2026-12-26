@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/money/typed_text.dart' show plainText;
 import 'package:domain/data_exchange.dart';
+import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
@@ -18,6 +19,55 @@ typedef LineHead = ({
   bool dayTrade,
   LineMark? mark,
 });
+
+/// A line of the file read, its entry still to make: matched to the book
+/// once the whole file is read.
+final class ReadLine {
+  const ReadLine({
+    required this.line,
+    required this.cell,
+    required this.day,
+    required this.account,
+    required this.from,
+    required this.amount,
+    required this.note,
+    required this.kind,
+    required this.into,
+    required this.named,
+    required this.mark,
+    required this.dayTrade,
+    required this.fileId,
+    required this.id,
+    required this.blank,
+  });
+
+  /// Its number in the file.
+  final int line;
+  final LineCell cell;
+  final DateTime day;
+
+  /// The account it names, found: its id, and itself.
+  final String account;
+  final Account from;
+  final int amount;
+  final String note;
+
+  /// What it is read as; [named] is what its 類型 says.
+  final LineKind kind;
+  final LineKind? named;
+
+  /// A transfer's receiving account, found as the line was read.
+  final String? into;
+  final LineMark? mark;
+  final bool dayTrade;
+
+  /// The 編號 written, and the id its entry takes.
+  final String fileId;
+  final String id;
+
+  /// Whether it has no 類型.
+  final bool blank;
+}
 
 /// The head of the line of [cell] ([LineHead]), or why the line is left
 /// out before its account is looked for, by the book's [today]: one rule
@@ -144,7 +194,7 @@ enum SpendingSigns {
 }
 
 /// What makes two entries the same for an import's duplicate check, but
-/// the shop ([sameShop]). The note as a file's line reads it ([textRead]):
+/// the shop ([ShopMatch.written]). The note as a file's line reads it ([textRead]):
 /// one the book keeps with a mark that cannot be seen is the same as the
 /// line the app's own export of it reads back as.
 Object sameEntryKey(Entry e) {
@@ -165,16 +215,6 @@ Object sameEntryKey(Entry e) {
 /// what cannot be seen taken out, and the spaces around them.
 String textRead(String words) =>
     words.isEmpty ? words : plainText(words).trim();
-
-/// Whether a line naming the shop [line] may be the book's entry at the
-/// shop [held], for the duplicate check: the same shop, or one of them
-/// naming none, as a file written before shops were (or a bank's that
-/// writes none) does. Two shops named and not the same are two
-/// purchases, however alike the rest.
-bool sameShop(String line, String held) {
-  final (a, b) = (textRead(line), textRead(held));
-  return a.isEmpty || b.isEmpty || a == b;
-}
 
 var _keysMade = 0;
 
