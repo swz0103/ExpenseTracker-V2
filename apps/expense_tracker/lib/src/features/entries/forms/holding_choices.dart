@@ -5,7 +5,6 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
@@ -22,13 +21,17 @@ import 'package:design/words/words.dart';
 class HoldingChoices extends StatefulWidget {
   const HoldingChoices({
     super.key,
-    required this.ledger,
+    required this.holdings,
+    required this.shares,
     required this.selected,
     required this.onPick,
     this.onAdd,
   });
 
-  final Ledger ledger;
+  final HoldingReader holdings;
+
+  /// A count of shares as shown: dots while amounts are hidden.
+  final String Function(int count) shares;
   final String? selected;
   final ValueChanged<String> onPick;
   final VoidCallback? onAdd;
@@ -42,18 +45,17 @@ class _HoldingChoicesState extends State<HoldingChoices> {
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.ledger;
     // Matched as 紀錄's search matches (review 67 #4).
     final words = searchKey(_typed);
     final cards = <Widget>[
-      for (final h in ledger.holdings.all)
+      for (final h in widget.holdings.all)
         if (words.isEmpty ||
             searchKey(h.code).contains(words) ||
             searchKey(h.name).contains(words))
           HoldingCard(
             code: h.code,
             name: shortHoldingName(h),
-            held: h.shares > 0 ? '${ledger.shares(h.shares)} 股' : '已賣完',
+            held: h.shares > 0 ? '${widget.shares(h.shares)} 股' : '已賣完',
             picked: h.code == widget.selected,
             onTap: () => widget.onPick(h.code),
           ),

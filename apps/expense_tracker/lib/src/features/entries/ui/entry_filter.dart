@@ -20,16 +20,16 @@ enum KindFilter {
 
   final String label;
 
-  /// Whether [e] is of this kind; 信用卡 is every entry a card of [ledger]
+  /// Whether [e] is of this kind; 信用卡 is every entry a card of [accounts]
   /// has a part in, payments too.
-  bool shows(Ledger ledger, Entry e) => switch (this) {
+  bool shows(AccountReader accounts, Entry e) => switch (this) {
     all => true,
     expense => e.type == EntryType.expense,
     income => e.type == EntryType.income || e.type == EntryType.dividend,
     card => [
       e.account,
       ?e.to,
-    ].any((id) => ledger.accounts.byId(id)?.kind == AccountKind.card),
+    ].any((id) => accounts.byId(id)?.kind == AccountKind.card),
     transfer => e.type == EntryType.transfer,
     investment => e.isInvestment,
   };
@@ -116,14 +116,14 @@ final class EntryFilter {
     range: range,
   );
 
-  /// Whether [e] is shown; [ledger] knows which category is under which.
-  bool shows(Ledger ledger, Entry e) {
+  /// Whether [e] is shown; [categories] knows which is under which.
+  bool shows(AccountReader accounts, CategoryReader categories, Entry e) {
     final range = this.range;
     final least = this.least;
     final most = this.most;
     final account = this.account;
     final category = this.category;
-    if (!kind.shows(ledger, e)) return false;
+    if (!kind.shows(accounts, e)) return false;
     if (range != null) {
       final day = dayOf(e.date);
       if (day.isBefore(dayOf(range.start)) || day.isAfter(dayOf(range.end))) {
@@ -138,7 +138,7 @@ final class EntryFilter {
     // Under the category: its subcategories and split parts included
     // (D54), as budgets and reports count it.
     return category == null ||
-        entryIsUnder(e, category, (name) => ledger.category(name).parent);
+        entryIsUnder(e, category, (name) => categories.byName(name).parent);
   }
 
   /// The amount bounds as words, such as 金額 100–500.
