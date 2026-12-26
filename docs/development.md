@@ -42,7 +42,7 @@ clone 之後依序：
 | 截圖 | `flutter test tool/screenshots`（`SHOTS_ONLY=頁名,頁名` 只拍幾頁，`SHOTS_TEXT=200` 用 Android 最大字級），存到 `build/screenshots` |
 | 效能基準（需要時才跑） | `BENCH=1 flutter test test/perf/`：10 萬筆的寫入與開帳本、帳本運算、首頁一幀；`scale_300k_bench_test.dart` 量 30 萬筆的備份、還原、開帳本、清掉舊版留下的分錄、匯出與匯入時主執行緒最久被占住多久（約 5 分鐘）；儲存層 `BENCH=1 dart test test/paged_read_save_bench_test.dart` 量備份分頁讀取中存一筆的延遲（數字與量法見 `test/perf/thresholds.md`） |
 | Android Lint（CI 的跑法；錯誤會讓建置失敗，加入時就有的警告記在 `android/app/lint-baseline.xml`，新的警告會列出來） | `cd android && ./gradlew :app:lintSideloadDebug :app:lintPlayDebug` |
-| Android 單元測試（本機沒有 SDK 時：裝 `cmdline-tools` 與 `platforms;android-36.1`、`build-tools;36.0.0`，`local.properties` 寫 `sdk.dir`；`gradlew` 由 `flutter build` 產生，或在空資料夾 `gradle wrapper --gradle-version 9.9.3` 後複製過來） | `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest` |
+| Android 單元測試（本機沒有 SDK 時：裝 `cmdline-tools` 與 `platforms;android-36.1`、`build-tools;36.0.0`，`local.properties` 寫 `sdk.dir`；`gradlew` 由 `flutter build` 產生，或在空資料夾 `gradle wrapper --gradle-version 9.9.4` 後複製過來） | `cd android && ./gradlew :app:testSideloadDebugUnitTest :app:testPlayDebugUnitTest` |
 | 本機建置 APK（沒有 `android/key.properties` 時 release 會失敗；只想試裝時加 `-PallowDebugSignedRelease=true`，產出以 debug 金鑰簽署，不能覆蓋正式版） | `flutter build apk --release --flavor sideload -PallowDebugSignedRelease=true --target-platform android-arm64 --split-debug-info=build/symbols` |
 | 本機建置 Play 版（App Bundle；還沒上架，只用來檢查它沒有自我更新） | `flutter build appbundle --release --flavor play -PallowDebugSignedRelease=true` |
 
