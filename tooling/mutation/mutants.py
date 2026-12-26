@@ -401,6 +401,8 @@ M('balance',BS,'return countsOn(first, _today()) ? first : null;','return first;
 
 # ---------------- report ----------------
 RSV = SVC + 'report_service.dart'
+# Payment by payment, what a person owes; and what counts as a visit.
+OWS = 'packages/ledger/entries/lib/rules/owed_sums.dart'
 # The names and their uses moved to the name service (ledger reads).
 NSV = SVC + 'name_service.dart'
 MTS = SVC + 'month_tallies.dart'
@@ -411,15 +413,15 @@ M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (!e.date.isBefore(from) && e.date.isBefore(to)) yield e;')
 M('report','modules/reports/lib/src/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
 M('report','modules/reports/lib/src/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
-M('report',RSV,'|| e.merchant.isEmpty) continue;',') continue;')
+M('report',EN,'type == EntryType.expense && merchant.isNotEmpty;','type == EntryType.expense;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
 M('report',RSV,'rows.sort((a, b) => b.$2.compareTo(a.$2));','rows.sort((a, b) => a.$2.compareTo(b.$2));')
 M('report',RSV,'if (e.spending == 0) continue;','if (e.spending != 0) continue;')
-M('report',RSV,'var credit = -_accounts.resolve(person).opening;','var credit = _accounts.resolve(person).opening;')
-M('report',RSV,'credit += paid;','credit -= paid;')  # 13
+M('report',OWS,'var credit = -opening;','var credit = opening;')
+M('report',OWS,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','if (!without.contains(e.id)) e,')  # 14 owedBy as of today
-M('report',RSV,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
-M('report',RSV,'for (final id in lent.reversed)','for (final id in lent)')
+M('report',OWS,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
+M('report',OWS,'for (final id in lent.reversed)','for (final id in lent)')
 M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source (R148-3)
 M('report',NSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',NSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
@@ -428,7 +430,7 @@ M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
 M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time (R152-2)
 M('report',NSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
-M('report',RSV,'if (e.type != EntryType.expense','if (e.type == EntryType.expense')
+M('report',RSV,'if (!e.isVisit) continue;','if (e.isVisit) continue;')
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
 M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateTime get firstDay => _today();')
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
@@ -793,7 +795,7 @@ M('recurring',RE,'bool rated(Recurring item) => _atHomeToday(item) != null;','bo
 M('recurring',RE,'    _accounts.resolve(item.account).currency,\n    _today(),\n  );','    _accounts.resolve(item.account).currency,\n    _today().subtract(const Duration(days: 30)),\n  );')
 
 # ---------------- card cycle ----------------
-CY = APP + 'lib/src/core/ledger/card_cycle.dart'
+CY = 'packages/ledger/accounts/lib/model/card_cycle.dart'
 M('cardcycle',CY,'count < 2 ? [total] : installmentShares(total, count);','count < 1 ? [total] : installmentShares(total, count);')
 M('cardcycle',CY,'if (count < 2) return e.amount;','if (count < 1) return e.amount;')
 M('cardcycle',CY,'.take(periods)','.take(periods + 1)')

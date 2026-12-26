@@ -44,15 +44,15 @@ final class BookMatches {
   /// given back and not yet another line's (review 80, 1); null for none.
   Entry? bookedAsSpending(ReadLine l) {
     // The same shop's first, else one where either names none
-    // ([sameShop]).
-    final shop = textRead(l.cell(ExchangeColumn.merchant));
+    // ([ShopMatch.maybe]).
+    final shop = l.cell(ExchangeColumn.merchant);
     Entry? found;
     for (final e in _same.of(l.day, _spendingKey(l)).reversed) {
       if (e.mark == EntryMark.readAsSpending &&
           !claimed(e) &&
-          sameShop(shop, e.merchant) &&
+          ShopMatch.written.maybe(shop, e.merchant) &&
           _book.refundsOf(e.id).isEmpty) {
-        if (textRead(e.merchant) == shop) return e;
+        if (ShopMatch.written.same(shop, e.merchant)) return e;
         found ??= e;
       }
     }
@@ -75,17 +75,17 @@ final class BookMatches {
   /// The entry of the book [made] is, not yet another line's: one marked
   /// 改記支出 first for a line so marked, else one not so marked. Of
   /// those, one at the same shop first, else one where the line or the
-  /// book names none ([sameShop]); never one at another shop.
+  /// book names none ([ShopMatch.maybe]); never one at another shop.
   Entry? heldAs(Entry made) {
     final same = _same.of(made.date, sameEntryKey(made));
-    final shop = textRead(made.merchant);
+    final shop = made.merchant;
     Entry? held({required bool marked}) {
       Entry? unnamed;
       for (final e in same.reversed) {
         if ((e.mark == EntryMark.readAsSpending) == marked &&
             !claimed(e) &&
-            sameShop(shop, e.merchant)) {
-          if (textRead(e.merchant) == shop) return e;
+            ShopMatch.written.maybe(shop, e.merchant)) {
+          if (ShopMatch.written.same(shop, e.merchant)) return e;
           unnamed ??= e;
         }
       }

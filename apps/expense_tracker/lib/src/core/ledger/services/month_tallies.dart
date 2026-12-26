@@ -374,8 +374,7 @@ final class _Tally {
   /// the last written first within a day, so the first found.
   late final Map<String, Entry> latest = {
     for (final e in _month.reversed)
-      if (e.merchant.isNotEmpty && e.type == EntryType.expense && _counts(e))
-        e.merchant: e,
+      if (e.isVisit && _counts(e)) e.merchant: e,
   };
 
   /// Each tag's first use, uses and spending, of the entries counted.
@@ -519,8 +518,7 @@ final class _Tally {
   late final Map<String, _Seen> spending = () {
     final found = <String, _Seen>{};
     for (final e in _month) {
-      if (e.type != EntryType.expense || e.merchant.isEmpty) continue;
-      if (!_counts(e)) continue;
+      if (!e.isVisit || !_counts(e)) continue;
       (found[e.merchant] ??= _Seen(0, 0))
         ..count += 1
         ..sum += e.spending;
