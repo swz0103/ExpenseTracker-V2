@@ -11,7 +11,7 @@ import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/debts/model/debts.dart';
 import 'package:expense_tracker/src/features/entries/model/record_rows.dart';
-import 'package:expense_tracker/src/features/entries/ui/entries_filter_sheet.dart';
+import 'package:expense_tracker/src/features/entries/ui/entry_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';

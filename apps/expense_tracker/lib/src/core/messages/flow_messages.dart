@@ -28,6 +28,11 @@ abstract final class FlowWords {
   /// 紀錄 where the search or the filters leave nothing.
   static const noMatches = '沒有符合篩選的紀錄';
 
+  /// 紀錄 filtered by amount, as its pill says it.
+  static String amountBetween(String least, String most) => '金額 $least–$most';
+  static String amountFrom(String least) => '金額 $least 以上';
+  static String amountUpTo(String most) => '金額 $most 以下';
+
   /// 紀錄's search: its button, and what its box asks for.
   static const searchRecords = '搜尋紀錄';
 

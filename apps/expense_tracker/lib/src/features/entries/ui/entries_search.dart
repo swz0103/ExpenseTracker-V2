@@ -7,7 +7,7 @@ import 'package:design/design_system.dart';
 
 import '../../../core/messages/flow_messages.dart';
 import '../../../core/widgets/narrow_row.dart';
-import 'entries_filter_sheet.dart';
+import 'entry_filter.dart';
 
 import 'package:design/spacing.dart';
 
