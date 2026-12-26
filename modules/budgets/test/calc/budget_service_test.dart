@@ -164,6 +164,20 @@ void main() {
     expect(s.allowance(const Budget('飲食', 0, carry: true), 2026, 10), 0);
   });
 
+  test('a carry turned on this month changes no month before (A56, G13)', () {
+    final s = FakeBook(entries: [spend('a', 300, month: 9)]).service;
+    final turned = Budget(
+      '飲食',
+      1000,
+      carry: true,
+      carryTurns: [DateTime.utc(2026, 10)],
+    );
+    // October takes September's 700; September stays at its limit.
+    expect(s.allowance(turned, 2026, 10), 1700);
+    expect(s.allowance(turned, 2026, 9), 1000);
+    expect(s.carriedIn(turned, 2026, 9), 0);
+  });
+
   group('the month-end forecast (D64)', () {
     test('keeps the pace so far to the end of the month', () {
       final s = FakeBook().service;

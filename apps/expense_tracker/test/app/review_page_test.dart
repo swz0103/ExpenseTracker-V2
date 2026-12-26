@@ -138,7 +138,7 @@ void main() {
         expect(item.problem, ReviewMessages.movedProblem);
         expect(item.problem, isNot(contains('closed')));
       }
-      expect(ReviewMessages.movedProblem, startsWith('原本的帳戶已不存在'));
+      expect(ReviewMessages.movedProblem, startsWith('原本的帳戶不在了'));
       expect(ReviewMessages.movedProblem, contains('「$missingAccountName」'));
     });
 

@@ -68,7 +68,7 @@ void main() {
     return onScreen(
       tester,
       page == null
-          ? InvestmentsPage(book: pages, nav: frame)
+          ? InvestmentsPage(book: pages, nav: frame, onFees: () {})
           : HoldingPage(book: pages, nav: frame, code: page),
       height: 6000,
     );

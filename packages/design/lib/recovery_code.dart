@@ -96,11 +96,14 @@ class _RecoveryPanelState extends State<_RecoveryPanel> {
             ),
           ),
           const SizedBox(height: Space.s3),
-          const Text('抄下來或複製存好，只會顯示這一次。複製的內容一分鐘後會從剪貼簿清除。', style: mutedSmall),
+          Text(
+            _copied ? '已複製，請在一分鐘內貼上存好' : '抄下來或複製存好，只會顯示這一次',
+            style: mutedSmall,
+          ),
         ],
       ),
       actions: [
-        PanelButton(_copied ? '✓ 已複製' : '複製', onTap: _copy),
+        PanelButton(_copied ? '已複製' : '複製', onTap: _copy),
         PanelButton(
           '存好了',
           color: color,

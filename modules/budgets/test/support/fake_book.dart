@@ -209,7 +209,11 @@ final looks = BudgetsLooks(
       BudgetNear() => '快用完',
       BudgetWithin() => '剩',
     },
-    color: AppColors.muted,
+    color: switch (status) {
+      BudgetOver() => AppColors.negative,
+      BudgetNear() => Palette.gold,
+      BudgetWithin() => AppColors.muted,
+    },
     glyph: Glyph.gauge,
     alerts: status is! BudgetWithin,
   ),

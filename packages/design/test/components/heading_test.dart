@@ -69,15 +69,17 @@ void main() {
     testWidgets('is as large with the mark as without, in large text too', (
       tester,
     ) async {
-      await show(tester, 0);
-      final plain = tester.getRect(find.byType(HeaderButton));
-      final icon = tester.getRect(find.byType(GlyphIcon));
-      await show(tester, 7, text: 2);
-      expect(tester.getRect(find.byType(HeaderButton)), plain);
-      expect(tester.getRect(find.byType(GlyphIcon)), icon);
-      final mark = tester.getRect(find.text('7'));
-      expect(plain.contains(mark.topLeft), isTrue);
-      expect(plain.contains(mark.bottomRight), isTrue);
+      for (final text in [1.0, 2.0]) {
+        await show(tester, 0, text: text);
+        final plain = tester.getRect(find.byType(HeaderButton));
+        final icon = tester.getRect(find.byType(GlyphIcon));
+        await show(tester, 7, text: text);
+        expect(tester.getRect(find.byType(HeaderButton)), plain);
+        expect(tester.getRect(find.byType(GlyphIcon)), icon);
+        final mark = tester.getRect(find.text('7'));
+        expect(plain.contains(mark.topLeft), isTrue);
+        expect(plain.contains(mark.bottomRight), isTrue);
+      }
     });
 
     testWidgets('is read as its label alone', (tester) async {

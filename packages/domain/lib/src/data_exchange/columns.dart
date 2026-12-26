@@ -13,7 +13,7 @@ import 'cells.dart';
 /// the reader all come from.
 enum ExchangeColumn<C extends CellCodec> {
   date<DayCell>('日期', DayCell(), required: true),
-  kind<KindCell>('類型', KindCell()),
+  kind<KindCell>('類型', KindCell(), also: {'收支', '收/支', '收／支', '收支類型'}),
 
   /// In the account's currency.
   amount<AmountCell>('金額', AmountCell(), required: true),
@@ -69,9 +69,18 @@ enum ExchangeColumn<C extends CellCodec> {
   /// The id of a transfer's receiving account, as [accountId].
   intoId<TextCell>('轉入帳戶編號', TextCell());
 
-  const ExchangeColumn(this.name, this.cell, {this.required = false});
+  const ExchangeColumn(
+    this.name,
+    this.cell, {
+    this.required = false,
+    this.also = const {},
+  });
 
   final String name;
+
+  /// What other apps call the column (A56, G23): read in a file without
+  /// one of its own [name], never written.
+  final Set<String> also;
   final C cell;
   final bool required;
 }
@@ -95,6 +104,15 @@ final class ExchangeHeader {
   ExchangeHeader(List<String> names) {
     for (final (i, name) in names.indexed) {
       _at.putIfAbsent(plainText(name).trim(), () => i);
+    }
+    for (final column in ExchangeColumn.values) {
+      if (_at.containsKey(column.name)) continue;
+      for (final other in column.also) {
+        if (_at[other] case final at?) {
+          _at[column.name] = at;
+          break;
+        }
+      }
     }
   }
 

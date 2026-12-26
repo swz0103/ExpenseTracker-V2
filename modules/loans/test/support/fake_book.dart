@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart';
@@ -172,6 +174,10 @@ final class FakeBook implements BookView, BookEdits, ShellNav, DebtsReads {
 
   @override
   int owedByPeople() => peopleOwing().fold(0, (sum, id) => sum + owedFrom(id));
+
+  @override
+  int owedToPeople() =>
+      peopleOwing().fold(0, (sum, id) => sum + math.max(0, -balance(id)));
 
   @override
   List<String> openLoans() => [

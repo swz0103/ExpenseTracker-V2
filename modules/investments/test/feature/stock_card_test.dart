@@ -65,7 +65,9 @@ void main() {
     expect(find.text('台積電'), findsOneWidget);
     expect(find.text('2330'), findsOneWidget);
     expect(colorOf(tester, '1,050'), AppColors.rise);
-    expect(find.text('▲8.00 · 100 股'), findsOneWidget);
+    // The move in the close's colour, the shares quiet beside it.
+    expect(colorOf(tester, '▲8.00'), AppColors.rise);
+    expect(colorOf(tester, '· 100 股'), AppColors.muted);
     expect(find.textContaining('105,000'), findsNothing);
     expect(find.textContaining('%'), findsNothing);
     final fill = tester.widget<Material>(
@@ -77,9 +79,11 @@ void main() {
     expect(fill.color, InvestColors.card);
     // Everything in the middle of the card.
     final middle = tester.getCenter(find.byType(StockCard)).dx;
-    for (final text in ['1,050', '▲8.00 · 100 股']) {
-      expect(tester.getCenter(find.text(text)).dx, closeTo(middle, 1));
-    }
+    expect(tester.getCenter(find.text('1,050')).dx, closeTo(middle, 1));
+    final line = tester
+        .getRect(find.text('▲8.00'))
+        .expandToInclude(tester.getRect(find.text('· 100 股')));
+    expect(line.center.dx, closeTo(middle, 1));
   });
 
   testWidgets('a fall is green with ▼; no move plain with neither', (
@@ -90,12 +94,12 @@ void main() {
       const Holding('1', '跌', shares: 10, price: 9, cost: 1, change: -5),
     );
     expect(colorOf(tester, '9'), AppColors.fall);
-    expect(find.text('▼0.50 · 10 股'), findsOneWidget);
+    expect(colorOf(tester, '▼0.50'), AppColors.fall);
     await open(
       tester,
       const Holding('1', '平', shares: 10, price: 9, cost: 1, change: 0),
     );
-    expect(find.text('0.00 · 10 股'), findsOneWidget);
+    expect(colorOf(tester, '0.00'), AppColors.ink);
     expect(colorOf(tester, '9'), AppColors.ink);
   });
 
@@ -103,7 +107,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await open(tester, held, quoted: false);
     expect(colorOf(tester, '1,050'), AppColors.ink);
-    expect(find.text('— · 100 股'), findsOneWidget);
+    expect(colorOf(tester, '—'), AppColors.muted);
     expect(
       tester.getSemantics(find.byType(StockCard)).label,
       '台積電，2330，股價 1,050，尚無收盤價，以成本估算，100 股',
@@ -134,7 +138,9 @@ void main() {
     );
     await open(tester, held, hidden: true);
     expect(colorOf(tester, '1,050'), AppColors.ink);
-    expect(find.text('8.00 · •••• 股'), findsOneWidget);
+    // Which way it went is hidden with the amounts.
+    expect(colorOf(tester, '8.00'), AppColors.ink);
+    expect(find.text('· •••• 股'), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(StockCard)).label,
       '台積電，2330，股價 1,050，漲跌 8.00，金額已隱藏 股',

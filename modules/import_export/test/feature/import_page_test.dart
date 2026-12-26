@@ -1,7 +1,9 @@
-import 'package:design/components/boards.dart' show QuoteRow;
 import 'package:design/components/marks.dart' show TickSwitch;
+import 'package:design/components/panels.dart' show PanelButton;
+import 'package:design/components/setting_card.dart' show AcrossCard;
 import 'package:design/keys.dart';
 import 'package:design/display/amount.dart' show countOf, CountUnit;
+import 'package:design/display/date.dart' show formatMEd;
 import 'package:domain/data_exchange.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,8 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_import_export/src/feature/import_days.dart';
 import 'package:ledger_import_export/src/feature/import_looks.dart';
 import 'package:ledger_import_export/src/feature/import_page.dart';
+import 'package:ledger_import_export/src/feature/import_start.dart';
+import 'package:ledger_import_export/src/feature/import_tiles.dart';
 import 'package:ledger_import_export/src/model/import_reads.dart';
 import 'package:ledger_import_export/src/calc/import_file.dart'
     show UntypedReading, importPasteMaxChars, readApartFrom;
@@ -47,6 +52,42 @@ Widget opener(ImportExportBook book, {bool invoices = false}) => MaterialApp(
   ),
 );
 
+/// Opens the import on [book], on a page long enough for all of it.
+Future<void> open(
+  WidgetTester tester,
+  ImportExportBook book, {
+  bool invoices = false,
+}) async {
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(opener(book, invoices: invoices));
+  await tap(tester, 'open');
+}
+
+/// The tile named [label].
+Finder tile(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(ImportTile));
+
+/// Presses the tile named [label].
+Future<void> press(WidgetTester tester, String label) async {
+  await tester.tap(tile(label));
+  await tester.pumpAndSettle();
+}
+
+/// What the tile named [label] shows as its answer.
+String valueOf(WidgetTester tester, String label) =>
+    tester.widget<ImportTile>(tile(label)).value;
+
+/// Opens every day still folded.
+Future<void> openDays(WidgetTester tester) async {
+  final folded = find.byWidgetPredicate((w) => w is DayHead && !w.open);
+  while (folded.evaluate().isNotEmpty) {
+    final day = tester.widget<DayHead>(folded.first).day;
+    await tap(tester, formatMEd(day));
+  }
+}
+
 Future<void> tap(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
@@ -75,8 +116,7 @@ void main() {
 
   testWidgets('with no account to import into, nothing opens', (tester) async {
     looks.hasAccount = false;
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     expect(looks.log, ['ensure']);
     expect(find.text('匯入 CSV'), findsNothing);
   });
@@ -85,20 +125,28 @@ void main() {
       '匯入 adds them at once with 復原', (tester) async {
     clipboard(tester, csv);
     book = FakeBook(rates: {'USD': (32.0, FoundOn.todayEarlierTooOld)});
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     expect(find.text('匯入 CSV'), findsOneWidget);
     // Without files only pasting is offered.
-    expect(find.text('選檔案'), findsNothing);
+    expect(find.widgetWithText(AcrossCard, '選檔案'), findsNothing);
     await tap(tester, '貼上');
-    expect(find.text('3 筆'), findsOneWidget);
-    expect(find.text('合計 +380、−USD 10.00'), findsOneWidget);
-    expect(find.text('＋ 新的分類'), findsOneWidget);
+    expect(valueOf(tester, '讀到'), '3 筆');
+    expect(find.text('+380、−USD 10.00'), findsOneWidget);
     expect(find.textContaining('too old'), findsOneWidget);
-    expect(find.text('沒填帳戶時記到'), findsOneWidget);
-    expect(find.text('現金 ›'), findsOneWidget);
+    expect(valueOf(tester, '沒填帳戶'), '現金');
+    // What is added, each by its name.
+    expect(valueOf(tester, '會新增'), '1 個');
+    await press(tester, '會新增');
+    expect(find.text('＋ 新的分類'), findsOneWidget);
+    await tap(tester, '知道了');
+    // Only the latest day is open; a tap opens another, or folds it.
+    expect(find.text('早餐店'), findsNothing);
+    await tap(tester, '10/2 週五');
+    expect(find.byType(ImportRow), findsNothing);
+    await openDays(tester);
+    expect(find.byType(ImportRow), findsNWidgets(3));
     // The lines left out, and why.
-    await tap(tester, '略過 1 行 ⓘ');
+    await press(tester, '略過');
     expect(find.text(importSkippedTitle(1)), findsOneWidget);
     expect(find.textContaining('第 5 行'), findsOneWidget);
     await tap(tester, '知道了');
@@ -123,11 +171,7 @@ void main() {
       lines.writeln('2026-10-03,支出,1,帳$i,類$i');
     }
     clipboard(tester, lines.toString());
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.text(importManyAddedWords(20, 20)), findsOneWidget);
     // 取消 adds nothing.
@@ -147,8 +191,7 @@ void main() {
     tester,
   ) async {
     clipboard(tester, csv);
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.textContaining('數量很多'), findsNothing);
   });
@@ -157,10 +200,9 @@ void main() {
     tester,
   ) async {
     clipboard(tester, '日期,類型,金額,帳戶\n2026-10-02,支出,10,美元\n');
-    await tester.pumpWidget(opener(made(hidden: true)));
-    await tap(tester, 'open');
+    await open(tester, made(hidden: true));
     await tap(tester, '貼上');
-    expect(find.textContaining('合計 ••••'), findsOneWidget);
+    expect(find.text('支 ••••'), findsOneWidget);
     await tester.tap(find.byType(TickSwitch));
     await tester.pumpAndSettle();
     expect(find.text('沒有勾選的紀錄'), findsOneWidget);
@@ -170,8 +212,7 @@ void main() {
 
   testWidgets('a refusal is said and nothing is added', (tester) async {
     clipboard(tester, csv);
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     reads.refuse = true;
     await tap(tester, '匯入 3 筆');
@@ -182,8 +223,7 @@ void main() {
 
   testWidgets('an empty clipboard is said', (tester) async {
     clipboard(tester, '  ');
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.text('剪貼簿是空的'), findsOneWidget);
   });
@@ -192,28 +232,25 @@ void main() {
     tester,
   ) async {
     clipboard(tester, '日期,類型,金額\n2026-10-02,支出,10\n');
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
-    await tap(tester, '現金 ›');
+    await press(tester, '沒填帳戶');
     expect(looks.log.last, 'pick 沒填帳戶時記到 cash,card,usd,loan,broker');
     looks.account = 'card';
-    await tap(tester, '現金 ›');
-    expect(find.text('國泰卡 ›'), findsOneWidget);
+    await press(tester, '沒填帳戶');
+    expect(valueOf(tester, '沒填帳戶'), '國泰卡');
   });
 
   testWidgets('a transfer says where it goes', (tester) async {
     clipboard(tester, '日期,類型,金額,帳戶,轉入帳戶\n2026-10-02,轉帳,10,現金,國泰卡\n');
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.text('轉到 國泰卡'), findsOneWidget);
   });
 
   group('a file chosen', () {
     Future<void> pick(WidgetTester tester, FakeFiles files) async {
-      await tester.pumpWidget(opener(made(files: files)));
-      await tap(tester, 'open');
+      await open(tester, made(files: files));
       await tap(tester, '選檔案');
     }
 
@@ -252,21 +289,41 @@ void main() {
     });
   });
 
+  testWidgets('a file whose first line names no columns is shown what a file '
+      'looks like, and nothing else is asked (A56, F37)', (tester) async {
+    await open(tester, made());
+    clipboard(tester, '這不是帳\n沒有欄位\n');
+    await tap(tester, '貼上');
+    expect(find.byType(SampleTable), findsOneWidget);
+    expect(find.byType(ImportTile), findsNothing);
+    expect(find.text(ImportPageWords.pasteAgain), findsOneWidget);
+    expect(find.byType(PanelButton), findsNothing);
+  });
+
+  testWidgets('a file with no 支出 below zero has nothing to read the other '
+      'way', (tester) async {
+    await open(tester, made());
+    clipboard(tester, '日期,類型,金額,帳戶\n2026-10-01,支出,120,現金\n');
+    await tap(tester, '貼上');
+    expect(valueOf(tester, '讀到'), '1 筆');
+    expect(find.text(importNegativeSpendingWords), findsNothing);
+  });
+
   testWidgets('匯入電子發票 says a paper invoice is scanned in 記一筆 '
       '(UX-05)', (tester) async {
-    await tester.pumpWidget(opener(made(), invoices: true));
-    await tap(tester, 'open');
+    await open(tester, made(), invoices: true);
     expect(find.textContaining('紙本的用「記一筆」的「掃發票」'), findsOneWidget);
   });
 
   testWidgets('pasted text with no invoice says so, and 重新貼上 reads the '
       'clipboard again', (tester) async {
-    await tester.pumpWidget(opener(made(), invoices: true));
-    await tap(tester, 'open');
+    await open(tester, made(), invoices: true);
     clipboard(tester, '這不是發票 hello,world\n123');
     await tap(tester, '貼上');
     expect(find.text(invoiceNothingReadWords(2)), findsOneWidget);
-    expect(find.text('略過 2 行 ⓘ'), findsOneWidget);
+    // One reason, said itself; nothing else is asked (A56, F37).
+    expect(find.byType(ImportTile), findsNothing);
+    expect(find.byType(SampleTable), findsNothing);
     clipboard(
       tester,
       'M|手機條碼|x|2026/10/03|x|全聯|AB12345678|268|開立\n'
@@ -280,8 +337,7 @@ void main() {
   testWidgets('pasted text longer than an import reads is refused, said so', (
     tester,
   ) async {
-    await tester.pumpWidget(opener(made(), invoices: true));
-    await tap(tester, 'open');
+    await open(tester, made(), invoices: true);
     clipboard(tester, 'x' * (importPasteMaxChars + 1));
     await tap(tester, '貼上');
     expect(find.text(ImportPageWords.pastedTooLong), findsOneWidget);
@@ -289,23 +345,22 @@ void main() {
   });
 
   group('invoices are paid from', () {
-    Future<void> payer(WidgetTester tester, String name) async {
-      await tester.pumpWidget(opener(made(), invoices: true));
-      await tap(tester, 'open');
-      expect(find.text('匯入電子發票'), findsOneWidget);
-      clipboard(
-        tester,
+    const invoice =
         'M|手機條碼|x|2026/10/03|x|全聯|AB12345678|268|開立\n'
-        'D|AB12345678|1|鮮奶 2 瓶\n',
-      );
+        'D|AB12345678|1|鮮奶 2 瓶\n';
+
+    Future<void> payer(WidgetTester tester, String name) async {
+      await open(tester, made(), invoices: true);
+      expect(find.text('匯入電子發票'), findsOneWidget);
+      clipboard(tester, invoice);
       await tap(tester, '貼上');
-      expect(find.text('$name ›'), findsOneWidget);
+      expect(valueOf(tester, '付款帳戶'), name);
     }
 
     testWidgets('a card in NT\$ first', (tester) async {
       await payer(tester, '國泰卡');
       looks.account = 'cash';
-      await tap(tester, '國泰卡 ›');
+      await press(tester, '付款帳戶');
       expect(looks.log.last, 'pick 用哪個帳戶付款 cash,card,loan,broker');
     });
 
@@ -319,13 +374,17 @@ void main() {
       await payer(tester, '現金');
     });
 
-    testWidgets('else the first account', (tester) async {
+    testWidgets('with none in NT\$, nothing: said so', (tester) async {
       book = FakeBook(
         accounts: [
           const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
         ],
       );
-      await payer(tester, '美元');
+      await open(tester, made(), invoices: true);
+      clipboard(tester, invoice);
+      await tap(tester, '貼上');
+      expect(find.textContaining(invoiceForeignAccountWords), findsOneWidget);
+      expect(find.byType(PanelButton), findsNothing);
     });
   });
 
@@ -355,15 +414,15 @@ void main() {
       '2026-10-03,收入,120,現金,薪資收入,甲公司,\n'
       '2026-10-04,收入,90,現金,薪資收入,乙公司,\n',
     );
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
-    expect(find.text('略過 1 行 ⓘ'), findsOneWidget);
+    expect(valueOf(tester, '略過'), '1 行');
+    await openDays(tester);
     await tap(tester, '甲公司');
     expect(find.text('匯入 1 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
-    expect(find.text('略過 1 行 ⓘ'), findsNothing);
+    expect(tile('略過'), findsNothing);
     await tap(tester, '匯入 2 筆');
     expect([
       for (final e in book.entries) e.merchant,
@@ -380,9 +439,9 @@ void main() {
 
     Future<void> pasted(WidgetTester tester, String text) async {
       clipboard(tester, text);
-      await tester.pumpWidget(opener(made()));
-      await tap(tester, 'open');
+      await open(tester, made());
       await tap(tester, '貼上');
+      await openDays(tester);
     }
 
     testWidgets('is unticked with why, and 改記成支出 books it as spending', (
@@ -405,7 +464,7 @@ void main() {
     testWidgets('a flip of the file ticks it as plain spending, and flags '
         'it again flipped back (review 80, 5)', (tester) async {
       await pasted(tester, signed);
-      expect(find.text(signedSpendingWords), findsNothing);
+      expect(valueOf(tester, '負的支出'), '算支出');
       await tester.tap(find.byKey(Keys.importFlipSigns));
       await tester.pumpAndSettle();
       expect(find.textContaining(importPositiveSpendingWords), findsNothing);
@@ -519,8 +578,6 @@ void main() {
         merchant: '測試小舖',
       );
       book.entries.add(held);
-      await tester.binding.setSurfaceSize(const Size(800, 2400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
       await pasted(tester, signed);
       final ticks = find.byType(TickSwitch);
       for (var i = 0; i < 4; i++) {
@@ -548,9 +605,6 @@ void main() {
         merchant: '測試小舖',
       );
       book.entries.add(held);
-      // Tall enough for every line to be drawn.
-      await tester.binding.setSurfaceSize(const Size(800, 2400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
       await pasted(tester, signed);
       // Every line left out: the three purchases and the asked one.
       final ticks = find.byType(TickSwitch);
@@ -575,8 +629,6 @@ void main() {
 
   testWidgets('review 91, R91-4: unticking a purchase unticks its refund; '
       'ticking the refund ticks it back', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 2400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     clipboard(
       tester,
       '日期,類型,金額,帳戶,分類,商家\n'
@@ -585,16 +637,16 @@ void main() {
       '2026-10-03,支出,-4321,現金,飲食日常,無此店\n'
       '2026-10-04,支出,1000,現金,飲食日常,無此店\n',
     );
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
+    await openDays(tester);
     expect(find.text('匯入 4 筆'), findsOneWidget);
     final ticks = find.byType(TickSwitch);
     bool ticked(int i) => tester.widget<TickSwitch>(ticks.at(i)).value;
     // The purchase is the third line, its refund the fourth, as shown.
     final purchase = find.ancestor(
       of: find.text('4321 TWD'),
-      matching: find.byType(QuoteRow),
+      matching: find.byType(ImportRow),
     );
     await tester.tap(purchase);
     await tester.pumpAndSettle();
@@ -605,7 +657,7 @@ void main() {
     );
     final refund = find.ancestor(
       of: find.text('1000 TWD'),
-      matching: find.byType(QuoteRow),
+      matching: find.byType(ImportRow),
     );
     await tester.tap(refund);
     await tester.pumpAndSettle();
@@ -614,8 +666,6 @@ void main() {
 
   testWidgets('review 100, R100-2: after a flip of the signs, a refund of a '
       'purchase left out shows unticked, as it is not booked', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 2400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     clipboard(
       tester,
       '日期,類型,金額,帳戶,分類,商家\n'
@@ -624,11 +674,11 @@ void main() {
       '2026-10-03,支出,30,現金,飲食日常,全聯\n'
       '2026-10-04,支出,-10,現金,飲食日常,全聯\n',
     );
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
+    await openDays(tester);
     Finder rowOf(String amount) =>
-        find.ancestor(of: find.text(amount), matching: find.byType(QuoteRow));
+        find.ancestor(of: find.text(amount), matching: find.byType(ImportRow));
     bool ticked(String amount) => tester
         .widget<TickSwitch>(
           find.descendant(of: rowOf(amount), matching: find.byType(TickSwitch)),
@@ -660,27 +710,17 @@ void main() {
       '2026-10-04,120,現金,飲食日常,麵店\n'
       '2026-10-04,-50,現金,飲食日常,沒來過\n',
     );
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.text(importUntypedQuestionWords), findsOneWidget);
-    expect(find.text(importUntypedFirstWords), findsOneWidget);
-    // The button waits: a tap imports nothing.
-    await tester.tap(find.text(importUntypedFirstWords));
-    await tester.pumpAndSettle();
-    expect(book.entries, isEmpty);
-    await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
-    expect(
-      find.text(importUntypedReadWords(UntypedReading.spending)),
-      findsOneWidget,
-    );
+    // Nothing to import with before the answer.
+    expect(find.byType(PanelButton), findsNothing);
+    await tap(tester, '支出');
+    expect(valueOf(tester, '正數是'), '支出');
     expect(find.text('匯入 2 筆'), findsOneWidget);
     // Read the other way, then imported.
-    await tap(tester, importUntypedOtherWords(UntypedReading.spending));
-    expect(
-      find.text(importUntypedReadWords(UntypedReading.income)),
-      findsOneWidget,
-    );
+    await press(tester, '正數是');
+    expect(valueOf(tester, '正數是'), '收入');
     await tap(tester, '匯入 2 筆');
     expect(
       [for (final e in book.entries) e.type],
@@ -696,17 +736,17 @@ void main() {
 
     Future<void> pasted(WidgetTester tester, String text) async {
       clipboard(tester, text);
-      await tester.pumpWidget(opener(made()));
-      await tap(tester, 'open');
+      await open(tester, made());
       await tap(tester, '貼上');
     }
 
     testWidgets('R110-3: 改成… keeps the lines unticked', (tester) async {
       await pasted(tester, untyped);
-      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      await tap(tester, '支出');
+      await openDays(tester);
       await tap(tester, '麵店');
       expect(find.text('匯入 1 筆'), findsOneWidget);
-      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      await press(tester, '正數是');
       expect(find.text('匯入 1 筆'), findsOneWidget);
       await tap(tester, '匯入 1 筆');
       expect(
@@ -720,9 +760,9 @@ void main() {
       await pasted(tester, untyped);
       expect(find.text(importUntypedWaitingWords(2)), findsOneWidget);
       expect(find.text('0 筆'), findsNothing);
-      expect(find.textContaining('合計'), findsNothing);
-      await tap(tester, importUntypedAnswerWords(UntypedReading.income));
-      expect(find.textContaining('合計'), findsOneWidget);
+      expect(find.byType(ImportTile), findsNothing);
+      await tap(tester, '收入');
+      expect(find.text('收 200'), findsOneWidget);
     });
 
     testWidgets('R110-4: a file of only its head asks nothing', (tester) async {
@@ -738,9 +778,15 @@ void main() {
         tester.getSemantics(find.text(importUntypedQuestionWords)),
         isSemantics(isHeader: true),
       );
-      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
-      final said = find.text(importUntypedReadWords(UntypedReading.spending));
-      expect(tester.getSemantics(said), isSemantics(isLiveRegion: true));
+      await tap(tester, '支出');
+      expect(
+        tester.getSemantics(tile('正數是')),
+        isSemantics(
+          isLiveRegion: true,
+          isButton: true,
+          label: '正數是，${importUntypedReadWords(UntypedReading.spending)}',
+        ),
+      );
       expect(
         FocusManager.instance.primaryFocus?.debugLabel,
         'importUntypedRead',
@@ -759,9 +805,9 @@ void main() {
         '2026-10-03,-60,丙\n'
         '2026-10-04,45,丁\n',
       );
-      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      await tap(tester, '支出');
       expect(find.text(importUntypedCautionWords), findsOneWidget);
-      await tap(tester, importUntypedOtherWords(UntypedReading.spending));
+      await press(tester, '正數是');
       expect(find.text(importUntypedCautionWords), findsNothing);
     });
 
@@ -769,7 +815,7 @@ void main() {
       tester,
     ) async {
       await pasted(tester, untyped);
-      await tap(tester, importUntypedAnswerWords(UntypedReading.spending));
+      await tap(tester, '支出');
       expect(find.text(importUntypedCautionWords), findsNothing);
     });
   });
@@ -784,9 +830,9 @@ void main() {
       '2026-10-03,支出,-60,飲食日常,飯店\n'
       '2026-10-04,支出,45,飲食日常,測試小舖\n',
     );
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
+    await openDays(tester);
     await tap(tester, importReadAsWords(spending: true));
     // Below the fold, the rows newest first.
     await tester.ensureVisible(find.text('麵店', skipOffstage: false));
@@ -794,10 +840,8 @@ void main() {
     await tap(tester, '麵店');
     expect(find.text('匯入 3 筆'), findsOneWidget);
     looks.account = 'card';
-    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
-    await tester.pumpAndSettle();
-    await tap(tester, '現金 ›');
-    expect(find.text('國泰卡 ›'), findsOneWidget);
+    await press(tester, '沒填帳戶');
+    expect(valueOf(tester, '沒填帳戶'), '國泰卡');
     expect(find.text('匯入 3 筆'), findsOneWidget);
     await tap(tester, '匯入 3 筆');
     expect(
@@ -812,8 +856,7 @@ void main() {
       'and recorded', (tester) async {
     looks.readError = StateError('isolate');
     clipboard(tester, longFile);
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     expect(find.text(importUnreadableFileWords), findsOneWidget);
     expect(looks.log, contains('record 讀取匯入檔'));
@@ -825,34 +868,25 @@ void main() {
       'account keeps the account the lines shown were read on', (tester) async {
     const lines = readApartFrom ~/ 21 + 1;
     clipboard(tester, '日期,類型,金額,商家\n${'2026-10-04,支出,120,麵店\n' * lines}');
-    await tester.pumpWidget(opener(made()));
-    await tap(tester, 'open');
+    await open(tester, made());
     await tap(tester, '貼上');
     final importAll = '匯入 ${countOf(lines, CountUnit.entries)}';
     expect(find.text(importAll), findsOneWidget);
     looks.readError = StateError('isolate');
     looks.account = 'card';
-    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
-    await tester.pumpAndSettle();
-    await tap(tester, '現金 ›');
+    await press(tester, '沒填帳戶');
     expect(find.text(importUnreadableFileWords), findsOneWidget);
     expect(looks.log, contains('record 讀取匯入檔'));
-    expect(find.text('現金 ›'), findsOneWidget);
-    expect(find.text('國泰卡 ›'), findsNothing);
+    expect(valueOf(tester, '沒填帳戶'), '現金');
     looks.readError = null;
     // The note gone from over the lines.
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     // Drawn again, a line unticked: still the account the lines were
     // read on, and booked there.
-    await tester.ensureVisible(find.text('麵店', skipOffstage: false).first);
-    await tester.pumpAndSettle();
     await tester.tap(find.text('麵店').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('現金 ›', skipOffstage: false));
-    await tester.pumpAndSettle();
-    expect(find.text('現金 ›'), findsOneWidget);
-    expect(find.text('國泰卡 ›'), findsNothing);
+    expect(valueOf(tester, '沒填帳戶'), '現金');
     await tap(tester, '匯入 ${countOf(lines - 1, CountUnit.entries)}');
     expect(book.entries, hasLength(lines - 1));
     expect(book.entries.every((e) => e.account == 'cash'), isTrue);

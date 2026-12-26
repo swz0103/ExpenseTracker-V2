@@ -57,7 +57,8 @@ class _OverviewEditorState extends State<_OverviewEditor> {
   /// another change. Null when there is nothing to take back.
   ({List<String>? blocks})? _beforeReset;
 
-  /// Puts every block back, shown, in the app's order. Its 復原 (D82)
+  /// Puts the blocks back in the app's order, shown and hidden as it has
+  /// them. Its 復原 (D82)
   /// takes the button's place, in the sheet rather than in a note the
   /// sheet would cover, and brings back the order kept before.
   void _reset() {

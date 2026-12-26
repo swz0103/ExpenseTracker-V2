@@ -1,4 +1,6 @@
 import 'package:design/feedback.dart';
+import 'package:design/glyphs.dart' show Glyph;
+import 'package:design/theme.dart' show AppColors;
 import 'package:domain/data_exchange.dart';
 import 'package:flutter/material.dart';
 import 'package:ledger_accounts/model.dart';
@@ -165,6 +167,7 @@ final class FakeLooks {
       log.add('record $what');
       if (stack != null) stacks.add(stack);
     },
+    entryMark: (book, entry) => (Glyph.tag, AppColors.accent),
     entryAmount: (entry, {currency = homeCode}) => '${entry.amount} $currency',
     entrySpoken: (entry, {currency = homeCode}) => 'spoken ${entry.amount}',
     entryTone: (entry) => const Color(0xFF000000),

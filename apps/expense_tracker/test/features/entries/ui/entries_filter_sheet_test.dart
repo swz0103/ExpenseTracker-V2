@@ -167,14 +167,13 @@ void main() {
   ) async {
     final got = await open(tester);
     await go(tester, ['自訂', '上月', Words.done]);
-    expect(find.text('9/1–9/30'), findsOneWidget);
+    expect(find.text('9/1 – 9/30'), findsOneWidget);
     await go(tester, ['套用']);
     final range = got.single!.range!;
     expect(
       (range.start, range.end),
       (DateTime.utc(2026, 9), DateTime.utc(2026, 9, 30)),
     );
-    expect(EntryFilter.rangeLabel(range), '9/1–9/30');
   });
 
   testWidgets('清除 sets everything back to all', (tester) async {
@@ -231,11 +230,21 @@ void main() {
       final spend = e(EntryType.expense);
       final paid = e(EntryType.dividend);
       final moved = e(EntryType.transfer, category: '', to: 'cash');
-      expect(KindFilter.income.shows(paid), isTrue);
-      expect(KindFilter.income.shows(spend), isFalse);
-      expect(KindFilter.investment.shows(paid), isTrue);
-      expect(KindFilter.transfer.shows(moved), isTrue);
-      expect(KindFilter.all.shows(moved), isTrue);
+      expect(KindFilter.income.shows(ledger, paid), isTrue);
+      expect(KindFilter.income.shows(ledger, spend), isFalse);
+      expect(KindFilter.investment.shows(ledger, paid), isTrue);
+      expect(KindFilter.transfer.shows(ledger, moved), isTrue);
+      expect(KindFilter.all.shows(ledger, moved), isTrue);
+    });
+
+    test('信用卡: what is spent on a card, and what is paid to it', () {
+      final paid = e(EntryType.transfer, category: '', to: 'card');
+      expect(
+        KindFilter.card.shows(ledger, e(EntryType.expense, account: 'card')),
+        isTrue,
+      );
+      expect(KindFilter.card.shows(ledger, paid), isTrue);
+      expect(KindFilter.card.shows(ledger, e(EntryType.expense)), isFalse);
     });
 
     test('only days inside its span, whatever the hour', () {
@@ -331,6 +340,8 @@ void main() {
       expect(full.withoutRange().range, isNull);
       expect(full.withoutAmounts().boundsAmount, isFalse);
       expect(full.withKind(KindFilter.all).count, 4);
+      expect(full.countBesideKind, 4);
+      expect(full.withKind(KindFilter.all).countBesideKind, 4);
     });
   });
 

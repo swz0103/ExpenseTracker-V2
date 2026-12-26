@@ -1,4 +1,5 @@
 import 'package:design/display/shown.dart';
+import 'package:design/glyphs.dart' show Glyph;
 import 'package:flutter/widgets.dart';
 import 'package:ledger_accounts/model.dart' show Account;
 import 'package:ledger_entries/model.dart' show Entry;
@@ -25,6 +26,7 @@ final class ImportLooks {
     required this.refusalShown,
     required this.problemNote,
     required this.record,
+    required this.entryMark,
     required this.entryAmount,
     required this.entrySpoken,
     required this.entryTone,
@@ -72,6 +74,10 @@ final class ImportLooks {
   /// Keeps the error of a step in the error log, with where it was thrown
   /// when known (review 113, R113-6).
   final void Function(String what, Object error, [StackTrace? stack]) record;
+
+  /// The icon and colour an entry is known by in a list of `book`: its
+  /// category's, a new one's too.
+  final (Glyph, Color) Function(BookView book, Entry entry) entryMark;
 
   /// An entry's amount as a row writes it, in `currency`.
   final String Function(Entry entry, {String currency}) entryAmount;
@@ -123,6 +129,9 @@ final class ImportExportBook {
 
   /// [Shown.orDots] on this book.
   String orDots(String text) => _shown.orDots(text);
+
+  /// [Shown.moneyIn] on this book.
+  String moneyIn(int minor, String currency) => _shown.moneyIn(minor, currency);
 
   /// [Shown.moneySigned] on this book.
   String moneySigned(int value) => _shown.moneySigned(value);

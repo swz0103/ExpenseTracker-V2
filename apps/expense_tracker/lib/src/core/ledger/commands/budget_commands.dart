@@ -36,6 +36,7 @@ final class BudgetCommands {
       limit,
       warning: warning ?? old.warning,
       carry: carry ?? old.carry,
+      carryTurns: kept ? _turns(old, carry ?? old.carry, month) : const [],
       // A budget kept keeps its start, none included (every month, a book
       // kept before starts were); only a new one starts this month
       // (review 85 #2).
@@ -67,6 +68,20 @@ final class BudgetCommands {
     final from = kept.isEmpty ? null : kept.last.until;
     if (from != null && !from.isBefore(month)) return kept;
     return [...kept, BudgetStep(month, old.limit)];
+  }
+
+  /// The months [old]'s carry was turned on or off, once it is [carry] from
+  /// [month] on (A56, G13): the months before keep theirs. Turned back in
+  /// the month it was turned, or turned on a budget that did not count
+  /// before it, it leaves no turn.
+  static List<DateTime> _turns(Budget old, bool carry, DateTime month) {
+    if (old.carry == carry) return old.carryTurns;
+    if (old.carryTurns.lastOrNull == month) {
+      return [...old.carryTurns.take(old.carryTurns.length - 1)];
+    }
+    final since = old.since;
+    if (since != null && !since.isBefore(month)) return old.carryTurns;
+    return [...old.carryTurns, month];
   }
 
   /// Takes away the budget on [category]; the [Undo] puts it back where

@@ -124,7 +124,10 @@ class DebtsPage extends StatelessWidget {
           children: [
             _bothWays(people, loans.length),
             _peopleTitle(people.length, settled, archived),
-            if (people.isEmpty) const EmptyState.inline(LoansWords.noPeopleYet),
+            if (people.isEmpty)
+              EmptyState.inline(
+                settled > 0 ? LoansWords.allSettled : LoansWords.noPeopleYet,
+              ),
             for (final id in people) ...[
               _person(id),
               const SizedBox(height: Space.s2),
@@ -180,7 +183,12 @@ class DebtsPage extends StatelessWidget {
   Widget _bothWays(List<String> people, int loans) {
     final shown = Shown(_book.amountsHidden);
     final lent = debts.owedByPeople();
-    final borrowed = debts.owedOnLoans();
+    // What someone paid back too much is owed to them (A56, G36).
+    final borrowed = debts.owedOnLoans() + debts.owedToPeople();
+    final owed = [
+      for (final id in people)
+        if (_book.balance(id) < 0) id,
+    ];
     final owing = [
       for (final id in people)
         if (debts.owedFrom(id) > 0) id,
@@ -203,7 +211,11 @@ class DebtsPage extends StatelessWidget {
         value: shown.money(borrowed),
         spoken: shown.spoken(borrowed, sense: AmountSense.plain),
         color: borrowed > 0 ? AppColors.negative : null,
-        sub: LoansWords.loanCount(countOf(loans, CountUnit.entries)),
+        sub: LoansWords.together([
+          if (loans > 0 || owed.isEmpty)
+            LoansWords.loanCount(countOf(loans, CountUnit.entries)),
+          if (owed.isNotEmpty) countOf(owed.length, CountUnit.people),
+        ]),
       ),
     ]);
   }

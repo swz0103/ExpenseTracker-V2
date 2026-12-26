@@ -193,6 +193,24 @@ void main() {
       accountToJson(card.copyWith(cleared: {AccountOptional.lastFour})),
       isNot(contains('lastFour')),
     );
+    // The first stays where an older version reads it.
+    final both = accountToJson(card.withFours(['0012', '5678']));
+    expect(
+      [both['lastFour'], both['moreFours']],
+      [
+        '0012',
+        ['5678'],
+      ],
+    );
+    expect(accountFromJson(both).fours, ['0012', '5678']);
+    expect(accountToJson(card), isNot(contains('moreFours')));
+    expect(
+      accountFromJson({
+        ...both,
+        'moreFours': ['12', 1234, '5678'],
+      }).fours,
+      ['0012', '5678'],
+    );
   });
 
   group('D7: an account keeps its own broker discount', () {
@@ -294,6 +312,7 @@ void main() {
       5000,
       warning: 90,
       carry: true,
+      carryTurns: [DateTime.utc(2026, 11)],
       since: DateTime.utc(2026, 10),
     );
     expect(budgetToJson(budgetFromJson(budgetToJson(budget))), {
@@ -301,6 +320,7 @@ void main() {
       'limit': 5000,
       'warning': 90,
       'carry': true,
+      'carryTurns': ['2026-11-01'],
       'since': '2026-10-01',
     });
 

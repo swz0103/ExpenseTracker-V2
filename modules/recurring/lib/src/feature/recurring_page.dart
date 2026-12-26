@@ -49,6 +49,8 @@ class _RecurringPageState extends State<RecurringPage> {
 
   (int, int) get _now => (scope.today.year, scope.today.month);
 
+  void _showMonth((int, int) month) => setState(() => _month = month);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     // The rates too: its sums are worth NT$ at today's rate (R87-3).
@@ -69,59 +71,58 @@ class _RecurringPageState extends State<RecurringPage> {
           if (!r.active) r,
       ];
       final monthName = monthWord(year, month, today: scope.today);
-      return HeadedList(
-        padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-        header: header,
-        children: [
-          MonthSwitch(
-            full: true,
-            month: _month,
-            onChanged: (m) => setState(() => _month = m),
-          ),
-          _figures(plan, totals, monthName),
-          if (unrated > 0)
-            // Review 67 5: what the sums above leave out.
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s2),
-              child: Text(
-                RecurringWords.unrated(unrated),
-                textAlign: TextAlign.center,
-                style: mutedSmall,
+      return SidewaysSteps(
+        onPrevious: MonthSwitch.step(_month, -1, _showMonth),
+        onNext: MonthSwitch.step(_month, 1, _showMonth),
+        child: HeadedList(
+          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
+          header: header,
+          children: [
+            MonthSwitch(month: _month, now: _now, onChanged: _showMonth),
+            _figures(plan, totals, monthName),
+            if (unrated > 0)
+              // Review 67 5: what the sums above leave out.
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.s2),
+                child: Sentence(
+                  RecurringWords.unrated(unrated),
+                  style: mutedSmall,
+                ),
               ),
+            const SizedBox(height: Space.s2),
+            Segments(
+              labels: [
+                monthName,
+                RecurringWords.allItems,
+                RecurringWords.pausedTab(StatusWords.paused, paused.length),
+              ],
+              selected: _tab.index,
+              onChanged: (i) => setState(() => _tab = RecurringTab.values[i]),
+              selectedColor: deepOf(ToolColors.recurring),
             ),
-          const SizedBox(height: Space.s2),
-          Segments(
-            labels: [
-              monthName,
-              RecurringWords.allItems,
-              RecurringWords.pausedTab(StatusWords.paused, paused.length),
-            ],
-            selected: _tab.index,
-            onChanged: (i) => setState(() => _tab = RecurringTab.values[i]),
-            selectedColor: deepOf(ToolColors.recurring),
-          ),
-          switch (_tab) {
-            RecurringTab.month => RecurringMonth(
-              // Another month opens with its own line folded or not.
-              key: ValueKey(_month),
-              scope: scope,
-              month: _month,
-              plan: plan,
-              totals: totals,
-              onMonth: (m) => setState(() => _month = m),
-            ),
-            RecurringTab.items => RecurringItems(
-              scope: scope,
-              plan: plan,
-              totals: totals,
-              monthName: monthName,
-            ),
-            RecurringTab.paused => RecurringPaused(
-              scope: scope,
-              paused: paused,
-            ),
-          },
-        ],
+            switch (_tab) {
+              RecurringTab.month => RecurringMonth(
+                // Another month opens with its own line folded or not.
+                key: ValueKey(_month),
+                scope: scope,
+                month: _month,
+                plan: plan,
+                totals: totals,
+                onMonth: _showMonth,
+              ),
+              RecurringTab.items => RecurringItems(
+                scope: scope,
+                plan: plan,
+                totals: totals,
+                monthName: monthName,
+              ),
+              RecurringTab.paused => RecurringPaused(
+                scope: scope,
+                paused: paused,
+              ),
+            },
+          ],
+        ),
       );
     },
   );

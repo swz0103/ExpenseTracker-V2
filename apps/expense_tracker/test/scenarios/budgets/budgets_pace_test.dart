@@ -54,7 +54,7 @@ void main() {
     tester,
   ) async {
     await show(tester, 360, 1, height: 1200, book: book());
-    await go(tester, ['更多', '預算管理', '~上個月']);
+    await go(tester, ['更多', '預算管理', '<']);
     // September: 3,000 of 10,000 = 30%.
     expect(find.text('用了 30%'), findsOneWidget);
   });

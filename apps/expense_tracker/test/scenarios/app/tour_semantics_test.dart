@@ -1,4 +1,4 @@
-import 'package:design/keys.dart';
+import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/preview_services.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
@@ -166,7 +166,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('略過 lies in the card, clear of 下個月', (tester) async {
+  testWidgets('略過 lies in the card, clear of the month', (tester) async {
     await showTour(tester);
     final skip = tester.getRect(find.byKey(Keys.skipTour));
     final next = tester.getRect(find.byTooltip('下一步'));
@@ -177,7 +177,7 @@ void main() {
       reason: '略過 $skip outside the card $card',
     );
     expect(skip.overlaps(next), isFalse);
-    final month = tester.getRect(find.byTooltip('下個月').first);
-    expect(skip.overlaps(month), isFalse, reason: '略過 $skip on 下個月 $month');
+    final month = tester.getRect(find.byType(PeriodSwitch));
+    expect(skip.overlaps(month), isFalse, reason: '略過 $skip on $month');
   });
 }

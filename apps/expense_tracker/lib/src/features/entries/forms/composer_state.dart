@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
@@ -11,18 +12,21 @@ import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import '../model/compose_form_transfer.dart';
+import '../../../core/messages/compose_messages.dart';
 import '../../../core/messages/problem_messages.dart';
 import 'receipt_images.dart';
 import 'compose_widgets.dart';
 import 'entry_view_card.dart';
 import 'compose_actions.dart';
-import 'fill_layout.dart';
+import 'fields_fold.dart';
+import 'form_foot.dart';
 import 'form_frame.dart';
 import 'form_rows.dart';
 import 'composer.dart';
 import 'composer_fields.dart';
 import 'composer_lend.dart';
 import 'composer_extras.dart';
+import 'composer_layout.dart';
 import 'composer_pickers.dart';
 import 'composer_amount.dart';
 import 'pad_typing.dart';
@@ -260,11 +264,12 @@ class ComposerState extends State<Composer>
     setState(() => form.addPart(name));
   }
 
+  @override
   Future<void> editPart(int index) async {
     final parts = form.parts;
     if (parts == null) return;
     final (name, value) = parts[index];
-    final amount = await askAmount(name, value);
+    final amount = await askAmount(name, value, drop: SplitWords.drop);
     if (amount == null) return;
     setState(() => form.setPart(index, amount));
   }
@@ -330,6 +335,7 @@ class ComposerState extends State<Composer>
   void _putAside() {
     _keptAway = false;
     _drafts[form.tab] = _asDraft;
+    showNote(context, draftKeptNote(form.tab.label));
     EditGuard.close(context);
   }
 
@@ -361,6 +367,7 @@ class ComposerState extends State<Composer>
         composerLedger.entryQueryService.refundable(entry) > 0;
     // An entry looked at shows its own card, not the form, until 編輯.
     final looked = viewing && entry != null && refunded == null;
+    final fields = looked ? const <Widget>[] : kindFields();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -385,112 +392,39 @@ class ComposerState extends State<Composer>
             ),
           )
         else
-          ..._form(entry),
-        // 刪除 or 暫存 and the main button stay at the foot of the sheet,
-        // in reach however long the form is.
-        FormFooter(
-          discard: entry != null
-              ? Words.delete
-              : _heard != null
-              ? CaptureWords.skip
-              : '暫存',
-          discardColor: entry != null ? AppColors.danger : AppColors.muted,
-          onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
-          onRefund: canRefund
-              ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
-              : null,
-          action: viewing ? Words.edit : actionWord,
-          actionColor: viewing ? AppColors.accent : color,
-          onAction: viewing
-              ? () => setState(() => viewing = false)
-              : padShown
-              ? null
-              : _submit,
-          cancel: !viewing,
-        ),
+          ...formOf(_top(entry), fields),
+        // At the foot of the sheet, in reach however long the form is.
+        if (viewing)
+          FormFooter(
+            discard: Words.delete,
+            discardColor: AppColors.danger,
+            onDiscard: () => _leaveOut(gone!),
+            onRefund: canRefund
+                ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
+                : null,
+            action: Words.edit,
+            actionColor: AppColors.accent,
+            onAction: () => setState(() => viewing = false),
+          )
+        else
+          FormFoot(
+            fold: fields.whereType<FieldsFold>().lastOrNull,
+            discard: entry != null
+                ? Words.delete
+                : _heard != null
+                ? CaptureWords.skip
+                : '暫存',
+            glyph: entry != null
+                ? Glyph.trash
+                : _heard != null
+                ? Glyph.skip
+                : Glyph.archive,
+            danger: entry != null,
+            onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
+          ),
         if (padShown) lowerPanel(actionWord, _submit),
       ],
     );
-  }
-
-  /// The form: the top, the amount pinned under it, and the fields under
-  /// that, which scroll, cut off at the amount's foot.
-  List<Widget> _form(Entry? entry) {
-    final all = kindFields();
-    final hero = switch (all) {
-      [final AmountHero first, ...] => first,
-      _ => null,
-    };
-    final problem = shownProblem;
-    // Said before saving; the entry may still be kept.
-    final warning = viewing ? null : form.warning;
-    final below = [
-      if (hero?.under case final under?) ...[
-        const SizedBox(height: Space.s1),
-        under,
-      ],
-      ...hero == null ? all : all.skip(1),
-      if (problem != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: Text(problem, textAlign: TextAlign.center, style: dangerText),
-        )
-      else if (warning != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: Text(
-            warning,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.goldText),
-          ),
-        ),
-    ];
-    return [
-      _top(entry),
-      if (hero != null)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s5),
-          child: IgnorePointer(
-            ignoring: viewing,
-            child: AmountHero(
-              // While the keypad stands under the form; a trade keeps the
-              // day among its fields.
-              lead: padShown ? dateChip() : null,
-              label: hero.label,
-              unit: hero.unit,
-              value: hero.value,
-              color: hero.color,
-              onTap: hero.onTap,
-              sub: hero.sub,
-              // Kept from the tab's own hero: the untouched 0 stays faint.
-              empty: hero.empty,
-              spoken: hero.spoken,
-            ),
-          ),
-        ),
-      const SizedBox(height: Space.s2),
-      // The sheet is as tall as the tallest tab's fields, which scroll
-      // inside it past three quarters of the screen.
-      Flexible(
-        child: ClipRect(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, 0),
-            child: IgnorePointer(
-              ignoring: viewing,
-              child: FillLayout(
-                // Each tab takes only the room its fields need: kept at
-                // the tallest one's height, a short tab after 投資 left a
-                // blank.
-                minHeight: 0,
-                grow: -1,
-                onHeight: (_) {},
-                children: below,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ];
   }
 
   /// The top, which stays put: the kind of entry, or what is being
@@ -514,6 +448,12 @@ class ComposerState extends State<Composer>
               labels: [for (final m in ComposeForm.tabs) m.label],
               selected: ComposeForm.tabs.indexOf(form.tab),
               color: form.tab.color,
+              kept: {
+                for (final (i, tab) in ComposeForm.tabs.indexed)
+                  if (tab != form.tab &&
+                      composerLedger.drafts.of(tab.name) != null)
+                    i,
+              },
               onChanged: (i) => _switch(ComposeForm.tabs[i]),
               onReset: () => setState(() {
                 _drafts.remove(form.tab);

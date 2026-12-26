@@ -51,6 +51,20 @@ class WholeText extends Text {
   }
 }
 
+/// A sentence standing alone, such as why a page is empty or what went
+/// wrong: in the middle while it fits on one line, its lines from the left
+/// once it takes more (2026-12-25), as those of a paragraph are read.
+class Sentence extends StatelessWidget {
+  const Sentence(this.text, {super.key, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) =>
+      Align(heightFactor: 1, child: Text(text, style: style));
+}
+
 /// [child], words that wrap as they will, such as a line of figures in a
 /// [Wrap] or a sentence with an amount in it; with [largeText], a figure
 /// or a date among them is never broken ([Unbroken]): it goes onto a line
@@ -300,6 +314,7 @@ class OneLine extends StatelessWidget {
     this.textAlign,
     this.alignment = AlignmentDirectional.centerStart,
     this.least = FigureScale.beside,
+    this.whole = false,
     this.semanticsLabel,
   });
 
@@ -313,6 +328,10 @@ class OneLine extends StatelessWidget {
   final AlignmentGeometry alignment;
   final double least;
 
+  /// Whether words too long to shrink go onto more lines at every text
+  /// size, never cut short: for a line that says what a panel does.
+  final bool whole;
+
   /// What a screen reader says in place of [text], such as an amount
   /// with its direction in words.
   final String? semanticsLabel;
@@ -320,7 +339,7 @@ class OneLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alignment = this.alignment.resolve(Directionality.of(context));
-    if (!largeText(context)) {
+    if (!whole && !largeText(context)) {
       return _Fit(
         alignment: alignment,
         least: least,

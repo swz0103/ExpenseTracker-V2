@@ -129,7 +129,9 @@ class ReceiptSquare extends StatelessWidget {
       children: [
         TapArea(
           label: '查看收據',
-          onTap: () => unawaited(showImage(context, photos.image(shown))),
+          onTap: () => unawaited(
+            showImage(context, photos.image(shown), label: Words.receipt),
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Radii.large),
             child: Image(

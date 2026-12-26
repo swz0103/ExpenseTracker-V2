@@ -32,7 +32,7 @@ Market readMarketRows(List<StoredRow>? rows) => readMarket(
 );
 
 /// Keeps the market rows up to date (ARC-03): fetches the exchanges'
-/// closes and 臺灣銀行's board through the gateway, weighs each figure
+/// closes and the day's exchange rates through the gateway, weighs each figure
 /// against the one kept (D95, D101), and writes what it takes into the
 /// market rows beside the records, each day's too (D58). The data source
 /// reads and writes the records; this only the market's shelf, through
@@ -103,23 +103,20 @@ final class MarketSync {
     });
   }
 
-  /// Fetches 臺灣銀行's board: each currency's spot buying and selling
-  /// rate, a foreign balance's worth in NT$ (D59); whether any changed.
+  /// Fetches the day's rates, a foreign balance's worth in NT$; whether
+  /// any changed. The sources give one rate for each currency, the middle
+  /// one: it is kept both as what a bank pays and as what it asks, the
+  /// two a book kept from a bank's board (D59), so what is held and what
+  /// is owed are valued alike from now on.
   Future<bool> refreshRates() async {
     final gateway = _gateway;
     if (gateway == null) return false;
-    final board = boardOrNoted(await gateway.bankRates());
+    final board = boardOrNoted(await gateway.rates());
     if (board == null) return false;
-    final quoted = <String, double>{};
-    final quotedSelling = <String, double>{};
-    for (final MapEntry(key: code, value: row) in board.rates.entries) {
-      if (row.rateFor(BoardSide.buying) case final rate?) {
-        quoted[code] = rate.numerator / rate.denominator;
-      }
-      if (row.rateFor(BoardSide.selling) case final rate?) {
-        quotedSelling[code] = rate.numerator / rate.denominator;
-      }
-    }
+    final quoted = {
+      for (final MapEntry(key: code, value: rate) in board.rates.entries)
+        code: rate.numerator / rate.denominator,
+    };
     final boardDay = board.asOf.asUtcMidnight;
     return _whenQuiet(() {
       final kept = readMarketRows(marketRowsOf(_store));
@@ -196,7 +193,7 @@ final class MarketSync {
       );
       final (selling, heldSelling) = sane(
         MarketSeries.selling,
-        quotedSelling,
+        quoted,
         kept.sellRates,
         kept.doubtedSellRates,
       );
@@ -207,13 +204,7 @@ final class MarketSync {
           StateError('${doubted.length} rates set aside'),
         );
       }
-      final keptDays = carryLeftOut(
-        kept,
-        quoted,
-        quotedSelling,
-        fetched,
-        selling,
-      );
+      final keptDays = carryLeftOut(kept, quoted, quoted, fetched, selling);
       final ratesMoved =
           !mapEquals(fetched, kept.rates) ||
           !mapEquals(selling, kept.sellRates);

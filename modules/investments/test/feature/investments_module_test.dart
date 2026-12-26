@@ -17,6 +17,7 @@ void main() {
     ],
   );
   final navs = <Object?>[];
+  final fees = <ShellNav>[];
   Contributions installed() {
     final contributions = Contributions();
     InvestmentsModule.install(
@@ -26,6 +27,7 @@ void main() {
         navs.add(nav);
         return book;
       },
+      onFees: fees.add,
     );
     return contributions;
   }
@@ -50,6 +52,22 @@ void main() {
     expect(MoreOrder.investments, greaterThan(MoreOrder.reports));
     expect(contributions.of(ShellPoints.accountPages), isEmpty);
     expect(InvestmentsModule.owner.value, 'investments');
+  });
+
+  testWidgets('投資 opens what the broker charges from its top', (tester) async {
+    final frame = FakeFrame(book);
+    final page = installed().of(ShellPoints.pages).first;
+    await onScreen(
+      tester,
+      Builder(
+        builder: (context) => page.build(
+          context,
+          PageContext(book: frame, edits: frame, nav: frame),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('券商手續費'));
+    expect(fees, [frame]);
   });
 
   testWidgets('each page is built over the book and frame it is given', (
@@ -114,6 +132,7 @@ void main() {
       contributions,
       const ModuleHost(),
       reads: (_, _) => hidden,
+      onFees: (_) {},
     );
     final frame = FakeFrame(hidden);
     final more = contributions.of(ShellPoints.moreEntries).single;

@@ -101,10 +101,15 @@ final class MailFeed extends SyncJob implements MailAccess {
       : BillLock.shut;
   var _billWrong = false;
 
+  @override
+  BillFound? get billFound => _billFound;
+  BillFound? _billFound;
+
   /// A person's number has its letter in capitals, as the bank wants it.
   @override
   Future<void> openBills(String? password) async {
     _billWrong = false;
+    _billFound = null;
     _settings.openBillsWith(password?.trim().toUpperCase());
     notifyListeners();
     if (password != null) await refresh(force: true);
@@ -212,6 +217,7 @@ final class MailFeed extends SyncJob implements MailAccess {
         inflate: _inflated,
         billPassword: _settings.billPassword,
         book: captures,
+        onBill: (found) => _billFound = found,
       ));
       if (told == null) {
         // Asked for again, not tried again.

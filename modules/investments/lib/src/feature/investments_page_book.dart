@@ -88,7 +88,7 @@ final class InvestmentsPageBook {
   /// ▲ or ▼ for a holding's move today [change]; none while amounts are
   /// hidden: each holding's way is the book's own then, with one holding or
   /// all moving alike (docs/product.md, review 146 LOW-1).
-  String arrow(int change) => view.amountsHidden
+  String arrow(num change) => view.amountsHidden
       ? ''
       : change >= 0
       ? '▲'
@@ -105,11 +105,11 @@ final class InvestmentsPageBook {
   /// How far a share of [held] moved today, with its arrow ([arrow]), none
   /// when it did not move; the day of its close when that is an earlier
   /// one, and 「—」 while none came.
-  String move(Holding held) => switch (held.change) {
+  String move(Holding held) => switch (held.move) {
     _ when reads.olderClose(held.code) != null => _closeDay(held.code),
     _ when !moveKnown(held.code) => '—',
     0 => priceMove(0),
-    final change => '${arrow(change)}${priceMove(_perShare(held))}',
+    final move => '${arrow(move)}${priceMove(move)}',
   };
 
   /// [move] as a screen reader says it, the way in words: 漲 8.00; only how
@@ -120,9 +120,9 @@ final class InvestmentsPageBook {
       return InvestWords.typedOn(formatMd(day));
     }
     if (!moveKnown(held.code)) return InvestWords.noClose;
-    final size = priceMove(_perShare(held));
+    final size = priceMove(held.move);
     if (view.amountsHidden) return ListWords.moved(size);
-    return switch (held.change) {
+    return switch (held.move) {
       0 => ListWords.flat,
       > 0 => '${Words.rise} $size',
       _ => '${Words.fall} $size',
@@ -133,18 +133,15 @@ final class InvestmentsPageBook {
   String _closeDay(String code) =>
       InvestWords.closeOn(formatMd(reads.olderClose(code)!));
 
-  static double _perShare(Holding held) =>
-      held.shares == 0 ? 0 : held.change / held.shares;
-
   /// [part] of [whole], the book's own gain or move, as a signed percent
   /// ([percentOf]); its size alone ([percentSize]) while amounts are
   /// hidden.
   String percent(int part, int whole) =>
       view.amountsHidden ? percentSize(part, whole) : percentOf(part, whole);
 
-  /// The book's own yearly return [rate] as a signed percent; its size
-  /// alone while amounts are hidden.
-  String yearly(double rate) => view.amountsHidden
+  /// The book's own yearly return, or how far a price moved, [rate] as a
+  /// signed percent; its size alone while amounts are hidden.
+  String ratio(double rate) => view.amountsHidden
       ? tenthsPercent(ratioTenths(rate).abs())
       : ratioPercent(rate);
 }

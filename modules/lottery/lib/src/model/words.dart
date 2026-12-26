@@ -2,6 +2,7 @@
 /// module): its button on 更多, 發票對獎 and the form of its numbers.
 library;
 
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/display/date.dart';
 import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
@@ -21,10 +22,14 @@ abstract final class LotteryWords {
   // The period.
   static String months(DrawPeriod period) =>
       '${period.first.month}–${period.second.month} 月';
-  static String periodName(DrawPeriod period) =>
-      formatYMMMs(period.first.asUtcMidnight, period.second.asUtcMidnight);
   static String spokenPeriod(DrawPeriod period) =>
       '${formatYMMM(period.first.asUtcMidnight)}到 ${period.second.month} 月';
+
+  /// 「9–10 月」, its year said beside it.
+  static String monthsOf(DrawPeriod period) =>
+      formatMMMs(period.first.month, period.second.month);
+  static const pickPeriod = '選期別';
+  static const backToDrawn = '回最新一期';
   static const previous = Words.previousPeriod;
   static const next = Words.nextPeriod;
 
@@ -39,7 +44,7 @@ abstract final class LotteryWords {
 
   // What came of a period.
   static const noWin = '沒中';
-  static String wins(int count) => '$count 張中獎';
+  static String wins(int count) => '${countOf(count, CountUnit.sheets)}中獎';
   static String claimFrom(DateTime day) => '${formatMd(day)} 開始領';
   static String claimUntil(DateTime day) => '領到 ${formatMd(day)}';
   static const lastDay = '今天是最後一天';
@@ -56,8 +61,9 @@ abstract final class LotteryWords {
   static const typeIn = '自己輸入';
 
   // The invoices.
-  static String others(int count) => '沒中的 $count 張';
-  static String collectedHead(int count) => '這期的 $count 張';
+  static String others(int count) => '沒中的 ${countOf(count, CountUnit.sheets)}';
+  static String collectedHead(int count) =>
+      '這期的 ${countOf(count, CountUnit.sheets)}';
 
   /// How a winning number is read: which of its digits are the same.
   static String spokenWin(String number, Prize prize) => prize.digits == 8
@@ -83,10 +89,10 @@ abstract final class LotteryWords {
   static const paperHead = '紙本發票';
   static const carrierHead = '載具發票';
   static const taxHead = '所得稅';
-  static const paper = '帶發票和身分證，到超商、全聯、第一銀行或農漁會；金額大的先問櫃台';
+  static const paper = '帶發票和身分證到超商、全聯、第一銀行或農漁會';
   static const carrier = '在「統一發票兌獎」App 設好帳戶，自動匯入';
   static const tax = '三獎以上會先扣 20%';
-  static const cloudApart = '「雲端發票專屬獎」這裡沒有對，請到「統一發票兌獎」App 查';
+  static const cloudApart = '雲端專屬獎請到「統一發票兌獎」App 查';
 
   // The numbers.
   static const numbers = '中獎號碼';

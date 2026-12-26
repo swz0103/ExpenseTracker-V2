@@ -698,4 +698,37 @@ void main() {
       0,
     );
   });
+
+  test('a stock whose only close is a later day has no price on a day '
+      'before it (A56, G09)', () {
+    final close = DateTime.utc(2026, 12, 24);
+    final ledger = Ledger(
+      today: DateTime.utc(2026, 12, 25),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: starterCategories(),
+      entries: const [],
+      holdings: const [
+        Holding(
+          '0050',
+          '台灣50',
+          shares: 3000,
+          price: 89.25,
+          cost: 154000,
+          change: 0,
+        ),
+      ],
+      budgets: const [],
+      recurring: const [],
+      quotedOn: close,
+      quoteDays: {'0050': close},
+      history: MarketHistory(
+        closes: DatedFigures({
+          '0050': {BusinessDate(2026, 12, 24): 89.25},
+        }),
+      ),
+    );
+    final service = ledger.balanceService;
+    expect(service.unpricedOn(DateTime.utc(2026, 11, 25)), 1);
+    expect(service.unpricedOn(close), 0);
+  });
 }

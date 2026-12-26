@@ -5,9 +5,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Build
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 /**
  * The home-screen widget 一鍵記: what is recorded again and again, one tap
@@ -32,26 +34,44 @@ class UsualWidget : AppWidgetProvider() {
             Place(R.id.usual3, R.id.usual_name3, R.id.usual_amount3),
         )
 
-        /** At every size: from Android 12 one row of two where only that
-         *  fits; before it, all four. */
+        /** At every size: from Android 12 fewer of them where it is narrow,
+         *  and without the line over them where it is one low row; before
+         *  it, whole. */
         fun views(context: Context, usual: UsualView.Shown): RemoteViews {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return drawn(context, usual, PLACES.size)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return drawn(context, usual, PLACES.size, low = false)
+            val room = WidgetRoom.of(context)
             return RemoteViews(
-                mapOf(
-                    SizeF(180f, 110f) to drawn(context, usual, 2),
-                    SizeF(180f, 160f) to drawn(context, usual, PLACES.size),
-                ),
+                buildMap {
+                    for (most in 2..PLACES.size) for (low in listOf(true, false)) {
+                        put(SizeF(room.widthOf(most), room.usual(line = !low)), drawn(context, usual, most, low))
+                    }
+                },
             )
         }
 
-        private fun drawn(context: Context, usual: UsualView.Shown, most: Int): RemoteViews {
+        private fun drawn(context: Context, usual: UsualView.Shown, most: Int, low: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.usual_widget)
-            fill(views, context, usual, PLACES, most)
-            views.visible(R.id.usual_row1, most > 2 && usual.items.size > 2)
-            views.setOnClickPendingIntent(R.id.usual_line, MainActivity.opening(context, "", 7))
-            views.setOnClickPendingIntent(R.id.usual_empty, MainActivity.opening(context, "", 7))
+            val undo = usual.undoes?.takeIf { low }
+            // 「復原」 takes the last place of a row that has no line over it.
+            fill(views, context, usual, PLACES, if (undo == null) most else most - 1)
+            views.visible(R.id.usual_back, undo != null)
+            if (undo != null) {
+                views.setTextViewText(R.id.usual_back, usual.undo)
+                views.setOnClickPendingIntent(R.id.usual_back, WidgetTaps.undoing(context, undo))
+            }
+            if (low) {
+                // A tap that was not kept has to be said: in their place.
+                views.visible(R.id.usual_head, usual.failed)
+                views.visible(R.id.usual_places, !usual.failed && usual.items.isNotEmpty())
+                val side = px(context, 14)
+                val top = px(context, 4)
+                views.setViewPadding(R.id.usual_body, side, top, side, top)
+            }
+            views.setOnClickPendingIntent(R.id.usual_body, MainActivity.opening(context, "", 7))
             return views
         }
+
+        private fun px(context: Context, dp: Int) = (dp * context.resources.displayMetrics.density).roundToInt()
 
         /** Fills [places], [most] of them at most, with what [usual]
          *  lists, and the line over them; shared with [CombinedWidget]. */
@@ -68,8 +88,17 @@ class UsualWidget : AppWidgetProvider() {
             usual.empty?.let { views.setTextViewText(R.id.usual_empty, it) }
             for ((i, place) in places.withIndex()) {
                 val item = usual.items.getOrNull(i)?.takeIf { i < most }
-                // Not gone: the ones beside it keep their width.
-                views.setViewVisibility(place.box, if (item == null) View.INVISIBLE else View.VISIBLE)
+                // One there is room for but nothing to fill it keeps its
+                // place: the ones beside it keep their width.
+                views.setViewVisibility(
+                    place.box,
+                    if (item != null) View.VISIBLE else if (i < most) View.INVISIBLE else View.GONE,
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // The last of them ends where the card's words end.
+                    val gap = if (i == most - 1) 0f else 6f
+                    views.setViewLayoutMargin(place.box, RemoteViews.MARGIN_END, gap, TypedValue.COMPLEX_UNIT_DIP)
+                }
                 if (item == null) continue
                 views.setTextViewText(place.name, item.name)
                 views.setTextViewText(place.amount, item.amount)
@@ -111,7 +140,12 @@ internal object UsualView {
         /** Said under today's figure while something recorded here waits
          *  for the app; null when nothing does. */
         val waiting: String?,
-    )
+        /** The tap just made was not kept, which [line] says. */
+        val failed: Boolean = false,
+    ) {
+        /** Whether [line] tells of a tap, not only what the widget is. */
+        val told = failed || undoes != null
+    }
 
     fun parse(json: JSONObject): Usual {
         val items = json.optJSONArray("items")
@@ -156,6 +190,7 @@ internal object UsualView {
             undo = usual.undo,
             undoes = last?.name,
             waiting = if (last == null) null else usual.waiting,
+            failed = failed,
         )
     }
 }

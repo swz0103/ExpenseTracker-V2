@@ -147,8 +147,9 @@ final class _Series {
   }
 }
 
-/// The dated rates and closes (D58): 臺灣銀行's spot [buying] and
-/// [selling] rate of each currency (D59) and each stock's [closes], each
+/// The dated rates and closes (D58): the rate of each currency for what is
+/// held ([buying]) and what is owed ([selling]), a bank's two of the days
+/// kept from its board (D59), and each stock's [closes], each
 /// by the day the board or close is for; and, for a close fetched on a
 /// later day than it is for, that day ([closeFetchedOn], D123).
 final class MarketHistory {

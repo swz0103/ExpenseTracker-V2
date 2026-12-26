@@ -6,8 +6,8 @@ import '../../support/places.dart';
 void main() {
   setUpAll(loadFonts);
 
-  // With another month shown, 回到本月 stands under it, and the month and
-  // its arrows keep to the page at any width and text size (7.2 px over
+  // With another month shown, 回本月 stands beside it, and the month and
+  // it keep to the page at any width and text size (7.2 px over
   // at 360 dp in review 10, 81 px at 200%).
   for (final (width, text) in [
     (320.0, 1.0),
@@ -20,13 +20,13 @@ void main() {
     testWidgets('another month shown fits ${width.toInt()} dp at '
         '${(text * 100).round()}%', (tester) async {
       await show(tester, width, text, height: 800, book: demoLedger());
-      await go(tester, ['更多', '預算管理', '~上個月']);
+      await go(tester, ['更多', '預算管理', '<']);
       expect(tester.takeException(), isNull);
-      expect(find.text('回到本月'), findsOneWidget);
+      expect(find.text('回本月'), findsOneWidget);
       // Back to this month: the button goes, the month row is one line.
-      await go(tester, ['回到本月']);
+      await go(tester, ['回本月']);
       expect(tester.takeException(), isNull);
-      expect(find.text('回到本月'), findsNothing);
+      expect(find.text('回本月'), findsNothing);
     });
   }
 }

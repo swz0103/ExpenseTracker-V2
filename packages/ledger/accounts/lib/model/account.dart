@@ -16,7 +16,7 @@ enum AccountOptional {
   lastFour,
 }
 
-/// What is kept of a card's number ([Account.lastFour]): four digits.
+/// What is kept of a card's number ([Account.fours]): four digits.
 abstract final class LastFour {
   static const length = 4;
 
@@ -29,6 +29,22 @@ abstract final class LastFour {
   /// four.
   static String? read(String typed) =>
       holds(typed.trim()) ? typed.trim() : null;
+
+  /// What stands between two of a card's fours.
+  static const between = '、';
+
+  /// Every four of [typed], told apart by [between], a comma or a space,
+  /// each once; null when one of them is not four digits.
+  static List<String>? readAll(String typed) {
+    final parts = typed.split(_between).where((part) => part.isNotEmpty);
+    return parts.every(holds)
+        ? [
+            ...{...parts},
+          ]
+        : null;
+  }
+
+  static final _between = RegExp(r'[、,，\s]+');
 }
 
 final class Account {
@@ -51,6 +67,7 @@ final class Account {
     this.color,
     this.brokerDiscount,
     this.lastFour,
+    this.moreFours = const [],
   });
 
   final String id;
@@ -69,6 +86,14 @@ final class Account {
   /// when not given, else as [LastFour.holds]. No more of the number is
   /// ever kept.
   final String? lastFour;
+
+  /// The other last fours the card is named by, each as [lastFour]: a
+  /// phone pays under a number of its own, and so does a card added to
+  /// this one (附卡). Kept beside [lastFour], which an older version reads.
+  final List<String> moreFours;
+
+  /// Every last four the card is named by.
+  List<String> get fours => [?lastFour, ...moreFours];
   final String name;
   final AccountKind kind;
 
@@ -135,6 +160,7 @@ final class Account {
     int? color,
     int? brokerDiscount,
     String? lastFour,
+    List<String>? moreFours,
     Set<AccountOptional> cleared = const {},
   }) {
     T? or<T>(AccountOptional field, T? given, T? own) =>
@@ -162,6 +188,14 @@ final class Account {
         this.brokerDiscount,
       ),
       lastFour: or(AccountOptional.lastFour, lastFour, this.lastFour),
+      moreFours: moreFours ?? this.moreFours,
     );
   }
+
+  /// This account named by [fours], and by none it had besides.
+  Account withFours(List<String> fours) => copyWith(
+    lastFour: fours.firstOrNull,
+    moreFours: [...fours.skip(1)],
+    cleared: {if (fours.isEmpty) AccountOptional.lastFour},
+  );
 }

@@ -72,18 +72,25 @@ final class ReportPeriod {
     monthStart(end, by * months),
   );
 
+  /// The period in words, 「2026 年 10 月」.
   String get title {
-    final y = start.year;
-    return switch (span) {
-      ReportSpan.month => ReportWords.monthTitle(y, start.month),
-      ReportSpan.quarter => ReportWords.quarterTitle(
-        y,
-        (start.month - 1) ~/ 3 + 1,
-      ),
-      ReportSpan.year => ReportWords.yearTitle(y),
-      ReportSpan.custom => '$y/${start.month} – ${formatYM(end)}',
-    };
+    final beside = this.beside;
+    return beside == null ? name : '${formatYear(start.year)} $name';
   }
+
+  /// 「10 月」, 「第 4 季」, 「2026 年」 or 「2026/1 – 2026/10」.
+  String get name => switch (span) {
+    ReportSpan.month => formatMMM(start.month),
+    ReportSpan.quarter => ReportWords.quarterName((start.month - 1) ~/ 3 + 1),
+    ReportSpan.year => formatYear(start.year),
+    ReportSpan.custom => '${formatYM(start)} – ${formatYM(end)}',
+  };
+
+  /// The year [name] leaves out, 「2026」.
+  String? get beside => switch (span) {
+    ReportSpan.month || ReportSpan.quarter => '${start.year}',
+    ReportSpan.year || ReportSpan.custom => null,
+  };
 
   /// The stretches the charts are drawn by: weeks of a month, months of
   /// anything longer.

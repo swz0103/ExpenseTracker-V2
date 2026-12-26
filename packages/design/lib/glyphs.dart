@@ -190,6 +190,538 @@ enum Glyph {
   sun,
   inbox,
   mail,
+  // 2026-12-25: the icons of glyphs_more.json.
+  noodle,
+  hotpot,
+  bento,
+  egg,
+  fish,
+  carrot,
+  candy,
+  teapot,
+  taxi,
+  metro,
+  road,
+  charge,
+  flame,
+  building,
+  rent,
+  aircon,
+  fridge,
+  bath,
+  broom,
+  plant,
+  handbag,
+  pants,
+  hat,
+  toy,
+  online,
+  mic,
+  play,
+  mountain,
+  swim,
+  dice,
+  spa,
+  syringe,
+  pulse,
+  stroller,
+  bone,
+  board,
+  printer,
+  clock,
+  rings,
+  lantern,
+  donate,
+  elder,
+  fee,
+  fine,
+  scale,
+  bonus,
+  post,
+  broker,
+  family,
+  points,
+  voucher,
+  euro,
+  won,
+  bitcoin,
+  salad,
+  meat,
+  cheese,
+  cookie,
+  lollipop,
+  cherry,
+  lemon,
+  melon,
+  milk,
+  milkshake,
+  mug,
+  coffee,
+  bottle,
+  glassFull,
+  glassCocktail,
+  glassChampagne,
+  glassGin,
+  soup,
+  bowlChopsticks,
+  bowlSpoon,
+  toolsKitchen,
+  toolsKitchen2,
+  toolsKitchen3,
+  chefHat,
+  grill,
+  grillFork,
+  grillSpatula,
+  sausage,
+  mushroom,
+  pepper,
+  baguette,
+  cakeRoll,
+  iceCream2,
+  boiledEgg,
+  eggs,
+  salt,
+  cooker,
+  microwave,
+  blender,
+  paperBag,
+  eggCracked,
+  fishBone,
+  wheat,
+  banana,
+  avocado,
+  grape,
+  ambulance,
+  carSuv,
+  carCrane,
+  carGarage,
+  caravan,
+  camper,
+  busStop,
+  truck,
+  truckDelivery,
+  helicopter,
+  planeDeparture,
+  planeArrival,
+  moped,
+  motorbike,
+  sailboat,
+  speedboat,
+  submarine,
+  kayak,
+  rocket,
+  steeringWheel,
+  engine,
+  tir,
+  forklift,
+  tractor,
+  trafficLights,
+  trafficCone,
+  roadSign,
+  walk,
+  compass,
+  elevator,
+  stairs,
+  scooterElectric,
+  luggage,
+  manualGearbox,
+  wheel,
+  carTurbine,
+  firetruck,
+  aerialLift,
+  route,
+  parkingCircle,
+  propeller,
+  car4wd,
+  escalator,
+  armchair,
+  bulb,
+  candle,
+  desk,
+  deviceTv,
+  deviceSpeaker,
+  fence,
+  gardenCart,
+  hammer,
+  ironing,
+  paint,
+  brush,
+  plug,
+  battery3,
+  ladder,
+  shovel,
+  smartHome,
+  solarPanel,
+  toiletPaper,
+  recycle,
+  vacuumCleaner,
+  wash,
+  wall,
+  window,
+  bucket,
+  bucketDroplet,
+  spray,
+  axe,
+  buildingCottage,
+  buildingSkyscraper,
+  buildingWarehouse,
+  buildingCommunity,
+  router,
+  needleThread,
+  box,
+  chairDirector,
+  fountain,
+  homeHeart,
+  homeBolt,
+  homeDollar,
+  bedFlat,
+  alarmSmoke,
+  lamp2,
+  basket,
+  barcode,
+  hanger,
+  jacket,
+  tie,
+  sock,
+  shirtSport,
+  sunglasses,
+  discount,
+  rosetteDiscount,
+  giftCard,
+  deviceTablet,
+  deviceDesktop,
+  mouse,
+  keyboard,
+  usb,
+  cpu,
+  deviceAirpods,
+  batteryCharging,
+  razorElectric,
+  razor,
+  shoppingCartHeart,
+  hanger2,
+  deviceGamepad,
+  deviceSdCard,
+  deviceVisionPro,
+  deviceRemote,
+  umbrella2,
+  truckReturn,
+  rubberStamp,
+  cashRegister,
+  packageImport,
+  needle,
+  ballFootball,
+  ballBasketball,
+  ballBaseball,
+  ballBowling,
+  ballTennis,
+  ballVolleyball,
+  ballAmericanFootball,
+  playFootball,
+  golf,
+  bow,
+  chess,
+  cards,
+  playCard,
+  puzzle,
+  karate,
+  pingPong,
+  rollerSkating,
+  iceSkating,
+  skiJumping,
+  skateboard,
+  skateboarding,
+  scubaDiving,
+  scubaMask,
+  beach,
+  campfire,
+  guitarPick,
+  piano,
+  movie,
+  masksTheater,
+  deviceGamepad2,
+  vinyl,
+  radio,
+  confetti,
+  buildingCarousel,
+  buildingCircus,
+  buildingCastle,
+  lego,
+  binoculars,
+  video,
+  trekking,
+  fishHook,
+  tournament,
+  cricket,
+  curling,
+  horseToy,
+  chessQueen,
+  microphone2,
+  disc,
+  deviceTvOld,
+  parachute,
+  sword,
+  swords,
+  targetArrow,
+  cube,
+  buildingPavilion,
+  hotelService,
+  buildingStadium,
+  stethoscope,
+  firstAidKit,
+  faceMask,
+  bandage,
+  medicineSyrup,
+  medicalCross,
+  lungs,
+  brain,
+  ear,
+  virus,
+  dna2,
+  microscope,
+  scaleOutline,
+  wheelchair,
+  crutches,
+  handSanitizer,
+  massage,
+  physotherapist,
+  treadmill,
+  run,
+  yoga,
+  stretching,
+  nurse,
+  zzz,
+  heartRateMonitor,
+  pills,
+  eyeCheck,
+  radioactive,
+  prescription,
+  testPipe,
+  gymnastics,
+  stretching2,
+  jumpRope,
+  weight,
+  emergencyBed,
+  smoking,
+  activity,
+  disabled2,
+  backpack,
+  books,
+  notebook,
+  pencil,
+  ruler2,
+  ruler,
+  highlight,
+  certificate,
+  presentation,
+  abacus,
+  atom,
+  flask,
+  language,
+  math,
+  vocabulary,
+  fileInvoice,
+  files,
+  folder,
+  paperclip,
+  idBadge2,
+  id,
+  buildingFactory2,
+  helmet,
+  code,
+  server,
+  worldWww,
+  speakerphone,
+  writing,
+  signature,
+  news,
+  headset,
+  license,
+  ePassport,
+  telescope,
+  drone,
+  robot,
+  deviceProjector,
+  crane,
+  buildingLighthouse,
+  mailOpened,
+  listCheck,
+  userStar,
+  buildingBroadcastTower,
+  database,
+  cut,
+  world,
+  stack2,
+  heartHandshake,
+  buildingChurch,
+  man,
+  woman,
+  moodKid,
+  moodSmile,
+  grave,
+  hearts,
+  usersGroup,
+  buildingMonument,
+  friends,
+  messageHeart,
+  moodHeart,
+  cross,
+  buildingArch,
+  handLoveYou,
+  thumbUp,
+  phoneCall,
+  userHeart,
+  moodSad,
+  torii,
+  pray,
+  buildingMosque,
+  bellRinging,
+  homeHand,
+  dog,
+  cat,
+  butterfly,
+  feather,
+  pig,
+  deer,
+  horse,
+  spider,
+  bat,
+  cactus,
+  trees,
+  tree,
+  clover,
+  snowflake,
+  moonStars,
+  rainbow,
+  cloudRain,
+  wind,
+  volcano,
+  ripple,
+  temperature,
+  dogBowl,
+  planet,
+  meteor,
+  bug,
+  alien,
+  christmasTree,
+  christmasBall,
+  snowman,
+  leaf2,
+  plant2,
+  sunrise,
+  sunset2,
+  cloudSnow,
+  cloudBolt,
+  tornado,
+  hexagons,
+  fileDollar,
+  reportMoney,
+  gavel,
+  creditCardPay,
+  chartPie,
+  chartCandle,
+  contract,
+  worldDollar,
+  userDollar,
+  calendarDollar,
+  clockDollar,
+  shieldCheck,
+  shieldHeart,
+  shieldDollar,
+  carCrash,
+  buildingEstate,
+  homeShield,
+  chartLine,
+  lockDollar,
+  invoice,
+  transferIn,
+  transferOut,
+  filePercent,
+  messageDollar,
+  mailDollar,
+  trendingDown,
+  trendingUp,
+  rosetteDiscountCheck,
+  tipJar,
+  businessplan,
+  receiptRefund,
+  coin,
+  moneybag,
+  award,
+  basketDollar,
+  shoppingCartDollar,
+  cashPlus,
+  userUp,
+  heartDollar,
+  reportAnalytics,
+  stars,
+  squareRoundedPercentage,
+  bookmark,
+  pinned,
+  alarm,
+  questionMark,
+  infinity,
+  bomb,
+  ghost,
+  skull,
+  wand,
+  crystalBall,
+  zodiacLeo,
+  yinYang,
+  asterisk,
+  exclamationMark,
+  hash,
+  hexagon,
+  triangle,
+  circle,
+  square,
+  heartBroken,
+  moodAngry,
+  fingerprint,
+  handStop,
+  ufo,
+  fidgetSpinner,
+  northStar,
+  badge,
+  spiral,
+  accessPoint,
+  buildingTunnel,
+  buildingBridge,
+  magnet,
+  coinPound,
+  coinYuan,
+  coinRupee,
+  currencyBaht,
+  currencyDong,
+  currencyDollarAustralian,
+  currencyDollarCanadian,
+  currencyDollarSingapore,
+  currencyKroneSwedish,
+  currencyPeso,
+  currencyEthereum,
+  currencyReal,
+  qrcode,
+  user,
+  users,
+  cashBanknote,
+  buildingAirport,
+  moneybagPlus,
+  lockSquareRounded,
+  rosetteNumber1,
+  circleNumber2,
+  deviceMobileDollar,
+  rosette,
+  schoolBell,
+  medal2,
+  pigMoney,
+  briefcase2,
+  currencyLira,
+  currencyRubel,
+  currencyDirham,
+  cashHeart,
+  archive,
+  skip,
+  refund,
 }
 
 /// A [Glyph] at [size], in [color] or the surrounding icon colour. With
@@ -220,7 +752,7 @@ class GlyphIcon extends StatelessWidget {
       widthFactor: 1,
       heightFactor: 1,
       child: SizedBox.square(
-        dimension: size,
+        dimension: size * iconGrowth(context),
         child: CustomPaint(
           painter: GlyphPainter(glyph, ink, weight, tinted: tinted),
         ),
@@ -1048,12 +1580,17 @@ void _draw(Glyph glyph, Path t, Path p, Path f) {
       _ring(f, 6.5, 12, 1);
       _ring(f, 17.5, 12, 1);
     case Glyph.bank:
-      _poly(t, [3.5, 9.5, 12, 4.5, 20.5, 9.5], close: true);
-      _poly(p, [3.5, 9.5, 12, 4.5, 20.5, 9.5], close: true);
-      _poly(p, [7, 12.5, 7, 17]);
-      _poly(p, [12, 12.5, 12, 17]);
-      _poly(p, [17, 12.5, 17, 17]);
-      _poly(p, [4, 20, 20, 20]);
+      _svg(
+        t,
+        'M11.3 3.7a1.6 1.6 0 0 1 1.4 0l6.9 3.6c0.50.30.90.80.9 1.4a0.9 0.9 0 0 1-0.90.9H4.4a0.9 0.9 0 0 1-0.9-0.9c0-0.60.4-1.10.9-1.4Z',
+      );
+      _box(t, 3.5, 17, 20.5, 20, 1.2);
+      _svg(
+        p,
+        'M11.3 3.7a1.6 1.6 0 0 1 1.4 0l6.9 3.6c0.50.30.90.80.9 1.4a0.9 0.9 0 0 1-0.90.9H4.4a0.9 0.9 0 0 1-0.9-0.9c0-0.60.4-1.10.9-1.4Z',
+      );
+      _box(p, 3.5, 17, 20.5, 20, 1.2);
+      _svg(p, 'M6.5 9.8V17 M12 9.8V17 M17.5 9.8V17');
     case Glyph.phone:
       _box(t, 7, 3, 17, 21, 2.5);
       _box(p, 7, 3, 17, 21, 2.5);
@@ -1964,5 +2501,3721 @@ void _draw(Glyph glyph, Path t, Path p, Path f) {
         'M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z',
       );
       _svg(p, 'M4.2 7.2L12 13l7.8-5.8');
+    case Glyph.noodle:
+      _svg(t, 'M4 12h16a8 8 0 0 1-16 0Z');
+      _svg(
+        p,
+        'M4 12h16a8 8 0 0 1-16 0Z M8 12V5.5 M11 12V4.8 M14 12V4 M6 6 20 3.2',
+      );
+    case Glyph.hotpot:
+      _svg(t, 'M4.5 11h15v3.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4Z');
+      _svg(
+        p,
+        'M4.5 11h15v3.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4Z M2.8 13h1.7 M19.5 13h1.7 M8.5 8c-1-1.2 1-2 0-3.5 M12 8c-1-1.2 1-2 0-3.5 M15.5 8c-1-1.2 1-2 0-3.5 M9 21h6',
+      );
+    case Glyph.bento:
+      _box(t, 3.5, 6, 11.5, 18, 2);
+      _box(p, 3.5, 6, 20.5, 18, 2.5);
+      _svg(p, 'M12 6v12 M12 12h8.5');
+      _ring(f, 7.7, 12, 1.4);
+      _ring(f, 16.2, 9, 1);
+      _ring(f, 14.8, 15, 0.9);
+      _ring(f, 17.6, 15, 0.9);
+    case Glyph.egg:
+      _svg(
+        t,
+        'M5 13c-1.5-3 0.5-7 4-7.5 3-0.5 4 1.5 6.5 2 3 0.6 5 3 4 6.5-1 4-5 5.5-8 5-3.5-0.5-5-3-6.5-6Z',
+      );
+      _svg(
+        p,
+        'M5 13c-1.5-3 0.5-7 4-7.5 3-0.5 4 1.5 6.5 2 3 0.6 5 3 4 6.5-1 4-5 5.5-8 5-3.5-0.5-5-3-6.5-6Z',
+      );
+      _ring(p, 11.5, 12.2, 2.8);
+    case Glyph.fish:
+      _svg(t, 'M4 12c3-5 9-5.5 12.5 0-3.5 5.5-9.5 5-12.5 0Z');
+      _svg(
+        p,
+        'M4 12c3-5 9-5.5 12.5 0-3.5 5.5-9.5 5-12.5 0Z M16.5 12 20.5 8.5v7Z',
+      );
+      _ring(f, 8, 11, 1);
+    case Glyph.carrot:
+      _svg(
+        t,
+        'M14.5 9.5c1.5 1.5 1 3.5-0.5 5-2.5 2.5-6.5 4.5-9 5 0.5-2.5 2.5-6.5 5-9 1.5-1.5 3-2.5 4.5-1Z',
+      );
+      _svg(
+        p,
+        'M14.5 9.5c1.5 1.5 1 3.5-0.5 5-2.5 2.5-6.5 4.5-9 5 0.5-2.5 2.5-6.5 5-9 1.5-1.5 3-2.5 4.5-1Z M14.5 9.5 19 5 M15 9c-0.5-2 0-4 1.5-5 M15 9c2 0.5 4 0 5-1.5 M9.5 12l1.8 1.8',
+      );
+    case Glyph.candy:
+      _ring(t, 12, 12, 4);
+      _ring(p, 12, 12, 4);
+      _svg(
+        p,
+        'M9.2 9.2 5 8l-0.5-3.5L8 5l1.2 4.2Z M14.8 14.8 19 16l0.5 3.5L16 19l-1.2-4.2Z M10.3 13.7l3.4-3.4',
+      );
+    case Glyph.teapot:
+      _svg(t, 'M7 10h10v5a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4Z');
+      _svg(
+        p,
+        'M7 10h10v5a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4Z M9 10a3 3 0 0 1 6 0 M17 11.5h1.5a2 2 0 0 1 0 4.5H17 M7 14.5c-2 0-1.5-3-3.5-3.5',
+      );
+      _ring(f, 12, 5.6, 1.1);
+    case Glyph.taxi:
+      _svg(t, 'M4 11.5h16V17.5H4Z');
+      _svg(
+        p,
+        'M5.5 11.5 7.3 7.6A2 2 0 0 1 9.1 6.5h5.8a2 2 0 0 1 1.8 1.1l1.8 3.9 M5.5 11.5h13A1.5 1.5 0 0 1 20 13v4.5H4V13a1.5 1.5 0 0 1 1.5-1.5Z M10 6.5V3.8h4V6.5 M6.2 17.5V20 M17.8 17.5V20 M10 14.6h4',
+      );
+      _ring(f, 7.2, 14.5, 1.05);
+      _ring(f, 16.8, 14.5, 1.05);
+    case Glyph.metro:
+      _box(t, 5.5, 4, 18.5, 11, 3);
+      _box(p, 5.5, 4, 18.5, 17, 3.5);
+      _svg(p, 'M5.5 11h13 M12 4v7 M8.5 17 6.5 20.5 M15.5 17l2 3.5');
+      _ring(f, 8.8, 14, 1);
+      _ring(f, 15.2, 14, 1);
+    case Glyph.road:
+      _svg(t, 'M9 4.5h6L19.5 20h-15Z');
+      _svg(p, 'M9 4.5 4.5 20 M15 4.5 19.5 20 M12 5v2.5 M12 10.5v3 M12 16.5V20');
+    case Glyph.charge:
+      _box(t, 5, 4, 13.5, 20, 2);
+      _svg(
+        p,
+        'M5 20V6a2 2 0 0 1 2-2h4.5a2 2 0 0 1 2 2v14 M3.5 20h11.5 M13.5 11h1.5a1.5 1.5 0 0 1 1.5 1.5v3a1.7 1.7 0 0 0 3.4 0V9.5L17.5 7 M9.8 7.5 7.8 11.2h3L8.8 15',
+      );
+    case Glyph.flame:
+      _svg(
+        t,
+        'M12 20.5a3.5 3.5 0 0 1-3.5-3.5c0-2 2-3 3.5-5 1.5 2 3.5 3 3.5 5a3.5 3.5 0 0 1-3.5 3.5Z',
+      );
+      _svg(
+        p,
+        'M12 3.5c0.5 3.5 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5 0.2 1.50.8 2.3 1.8 2.5C10 9 10.5 6 12 3.5Z',
+      );
+    case Glyph.building:
+      _box(t, 5, 4, 14, 20, 1.5);
+      _svg(
+        p,
+        'M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20 M14 10h3.5a1.5 1.5 0 0 1 1.5 1.5V20 M3.5 20h17 M8 20v-3h3v3',
+      );
+      _ring(f, 8, 8, 0.9);
+      _ring(f, 11, 8, 0.9);
+      _ring(f, 8, 12, 0.9);
+      _ring(f, 11, 12, 0.9);
+    case Glyph.rent:
+      _svg(t, 'M4.5 10.5 10.5 5l6 5.5V19H4.5Z');
+      _svg(
+        p,
+        'M3.5 11.3 9.8 5.6a1.1 1.1 0 0 1 1.5 0L14.5 8.5 M5 10v8a1.5 1.5 0 0 0 1.5 1.5H11',
+      );
+      _ring(p, 16, 13, 2.5);
+      _svg(p, 'M16 15.5v5 M16 18h2');
+    case Glyph.aircon:
+      _box(t, 3.5, 5, 20.5, 12.5, 2);
+      _box(p, 3.5, 5, 20.5, 12.5, 2);
+      _svg(
+        p,
+        'M7 9.8h10 M8 15.5c-1 1.5 1 2.5 0 4 M12 15.5c-1 1.5 1 2.5 0 4 M16 15.5c-1 1.5 1 2.5 0 4',
+      );
+    case Glyph.fridge:
+      _box(t, 6, 3.5, 18, 10, 2);
+      _box(p, 6, 3.5, 18, 20.5, 2.5);
+      _svg(p, 'M6 10h12 M9 6v1.8 M9 12.5v3');
+    case Glyph.bath:
+      _svg(t, 'M3.5 12h17v2a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4Z');
+      _svg(
+        p,
+        'M3.5 12h17v2a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4Z M6 12V6.5a2.2 2.2 0 0 1 4.4 0 M8.6 7.5h3.6 M7 18l-1 2.2 M17 18l1 2.2',
+      );
+    case Glyph.broom:
+      _svg(t, 'M7.5 12.5h9L18 20H6Z');
+      _svg(
+        p,
+        'M12 3.5v6 M9 9.5h6a1.5 1.5 0 0 1 1.5 1.5v1.5h-9V11A1.5 1.5 0 0 1 9 9.5Z M7.5 12.5 6 20h12l-1.5-7.5 M10 20v-3 M14 20v-3',
+      );
+    case Glyph.plant:
+      _svg(t, 'M7.5 14.5h9l-1 6h-7Z');
+      _svg(
+        p,
+        'M7.5 14.5h9l-1 6h-7Z M12 14.5V9 M12 10c-3.50.5-5.5-1.5-5.5-4.5C9.5 5.5 12 7 12 10Z M12 9c0-3 2-5 5-5 0.2 3-1.5 5.2-5 5Z',
+      );
+    case Glyph.handbag:
+      _svg(t, 'M5 9.5h14l1 4.5H4Z');
+      _svg(
+        p,
+        'M6.3 9.5h11.4a1.5 1.5 0 0 1 1.5 1.3l1 7a1.9 1.9 0 0 1-1.9 2.2H5.7a1.9 1.9 0 0 1-1.9-2.2l1-7a1.5 1.5 0 0 1 1.5-1.3Z M7.5 9.5C7.5 6 9.2 4 12 4s4.5 2 4.5 5.5 M4.3 14h6 M13.7 14h6',
+      );
+      _ring(p, 12, 14, 1.7);
+    case Glyph.pants:
+      _svg(t, 'M7 4h10l1.5 16h-5L12 10l-1.5 10h-5Z');
+      _svg(p, 'M7 4h10l1.5 16h-5L12 10l-1.5 10h-5Z M6.7 7.5h10.6');
+    case Glyph.hat:
+      _svg(t, 'M7 14.5V10a5 5 0 0 1 10 0v4.5Z');
+      _svg(
+        p,
+        'M7 14.5V10a5 5 0 0 1 10 0v4.5 M3.5 17c2-2 5-2.8 8.5-2.8s6.50.8 8.5 2.8c-2 1.2-5 1.7-8.5 1.7S5.5 18.2 3.5 17Z M7 11.8h10',
+      );
+    case Glyph.toy:
+      _ring(t, 12, 13, 6.5);
+      _svg(
+        p,
+        'M12 6.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13Z M7.3 8.5A2.6 2.6 0 1 1 9.8 6.6 M14.2 6.6a2.6 2.6 0 1 1 2.5 1.9 M10.5 15.5a2 2 0 0 0 3 0',
+      );
+      _ring(f, 9.6, 12, 0.9);
+      _ring(f, 14.4, 12, 0.9);
+      _ring(f, 12, 14, 0.9);
+    case Glyph.online:
+      _box(t, 3.5, 4.5, 20.5, 8.5, 2);
+      _box(p, 3.5, 4.5, 20.5, 18, 2);
+      _svg(p, 'M3.5 8.5h17 M9 12l1.2 3.5h3.6L15 12Z M9.5 20.5h5');
+    case Glyph.mic:
+      _svg(t, 'M12 3.5a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-4a3 3 0 0 1 3-3Z');
+      _svg(
+        p,
+        'M12 3.5a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-4a3 3 0 0 1 3-3Z M6 10.5a6 6 0 0 0 12 0 M12 16.5V20 M8.5 20h7',
+      );
+    case Glyph.play:
+      _box(t, 3.5, 5, 20.5, 19, 3);
+      _box(p, 3.5, 5, 20.5, 19, 3);
+      _svg(p, 'M10 8.8v6.4l5.2-3.2Z');
+    case Glyph.mountain:
+      _svg(t, 'M3 19 9.5 7l3.5 6 2-3 6 9Z');
+      _svg(p, 'M3 19 9.5 7l3.5 6.2 2-3L21 19Z M7.6 10.5l1.9 1.5 1.9-1.7');
+    case Glyph.swim:
+      _ring(t, 17, 8.5, 2.2);
+      _ring(p, 17, 8.5, 2.2);
+      _svg(
+        p,
+        'M4 13.5l4.5-3.5-1-2.5 5-2 M8.5 10l4.5 3.5 M3.5 17c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2 1.5 1.2 3 1.2 M5 20.7h13',
+      );
+    case Glyph.dice:
+      _box(t, 4.5, 4.5, 19.5, 19.5, 3.5);
+      _box(p, 4.5, 4.5, 19.5, 19.5, 3.5);
+      _ring(f, 8.8, 8.8, 1.3);
+      _ring(f, 15.2, 8.8, 1.3);
+      _ring(f, 12, 12, 1.3);
+      _ring(f, 8.8, 15.2, 1.3);
+      _ring(f, 15.2, 15.2, 1.3);
+    case Glyph.spa:
+      _svg(
+        t,
+        'M12 6c2.5 2.5 3.5 5 3.5 7.5S14 18 12 19c-2-1-3.5-3-3.5-5.5S9.5 8.5 12 6Z',
+      );
+      _svg(
+        p,
+        'M12 6c2.5 2.5 3.5 5 3.5 7.5S14 18 12 19c-2-1-3.5-3-3.5-5.5S9.5 8.5 12 6Z M8.6 12C7 10.8 5.2 10.3 3.5 10.5c0.3 4.5 3.5 8 8.5 8.5 5-0.5 8.2-4 8.5-8.5-1.7-0.2-3.50.3-5.1 1.5',
+      );
+    case Glyph.syringe:
+      _svg(t, 'M7 13.5 13.5 7l3.5 3.5L10.5 17Z');
+      _svg(
+        p,
+        'M7 13.5 13.5 7l3.5 3.5L10.5 17H7Z M7 17l-3 3 M15.2 8.8 18 6 M16 4l4 4 M10 10.5l1.8 1.8 M12.5 8l1.8 1.8',
+      );
+    case Glyph.pulse:
+      _svg(
+        t,
+        'M12 19.5C6 15.5 4 12.5 4 9.5a4.2 4.2 0 0 1 8-2 4.2 4.2 0 0 1 8 2c0 3-2 6-8 10Z',
+      );
+      _svg(
+        p,
+        'M12 19.5C6 15.5 4 12.5 4 9.5a4.2 4.2 0 0 1 8-2 4.2 4.2 0 0 1 8 2c0 3-2 6-8 10Z M6.5 12h2.8l1.5-3 2.2 5.5 1.5-2.5h3',
+      );
+    case Glyph.stroller:
+      _svg(t, 'M5 12a7 7 0 0 1 7-7v7Z');
+      _svg(
+        p,
+        'M5 12a7 7 0 0 1 7-7v7Z M5 12h12.5 M17.5 12 20 7h1 M5 12a5 5 0 0 0 5 4h3a4.5 4.5 0 0 0 4.5-4',
+      );
+      _ring(p, 8.5, 18.8, 1.5);
+      _ring(p, 15, 18.8, 1.5);
+    case Glyph.bone:
+      _svg(t, 'M8.5 11 11 8.5l4.5 4.5L13 15.5Z');
+      _svg(
+        p,
+        'M8.5 11.5 6.2 11a2.3 2.3 0 1 1 1.5-3.3 2.3 2.3 0 1 1 3.8 1.3l3.5 3.5 2.30.5a2.3 2.3 0 1 1-1.5 3.3 2.3 2.3 0 1 1-3.8-1.3Z',
+      );
+    case Glyph.board:
+      _box(t, 3.5, 4.5, 20.5, 15.5, 2);
+      _box(p, 3.5, 4.5, 20.5, 15.5, 2);
+      _svg(p, 'M7 11.5l2.5-3 2 2 2.5-3 M12 15.5V20 M8.5 20h7 M15 12.2h2.5');
+    case Glyph.printer:
+      _box(t, 4, 9, 20, 16.5, 2);
+      _svg(
+        p,
+        'M7.5 9V4h9v5 M7.5 16.5H6a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2h-1.5 M7.5 13.5h9V20h-9Z',
+      );
+      _ring(f, 16.8, 11.3, 0.8);
+    case Glyph.clock:
+      _ring(t, 12, 12, 8);
+      _ring(p, 12, 12, 8);
+      _svg(p, 'M12 7.5V12l3 2');
+    case Glyph.rings:
+      _svg(t, 'M9 9a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z');
+      _svg(
+        p,
+        'M9 9a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z M13.3 9.5a5 5 0 1 1 0 9 M7.2 6.5 9 9l1.8-2.5L9.8 4.5H8.2Z',
+      );
+    case Glyph.lantern:
+      _svg(t, 'M8 7h8a6 6 0 0 1 0 10H8A6 6 0 0 1 8 7Z');
+      _svg(
+        p,
+        'M8 7h8a6 6 0 0 1 0 10H8A6 6 0 0 1 8 7Z M12 3.5V7 M9 7c-1.5 3-1.5 7 0 10 M15 7c1.5 3 1.5 7 0 10 M12 17v4',
+      );
+    case Glyph.donate:
+      _svg(
+        t,
+        'M12 11.5C9 9.5 8 8 8 6.5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 1.5-1 3-4 5Z',
+      );
+      _svg(
+        p,
+        'M12 11.5C9 9.5 8 8 8 6.5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 1.5-1 3-4 5Z M3.5 14.5h3.2l3 1.5h3a1.3 1.3 0 0 1 0 2.6H9.5 M13.8 17.2 18.5 15a1.4 1.4 0 0 1 1.3 2.5l-5.3 3H8.5l-1.8-1H3.5',
+      );
+    case Glyph.elder:
+      _svg(t, 'M4 20v-2.5a5.5 5.5 0 0 1 11 0V20Z');
+      _ring(p, 9.5, 8, 3);
+      _svg(
+        p,
+        'M4 20v-2a5.5 5.5 0 0 1 11 0v2 M17.5 10.8c-2-1.3-2.7-2.3-2.7-3.5a1.5 1.5 0 0 1 2.7-0.8 1.5 1.5 0 0 1 2.70.8c0 1.2-0.7 2.2-2.7 3.5Z',
+      );
+    case Glyph.fee:
+      _ring(t, 10.5, 10.5, 6.5);
+      _ring(p, 10.5, 10.5, 6.5);
+      _svg(p, 'M8 10.5h5 M15.5 18.5h5');
+    case Glyph.fine:
+      _svg(t, 'M12 4.5 21 19.5H3Z');
+      _svg(
+        p,
+        'M10.9 5.2a1.3 1.3 0 0 1 2.2 0l7.3 12.3a1.3 1.3 0 0 1-1.1 2H4.7a1.3 1.3 0 0 1-1.1-2Z M12 10v4.5',
+      );
+      _ring(f, 12, 16.9, 0.95);
+    case Glyph.scale:
+      _svg(t, 'M4 14h5a2.5 2.5 0 0 1-5 0Z M15 14h5a2.5 2.5 0 0 1-5 0Z');
+      _svg(
+        p,
+        'M12 4v15.5 M8 19.5h8 M5.5 7h13 M6.5 7 4 14h5Z M17.5 7 15 14h5Z M4 14a2.5 2.5 0 0 0 5 0 M15 14a2.5 2.5 0 0 0 5 0',
+      );
+    case Glyph.bonus:
+      _box(t, 4, 10, 20, 20, 2);
+      _svg(
+        p,
+        'M5.5 10h13A1.5 1.5 0 0 1 20 11.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-7A1.5 1.5 0 0 1 5.5 10Z M12 3.5v3 M6.5 5l1.5 2 M17.5 5 16 7',
+      );
+      _ring(p, 12, 15, 2.3);
+    case Glyph.post:
+      _svg(t, 'M4 17V11a4 4 0 0 1 8 0v6Z');
+      _svg(
+        p,
+        'M8 7h8a4 4 0 0 1 4 4v6H4v-6a4 4 0 0 1 8 0v6 M12 17v3.5 M15 12.5h2.5 M6.5 11.5h3',
+      );
+    case Glyph.broker:
+      _box(t, 4, 12, 8, 19.5, 1);
+      _box(t, 10, 8, 14, 19.5, 1);
+      _box(t, 16, 5, 20, 19.5, 1);
+      _box(p, 4, 12, 8, 19.5, 1);
+      _box(p, 10, 8, 14, 19.5, 1);
+      _box(p, 16, 5, 20, 19.5, 1);
+    case Glyph.family:
+      _svg(t, 'M4.5 19.5v-7L12 6l7.5 6.5v7Z');
+      _svg(
+        p,
+        'M3.5 12.5 11 5.8a1.5 1.5 0 0 1 2 0l7.5 6.7 M5.5 11v7a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-7 M12 17.2c-2-1.3-2.7-2.3-2.7-3.3a1.4 1.4 0 0 1 2.7-0.6 1.4 1.4 0 0 1 2.70.6c0 1-0.7 2-2.7 3.3Z',
+      );
+    case Glyph.points:
+      _ring(t, 12, 12, 8);
+      _ring(p, 12, 12, 8);
+      _svg(p, 'M10 16.5v-9h2.8a2.7 2.7 0 0 1 0 5.4H10');
+    case Glyph.voucher:
+      _svg(t, 'M4 7.5h9v9H4Z');
+      _svg(
+        p,
+        'M5 7h14a1 1 0 0 1 1 1v2.2a1.9 1.9 0 0 0 0 3.6V16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2.2a1.9 1.9 0 0 0 0-3.6V8a1 1 0 0 1 1-1Z M13.5 7v2 M13.5 11v2 M13.5 15v2',
+      );
+    case Glyph.euro:
+      _ring(t, 12, 12, 8.5);
+      _ring(p, 12, 12, 8.5);
+      _svg(p, 'M15.5 8.5A4.5 4.5 0 1 0 15.5 15.5 M7 10.8h6 M7 13.2h6');
+    case Glyph.won:
+      _ring(t, 12, 12, 8.5);
+      _ring(p, 12, 12, 8.5);
+      _svg(p, 'M8 8l2 8 2-6.5 2 6.5 2-8 M6.8 11.5h10.4');
+    case Glyph.bitcoin:
+      _ring(t, 12, 12, 8.5);
+      _ring(p, 12, 12, 8.5);
+      _svg(
+        p,
+        'M9.5 8h3.5a2 2 0 0 1 0 4H9.5Z M9.5 12h4a2 2 0 0 1 0 4h-4Z M10.7 6.5V8 M13 6.5V8 M10.7 16v1.5 M13 16v1.5',
+      );
+    case Glyph.salad:
+      _svg(
+        t,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1 M18.5 11c0.35 -1.02 0.43 -2.24 0.5 -3.71v-1.29h-2.26c-2.83 0 -4.62 0.8 -5.64 2.08 M5.25 11.01a12.2 12.2 0 0 1 -0.26 -2.01v-1h1.75c0.98 0 1.8 0.12 2.48 0.35 M8 8l1 -4l4 2.5 M13 11v-0.5a2.5 2.5 0 1 0 -5 0v0.5',
+      );
+    case Glyph.meat:
+      _svg(
+        t,
+        'M5.9 18.6c2.73 2.73 5.9 4 7.07 2.83c1.17 -1.17 -0.09 -4.34 -2.83 -7.07c-2.73 -2.73 -5.9 -4 -7.07 -2.83c-1.17 1.17 0.09 4.34 2.83 7.07',
+      );
+      _svg(
+        p,
+        'M13.62 8.38l1.97 -1.97a2 2 0 1 1 3.41 -1.42a2 2 0 1 1 -1.41 3.41l-1.82 1.82 M5.9 18.6c2.73 2.73 5.9 4 7.07 2.83c1.17 -1.17 -0.09 -4.34 -2.83 -7.07c-2.73 -2.73 -5.9 -4 -7.07 -2.83c-1.17 1.17 0.09 4.34 2.83 7.07 M7.5 16l1 1 M12.97 21.43c3.9 -3.91 4.86 -9.29 2.12 -12.02c-2.73 -2.73 -8.12 -1.78 -12.02 2.12',
+      );
+    case Glyph.cheese:
+      _svg(
+        p,
+        'M4.52 20.01l16.48 -0.01v-3.5a2 2 0 1 1 0 -4v-3.5h-16.72 M21 9l-9.38 -4.99c-2.51 0.12 -4.76 1.42 -6.33 3.42c-1.42 1.82 -2.29 4.22 -2.29 6.85c0 2.12 0.56 4.08 1.52 5.72',
+      );
+      _ring(f, 15, 13, 1.1);
+      _ring(f, 8, 13, 1.1);
+      _ring(f, 11, 16, 1.1);
+    case Glyph.cookie:
+      _svg(
+        t,
+        'M13.15 3.48l2.67 1.1a4 4 0 0 0 4.66 6.14l0.05 0.13a3 3 0 0 1 0 2.3c-0.5 0.79 -0.84 1.4 -1.02 1.85c-0.19 0.46 -0.41 1.19 -0.66 2.22a3 3 0 0 1 -1.62 1.62c-1.05 0.26 -1.79 0.48 -2.22 0.66c-0.47 0.2 -1.09 0.54 -1.85 1.02a3 3 0 0 1 -2.3 0c-0.8 -0.5 -1.42 -0.84 -1.85 -1.02c-0.47 -0.19 -1.21 -0.41 -2.22 -0.66a3 3 0 0 1 -1.62 -1.62c-0.26 -1.05 -0.48 -1.79 -0.66 -2.22c-0.2 -0.48 -0.54 -1.1 -1.02 -1.85a3 3 0 0 1 0 -2.3c0.48 -0.74 0.82 -1.36 1.02 -1.85c0.17 -0.41 0.39 -1.15 0.66 -2.22a3 3 0 0 1 1.62 -1.62c1.03 -0.26 1.77 -0.48 2.22 -0.66c0.46 -0.19 1.08 -0.53 1.85 -1.02a3 3 0 0 1 2.3 0',
+      );
+      _svg(
+        p,
+        'M13.15 3.48l2.67 1.1a4 4 0 0 0 4.66 6.14l0.05 0.13a3 3 0 0 1 0 2.3c-0.5 0.79 -0.84 1.4 -1.02 1.85c-0.19 0.46 -0.41 1.19 -0.66 2.22a3 3 0 0 1 -1.62 1.62c-1.05 0.26 -1.79 0.48 -2.22 0.66c-0.47 0.2 -1.09 0.54 -1.85 1.02a3 3 0 0 1 -2.3 0c-0.8 -0.5 -1.42 -0.84 -1.85 -1.02c-0.47 -0.19 -1.21 -0.41 -2.22 -0.66a3 3 0 0 1 -1.62 -1.62c-0.26 -1.05 -0.48 -1.79 -0.66 -2.22c-0.2 -0.48 -0.54 -1.1 -1.02 -1.85a3 3 0 0 1 0 -2.3c0.48 -0.74 0.82 -1.36 1.02 -1.85c0.17 -0.41 0.39 -1.15 0.66 -2.22a3 3 0 0 1 1.62 -1.62c1.03 -0.26 1.77 -0.48 2.22 -0.66c0.46 -0.19 1.08 -0.53 1.85 -1.02a3 3 0 0 1 2.3 0',
+      );
+      _ring(f, 8, 13, 1.1);
+      _ring(f, 12, 17, 1.1);
+      _ring(f, 12, 12, 1.1);
+      _ring(f, 16, 14, 1.1);
+      _ring(f, 11, 8, 1.1);
+    case Glyph.lollipop:
+      _svg(t, 'M7 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0');
+      _svg(
+        p,
+        'M7 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 10a3.5 3.5 0 0 0 -7 0 M14 10a3.5 3.5 0 0 1 -7 0 M14 17a3.5 3.5 0 0 0 0 -7 M14 3a3.5 3.5 0 0 0 0 7 M3 21l6 -6',
+      );
+    case Glyph.cherry:
+      _svg(t, 'M4 16.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0');
+      _svg(
+        p,
+        'M4 16.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0 M14 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M9 13c0.37 -2 1.87 -3.87 4.5 -5.6 M17 15c-1.33 -2.33 -2.33 -5.33 -1 -9 M5 6c3.67 -2.67 7.33 -2.67 11 0c-3.67 2.67 -7.33 2.67 -11 0',
+      );
+    case Glyph.lemon:
+      _svg(
+        t,
+        'M17.54 3.39c3.9 3.91 3.9 10.24 0 14.14c-3.91 3.9 -10.24 3.9 -14.14 0l14.14 -14.14',
+      );
+      _svg(
+        p,
+        'M17.54 3.39c3.9 3.91 3.9 10.24 0 14.14c-3.91 3.9 -10.24 3.9 -14.14 0l14.14 -14.14 M5.87 15.06a6.5 6.5 0 0 0 9.19 -9.19 M10.46 10.46l4.6 4.6 M10.46 10.46v6.36 M10.46 10.46h6.36',
+      );
+    case Glyph.melon:
+      _svg(
+        t,
+        'M20 10c0 5.52 -4.48 10 -10 10a9.97 9.97 0 0 1 -6.98 -2.84l4.34 -4.15a4 4 0 0 0 5.76 -5.51l4.34 -4.15a9.96 9.96 0 0 1 2.54 6.66',
+      );
+      _svg(
+        p,
+        'M20 10c0 5.52 -4.48 10 -10 10a9.97 9.97 0 0 1 -6.98 -2.84l4.34 -4.15a4 4 0 0 0 5.76 -5.51l4.34 -4.15a9.96 9.96 0 0 1 2.54 6.66',
+      );
+    case Glyph.milk:
+      _svg(t, 'M8 6h8v-2a1 1 0 0 0 -1 -1h-6a1 1 0 0 0 -1 1v2');
+      _svg(
+        p,
+        'M8 6h8v-2a1 1 0 0 0 -1 -1h-6a1 1 0 0 0 -1 1v2 M16 6l1.09 1.76a6 6 0 0 1 0.91 3.17v8.07a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8.07a6 6 0 0 1 0.91 -3.17l1.09 -1.76 M10 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 10h4',
+      );
+    case Glyph.milkshake:
+      _svg(
+        t,
+        'M6 11a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1l0 -1',
+      );
+      _svg(
+        p,
+        'M17 10a5 5 0 0 0 -10 0 M6 11a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1l0 -1 M7 13l1.81 7.24a1 1 0 0 0 0.97 0.76h4.44a1 1 0 0 0 0.97 -0.76l1.81 -7.24 M12 5v-2',
+      );
+    case Glyph.mug:
+      _svg(
+        t,
+        'M4.08 5h10.83a1.08 1.08 0 0 1 1.08 1.08v8.62c0 2.38 -1.94 4.31 -4.33 4.31h-4.33c-2.39 0 -4.33 -1.93 -4.33 -4.31v-8.62a1.08 1.08 0 0 1 1.08 -1.08',
+      );
+      _svg(
+        p,
+        'M4.08 5h10.83a1.08 1.08 0 0 1 1.08 1.08v8.62c0 2.38 -1.94 4.31 -4.33 4.31h-4.33c-2.39 0 -4.33 -1.93 -4.33 -4.31v-8.62a1.08 1.08 0 0 1 1.08 -1.08 M16 8h2.5c1.38 0 2.5 1.04 2.5 2.33v2.33c0 1.29 -1.12 2.33 -2.5 2.33h-2.5',
+      );
+    case Glyph.coffee:
+      _svg(t, 'M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5');
+      _svg(
+        p,
+        'M3 14c0.83 0.64 2.08 1.02 3.5 1c1.42 0.02 2.67 -0.36 3.5 -1c0.83 -0.64 2.08 -1.02 3.5 -1c1.42 -0.02 2.67 0.36 3.5 1 M8 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2 M12 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2 M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5 M16.75 16.73a3 3 0 1 0 0.25 -5.55',
+      );
+    case Glyph.bottle:
+      _svg(t, 'M10 5h4v-2a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v2');
+      _svg(
+        p,
+        'M10 5h4v-2a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v2 M14 3.5c0 1.63 0.51 3.21 1.45 4.54l0.05 0.07a8.09 8.09 0 0 1 1.5 4.69v6.2a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-6.2c0 -1.68 0.52 -3.32 1.5 -4.69l0.05 -0.07a7.82 7.82 0 0 0 1.45 -4.54 M7 14.8a2.4 2.4 0 0 0 1 -0.8a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 1 -0.81',
+      );
+    case Glyph.glassFull:
+      _svg(t, 'M17 3l1 7c0 3.01 -2.69 5 -6 5s-6 -1.99 -6 -5l1 -7h10');
+      _svg(
+        p,
+        'M8 21l8 0 M12 15l0 6 M17 3l1 7c0 3.01 -2.69 5 -6 5s-6 -1.99 -6 -5l1 -7h10 M6 10a5 5 0 0 1 6 0a5 5 0 0 0 6 0',
+      );
+    case Glyph.glassCocktail:
+      _svg(t, 'M5 5a7 2 0 1 0 14 0a7 2 0 1 0 -14 0');
+      _svg(
+        p,
+        'M8 21h8 M12 15v6 M5 5a7 2 0 1 0 14 0a7 2 0 1 0 -14 0 M5 5v0.39c0 0.43 0.13 0.85 0.36 1.21l5 7.51c0.63 0.95 1.88 1.18 2.79 0.52c0.19 -0.14 0.36 -0.32 0.49 -0.52l5 -7.51c0.24 -0.35 0.36 -0.77 0.36 -1.21v-0.39',
+      );
+    case Glyph.glassChampagne:
+      _svg(t, 'M8 5a4 2 0 1 0 8 0a4 2 0 1 0 -8 0');
+      _svg(
+        p,
+        'M9 21h6 M12 16v5 M8 5a4 2 0 1 0 8 0a4 2 0 1 0 -8 0 M8 5c0 6.08 1.79 11 4 11s4 -4.92 4 -11',
+      );
+    case Glyph.glassGin:
+      _svg(t, 'M5.5 5a6.5 2 0 1 0 13 0a6.5 2 0 1 0 -13 0');
+      _svg(
+        p,
+        'M8 21h8 M12 15v6 M5.5 5a6.5 2 0 1 0 13 0a6.5 2 0 1 0 -13 0 M5.75 4.5c-0.61 0.75 -0.75 2 -0.75 3.5a7 7 0 0 0 14 0c0 -1.5 -0.09 -2.75 -0.75 -3.5',
+      );
+    case Glyph.soup:
+      _svg(
+        t,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1 M12 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2 M16 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2 M8 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2',
+      );
+    case Glyph.bowlChopsticks:
+      _svg(
+        t,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1 M19 7l-14 1 M19 2l-14 3',
+      );
+    case Glyph.bowlSpoon:
+      _svg(
+        t,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 11h16a1 1 0 0 1 1 1v0.5c0 1.5 -2.52 5.57 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.69 -1.05 -4 -5 -4 -6.5v-0.5a1 1 0 0 1 1 -1 M8 7c1.66 0 3 -0.9 3 -2s-1.34 -2 -3 -2s-3 0.9 -3 2s1.34 2 3 2 M11 5h9',
+      );
+    case Glyph.toolsKitchen:
+      _svg(t, 'M4 3h8l-1 9h-6l-1 -9');
+      _svg(
+        p,
+        'M4 3h8l-1 9h-6l-1 -9 M7 18h2v3h-2l0 -3 M20 3v12h-5c-0.02 -3.68 0.18 -7.41 5 -12 M20 15v6h-1v-3 M8 12l0 6',
+      );
+    case Glyph.toolsKitchen2:
+      _svg(
+        t,
+        'M19 3 L19 15 L14 15 L14 14.1 L14 13.2 L14.1 12.2 L14.2 11.3 L14.4 10.3 L14.7 9.3 L15.1 8.3 L15.6 7.3 L16.2 6.3 L17 5.2 L17.9 4.1 L19 3Z',
+      );
+      _svg(
+        p,
+        'M19 3v12h-5c-0.02 -3.68 0.18 -7.41 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3',
+      );
+    case Glyph.toolsKitchen3:
+      _svg(t, 'M14 8a3 4 0 1 0 6 0a3 4 0 1 0 -6 0');
+      _svg(
+        p,
+        'M7 4v17m-3 -17v3a3 3 0 1 0 6 0v-3 M14 8a3 4 0 1 0 6 0a3 4 0 1 0 -6 0 M17 12v9',
+      );
+    case Glyph.chefHat:
+      _svg(
+        t,
+        'M12 3c1.92 0 3.52 1.35 3.91 3.15a4 4 0 0 1 2.09 7.72l0 7.13h-12v-7.13a4 4 0 1 1 2.09 -7.72a4 4 0 0 1 3.91 -3.15',
+      );
+      _svg(
+        p,
+        'M12 3c1.92 0 3.52 1.35 3.91 3.15a4 4 0 0 1 2.09 7.72l0 7.13h-12v-7.13a4 4 0 1 1 2.09 -7.72a4 4 0 0 1 3.91 -3.15 M6.16 17.01l11.84 -0.01',
+      );
+    case Glyph.grill:
+      _svg(t, 'M19 8h-14a6 6 0 0 0 6 6h2a6 6 0 0 0 6 -5.78l0 -0.23');
+      _svg(
+        p,
+        'M19 8h-14a6 6 0 0 0 6 6h2a6 6 0 0 0 6 -5.78l0 -0.23 M17 20a2 2 0 1 1 0 -4a2 2 0 0 1 0 4 M15 14l1 2 M9 14l-3 6 M15 18h-8 M15 5v-1 M12 5v-1 M9 5v-1',
+      );
+    case Glyph.grillFork:
+      _svg(
+        t,
+        'M19.35 16.57l1.08 1.08a1.96 1.96 0 0 1 -2.77 2.77l-1.08 -1.08a1.96 1.96 0 0 1 2.77 -2.77',
+      );
+      _svg(
+        p,
+        'M5 5l11.5 11.5 M19.35 16.57l1.08 1.08a1.96 1.96 0 0 1 -2.77 2.77l-1.08 -1.08a1.96 1.96 0 0 1 2.77 -2.77 M3 7l3.05 3.15a2.9 2.9 0 0 0 4.1 -4.1l-3.15 -3.05',
+      );
+    case Glyph.grillSpatula:
+      _svg(t, 'M3 7l3.05 3.15a2.9 2.9 0 0 0 4.1 -4.1l-3.15 -3.05l-4 4');
+      _svg(
+        p,
+        'M10.2 10.2l6.3 6.3 M19.35 16.57l1.08 1.08a1.96 1.96 0 0 1 -2.77 2.77l-1.08 -1.08a1.96 1.96 0 0 1 2.77 -2.77 M3 7l3.05 3.15a2.9 2.9 0 0 0 4.1 -4.1l-3.15 -3.05l-4 4',
+      );
+    case Glyph.sausage:
+      _svg(
+        t,
+        'M5.5 5.5a2.5 2.5 0 0 0 -2.5 2.5c0 7.18 5.82 13 13 13a2.5 2.5 0 1 0 0 -5a8 8 0 0 1 -8 -8a2.5 2.5 0 0 0 -2.5 -2.5',
+      );
+      _svg(
+        p,
+        'M5.5 5.5a2.5 2.5 0 0 0 -2.5 2.5c0 7.18 5.82 13 13 13a2.5 2.5 0 1 0 0 -5a8 8 0 0 1 -8 -8a2.5 2.5 0 0 0 -2.5 -2.5 M5.2 5.52l-1.24 -1.99a1 1 0 0 1 0.85 -1.53h1.39a1 1 0 0 1 0.85 1.53l-1.25 1.99 M18.48 18.23l1.99 -1.24a1 1 0 0 1 1.53 0.85v1.39a1 1 0 0 1 -1.53 0.85l-1.99 -1.25',
+      );
+    case Glyph.mushroom:
+      _svg(
+        t,
+        'M20 11.1c0 -4.47 -3.58 -8.1 -8 -8.1s-8 3.63 -8 8.1a0.9 0.9 0 0 0 0.9 0.9h14.2a0.9 0.9 0 0 0 0.9 -0.9',
+      );
+      _svg(
+        p,
+        'M20 11.1c0 -4.47 -3.58 -8.1 -8 -8.1s-8 3.63 -8 8.1a0.9 0.9 0 0 0 0.9 0.9h14.2a0.9 0.9 0 0 0 0.9 -0.9 M10 12v7a2 2 0 1 0 4 0v-7',
+      );
+    case Glyph.pepper:
+      _svg(
+        t,
+        'M13 11c0 2.21 -2.24 4 -5 4s-5 -1.79 -5 -4a8 8 0 1 0 16 0a3 3 0 0 0 -6 0',
+      );
+      _svg(
+        p,
+        'M13 11c0 2.21 -2.24 4 -5 4s-5 -1.79 -5 -4a8 8 0 1 0 16 0a3 3 0 0 0 -6 0 M16 8c0 -2 2 -4 4 -4',
+      );
+    case Glyph.baguette:
+      _svg(
+        t,
+        'M5.63 11.28l5.64 -5.64c2.67 -2.66 5.92 -3.75 8.66 -1.21l0.19 0.18a2.99 2.99 0 0 1 0 4.23l-11.29 11.27a3 3 0 0 1 -4.09 0.14l-0.14 -0.14c-2.73 -2.72 -1.7 -6.12 1.02 -8.84',
+      );
+      _svg(
+        p,
+        'M5.63 11.28l5.64 -5.64c2.67 -2.66 5.92 -3.75 8.66 -1.21l0.19 0.18a2.99 2.99 0 0 1 0 4.23l-11.29 11.27a3 3 0 0 1 -4.09 0.14l-0.14 -0.14c-2.73 -2.72 -1.7 -6.12 1.02 -8.84 M9.5 7.5l1.5 3.5 M6.5 10.5l1.5 3.5 M12.5 4.5l1.5 3.5',
+      );
+    case Glyph.cakeRoll:
+      _svg(
+        t,
+        'M12 15c-4.97 0 -9 -2.46 -9 -5.5s4.03 -5.5 9 -5.5s9 2.46 9 5.5s-4.03 5.5 -9 5.5',
+      );
+      _svg(
+        p,
+        'M12 15c-4.97 0 -9 -2.46 -9 -5.5s4.03 -5.5 9 -5.5s9 2.46 9 5.5s-4.03 5.5 -9 5.5 M12 6.97c3 0 4 1.04 4 1.98c0 2.81 -8 2.97 -8 -0.99c0 -2.11 1.5 -3.96 4 -3.96 M21 9.33v5.33c0 2.94 -4.03 5.33 -9 5.33c-4.97 0 -9 -2.39 -9 -5.33v-5.33',
+      );
+    case Glyph.iceCream2:
+      _svg(t, 'M6.34 11l5.66 11l5.66 -11l-11.31 0');
+      _svg(
+        p,
+        'M17.66 11a6 6 0 1 0 -11.31 0 M6.34 11l5.66 11l5.66 -11l-11.31 0',
+      );
+    case Glyph.boiledEgg:
+      _svg(
+        t,
+        'M19 14.08c0 4.15 -2.97 6.74 -7 6.92c-4.2 0 -7 -2.76 -7 -6.92c0 -5.54 3.5 -11.09 7 -11.08c3.5 0.01 7 5.54 7 11.08',
+      );
+      _svg(
+        p,
+        'M19 14.08c0 4.15 -2.97 6.74 -7 6.92c-4.2 0 -7 -2.76 -7 -6.92c0 -5.54 3.5 -11.09 7 -11.08c3.5 0.01 7 5.54 7 11.08',
+      );
+    case Glyph.eggs:
+      _svg(
+        t,
+        'M13 22c-3 0 -4.87 -2.12 -5 -5c0 -3 2 -5 5 -5c4 0 8.01 2.5 8 5c0 2.5 -4 5 -8 5',
+      );
+      _svg(
+        p,
+        'M13 22c-3 0 -4.87 -2.12 -5 -5c0 -3 2 -5 5 -5c4 0 8.01 2.5 8 5c0 2.5 -4 5 -8 5 M8 18c-3.03 -0.2 -5 -2.31 -5 -5.38c0 -4.31 2.75 -8.62 5.5 -8.62c2.61 0 5.25 3.92 5.5 8',
+      );
+    case Glyph.salt:
+      _svg(
+        t,
+        'M7.5 8h9l-0.28 -2.25a2 2 0 0 0 -1.99 -1.75h-4.47a2 2 0 0 0 -1.99 1.75l-0.28 2.25',
+      );
+      _svg(
+        p,
+        'M7.5 8h9l-0.28 -2.25a2 2 0 0 0 -1.99 -1.75h-4.47a2 2 0 0 0 -1.99 1.75l-0.28 2.25 M7.5 8l-1.61 9.67a2 2 0 0 0 1.97 2.33h8.28a2 2 0 0 0 1.97 -2.33l-1.61 -9.67',
+      );
+      _ring(f, 12, 13, 1.1);
+      _ring(f, 10, 16, 1.1);
+      _ring(f, 14, 16, 1.1);
+    case Glyph.cooker:
+      _svg(
+        t,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14',
+      );
+      _svg(
+        p,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14 M9 15h6 M5 11h14',
+      );
+      _ring(f, 12, 7, 1.1);
+      _ring(f, 15, 7, 1.1);
+      _ring(f, 9, 7, 1.1);
+    case Glyph.microwave:
+      _svg(
+        t,
+        'M3 7a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -10',
+      );
+      _svg(
+        p,
+        'M3 7a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -10 M15 6v12 M6.5 10.5c1 -0.67 1.5 -0.67 2.5 0c0.83 0.35 1.67 0.93 2.5 0 M6.5 13.5c1 -0.67 1.5 -0.67 2.5 0c0.83 0.35 1.67 0.93 2.5 0',
+      );
+      _ring(f, 18, 12, 1.1);
+      _ring(f, 18, 15, 1.1);
+      _ring(f, 18, 9, 1.1);
+    case Glyph.blender:
+      _svg(
+        t,
+        'M11 15h4a3 3 0 0 1 3 3v2a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-2a3 3 0 0 1 3 -3',
+      );
+      _svg(
+        p,
+        'M9 10h-3a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h10.8a1 1 0 0 1 0.98 1.18l-1.79 9.82 M8 4l2 11 M11 15h4a3 3 0 0 1 3 3v2a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-2a3 3 0 0 1 3 -3 M12 4v-1h2v1',
+      );
+      _ring(f, 13, 18, 1.1);
+    case Glyph.paperBag:
+      _svg(
+        t,
+        'M8 3h8a2 2 0 0 1 2 2v1.82a5 5 0 0 0 0.53 2.24l0.94 1.89a5 5 0 0 1 0.53 2.24v5.82a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-5.82a5 5 0 0 1 0.53 -2.24l1.47 -2.94v-3a2 2 0 0 1 2 -2',
+      );
+      _svg(
+        p,
+        'M8 3h8a2 2 0 0 1 2 2v1.82a5 5 0 0 0 0.53 2.24l0.94 1.89a5 5 0 0 1 0.53 2.24v5.82a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-5.82a5 5 0 0 1 0.53 -2.24l1.47 -2.94v-3a2 2 0 0 1 2 -2 M12 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M6 21a2 2 0 0 0 2 -2v-5.82a5 5 0 0 0 -0.53 -2.24l-1.47 -2.94 M11 7h2',
+      );
+    case Glyph.eggCracked:
+      _svg(
+        t,
+        'M19 14.08c0 4.15 -2.97 6.74 -7 6.92c-4.2 0 -7 -2.76 -7 -6.92c0 -5.54 3.5 -11.09 7 -11.08c3.5 0.01 7 5.54 7 11.08',
+      );
+      _svg(
+        p,
+        'M19 14.08c0 4.15 -2.97 6.74 -7 6.92c-4.2 0 -7 -2.76 -7 -6.92c0 -5.54 3.5 -11.09 7 -11.08c3.5 0.01 7 5.54 7 11.08 M12 3l-1.5 5l3.5 2.5l-2 3.5',
+      );
+    case Glyph.fishBone:
+      _svg(
+        t,
+        'M16.69 7.44a6.97 6.97 0 0 0 -1.69 4.56a6.97 6.97 0 0 0 1.7 4.57c1.91 -0.68 3.69 -2.18 5.3 -4.57c-1.61 -2.38 -3.39 -3.88 -5.31 -4.57',
+      );
+      _svg(
+        p,
+        'M16.69 7.44a6.97 6.97 0 0 0 -1.69 4.56a6.97 6.97 0 0 0 1.7 4.57c1.91 -0.68 3.69 -2.18 5.3 -4.57c-1.61 -2.38 -3.39 -3.88 -5.31 -4.57 M2 9.5a40.73 40.73 0 0 0 2.42 2.5a39.68 39.68 0 0 0 -2.42 2.5 M4.42 12h10.58 M7 10v4 M11 8v8',
+      );
+      _ring(f, 18, 11, 1.1);
+    case Glyph.wheat:
+      _svg(
+        t,
+        'M18.1 9.5l0.43 1.6c0.71 2.66 -0.87 5.39 -3.52 6.11c-1 0.27 -1.99 0.54 -2.99 0.8v-3.44c0.16 -2.1 1.64 -3.88 3.68 -4.43l2.41 -0.64',
+      );
+      _svg(
+        p,
+        'M12.01 21.51v-3.75 M5.93 9.5l-0.43 1.6c-0.71 2.66 0.87 5.39 3.52 6.11c1 0.27 1.99 0.54 2.99 0.8v-3.44c-0.16 -2.1 -1.64 -3.88 -3.68 -4.43l-2.41 -0.64 M13.74 11.16c0.45 -0.45 0.81 -0.99 1.06 -1.59c0.25 -0.59 0.37 -1.23 0.37 -1.87c0 -0.64 -0.13 -1.28 -0.37 -1.87c-0.25 -0.59 -0.61 -1.13 -1.06 -1.59l-1.73 -1.73l-1.73 1.73c-0.45 0.45 -0.81 0.99 -1.06 1.59c-0.25 0.59 -0.37 1.23 -0.37 1.87c0 0.64 0.13 1.28 0.37 1.87c0.25 0.59 0.61 1.13 1.06 1.59 M18.1 9.5l0.43 1.6c0.71 2.66 -0.87 5.39 -3.52 6.11c-1 0.27 -1.99 0.54 -2.99 0.8v-3.44c0.16 -2.1 1.64 -3.88 3.68 -4.43l2.41 -0.64',
+      );
+    case Glyph.banana:
+      _svg(
+        t,
+        'M20 6v-2a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v2a9.09 9.09 0 0 1 -4 8.08c-2 1.31 -5 1.57 -7 1.59a2 2 0 0 0 -2 2a2 2 0 0 0 1.16 1.81c2.69 1.2 9.46 3.44 14.35 -1.66c4.49 -4.74 1.49 -11.82 1.49 -11.82',
+      );
+      _svg(
+        p,
+        'M20 6v-2a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v2a9.09 9.09 0 0 1 -4 8.08c-2 1.31 -5 1.57 -7 1.59a2 2 0 0 0 -2 2a2 2 0 0 0 1.16 1.81c2.69 1.2 9.46 3.44 14.35 -1.66c4.49 -4.74 1.49 -11.82 1.49 -11.82',
+      );
+    case Glyph.avocado:
+      _svg(
+        t,
+        'M17.8 14.04a3.9 3.9 0 0 1 1.34 -2.08c1.2 -0.98 1.82 -2.29 1.86 -3.9c-0.05 -1.43 -0.54 -2.63 -1.48 -3.59c-0.96 -0.94 -2.16 -1.43 -3.58 -1.48c-1.62 0.05 -2.92 0.67 -3.9 1.86c-0.56 0.68 -1.25 1.12 -2.07 1.34c-0.94 0.19 -1.83 0.48 -2.67 0.88c-0.84 0.4 -1.56 0.88 -2.14 1.44c-1.43 1.5 -2.15 3.22 -2.15 5.17c0 1.95 0.71 3.67 2.15 5.17c1.5 1.43 3.22 2.14 5.17 2.14c1.95 0 3.67 -0.71 5.17 -2.15c0.56 -0.58 1.05 -1.3 1.48 -2.14c0.4 -0.84 0.68 -1.72 0.84 -2.64v-0.04l0 0',
+      );
+      _svg(
+        p,
+        'M17.8 14.04a3.9 3.9 0 0 1 1.34 -2.08c1.2 -0.98 1.82 -2.29 1.86 -3.9c-0.05 -1.43 -0.54 -2.63 -1.48 -3.59c-0.96 -0.94 -2.16 -1.43 -3.58 -1.48c-1.62 0.05 -2.92 0.67 -3.9 1.86c-0.56 0.68 -1.25 1.12 -2.07 1.34c-0.94 0.19 -1.83 0.48 -2.67 0.88c-0.84 0.4 -1.56 0.88 -2.14 1.44c-1.43 1.5 -2.15 3.22 -2.15 5.17c0 1.95 0.71 3.67 2.15 5.17c1.5 1.43 3.22 2.14 5.17 2.14c1.95 0 3.67 -0.71 5.17 -2.15c0.56 -0.58 1.05 -1.3 1.48 -2.14c0.4 -0.84 0.68 -1.72 0.84 -2.64v-0.04l0 0 M10.87 10.04c-0.94 0.11 -1.79 0.54 -2.56 1.28c-0.74 0.76 -1.17 1.61 -1.28 2.56c-0.14 0.92 0.11 1.7 0.74 2.35c0.65 0.63 1.44 0.88 2.35 0.74c0.94 -0.11 1.79 -0.54 2.56 -1.28c0.74 -0.76 1.17 -1.61 1.28 -2.56c0.14 -0.92 -0.11 -1.7 -0.74 -2.35c-0.65 -0.63 -1.44 -0.88 -2.35 -0.74',
+      );
+    case Glyph.grape:
+      _svg(
+        t,
+        'M12 8.9s-2.77 0.52 -4.1 -0.8s-0.8 -4 -0.8 -4s2.57 -0.53 3.88 0.8s1.02 4 1.02 4',
+      );
+      _svg(
+        p,
+        'M13 3a14.5 14.5 0 0 0 -1 6 M12 8.9s-2.77 0.52 -4.1 -0.8s-0.8 -4 -0.8 -4s2.57 -0.53 3.88 0.8s1.02 4 1.02 4 M14 19a2 2 0 1 0 -4 0a2 2 0 0 0 4 0 M14 17a2 2 0 1 1 0 -4a2 2 0 0 1 0 4 M10 17a2 2 0 1 1 0 -4a2 2 0 0 1 0 4 M12 13a2 2 0 1 1 0 -4a2 2 0 0 1 0 4 M16 13a2 2 0 1 1 0 -4a2 2 0 0 1 0 4 M8 13a2 2 0 1 1 0 -4a2 2 0 0 1 0 4',
+      );
+    case Glyph.ambulance:
+      _svg(t, 'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5 M6 10h4m-2 -2v4',
+      );
+    case Glyph.carSuv:
+      _svg(t, 'M5 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M5 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M16 17a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M5 9l2 -4h7.44a2 2 0 0 1 1.94 1.51l0.62 2.48h3a2 2 0 0 1 2 2v3 M10 9v-4 M2 7v4 M22 14a4.99 4.99 0 0 0 -4 -2a4.99 4.99 0 0 0 -4 2h-3a5 5 0 0 0 -8 0 M5 12v-3h13',
+      );
+    case Glyph.carCrane:
+      _svg(t, 'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 18h8m4 0h2v-6a5 5 0 0 0 -5 -5h-1l1.5 5h4.5 M12 18v-11h3 M3 17v-5h9 M4 12v-6l18 -3v2 M8 12v-4l-4 -2',
+      );
+    case Glyph.carGarage:
+      _svg(t, 'M15 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M5 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M15 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M5 20h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5 M3 6l9 -4l9 4',
+      );
+    case Glyph.caravan:
+      _svg(t, 'M7 18a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M7 18a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M11 18h7a2 2 0 0 0 2 -2v-7a2 2 0 0 0 -2 -2h-9.5a5.5 5.5 0 0 0 -5.5 5.5v3.5a2 2 0 0 0 2 2h2 M8 7l7 -3l1 3 M13 11.5a0.5 0.5 0 0 1 0.5 -0.5h2a0.5 0.5 0 0 1 0.5 0.5v2a0.5 0.5 0 0 1 -0.5 0.5h-2a0.5 0.5 0 0 1 -0.5 -0.5l0 -2 M20 16h2',
+      );
+    case Glyph.camper:
+      _svg(t, 'M5 18a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M5 18a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M15 18a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M5 18h-1a1 1 0 0 1 -1 -1v-11a2 2 0 0 1 2 -2h12a4 4 0 0 1 4 4h-18 M9 18h6 M19 18h1a1 1 0 0 0 1 -1v-4l-3 -5 M21 13h-7 M14 8v10',
+      );
+    case Glyph.busStop:
+      _svg(
+        t,
+        'M3 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -4',
+      );
+      _svg(
+        p,
+        'M3 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -4 M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 5h7c2.76 0 5 3.13 5 7v5h-2 M16 17h-8 M16 5l1.5 7h4.5 M9.5 10h7.5 M12 5v5 M5 9v11',
+      );
+    case Glyph.truck:
+      _svg(t, 'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5',
+      );
+    case Glyph.truckDelivery:
+      _svg(t, 'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 17h-2v-4m-1 -8h11v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5 M3 9l4 0',
+      );
+    case Glyph.helicopter:
+      _svg(
+        t,
+        'M12 9a2 2 0 0 0 -2 2v3c0 1.1 0.9 2 2 2h7a2 2 0 0 0 2 -2c0 -3.31 -3.13 -5 -7 -5h-2',
+      );
+      _svg(
+        p,
+        'M3 10l1 2h6 M12 9a2 2 0 0 0 -2 2v3c0 1.1 0.9 2 2 2h7a2 2 0 0 0 2 -2c0 -3.31 -3.13 -5 -7 -5h-2 M13 9l0 -3 M5 6l15 0 M15 9.1v3.9h5.5 M15 19l0 -3 M19 19l-8 0',
+      );
+    case Glyph.planeDeparture:
+      _svg(
+        t,
+        'M14.64 10.26l4.83 -1.29a2 2 0 1 1 1.03 3.86l-14.49 3.88l-4.45 -5.02l2.9 -0.78l2.45 1.41l2.9 -0.78l-3.74 -6.24l2.9 -0.78l5.67 5.73',
+      );
+      _svg(
+        p,
+        'M14.64 10.26l4.83 -1.29a2 2 0 1 1 1.03 3.86l-14.49 3.88l-4.45 -5.02l2.9 -0.78l2.45 1.41l2.9 -0.78l-3.74 -6.24l2.9 -0.78l5.67 5.73 M3 21h18',
+      );
+    case Glyph.planeArrival:
+      _svg(
+        t,
+        'M15.16 11.81l4.83 1.29a2 2 0 1 1 -1.04 3.86l-14.49 -3.88l-1.34 -6.57l2.9 0.78l1.41 2.45l2.9 0.78l-0.12 -7.28l2.9 0.78l2.05 7.8',
+      );
+      _svg(
+        p,
+        'M15.16 11.81l4.83 1.29a2 2 0 1 1 -1.04 3.86l-14.49 -3.88l-1.34 -6.57l2.9 0.78l1.41 2.45l2.9 0.78l-0.12 -7.28l2.9 0.78l2.05 7.8 M3 21h18',
+      );
+    case Glyph.moped:
+      _svg(t, 'M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 16v1a2 2 0 0 0 4 0v-5h-3a3 3 0 0 0 -3 3v1h10a6 6 0 0 1 5 -4v-5a2 2 0 0 0 -2 -2h-1 M6 9l3 0',
+      );
+    case Glyph.motorbike:
+      _svg(t, 'M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M2 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M16 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M7.5 14h5l4 -4h-10.5m1.5 4l4 -4 M13 6h2l1.5 3l2 4',
+      );
+    case Glyph.sailboat:
+      _svg(t, 'M11 12h7l-7 -9v9');
+      _svg(
+        p,
+        'M2 20a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1 M4 18l-1 -3h18l-1 3 M11 12h7l-7 -9v9 M8 7l-2 5',
+      );
+    case Glyph.speedboat:
+      _svg(
+        t,
+        'M2 17h14.4a3 3 0 0 0 2.5 -1.34l3.1 -4.66h-6.23a4 4 0 0 0 -1.49 0.29l-3.56 1.42a4 4 0 0 1 -1.49 0.29h-5.73l-1.5 4',
+      );
+      _svg(
+        p,
+        'M2 17h14.4a3 3 0 0 0 2.5 -1.34l3.1 -4.66h-6.23a4 4 0 0 0 -1.49 0.29l-3.56 1.42a4 4 0 0 1 -1.49 0.29h-5.73l-1.5 4 M6 13l1.5 -5 M6 8h8l2 3',
+      );
+    case Glyph.submarine:
+      _svg(t, 'M3 11v6h2l1 -1.5l3 1.5h10a3 3 0 0 0 0 -6h-10l-3 1.5l-1 -1.5h-2');
+      _svg(
+        p,
+        'M3 11v6h2l1 -1.5l3 1.5h10a3 3 0 0 0 0 -6h-10l-3 1.5l-1 -1.5h-2 M17 11l-1 -3h-5l-1 3 M13 8v-2a1 1 0 0 1 1 -1h1',
+      );
+    case Glyph.kayak:
+      _svg(
+        t,
+        'M22 2.5c-9.98 2.6 -17.63 7.95 -20 19.5c9.98 -2.6 17.63 -7.95 20 -19.5',
+      );
+      _svg(
+        p,
+        'M6.41 6.41a2 2 0 0 0 0 -2.83l-1.41 -1.41l-2.83 2.83l1.41 1.41a2 2 0 0 0 2.83 0 M17.59 17.59a2 2 0 0 0 0 2.83l1.41 1.41l2.83 -2.83l-1.41 -1.41a2 2 0 0 0 -2.83 0 M6.5 6.5l11 11 M22 2.5c-9.98 2.6 -17.63 7.95 -20 19.5c9.98 -2.6 17.63 -7.95 20 -19.5 M6.5 12.5l5 5 M12.5 6.5l5 5',
+      );
+    case Glyph.rocket:
+      _svg(
+        t,
+        'M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3',
+      );
+      _svg(
+        p,
+        'M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3 M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3 M14 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+      );
+    case Glyph.steeringWheel:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 14l0 7 M10 12l-6.75 -2 M14 12l6.75 -2',
+      );
+    case Glyph.engine:
+      _svg(
+        t,
+        'M6 10h2l2 -2h3.38a1 1 0 0 1 0.89 0.55l1.45 2.89a1 1 0 0 0 0.89 0.55h1.38v-2h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2v-2h-3v2a1 1 0 0 1 -1 1h-3.46a1 1 0 0 1 -0.83 -0.45l-1.7 -2.56h-2v-6',
+      );
+      _svg(
+        p,
+        'M3 10v6 M12 5v3 M10 5h4 M5 13h-2 M6 10h2l2 -2h3.38a1 1 0 0 1 0.89 0.55l1.45 2.89a1 1 0 0 0 0.89 0.55h1.38v-2h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2v-2h-3v2a1 1 0 0 1 -1 1h-3.46a1 1 0 0 1 -0.83 -0.45l-1.7 -2.56h-2v-6',
+      );
+    case Glyph.tir:
+      _svg(t, 'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 18h8m4 0h2v-6a5 7 0 0 0 -5 -7h-1l1.5 7h4.5 M12 18v-13h3 M3 17l0 -5l9 0',
+      );
+    case Glyph.forklift:
+      _svg(t, 'M12 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 17l5 0 M3 17v-6h13v6 M5 11v-4h4 M9 11v-6h4l3 6 M22 15h-3v-10 M16 13l3 0',
+      );
+    case Glyph.tractor:
+      _svg(t, 'M3 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+      _svg(
+        p,
+        'M3 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M17 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10.5 17l6.5 0 M20 15.2v-4.2a1 1 0 0 0 -1 -1h-6l-2 -5h-6v6.5 M18 5h-1a1 1 0 0 0 -1 1v4',
+      );
+      _ring(f, 7, 15, 1.1);
+    case Glyph.trafficLights:
+      _svg(
+        t,
+        'M7 7a5 5 0 0 1 5 -5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5a5 5 0 0 1 -5 -5l0 -10',
+      );
+      _svg(
+        p,
+        'M7 7a5 5 0 0 1 5 -5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5a5 5 0 0 1 -5 -5l0 -10 M11 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+      );
+    case Glyph.trafficCone:
+      _svg(p, 'M4 20l16 0 M9.4 10l5.2 0 M7.8 15l8.4 0 M6 20l5 -15h2l5 15');
+    case Glyph.roadSign:
+      _svg(
+        t,
+        'M13.45 2.6l7.96 7.95a2.04 2.04 0 0 1 0 2.89l-7.96 7.96a2.04 2.04 0 0 1 -2.89 0l-7.96 -7.96a2.04 2.04 0 0 1 0 -2.89l7.96 -7.96a2.04 2.04 0 0 1 2.89 0',
+      );
+      _svg(
+        p,
+        'M13.45 2.6l7.96 7.95a2.04 2.04 0 0 1 0 2.89l-7.96 7.96a2.04 2.04 0 0 1 -2.89 0l-7.96 -7.96a2.04 2.04 0 0 1 0 -2.89l7.96 -7.96a2.04 2.04 0 0 1 2.89 0 M9 14v-2c0 -0.59 0.41 -1 1 -1h5 M13 9l2 2l-2 2',
+      );
+    case Glyph.walk:
+      _svg(t, 'M11 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M11 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 21l3 -4 M16 21l-2 -4l-3 -3l1 -6 M6 12l2 -3l4 -1l3 3l3 1',
+      );
+    case Glyph.compass:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M8 16l2 -6l6 -2l-2 6l-6 2 M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3l0 2 M12 19l0 2 M3 12l2 0 M19 12l2 0',
+      );
+    case Glyph.elevator:
+      _svg(
+        t,
+        'M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14',
+      );
+      _svg(
+        p,
+        'M5 5a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -14 M10 10l2 -2l2 2 M10 14l2 2l2 -2',
+      );
+    case Glyph.stairs:
+      _svg(p, 'M22 5h-5v5h-5v5h-5v5h-5');
+    case Glyph.scooterElectric:
+      _svg(t, 'M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M8 17h5a6 6 0 0 1 5 -5v-5a2 2 0 0 0 -2 -2h-1 M10 4l-2 4h3l-2 4',
+      );
+    case Glyph.luggage:
+      _svg(
+        t,
+        'M6 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -10',
+      );
+      _svg(
+        p,
+        'M6 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -10 M9 6v-1a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v1 M6 10h12 M6 16h12 M9 20v1 M15 20v1',
+      );
+    case Glyph.manualGearbox:
+      _svg(t, 'M10 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M17 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 8l0 8 M12 8l0 8 M19 8v2a2 2 0 0 1 -2 2h-12',
+      );
+    case Glyph.wheel:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 12h6 M15 12h6 M13.6 9.4l3.4 -4.8 M10.4 14.6l-3.4 4.8 M7 4.6l3.4 4.8 M13.6 14.6l3.4 4.8',
+      );
+    case Glyph.carTurbine:
+      _svg(t, 'M7 13a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+      _svg(
+        p,
+        'M7 13a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M18.86 11c0.09 0.66 0.14 1.51 0.14 2a8 8 0 1 1 -8 -8h6 M11 9c2.49 0.11 4.49 0.11 6 0 M17 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -6 M11 13l-3.5 -1.5 M11 13l2.5 3 M8.5 16l2.5 -3 M11 13l3.5 -1.5 M11 9v4',
+      );
+    case Glyph.firetruck:
+      _svg(t, 'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 18h8m4 0h2v-6a5 5 0 0 0 -5 -5h-1l1.5 5h4.5 M12 18v-11h3 M3 17l0 -5l9 0 M3 9l18 -6 M6 12l0 -4',
+      );
+    case Glyph.aerialLift:
+      _svg(
+        t,
+        'M6.89 8h10.31c2.45 3 2.45 9 -0.2 12h-10.11c-2.54 -3 -2.54 -9 0 -12',
+      );
+      _svg(
+        p,
+        'M4 5l16 -2 M12 4v10 M6.89 8h10.31c2.45 3 2.45 9 -0.2 12h-10.11c-2.54 -3 -2.54 -9 0 -12 M5 14h14',
+      );
+    case Glyph.route:
+      _svg(t, 'M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4 M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5',
+      );
+    case Glyph.parkingCircle:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0');
+      _svg(
+        p,
+        'M10 16v-8h3.33c0.92 0 1.67 0.9 1.67 2s-0.75 2 -1.67 2h-3.33 M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0',
+      );
+    case Glyph.propeller:
+      _svg(t, 'M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M14.17 10.5c0.72 -1.54 1.16 -3.04 1.3 -4.51c0.22 -1.63 -0.76 -2.99 -3.47 -2.99s-3.69 1.36 -3.47 2.99c0.15 1.47 0.58 2.98 1.3 4.51 M13.17 16.75c0.97 1.4 2.06 2.52 3.26 3.39c1.3 1 2.97 0.83 4.32 -1.51c1.35 -2.35 0.67 -3.87 -0.85 -4.5c-1.35 -0.61 -2.87 -0.98 -4.56 -1.13 M8.66 13c-1.69 0.14 -3.21 0.52 -4.56 1.13c-1.52 0.62 -2.21 2.15 -0.85 4.5s3.02 2.52 4.32 1.51c1.2 -0.86 2.29 -1.99 3.26 -3.39',
+      );
+    case Glyph.car4wd:
+      _svg(
+        t,
+        'M15 17a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -2',
+      );
+      _svg(
+        p,
+        'M5 5a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -2 M5 17a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -2 M15 5a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -2 M15 17a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -2 M9 18h6 M9 6h6 M12 6.5v-0.5v12',
+      );
+    case Glyph.escalator:
+      _svg(
+        t,
+        'M19.5 5h-2.67a2 2 0 0 0 -1.41 0.59l-8.41 8.41h-2.5a2.5 2.5 0 1 0 0 5h3.67a2 2 0 0 0 1.41 -0.59l8.41 -8.41h1.5a2.5 2.5 0 0 0 0 -5',
+      );
+      _svg(
+        p,
+        'M19.5 5h-2.67a2 2 0 0 0 -1.41 0.59l-8.41 8.41h-2.5a2.5 2.5 0 1 0 0 5h3.67a2 2 0 0 0 1.41 -0.59l8.41 -8.41h1.5a2.5 2.5 0 0 0 0 -5',
+      );
+    case Glyph.armchair:
+      _svg(
+        t,
+        'M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2',
+      );
+      _svg(
+        p,
+        'M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2 M5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5 M6 19v2 M18 19v2',
+      );
+    case Glyph.bulb:
+      _svg(
+        t,
+        'M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3',
+      );
+      _svg(
+        p,
+        'M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l0.7 0.7m12.1 -0.7l-0.7 0.7 M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3 M9.7 17l4.6 0',
+      );
+    case Glyph.candle:
+      _svg(t, 'M9 21h6v-10a1 1 0 0 0 -1 -1h-4a1 1 0 0 0 -1 1l0 10');
+      _svg(
+        p,
+        'M9 21h6v-10a1 1 0 0 0 -1 -1h-4a1 1 0 0 0 -1 1l0 10 M12 2l1.47 1.64a2 2 0 1 1 -3.02 0.1l1.55 -1.74',
+      );
+    case Glyph.desk:
+      _svg(p, 'M3 6h18 M4 6v13 M20 19v-13 M4 10h16 M15 6v8a2 2 0 0 0 2 2h3');
+    case Glyph.deviceTv:
+      _svg(
+        t,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9',
+      );
+      _svg(
+        p,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M16 3l-4 4l-4 -4',
+      );
+    case Glyph.deviceSpeaker:
+      _svg(
+        t,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14',
+      );
+      _svg(
+        p,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14 M9 14a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+      );
+      _ring(f, 12, 7, 1.1);
+    case Glyph.fence:
+      _svg(t, 'M4 12v4h16v-4l-16 0');
+      _svg(
+        p,
+        'M4 12v4h16v-4l-16 0 M6 16v4h4v-4m0 -4v-6l-2 -2l-2 2v6 M14 16v4h4v-4m0 -4v-6l-2 -2l-2 2v6',
+      );
+    case Glyph.gardenCart:
+      _svg(t, 'M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0');
+      _svg(
+        p,
+        'M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0 M6 8v11a1 1 0 0 0 1.81 0.59l3.69 -5.09v0.06 M6 8h15l-3.5 7l-7.1 -0.75a4 4 0 0 1 -3.3 -2.49l-2.85 -7.13a1 1 0 0 0 -0.93 -0.63h-1.32',
+      );
+    case Glyph.hammer:
+      _svg(
+        t,
+        'M18.12 15.29l2.59 -2.59a1 1 0 0 0 0 -1.41l-7.59 -7.59a1 1 0 0 0 -1.41 0l-2.59 2.59a1 1 0 0 0 0 1.41l7.59 7.59a1 1 0 0 0 1.41 0',
+      );
+      _svg(
+        p,
+        'M11.41 10l-7.38 7.42a2.09 2.09 0 0 0 0 2.97a2.11 2.11 0 0 0 2.98 0l7.41 -7.38 M18.12 15.29l2.59 -2.59a1 1 0 0 0 0 -1.41l-7.59 -7.59a1 1 0 0 0 -1.41 0l-2.59 2.59a1 1 0 0 0 0 1.41l7.59 7.59a1 1 0 0 0 1.41 0',
+      );
+    case Glyph.ironing:
+      _svg(
+        p,
+        'M9 6h7.46a3 3 0 0 1 2.96 2.51l0.58 3.46l0.81 4.87a1 1 0 0 1 -0.98 1.16h-16.82a7 7 0 0 1 7 -7h9.8',
+      );
+    case Glyph.paint:
+      _svg(
+        t,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -2',
+      );
+      _svg(
+        p,
+        'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -2 M19 6h1a2 2 0 0 1 2 2a5 5 0 0 1 -5 5l-5 0v2 M10 16a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -4',
+      );
+    case Glyph.brush:
+      _svg(t, 'M3 21v-4a4 4 0 1 1 4 4h-4');
+      _svg(
+        p,
+        'M3 21v-4a4 4 0 1 1 4 4h-4 M21 3a16 16 0 0 0 -12.8 10.2 M21 3a16 16 0 0 1 -10.2 12.8 M10.6 9a9 9 0 0 1 4.4 4.4',
+      );
+    case Glyph.plug:
+      _svg(
+        t,
+        'M9.79 6l8.21 8.21l-2.05 2.05a5.81 5.81 0 1 1 -8.21 -8.21l2.05 -2.05',
+      );
+      _svg(
+        p,
+        'M9.79 6l8.21 8.21l-2.05 2.05a5.81 5.81 0 1 1 -8.21 -8.21l2.05 -2.05 M4 20l3.5 -3.5 M15 4l-3.5 3.5 M20 9l-3.5 3.5',
+      );
+    case Glyph.battery3:
+      _svg(
+        t,
+        'M6 7h11a2 2 0 0 1 2 2v0.5a0.5 0.5 0 0 0 0.5 0.5a0.5 0.5 0 0 1 0.5 0.5v3a0.5 0.5 0 0 1 -0.5 0.5a0.5 0.5 0 0 0 -0.5 0.5v0.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2',
+      );
+      _svg(
+        p,
+        'M6 7h11a2 2 0 0 1 2 2v0.5a0.5 0.5 0 0 0 0.5 0.5a0.5 0.5 0 0 1 0.5 0.5v3a0.5 0.5 0 0 1 -0.5 0.5a0.5 0.5 0 0 0 -0.5 0.5v0.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2 M7 10l0 4 M10 10l0 4 M13 10l0 4',
+      );
+    case Glyph.ladder:
+      _svg(p, 'M8 3v18 M16 3v18 M8 14h8 M8 10h8 M8 6h8 M8 18h8');
+    case Glyph.shovel:
+      _svg(
+        t,
+        'M8.28 11.28l4.44 4.44a0.97 0.97 0 0 1 0 1.37l-2.7 2.7a4.11 4.11 0 0 1 -5.81 -5.81l2.7 -2.7a0.97 0.97 0 0 1 1.37 0l0 0',
+      );
+      _svg(
+        p,
+        'M17 4l3 3 M18.5 5.5l-8 8 M8.28 11.28l4.44 4.44a0.97 0.97 0 0 1 0 1.37l-2.7 2.7a4.11 4.11 0 0 1 -5.81 -5.81l2.7 -2.7a0.97 0.97 0 0 1 1.37 0l0 0',
+      );
+    case Glyph.smartHome:
+      _svg(
+        t,
+        'M19 8.71l-5.33 -4.15a2.67 2.67 0 0 0 -3.27 0l-5.33 4.15a2.67 2.67 0 0 0 -1.03 2.1v7.2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-7.2c0 -0.82 -0.38 -1.6 -1.03 -2.1',
+      );
+      _svg(
+        p,
+        'M19 8.71l-5.33 -4.15a2.67 2.67 0 0 0 -3.27 0l-5.33 4.15a2.67 2.67 0 0 0 -1.03 2.1v7.2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-7.2c0 -0.82 -0.38 -1.6 -1.03 -2.1 M16 15c-2.21 1.33 -5.79 1.33 -8 0',
+      );
+    case Glyph.solarPanel:
+      _svg(
+        t,
+        'M4.28 14h15.44a1 1 0 0 0 0.97 -1.24l-1.5 -6a1 1 0 0 0 -0.97 -0.76h-12.44a1 1 0 0 0 -0.97 0.76l-1.5 6a1 1 0 0 0 0.97 1.24',
+      );
+      _svg(
+        p,
+        'M4.28 14h15.44a1 1 0 0 0 0.97 -1.24l-1.5 -6a1 1 0 0 0 -0.97 -0.76h-12.44a1 1 0 0 0 -0.97 0.76l-1.5 6a1 1 0 0 0 0.97 1.24 M4 10h16 M10 6l-1 8 M14 6l1 8 M12 14v4 M7 18h10',
+      );
+    case Glyph.toiletPaper:
+      _svg(t, 'M3 10a3 7 0 1 0 6 0a3 7 0 1 0 -6 0');
+      _svg(
+        p,
+        'M3 10a3 7 0 1 0 6 0a3 7 0 1 0 -6 0 M21 10c0 -3.87 -1.34 -7 -3 -7 M6 3h12 M21 10v10l-3 -1l-3 2l-3 -3l-3 2v-10',
+      );
+      _ring(f, 6, 10, 1.1);
+    case Glyph.recycle:
+      _svg(
+        p,
+        'M12 17l-2 2l2 2 M10 19h9a2 2 0 0 0 1.75 -2.75l-0.55 -1 M8.54 11l-0.73 -2.73l-2.73 0.73 M7.8 8.27l-4.5 7.79a2 2 0 0 0 1.51 2.89l1.14 0.02 M15.46 11l2.73 0.73l0.73 -2.73 M18.2 11.73l-4.5 -7.79a2 2 0 0 0 -3.26 -0.14l-0.59 0.98',
+      );
+    case Glyph.vacuumCleaner:
+      _svg(t, 'M21 12a9 9 0 1 1 -18 0a9 9 0 0 1 18 0');
+      _svg(
+        p,
+        'M21 12a9 9 0 1 1 -18 0a9 9 0 0 1 18 0 M14 9a2 2 0 1 1 -4 0a2 2 0 0 1 4 0',
+      );
+      _ring(f, 12, 16, 1.1);
+    case Glyph.wash:
+      _svg(
+        p,
+        'M3.49 8.96c0.17 0.02 0.34 0.03 0.51 0.04c0.79 0.01 1.54 -0.18 2 -0.5c0.46 -0.32 1.21 -0.51 2 -0.5c0.79 -0.01 1.54 0.18 2 0.5c0.46 0.32 1.21 0.51 2 0.5c0.79 0.01 1.54 -0.18 2 -0.5c0.46 -0.32 1.21 -0.51 2 -0.5c0.79 -0.01 1.54 0.18 2 0.5c0.46 0.32 1.21 0.51 2 0.5c0.17 0 0.34 -0.01 0.5 -0.03 M3 6l1.72 10.33a2 2 0 0 0 1.97 1.67h10.61a2 2 0 0 0 1.97 -1.67l1.72 -10.33',
+      );
+    case Glyph.wall:
+      _svg(
+        t,
+        'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12',
+      );
+      _svg(
+        p,
+        'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12 M4 8h16 M20 12h-16 M4 16h16 M9 4v4 M14 8v4 M8 12v4 M16 12v4 M11 16v4',
+      );
+    case Glyph.window:
+      _svg(
+        t,
+        'M12 3c-3.87 0 -7 3.27 -7 7v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1 -1v-10c0 -3.73 -3.13 -7 -7 -7',
+      );
+      _svg(
+        p,
+        'M12 3c-3.87 0 -7 3.27 -7 7v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1 -1v-10c0 -3.73 -3.13 -7 -7 -7 M5 13l14 0 M12 3l0 18',
+      );
+    case Glyph.bucket:
+      _svg(t, 'M4 7a8 4 0 1 0 16 0a8 4 0 1 0 -16 0');
+      _svg(
+        p,
+        'M4 7a8 4 0 1 0 16 0a8 4 0 1 0 -16 0 M4 7c0 0.66 0.09 1.32 0.26 1.97l2.74 10.04c0.5 1.5 2.24 2 5 2s4.5 -0.5 5 -2c0.33 -1 1.25 -4.34 2.74 -10.04a7.45 7.45 0 0 0 0.26 -1.97',
+      );
+    case Glyph.bucketDroplet:
+      _svg(
+        t,
+        'M13.74 9.74c2.3 -2.3 3.23 -5.09 2.08 -6.25c-1.15 -1.15 -3.94 -0.22 -6.24 2.08c-2.3 2.3 -3.23 5.09 -2.08 6.24c1.15 1.15 3.95 0.22 6.25 -2.08',
+      );
+      _svg(
+        p,
+        'M5 16l1.47 1.64a2 2 0 1 1 -3.02 0.1l1.55 -1.74 M13.74 9.74c2.3 -2.3 3.23 -5.09 2.08 -6.25c-1.15 -1.15 -3.94 -0.22 -6.24 2.08c-2.3 2.3 -3.23 5.09 -2.08 6.24c1.15 1.15 3.95 0.22 6.25 -2.08 M7.49 11.82c0.36 0.36 0.77 0.68 1.21 0.93l6.89 4.05c1.08 0.56 2.25 -0.07 3.69 -1.51c1.44 -1.44 2.07 -2.61 1.51 -3.69c-0.37 -0.72 -1.72 -3.02 -4.05 -6.89a6.01 6.01 0 0 0 -0.93 -1.21',
+      );
+    case Glyph.spray:
+      _svg(
+        t,
+        'M4 12a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2l0 -7',
+      );
+      _svg(
+        p,
+        'M4 12a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2l0 -7 M6 10v-4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4 M10 7h1',
+      );
+      _ring(f, 15, 7, 1.1);
+      _ring(f, 18, 9, 1.1);
+      _ring(f, 18, 5, 1.1);
+      _ring(f, 21, 3, 1.1);
+      _ring(f, 21, 7, 1.1);
+      _ring(f, 21, 11, 1.1);
+    case Glyph.axe:
+      _svg(
+        t,
+        'M6.66 15.66l-3.32 -3.32a1.25 1.25 0 0 1 0.42 -2.04l3.24 -1.3l6 -6l3 3l-6 6l-1.3 3.24a1.25 1.25 0 0 1 -2.04 0.42',
+      );
+      _svg(
+        p,
+        'M13 9l7.38 7.42c0.82 0.82 0.82 2.15 0 2.97a2.11 2.11 0 0 1 -2.98 0l-7.41 -7.38 M6.66 15.66l-3.32 -3.32a1.25 1.25 0 0 1 0.42 -2.04l3.24 -1.3l6 -6l3 3l-6 6l-1.3 3.24a1.25 1.25 0 0 1 -2.04 0.42',
+      );
+    case Glyph.buildingCottage:
+      _svg(t, 'M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 21l18 0 M4 21v-11l2.5 -4.5l5.5 -2.5l5.5 2.5l2.5 4.5v11 M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 21v-5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v5',
+      );
+    case Glyph.buildingSkyscraper:
+      _svg(p, 'M3 21l18 0 M5 21v-14l8 -4v18 M19 21v-10l-6 -4');
+      _ring(f, 9, 9, 1.1);
+      _ring(f, 9, 12, 1.1);
+      _ring(f, 9, 15, 1.1);
+      _ring(f, 9, 18, 1.1);
+    case Glyph.buildingWarehouse:
+      _svg(
+        p,
+        'M3 21v-13l9 -4l9 4v13 M13 13h4v8h-10v-6h6 M13 21v-9a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v3',
+      );
+    case Glyph.buildingCommunity:
+      _svg(
+        p,
+        'M8 9l5 5v7h-5v-4m0 4h-5v-7l5 -5m1 1v-6a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v17h-8',
+      );
+      _ring(f, 13, 7, 1.1);
+      _ring(f, 17, 7, 1.1);
+      _ring(f, 17, 11, 1.1);
+      _ring(f, 17, 15, 1.1);
+    case Glyph.router:
+      _svg(
+        t,
+        'M3 15a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -4',
+      );
+      _svg(
+        p,
+        'M3 15a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -4 M15 13l0 -2 M11.75 8.75a4 4 0 0 1 6.5 0 M8.5 6.5a8 8 0 0 1 13 0',
+      );
+      _ring(f, 17, 17, 1.1);
+      _ring(f, 13, 17, 1.1);
+    case Glyph.needleThread:
+      _svg(
+        t,
+        'M3 21c-0.67 -0.67 3.26 -6.24 11.79 -16.71a3.5 3.5 0 1 1 5.08 4.79c-10.57 8.61 -16.2 12.59 -16.86 11.92',
+      );
+      _svg(
+        p,
+        'M3 21c-0.67 -0.67 3.26 -6.24 11.79 -16.71a3.5 3.5 0 1 1 5.08 4.79c-10.57 8.61 -16.2 12.59 -16.86 11.92 M17.5 6.5l-1 1 M17 7c-2.33 -2.67 -3.5 -4 -5 -4s-2 1 -2 2c0 4 8.16 8.41 6 11c-1.06 1.27 -3.36 1.28 -5.75 0.81 M5.74 15.43c-1.39 -0.56 -3.74 -1.93 -3.74 -3.42 M19.5 9.5l1.5 1.5',
+      );
+    case Glyph.box:
+      _svg(t, 'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5');
+      _svg(
+        p,
+        'M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5 M12 12l8 -4.5 M12 12l0 9 M12 12l-8 -4.5',
+      );
+    case Glyph.chairDirector:
+      _svg(p, 'M6 21l12 -9 M6 12l12 9 M5 12h14 M6 3v9 M18 3v9 M6 8h12 M6 5h12');
+    case Glyph.fountain:
+      _svg(t, 'M3 16h18v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2');
+      _svg(
+        p,
+        'M9 16v-5a2 2 0 1 0 -4 0 M15 16v-5a2 2 0 1 1 4 0 M12 16v-10a3 3 0 0 1 6 0 M6 6a3 3 0 0 1 6 0 M3 16h18v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2',
+      );
+    case Glyph.homeHeart:
+      _svg(
+        t,
+        'M19 21.5l2.52 -2.58a1.74 1.74 0 0 0 0 -2.41a1.63 1.63 0 0 0 -2.35 0l-0.17 0.17l-0.17 -0.17a1.63 1.63 0 0 0 -2.35 0a1.74 1.74 0 0 0 0 2.41l2.51 2.59l0 -0.01',
+      );
+      _svg(
+        p,
+        'M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6 M9 21v-6a2 2 0 0 1 2 -2h2c0.39 0 0.75 0.11 1.06 0.3 M19 21.5l2.52 -2.58a1.74 1.74 0 0 0 0 -2.41a1.63 1.63 0 0 0 -2.35 0l-0.17 0.17l-0.17 -0.17a1.63 1.63 0 0 0 -2.35 0a1.74 1.74 0 0 0 0 2.41l2.51 2.59l0 -0.01',
+      );
+    case Glyph.homeBolt:
+      _svg(
+        p,
+        'M19 10l-7 -7l-9 9h2v7a2 2 0 0 0 2 2h7.5 M9 21v-6a2 2 0 0 1 2 -2h2c0.66 0 1.25 0.32 1.61 0.81 M19 14l-2 4h4l-2 4',
+      );
+    case Glyph.homeDollar:
+      _svg(
+        p,
+        'M19 10l-7 -7l-9 9h2v7a2 2 0 0 0 2 2h6 M9 21v-6a2 2 0 0 1 2 -2h2c0.39 0 0.75 0.11 1.05 0.3 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.bedFlat:
+      _svg(t, 'M10 13h11v-2a3 3 0 0 0 -3 -3h-8v5');
+      _svg(
+        p,
+        'M3 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 13h11v-2a3 3 0 0 0 -3 -3h-8v5 M3 16h18',
+      );
+    case Glyph.alarmSmoke:
+      _svg(
+        t,
+        'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2',
+      );
+      _svg(
+        p,
+        'M18 8l-0.8 3a1.25 1.25 0 0 1 -1.2 1h-8a1.25 1.25 0 0 1 -1.2 -1l-0.8 -3 M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2 M12 16c0.64 0.29 1.02 0.76 1 1.25c0.02 0.49 -0.36 0.96 -1 1.25s-1.02 0.76 -1 1.25c-0.02 0.49 0.36 0.96 1 1.25 M7 16c0.64 0.29 1.02 0.76 1 1.25c0.02 0.49 -0.36 0.96 -1 1.25s-1.02 0.76 -1 1.25c-0.02 0.49 0.36 0.96 1 1.25 M17 16c0.64 0.29 1.02 0.76 1 1.25c0.02 0.49 -0.36 0.96 -1 1.25s-1.02 0.76 -1 1.25c-0.02 0.49 0.36 0.96 1 1.25',
+      );
+    case Glyph.lamp2:
+      _svg(
+        t,
+        'M13 14c-2.15 -2.15 -2.15 -5.85 0 -8c2.09 -2.09 5.84 -1.97 8 0l-8 8',
+      );
+      _svg(
+        p,
+        'M5 21h9 M10 21l-7 -8l8.5 -5.5 M13 14c-2.15 -2.15 -2.15 -5.85 0 -8c2.09 -2.09 5.84 -1.97 8 0l-8 8 M11.74 7.57l-1.16 -1.16a2 2 0 0 1 2.83 -2.83l1.14 1.14 M15.5 12l0.21 0.27a2.53 2.53 0 0 0 3.56 0c0.94 -0.93 0.98 -2.42 0.12 -3.4l-0.37 -0.37',
+      );
+    case Glyph.basket:
+      _svg(
+        t,
+        'M5 8h14a2 2 0 0 1 1.98 2.3l-1.25 7.15a3 3 0 0 1 -2.97 2.54h-9.51a3 3 0 0 1 -2.96 -2.54l-1.25 -7.15a2 2 0 0 1 1.98 -2.3',
+      );
+      _svg(
+        p,
+        'M10 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M5 8h14a2 2 0 0 1 1.98 2.3l-1.25 7.15a3 3 0 0 1 -2.97 2.54h-9.51a3 3 0 0 1 -2.96 -2.54l-1.25 -7.15a2 2 0 0 1 1.98 -2.3 M17 10l-2 -6 M7 10l2 -6',
+      );
+    case Glyph.barcode:
+      _svg(t, 'M11 9h-1v6h1v-6');
+      _svg(
+        p,
+        'M4 7v-1a2 2 0 0 1 2 -2h2 M4 17v1a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v1 M16 20h2a2 2 0 0 0 2 -2v-1 M14 9v6 M17 9v6 M11 9h-1v6h1v-6 M7 9v6',
+      );
+    case Glyph.hanger:
+      _svg(
+        p,
+        'M14 6a2 2 0 1 0 -4 0c0 1.67 0.67 3 2 4h-0.01l7.97 4.43a2 2 0 0 1 1.03 1.75v0.82a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-0.82a2 2 0 0 1 1.03 -1.75l7.97 -4.43',
+      );
+    case Glyph.jacket:
+      _svg(
+        t,
+        'M12 19a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-8.17a2 2 0 0 1 0.59 -1.41l0.83 -0.83a2 2 0 0 0 0.59 -1.41v-2.17a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2.17a2 2 0 0 0 0.59 1.41l0.83 0.83a2 2 0 0 1 0.59 1.41v8.17a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2',
+      );
+      _svg(
+        p,
+        'M16 3l-4 5l-4 -5 M12 19a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-8.17a2 2 0 0 1 0.59 -1.41l0.83 -0.83a2 2 0 0 0 0.59 -1.41v-2.17a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2.17a2 2 0 0 0 0.59 1.41l0.83 0.83a2 2 0 0 1 0.59 1.41v8.17a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2 M20 13h-3a1 1 0 0 0 -1 1v2a1 1 0 0 0 1 1h3 M4 17h3a1 1 0 0 0 1 -1v-2a1 1 0 0 0 -1 -1h-3 M12 19v-11',
+      );
+    case Glyph.tie:
+      _svg(
+        t,
+        'M12 22l4 -4l-2.5 -11l0.99 -2.65a1 1 0 0 0 -0.94 -1.35h-3.11a1 1 0 0 0 -0.94 1.35l0.99 2.65l-2.5 11l4 4',
+      );
+      _svg(
+        p,
+        'M12 22l4 -4l-2.5 -11l0.99 -2.65a1 1 0 0 0 -0.94 -1.35h-3.11a1 1 0 0 0 -0.94 1.35l0.99 2.65l-2.5 11l4 4 M10.5 7h3l5 5.5',
+      );
+    case Glyph.sock:
+      _svg(
+        t,
+        'M13 3v6l4.8 5.14a4 4 0 0 1 -5.44 5.86l-6.74 -6.41a2 2 0 0 1 -0.62 -1.45v-9.14h8',
+      );
+      _svg(
+        p,
+        'M13 3v6l4.8 5.14a4 4 0 0 1 -5.44 5.86l-6.74 -6.41a2 2 0 0 1 -0.62 -1.45v-9.14h8 M7.89 15.77c0.71 -0.72 1.1 -1.68 1.1 -2.77a4 4 0 0 0 -4 -4',
+      );
+    case Glyph.shirtSport:
+      _svg(
+        t,
+        'M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0',
+      );
+      _svg(
+        p,
+        'M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0 M10.5 11h2.5l-1.5 5',
+      );
+    case Glyph.sunglasses:
+      _svg(t, 'M10 16.5a3.5 3.5 0 0 1 -7 0v-2.5h7v2.5');
+      _svg(
+        p,
+        'M8 4h-2l-3 10 M16 4h2l3 10 M10 16h4 M21 16.5a3.5 3.5 0 0 1 -7 0v-2.5h7v2.5 M10 16.5a3.5 3.5 0 0 1 -7 0v-2.5h7v2.5 M4 14l4.5 4.5 M15 14l4.5 4.5',
+      );
+    case Glyph.discount:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M9 15l6 -6 M9 9.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M14 14.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
+      );
+    case Glyph.rosetteDiscount:
+      _svg(
+        t,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7a2.2 2.2 0 0 0 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1a2.2 2.2 0 0 0 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+      _svg(
+        p,
+        'M9 15l6 -6 M9 9.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M14 14.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7a2.2 2.2 0 0 0 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1a2.2 2.2 0 0 0 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+    case Glyph.giftCard:
+      _svg(
+        t,
+        'M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8',
+      );
+      _svg(
+        p,
+        'M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8 M7 16l3 -3l3 3 M8 13c-0.79 0 -2 -0.67 -2 -1.5s0.71 -1.5 1.5 -1.5c1.13 -0.02 2.08 1.17 2.5 3c0.42 -1.83 1.37 -3.02 2.5 -3c0.79 0 1.5 0.67 1.5 1.5s-1.21 1.5 -2 1.5h-4',
+      );
+    case Glyph.deviceTablet:
+      _svg(
+        t,
+        'M5 4a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1v-16',
+      );
+      _svg(
+        p,
+        'M5 4a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1v-16 M11 17a1 1 0 1 0 2 0a1 1 0 0 0 -2 0',
+      );
+    case Glyph.deviceDesktop:
+      _svg(
+        t,
+        'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10',
+      );
+      _svg(
+        p,
+        'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10 M7 20h10 M9 16v4 M15 16v4',
+      );
+    case Glyph.mouse:
+      _svg(
+        t,
+        'M6 7a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4l0 -10',
+      );
+      _svg(
+        p,
+        'M6 7a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4l0 -10 M12 7l0 4',
+      );
+    case Glyph.keyboard:
+      _svg(
+        t,
+        'M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _svg(
+        p,
+        'M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8 M10 14l4 0.01',
+      );
+      _ring(f, 6, 10, 1.1);
+      _ring(f, 10, 10, 1.1);
+      _ring(f, 14, 10, 1.1);
+      _ring(f, 18, 10, 1.1);
+      _ring(f, 6, 14, 1.1);
+      _ring(f, 18, 14, 1.1);
+    case Glyph.usb:
+      _svg(t, 'M10 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M10 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 17v-11.5 M7 10v3l5 3 M12 14.5l5 -2v-2.5 M16 10h2v-2h-2l0 2 M6 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M10 5.5h4l-2 -2.5l-2 2.5',
+      );
+    case Glyph.cpu:
+      _svg(
+        t,
+        'M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12',
+      );
+      _svg(
+        p,
+        'M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12 M9 9h6v6h-6l0 -6 M3 10h2 M3 14h2 M10 3v2 M14 3v2 M21 10h-2 M21 14h-2 M14 21v-2 M10 21v-2',
+      );
+    case Glyph.deviceAirpods:
+      _svg(
+        t,
+        'M6 4a4 4 0 0 1 4 3.8l0 0.2v10.5a1.5 1.5 0 0 1 -3 0v-6.5h-1a4 4 0 0 1 -4 -3.8l0 -0.2a4 4 0 0 1 4 -4',
+      );
+      _svg(
+        p,
+        'M6 4a4 4 0 0 1 4 3.8l0 0.2v10.5a1.5 1.5 0 0 1 -3 0v-6.5h-1a4 4 0 0 1 -4 -3.8l0 -0.2a4 4 0 0 1 4 -4 M18 4a4 4 0 0 0 -4 3.8l0 0.2v10.5a1.5 1.5 0 0 0 3 0v-6.5h1a4 4 0 0 0 4 -3.8l0 -0.2a4 4 0 0 0 -4 -4',
+      );
+    case Glyph.batteryCharging:
+      _svg(
+        p,
+        'M16 7h1a2 2 0 0 1 2 2v0.5a0.5 0.5 0 0 0 0.5 0.5a0.5 0.5 0 0 1 0.5 0.5v3a0.5 0.5 0 0 1 -0.5 0.5a0.5 0.5 0 0 0 -0.5 0.5v0.5a2 2 0 0 1 -2 2h-2 M8 7h-2a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h1 M12 8l-2 4h3l-2 4',
+      );
+    case Glyph.razorElectric:
+      _svg(t, 'M9 12v6a3 3 0 0 0 6 0v-6h-6');
+      _svg(
+        p,
+        'M8 3v2 M12 3v2 M16 3v2 M9 12v6a3 3 0 0 0 6 0v-6h-6 M8 5h8l-1 4h-6l-1 -4 M12 17v1',
+      );
+    case Glyph.razor:
+      _svg(t, 'M7 3h10v4h-10l0 -4');
+      _svg(
+        p,
+        'M7 3h10v4h-10l0 -4 M12 7v4 M12 11a2 2 0 0 1 2 2v6a2 2 0 1 1 -4 0v-6a2 2 0 0 1 2 -2',
+      );
+    case Glyph.shoppingCartHeart:
+      _svg(
+        t,
+        'M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+      _svg(
+        p,
+        'M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M10 17h-4v-14h-2 M6 5l14 1l-0.72 5.02m-7.78 1.98h-5.5 M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+    case Glyph.hanger2:
+      _svg(
+        t,
+        'M6 18a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -1',
+      );
+      _svg(
+        p,
+        'M12 9l-7.97 4.43a2 2 0 0 0 -1.03 1.75v0.82a2 2 0 0 0 2 2h1 M18 18h1a2 2 0 0 0 2 -2v-0.82a2 2 0 0 0 -1.03 -1.75l-7.97 -4.43c-1.46 -0.81 -1.99 -2.33 -2 -4a2 2 0 1 1 4 0 M6 18a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -1',
+      );
+    case Glyph.deviceGamepad:
+      _svg(
+        t,
+        'M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _svg(
+        p,
+        'M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8 M6 12h4m-2 -2v4',
+      );
+      _ring(f, 15, 11, 1.1);
+      _ring(f, 18, 13, 1.1);
+    case Glyph.deviceSdCard:
+      _svg(
+        t,
+        'M7 21h10a2 2 0 0 0 2 -2v-14a2 2 0 0 0 -2 -2h-6.17a2 2 0 0 0 -1.41 0.59l-3.83 3.83a2 2 0 0 0 -0.59 1.41v10.17a2 2 0 0 0 2 2',
+      );
+      _svg(
+        p,
+        'M7 21h10a2 2 0 0 0 2 -2v-14a2 2 0 0 0 -2 -2h-6.17a2 2 0 0 0 -1.41 0.59l-3.83 3.83a2 2 0 0 0 -0.59 1.41v10.17a2 2 0 0 0 2 2 M13 6v2 M16 6v2 M10 7v1',
+      );
+    case Glyph.deviceVisionPro:
+      _svg(
+        t,
+        'M12 7c1.14 0 2.23 0.04 3.27 0.1c1.02 0.07 1.95 0.21 2.8 0.42c0.81 0.2 1.52 0.51 2.12 0.91a3.9 3.9 0 0 1 1.33 1.53c0.33 0.66 0.48 1.48 0.48 2.47c0 1.01 -0.19 1.91 -0.57 2.71c-0.38 0.78 -0.89 1.4 -1.54 1.85a3.7 3.7 0 0 1 -2.16 0.66c-0.51 0 -0.97 -0.07 -1.38 -0.21a5.84 5.84 0 0 1 -1.17 -0.55a18.45 18.45 0 0 1 -1.04 -0.69a9.1 9.1 0 0 0 -1 -0.63a2.38 2.38 0 0 0 -1.13 -0.3c-0.37 0 -0.75 0.1 -1.13 0.3c-0.32 0.17 -0.65 0.38 -1 0.63c-0.32 0.23 -0.67 0.46 -1.05 0.69a5.78 5.78 0 0 1 -1.17 0.55c-0.41 0.14 -0.87 0.21 -1.38 0.21a3.71 3.71 0 0 1 -2.17 -0.66c-0.65 -0.45 -1.16 -1.07 -1.54 -1.85c-0.39 -0.8 -0.57 -1.7 -0.57 -2.71c0 -0.98 0.15 -1.8 0.48 -2.46a3.9 3.9 0 0 1 1.33 -1.53c0.6 -0.4 1.31 -0.7 2.12 -0.91a16.09 16.09 0 0 1 2.8 -0.42c1.04 -0.07 2.13 -0.11 3.27 -0.11',
+      );
+      _svg(
+        p,
+        'M12 7c1.14 0 2.23 0.04 3.27 0.1c1.02 0.07 1.95 0.21 2.8 0.42c0.81 0.2 1.52 0.51 2.12 0.91a3.9 3.9 0 0 1 1.33 1.53c0.33 0.66 0.48 1.48 0.48 2.47c0 1.01 -0.19 1.91 -0.57 2.71c-0.38 0.78 -0.89 1.4 -1.54 1.85a3.7 3.7 0 0 1 -2.16 0.66c-0.51 0 -0.97 -0.07 -1.38 -0.21a5.84 5.84 0 0 1 -1.17 -0.55a18.45 18.45 0 0 1 -1.04 -0.69a9.1 9.1 0 0 0 -1 -0.63a2.38 2.38 0 0 0 -1.13 -0.3c-0.37 0 -0.75 0.1 -1.13 0.3c-0.32 0.17 -0.65 0.38 -1 0.63c-0.32 0.23 -0.67 0.46 -1.05 0.69a5.78 5.78 0 0 1 -1.17 0.55c-0.41 0.14 -0.87 0.21 -1.38 0.21a3.71 3.71 0 0 1 -2.17 -0.66c-0.65 -0.45 -1.16 -1.07 -1.54 -1.85c-0.39 -0.8 -0.57 -1.7 -0.57 -2.71c0 -0.98 0.15 -1.8 0.48 -2.46a3.9 3.9 0 0 1 1.33 -1.53c0.6 -0.4 1.31 -0.7 2.12 -0.91a16.09 16.09 0 0 1 2.8 -0.42c1.04 -0.07 2.13 -0.11 3.27 -0.11',
+      );
+    case Glyph.deviceRemote:
+      _svg(
+        t,
+        'M7 5a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -14',
+      );
+      _svg(
+        p,
+        'M10 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 5a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -14 M12 3v2',
+      );
+      _ring(f, 10, 15, 1.1);
+      _ring(f, 10, 18, 1.1);
+      _ring(f, 14, 18, 1.1);
+      _ring(f, 14, 15, 1.1);
+    case Glyph.umbrella2:
+      _svg(t, 'M5.34 7.34a8 8 0 1 1 11.31 11.31l-11.31 -11.31');
+      _svg(
+        p,
+        'M5.34 7.34a8 8 0 1 1 11.31 11.31l-11.31 -11.31 M10.83 13.34l-4.24 4.24a2 2 0 1 0 2.83 2.83',
+      );
+    case Glyph.truckReturn:
+      _svg(t, 'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 17h-2v-11a1 1 0 0 1 1 -1h9v6h-5l2 2m0 -4l-2 2 M9 17l6 0 M13 6h5l3 5v6h-2',
+      );
+    case Glyph.rubberStamp:
+      _svg(
+        t,
+        'M21 17.85h-18c0 -4.05 1.42 -4.05 3.79 -4.05c5.21 0 1.21 -4.59 1.21 -6.8a4 4 0 1 1 8 0c0 2.21 -4 6.8 1.21 6.8c2.37 0 3.79 0 3.79 4.05',
+      );
+      _svg(
+        p,
+        'M21 17.85h-18c0 -4.05 1.42 -4.05 3.79 -4.05c5.21 0 1.21 -4.59 1.21 -6.8a4 4 0 1 1 8 0c0 2.21 -4 6.8 1.21 6.8c2.37 0 3.79 0 3.79 4.05 M5 21h14',
+      );
+    case Glyph.cashRegister:
+      _svg(
+        p,
+        'M21 15h-2.5c-0.4 0 -0.78 0.16 -1.06 0.44c-0.28 0.28 -0.44 0.66 -0.44 1.06c0 0.4 0.16 0.78 0.44 1.06c0.28 0.28 0.66 0.44 1.06 0.44h1c0.4 0 0.78 0.16 1.06 0.44c0.28 0.28 0.44 0.66 0.44 1.06c0 0.4 -0.16 0.78 -0.44 1.06c-0.28 0.28 -0.66 0.44 -1.06 0.44h-2.5 M19 21v1m0 -8v1 M13 21h-7c-0.53 0 -1.04 -0.21 -1.41 -0.59c-0.38 -0.38 -0.59 -0.88 -0.59 -1.41v-10c0 -0.53 0.21 -1.04 0.59 -1.41c0.38 -0.38 0.88 -0.59 1.41 -0.59h2m12 3.12v-1.12c0 -0.53 -0.21 -1.04 -0.59 -1.41c-0.38 -0.38 -0.88 -0.59 -1.41 -0.59h-2 M16 10v-6c0 -0.53 -0.21 -1.04 -0.59 -1.41c-0.38 -0.38 -0.88 -0.59 -1.41 -0.59h-4c-0.53 0 -1.04 0.21 -1.41 0.59c-0.38 0.38 -0.59 0.88 -0.59 1.41v6m8 0h-8m8 0h1m-9 0h-1',
+      );
+      _ring(f, 8, 14, 1.1);
+      _ring(f, 8, 17, 1.1);
+      _ring(f, 12, 13.99, 1.1);
+      _ring(f, 12, 17, 1.1);
+    case Glyph.packageImport:
+      _svg(
+        p,
+        'M12 21l-8 -4.5v-9l8 -4.5l8 4.5v4.5 M12 12l8 -4.5 M12 12v9 M12 12l-8 -4.5 M22 18h-7 M18 15l-3 3l3 3',
+      );
+    case Glyph.needle:
+      _svg(
+        t,
+        'M3 21c-0.67 -0.67 3.26 -6.24 11.79 -16.71a3.5 3.5 0 1 1 5.08 4.79c-10.57 8.61 -16.2 12.59 -16.86 11.92',
+      );
+      _svg(
+        p,
+        'M3 21c-0.67 -0.67 3.26 -6.24 11.79 -16.71a3.5 3.5 0 1 1 5.08 4.79c-10.57 8.61 -16.2 12.59 -16.86 11.92 M17.5 6.5l-1 1',
+      );
+    case Glyph.ballFootball:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7l4.76 3.45l-1.76 5.55h-6l-1.76 -5.55l4.76 -3.45 M12 7v-4m3 13l2.5 3m-0.74 -8.55l3.74 -1.45m-11.44 7.05l-2.56 2.95m0.74 -8.55l-3.74 -1.45',
+      );
+    case Glyph.ballBasketball:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M5.65 5.65l12.7 12.7 M5.65 18.35l12.7 -12.7 M12 3a9 9 0 0 0 9 9 M3 12a9 9 0 0 1 9 9',
+      );
+    case Glyph.ballBaseball:
+      _svg(t, 'M5.64 18.36a9 9 0 1 0 12.73 -12.73a9 9 0 0 0 -12.73 12.73');
+      _svg(
+        p,
+        'M5.64 18.36a9 9 0 1 0 12.73 -12.73a9 9 0 0 0 -12.73 12.73 M12.49 3.02a9 9 0 0 1 -9.47 9.47 M20.98 11.51a9 9 0 0 0 -9.47 9.47 M9 9l2 2 M13 13l2 2 M11 7l2 1 M7 11l1 2 M16 11l1 2 M11 16l2 1',
+      );
+    case Glyph.ballBowling:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(p, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _ring(f, 11, 9, 1.1);
+      _ring(f, 15, 8, 1.1);
+      _ring(f, 14, 12, 1.1);
+    case Glyph.ballTennis:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M6 5.3a9 9 0 0 1 0 13.4 M18 5.3a9 9 0 0 0 0 13.4',
+      );
+    case Glyph.ballVolleyball:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 12a8 8 0 0 0 8 4 M7.5 13.5a12 12 0 0 0 8.5 6.5 M12 12a8 8 0 0 0 -7.46 4.93 M12.95 7.35a12 12 0 0 0 -9.88 4.11 M12 12a8 8 0 0 0 -0.54 -8.93 M15.55 15.15a12 12 0 0 0 1.38 -10.61',
+      );
+    case Glyph.ballAmericanFootball:
+      _svg(
+        t,
+        'M16 3c-7.18 0 -13 5.82 -13 13a5 5 0 0 0 5 5c7.18 0 13 -5.82 13 -13a5 5 0 0 0 -5 -5',
+      );
+      _svg(
+        p,
+        'M15 9l-6 6 M10 12l2 2 M12 10l2 2 M8 21a5 5 0 0 0 -5 -5 M16 3c-7.18 0 -13 5.82 -13 13a5 5 0 0 0 5 5c7.18 0 13 -5.82 13 -13a5 5 0 0 0 -5 -5 M16 3a5 5 0 0 0 5 5',
+      );
+    case Glyph.playFootball:
+      _svg(t, 'M10.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 17l5 1l0.75 -1.5 M14 21v-4l-4 -3l1 -6 M6 12v-3l5 -1l3 3l3 1 M18.01 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0 M10.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.golf:
+      _svg(
+        p,
+        'M12 18v-15l7 4l-7 4 M9 17.67c-0.62 0.36 -1 0.82 -1 1.33c0 1.1 1.8 2 4 2s4 -0.9 4 -2c0 -0.5 -0.38 -0.97 -1 -1.33',
+      );
+    case Glyph.bow:
+      _svg(
+        t,
+        'M16.5 20c1.58 -1.58 2.5 -4.09 2.5 -6.5c0 -4.81 -3.69 -8.5 -8.5 -8.5c-2.42 0 -4.92 0.91 -6.5 2.5l12.5 12.5',
+      );
+      _svg(
+        p,
+        'M17 3h4v4 M21 3l-15 15 M3 18h3v3 M16.5 20c1.58 -1.58 2.5 -4.09 2.5 -6.5c0 -4.81 -3.69 -8.5 -8.5 -8.5c-2.42 0 -4.92 0.91 -6.5 2.5l12.5 12.5',
+      );
+    case Glyph.chess:
+      _svg(
+        t,
+        'M12 3a3 3 0 0 1 3 3c0 1.11 -0.6 2.48 -1.5 3l1.5 7h-6l1.5 -7c-0.9 -0.52 -1.5 -1.89 -1.5 -3a3 3 0 0 1 3 -3',
+      );
+      _svg(
+        p,
+        'M12 3a3 3 0 0 1 3 3c0 1.11 -0.6 2.48 -1.5 3l1.5 7h-6l1.5 -7c-0.9 -0.52 -1.5 -1.89 -1.5 -3a3 3 0 0 1 3 -3 M8 9h8 M6.68 16.77a1 1 0 0 0 -0.68 0.95v1.28a1 1 0 0 0 1 1h10a1 1 0 0 0 1 -1v-1.28a1 1 0 0 0 -0.68 -0.95l-2.32 -0.77h-6l-2.32 0.77',
+      );
+    case Glyph.cards:
+      _svg(
+        t,
+        'M3.6 7.2l7.14 -3.11a0.96 0.96 0 0 1 1.27 0.53l4.92 11.9a1 1 0 0 1 -0.51 1.3l-7.14 3.11a0.96 0.96 0 0 1 -1.27 -0.53l-4.92 -11.9a1 1 0 0 1 0.51 -1.3l0 0',
+      );
+      _svg(
+        p,
+        'M3.6 7.2l7.14 -3.11a0.96 0.96 0 0 1 1.27 0.53l4.92 11.9a1 1 0 0 1 -0.51 1.3l-7.14 3.11a0.96 0.96 0 0 1 -1.27 -0.53l-4.92 -11.9a1 1 0 0 1 0.51 -1.3l0 0 M15 4h1a1 1 0 0 1 1 1v3.5 M20 6c0.26 0.11 0.52 0.22 0.77 0.32a1 1 0 0 1 0.53 1.31l-2.3 5.37',
+      );
+    case Glyph.playCard:
+      _svg(
+        t,
+        'M19 5v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2',
+      );
+      _svg(
+        p,
+        'M19 5v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2 M12 16l-3 -4l3 -4l3 4l-3 4',
+      );
+      _ring(f, 8, 6, 1.1);
+      _ring(f, 16, 18, 1.1);
+    case Glyph.puzzle:
+      _svg(
+        t,
+        'M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1',
+      );
+    case Glyph.karate:
+      _svg(t, 'M15.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 9l4.5 1l3 2.5 M13 21v-8l3 -5.5 M8 4.5l4 2l4 1l4 3.5l-2 3.5 M15.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.pingPong:
+      _svg(t, 'M11 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M12.72 20.71a7.64 7.64 0 0 1 -7.48 -12.76l0.72 -0.72a7.64 7.64 0 0 1 9.11 -1.28l2.39 -2.35a2.08 2.08 0 0 1 3.06 2.81l-0.12 0.13l-2.35 2.39a7.64 7.64 0 0 1 -1.05 8.86 M11 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M9.3 5.3l9.4 9.4',
+      );
+    case Glyph.rollerSkating:
+      _svg(
+        t,
+        'M5.91 5h3.42a1 1 0 0 1 0.93 0.63l1.14 2.86a3 3 0 0 0 2.21 1.83l4.72 0.93a2.08 2.08 0 0 1 1.68 2.04v0.71a1 1 0 0 1 -1 1h-13.89a1 1 0 0 1 -1 -1.1l0.8 -8a1 1 0 0 1 1 -0.9',
+      );
+      _svg(
+        p,
+        'M5.91 5h3.42a1 1 0 0 1 0.93 0.63l1.14 2.86a3 3 0 0 0 2.21 1.83l4.72 0.93a2.08 2.08 0 0 1 1.68 2.04v0.71a1 1 0 0 1 -1 1h-13.89a1 1 0 0 1 -1 -1.1l0.8 -8a1 1 0 0 1 1 -0.9 M6 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M14 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.iceSkating:
+      _svg(
+        t,
+        'M5.91 5h3.42a1 1 0 0 1 0.93 0.63l1.14 2.86a3 3 0 0 0 2.21 1.83l4.72 0.93a2.08 2.08 0 0 1 1.68 2.04v0.71a1 1 0 0 1 -1 1h-13.89a1 1 0 0 1 -1 -1.1l0.8 -8a1 1 0 0 1 1 -0.9',
+      );
+      _svg(
+        p,
+        'M5.91 5h3.42a1 1 0 0 1 0.93 0.63l1.14 2.86a3 3 0 0 0 2.21 1.83l4.72 0.93a2.08 2.08 0 0 1 1.68 2.04v0.71a1 1 0 0 1 -1 1h-13.89a1 1 0 0 1 -1 -1.1l0.8 -8a1 1 0 0 1 1 -0.9 M3 19h17a1 1 0 0 0 1 -1 M9 15v4 M15 15v4',
+      );
+    case Glyph.skiJumping:
+      _svg(t, 'M10.01 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M17 17.5l-5 -4.5v-6l5 4 M7 17.5l5 -4.5 M15.1 21.58l6.76 -14.5a2 2 0 0 0 -0.97 -2.66 M8.9 21.58l-6.76 -14.5a2 2 0 0 1 0.97 -2.66 M7 11l5 -4 M10.01 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.skateboard:
+      _svg(t, 'M5 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 9a2 1 0 0 0 2 1h14a2 1 0 0 0 2 -1',
+      );
+    case Glyph.skateboarding:
+      _svg(t, 'M14.01 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5.5 15h3.5l0.75 -1.5 M14 19v-5l-2.5 -3l2.5 -4 M8 8l3 -1h4l1 3h3 M17.5 21a0.5 0.5 0 1 0 0 -1a0.5 0.5 0 0 0 0 1 M3 18c0 0.55 0.9 1 2 1h14c1.1 0 2 -0.45 2 -1 M6.5 21a0.5 0.5 0 1 0 0 -1a0.5 0.5 0 0 0 0 1 M14.01 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.scubaDiving:
+      _svg(t, 'M17 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M17 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M2 2l3 3l1.5 4l3.5 2l6 2l1 4l2.5 3 M11 8l4 1.33',
+      );
+    case Glyph.scubaMask:
+      _svg(
+        t,
+        'M4 7h12a1 1 0 0 1 1 1v4.5a2.5 2.5 0 0 1 -2.5 2.5h-0.5a2 2 0 0 1 -2 -2a2 2 0 1 0 -4 0a2 2 0 0 1 -2 2h-0.5a2.5 2.5 0 0 1 -2.5 -2.5v-4.5a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M4 7h12a1 1 0 0 1 1 1v4.5a2.5 2.5 0 0 1 -2.5 2.5h-0.5a2 2 0 0 1 -2 -2a2 2 0 1 0 -4 0a2 2 0 0 1 -2 2h-0.5a2.5 2.5 0 0 1 -2.5 -2.5v-4.5a1 1 0 0 1 1 -1 M10 17a2 2 0 0 0 2 2h3.5a5.5 5.5 0 0 0 5.5 -5.5v-9.5',
+      );
+    case Glyph.beach:
+      _svg(t, 'M18 3.8a6 6 0 0 0 -8.2 2.2l10.39 6a6 6 0 0 0 -2.2 -8.2');
+      _svg(
+        p,
+        'M17.55 16.75a7.5 7.5 0 0 0 -10.61 0 M18 3.8a6 6 0 0 0 -8.2 2.2l10.39 6a6 6 0 0 0 -2.2 -8.2 M16.73 10c1.66 -2.87 2.23 -5.64 1.27 -6.2c-0.96 -0.55 -3.08 1.33 -4.73 4.2 M15 9l-3 5.2 M3 19.25a2.4 2.4 0 0 1 1 -0.25a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 1 0.25',
+      );
+    case Glyph.campfire:
+      _svg(
+        t,
+        'M12 15a4 4 0 0 0 4 -4c0 -3 -2 -3 -2 -8c-4 2 -6 5 -6 8a4 4 0 0 0 4 4',
+      );
+      _svg(
+        p,
+        'M4 21l16 -4 M20 21l-16 -4 M12 15a4 4 0 0 0 4 -4c0 -3 -2 -3 -2 -8c-4 2 -6 5 -6 8a4 4 0 0 0 4 4',
+      );
+    case Glyph.guitarPick:
+      _svg(
+        t,
+        'M16 18.5c2 -2.5 4 -6.5 4 -10.5c0 -2.95 -2.08 -4.16 -4.2 -4.65c-0.86 -0.23 -2.13 -0.35 -3.8 -0.35c-1.67 0 -2.93 0.12 -3.8 0.35c-2.12 0.5 -4.2 1.71 -4.2 4.65c0 3.31 2 8 4 10.5c0.3 0.37 0.62 0.73 0.96 1.08l0.35 0.35a3.9 3.9 0 0 0 5.36 0a14.05 14.05 0 0 0 1.32 -1.43',
+      );
+      _svg(
+        p,
+        'M16 18.5c2 -2.5 4 -6.5 4 -10.5c0 -2.95 -2.08 -4.16 -4.2 -4.65c-0.86 -0.23 -2.13 -0.35 -3.8 -0.35c-1.67 0 -2.93 0.12 -3.8 0.35c-2.12 0.5 -4.2 1.71 -4.2 4.65c0 3.31 2 8 4 10.5c0.3 0.37 0.62 0.73 0.96 1.08l0.35 0.35a3.9 3.9 0 0 0 5.36 0a14.05 14.05 0 0 0 1.32 -1.43',
+      );
+    case Glyph.piano:
+      _svg(
+        t,
+        'M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10',
+      );
+      _svg(
+        p,
+        'M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10 M9 19v-6 M8 5v8h2v-8 M15 19v-6 M14 5v8h2v-8',
+      );
+    case Glyph.movie:
+      _svg(
+        t,
+        'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12',
+      );
+      _svg(
+        p,
+        'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12 M8 4l0 16 M16 4l0 16 M4 8l4 0 M4 16l4 0 M4 12l16 0 M16 8l4 0 M16 16l4 0',
+      );
+    case Glyph.masksTheater:
+      _svg(
+        t,
+        'M13.19 9h6.62a2 2 0 0 1 1.99 2.18l-0.57 6.18a4 4 0 0 1 -3.98 3.63h-1.5a4 4 0 0 1 -3.98 -3.63l-0.57 -6.18a2 2 0 0 1 1.99 -2.18',
+      );
+      _svg(
+        p,
+        'M13.19 9h6.62a2 2 0 0 1 1.99 2.18l-0.57 6.18a4 4 0 0 1 -3.98 3.63h-1.5a4 4 0 0 1 -3.98 -3.63l-0.57 -6.18a2 2 0 0 1 1.99 -2.18 M15 16.5c1 0.67 2 0.67 3 0 M8.63 15.98a4.04 4.04 0 0 1 -0.38 0.02h-1.5a4 4 0 0 1 -3.98 -3.63l-0.57 -6.18a2 2 0 0 1 1.99 -2.18h6.62a2 2 0 0 1 2 2 M6 12c0.76 -0.51 1.53 -0.63 2.29 -0.36',
+      );
+      _ring(f, 15, 13, 1.1);
+      _ring(f, 18, 13, 1.1);
+      _ring(f, 6, 8, 1.1);
+      _ring(f, 9, 8, 1.1);
+    case Glyph.deviceGamepad2:
+      _svg(
+        t,
+        'M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.01 4.23a2.3 2.3 0 0 1 -3.92 -2.04l1.63 -8.17a5 5 0 0 1 4.9 -4.02h3.4',
+      );
+      _svg(
+        p,
+        'M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.01 4.23a2.3 2.3 0 0 1 -3.92 -2.04l1.63 -8.17a5 5 0 0 1 4.9 -4.02h3.4 M14 15l4.07 4.28a2.3 2.3 0 0 0 3.92 -2.02l-1.6 -8.23 M8 9v2 M7 10h2 M14 10h2',
+      );
+    case Glyph.vinyl:
+      _svg(
+        p,
+        'M16 3.94a9 9 0 1 0 5 8.06 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M19 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M20 4l-3.5 10l-2.5 2',
+      );
+    case Glyph.radio:
+      _svg(
+        p,
+        'M14 3l-9.37 3.75a1 1 0 0 0 -0.63 0.93v11.32a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-11a1 1 0 0 0 -1 -1h-14.5 M4 12h16 M7 12v-2',
+      );
+      _ring(f, 17, 16, 1.1);
+      _ring(f, 13, 16, 1.1);
+    case Glyph.confetti:
+      _svg(
+        t,
+        'M14 16.52l-6.52 -6.52l-4.39 9.58a1 1 0 0 0 1.33 1.33l9.58 -4.39',
+      );
+      _svg(
+        p,
+        'M4 5h2 M5 4v2 M11.5 4l-0.5 2 M18 5h2 M19 4v2 M15 9l-1 1 M18 13l2 -0.5 M18 19h2 M19 18v2 M14 16.52l-6.52 -6.52l-4.39 9.58a1 1 0 0 0 1.33 1.33l9.58 -4.39',
+      );
+    case Glyph.buildingCarousel:
+      _svg(t, 'M6 12a6 6 0 1 0 12 0a6 6 0 1 0 -12 0');
+      _svg(
+        p,
+        'M6 12a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M3 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M17 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M17 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M8 22l4 -10l4 10',
+      );
+    case Glyph.buildingCircus:
+      _svg(
+        p,
+        'M4 11h16 M12 6.5c0 1 -5 4.5 -8 4.5 M12 6.5c0 1 5 4.5 8 4.5 M6 11c-0.33 5.33 -1 8.67 -2 10h4c1 0 4 -4 4 -9v-1 M18 11c0.33 5.33 1 8.67 2 10h-4c-1 0 -4 -4 -4 -9v-1 M12 7v-4l2 1h-2',
+      );
+    case Glyph.buildingCastle:
+      _svg(
+        t,
+        'M15 19v-2a3 3 0 0 0 -6 0v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-14h4v3h3v-3h4v3h3v-3h4v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1',
+      );
+      _svg(
+        p,
+        'M15 19v-2a3 3 0 0 0 -6 0v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-14h4v3h3v-3h4v3h3v-3h4v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1 M3 11l18 0',
+      );
+    case Glyph.lego:
+      _svg(
+        t,
+        'M7 5h1v-2h8v2h1a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3v1h-10v-1a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3',
+      );
+      _svg(
+        p,
+        'M9.5 15a3.5 3.5 0 0 0 5 0 M7 5h1v-2h8v2h1a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3v1h-10v-1a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3',
+      );
+      _ring(f, 9.5, 11, 1.1);
+      _ring(f, 14.5, 11, 1.1);
+    case Glyph.binoculars:
+      _svg(t, 'M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M4 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M16.35 9.17l-0.73 -1.26c-0.16 -0.25 -1.06 -0.2 -1.12 0.09l-0.18 1.38 M19.76 14.81l-2.84 -5.13c-0.19 -0.31 -0.59 -0.68 -1.42 -0.68c-0.83 0 -1.5 0.45 -1.5 1v6 M7.65 9.17l0.73 -1.26c0.16 -0.25 1.06 -0.2 1.12 0.09l0.18 1.38 M4.24 14.81l2.84 -5.13c0.19 -0.31 0.59 -0.68 1.42 -0.68c0.83 0 1.5 0.45 1.5 1v6 M10 12h4v2h-4l0 -2',
+      );
+    case Glyph.video:
+      _svg(
+        t,
+        'M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _svg(
+        p,
+        'M15 10l4.55 -2.28a1 1 0 0 1 1.45 0.89v6.76a1 1 0 0 1 -1.45 0.89l-4.55 -2.28v-4 M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8',
+      );
+    case Glyph.trekking:
+      _svg(t, 'M10 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M10 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 21l2 -4 M13 21v-4l-3 -3l1 -6l3 4l3 2 M10 14l-1.83 -1.22a2 2 0 0 1 -0.83 -2.15l0.28 -1.12a2 2 0 0 1 1.94 -1.51h1.44l4 1l3 -2 M17 12v9 M16 20h2',
+      );
+    case Glyph.fishHook:
+      _svg(t, 'M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M16 9v6a5 5 0 0 1 -10 0v-4l3 3 M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 5v-2',
+      );
+    case Glyph.tournament:
+      _svg(t, 'M2 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M2 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M2 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M6 12h3a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-3 M6 4h7a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-2 M14 10h4',
+      );
+    case Glyph.cricket:
+      _svg(t, 'M11 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M11.11 18.79l-1 0.99a4.16 4.16 0 0 1 -6.04 -5.71l0.16 -0.17l8.28 -8.4l1.5 1.5l3.45 -3.39a2.08 2.08 0 0 1 3.06 2.81l-0.12 0.13l-3.39 3.45l1.5 1.5l-3.67 3.62 M10.5 7.5l6 6 M11 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+      );
+    case Glyph.curling:
+      _svg(
+        t,
+        'M4 13a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v2a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4l0 -2',
+      );
+      _svg(
+        p,
+        'M4 13a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v2a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4l0 -2 M4 14h16 M8 5h6a2 2 0 0 1 2 2v2',
+      );
+    case Glyph.horseToy:
+      _svg(
+        p,
+        'M3.5 17.5c5.67 4.67 11.33 4.67 17 0 M19 18.5l-2 -8.5l1 -2l2 1l1.5 -1.5l-2.5 -4.5c-5.05 0.22 -5.99 3.13 -7 6h-6a3 3 0 0 0 -3 3 M5 18.5l2 -9.5 M8 20l2 -5h4l2 5',
+      );
+    case Glyph.chessQueen:
+      _svg(
+        t,
+        'M8 16l-1.45 0.72a1 1 0 0 0 -0.55 0.89v2.38h12v-2.38a1 1 0 0 0 -0.55 -0.89l-1.45 -0.72h-8',
+      );
+      _svg(
+        p,
+        'M16 16l2 -11l-4 4l-2 -5l-2 5l-4 -4l2 11 M8 16l-1.45 0.72a1 1 0 0 0 -0.55 0.89v2.38h12v-2.38a1 1 0 0 0 -0.55 -0.89l-1.45 -0.72h-8 M11 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M5 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M17 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+      );
+    case Glyph.microphone2:
+      _svg(t, 'M15 12.9l-3.9 -3.9l-7.51 8.58a2 2 0 1 0 2.83 2.83l8.59 -7.51');
+      _svg(
+        p,
+        'M15 12.9a5 5 0 1 0 -3.9 -3.9 M15 12.9l-3.9 -3.9l-7.51 8.58a2 2 0 1 0 2.83 2.83l8.59 -7.51',
+      );
+    case Glyph.disc:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M7 12a5 5 0 0 1 5 -5 M12 17a5 5 0 0 0 5 -5',
+      );
+    case Glyph.deviceTvOld:
+      _svg(
+        t,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9',
+      );
+      _svg(
+        p,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9 M16 3l-4 4l-4 -4 M15 7v13',
+      );
+      _ring(f, 18, 15, 1.1);
+      _ring(f, 18, 12, 1.1);
+    case Glyph.parachute:
+      _svg(
+        p,
+        'M22 12a10 10 0 1 0 -20 0 M22 12c0 -1.66 -1.46 -3 -3.25 -3c-1.8 0 -3.25 1.34 -3.25 3c0 -1.66 -1.57 -3 -3.5 -3s-3.5 1.34 -3.5 3c0 -1.66 -1.46 -3 -3.25 -3c-1.8 0 -3.25 1.34 -3.25 3 M2 12l10 10l-3.5 -10 M15.5 12l-3.5 10l10 -10',
+      );
+    case Glyph.sword:
+      _svg(t, 'M20 4v5l-9 7l-4 4l-3 -3l4 -4l7 -9l5 0');
+      _svg(p, 'M20 4v5l-9 7l-4 4l-3 -3l4 -4l7 -9l5 0 M6.5 11.5l6 6');
+    case Glyph.swords:
+      _svg(t, 'M21 3v5l-11 9l-4 4l-3 -3l4 -4l9 -11l5 0');
+      _svg(
+        p,
+        'M21 3v5l-11 9l-4 4l-3 -3l4 -4l9 -11l5 0 M5 13l6 6 M14.32 17.32l3.68 3.68l3 -3l-3.37 -3.37 M10 5.5l-2 -2.5h-5v5l3 2.5',
+      );
+    case Glyph.targetArrow:
+      _svg(t, 'M15 6v3h3l3 -3h-3v-3l-3 3');
+      _svg(
+        p,
+        'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 7a5 5 0 1 0 5 5 M13 3.06a9 9 0 1 0 7.94 7.95 M15 6v3h3l3 -3h-3v-3l-3 3 M15 9l-3 3',
+      );
+    case Glyph.cube:
+      _svg(
+        t,
+        'M21 16.01v-8.02a1.98 1.98 0 0 0 -1 -1.72l-7 -4.01a2.02 2.02 0 0 0 -2 0l-7 4.01c-0.62 0.35 -1 1.01 -1 1.72v8.02c0 0.71 0.38 1.36 1 1.72l7 4.01a2.02 2.02 0 0 0 2 0l7 -4.01c0.62 -0.35 1 -1.01 1 -1.72',
+      );
+      _svg(
+        p,
+        'M21 16.01v-8.02a1.98 1.98 0 0 0 -1 -1.72l-7 -4.01a2.02 2.02 0 0 0 -2 0l-7 4.01c-0.62 0.35 -1 1.01 -1 1.72v8.02c0 0.71 0.38 1.36 1 1.72l7 4.01a2.02 2.02 0 0 0 2 0l7 -4.01c0.62 -0.35 1 -1.01 1 -1.72 M12 22v-10 M12 12l8.73 -5.04 M3.27 6.96l8.73 5.04',
+      );
+    case Glyph.buildingPavilion:
+      _svg(
+        t,
+        'M6 12h12a3 3 0 0 0 3 -3a9 8 0 0 1 -9 -6a9 8 0 0 1 -9 6a3 3 0 0 0 3 3',
+      );
+      _svg(
+        p,
+        'M3 21h7v-3a2 2 0 0 1 4 0v3h7 M6 21l0 -9 M18 21l0 -9 M6 12h12a3 3 0 0 0 3 -3a9 8 0 0 1 -9 -6a9 8 0 0 1 -9 6a3 3 0 0 0 3 3',
+      );
+    case Glyph.hotelService:
+      _svg(
+        t,
+        'M8.5 10a1.5 1.5 0 0 1 -1.5 -1.5a5.5 5.5 0 0 1 11 0v10.5a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2c0 -1.38 0.71 -2.44 1.88 -3.17l4.42 -2.77c1.05 -0.66 1.7 -1.32 1.7 -2.56a2.5 2.5 0 1 0 -5 0a1.5 1.5 0 0 1 -1.5 1.5',
+      );
+      _svg(
+        p,
+        'M8.5 10a1.5 1.5 0 0 1 -1.5 -1.5a5.5 5.5 0 0 1 11 0v10.5a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2c0 -1.38 0.71 -2.44 1.88 -3.17l4.42 -2.77c1.05 -0.66 1.7 -1.32 1.7 -2.56a2.5 2.5 0 1 0 -5 0a1.5 1.5 0 0 1 -1.5 1.5',
+      );
+    case Glyph.buildingStadium:
+      _svg(t, 'M4 12a8 2 0 1 0 16 0a8 2 0 1 0 -16 0');
+      _svg(
+        p,
+        'M4 12a8 2 0 1 0 16 0a8 2 0 1 0 -16 0 M4 12v7c0 0.94 2.51 1.78 6 2v-3h4v3c3.44 -0.23 6 -1.07 6 -2v-7 M15 6h4v-3h-4v7 M7 6h4v-3h-4v7',
+      );
+    case Glyph.stethoscope:
+      _svg(t, 'M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1 M8 15a6 6 0 1 0 12 0v-3 M11 3v2 M6 3v2 M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.firstAidKit:
+      _svg(
+        t,
+        'M4 10a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _svg(
+        p,
+        'M8 8v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2 M4 10a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -8 M10 14h4 M12 12v4',
+      );
+    case Glyph.faceMask:
+      _svg(
+        t,
+        'M12.55 18.84l5 -1.43a2 2 0 0 0 1.45 -1.92v-6.98a2 2 0 0 0 -1.45 -1.92l-5 -1.43a2 2 0 0 0 -1.1 0l-5 1.43a2 2 0 0 0 -1.45 1.92v6.98a2 2 0 0 0 1.45 1.92l5 1.43a2 2 0 0 0 1.1 0',
+      );
+      _svg(
+        p,
+        'M5 14.5h-0.22c-1.53 0 -2.78 -1.12 -2.78 -2.5s1.24 -2.5 2.78 -2.5h0.22 M19 14.5h0.22c1.53 0 2.78 -1.12 2.78 -2.5s-1.24 -2.5 -2.78 -2.5h-0.22 M9 10h6 M9 14h6 M12.55 18.84l5 -1.43a2 2 0 0 0 1.45 -1.92v-6.98a2 2 0 0 0 -1.45 -1.92l-5 -1.43a2 2 0 0 0 -1.1 0l-5 1.43a2 2 0 0 0 -1.45 1.92v6.98a2 2 0 0 0 1.45 1.92l5 1.43a2 2 0 0 0 1.1 0',
+      );
+    case Glyph.bandage:
+      _svg(t, 'M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7');
+      _svg(p, 'M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7');
+      _ring(f, 14, 12, 1.1);
+      _ring(f, 10, 12, 1.1);
+      _ring(f, 12, 10, 1.1);
+      _ring(f, 12, 14, 1.1);
+    case Glyph.medicineSyrup:
+      _svg(
+        t,
+        'M8 21h8a1 1 0 0 0 1 -1v-10a3 3 0 0 0 -3 -3h-4a3 3 0 0 0 -3 3v10a1 1 0 0 0 1 1',
+      );
+      _svg(
+        p,
+        'M8 21h8a1 1 0 0 0 1 -1v-10a3 3 0 0 0 -3 -3h-4a3 3 0 0 0 -3 3v10a1 1 0 0 0 1 1 M10 14h4 M12 12v4 M10 7v-3a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3',
+      );
+    case Glyph.medicalCross:
+      _svg(
+        t,
+        'M13 3a1 1 0 0 1 1 1v4.54l3.93 -2.27a1 1 0 0 1 1.37 0.37l1 1.73a1 1 0 0 1 -0.37 1.37l-3.93 2.27l3.93 2.27a1 1 0 0 1 0.37 1.37l-1 1.73a1 1 0 0 1 -1.37 0.37l-3.93 -2.27v4.54a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-4.54l-3.93 2.27a1 1 0 0 1 -1.37 -0.37l-1 -1.73a1 1 0 0 1 0.37 -1.37l3.93 -2.27l-3.93 -2.27a1 1 0 0 1 -0.37 -1.37l1 -1.73a1 1 0 0 1 1.37 -0.37l3.93 2.27v-4.54a1 1 0 0 1 1 -1h2',
+      );
+      _svg(
+        p,
+        'M13 3a1 1 0 0 1 1 1v4.54l3.93 -2.27a1 1 0 0 1 1.37 0.37l1 1.73a1 1 0 0 1 -0.37 1.37l-3.93 2.27l3.93 2.27a1 1 0 0 1 0.37 1.37l-1 1.73a1 1 0 0 1 -1.37 0.37l-3.93 -2.27v4.54a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-4.54l-3.93 2.27a1 1 0 0 1 -1.37 -0.37l-1 -1.73a1 1 0 0 1 0.37 -1.37l3.93 -2.27l-3.93 -2.27a1 1 0 0 1 -0.37 -1.37l1 -1.73a1 1 0 0 1 1.37 -0.37l3.93 2.27v-4.54a1 1 0 0 1 1 -1h2',
+      );
+    case Glyph.lungs:
+      _svg(
+        t,
+        'M17.92 20c-1.61 0 -2.92 -1.33 -2.92 -2.98v-9.76c0 -0.69 0.55 -1.26 1.23 -1.26c0.2 0 0.41 0.05 0.58 0.15l0.13 0.08c1.46 1.06 2.43 2.65 3.4 5.82c0.42 1.37 0.64 2.96 0.65 4.78c0.01 1.68 -1.26 3.05 -2.88 3.16l-0.2 0.01',
+      );
+      _svg(
+        p,
+        'M6.08 20c1.61 0 2.92 -1.33 2.92 -2.98v-9.76c0 -0.69 -0.55 -1.26 -1.23 -1.26c-0.2 0 -0.41 0.05 -0.58 0.15l-0.13 0.08c-1.46 1.06 -2.43 2.65 -3.4 5.82c-0.42 1.37 -0.64 2.96 -0.65 4.78c-0.01 1.68 1.26 3.05 2.88 3.16l0.2 0.01 M17.92 20c-1.61 0 -2.92 -1.33 -2.92 -2.98v-9.76c0 -0.69 0.55 -1.26 1.23 -1.26c0.2 0 0.41 0.05 0.58 0.15l0.13 0.08c1.46 1.06 2.43 2.65 3.4 5.82c0.42 1.37 0.64 2.96 0.65 4.78c0.01 1.68 -1.26 3.05 -2.88 3.16l-0.2 0.01 M9 12a3 3 0 0 0 3 -3a3 3 0 0 0 3 3 M12 4v5',
+      );
+    case Glyph.brain:
+      _svg(
+        p,
+        'M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8 M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8 M17.5 16a3.5 3.5 0 0 0 0 -7h-0.5 M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0 M6.5 16a3.5 3.5 0 0 1 0 -7h0.5 M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10',
+      );
+    case Glyph.ear:
+      _svg(
+        p,
+        'M6 10a7 7 0 1 1 13 3.6a10 10 0 0 1 -2 2a8 8 0 0 0 -2 3a4.5 4.5 0 0 1 -6.8 1.4 M10 10a3 3 0 1 1 5 2.2',
+      );
+    case Glyph.virus:
+      _svg(t, 'M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0');
+      _svg(
+        p,
+        'M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M12 7v-4 M11 3h2 M15.54 8.46l2.83 -2.83 M17.66 4.93l1.41 1.41 M17 12h4 M21 11v2 M15.54 15.54l2.83 2.83 M19.07 17.66l-1.41 1.41 M12 17v4 M13 21h-2 M8.46 15.54l-2.83 2.83 M6.34 19.07l-1.41 -1.41 M7 12h-4 M3 13v-2 M8.46 8.46l-2.83 -2.83 M4.93 6.34l1.41 -1.41',
+      );
+    case Glyph.dna2:
+      _svg(
+        p,
+        'M17 3v1c-0.01 3.35 -1.68 6.02 -5.01 8.01c-3.33 1.99 3.34 -2 0.01 -0.01c-3.33 1.99 -5 4.66 -5.01 8.01v1 M17 21.01v-1c-0.01 -3.35 -1.68 -6.02 -5.01 -8.01c-3.33 -1.99 3.34 2 0.01 0.01c-3.33 -1.99 -5 -4.66 -5.01 -8.01v-1 M7 4h10 M7 20h10 M8 8h8 M8 16h8',
+      );
+    case Glyph.microscope:
+      _svg(t, 'M9 11l3 3l6 -6l-3 -3l-6 6');
+      _svg(
+        p,
+        'M5 21h14 M6 18h2 M7 18v3 M9 11l3 3l6 -6l-3 -3l-6 6 M10.5 12.5l-1.5 1.5 M17 3l3 3 M12 21a6 6 0 0 0 3.71 -10.71',
+      );
+    case Glyph.scaleOutline:
+      _svg(
+        t,
+        'M3 7a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4v-10',
+      );
+      _svg(
+        p,
+        'M3 7a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4v-10 M12 7c1.96 0 3.72 0.8 5 2.1l-2.96 2.9a3 3 0 0 0 -2.04 -0.8a3 3 0 0 0 -2.04 0.8l-2.96 -2.9a6.98 6.98 0 0 1 5 -2.1',
+      );
+    case Glyph.wheelchair:
+      _svg(t, 'M3 16a5 5 0 1 0 10 0a5 5 0 1 0 -10 0');
+      _svg(
+        p,
+        'M3 16a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M17 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M19 17a3 3 0 0 0 -3 -3h-3.4 M3 3h1a2 2 0 0 1 2 2v6 M6 8h11 M15 8v6',
+      );
+    case Glyph.crutches:
+      _svg(
+        t,
+        'M8 5a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2',
+      );
+      _svg(
+        p,
+        'M8 5a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2 M11 21h2 M12 21v-4.09a3 3 0 0 1 0.5 -1.66l0.99 -1.49a3 3 0 0 0 0.5 -1.66v-5.09 M12 21v-4.09a3 3 0 0 0 -0.5 -1.66l-0.99 -1.49a3 3 0 0 1 -0.5 -1.66v-5.09 M10 11h4',
+      );
+    case Glyph.handSanitizer:
+      _svg(t, 'M7 21h10v-10a3 3 0 0 0 -3 -3h-4a3 3 0 0 0 -3 3v10');
+      _svg(
+        p,
+        'M7 21h10v-10a3 3 0 0 0 -3 -3h-4a3 3 0 0 0 -3 3v10 M15 3h-6a2 2 0 0 0 -2 2 M12 3v5 M12 11v4 M10 13h4',
+      );
+    case Glyph.massage:
+      _svg(t, 'M3 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M3 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M8 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 22l4 -2v-3h12 M11 20h9 M8 14l3 -2l1 -4c3 1 3 4 3 6',
+      );
+    case Glyph.physotherapist:
+      _svg(t, 'M10 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M9 15l-1 -3l4 -2l4 1h3.5 M3 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M10 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 17v-7 M5 20h10l1 -4l4 -2 M18 20h3',
+      );
+    case Glyph.treadmill:
+      _svg(t, 'M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 14l4 1l0.5 -0.5 M12 18v-3l-3 -2.92l0.75 -5.08 M6 10v-2l4 -1l2.5 2.5l2.5 0.5 M21 22a1 1 0 0 0 -1 -1h-16a1 1 0 0 0 -1 1 M18 21l1 -11l2 -1',
+      );
+    case Glyph.run:
+      _svg(t, 'M11.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M11.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 17l5 1l0.75 -1.5 M15 21v-4l-4 -3l1 -6 M7 12v-3l5 -1l3 3l3 1',
+      );
+    case Glyph.yoga:
+      _svg(t, 'M10.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M4 20h4l1.5 -3 M17 20l-1 -5h-5l1 -7 M4 10l4 -1l4 -1l4 1.5l4 1.5 M10.01 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.stretching:
+      _svg(t, 'M14 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M14 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 20l5 -0.5l1 -2 M18 20v-5h-5.5l2.5 -6.5l-5.5 1l1.5 2',
+      );
+    case Glyph.nurse:
+      _svg(
+        t,
+        'M12 5c2.94 0 6.68 1.54 9 3l-2 11h-14l-2 -11c2.39 -1.51 6.17 -3 9 -3',
+      );
+      _svg(
+        p,
+        'M12 5c2.94 0 6.68 1.54 9 3l-2 11h-14l-2 -11c2.39 -1.51 6.17 -3 9 -3 M10 12h4 M12 10v4',
+      );
+    case Glyph.zzz:
+      _svg(p, 'M4 12h6l-6 8h6 M14 4h6l-6 8h6');
+    case Glyph.heartRateMonitor:
+      _svg(
+        t,
+        'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -10',
+      );
+      _svg(
+        p,
+        'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -10 M7 20h10 M9 16v4 M15 16v4 M7 10h2l2 3l2 -6l1 3h3',
+      );
+    case Glyph.pills:
+      _svg(t, 'M3 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0');
+      _svg(
+        p,
+        'M3 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M13 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4.5 4.5l7 7 M19.5 14.5l-5 5',
+      );
+    case Glyph.eyeCheck:
+      _svg(t, 'M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M11.1 17.96c-3.2 -0.31 -5.9 -2.29 -8.1 -5.96c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6a19.5 19.5 0 0 1 -0.66 1.03 M15 19l2 2l4 -4',
+      );
+    case Glyph.radioactive:
+      _svg(t, 'M10.5 14.6l-3 5.19a9 9 0 0 1 -4.5 -7.79h6a3 3 0 0 0 1.5 2.6');
+      _svg(
+        p,
+        'M13.5 14.6l3 5.19a9 9 0 0 0 4.5 -7.79h-6a3 3 0 0 1 -1.5 2.6 M13.5 9.4l3 -5.19a9 9 0 0 0 -9 0l3 5.19a3 3 0 0 1 3 0 M10.5 14.6l-3 5.19a9 9 0 0 1 -4.5 -7.79h6a3 3 0 0 0 1.5 2.6',
+      );
+    case Glyph.prescription:
+      _svg(p, 'M6 19v-16h4.5a4.5 4.5 0 1 1 0 9h-4.5 M19 21l-9 -9 M13 21l6 -6');
+    case Glyph.testPipe:
+      _svg(t, 'M19 15l1.5 1.6a2 2 0 1 1 -3 0l1.5 -1.6');
+      _svg(
+        p,
+        'M20 8.04l-12.12 12.12a2.86 2.86 0 1 1 -4.04 -4.04l12.12 -12.12 M7 13h8 M19 15l1.5 1.6a2 2 0 1 1 -3 0l1.5 -1.6 M15 3l6 6',
+      );
+    case Glyph.gymnastics:
+      _svg(t, 'M5 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M13 21l1 -9l7 -6 M3 11h6l5 1 M11.5 8.5l4.5 -3.5',
+      );
+    case Glyph.stretching2:
+      _svg(t, 'M9.01 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M6.5 21l3.5 -5 M5 11l7 -2 M16 21l-4 -7v-5l7 -4 M9.01 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.jumpRope:
+      _svg(
+        t,
+        'M4 16a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -3',
+      );
+      _svg(
+        p,
+        'M6 14v-6a3 3 0 1 1 6 0v8a3 3 0 0 0 6 0v-6 M16 5a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -3 M4 16a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -3',
+      );
+    case Glyph.weight:
+      _svg(
+        t,
+        'M6.83 9h10.33a1 1 0 0 1 0.98 0.82l1.64 9a1 1 0 0 1 -0.98 1.18h-13.6a1 1 0 0 1 -0.98 -1.18l1.64 -9a1 1 0 0 1 0.98 -0.82',
+      );
+      _svg(
+        p,
+        'M9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M6.83 9h10.33a1 1 0 0 1 0.98 0.82l1.64 9a1 1 0 0 1 -0.98 1.18h-13.6a1 1 0 0 1 -0.98 -1.18l1.64 -9a1 1 0 0 1 0.98 -0.82',
+      );
+    case Glyph.emergencyBed:
+      _svg(t, 'M6 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M14 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M6 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 8l2.1 2.8a3 3 0 0 0 2.4 1.2h11.5 M10 6h4 M12 4v4 M12 12v2l-2.5 2.5 M14.5 16.5l-2.5 -2.5',
+      );
+    case Glyph.smoking:
+      _svg(
+        t,
+        'M3 14a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2',
+      );
+      _svg(
+        p,
+        'M3 14a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2 M8 13l0 4 M16 5v0.5a2 2 0 0 0 2 2a2 2 0 0 1 2 2v0.5',
+      );
+    case Glyph.activity:
+      _svg(p, 'M3 12h4l3 8l4 -16l3 8h4');
+    case Glyph.disabled2:
+      _svg(t, 'M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 11a5 5 0 1 0 3.95 7.95 M19 20l-4 -5h-4l3 -5l-4 -3l-4 1',
+      );
+    case Glyph.backpack:
+      _svg(
+        t,
+        'M5 18v-6a6 6 0 0 1 6 -6h2a6 6 0 0 1 6 6v6a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3',
+      );
+      _svg(
+        p,
+        'M5 18v-6a6 6 0 0 1 6 -6h2a6 6 0 0 1 6 6v6a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3 M10 6v-1a2 2 0 1 1 4 0v1 M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4 M11 10h2',
+      );
+    case Glyph.books:
+      _svg(
+        t,
+        'M13.8 4.56l2.18 -0.53c0.56 -0.14 1.13 0.19 1.28 0.73l3.69 13.42a1.02 1.02 0 0 1 -0.63 1.22l-0.13 0.04l-2.18 0.53c-0.56 0.14 -1.13 -0.19 -1.28 -0.73l-3.69 -13.42a1.02 1.02 0 0 1 0.63 -1.22l0.13 -0.04',
+      );
+      _svg(
+        p,
+        'M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14 M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14 M5 8h4 M9 16h4 M13.8 4.56l2.18 -0.53c0.56 -0.14 1.13 0.19 1.28 0.73l3.69 13.42a1.02 1.02 0 0 1 -0.63 1.22l-0.13 0.04l-2.18 0.53c-0.56 0.14 -1.13 -0.19 -1.28 -0.73l-3.69 -13.42a1.02 1.02 0 0 1 0.63 -1.22l0.13 -0.04 M14 9l4 -1 M16 16l3.92 -0.98',
+      );
+    case Glyph.notebook:
+      _svg(
+        t,
+        'M6 4 L17 4 L17.1 4 L17.3 4 L17.4 4 L17.5 4.1 L17.6 4.1 L17.8 4.2 L17.9 4.2 L18 4.3 L18.1 4.3 L18.2 4.4 L18.3 4.5 L18.4 4.6 L18.5 4.7 L18.6 4.8 L18.7 4.9 L18.7 5 L18.8 5.1 L18.8 5.2 L18.9 5.4 L18.9 5.5 L19 5.6 L19 5.7 L19 5.9 L19 6 L19 18 L19 18.1 L19 18.3 L19 18.4 L18.9 18.5 L18.9 18.6 L18.8 18.8 L18.8 18.9 L18.7 19 L18.7 19.1 L18.6 19.2 L18.5 19.3 L18.4 19.4 L18.3 19.5 L18.2 19.6 L18.1 19.7 L18 19.7 L17.9 19.8 L17.8 19.8 L17.6 19.9 L17.5 19.9 L17.4 20 L17.3 20 L17.1 20 L17 20 L6 20 L5.9 20 L5.9 20 L5.8 20 L5.7 20 L5.7 19.9 L5.6 19.9 L5.6 19.9 L5.5 19.9 L5.4 19.8 L5.4 19.8 L5.3 19.8 L5.3 19.7 L5.2 19.7 L5.2 19.6 L5.2 19.6 L5.1 19.5 L5.1 19.4 L5.1 19.4 L5.1 19.3 L5 19.3 L5 19.2 L5 19.1 L5 19.1 L5 19 L5 5 L5 4.9 L5 4.9 L5 4.8 L5 4.7 L5.1 4.7 L5.1 4.6 L5.1 4.6 L5.1 4.5 L5.2 4.4 L5.2 4.4 L5.2 4.3 L5.3 4.3 L5.3 4.2 L5.4 4.2 L5.4 4.2 L5.5 4.1 L5.6 4.1 L5.6 4.1 L5.7 4.1 L5.7 4 L5.8 4 L5.9 4 L5.9 4 L6 4Z',
+      );
+      _svg(
+        p,
+        'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18 M13 8l2 0 M13 12l2 0',
+      );
+    case Glyph.pencil:
+      _svg(t, 'M4 20h4l10.5 -10.5a2.83 2.83 0 1 0 -4 -4l-10.5 10.5v4');
+      _svg(
+        p,
+        'M4 20h4l10.5 -10.5a2.83 2.83 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4',
+      );
+    case Glyph.ruler2:
+      _svg(t, 'M17 3l4 4l-14 14l-4 -4l14 -14');
+      _svg(
+        p,
+        'M17 3l4 4l-14 14l-4 -4l14 -14 M16 7l-1.5 -1.5 M13 10l-1.5 -1.5 M10 13l-1.5 -1.5 M7 16l-1.5 -1.5',
+      );
+    case Glyph.ruler:
+      _svg(
+        t,
+        'M5 4h14a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 0 -1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1',
+      );
+      _svg(
+        p,
+        'M5 4h14a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 0 -1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1 M4 8l2 0 M4 12l3 0 M4 16l2 0 M8 4l0 2 M12 4l0 3 M16 4l0 2',
+      );
+    case Glyph.highlight:
+      _svg(t, 'M3 19h4l10.5 -10.5a2.83 2.83 0 1 0 -4 -4l-10.5 10.5v4');
+      _svg(
+        p,
+        'M3 19h4l10.5 -10.5a2.83 2.83 0 1 0 -4 -4l-10.5 10.5v4 M12.5 5.5l4 4 M4.5 13.5l4 4 M21 15v4h-8l4 -4l4 0',
+      );
+    case Glyph.certificate:
+      _svg(t, 'M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M13 17.5v4.5l2 -1.5l2 1.5v-4.5 M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 0.9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73 M6 9l12 0 M6 12l3 0 M6 15l2 0',
+      );
+    case Glyph.presentation:
+      _svg(
+        p,
+        'M3 4l18 0 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10 M12 16l0 4 M9 20l6 0 M8 12l3 -3l2 2l3 -3',
+      );
+    case Glyph.abacus:
+      _svg(
+        p,
+        'M5 3v18 M19 21v-18 M5 7h14 M5 15h14 M8 13v4 M11 13v4 M16 13v4 M14 5v4 M11 5v4 M8 5v4 M3 21h18',
+      );
+    case Glyph.atom:
+      _svg(
+        t,
+        'M19.07 4.93c-1.56 -1.56 -6 0.34 -9.9 4.24c-3.9 3.9 -5.8 8.34 -4.24 9.9c1.56 1.56 6 -0.34 9.9 -4.24c3.9 -3.9 5.8 -8.34 4.24 -9.9',
+      );
+      _svg(
+        p,
+        'M19.07 4.93c-1.56 -1.56 -6 0.34 -9.9 4.24c-3.9 3.9 -5.8 8.34 -4.24 9.9c1.56 1.56 6 -0.34 9.9 -4.24c3.9 -3.9 5.8 -8.34 4.24 -9.9 M4.93 4.93c-1.56 1.56 0.34 6 4.24 9.9c3.9 3.9 8.34 5.8 9.9 4.24c1.56 -1.56 -0.34 -6 -4.24 -9.9c-3.9 -3.9 -8.34 -5.8 -9.9 -4.24',
+      );
+      _ring(f, 12, 12, 1.1);
+    case Glyph.flask:
+      _svg(
+        p,
+        'M9 3l6 0 M10 9l4 0 M10 3v6l-4 11a0.7 0.7 0 0 0 0.5 1h11a0.7 0.7 0 0 0 0.5 -1l-4 -11v-6',
+      );
+    case Glyph.language:
+      _svg(
+        p,
+        'M9 6.37c0 4.42 -2.24 6.63 -5 6.63 M4 6.37h7 M5 9c0 2.14 2.25 3.91 6 4 M12 20l4 -9l4 9 M19.1 18h-6.2 M6.69 3l0.79 0.58',
+      );
+    case Glyph.math:
+      _svg(p, 'M19 5h-7l-4 14l-3 -6h-2 M14 13l6 6 M14 19l6 -6');
+    case Glyph.vocabulary:
+      _svg(
+        t,
+        'M10 19h-6a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1h6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2h6a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-6a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2',
+      );
+      _svg(
+        p,
+        'M10 19h-6a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1h6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2h6a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-6a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2 M12 5v16 M7 7h1 M7 11h1 M16 7h1 M16 11h1 M16 15h1',
+      );
+    case Glyph.fileInvoice:
+      _svg(
+        t,
+        'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2',
+      );
+      _svg(
+        p,
+        'M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M9 7l1 0 M9 13l6 0 M13 17l2 0',
+      );
+    case Glyph.files:
+      _svg(
+        t,
+        'M18 17h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h4l5 5v7a2 2 0 0 1 -2 2',
+      );
+      _svg(
+        p,
+        'M15 3v4a1 1 0 0 0 1 1h4 M18 17h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h4l5 5v7a2 2 0 0 1 -2 2 M16 17v2a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2',
+      );
+    case Glyph.folder:
+      _svg(
+        t,
+        'M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2',
+      );
+      _svg(
+        p,
+        'M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2',
+      );
+    case Glyph.paperclip:
+      _svg(
+        p,
+        'M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5',
+      );
+    case Glyph.idBadge2:
+      _svg(
+        t,
+        'M10 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3',
+      );
+      _svg(
+        p,
+        'M7 12h3v4h-3l0 -4 M10 6h-6a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-12a1 1 0 0 0 -1 -1h-6 M10 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3 M14 16h2 M14 12h4',
+      );
+    case Glyph.id:
+      _svg(
+        t,
+        'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -10',
+      );
+      _svg(
+        p,
+        'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -10 M7 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 8l2 0 M15 12l2 0 M7 16l10 0',
+      );
+    case Glyph.buildingFactory2:
+      _svg(
+        p,
+        'M3 21h18 M5 21v-12l5 4v-4l5 4h4 M19 21v-8l-1.44 -9.57a0.5 0.5 0 0 0 -0.49 -0.43h-1.15a0.5 0.5 0 0 0 -0.49 0.42l-1.43 8.58 M9 17h1 M14 17h1',
+      );
+    case Glyph.helmet:
+      _svg(t, 'M12 4a9 9 0 0 1 5.66 16h-11.31a9 9 0 0 1 5.66 -16');
+      _svg(
+        p,
+        'M12 4a9 9 0 0 1 5.66 16h-11.31a9 9 0 0 1 5.66 -16 M20 9h-8.8a1 1 0 0 0 -0.97 1.25c0.51 2 1.6 3.42 3.27 4.25c2 1 4.33 1.5 7 1.5',
+      );
+    case Glyph.code:
+      _svg(p, 'M7 8l-4 4l4 4 M17 8l4 4l-4 4 M14 4l-4 16');
+    case Glyph.server:
+      _svg(
+        t,
+        'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2',
+      );
+      _svg(
+        p,
+        'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2 M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2',
+      );
+      _ring(f, 7, 8, 1.1);
+      _ring(f, 7, 16, 1.1);
+    case Glyph.worldWww:
+      _svg(
+        p,
+        'M19.5 7a9 9 0 0 0 -7.5 -4a8.99 8.99 0 0 0 -7.48 4 M11.5 3a16.99 16.99 0 0 0 -1.83 4 M12.5 3a16.99 16.99 0 0 1 1.83 4 M19.5 17a9 9 0 0 1 -7.5 4a8.99 8.99 0 0 1 -7.48 -4 M11.5 21a16.99 16.99 0 0 1 -1.83 -4 M12.5 21a16.99 16.99 0 0 0 1.83 -4 M2 10l1 4l1.5 -4l1.5 4l1 -4 M17 10l1 4l1.5 -4l1.5 4l1 -4 M9.5 10l1 4l1.5 -4l1.5 4l1 -4',
+      );
+    case Glyph.speakerphone:
+      _svg(
+        t,
+        'M12 8l4.52 -3.77a0.9 0.9 0 0 1 1.48 0.69v12.16a0.9 0.9 0 0 1 -1.48 0.69l-4.52 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8',
+      );
+      _svg(
+        p,
+        'M18 8a3 3 0 0 1 0 6 M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5 M12 8l4.52 -3.77a0.9 0.9 0 0 1 1.48 0.69v12.16a0.9 0.9 0 0 1 -1.48 0.69l-4.52 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8',
+      );
+    case Glyph.writing:
+      _svg(t, 'M20 17v-12c0 -1.12 -0.88 -2 -2 -2s-2 0.88 -2 2v12l2 2l2 -2');
+      _svg(
+        p,
+        'M20 17v-12c0 -1.12 -0.88 -2 -2 -2s-2 0.88 -2 2v12l2 2l2 -2 M16 7h4 M18 19h-13a2 2 0 1 1 0 -4h4a2 2 0 1 0 0 -4h-3',
+      );
+    case Glyph.signature:
+      _svg(
+        p,
+        'M3 17c3.33 -3.33 5 -6 5 -8c0 -3 -1 -3 -2 -3s-2.03 1.08 -2 3c0.03 2.05 1.66 4.88 2.5 6c1.5 2 2.5 2.5 3.5 1l2 -3c0.33 2.67 1.33 4 3 4c0.53 0 2.64 -2 3 -2c0.52 0 1.52 0.67 3 2',
+      );
+    case Glyph.news:
+      _svg(
+        p,
+        'M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11 M8 8l4 0 M8 12l4 0 M8 16l4 0',
+      );
+    case Glyph.headset:
+      _svg(
+        t,
+        'M15 14a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2v-3',
+      );
+      _svg(
+        p,
+        'M4 14v-3a8 8 0 1 1 16 0v3 M18 19c0 1.66 -2.69 3 -6 3 M4 14a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2v-3 M15 14a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2v-3',
+      );
+    case Glyph.license:
+      _svg(
+        p,
+        'M15 21h-9a3 3 0 0 1 -3 -3v-1h10v2a2 2 0 0 0 4 0v-14a2 2 0 1 1 2 2h-2m2 -4h-11a3 3 0 0 0 -3 3v11 M9 7l4 0 M9 11l4 0',
+      );
+    case Glyph.ePassport:
+      _svg(
+        t,
+        'M2 7a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -10',
+      );
+      _svg(
+        p,
+        'M2 7a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -10 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M9 12h-7 M15 12h7',
+      );
+    case Glyph.telescope:
+      _svg(
+        t,
+        'M3.29 13.68l0.17 0.28c0.52 0.88 1.62 1.26 2.6 0.91l14.24 -5.17a1.02 1.02 0 0 0 0.56 -1.46l-2.62 -4.71a1.09 1.09 0 0 0 -1.45 -0.42l-0.06 0.03l-12.69 7.62c-1.02 0.61 -1.36 1.9 -0.76 2.9l0 0',
+      );
+      _svg(
+        p,
+        'M6 21l6 -5l6 5 M12 13v8 M3.29 13.68l0.17 0.28c0.52 0.88 1.62 1.26 2.6 0.91l14.24 -5.17a1.02 1.02 0 0 0 0.56 -1.46l-2.62 -4.71a1.09 1.09 0 0 0 -1.45 -0.42l-0.06 0.03l-12.69 7.62c-1.02 0.61 -1.36 1.9 -0.76 2.9l0 0 M14 5l3 5.5',
+      );
+    case Glyph.drone:
+      _svg(t, 'M10 10h4v4h-4l0 -4');
+      _svg(
+        p,
+        'M10 10h4v4h-4l0 -4 M10 10l-3.5 -3.5 M9.96 6a3.5 3.5 0 1 0 -3.96 3.96 M14 10l3.5 -3.5 M18 9.96a3.5 3.5 0 1 0 -3.96 -3.96 M14 14l3.5 3.5 M14.04 18a3.5 3.5 0 1 0 3.96 -3.96 M10 14l-3.5 3.5 M6 14.04a3.5 3.5 0 1 0 3.96 3.96',
+      );
+    case Glyph.robot:
+      _svg(
+        t,
+        'M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4',
+      );
+      _svg(
+        p,
+        'M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4 M12 2v2 M9 12v9 M15 12v9 M5 16l4 -2 M15 14l4 2 M9 18h6',
+      );
+      _ring(f, 10, 8, 1.1);
+      _ring(f, 14, 8, 1.1);
+    case Glyph.deviceProjector:
+      _svg(t, 'M8 9a5 5 0 1 0 10 0a5 5 0 0 0 -10 0');
+      _svg(
+        p,
+        'M8 9a5 5 0 1 0 10 0a5 5 0 0 0 -10 0 M9 6h-4a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-2 M6 15h1 M7 18l-1 2 M18 18l1 2',
+      );
+    case Glyph.crane:
+      _svg(p, 'M6 21h6 M9 21v-18l-6 6h18 M9 3l10 6 M17 9v4a2 2 0 1 1 -2 2');
+    case Glyph.buildingLighthouse:
+      _svg(t, 'M12 3l2 3l2 15h-8l2 -15l2 -3');
+      _svg(
+        p,
+        'M12 3l2 3l2 15h-8l2 -15l2 -3 M8 9l8 0 M3 11l2 -2l-2 -2 M21 11l-2 -2l2 -2',
+      );
+    case Glyph.mailOpened:
+      _svg(t, 'M3 9l9 6l9 -6l-9 -6l-9 6');
+      _svg(
+        p,
+        'M3 9l9 6l9 -6l-9 -6l-9 6 M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10 M3 19l6 -6 M15 13l6 6',
+      );
+    case Glyph.listCheck:
+      _svg(
+        p,
+        'M3.5 5.5l1.5 1.5l2.5 -2.5 M3.5 11.5l1.5 1.5l2.5 -2.5 M3.5 17.5l1.5 1.5l2.5 -2.5 M11 6l9 0 M11 12l9 0 M11 18l9 0',
+      );
+    case Glyph.userStar:
+      _svg(t, 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0');
+      _svg(
+        p,
+        'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h0.5 M17.8 20.82l-2.17 1.14a0.39 0.39 0 0 1 -0.57 -0.41l0.41 -2.41l-1.76 -1.71a0.39 0.39 0 0 1 0.22 -0.67l2.43 -0.35l1.09 -2.19a0.39 0.39 0 0 1 0.7 0l1.09 2.19l2.43 0.35a0.39 0.39 0 0 1 0.22 0.67l-1.76 1.71l0.41 2.41a0.39 0.39 0 0 1 -0.57 0.41l-2.17 -1.14',
+      );
+    case Glyph.buildingBroadcastTower:
+      _svg(
+        p,
+        'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M16.62 13.92a5 5 0 1 0 -9.23 0 M20.31 15.47a9 9 0 1 0 -16.61 0 M9 21l3 -9l3 9 M10 19h4',
+      );
+    case Glyph.database:
+      _svg(t, 'M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0');
+      _svg(
+        p,
+        'M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6',
+      );
+    case Glyph.cut:
+      _svg(t, 'M4 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+      _svg(
+        p,
+        'M4 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M9.15 14.85l8.85 -10.85 M6 4l8.85 10.85',
+      );
+    case Glyph.world:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M3.6 9h16.8 M3.6 15h16.8 M11.5 3a17 17 0 0 0 0 18 M12.5 3a17 17 0 0 1 0 18',
+      );
+    case Glyph.stack2:
+      _svg(t, 'M12 4l-8 4l8 4l8 -4l-8 -4');
+      _svg(p, 'M12 4l-8 4l8 4l8 -4l-8 -4 M4 12l8 4l8 -4 M4 16l8 4l8 -4');
+    case Glyph.heartHandshake:
+      _svg(
+        t,
+        'M19.5 12.57l-7.5 7.43l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 1 1 7.5 6.57',
+      );
+      _svg(
+        p,
+        'M19.5 12.57l-7.5 7.43l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 1 1 7.5 6.57 M12 6l-3.29 3.29a1 1 0 0 0 0 1.41l0.54 0.54c0.69 0.69 1.81 0.69 2.5 0l1 -1a3.18 3.18 0 0 1 4.5 0l2.25 2.25 M12.5 15.5l2 2 M15 13l2 2',
+      );
+    case Glyph.buildingChurch:
+      _svg(
+        p,
+        'M3 21l18 0 M10 21v-4a2 2 0 0 1 4 0v4 M10 5l4 0 M12 3l0 5 M6 21v-7m-2 2l8 -8l8 8m-2 -2v7',
+      );
+    case Glyph.man:
+      _svg(t, 'M9 9h6l-1 7h-4l-1 -7');
+      _svg(
+        p,
+        'M10 16v5 M14 16v5 M9 9h6l-1 7h-4l-1 -7 M5 11c1.33 -1.33 2.67 -2 4 -2 M19 11c-1.33 -1.33 -2.67 -2 -4 -2 M10 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.woman:
+      _svg(t, 'M8 16h8l-2 -7h-4l-2 7');
+      _svg(
+        p,
+        'M10 16v5 M14 16v5 M8 16h8l-2 -7h-4l-2 7 M5 11c1.67 -1.33 3.33 -2 5 -2 M19 11c-1.67 -1.33 -3.33 -2 -5 -2 M10 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.moodKid:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9.5 15a3.5 3.5 0 0 0 5 0 M12 3a2 2 0 0 0 0 4',
+      );
+      _ring(f, 9, 10, 1.1);
+      _ring(f, 15, 10, 1.1);
+    case Glyph.moodSmile:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(p, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9.5 15a3.5 3.5 0 0 0 5 0');
+      _ring(f, 9, 10, 1.1);
+      _ring(f, 15, 10, 1.1);
+    case Glyph.grave:
+      _svg(t, 'M5 21v-2a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v2h-14');
+      _svg(
+        p,
+        'M5 21v-2a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v2h-14 M10 16v-5h-4v-4h4v-4h4v4h4v4h-4v5',
+      );
+    case Glyph.hearts:
+      _svg(
+        t,
+        'M15.99 20l4.2 -4.22a2.81 2.81 0 0 0 0 -3.95a2.75 2.75 0 0 0 -3.91 -0.01l-0.28 0.28l-0.28 -0.28a2.75 2.75 0 0 0 -3.91 -0.01a2.81 2.81 0 0 0 -0.01 3.95l4.18 4.24l0.01 0',
+      );
+      _svg(
+        p,
+        'M14.02 18l-2.02 2l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 0 1 8.15 5.78 M15.99 20l4.2 -4.22a2.81 2.81 0 0 0 0 -3.95a2.75 2.75 0 0 0 -3.91 -0.01l-0.28 0.28l-0.28 -0.28a2.75 2.75 0 0 0 -3.91 -0.01a2.81 2.81 0 0 0 -0.01 3.95l4.18 4.24l0.01 0',
+      );
+    case Glyph.usersGroup:
+      _svg(t, 'M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1 M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M17 10h2a2 2 0 0 1 2 2v1 M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M3 13v-1a2 2 0 0 1 2 -2h2',
+      );
+    case Glyph.buildingMonument:
+      _svg(p, 'M8 18l2 -13l2 -2l2 2l2 13 M5 21v-3h14v3 M3 21l18 0');
+    case Glyph.friends:
+      _svg(t, 'M15 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M5 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 22v-5l-1 -1v-4a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4l-1 1v5 M15 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 22v-4h-2l2 -6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1l2 6h-2v4',
+      );
+    case Glyph.messageHeart:
+      _svg(
+        t,
+        'M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+      _svg(
+        p,
+        'M8 9h8 M8 13h3.5 M10.48 19.51l-2.48 1.49v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4 M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+    case Glyph.moodHeart:
+      _svg(
+        t,
+        'M18.99 21.5l2.52 -2.58a1.74 1.74 0 0 0 0 -2.41a1.63 1.63 0 0 0 -2.35 -0.01l-0.17 0.17l-0.17 -0.17a1.63 1.63 0 0 0 -2.35 0a1.74 1.74 0 0 0 0 2.41l2.51 2.59',
+      );
+      _svg(
+        p,
+        'M21 12a9 9 0 1 0 -8.01 8.95 M9.5 15a3.59 3.59 0 0 0 2.77 0.99 M18.99 21.5l2.52 -2.58a1.74 1.74 0 0 0 0 -2.41a1.63 1.63 0 0 0 -2.35 -0.01l-0.17 0.17l-0.17 -0.17a1.63 1.63 0 0 0 -2.35 0a1.74 1.74 0 0 0 0 2.41l2.51 2.59',
+      );
+      _ring(f, 9, 10, 1.1);
+      _ring(f, 15, 10, 1.1);
+    case Glyph.cross:
+      _svg(t, 'M10 21h4v-9h5v-4h-5v-5h-4v5h-5v4h5l0 9');
+      _svg(p, 'M10 21h4v-9h5v-4h-5v-5h-4v5h-5v4h5l0 9');
+    case Glyph.buildingArch:
+      _svg(
+        p,
+        'M3 21l18 0 M4 21v-15a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v15 M9 21v-8a3 3 0 0 1 6 0v8',
+      );
+    case Glyph.handLoveYou:
+      _svg(
+        p,
+        'M11 11.5v-1a1.5 1.5 0 0 1 3 0v1.5 M17 12v-6.5a1.5 1.5 0 0 1 3 0v10.5a6 6 0 0 1 -6 6h-2h0.21a6 6 0 0 1 -5.01 -2.7a69.74 69.74 0 0 1 -0.2 -0.3c-0.31 -0.48 -1.41 -2.39 -3.29 -5.73a1.5 1.5 0 0 1 0.54 -2.02a1.87 1.87 0 0 1 2.28 0.28l1.47 1.47 M14 10.5a1.5 1.5 0 0 1 3 0v1.5 M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5',
+      );
+    case Glyph.thumbUp:
+      _svg(
+        p,
+        'M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3',
+      );
+    case Glyph.phoneCall:
+      _svg(
+        t,
+        'M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2',
+      );
+      _svg(
+        p,
+        'M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2 M15 7a2 2 0 0 1 2 2 M15 3a6 6 0 0 1 6 6',
+      );
+    case Glyph.userHeart:
+      _svg(t, 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0');
+      _svg(
+        p,
+        'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h0.5 M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+    case Glyph.moodSad:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9.5 15.25a3.5 3.5 0 0 1 5 0',
+      );
+      _ring(f, 9, 10, 1.1);
+      _ring(f, 15, 10, 1.1);
+    case Glyph.torii:
+      _svg(
+        p,
+        'M4 4c5.33 1.33 10.67 1.33 16 0 M4 8h16 M12 5v3 M18 4.5v15.5 M6 4.5v15.5',
+      );
+    case Glyph.pray:
+      _svg(t, 'M10 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(p, 'M10 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 20h8l-4 -4v-7l4 3l2 -2');
+    case Glyph.buildingMosque:
+      _svg(
+        p,
+        'M3 21h7v-2a2 2 0 1 1 4 0v2h7 M4 21v-10 M20 21v-10 M4 16h3v-3h10v3h3 M17 13a5 5 0 0 0 -10 0 M21 10.5c0 -0.33 -0.08 -0.65 -0.22 -0.95l-0.78 -1.55l-0.78 1.55a2.12 2.12 0 0 0 -0.22 0.95a0.5 0.5 0 0 0 0.5 0.5h1a0.5 0.5 0 0 0 0.5 -0.5 M5 10.5c0 -0.33 -0.08 -0.65 -0.22 -0.95l-0.78 -1.55l-0.78 1.55a2.12 2.12 0 0 0 -0.22 0.95a0.5 0.5 0 0 0 0.5 0.5h1a0.5 0.5 0 0 0 0.5 -0.5 M12 2a2 2 0 1 0 2 2 M12 6v2',
+      );
+    case Glyph.bellRinging:
+      _svg(
+        t,
+        'M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6',
+      );
+      _svg(
+        p,
+        'M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6 M9 17v1a3 3 0 0 0 6 0v-1 M21 6.73a11.05 11.05 0 0 0 -2.79 -3.73 M3 6.73a11.05 11.05 0 0 1 2.79 -3.73',
+      );
+    case Glyph.homeHand:
+      _svg(
+        t,
+        'M16 17.5l-0.58 -0.58a1.52 1.52 0 0 0 -2 0c-0.48 0.43 -0.55 1.11 -0.18 1.62l1.76 2.46c0.37 0.51 1.33 1 2 1h3c1.01 0 1.5 -0.68 1.62 -1.59c0.25 -0.94 0.38 -1.74 0.38 -2.41c0 -1 -0.94 -1.84 -2 -2h-1v-2.64c0 -0.75 -0.67 -1.36 -1.5 -1.36s-1.5 0.61 -1.5 1.36v4.14',
+      );
+      _svg(
+        p,
+        'M18 9l-6 -6l-9 9h2v7a2 2 0 0 0 2 2h3.5 M9 21v-6a2 2 0 0 1 2 -2h2 M16 17.5l-0.58 -0.58a1.52 1.52 0 0 0 -2 0c-0.48 0.43 -0.55 1.11 -0.18 1.62l1.76 2.46c0.37 0.51 1.33 1 2 1h3c1.01 0 1.5 -0.68 1.62 -1.59c0.25 -0.94 0.38 -1.74 0.38 -2.41c0 -1 -0.94 -1.84 -2 -2h-1v-2.64c0 -0.75 -0.67 -1.36 -1.5 -1.36s-1.5 0.61 -1.5 1.36v4.14',
+      );
+    case Glyph.dog:
+      _svg(
+        t,
+        'M5 4l6 0.97l-6.24 6.69a1.02 1.02 0 0 1 -1.41 0.11a0.95 0.95 0 0 1 -0.33 -0.95l1.98 -6.82',
+      );
+      _svg(
+        p,
+        'M11 5h2 M19 12c-0.67 5.33 -2.33 8 -5 8h-4c-2.67 0 -4.33 -2.67 -5 -8 M11 16c0 0.67 0.33 1 1 1s1 -0.33 1 -1h-2 M12 18v2 M5 4l6 0.97l-6.24 6.69a1.02 1.02 0 0 1 -1.41 0.11a0.95 0.95 0 0 1 -0.33 -0.95l1.98 -6.82 M19 4l-6 0.97l6.24 6.69c0.36 0.41 0.99 0.46 1.41 0.11a0.95 0.95 0 0 0 0.33 -0.95l-1.98 -6.82',
+      );
+      _ring(f, 10, 11, 1.1);
+      _ring(f, 14, 11, 1.1);
+    case Glyph.cat:
+      _svg(
+        t,
+        'M20 3v10a8 8 0 1 1 -16 0v-10l3.43 3.43a7.96 7.96 0 0 1 4.57 -1.43c1.77 0 3.4 0.57 4.73 1.55l3.27 -3.55',
+      );
+      _svg(
+        p,
+        'M20 3v10a8 8 0 1 1 -16 0v-10l3.43 3.43a7.96 7.96 0 0 1 4.57 -1.43c1.77 0 3.4 0.57 4.73 1.55l3.27 -3.55 M2 16h5l-4 4 M22 16h-5l4 4 M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+      );
+      _ring(f, 9, 11, 1.1);
+      _ring(f, 15, 11, 1.1);
+    case Glyph.butterfly:
+      _svg(
+        t,
+        'M12 18.18a3 3 0 1 1 -4.95 -2.45l-0.03 0.02a4.5 4.5 0 0 1 1.48 -8.75c1.41 0 2.67 0.65 3.5 1.67a4.5 4.5 0 1 1 4.98 7.08a3 3 0 1 1 -4.98 2.25l-0.01 0.18',
+      );
+      _svg(
+        p,
+        'M12 18.18a3 3 0 1 1 -4.95 -2.45l-0.03 0.02a4.5 4.5 0 0 1 1.48 -8.75c1.41 0 2.67 0.65 3.5 1.67a4.5 4.5 0 1 1 4.98 7.08a3 3 0 1 1 -4.98 2.25l-0.01 0.18 M12 19v-10 M9 3l3 2l3 -2',
+      );
+    case Glyph.feather:
+      _svg(
+        p,
+        'M4 20l10 -10m0 -5v5h5m-9 -1v5h5m-9 -1v5h5m-5 -5l4 -4l4 -4 M19 10c0.64 -0.64 1 -1.51 1 -2.49a3.52 3.52 0 0 0 -3.52 -3.51c-0.97 0 -1.85 0.37 -2.48 1m-3 13l4 -4l4 -4',
+      );
+    case Glyph.pig:
+      _svg(
+        t,
+        'M16 3l0 3.8a6.02 6.02 0 0 1 2.66 3.2h1.34a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.34a6.01 6.01 0 0 1 -1.66 2.47v2.03a1.5 1.5 0 0 1 -3 0v-0.58a6.04 6.04 0 0 1 -1 0.08h-4a6.04 6.04 0 0 1 -1 -0.08v0.58a1.5 1.5 0 0 1 -3 0v-2l0 -0.03a6 6 0 0 1 4 -10.47h2.5l4.5 -3',
+      );
+      _svg(
+        p,
+        'M16 3l0 3.8a6.02 6.02 0 0 1 2.66 3.2h1.34a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.34a6.01 6.01 0 0 1 -1.66 2.47v2.03a1.5 1.5 0 0 1 -3 0v-0.58a6.04 6.04 0 0 1 -1 0.08h-4a6.04 6.04 0 0 1 -1 -0.08v0.58a1.5 1.5 0 0 1 -3 0v-2l0 -0.03a6 6 0 0 1 4 -10.47h2.5l4.5 -3',
+      );
+      _ring(f, 15, 11, 1.1);
+    case Glyph.deer:
+      _svg(
+        t,
+        'M12 18c-1 0 -4 -3 -4 -6c0 -2 1.33 -3 4 -3s4 1 4 3c0 3 -3 6 -4 6',
+      );
+      _svg(
+        p,
+        'M3 3c0 2 1 3 4 3c2 0 3 1 3 3 M21 3c0 2 -1 3 -4 3c-2 0 -3 0.33 -3 3 M12 18c-1 0 -4 -3 -4 -6c0 -2 1.33 -3 4 -3s4 1 4 3c0 3 -3 6 -4 6 M15.19 14.89l0.1 -0.18a4 4 0 1 1 -6.56 0 M17 3c0 1.33 -0.33 2.33 -1 3 M7 3c0 1.33 0.33 2.33 1 3 M7 6c-2.67 0.67 -4.33 1.67 -5 3 M17 6c2.67 0.67 4.33 1.67 5 3 M8.5 10l-1.5 -1 M15.5 10l1.5 -1',
+      );
+      _ring(f, 12, 15, 1.1);
+    case Glyph.horse:
+      _svg(
+        t,
+        'M7 10l-0.85 8.51a1.36 1.36 0 0 0 1.35 1.49h0.15a2 2 0 0 0 1.86 -1.26l0.99 -2.49a2 2 0 0 1 1.86 -1.26h1.29a2 2 0 0 1 1.86 1.26l0.99 2.49a2 2 0 0 0 1.86 1.26h0.15a1.37 1.37 0 0 0 1.36 -1.49l-0.86 -9.51h-8c0 -3 -3 -5 -6 -5l-3 6l2 2l3 -2',
+      );
+      _svg(
+        p,
+        'M7 10l-0.85 8.51a1.36 1.36 0 0 0 1.35 1.49h0.15a2 2 0 0 0 1.86 -1.26l0.99 -2.49a2 2 0 0 1 1.86 -1.26h1.29a2 2 0 0 1 1.86 1.26l0.99 2.49a2 2 0 0 0 1.86 1.26h0.15a1.37 1.37 0 0 0 1.36 -1.49l-0.86 -9.51h-8c0 -3 -3 -5 -6 -5l-3 6l2 2l3 -2 M22 14v-2a3 3 0 0 0 -3 -3',
+      );
+    case Glyph.spider:
+      _svg(t, 'M8 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+      _svg(
+        p,
+        'M5 4v2l5 5 M2.5 9.5l1.5 1.5h6 M4 19v-2l6 -6 M19 4v2l-5 5 M21.5 9.5l-1.5 1.5h-6 M20 19v-2l-6 -6 M8 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      );
+    case Glyph.bat:
+      _svg(
+        t,
+        'M17 16c0.74 -2.29 2.78 -3.76 5 -3c-0.17 -2.6 0.13 -5.31 -2 -7.5c-1.71 2.65 -3.36 2.56 -5 2.5v-4l-3 2l-3 -2v4c-1.64 0.06 -3.29 0.15 -5 -2.5c-2.13 2.19 -1.83 4.91 -2 7.5c2.22 -0.76 4.26 0.71 5 3c2.59 0 3.89 0.95 5 4c1.11 -3.05 2.41 -4 5 -4',
+      );
+      _svg(
+        p,
+        'M17 16c0.74 -2.29 2.78 -3.76 5 -3c-0.17 -2.6 0.13 -5.31 -2 -7.5c-1.71 2.65 -3.36 2.56 -5 2.5v-4l-3 2l-3 -2v4c-1.64 0.06 -3.29 0.15 -5 -2.5c-2.13 2.19 -1.83 4.91 -2 7.5c2.22 -0.76 4.26 0.71 5 3c2.59 0 3.89 0.95 5 4c1.11 -3.05 2.41 -4 5 -4 M9 8a3 3 0 0 0 6 0',
+      );
+    case Glyph.cactus:
+      _svg(
+        p,
+        'M6 9v1a3 3 0 0 0 3 3h1 M18 8v5a3 3 0 0 1 -3 3h-1 M10 21v-16a2 2 0 1 1 4 0v16 M7 21h10',
+      );
+    case Glyph.trees:
+      _svg(
+        t,
+        'M5.82 16a3 3 0 0 1 -2.74 -3.69a3 3 0 0 1 0.3 -4.83a3 3 0 0 1 4.62 -3.71a3 3 0 0 1 4.61 3.71a3 3 0 0 1 0.3 4.83a3 3 0 0 1 -2.92 3.69h-4l-0.18 -0.01',
+      );
+      _svg(
+        p,
+        'M16 5l3 3l-2 1l4 4l-3 1l4 4h-9 M15 21l0 -3 M8 13l-2 -2 M8 12l2 -2 M8 21v-13 M5.82 16a3 3 0 0 1 -2.74 -3.69a3 3 0 0 1 0.3 -4.83a3 3 0 0 1 4.62 -3.71a3 3 0 0 1 4.61 3.71a3 3 0 0 1 0.3 4.83a3 3 0 0 1 -2.92 3.69h-4l-0.18 -0.01',
+      );
+    case Glyph.tree:
+      _svg(
+        t,
+        'M9.82 16a3 3 0 0 1 -2.74 -3.69a3 3 0 0 1 0.3 -4.83a3 3 0 0 1 4.62 -3.71a3 3 0 0 1 4.61 3.71a3 3 0 0 1 0.3 4.83a3 3 0 0 1 -2.92 3.69h-4l-0.18 -0.01',
+      );
+      _svg(
+        p,
+        'M12 13l-2 -2 M12 12l2 -2 M12 21v-13 M9.82 16a3 3 0 0 1 -2.74 -3.69a3 3 0 0 1 0.3 -4.83a3 3 0 0 1 4.62 -3.71a3 3 0 0 1 4.61 3.71a3 3 0 0 1 0.3 4.83a3 3 0 0 1 -2.92 3.69h-4l-0.18 -0.01',
+      );
+    case Glyph.clover:
+      _svg(
+        t,
+        'M12 10l-3.4 -3.44a2.1 2.1 0 0 1 0 -2.95a2.04 2.04 0 0 1 2.91 0l0.48 0.39l0.48 -0.39a2.04 2.04 0 0 1 2.91 0a2.1 2.1 0 0 1 0 2.95l-3.4 3.44',
+      );
+      _svg(
+        p,
+        'M12 10l-3.4 -3.44a2.1 2.1 0 0 1 0 -2.95a2.04 2.04 0 0 1 2.91 0l0.48 0.39l0.48 -0.39a2.04 2.04 0 0 1 2.91 0a2.1 2.1 0 0 1 0 2.95l-3.4 3.44 M12 14l-3.4 3.44a2.1 2.1 0 0 0 0 2.95a2.04 2.04 0 0 0 2.91 0l0.48 -0.39l0.48 0.39a2.04 2.04 0 0 0 2.91 0a2.1 2.1 0 0 0 0 -2.95l-3.4 -3.44 M14 12l3.44 -3.4a2.1 2.1 0 0 1 2.95 0a2.04 2.04 0 0 1 0 2.91l-0.39 0.48l0.39 0.48a2.04 2.04 0 0 1 0 2.91a2.1 2.1 0 0 1 -2.95 0l-3.44 -3.4 M10 12l-3.44 -3.4a2.1 2.1 0 0 0 -2.95 0a2.04 2.04 0 0 0 0 2.91l0.39 0.48l-0.39 0.48a2.04 2.04 0 0 0 0 2.91a2.1 2.1 0 0 0 2.95 0l3.44 -3.4',
+      );
+    case Glyph.snowflake:
+      _svg(
+        p,
+        'M10 4l2 1l2 -1 M12 2v6.5l3 1.72 M17.93 6.27l0.13 2.23l1.87 1.23 M20.66 7l-5.63 3.25l0.01 3.46 M19.93 14.27l-1.87 1.23l-0.13 2.23 M20.66 17l-5.63 -3.25l-2.99 1.74 M14 20l-2 -1l-2 1 M12 22v-6.5l-3 -1.72 M6.07 17.73l-0.13 -2.23l-1.87 -1.23 M3.34 17l5.63 -3.25l-0.01 -3.46 M4.07 9.73l1.87 -1.23l0.13 -2.23 M3.34 7l5.63 3.25l2.99 -1.74',
+      );
+    case Glyph.moonStars:
+      _svg(
+        t,
+        'M12 3c0.13 0 0.26 0 0.39 0a7.5 7.5 0 0 0 7.92 12.45a9 9 0 1 1 -8.31 -12.45l0 0.01',
+      );
+      _svg(
+        p,
+        'M12 3c0.13 0 0.26 0 0.39 0a7.5 7.5 0 0 0 7.92 12.45a9 9 0 1 1 -8.31 -12.45l0 0.01 M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2 M19 11h2m-1 -1v2',
+      );
+    case Glyph.rainbow:
+      _svg(
+        p,
+        'M22 17c0 -5.52 -4.48 -10 -10 -10c-5.52 0 -10 4.48 -10 10 M18 17a6 6 0 1 0 -12 0 M14 17a2 2 0 1 0 -4 0',
+      );
+    case Glyph.cloudRain:
+      _svg(
+        p,
+        'M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7 M11 13v2m0 3v2m4 -5v2m0 3v2',
+      );
+    case Glyph.wind:
+      _svg(
+        p,
+        'M5 8h8.5a2.5 2.5 0 1 0 -2.34 -3.24 M3 12h15.5a2.5 2.5 0 1 1 -2.34 3.24 M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24',
+      );
+    case Glyph.volcano:
+      _svg(
+        p,
+        'M9 8v-1a2 2 0 1 0 -4 0 M15 8v-1a2 2 0 1 1 4 0 M4 20l3.47 -7.81a2 2 0 0 1 1.83 -1.19h5.4a2 2 0 0 1 1.83 1.19l3.47 7.81 M6.19 15.06a2.14 2.14 0 0 1 0.47 -0.06c0.53 -0.01 1.03 0.18 1.33 0.5c0.31 0.32 0.81 0.51 1.33 0.5c0.53 0.01 1.03 -0.18 1.33 -0.5c0.31 -0.32 0.81 -0.51 1.33 -0.5c0.53 -0.01 1.03 0.18 1.33 0.5c0.31 0.32 0.81 0.51 1.33 0.5c0.53 0.01 1.03 -0.18 1.33 -0.5c0.31 -0.32 0.81 -0.51 1.33 -0.5c0.16 0 0.32 0.03 0.47 0.06 M12 8v-4',
+      );
+    case Glyph.ripple:
+      _svg(
+        p,
+        'M3 7c3 -2 6 -2 9 0s6 2 9 0 M3 17c3 -2 6 -2 9 0s6 2 9 0 M3 12c3 -2 6 -2 9 0s6 2 9 0',
+      );
+    case Glyph.temperature:
+      _svg(t, 'M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5');
+      _svg(p, 'M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5 M10 9l4 0');
+    case Glyph.dogBowl:
+      _svg(
+        t,
+        'M3 20h18c-0.17 -1.67 -0.05 -3.35 -2 -5h-14c-1.33 1 -2 2.67 -2 5',
+      );
+      _svg(
+        p,
+        'M10 15l5.59 -5.58a2 2 0 1 1 3.41 -1.42a2 2 0 1 1 -1.41 3.41l-3.59 3.59 M12 13l-3.59 -3.58a2 2 0 1 0 -3.41 -1.42a2 2 0 1 0 1.41 3.41l3.59 3.59 M3 20h18c-0.17 -1.67 -0.05 -3.35 -2 -5h-14c-1.33 1 -2 2.67 -2 5',
+      );
+    case Glyph.planet:
+      _svg(t, 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0');
+      _svg(
+        p,
+        'M18.82 13.58c2.29 2.14 3.55 4 3.09 4.9c-0.74 1.46 -5.78 -0.26 -11.26 -3.84c-5.47 -3.58 -9.3 -7.66 -8.56 -9.12c0.46 -0.91 2.93 -0.44 5.8 0.81 M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0',
+      );
+    case Glyph.meteor:
+      _svg(
+        t,
+        'M21 3l-5 9h5l-6.89 7.09a6.5 6.5 0 1 1 -8.86 -9.51l7.75 -6.58l-1 5l9 -5',
+      );
+      _svg(
+        p,
+        'M21 3l-5 9h5l-6.89 7.09a6.5 6.5 0 1 1 -8.86 -9.51l7.75 -6.58l-1 5l9 -5 M7 14.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0',
+      );
+    case Glyph.bug:
+      _svg(t, 'M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3');
+      _svg(
+        p,
+        'M9 9v-1a3 3 0 0 1 6 0v1 M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3 M3 13l4 0 M17 13l4 0 M12 20l0 -6 M4 19l3.35 -2 M20 19l-3.35 -2 M4 7l3.75 2.4 M20 7l-3.75 2.4',
+      );
+    case Glyph.alien:
+      _svg(
+        t,
+        'M12 3c-4.66 0 -7.4 2.33 -7.86 5.59a11.82 11.82 0 0 0 2 8.59a10.78 10.78 0 0 0 3.2 3.06c1.67 1 3.66 1 5.33 0a10.78 10.78 0 0 0 3.2 -3.06a11.89 11.89 0 0 0 2 -8.59c-0.47 -3.27 -3.2 -5.59 -7.86 -5.59l0 0',
+      );
+      _svg(
+        p,
+        'M11 17a2.5 2.5 0 0 0 2 0 M12 3c-4.66 0 -7.4 2.33 -7.86 5.59a11.82 11.82 0 0 0 2 8.59a10.78 10.78 0 0 0 3.2 3.06c1.67 1 3.66 1 5.33 0a10.78 10.78 0 0 0 3.2 -3.06a11.89 11.89 0 0 0 2 -8.59c-0.47 -3.27 -3.2 -5.59 -7.86 -5.59l0 0 M8 11l2 2 M16 11l-2 2',
+      );
+    case Glyph.christmasTree:
+      _svg(t, 'M12 3l4 4l-2 1l4 4l-3 1l4 4h-14l4 -4l-3 -1l4 -4l-2 -1l4 -4');
+      _svg(
+        p,
+        'M12 3l4 4l-2 1l4 4l-3 1l4 4h-14l4 -4l-3 -1l4 -4l-2 -1l4 -4 M14 17v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-3',
+      );
+    case Glyph.christmasBall:
+      _svg(t, 'M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0');
+      _svg(
+        p,
+        'M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M11 5l1 -2l1 2 M4.51 10.16c2.5 -1.1 4.99 -0.82 7.49 0.84c2.63 1.75 5.25 1.97 7.88 0.65 M4.32 15.25c2.56 -1.21 5.12 -0.96 7.68 0.75c2.29 1.53 4.58 1.89 6.88 1.08',
+      );
+    case Glyph.snowman:
+      _svg(
+        t,
+        'M12 3a4 4 0 0 1 2.91 6.75a6 6 0 1 1 -5.81 0a4 4 0 0 1 2.9 -6.75',
+      );
+      _svg(
+        p,
+        'M12 3a4 4 0 0 1 2.91 6.75a6 6 0 1 1 -5.81 0a4 4 0 0 1 2.9 -6.75 M17.5 11.5l2.5 -1.5 M6.5 11.5l-2.5 -1.5',
+      );
+      _ring(f, 12, 13, 1.1);
+      _ring(f, 12, 16, 1.1);
+    case Glyph.leaf2:
+      _svg(
+        t,
+        'M7.5 15c-2.33 0 -3.83 -2 -4.5 -6a8.4 8.4 0 0 1 3.44 0.4a12 12 0 0 1 -0.05 -0.79c0 -3.61 3.2 -5.61 3.2 -5.61s2 1.25 2.84 3.56c1.71 -1.04 3.9 -1.56 6.57 -1.56c0.26 2.52 -0.26 4.71 -1.56 6.57c2.31 0.84 3.56 2.84 3.56 2.84s-3 2.59 -7 2.59c0 1 0 1 0.5 3c-4 0 -6.33 -1.67 -7 -5',
+      );
+      _svg(
+        p,
+        'M5 21c0.5 -4.5 2.5 -8 7 -10 M7.5 15c-2.33 0 -3.83 -2 -4.5 -6a8.4 8.4 0 0 1 3.44 0.4a12 12 0 0 1 -0.05 -0.79c0 -3.61 3.2 -5.61 3.2 -5.61s2 1.25 2.84 3.56c1.71 -1.04 3.9 -1.56 6.57 -1.56c0.26 2.52 -0.26 4.71 -1.56 6.57c2.31 0.84 3.56 2.84 3.56 2.84s-3 2.59 -7 2.59c0 1 0 1 0.5 3c-4 0 -6.33 -1.67 -7 -5',
+      );
+    case Glyph.plant2:
+      _svg(
+        p,
+        'M2 9a10 10 0 1 0 20 0 M12 19a10 10 0 0 1 10 -10 M2 9a10 10 0 0 1 10 10 M12 4a9.7 9.7 0 0 1 2.99 7.5 M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5',
+      );
+    case Glyph.sunrise:
+      _svg(
+        p,
+        'M3 17h1m16 0h1m-15.4 -6.4l0.7 0.7m12.1 -0.7l-0.7 0.7m-9.7 5.7a4 4 0 0 1 8 0 M3 21l18 0 M12 9v-6l3 3m-6 0l3 -3',
+      );
+    case Glyph.sunset2:
+      _svg(
+        p,
+        'M3 13h1 M20 13h1 M5.6 6.6l0.7 0.7 M18.4 6.6l-0.7 0.7 M8 13a4 4 0 1 1 8 0 M3 17h18 M7 20h5 M16 20h1 M12 5v-1',
+      );
+    case Glyph.cloudSnow:
+      _svg(
+        p,
+        'M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7 M11 15v0.01m0 3v0.01m0 3v0.01m4 -4v0.01m0 3v0.01',
+      );
+    case Glyph.cloudBolt:
+      _svg(
+        p,
+        'M13 18h-6.34c-2.57 0 -4.66 -2.01 -4.66 -4.49c0 -2.48 2.08 -4.48 4.66 -4.48c0.39 -1.76 1.79 -3.2 3.67 -3.77c1.88 -0.57 3.96 -0.19 5.44 1c1.49 1.19 2.16 3.01 1.77 4.77h0.99c1.4 0 2.6 0.83 3.15 2.03 M19 16l-2 3h4l-2 3',
+      );
+    case Glyph.tornado:
+      _svg(p, 'M21 4l-18 0 M13 16l-6 0 M11 20l4 0 M6 8l14 0 M4 12l12 0');
+    case Glyph.hexagons:
+      _svg(t, 'M4 18v-5l4 -2l4 2v5l-4 2l-4 -2');
+      _svg(
+        p,
+        'M4 18v-5l4 -2l4 2v5l-4 2l-4 -2 M8 11v-5l4 -2l4 2v5 M12 13l4 -2l4 2v5l-4 2l-4 -2',
+      );
+    case Glyph.fileDollar:
+      _svg(
+        t,
+        'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2',
+      );
+      _svg(
+        p,
+        'M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M12 17v1m0 -8v1',
+      );
+    case Glyph.reportMoney:
+      _svg(
+        t,
+        'M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2',
+      );
+      _svg(
+        p,
+        'M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2 M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2 M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M12 17v1m0 -8v1',
+      );
+    case Glyph.gavel:
+      _svg(
+        t,
+        'M6.79 15.79l-3.59 -3.59a1 1 0 0 1 0 -1.41l2.29 -2.29l0.5 0.5l3 -3l-0.5 -0.5l2.29 -2.29a1 1 0 0 1 1.41 0l3.59 3.59a1 1 0 0 1 0 1.41l-2.29 2.29l-0.5 -0.5l-3 3l0.5 0.5l-2.29 2.29a1 1 0 0 1 -1.41 0',
+      );
+      _svg(
+        p,
+        'M13 10l7.38 7.42c0.82 0.82 0.82 2.15 0 2.97a2.11 2.11 0 0 1 -2.98 0l-7.41 -7.38 M6 9l4 4 M13 10l-4 -4 M3 21h7 M6.79 15.79l-3.59 -3.59a1 1 0 0 1 0 -1.41l2.29 -2.29l0.5 0.5l3 -3l-0.5 -0.5l2.29 -2.29a1 1 0 0 1 1.41 0l3.59 3.59a1 1 0 0 1 0 1.41l-2.29 2.29l-0.5 -0.5l-3 3l0.5 0.5l-2.29 2.29a1 1 0 0 1 -1.41 0',
+      );
+    case Glyph.creditCardPay:
+      _svg(
+        p,
+        'M12 19h-6a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4.5 M3 10h18 M16 19h6 M19 16l3 3l-3 3 M11 15h2',
+      );
+      _ring(f, 7, 15, 1.1);
+    case Glyph.chartPie:
+      _svg(
+        t,
+        'M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0 -1 -1h-6.8a2 2 0 0 1 -2 -2v-7a0.9 0.9 0 0 0 -1 -0.8',
+      );
+      _svg(
+        p,
+        'M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0 -1 -1h-6.8a2 2 0 0 1 -2 -2v-7a0.9 0.9 0 0 0 -1 -0.8 M15 3.5a9 9 0 0 1 5.5 5.5h-4.5a1 1 0 0 1 -1 -1v-4.5',
+      );
+    case Glyph.chartCandle:
+      _svg(
+        t,
+        'M16 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -4',
+      );
+      _svg(
+        p,
+        'M4 7a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3 M6 4l0 2 M6 11l0 9 M10 15a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3 M12 4l0 10 M12 19l0 1 M16 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -4 M18 4l0 1 M18 11l0 9',
+      );
+    case Glyph.contract:
+      _svg(
+        t,
+        'M18.42 12.61a2.1 2.1 0 0 1 2.97 2.97l-6.39 6.42h-3v-3l6.42 -6.39',
+      );
+      _svg(
+        p,
+        'M8 21h-2a3 3 0 0 1 -3 -3v-1h5.5 M17 8.5v-3.5a2 2 0 1 1 2 2h-2 M19 3h-11a3 3 0 0 0 -3 3v11 M9 7h4 M9 11h4 M18.42 12.61a2.1 2.1 0 0 1 2.97 2.97l-6.39 6.42h-3v-3l6.42 -6.39',
+      );
+    case Glyph.worldDollar:
+      _svg(
+        p,
+        'M20.88 10.51a9 9 0 1 0 -7.84 10.43 M3.6 9h16.8 M3.6 15h9.9 M11.5 3a17 17 0 0 0 0 18 M12.5 3a16.99 16.99 0 0 1 2.58 9.02 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.userDollar:
+      _svg(t, 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0');
+      _svg(
+        p,
+        'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h3 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.calendarDollar:
+      _svg(
+        p,
+        'M13 21h-7a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v3 M16 3v4 M8 3v4 M4 11h12.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.clockDollar:
+      _svg(
+        p,
+        'M20.87 10.45a9 9 0 1 0 -7.82 10.49 M12 7v5l1.5 1.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.shieldCheck:
+      _svg(
+        p,
+        'M11.46 20.85a12 12 0 0 1 -7.96 -14.85a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -0.09 7.06 M15 19l2 2l4 -4',
+      );
+    case Glyph.shieldHeart:
+      _svg(
+        t,
+        'M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+      _svg(
+        p,
+        'M12 21a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12.01 12.01 0 0 1 0.38 5 M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+    case Glyph.shieldDollar:
+      _svg(
+        p,
+        'M13.02 20.69c-0.33 0.12 -0.67 0.22 -1.02 0.31a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3c0.43 1.47 0.57 3 0.44 4.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.carCrash:
+      _svg(t, 'M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0');
+      _svg(
+        p,
+        'M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 6l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-5m0 -6h8m-6 0v-5m2 0h-4 M14 8v-2 M19 12h2 M17.5 15.5l1.5 1.5 M17.5 8.5l1.5 -1.5',
+      );
+    case Glyph.buildingEstate:
+      _svg(t, 'M19 17a2 2 0 0 0 2 -2v-2a2 2 0 1 0 -4 0v2a2 2 0 0 0 2 2');
+      _svg(
+        p,
+        'M3 21h18 M19 21v-4 M19 17a2 2 0 0 0 2 -2v-2a2 2 0 1 0 -4 0v2a2 2 0 0 0 2 2 M14 21v-14a3 3 0 0 0 -3 -3h-4a3 3 0 0 0 -3 3v14 M9 17v4 M8 13h2 M8 9h2',
+      );
+    case Glyph.homeShield:
+      _svg(
+        t,
+        'M22 16c0 4 -2.5 6 -3.5 6s-3.5 -2 -3.5 -6c1 0 2.5 -0.5 3.5 -1.5c1 1 2.5 1.5 3.5 1.5',
+      );
+      _svg(
+        p,
+        'M5 12h-2l9 -9l7.64 7.64 M5 12v7a2 2 0 0 0 2 2h5 M9 21v-6a2 2 0 0 1 2 -2h1.5 M22 16c0 4 -2.5 6 -3.5 6s-3.5 -2 -3.5 -6c1 0 2.5 -0.5 3.5 -1.5c1 1 2.5 1.5 3.5 1.5',
+      );
+    case Glyph.chartLine:
+      _svg(p, 'M4 19l16 0 M4 15l4 -6l4 2l4 -5l4 4');
+    case Glyph.lockDollar:
+      _svg(
+        p,
+        'M13 21h-6a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2h10 M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0 M8 11v-4a4 4 0 1 1 8 0v4 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.invoice:
+      _svg(
+        t,
+        'M19 12v7a1.78 1.78 0 0 1 -3.1 1.4a1.65 1.65 0 0 0 -2.6 0a1.65 1.65 0 0 1 -2.6 0a1.65 1.65 0 0 0 -2.6 0a1.78 1.78 0 0 1 -3.1 -1.4v-14a2 2 0 0 1 2 -2h7l5 5v4.25',
+      );
+      _svg(
+        p,
+        'M14 3v4a1 1 0 0 0 1 1h4 M19 12v7a1.78 1.78 0 0 1 -3.1 1.4a1.65 1.65 0 0 0 -2.6 0a1.65 1.65 0 0 1 -2.6 0a1.65 1.65 0 0 0 -2.6 0a1.78 1.78 0 0 1 -3.1 -1.4v-14a2 2 0 0 1 2 -2h7l5 5v4.25',
+      );
+    case Glyph.transferIn:
+      _svg(p, 'M4 18v3h16v-14l-8 -4l-8 4v3 M4 14h9 M10 11l3 3l-3 3');
+    case Glyph.transferOut:
+      _svg(p, 'M4 19v2h16v-14l-8 -4l-8 4v2 M13 14h-9 M7 11l-3 3l3 3');
+    case Glyph.filePercent:
+      _svg(
+        t,
+        'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2',
+      );
+      _svg(
+        p,
+        'M10 17l4 -4 M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2',
+      );
+      _ring(f, 10, 13, 1.1);
+      _ring(f, 14, 17, 1.1);
+    case Glyph.messageDollar:
+      _svg(
+        p,
+        'M8 9h8 M8 13h6 M13 18l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v3.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.mailDollar:
+      _svg(
+        p,
+        'M13.5 19h-8.5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v3.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1 M3 7l9 6l9 -6',
+      );
+    case Glyph.trendingDown:
+      _svg(p, 'M3 7l6 6l4 -4l8 8 M21 10l0 7l-7 0');
+    case Glyph.trendingUp:
+      _svg(p, 'M3 17l6 -6l4 4l8 -8 M14 7l7 0l0 7');
+    case Glyph.rosetteDiscountCheck:
+      _svg(
+        t,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+      _svg(
+        p,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1 M9 12l2 2l4 -4',
+      );
+    case Glyph.tipJar:
+      _svg(
+        p,
+        'M14 10h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M12 9v1 M12 16v1 M17 4v1.88c0 0.69 0.39 1.31 1 1.62s1 0.93 1 1.62v8.88a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3v-8.88c0 -0.69 0.39 -1.31 1 -1.62s1 -0.93 1 -1.62v-1.88 M6 4h12l-12 0',
+      );
+    case Glyph.businessplan:
+      _svg(t, 'M11 6a5 3 0 1 0 10 0a5 3 0 1 0 -10 0');
+      _svg(
+        p,
+        'M11 6a5 3 0 1 0 10 0a5 3 0 1 0 -10 0 M11 6v4c0 1.66 2.24 3 5 3s5 -1.34 5 -3v-4 M11 10v4c0 1.66 2.24 3 5 3s5 -1.34 5 -3v-4 M11 14v4c0 1.66 2.24 3 5 3s5 -1.34 5 -3v-4 M7 9h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M5 15v1m0 -8v1',
+      );
+    case Glyph.receiptRefund:
+      _svg(
+        t,
+        'M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2',
+      );
+      _svg(
+        p,
+        'M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2 M15 14v-2a2 2 0 0 0 -2 -2h-4l2 -2m0 4l-2 -2',
+      );
+    case Glyph.coin:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1 M12 7v10',
+      );
+    case Glyph.moneybag:
+      _svg(t, 'M4 17v-1a8 8 0 1 1 16 0v1a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4');
+      _svg(
+        p,
+        'M9.5 3h5a1.5 1.5 0 0 1 1.5 1.5a3.5 3.5 0 0 1 -3.5 3.5h-1a3.5 3.5 0 0 1 -3.5 -3.5a1.5 1.5 0 0 1 1.5 -1.5 M4 17v-1a8 8 0 1 1 16 0v1a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4',
+      );
+    case Glyph.award:
+      _svg(t, 'M6 9a6 6 0 1 0 12 0a6 6 0 1 0 -12 0');
+      _svg(
+        p,
+        'M6 9a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M12 15l3.4 5.89l1.6 -3.23l3.6 0.23l-3.4 -5.89 M6.8 12l-3.4 5.89l3.6 -0.23l1.6 3.23l3.4 -5.89',
+      );
+    case Glyph.basketDollar:
+      _svg(t, 'M10 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M17 10l-2 -6 M7 10l2 -6 M13 20h-5.76a3 3 0 0 1 -2.96 -2.54l-1.25 -7.15a2 2 0 0 1 1.98 -2.3h14a2 2 0 0 1 1.98 2.3 M10 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.shoppingCartDollar:
+      _svg(t, 'M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M13 17h-7v-14h-2 M6 5l14 1l-0.57 4.02m-4.92 2.98h-8.5 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.cashPlus:
+      _svg(t, 'M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0');
+      _svg(
+        p,
+        'M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3 M12 19h-4a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v2.5 M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M16 19h6 M19 16v6',
+      );
+    case Glyph.userUp:
+      _svg(t, 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0');
+      _svg(
+        p,
+        'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h4 M19 22v-6 M22 19l-3 -3l-3 3',
+      );
+    case Glyph.heartDollar:
+      _svg(
+        p,
+        'M13 19l-1 1l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 0 1 8.79 4.44 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+    case Glyph.reportAnalytics:
+      _svg(
+        t,
+        'M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2',
+      );
+      _svg(
+        p,
+        'M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2 M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2 M9 17v-5 M12 17v-1 M15 17v-3',
+      );
+    case Glyph.stars:
+      _svg(
+        t,
+        'M12 9.82l-2.17 1.14a0.39 0.39 0 0 1 -0.57 -0.41l0.41 -2.41l-1.76 -1.71a0.39 0.39 0 0 1 0.22 -0.67l2.43 -0.35l1.09 -2.19a0.39 0.39 0 0 1 0.7 0l1.09 2.19l2.43 0.35a0.39 0.39 0 0 1 0.22 0.67l-1.76 1.71l0.41 2.41a0.39 0.39 0 0 1 -0.57 0.41l-2.17 -1.14',
+      );
+      _svg(
+        p,
+        'M17.8 19.82l-2.17 1.14a0.39 0.39 0 0 1 -0.57 -0.41l0.41 -2.41l-1.76 -1.71a0.39 0.39 0 0 1 0.22 -0.67l2.43 -0.35l1.09 -2.19a0.39 0.39 0 0 1 0.7 0l1.09 2.19l2.43 0.35a0.39 0.39 0 0 1 0.22 0.67l-1.76 1.71l0.41 2.41a0.39 0.39 0 0 1 -0.57 0.41l-2.17 -1.14 M6.2 19.82l-2.17 1.14a0.39 0.39 0 0 1 -0.57 -0.41l0.41 -2.41l-1.76 -1.71a0.39 0.39 0 0 1 0.22 -0.67l2.43 -0.35l1.09 -2.19a0.39 0.39 0 0 1 0.7 0l1.09 2.19l2.43 0.35a0.39 0.39 0 0 1 0.22 0.67l-1.76 1.71l0.41 2.41a0.39 0.39 0 0 1 -0.57 0.41l-2.17 -1.14 M12 9.82l-2.17 1.14a0.39 0.39 0 0 1 -0.57 -0.41l0.41 -2.41l-1.76 -1.71a0.39 0.39 0 0 1 0.22 -0.67l2.43 -0.35l1.09 -2.19a0.39 0.39 0 0 1 0.7 0l1.09 2.19l2.43 0.35a0.39 0.39 0 0 1 0.22 0.67l-1.76 1.71l0.41 2.41a0.39 0.39 0 0 1 -0.57 0.41l-2.17 -1.14',
+      );
+    case Glyph.squareRoundedPercentage:
+      _svg(
+        t,
+        'M12 3c7.2 0 9 1.8 9 9c0 7.2 -1.8 9 -9 9c-7.2 0 -9 -1.8 -9 -9c0 -7.2 1.8 -9 9 -9',
+      );
+      _svg(
+        p,
+        'M12 3c7.2 0 9 1.8 9 9c0 7.2 -1.8 9 -9 9c-7.2 0 -9 -1.8 -9 -9c0 -7.2 1.8 -9 9 -9 M9 15.07l6 -6',
+      );
+      _ring(f, 9, 9.11, 1.1);
+      _ring(f, 15, 15.12, 1.1);
+    case Glyph.bookmark:
+      _svg(t, 'M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4');
+      _svg(p, 'M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4');
+    case Glyph.pinned:
+      _svg(p, 'M9 4v6l-2 4v2h10v-2l-2 -4v-6 M12 16l0 5 M8 4l8 0');
+    case Glyph.alarm:
+      _svg(t, 'M5 13a7 7 0 1 0 14 0a7 7 0 1 0 -14 0');
+      _svg(
+        p,
+        'M5 13a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M12 10l0 3l2 0 M7 4l-2.75 2 M17 4l2.75 2',
+      );
+    case Glyph.questionMark:
+      _svg(
+        p,
+        'M8 8a3.5 3 0 0 1 3.5 -3h1a3.5 3 0 0 1 3.5 3a3 3 0 0 1 -2 3a3 4 0 0 0 -2 4',
+      );
+      _ring(f, 12, 19, 1.1);
+    case Glyph.infinity:
+      _svg(
+        p,
+        'M9.83 9.17a4 4 0 1 0 0 5.66a10 10 0 0 0 2.17 -2.83a10 10 0 0 1 2.17 -2.83a4 4 0 1 1 0 5.66a10 10 0 0 1 -2.17 -2.83a10 10 0 0 0 -2.17 -2.83',
+      );
+    case Glyph.bomb:
+      _svg(
+        t,
+        'M15.35 5.35l3.3 3.3a1.2 1.2 0 0 1 0 1.7l-0.97 0.97a7.5 7.5 0 1 1 -5 -5l0.97 -0.97a1.2 1.2 0 0 1 1.7 0l0 0',
+      );
+      _svg(
+        p,
+        'M15.35 5.35l3.3 3.3a1.2 1.2 0 0 1 0 1.7l-0.97 0.97a7.5 7.5 0 1 1 -5 -5l0.97 -0.97a1.2 1.2 0 0 1 1.7 0l0 0 M17 7l1.29 -1.29a2.41 2.41 0 0 0 0.71 -1.71a1 1 0 0 1 1 -1h1 M7 13a3 3 0 0 1 3 -3',
+      );
+    case Glyph.ghost:
+      _svg(
+        t,
+        'M5 11a7 7 0 0 1 14 0v7a1.78 1.78 0 0 1 -3.1 1.4a1.65 1.65 0 0 0 -2.6 0a1.65 1.65 0 0 1 -2.6 0a1.65 1.65 0 0 0 -2.6 0a1.78 1.78 0 0 1 -3.1 -1.4v-7',
+      );
+      _svg(
+        p,
+        'M5 11a7 7 0 0 1 14 0v7a1.78 1.78 0 0 1 -3.1 1.4a1.65 1.65 0 0 0 -2.6 0a1.65 1.65 0 0 1 -2.6 0a1.65 1.65 0 0 0 -2.6 0a1.78 1.78 0 0 1 -3.1 -1.4v-7 M10 14a3.5 3.5 0 0 0 4 0',
+      );
+      _ring(f, 10, 10, 1.1);
+      _ring(f, 14, 10, 1.1);
+    case Glyph.skull:
+      _svg(
+        t,
+        'M12 4c4.42 0 8 3.36 8 7.5c0 1.9 -0.76 3.64 -2 4.96l0 2.54a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-2.54c-1.25 -1.32 -2 -3.06 -2 -4.96c0 -4.14 3.58 -7.5 8 -7.5',
+      );
+      _svg(
+        p,
+        'M12 4c4.42 0 8 3.36 8 7.5c0 1.9 -0.76 3.64 -2 4.96l0 2.54a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-2.54c-1.25 -1.32 -2 -3.06 -2 -4.96c0 -4.14 3.58 -7.5 8 -7.5 M10 17v3 M14 17v3 M8 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+      );
+    case Glyph.wand:
+      _svg(t, 'M6 21l15 -15l-3 -3l-15 15l3 3');
+      _svg(
+        p,
+        'M6 21l15 -15l-3 -3l-15 15l3 3 M15 6l3 3 M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2 M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2',
+      );
+    case Glyph.crystalBall:
+      _svg(t, 'M5 19a2 2 0 0 0 2 2h10a2 2 0 1 0 0 -4h-10a2 2 0 0 0 -2 2');
+      _svg(
+        p,
+        'M6.73 17.02a8 8 0 1 1 10.54 0 M5 19a2 2 0 0 0 2 2h10a2 2 0 1 0 0 -4h-10a2 2 0 0 0 -2 2 M11 7a3 3 0 0 0 -3 3',
+      );
+    case Glyph.zodiacLeo:
+      _svg(t, 'M7 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+      _svg(
+        p,
+        'M13 17a4 4 0 1 0 8 0 M3 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M7 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M7 7c0 3 2 5 2 9 M15 7c0 4 -2 6 -2 10',
+      );
+    case Glyph.yinYang:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 3a4.5 4.5 0 0 0 0 9a4.5 4.5 0 0 1 0 9 M11.5 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M11.5 16.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0',
+      );
+    case Glyph.asterisk:
+      _svg(
+        p,
+        'M12 12l8 -4.5 M12 12v9 M12 12l-8 -4.5 M12 12l8 4.5 M12 3v9 M12 12l-8 4.5',
+      );
+    case Glyph.exclamationMark:
+      _svg(p, 'M12 15v-10');
+      _ring(f, 12, 19, 1.1);
+    case Glyph.hash:
+      _svg(p, 'M5 9l14 0 M5 15l14 0 M11 4l-4 16 M17 4l-4 16');
+    case Glyph.hexagon:
+      _svg(
+        t,
+        'M19.88 6.27a2.23 2.23 0 0 1 1.12 1.95v7.28c0 0.81 -0.44 1.55 -1.16 1.95l-6.75 4.27a2.27 2.27 0 0 1 -2.18 0l-6.75 -4.27a2.23 2.23 0 0 1 -1.16 -1.95v-7.29c0 -0.81 0.44 -1.55 1.16 -1.95l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-0.03',
+      );
+      _svg(
+        p,
+        'M19.88 6.27a2.23 2.23 0 0 1 1.12 1.95v7.28c0 0.81 -0.44 1.55 -1.16 1.95l-6.75 4.27a2.27 2.27 0 0 1 -2.18 0l-6.75 -4.27a2.23 2.23 0 0 1 -1.16 -1.95v-7.29c0 -0.81 0.44 -1.55 1.16 -1.95l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-0.03',
+      );
+    case Glyph.triangle:
+      _svg(
+        t,
+        'M10.36 3.59l-8.11 13.53a1.91 1.91 0 0 0 1.64 2.87h16.21a1.91 1.91 0 0 0 1.64 -2.87l-8.11 -13.54a1.91 1.91 0 0 0 -3.27 0',
+      );
+      _svg(
+        p,
+        'M10.36 3.59l-8.11 13.53a1.91 1.91 0 0 0 1.64 2.87h16.21a1.91 1.91 0 0 0 1.64 -2.87l-8.11 -13.54a1.91 1.91 0 0 0 -3.27 0',
+      );
+    case Glyph.circle:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(p, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+    case Glyph.square:
+      _svg(
+        t,
+        'M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14',
+      );
+      _svg(
+        p,
+        'M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14',
+      );
+    case Glyph.heartBroken:
+      _svg(
+        t,
+        'M19.5 12.57l-7.5 7.43l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 1 1 7.5 6.57',
+      );
+      _svg(
+        p,
+        'M19.5 12.57l-7.5 7.43l-7.5 -7.43a5 5 0 1 1 7.5 -6.57a5 5 0 1 1 7.5 6.57 M12 6l-2 4l4 3l-2 4v3',
+      );
+    case Glyph.moodAngry:
+      _svg(t, 'M12 21a9 9 0 1 1 0 -18a9 9 0 0 1 0 18');
+      _svg(
+        p,
+        'M12 21a9 9 0 1 1 0 -18a9 9 0 0 1 0 18 M8 9l2 1 M16 9l-2 1 M14.5 16.05a3.5 3.5 0 0 0 -5 0',
+      );
+    case Glyph.fingerprint:
+      _svg(
+        p,
+        'M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 0.8 3 M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6 M12 11v2a14 14 0 0 0 2.5 8 M8 15a18 18 0 0 0 1.8 6 M4.9 19a22 22 0 0 1 -0.9 -7v-1a8 8 0 0 1 12 -6.95',
+      );
+    case Glyph.handStop:
+      _svg(
+        p,
+        'M8 13v-7.5a1.5 1.5 0 0 1 3 0v6.5 M11 5.5v-2a1.5 1.5 0 1 1 3 0v8.5 M14 5.5a1.5 1.5 0 0 1 3 0v6.5 M17 7.5a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1 -6 6h-2h0.21a6 6 0 0 1 -5.01 -2.7a69.74 69.74 0 0 1 -0.2 -0.3c-0.31 -0.48 -1.41 -2.39 -3.29 -5.73a1.5 1.5 0 0 1 0.54 -2.02a1.87 1.87 0 0 1 2.28 0.28l1.47 1.47',
+      );
+    case Glyph.ufo:
+      _svg(
+        t,
+        'M7 9c0 1.1 2.24 2 5 2s5 -0.9 5 -2v-0.04c0 -2.74 -2.24 -4.96 -5 -4.96s-5 2.22 -5 4.96v0.04',
+      );
+      _svg(
+        p,
+        'M16.95 9.01c3.02 0.74 5.05 2.12 5.05 3.71c0 2.37 -4.48 4.28 -10 4.28s-10 -1.91 -10 -4.28c0 -1.59 2.04 -2.98 5.07 -3.72 M7 9c0 1.1 2.24 2 5 2s5 -0.9 5 -2v-0.04c0 -2.74 -2.24 -4.96 -5 -4.96s-5 2.22 -5 4.96v0.04 M15 17l2 3 M8.5 17l-1.5 3',
+      );
+      _ring(f, 12, 14, 1.1);
+      _ring(f, 7, 13, 1.1);
+      _ring(f, 17, 13, 1.1);
+    case Glyph.fidgetSpinner:
+      _svg(
+        t,
+        'M12 1a4 4 0 0 1 2 7.46l0 0.07a4 4 0 0 1 1.99 3.76l0.22 0.13a3.98 3.98 0 0 1 1.59 -0.42l0.2 -0.01a4 4 0 1 1 -3.99 3.77l-0.28 -0.16c-0.52 0.25 -1.11 0.39 -1.73 0.39c-0.62 0 -1.21 -0.14 -1.73 -0.39l-0.28 0.16l0.01 0.23a4 4 0 1 1 -2.21 -3.58l0.22 -0.13a4 4 0 0 1 1.99 -3.76l0 -0.07a4 4 0 0 1 -2 -3.27l-0.01 -0.2a4 4 0 0 1 4 -4',
+      );
+      _svg(
+        p,
+        'M12 1a4 4 0 0 1 2 7.46l0 0.07a4 4 0 0 1 1.99 3.76l0.22 0.13a3.98 3.98 0 0 1 1.59 -0.42l0.2 -0.01a4 4 0 1 1 -3.99 3.77l-0.28 -0.16c-0.52 0.25 -1.11 0.39 -1.73 0.39c-0.62 0 -1.21 -0.14 -1.73 -0.39l-0.28 0.16l0.01 0.23a4 4 0 1 1 -2.21 -3.58l0.22 -0.13a4 4 0 0 1 1.99 -3.76l0 -0.07a4 4 0 0 1 -2 -3.27l-0.01 -0.2a4 4 0 0 1 4 -4',
+      );
+      _ring(f, 18, 16, 1.1);
+      _ring(f, 6, 16, 1.1);
+      _ring(f, 12, 5, 1.1);
+      _ring(f, 12, 12, 1.1);
+    case Glyph.northStar:
+      _svg(p, 'M3 12h18 M12 21v-18 M7.5 7.5l9 9 M7.5 16.5l9 -9');
+    case Glyph.badge:
+      _svg(t, 'M17 17v-13l-5 3l-5 -3v13l5 3l5 -3');
+      _svg(p, 'M17 17v-13l-5 3l-5 -3v13l5 3l5 -3');
+    case Glyph.spiral:
+      _svg(
+        p,
+        'M10 12.06a1.9 1.9 0 0 0 0.61 0.74c1.06 0.71 2.47 0.11 3.04 -0.92c0.84 -1.51 -0.02 -3.37 -1.52 -4.08c-2 -0.95 -4.37 0.15 -5.24 2.09c-1.09 2.43 0.29 5.25 2.71 6.25c2.93 1.21 6.28 -0.42 7.44 -3.25c1.36 -3.34 -0.56 -7.13 -3.9 -8.41c-3.85 -1.47 -8.2 0.68 -9.64 4.42c-1.63 4.25 0.82 9.02 5.08 10.58c4.78 1.74 10.12 -0.94 11.83 -5.59a9.35 9.35 0 0 0 0.58 -2.81',
+      );
+    case Glyph.accessPoint:
+      _svg(
+        p,
+        'M14.83 9.17a4 4 0 0 1 0 5.66 M17.66 6.34a8 8 0 0 1 0 11.31 M9.17 14.83a4 4 0 0 1 0 -5.66 M6.34 17.66a8 8 0 0 1 0 -11.31',
+      );
+      _ring(f, 12, 12, 1.1);
+    case Glyph.buildingTunnel:
+      _svg(t, 'M5 21h14a2 2 0 0 0 2 -2v-7a9 9 0 0 0 -18 0v7a2 2 0 0 0 2 2');
+      _svg(
+        p,
+        'M5 21h14a2 2 0 0 0 2 -2v-7a9 9 0 0 0 -18 0v7a2 2 0 0 0 2 2 M8 21v-9a4 4 0 1 1 8 0v9 M3 17h4 M17 17h4 M21 12h-4 M7 12h-4 M12 3v5 M6 6l3 3 M15 9l3 -3l-3 3',
+      );
+    case Glyph.buildingBridge:
+      _svg(
+        p,
+        'M6 5l0 14 M18 5l0 14 M2 15l20 0 M3 8a7.5 7.5 0 0 0 3 -2a6.5 6.5 0 0 0 12 0a7.5 7.5 0 0 0 3 2 M12 10l0 5',
+      );
+    case Glyph.magnet:
+      _svg(
+        t,
+        'M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0',
+      );
+      _svg(
+        p,
+        'M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0 M4 8l5 0 M15 8l4 0',
+      );
+    case Glyph.coinPound:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M15 9a2 2 0 1 0 -4 0v5a2 2 0 0 1 -2 2h6 M9 12h4',
+      );
+    case Glyph.coinYuan:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9 13h6 M9 8l3 4.5 M15 8l-3 4.5v4.5',
+      );
+    case Glyph.coinRupee:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M15 8h-6h1a3 3 0 0 1 0 6h-1l3 3 M9 11h6',
+      );
+    case Glyph.currencyBaht:
+      _svg(
+        p,
+        'M8 6h5a3 3 0 0 1 3 3v0.14a2.86 2.86 0 0 1 -2.86 2.86h-5.14 M8 12h5a3 3 0 0 1 3 3v0.14a2.86 2.86 0 0 1 -2.86 2.86h-5.14 M8 6v12 M11 4v2 M11 18v2',
+      );
+    case Glyph.currencyDong:
+      _svg(
+        t,
+        'M15 13a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3a3 3 0 0 1 3 -3a3 3 0 0 1 3 3',
+      );
+      _svg(
+        p,
+        'M8 20h8 M15 13a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3a3 3 0 0 1 3 -3a3 3 0 0 1 3 3 M15 4v12 M13 6h4',
+      );
+    case Glyph.currencyDollarAustralian:
+      _svg(
+        p,
+        'M3 18l3.28 -11.48a0.75 0.75 0 0 1 1.44 0l3.28 11.48 M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4 M17 20v-2 M18 6v-2 M4.5 14h5',
+      );
+    case Glyph.currencyDollarCanadian:
+      _svg(
+        p,
+        'M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4 M10 18h-1a6 6 0 1 1 0 -12h1 M17 20v-2 M18 6v-2',
+      );
+    case Glyph.currencyDollarSingapore:
+      _svg(
+        p,
+        'M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4 M10 6h-4a3 3 0 1 0 0 6h1a3 3 0 0 1 0 6h-4 M17 20v-2 M18 6v-2',
+      );
+    case Glyph.currencyKroneSwedish:
+      _svg(
+        p,
+        'M5 6v12 M5 12c3.5 0 6 -3 6 -6 M5 12c3.5 0 6 3 6 6 M15 10v8 M19 10a4 4 0 0 0 -4 4',
+      );
+    case Glyph.currencyPeso:
+      _svg(p, 'M8 19v-14h3.5a4.5 4.5 0 1 1 0 9h-3.5 M18 8h-12 M18 11h-12');
+    case Glyph.currencyEthereum:
+      _svg(t, 'M6 12l6 -9l6 9l-6 9l-6 -9');
+      _svg(p, 'M6 12l6 -9l6 9l-6 9l-6 -9 M6 12l6 -3l6 3l-6 2l-6 -2');
+    case Glyph.currencyReal:
+      _svg(
+        p,
+        'M21 6h-4a3 3 0 0 0 0 6h1a3 3 0 0 1 0 6h-4 M4 18v-12h3a3 3 0 1 1 0 6h-3c5.5 0 5 4 6 6 M18 6v-2 M17 20v-2',
+      );
+    case Glyph.qrcode:
+      _svg(
+        t,
+        'M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+      );
+      _svg(
+        p,
+        'M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 14l3 0 M14 14l0 3 M14 20l3 0 M17 17l3 0 M20 17l0 3',
+      );
+      _ring(f, 7, 17, 1.1);
+      _ring(f, 7, 7, 1.1);
+      _ring(f, 17, 7, 1.1);
+      _ring(f, 20, 14, 1.1);
+    case Glyph.user:
+      _svg(t, 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0');
+      _svg(
+        p,
+        'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2',
+      );
+    case Glyph.users:
+      _svg(t, 'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+      _svg(
+        p,
+        'M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2 M16 3.13a4 4 0 0 1 0 7.75 M21 21v-2a4 4 0 0 0 -3 -3.85',
+      );
+    case Glyph.cashBanknote:
+      _svg(
+        t,
+        'M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _svg(
+        p,
+        'M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8',
+      );
+      _ring(f, 18, 12, 1.1);
+      _ring(f, 6, 12, 1.1);
+    case Glyph.buildingAirport:
+      _svg(
+        t,
+        'M3.59 7h8.82a1 1 0 0 1 0.9 1.43l-1.44 3a1 1 0 0 1 -0.9 0.57h-5.94a1 1 0 0 1 -0.9 -0.57l-1.44 -3a1 1 0 0 1 0.9 -1.43',
+      );
+      _svg(
+        p,
+        'M3.59 7h8.82a1 1 0 0 1 0.9 1.43l-1.44 3a1 1 0 0 1 -0.9 0.57h-5.94a1 1 0 0 1 -0.9 -0.57l-1.44 -3a1 1 0 0 1 0.9 -1.43 M6 7l-0.78 -2.34a0.5 0.5 0 0 1 0.47 -0.66h4.61a0.5 0.5 0 0 1 0.47 0.66l-0.78 2.34 M8 2v2 M6 12v9h4v-9 M3 21h18 M22 5h-6l-1 -1 M18 3l2 2l-2 2 M10 17h7a2 2 0 0 1 2 2v2',
+      );
+    case Glyph.moneybagPlus:
+      _svg(
+        t,
+        'M9.5 3h5a1.5 1.5 0 0 1 1.5 1.5a3.5 3.5 0 0 1 -3.5 3.5h-1a3.5 3.5 0 0 1 -3.5 -3.5a1.5 1.5 0 0 1 1.5 -1.5',
+      );
+      _svg(
+        p,
+        'M9.5 3h5a1.5 1.5 0 0 1 1.5 1.5a3.5 3.5 0 0 1 -3.5 3.5h-1a3.5 3.5 0 0 1 -3.5 -3.5a1.5 1.5 0 0 1 1.5 -1.5 M12.5 21h-4.5a4 4 0 0 1 -4 -4v-1a8 8 0 0 1 14.94 -3.99 M16 19h6 M19 16v6',
+      );
+    case Glyph.lockSquareRounded:
+      _svg(
+        t,
+        'M12 3c7.2 0 9 1.8 9 9c0 7.2 -1.8 9 -9 9c-7.2 0 -9 -1.8 -9 -9c0 -7.2 1.8 -9 9 -9',
+      );
+      _svg(
+        p,
+        'M12 3c7.2 0 9 1.8 9 9c0 7.2 -1.8 9 -9 9c-7.2 0 -9 -1.8 -9 -9c0 -7.2 1.8 -9 9 -9 M8 12a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -3 M10 11v-2a2 2 0 1 1 4 0v2',
+      );
+    case Glyph.rosetteNumber1:
+      _svg(
+        t,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+      _svg(
+        p,
+        'M10 10l2 -2v8 M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+    case Glyph.circleNumber2:
+      _svg(t, 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0');
+      _svg(
+        p,
+        'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M10 8h3a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 0 -1 1v2a1 1 0 0 0 1 1h3',
+      );
+    case Glyph.deviceMobileDollar:
+      _svg(
+        p,
+        'M13 21h-5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v5 M11 4h2 M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5 M19 21v1m0 -8v1',
+      );
+      _ring(f, 12, 17, 1.1);
+    case Glyph.rosette:
+      _svg(
+        t,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+      _svg(
+        p,
+        'M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -0.64l0.7 -0.7a2.2 2.2 0 0 1 3.12 0l0.7 0.7c0.41 0.41 0.97 0.64 1.55 0.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 0.58 0.23 1.14 0.64 1.55l0.7 0.7a2.2 2.2 0 0 1 0 3.12l-0.7 0.7a2.2 2.2 0 0 0 -0.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 0.64l-0.7 0.7a2.2 2.2 0 0 1 -3.12 0l-0.7 -0.7a2.2 2.2 0 0 0 -1.55 -0.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -0.64 -1.55l-0.7 -0.7a2.2 2.2 0 0 1 0 -3.12l0.7 -0.7a2.2 2.2 0 0 0 0.64 -1.55v-1',
+      );
+    case Glyph.schoolBell:
+      _svg(
+        t,
+        'M16.5 7.5a5.11 5.11 0 0 1 0.18 7.04l-0.18 0.18l-1.87 1.87a3.48 3.48 0 0 0 -1.01 2.23l-0.01 0.23v0.93c0 0.33 -0.13 0.64 -0.36 0.87a0.51 0.51 0 0 1 -0.65 0.06l-0.07 -0.06l-9.38 -9.38a0.51 0.51 0 0 1 0 -0.72c0.2 -0.2 0.46 -0.32 0.73 -0.35l0.14 -0.01h0.93c0.85 0 1.66 -0.31 2.3 -0.86l0.17 -0.16l1.87 -1.87l0.16 -0.15a5.11 5.11 0 0 1 7.06 0.15',
+      );
+      _svg(
+        p,
+        'M4 17a3 3 0 0 0 3 3 M14.8 6.37l2.78 -2.78a2 2 0 1 1 2.83 2.83l-2.78 2.79 M16.5 7.5a5.11 5.11 0 0 1 0.18 7.04l-0.18 0.18l-1.87 1.87a3.48 3.48 0 0 0 -1.01 2.23l-0.01 0.23v0.93c0 0.33 -0.13 0.64 -0.36 0.87a0.51 0.51 0 0 1 -0.65 0.06l-0.07 -0.06l-9.38 -9.38a0.51 0.51 0 0 1 0 -0.72c0.2 -0.2 0.46 -0.32 0.73 -0.35l0.14 -0.01h0.93c0.85 0 1.66 -0.31 2.3 -0.86l0.17 -0.16l1.87 -1.87l0.16 -0.15a5.11 5.11 0 0 1 7.06 0.15',
+      );
+    case Glyph.medal2:
+      _svg(t, 'M9 3h6l3 7l-6 2l-6 -2l3 -7');
+      _svg(
+        p,
+        'M9 3h6l3 7l-6 2l-6 -2l3 -7 M12 12l-3 -9 M15 11l-3 -8 M12 19.5l-3 1.5l0.5 -3.5l-2 -2l3 -0.5l1.5 -3l1.5 3l3 0.5l-2 2l0.5 3.5l-3 -1.5',
+      );
+    case Glyph.pigMoney:
+      _svg(
+        t,
+        'M16 4v3.8a6.02 6.02 0 0 1 2.66 3.2h1.34a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.34c-0.34 0.95 -0.91 1.8 -1.66 2.47v2.03a1.5 1.5 0 0 1 -3 0v-0.58a6.04 6.04 0 0 1 -1 0.08h-4a6.04 6.04 0 0 1 -1 -0.08v0.58a1.5 1.5 0 0 1 -3 0v-2l0 -0.03a6 6 0 0 1 4 -10.47h2.5l4.5 -3',
+      );
+      _svg(
+        p,
+        'M5.17 8.38a3 3 0 1 1 4.66 -1.38 M16 4v3.8a6.02 6.02 0 0 1 2.66 3.2h1.34a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.34c-0.34 0.95 -0.91 1.8 -1.66 2.47v2.03a1.5 1.5 0 0 1 -3 0v-0.58a6.04 6.04 0 0 1 -1 0.08h-4a6.04 6.04 0 0 1 -1 -0.08v0.58a1.5 1.5 0 0 1 -3 0v-2l0 -0.03a6 6 0 0 1 4 -10.47h2.5l4.5 -3',
+      );
+      _ring(f, 15, 11, 1.1);
+    case Glyph.briefcase2:
+      _svg(
+        t,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9',
+      );
+      _svg(
+        p,
+        'M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9 M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2',
+      );
+    case Glyph.currencyLira:
+      _svg(p, 'M10 5v15a7 7 0 0 0 7 -7 M6 15l8 -4 M14 7l-8 4');
+    case Glyph.currencyRubel:
+      _svg(p, 'M8 19v-14h6a3 3 0 0 1 0 6h-8 M14 15h-8');
+    case Glyph.currencyDirham:
+      _svg(
+        p,
+        'M8.5 19h-3.5 M8.6 16.48a1.5 1.5 0 1 0 -1.1 2.52 M7 4v9 M15 13h1.89a1.5 1.5 0 0 0 1.3 -2.26l-2.18 -3.74',
+      );
+      _ring(f, 11, 13.01, 1.1);
+    case Glyph.cashHeart:
+      _svg(
+        t,
+        'M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+      _svg(
+        p,
+        'M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3 M10.25 19h-2.25a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v1.25 M18 22l3.35 -3.28a2.14 2.14 0 0 0 0.01 -3.07a2.24 2.24 0 0 0 -3.13 -0.01l-0.22 0.22l-0.22 -0.22a2.24 2.24 0 0 0 -3.13 -0.01a2.14 2.14 0 0 0 -0.01 3.07l3.35 3.3',
+      );
+    case Glyph.archive:
+      _svg(
+        t,
+        'M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2',
+      );
+      _svg(
+        p,
+        'M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2 M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10 M10 12l4 0',
+      );
+    case Glyph.skip:
+      _svg(t, 'M3 5v14l8 -7l-8 -7');
+      _svg(p, 'M3 5v14l8 -7l-8 -7 M14 5v14l8 -7l-8 -7');
+    case Glyph.refund:
+      _ring(t, 12, 12, 8);
+      _svg(p, 'M4.6 9A8 8 0 1 1 4 12.5 M4.2 4.8 4.6 9l4.2-0.4');
+      _svg(
+        p,
+        'M12 8v8 M14.4 9.6h-3.6a1.3 1.3 0 0 0 0 2.4h2.4a1.3 1.3 0 0 1 0 2.4H9.6',
+      );
   }
 }

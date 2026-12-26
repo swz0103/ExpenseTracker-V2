@@ -7,7 +7,7 @@ import 'package:design/setting_topic.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
-import 'package:design/display/amount.dart' show megabytes;
+import 'package:design/display/amount.dart' show fileSize;
 import 'package:design/theme.dart' show mutedSmall;
 
 import '../../../core/messages/backup_messages.dart';
@@ -105,7 +105,7 @@ class _OwnBackupsNoteState extends State<OwnBackupsNote> {
           (:final count, :final bytes) when count > 0 => Padding(
             padding: const EdgeInsets.only(top: Space.s2),
             child: Text(
-              BackupWords.ownBackups(count, megabytes(bytes)),
+              BackupWords.ownBackups(count, fileSize(bytes)),
               style: mutedSmall,
             ),
           ),

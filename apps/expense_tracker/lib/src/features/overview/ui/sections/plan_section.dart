@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:domain/investments.dart' show worthBefore;
 import 'package:flutter/material.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
@@ -26,8 +27,7 @@ import 'package:design/display/date.dart';
 
 /// 還能花, 下一筆扣款 and 投資今日 side by side (首頁, 2026-12-20): what is
 /// left of the month's limit, the next item to fall due, and how the
-/// holdings moved on the last close; the last only once something is
-/// held. Three to a row at the usual text size, on small phones too
+/// holdings moved on the last close. Three to a row at the usual text size, on small phones too
 /// (2026-12-22), a long figure a little smaller; only with larger text,
 /// or a figure that would shrink under seven tenths, the first two side
 /// by side, or one under the other, and 投資今日 across under them.
@@ -58,7 +58,7 @@ class PlanSection extends StatelessWidget {
       builder: (context, _) {
         final (budgetSum, budgetWords, budget) = _budgetTile(context);
         final (dueFigure, dueWords, due) = _dueTile(context);
-        final market = _marketTile(context);
+        final (marketFigure, marketWords, marketCard) = _marketTile(context);
         // One under the other when a figure would be shrunk by more than
         // a tenth beside the other, as a large book's nine digits on a
         // small phone, at 100% too, rather than shrunk towards six tenths
@@ -69,8 +69,6 @@ class PlanSection extends StatelessWidget {
           [budget, due],
           fit: FigureFit([budgetSum, dueFigure], _figureStyle, across: _across),
         );
-        if (market == null) return two;
-        final (marketFigure, marketWords, marketCard) = market;
         final three = FigureFit(
           [budgetSum, dueFigure, marketFigure],
           _figureStyle,
@@ -273,18 +271,19 @@ class PlanSection extends StatelessWidget {
   }
 
   /// 投資今日: how the holdings moved on the last close, in the market's
-  /// colours with ▲▼, and under it the share and the day of the close;
-  /// none before the first trade. Hidden amounts hide the way it moved
-  /// too, as on 投資行情 (R136-4). With its figure.
-  (String, List<_Words>, Widget)? _marketTile(BuildContext context) {
-    if (ledger.holdings.held.isEmpty) return null;
+  /// colours with ▲▼, and under it the share and the day of the close; that
+  /// there are none yet before the first trade, as the three stay three
+  /// (2026-12-25). Hidden amounts hide the way it moved too, as on 投資行情
+  /// (R136-4). With its figure.
+  (String, List<_Words>, Widget) _marketTile(BuildContext context) {
     final change = ledger.holdings.dayChange;
-    final before = ledger.holdings.marketValue - change;
+    final before = worthBefore(ledger.holdings.all);
     final hidden = ledger.amounts.hidden;
-    final quoted = ledger.marketData.quotedOn;
+    final none = ledger.holdings.held.isEmpty;
+    final quoted = none ? null : ledger.marketData.quotedOn;
     final figure = quoted == null ? '—' : ledger.orDots(marketMove(change));
     final (share, day) = quoted == null
-        ? ('尚無收盤價', null)
+        ? (none ? '尚無持股' : '尚無收盤價', null)
         : (percentSize(change, before), '${formatMd(quoted)} 收盤');
     return (
       figure,
@@ -316,7 +315,7 @@ class PlanSection extends StatelessWidget {
     );
   }
 
-  static const _setBudget = '設定預算 ›';
+  static const _setBudget = '${BudgetWords.setBudget} ›';
 
   /// One of the three cards, all laid out alike so they read across: the
   /// mark and [title], the [figure] in [tone], and the lines [under] it,

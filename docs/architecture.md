@@ -35,7 +35,7 @@ flowchart TB
   reports --> kernel & shell & design & entries & core
   budgets --> kernel & shell & design & accounts & entries & core
   goals --> kernel & shell & design & entries & core
-  recap --> kernel & shell & design & entries & core
+  recap --> kernel & shell & design & entries & domain & core
   lottery --> kernel & shell & design & entries & core
   captures --> kernel & shell & design & entries & core & domain
   recurring --> kernel & shell & design & entries & core

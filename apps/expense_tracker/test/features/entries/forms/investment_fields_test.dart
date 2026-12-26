@@ -252,4 +252,48 @@ void main() {
     await save(tester);
     expect(added(count).single.holding, '2603');
   });
+
+  testWidgets('a sale says how many are held and the last close; a price far '
+      'from it is asked about (A56, F28, F58)', (tester) async {
+    await open(tester, type: EntryType.sell);
+    await go(tester, ['0050 台灣50']);
+    expect(find.text('持有 3,000'), findsOneWidget);
+    expect(find.text('收盤 58.2'), findsOneWidget);
+    await keys(tester, '1000');
+    await go(tester, ['成交價']);
+    await keys(tester, '58');
+    expect(find.textContaining('差很多'), findsNothing);
+    await keys(tester, '0');
+    expect(find.text('成交價和收盤 58.2 差很多，再看一下'), findsOneWidget);
+
+    // Bought, there is nothing to sell from.
+    await go(tester, ['買進']);
+    expect(find.text('持有 3,000'), findsNothing);
+    expect(find.text('收盤 58.2'), findsOneWidget);
+  });
+
+  testWidgets('with 隱藏金額 on, the shares held are not told', (tester) async {
+    ledger.amounts.toggle();
+    await open(tester, type: EntryType.sell);
+    await go(tester, ['0050 台灣50']);
+    expect(find.textContaining('3,000'), findsNothing);
+  });
+
+  testWidgets('a split is worked out from 1 股變幾股, with no premium asked '
+      '(A56, F60)', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.dividend);
+    await go(tester, ['0050 台灣50', '配股、二代健保、備註']);
+    expect(find.text('二代健保'), findsOneWidget);
+    await go(tester, ['分割']);
+    expect(find.text('二代健保'), findsNothing);
+    expect(find.text('照持有的 3,000 股算，不足一股不算'), findsOneWidget);
+    await go(tester, ['計算']);
+    await type(tester, '4');
+    expect(find.text('9,000 股'), findsOneWidget);
+    await save(tester);
+    final made = added(count).single;
+    expect((made.split, made.shares, made.amount), (true, 9000, 0));
+    expect(ledger.holding('0050')!.shares, 12000);
+  });
 }

@@ -2,12 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/src/calc/bank_words.dart';
 
 void main() {
-  test("a shop's name in plain letters, nothing unseen in it", () {
-    expect(shopName('ＡｂＣ　早餐店\u200b '), 'AbC 早餐店');
-    expect(shopName('GOOGLE*COM'), 'GOOGLE*COM');
-    expect(shopName(' '), '');
-  });
-
   test('a minute of the calendar and the clock, or none', () {
     expect(
       minuteOf([2026, 12, 20, 16, 53]),

@@ -1,14 +1,17 @@
 import 'package:design/words/words.dart';
+import 'package:design/charts/bubble_chart.dart' show BubbleChart;
+import 'package:design/period_picker.dart' show PeriodCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_reports/src/feature/report_blocks.dart'
-    show CategoryBlock;
+import 'package:ledger_reports/src/feature/category_bubbles.dart'
+    show CategoryBubble;
 import 'package:ledger_reports/src/feature/period_charts.dart' show PeriodBars;
 import 'package:ledger_reports/src/feature/report_book.dart' show ReportBook;
 import 'package:ledger_reports/src/feature/reports.dart';
 
 import '../support/fake_reads.dart';
 import '../support/fake_source.dart';
+import '../support/period.dart';
 
 DateTime d(int m, int day, [int y = 2026]) => DateTime.utc(y, m, day);
 
@@ -58,7 +61,7 @@ void main() {
   testWidgets('each tab of a year, and back', (tester) async {
     final nav = await show(tester, year());
     expect(find.text('財務報表'), findsOneWidget);
-    expect(find.text('2026 年'), findsWidgets);
+    expect(shownPeriod('2026 年'), findsOneWidget);
     expect(find.textContaining('預定 1 筆'), findsOneWidget);
     expect(find.textContaining('用最近的收盤價'), findsOneWidget);
     // October is under way: the average is of the months already over.
@@ -90,16 +93,13 @@ void main() {
     final nav = await show(tester, year(holdings: false));
     await tester.tap(find.text('分類').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('最大分類 房租'), findsOneWidget);
     expect(find.text('服飾 退款 −500'), findsOneWidget);
-    final rest = find.byWidgetPredicate(
-      (w) => w is CategoryBlock && w.category.name == '其他',
-    );
-    expect(tester.widget<CategoryBlock>(rest).onTap, isNull);
-    final open = find.byWidgetPredicate(
-      (w) => w is CategoryBlock && w.onTap != null,
-    );
-    tester.widget<CategoryBlock>(open.first).onTap!();
+    final bubbles = tester.widget<BubbleChart>(find.byType(BubbleChart));
+    expect(bubbles.bubbles.first.label, startsWith('房租 '));
+    for (final bubble in bubbles.bubbles) {
+      expect(bubble.onTap == null, bubble.label.startsWith('其他 '));
+    }
+    await tester.tap(find.byType(CategoryBubble).first);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('row ').first);
     await tester.pumpAndSettle();
@@ -112,14 +112,12 @@ void main() {
       await tester.tap(find.text(span).first);
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.byTooltip('上一期'));
-    await tester.pumpAndSettle();
-    expect(find.text('2025 年'), findsWidgets);
+    await turnPeriod(tester, -1);
+    expect(shownPeriod('2025 年'), findsOneWidget);
     // A year gone by: every month is over.
     expect(find.text('平均每月支出'), findsOneWidget);
-    await tester.tap(find.byTooltip('下一期'));
-    await tester.pumpAndSettle();
-    expect(find.text('2026 年'), findsWidgets);
+    await turnPeriod(tester, 1);
+    expect(shownPeriod('2026 年'), findsOneWidget);
   });
 
   testWidgets('存成圖片 where the phone can save', (tester) async {
@@ -183,6 +181,48 @@ void main() {
     expect(find.textContaining('沒有存成圖片'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
     errors.clear();
+  });
+
+  testWidgets('its name picks another month, quarter or year; put away, it '
+      'stays, and one tap goes back', (tester) async {
+    await show(tester, year());
+    Finder card(String name) => find.widgetWithText(PeriodCard, name);
+    Future<void> pick(String span, String name) async {
+      await tester.tap(find.text(span).first);
+      await tester.pumpAndSettle();
+      await openPeriods(tester);
+      await tester.tap(card(name));
+      await tester.pumpAndSettle();
+      expect(card(name), findsNothing);
+    }
+
+    await pick('年', '2025 年');
+    expect(shownPeriod('2025 年'), findsOneWidget);
+    await tester.tap(find.text('回今年'));
+    await tester.pumpAndSettle();
+    expect(shownPeriod('2026 年'), findsOneWidget);
+    await pick('季', '第 1 季');
+    expect(shownPeriod('2026 年 第 1 季'), findsOneWidget);
+    await pick('月', '2 月');
+    expect(shownPeriod('2026 年 2 月'), findsOneWidget);
+    // One that has not started is not to be picked.
+    await openPeriods(tester);
+    expect(tester.widget<PeriodCard>(card('11 月')).onTap, isNull);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(shownPeriod('2026 年 2 月'), findsOneWidget);
+  });
+
+  testWidgets('with large words each tab still tells it all', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    // The test font is half as wide again as the app's.
+    await show(tester, year(), width: 760);
+    for (final tab in ['收支', '分類', '比較', '習慣']) {
+      await tester.tap(find.text(tab).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
   });
 
   testWidgets('自訂 picks a run of days; leaving it keeps the period', (
@@ -260,7 +300,12 @@ void main() {
     final picks = rebuilt['ReportReadout'] ?? 0;
     expect(picks, inInclusiveRange(9, 10));
     expect(all, lessThanOrEqualTo(60 * picks));
-    for (final still in ['ReportHero', 'Segments', 'StepSwitch', 'CardGrid']) {
+    for (final still in [
+      'ReportHero',
+      'Segments',
+      'PeriodSwitch',
+      'CardGrid',
+    ]) {
       expect(rebuilt[still] ?? 0, 0, reason: still);
     }
     expect(find.textContaining('10 月'), findsWidgets);
@@ -278,7 +323,9 @@ void main() {
     );
     await tester.tap(find.text('分類').first);
     await tester.pumpAndSettle();
-    expect(find.text('服飾 退款 −500'), findsOneWidget);
+    await tester.tap(find.text('服飾 退款 −500'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('row '), findsOneWidget);
   });
 
   test('a book made anew of the same parts is the same book, so the '

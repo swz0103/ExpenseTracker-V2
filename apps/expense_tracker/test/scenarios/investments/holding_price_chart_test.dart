@@ -6,7 +6,7 @@ library;
 
 import 'dart:async';
 
-import 'package:design/charts/trend_line.dart';
+import 'package:ledger_investments/testing.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -149,6 +149,12 @@ final class _AveragesThenDays extends SyncJob implements PriceHistory {
   }
 }
 
+/// [words] in the reading over the line, not in the records under it.
+Finder read(Pattern words) => find.descendant(
+  of: find.byType(HoldingPriceReading),
+  matching: find.textContaining(words),
+);
+
 void main() {
   late Ledger ledger;
   setUp(() => ledger = demoLedger());
@@ -191,7 +197,7 @@ void main() {
     await open(tester, market: prices);
     final from = firstBuy().date;
     expect(prices.asked.single, from);
-    expect(find.text('從第一次買到現在'), findsOneWidget);
+    expect(find.text('買進至今'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^走勢圖')), findsOneWidget);
     // From the close of the first buy's day to the last one given.
     final first = 500.0 + from.difference(start).inDays;
@@ -215,11 +221,10 @@ void main() {
   ) async {
     await open(tester, market: _Prices(DateTime.utc(2025)));
     await go(tester, ['3月']);
-    final closes = find.textContaining('收盤').evaluate().length;
     final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(2, 100));
     await tester.pumpAndSettle();
-    expect(find.textContaining('收盤').evaluate(), hasLength(closes + 1));
+    expect(find.textContaining('比均價 '), findsOneWidget);
     expect(find.text('這段期間'), findsNothing);
   });
 
@@ -237,10 +242,9 @@ void main() {
     for (var y = 0.0; y < 190; y += 20) {
       await tester.tapAt(corner + Offset(1, y));
       await tester.pumpAndSettle();
-      if (find.textContaining('買 ').evaluate().isNotEmpty) break;
+      if (read(RegExp('^買進 .* 股')).evaluate().isNotEmpty) break;
     }
-    expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
-    expect(find.textContaining('這批 '), findsOneWidget);
+    expect(find.text('買進 ${buy.shares} 股'), findsOneWidget);
   });
 
   testWidgets('a month and a year are asked for as they are picked', (
@@ -282,16 +286,16 @@ void main() {
       find.text('自 ${buy.date.year}/${buy.date.month} 月均價'),
       findsOneWidget,
     );
-    expect(find.text('從第一次買到現在'), findsNothing);
+    expect(find.text('買進至今'), findsNothing);
     // Each point is as far across as its day is in time, not as its place
     // in the list: a month's average takes a month's width.
-    final drawn = tester.widget<TrendLine>(find.byType(TrendLine));
+    final drawn = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<PriceLinePainter>()
+        .single;
     expect([for (final p in drawn.points) p.day], [for (final c in line) c.$1]);
-    final places = TrendPainter(
-      points: drawn.points,
-      color: drawn.color,
-      guide: drawn.guide,
-    ).placesIn(const Size(320, 180));
+    final places = drawn.placesIn(const Size(320, 180));
     final span = line.last.$1.difference(line.first.$1).inDays;
     for (final (i, (day, _)) in line.indexed) {
       expect(
@@ -305,16 +309,16 @@ void main() {
     final box = tester.getRect(chart);
     await tester.tapAt(box.topLeft + Offset(box.width * 0.05, 100));
     await tester.pumpAndSettle();
-    expect(find.textContaining('月均價 500'), findsOneWidget);
-    expect(find.textContaining('收盤 500'), findsNothing);
+    expect(find.textContaining(RegExp(r'^202\d/\d+ 月均價$')), findsOneWidget);
+    expect(find.text('500'), findsOneWidget);
     // The first buy, in an averaged month, has its dot on that month's
     // point, at the left edge, and a finger on it reads that buy.
     for (var y = 0.0; y < 190; y += 10) {
       await tester.tapAt(box.topLeft + Offset(1, y));
       await tester.pumpAndSettle();
-      if (find.textContaining('買 ').evaluate().isNotEmpty) break;
+      if (read(RegExp('^買進 .* 股')).evaluate().isNotEmpty) break;
     }
-    expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
+    expect(find.text('買進 ${buy.shares} 股'), findsOneWidget);
   });
 
   testWidgets('review 72 #4: the line filling in keeps the close under the '
@@ -323,14 +327,14 @@ void main() {
     await open(tester, market: prices);
     final chart = find.bySemanticsLabel(RegExp('^走勢圖'));
     final box = tester.getRect(chart);
-    await tester.tapAt(box.topLeft + Offset(box.width * 0.6, 20));
+    await tester.tapAt(box.topLeft + Offset(box.width * 0.6, 40));
     await tester.pump();
-    final read = find.textContaining(RegExp(r'收盤 \d'));
-    expect(read, findsOneWidget);
-    final before = (read.evaluate().single.widget as Text).data;
+    final day = read(RegExp(r'^202\d/\d+/\d+$'));
+    expect(day, findsOneWidget);
+    final before = (day.evaluate().single.widget as Text).data;
     prices.more.complete();
     await tester.pumpAndSettle();
-    expect(find.text(before!), findsOneWidget);
+    expect(read(before!), findsOneWidget);
   });
 
   group('R26: a span picked on a day later months lack starts on their '
@@ -362,9 +366,9 @@ void main() {
     for (var y = 0.0; y < 190; y += 10) {
       await tester.tapAt(box.topLeft + Offset(1, y));
       await tester.pump();
-      if (find.textContaining('買 ').evaluate().isNotEmpty) break;
+      if (read(RegExp('^買進 .* 股')).evaluate().isNotEmpty) break;
     }
-    expect(find.textContaining('買 '), findsOneWidget);
+    expect(read(RegExp('^買進 .* 股')), findsOneWidget);
     prices.more.complete();
     await tester.pumpAndSettle();
     // Only the buys of its own day stay picked, read by their full date.
@@ -372,6 +376,6 @@ void main() {
       find.textContaining('${buy.date.year}/${buy.date.month}/${buy.date.day}'),
       findsWidgets,
     );
-    expect(find.textContaining('買 ${buy.shares} 股'), findsOneWidget);
+    expect(find.text('買進 ${buy.shares} 股'), findsOneWidget);
   });
 }

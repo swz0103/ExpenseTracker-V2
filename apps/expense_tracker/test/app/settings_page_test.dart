@@ -216,7 +216,9 @@ void main() {
     /// Each card of [names]: where it is.
     Map<String, Rect> cards(WidgetTester tester) => {
       for (final page in SettingsDestination.values)
-        if (page != SettingsDestination.backup)
+        // 備份與還原 is the main card, 券商手續費 opened from 投資.
+        if (page != SettingsDestination.backup &&
+            page != SettingsDestination.brokerFee)
           page.label: tester.getRect(find.byKey(Keys.tool(page.label))),
     };
 

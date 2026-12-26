@@ -83,4 +83,20 @@ void main() {
     expect(sideload, contains('path="${AppFiles.camera}/"'));
     expect(sideload, contains('path="${AppFiles.updates}/"'));
   });
+
+  test('when a backup was taken is read from its name (A56, F91)', () {
+    final at = DateTime(2026, 12, 26, 12, 4);
+    for (final name in [
+      '記帳本-20261226-120430123.etbk',
+      '記帳本-20261226-120430123-2.etbk',
+      '記帳本-ab12cd-20261226-1204.etbk',
+      // A ledger's mark can be all digits.
+      '記帳本-123456-20261226-1204.etbk',
+    ]) {
+      expect(AppFiles.backupTimeIn(name), at, reason: name);
+    }
+    for (final name in ['a.etbk', '記帳本-20261226.etbk', '']) {
+      expect(AppFiles.backupTimeIn(name), isNull, reason: name);
+    }
+  });
 }

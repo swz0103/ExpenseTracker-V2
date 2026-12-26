@@ -6,6 +6,7 @@ import 'package:ledger_recurring/src/feature/recurring_settled.dart';
 import 'package:ledger_entries/model/recurring.dart';
 
 import 'fake_reads.dart';
+import 'period.dart';
 
 // The pages' month: today 2026-10-20; rent booked on the 1st; Netflix (in
 // US$, worth 480) and a magazine due on the 9th; a club let go on the
@@ -87,12 +88,10 @@ Future<void> openTab(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-/// Steps to the month before or after with the arrow named [arrow],
-/// [times] over.
-Future<void> step(WidgetTester tester, String arrow, [int times = 1]) async {
-  for (var i = 0; i < times; i++) {
-    await tester.tap(find.byTooltip(arrow));
-    await tester.pumpAndSettle();
+/// Swipes to the month [by] on, one after another: -1 the one before.
+Future<void> step(WidgetTester tester, int by) async {
+  for (var i = 0; i < by.abs(); i++) {
+    await turnPeriod(tester, by.sign);
   }
 }
 

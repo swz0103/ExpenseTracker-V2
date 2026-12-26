@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -15,6 +14,7 @@ import 'package:design/words/words.dart';
 import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/trade_messages.dart';
 import 'account_editor_state.dart';
+import 'fours_formatter.dart';
 
 /// The card on top of the form, and its first fields: the mark, the name
 /// typed straight onto it and a dot of its colour that opens the
@@ -166,7 +166,7 @@ class AccountField extends StatelessWidget {
     required this.controller,
     required this.hint,
     this.number = false,
-    this.digits,
+    this.fours = false,
     this.error,
   });
 
@@ -174,8 +174,8 @@ class AccountField extends StatelessWidget {
   final String hint;
   final bool number;
 
-  /// How many digits it takes, and nothing else; null for any text.
-  final int? digits;
+  /// Whether it takes a card's last fours, and nothing else.
+  final bool fours;
 
   /// What is wrong with what was typed, shown under the field.
   final String? error;
@@ -184,27 +184,26 @@ class AccountField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      keyboardType: digits != null
+      keyboardType: fours
           ? TextInputType.number
           : number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
-      inputFormatters: [
-        if (digits != null) ...[
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(digits),
-        ],
-      ],
+      inputFormatters: [if (fours) const FoursFormatter()],
       decoration: InputDecoration(
         hintText: hint,
         hintMaxLines: hintLines(context),
         errorText: error,
         errorMaxLines: 2,
         isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: Space.s3,
+          vertical: Space.s3,
+        ),
         filled: true,
-        fillColor: AppColors.white,
+        fillColor: AppColors.group,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.medium),
+          borderRadius: BorderRadius.circular(Radii.large),
           borderSide: BorderSide.none,
         ),
       ),
@@ -304,7 +303,7 @@ extension AccountBlocks on AccountEditorState {
             key: Keys.accountLastFour,
             controller: lastFourField,
             hint: AccountWords.lastFourHint,
-            digits: LastFour.length,
+            fours: true,
             error: accountForm.lastFourProblem,
           ),
         ),
@@ -339,11 +338,7 @@ extension AccountEditorActions on AccountEditorState {
         if (problem != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.s3),
-            child: Text(
-              problem,
-              textAlign: TextAlign.center,
-              style: dangerText,
-            ),
+            child: Sentence(problem, style: dangerText),
           ),
         const SizedBox(height: Space.s4),
         Row(
@@ -367,9 +362,10 @@ extension AccountEditorActions on AccountEditorState {
                       : Words.settleArchive,
                 ),
               ),
-            const CancelButton(word: true),
+            const Expanded(child: CancelButton()),
             const SizedBox(width: Space.s2),
             Expanded(
+              flex: 2,
               child: FilledButton(
                 onPressed: saveAccount,
                 style: solidButton(

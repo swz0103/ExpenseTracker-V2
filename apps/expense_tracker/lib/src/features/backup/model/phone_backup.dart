@@ -1,3 +1,5 @@
+import '../../../core/platform/app_files.dart';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -431,15 +433,8 @@ final class PhoneBackup extends ChangeNotifier {
 
   /// When [file] was taken, by the time in its name; by when the folder
   /// says it was written when its name has none.
-  DateTime _takenAt(FolderFile file) {
-    final start = BackupRules.phonePrefix(_mark).length;
-    final stamp = RegExp(r'^(\d{8})-(\d{4})')
-        .firstMatch(file.name.substring(start));
-    return switch (stamp) {
-      final s? => DateTime.tryParse('${s[1]}T${s[2]}') ?? file.modified,
-      null => file.modified,
-    };
-  }
+  DateTime _takenAt(FolderFile file) =>
+      AppFiles.backupTimeIn(file.name) ?? file.modified;
 
   /// Deletes this ledger's backups, [ours], beyond those kept
   /// ([BackupKeeping]), never the one just written, [written], of

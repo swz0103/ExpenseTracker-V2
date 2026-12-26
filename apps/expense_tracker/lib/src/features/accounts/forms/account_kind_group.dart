@@ -45,21 +45,20 @@ extension KindGroup on AccountEditorState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              for (final (i, kind) in _kinds.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.s2),
-                Expanded(
-                  child: ChoicePill(
-                    label: _kindLabelOf(kind),
-                    selected: kind == accountForm.kind,
-                    background: PressColors.raised,
-                    onTap: locked ? null : () => _pickKind(kind),
-                  ),
-                ),
+          if (largeText(context))
+            Wrap(
+              spacing: Space.s2,
+              children: [for (final kind in _kinds) _kindPill(kind, locked)],
+            )
+          else
+            Row(
+              children: [
+                for (final (i, kind) in _kinds.indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.s2),
+                  Expanded(child: _kindPill(kind, locked)),
+                ],
               ],
-            ],
-          ),
+            ),
           if (locked)
             Padding(
               padding: const EdgeInsets.only(top: Space.s2),
@@ -69,6 +68,12 @@ extension KindGroup on AccountEditorState {
       ),
     );
   }
+
+  Widget _kindPill(AccountKind kind, bool locked) => ChoicePill(
+    label: _kindLabelOf(kind),
+    selected: kind == accountForm.kind,
+    onTap: locked ? null : () => _pickKind(kind),
+  );
 
   /// [kind] picked. An account already kept starts over as it, asked
   /// first (D125); its balance and limit fields show the fresh start.

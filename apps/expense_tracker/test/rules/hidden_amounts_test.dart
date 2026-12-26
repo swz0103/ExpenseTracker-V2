@@ -54,6 +54,7 @@ void main() {
     for (final words in [
       '2026 / 10',
       '2026 年 10 月',
+      '10 月  2026',
       '2025/1/8',
       '21:00',
       '12.0%',
@@ -203,8 +204,10 @@ const _forms = {
 const _samples = <String, Set<String>>{
   // 本月概況's choices, each drawn with made-up figures.
   '桌面小工具': {'7,660'},
-  // A line of a file to import, as an example.
-  '匯入 CSV': {'268', '2026-11-03'},
+  // Two lines of a file to import, as an example.
+  '匯入 CSV': {'268', '5,000', '2026-11-03', '2026-11-04'},
+  // The two trades a fee is shown for, the same on every book.
+  '券商手續費': {'100,000', '1,000'},
   // 每 100萬: a choice of how far apart milestones are, the same on every
   // book.
   '淨資產 改目標': {'100'},
@@ -233,6 +236,8 @@ bool writesAmount(String words, List<String> excused) {
 final _notAmounts = [
   RegExp(r'\d{4}\s*/\s*\d{1,2}(\s*/\s*\d{1,2})?'),
   RegExp(r'\d{4}\s*年'),
+  // The month a page is on, its year small beside it: 10 月  2026.
+  RegExp(r'\d{1,2} 月  \d{4}'),
   RegExp(r'^\d{4}$'),
   RegExp(r'\d{1,2}:\d{2}'),
   RegExp(r'[+\-−]?\d[\d,.]*\s*%'),

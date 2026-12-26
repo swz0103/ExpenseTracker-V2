@@ -23,15 +23,12 @@ abstract final class WidgetColors {
   static const near = Shade(0xFF80621F, 0xFFC2AB7B);
   static const dot = Shade(0xFFD5DAD7, 0xFF55626A);
   static const expense = Shade(0xFF9F4535, 0xFFD79E92);
-  static const income = Shade(0xFF276B58, 0xFF7FBDA8);
 
   /// The round − and ＋, and the mark on them: on the dark theme as
   /// `solidFill` fills a button in the app.
   static const expenseButton = Shade(0xFF9F4535, 0xFF905347);
   static const incomeButton = Shade(0xFF276B58, 0xFF257660);
   static const onButton = Shade(0xFFFFFFFF, 0xFFE7ECEE);
-  static const expenseTint = Shade(0xFFF3E3DF, 0xFF503B37);
-  static const incomeTint = Shade(0xFFDCEBE5, 0xFF314740);
 
   /// One of 一鍵記, to be tapped: a tint of [accent] on the card.
   static const tile = Shade(0xFFE7EDEF, 0xFF3E4E57);
@@ -49,12 +46,9 @@ abstract final class WidgetColors {
     'near': near,
     'dot': dot,
     'expense': expense,
-    'income': income,
     'expense_button': expenseButton,
     'income_button': incomeButton,
     'on_button': onButton,
-    'expense_tint': expenseTint,
-    'income_tint': incomeTint,
     'tile': tile,
   };
 }

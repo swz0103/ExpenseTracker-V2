@@ -134,4 +134,29 @@ void main() {
       BudgetStep(DateTime.utc(2026, 10), 1).hashCode,
     );
   });
+
+  test('a carry holds for the months from its last turn on, the other way '
+      'round before it (A56, G13)', () {
+    final b = Budget(
+      '飲食',
+      1000,
+      carry: true,
+      carryTurns: [
+        for (final month in [3, 6, 9]) DateTime.utc(2026, month),
+      ],
+    );
+    expect(
+      [
+        for (final month in [2, 3, 5, 6, 8, 9, 12]) b.carriesIn(2026, month),
+      ],
+      [false, true, true, false, false, true, true],
+    );
+    // Never turned: for every month.
+    expect(const Budget('飲食', 1, carry: true).carriesIn(1990, 1), isTrue);
+    expect(b.renamed('餐飲').carryTurns, b.carryTurns);
+    expect(
+      b.mergedWith(const Budget('零食', 1), within: false).carryTurns,
+      b.carryTurns,
+    );
+  });
 }

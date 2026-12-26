@@ -141,25 +141,24 @@ class MorePage extends StatelessWidget {
   );
 }
 
-/// [ToolButton]s three to a row, each a third of the width; as many rows
-/// as they take.
+/// [ToolButton]s three to a row, each a third of the width, two with large
+/// text; as many rows as they take.
 class _ToolRows extends StatelessWidget {
   const _ToolRows(this.tools);
-
-  static const _perRow = 3;
 
   final List<Widget> tools;
 
   @override
   Widget build(BuildContext context) {
+    final across = largeText(context) ? 2 : 3;
     return Column(
       children: [
-        for (var row = 0; row < tools.length; row += _perRow) ...[
+        for (var row = 0; row < tools.length; row += across) ...[
           if (row > 0) const SizedBox(height: Space.s2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = row; i < row + _perRow; i++)
+              for (var i = row; i < row + across; i++)
                 Expanded(child: i < tools.length ? tools[i] : const SizedBox()),
             ],
           ),

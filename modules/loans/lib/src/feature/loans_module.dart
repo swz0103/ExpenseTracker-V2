@@ -77,16 +77,21 @@ abstract final class LoansModule {
             group: MoreGroup.plans,
             order: MoreOrder.loans,
             build: (context, more) {
-              final lent = debts(more.book).owedByPeople();
+              final reads = debts(more.book);
+              final lent = reads.owedByPeople();
+              final owing = reads.owedOnLoans() + reads.owedToPeople();
+              final shown = Shown(more.book.amountsHidden);
               return ToolButton(
                 glyph: Glyph.swap,
                 color: ToolColors.loans,
                 label: LoansWords.title,
-                detail: lent == 0
-                    ? LoansWords.nothingOwed
-                    : LoansWords.owesAmount(
-                        Shown(more.book.amountsHidden).money(lent),
-                      ),
+                // One fits: what is to be collected, else what is owed,
+                // never 沒有欠款 beside a loan (A56, G19).
+                detail: lent > 0
+                    ? LoansWords.owesAmount(shown.money(lent))
+                    : owing > 0
+                    ? LoansWords.youOweAmount(shown.money(owing))
+                    : LoansWords.nothingOwed,
                 onTap: () => more.open(LoansPages.debts),
               );
             },

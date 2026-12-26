@@ -42,6 +42,22 @@ void main() {
     expect(find.byType(BillSheet), findsNothing);
   });
 
+  testWidgets('what the bill held is said as the sheet closes: what is new, '
+      'and what was left out as already in the book (A56, G38)', (
+    tester,
+  ) async {
+    final mail = FakeMail(on: true)..billFound = (fresh: 2, known: 27);
+    await open(tester, mail);
+    await tester.enterText(find.byType(TextField), FakeMail.opensBill);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('讀帳單'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillSheet), findsNothing);
+    expect(find.text('帳單有 2 筆新的，略過記過的 27 筆'), findsOneWidget);
+    expect(CaptureWords.billFound(0, 27), '帳單 27 筆都記過了');
+    expect(CaptureWords.billFound(3, 0), '帳單有 3 筆新的');
+  });
+
   testWidgets('a wrong one is said where it is typed again', (tester) async {
     final mail = FakeMail(on: true);
     await open(tester, mail);

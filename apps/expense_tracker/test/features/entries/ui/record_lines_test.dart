@@ -45,19 +45,17 @@ void main() {
       today: today,
     );
     expect(lines.map((l) => l.runtimeType), [
-      WeekLine, DayLine, EntryLine, EntryLine, DayLine, EntryLine, //
+      // This week stays open and needs no line (2026-12-25).
+      DayLine, EntryLine, EntryLine, DayLine, EntryLine, //
       WeekLine,
     ]);
     final folded = lines.last as WeekLine;
     expect(folded.folded, isTrue);
-    expect(folded.current, isFalse);
     expect(folded.count, 2);
     expect(
       (folded.from, folded.end),
       (DateTime.utc(2026, 10, 8), DateTime.utc(2026, 10, 9)),
     );
-    final current = lines.first as WeekLine;
-    expect((current.current, current.folded, current.count), (true, false, 3));
     // The line of marks runs within a day only.
     final rowsOf15 = lines.whereType<EntryLine>().take(2).toList();
     expect([rowsOf15[0].first, rowsOf15[0].last], [true, false]);
@@ -71,7 +69,10 @@ void main() {
       opened: {DateTime.utc(2026, 10, 4)},
     );
     expect(lines.whereType<EntryLine>(), hasLength(2));
-    expect((lines[3] as WeekLine).folded, isFalse);
+    expect(lines.map((l) => l.runtimeType), [
+      DayLine, EntryLine, WeekLine, DayLine, EntryLine, //
+    ]);
+    expect((lines[2] as WeekLine).folded, isFalse);
   });
 
   test('without today (a search or a filter) the list goes by day only', () {

@@ -29,14 +29,14 @@ class InvestmentsPage extends StatefulWidget {
     super.key,
     required this.book,
     required this.nav,
-    this.headerEnd,
+    required this.onFees,
   });
 
   final InvestmentsPageBook book;
   final ShellNav nav;
 
-  /// What the app has beside the title: the way to 通知匣.
-  final Widget? headerEnd;
+  /// Opens what the broker charges.
+  final VoidCallback onFees;
 
   @override
   State<InvestmentsPage> createState() => _InvestmentsPageState();
@@ -234,7 +234,13 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           header: CenterHeader(
             ListWords.title,
             onBack: widget.nav.back,
-            actions: [?widget.headerEnd],
+            actions: [
+              HeaderButton(
+                glyph: Glyph.percent,
+                label: Words.brokerFee,
+                onTap: widget.onFees,
+              ),
+            ],
           ),
           children: [
             if (book.reads.holdings.isNotEmpty)

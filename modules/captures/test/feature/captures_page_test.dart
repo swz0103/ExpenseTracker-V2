@@ -128,12 +128,12 @@ void main() {
       // Nothing can be booked as it stands: no foot.
       expect(find.byType(FilledButton), findsNothing);
       await tap(tester, find.text('選卡片'));
-      expect(asked, ['末四碼 5678 是哪張卡 / 都略過']);
-      expect(book.cards.last.lastFour, '5678');
+      expect(asked, ['末四碼 5678 是哪張卡 / 都略過 / 5678']);
+      expect(book.cards.last.fours, ['5678']);
       expect(find.text('以後末四碼 5678 就記在「另一張卡」'), findsOneWidget);
       expect(tickOf('a'), findsOneWidget);
       await tap(tester, find.text('復原'));
-      expect(book.cards.last.lastFour, isNull);
+      expect(book.cards.last.fours, isEmpty);
     });
 
     testWidgets('can be none of them, which leaves them out', (tester) async {
@@ -153,7 +153,7 @@ void main() {
       );
       await tap(tester, find.text('選卡片'));
       expect(book.stateOf('a'), CaptureState.waiting);
-      expect(book.cards.last.lastFour, isNull);
+      expect(book.cards.last.fours, isEmpty);
     });
   });
 

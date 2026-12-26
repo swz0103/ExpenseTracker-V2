@@ -37,7 +37,7 @@ void main() {
     ].join('\n');
   }
 
-  test('the native library, the fonts and the app itself have their '
+  test('the native library, the fonts, the icons and the app itself have their '
       'license texts', () async {
     expect(await textOf('SQLCipher'), contains('ZETETIC LLC'));
     expect(
@@ -50,6 +50,7 @@ void main() {
     expect(await textOf('SQLite'), contains('public domain'));
     expect(await textOf('Noto Sans TC'), contains('SIL OPEN FONT LICENSE'));
     expect(await textOf('Nunito'), contains('SIL OPEN FONT LICENSE'));
+    expect(await textOf('Tabler Icons'), contains('MIT License'));
     expect(
       await textOf(LicenseWords.appPackage),
       allOf(

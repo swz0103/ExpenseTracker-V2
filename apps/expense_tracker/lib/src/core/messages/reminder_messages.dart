@@ -65,12 +65,13 @@ abstract final class ReminderMessages {
   static String usedUp(String budget) => '$budget已${StatusWords.over}';
 
   /// A budget's notice: what is left or how much over, without the amount
-  /// while amounts are hidden, and the days left of the month.
+  /// while amounts are hidden, and the days left of the month, today among
+  /// them.
   static String budgetNear(String? left, String days) =>
       left == null ? days : '還剩 $left，$days';
   static String budgetOver(String? by, String days) =>
       by == null ? days : '超出 $by，$days';
-  static String daysLeft(int days) => days == 0
+  static String daysLeft(int days) => days <= 1
       ? '今天是這個月最後一天'
       : '這個月${StatusWords.daysLeft} ${countOf(days, CountUnit.days)}';
   static const seeBudgets = '看預算';
@@ -125,7 +126,7 @@ abstract final class ReminderMessages {
 
   /// 不再同步 when they could not (calendar access turned off): the link
   /// is dropped all the same.
-  static const calendarLeft = '已停止同步；日曆無法存取，已寫入的提醒請到日曆 App 刪除';
+  static const calendarLeft = '已停止同步，舊的提醒請到日曆 App 刪除';
 
   /// After 去開 for the battery: the app's own page opens, where the
   /// person picks the setting.
@@ -137,7 +138,7 @@ abstract final class ReminderMessages {
   /// comes next.
   static const due = '到期提醒';
   static String dueCard(String time) => '每天 $time';
-  static const dueAbout = '扣款、卡費、開獎合成一則';
+  static const dueAbout = '當天的事合成一則';
   static const dueComing = '接下來會提醒';
 
   /// 預算提醒: the card's line, the panel's, its heading, what it says
@@ -145,7 +146,7 @@ abstract final class ReminderMessages {
   /// and its warning % (總預算 for the whole), and the way to change them.
   static const budget = '預算提醒';
   static const budgetCard = '用到幾成時';
-  static const budgetAbout = '用到警示比例、${StatusWords.over}時';
+  static const budgetAbout = '${StatusWords.near}、${StatusWords.over}時';
   static const budgetNow = '現在的設定';
   static const noBudgets = '還沒有設定預算';
   static const budgetUsed = '用到';

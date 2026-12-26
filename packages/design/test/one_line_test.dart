@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:design/components.dart';
+import 'package:design/page_zoom.dart';
 import 'package:design/type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -496,6 +497,30 @@ void main() {
     expect(paragraph.didExceedMaxLines, isTrue);
   });
 
+  testWidgets('a sentence is in the middle on one line, and from the left '
+      'on more', (tester) async {
+    Future<(Rect, TextAlign?)> shown(String text) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: SizedBox(width: 300, child: Sentence(text))),
+        ),
+      );
+      return (
+        tester.getRect(find.text(text)),
+        tester.widget<Text>(find.text(text)).textAlign,
+      );
+    }
+
+    final (short, _) = await shown('沒有資料');
+    expect(short.width, lessThan(100));
+    expect(short.center.dx, 400);
+    final (long, align) = await shown('這裡還沒有任何資料，' * 6);
+    expect(long.height, greaterThan(short.height));
+    expect(align, isNull);
+    expect(long.left, greaterThanOrEqualTo(250));
+  });
+
   testWidgets('largeText is 150% and more', (tester) async {
     late BuildContext seen;
     for (final (text, large) in [(1.0, false), (1.3, false), (1.5, true)]) {
@@ -512,6 +537,20 @@ void main() {
       );
       expect(largeText(seen), large, reason: '$text');
     }
+  });
+
+  test('on a page that grew, words are large as the phone asks for them, or '
+      'from a tenth more than the page could grow', () {
+    ZoomedText on(double width, double text) {
+      final scaler = TextScaler.linear(text);
+      return ZoomedText(scaler, PageZoom.of(scaler, width));
+    }
+
+    expect(asksLarge(on(412, 1.3)), isFalse);
+    expect(asksLarge(on(360, 1.3)), isFalse);
+    // A page 320 wide grows by a ninth and leaves the rest to its words.
+    expect(asksLarge(on(320, 1.3)), isTrue);
+    expect(asksLarge(on(412, 1.5)), isTrue);
   });
 }
 

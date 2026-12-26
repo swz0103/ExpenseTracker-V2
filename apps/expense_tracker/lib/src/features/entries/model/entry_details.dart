@@ -1,5 +1,6 @@
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/installment_messages.dart';
+import '../../../core/widgets/entry_tile.dart' show entryName;
 
 import 'package:design/display/date.dart';
 import 'package:design/display/shown.dart';
@@ -17,12 +18,12 @@ String entrySign(EntryType type) => switch (type) {
 };
 
 /// What an entry looked at is called: both accounts for a transfer, the
-/// holding for a trade, its own title otherwise.
+/// holding for a trade, what its row calls it otherwise.
 String entryTitle(AccountReader accounts, Entry e) => switch (e.type) {
   EntryType.transfer =>
     '${accounts.resolve(e.account).name} → ${accounts.resolve(e.to ?? '').name}',
   EntryType.buy || EntryType.sell || EntryType.dividend => e.holding ?? e.title,
-  _ => e.title,
+  _ => entryName(e),
 };
 
 /// Each thing written with [e], as (what it is, what was written), in the
@@ -49,7 +50,9 @@ List<(String, String)> entryDetails(
           ? '${formatMMMEd(e.date)} · ${StatusWords.planned}'
           : formatMMMEd(e.date),
     ),
-    if (e.merchant.isNotEmpty) (Words.merchant, e.merchant),
+    // One that is the title is not said twice.
+    if (e.merchant.isNotEmpty && e.merchant != title)
+      (Words.merchant, e.merchant),
     if (e.tags.isNotEmpty) (Words.tag, e.tags.map((t) => '#$t').join(' ')),
     if (e.parts.isNotEmpty)
       (

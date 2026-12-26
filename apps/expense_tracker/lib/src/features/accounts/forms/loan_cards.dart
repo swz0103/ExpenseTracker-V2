@@ -18,8 +18,8 @@ import 'package:design/spacing.dart';
 
 /// The loan as a card in its colour: the name typed straight onto it, the
 /// amount borrowed large and what is still owed, each opening the
-/// calculator, and three blocks along the bottom for the rate, the months
-/// and the day it is paid.
+/// calculator, and blocks along the bottom for the rate, the months and
+/// the day it is paid, then the day it starts and the periods paid.
 class LoanCard extends StatelessWidget {
   const LoanCard({
     super.key,
@@ -37,6 +37,9 @@ class LoanCard extends StatelessWidget {
     required this.onDay,
     required this.start,
     required this.onStart,
+    required this.periodsLabel,
+    required this.periods,
+    required this.onPeriods,
   });
 
   final Color color;
@@ -55,6 +58,11 @@ class LoanCard extends StatelessWidget {
   /// The 開始日 as shown (D135), and what tapping it opens.
   final String start;
   final VoidCallback onStart;
+
+  /// The periods paid (D144), or left when typed so, as shown.
+  final String periodsLabel;
+  final String periods;
+  final VoidCallback onPeriods;
 
   @override
   Widget build(BuildContext context) {
@@ -80,37 +88,26 @@ class LoanCard extends StatelessWidget {
           _nameRow(context),
           const SizedBox(height: Space.s1),
           _figures(ink),
-          const SizedBox(height: Space.s2),
-          Row(
-            children: [
-              for (final (i, (label, value, onTap)) in [
-                ('年利率', rate, onRate),
-                ('期數', months, onMonths),
-                ('每月扣款', day, onDay),
-              ].indexed) ...[
-                if (i > 0) const SizedBox(width: Space.s2),
-                Expanded(
-                  child: LoanBlock(
-                    label: label,
-                    value: value,
-                    ink: ink,
-                    onTap: onTap,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: Space.s2),
-          LoanBlock(
-            label: LoanFormWords.start,
-            value: start,
-            ink: ink,
-            onTap: onStart,
-          ),
+          _blocks(ink, [
+            ('年利率', rate, onRate),
+            ('期數', months, onMonths),
+            ('每月扣款', day, onDay),
+          ]),
+          _blocks(ink, [
+            (LoanFormWords.startLabel, start, onStart),
+            (periodsLabel, periods, onPeriods),
+          ]),
         ],
       ),
     );
   }
+
+  /// Blocks side by side, each as wide and as tall as the others.
+  Widget _blocks(Color ink, List<(String, String, VoidCallback)> blocks) =>
+      CardRow([
+        for (final (label, value, onTap) in blocks)
+          LoanBlock(label: label, value: value, ink: ink, onTap: onTap),
+      ]);
 
   /// The loan's mark and its name typed onto the card.
   Widget _nameRow(BuildContext context) {
@@ -227,7 +224,7 @@ class LoanFigure extends StatelessWidget {
   }
 }
 
-/// One of the three blocks along the bottom of the loan's card.
+/// One of the blocks along the bottom of the loan's card.
 class LoanBlock extends StatelessWidget {
   const LoanBlock({
     super.key,
@@ -255,13 +252,14 @@ class LoanBlock extends StatelessWidget {
           label: '$label $value',
           excludeSemantics: true,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: Space.target),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.s2,
-                vertical: Space.s2,
+                vertical: Space.s1,
               ),
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   WholeText(
@@ -330,44 +328,34 @@ class LoanEstimate extends StatelessWidget {
         ),
       );
     }
-    // As tall as each other: only one of them may have a line under it.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _EstimateBlock(
-              glyph: Glyph.cash,
-              tone: AppColors.accent,
-              label: switch (repay) {
-                LoanRepay.even => '每月繳',
-                LoanRepay.principal => '第一個月',
-                LoanRepay.interest => '每月利息',
-              },
-              value: money(plan.first),
-              sub: switch (repay) {
-                // The last month of equal payments pays off what rounding
-                // left, so it differs by a few NT\$: said when it does.
-                LoanRepay.even when plan.last == plan.first => '',
-                LoanRepay.even ||
-                LoanRepay.principal => '最後 ${money(plan.last)}',
-                LoanRepay.interest => '到期還本金',
-              },
-            ),
-          ),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: _EstimateBlock(
-              glyph: Glyph.coins,
-              tone: color,
-              label: '總利息',
-              value: money(plan.interest),
-              sub: '',
-            ),
-          ),
-        ],
+    // Side by side, as tall as each other; one to a row with large text,
+    // too wide for half of it.
+    return CardGrid(columns: largeText(context) ? 1 : 2, gap: Space.s2, [
+      _EstimateBlock(
+        glyph: Glyph.cash,
+        tone: AppColors.accent,
+        label: switch (repay) {
+          LoanRepay.even => '每月繳',
+          LoanRepay.principal => '第一個月',
+          LoanRepay.interest => '每月利息',
+        },
+        value: money(plan.first),
+        sub: switch (repay) {
+          // The last month of equal payments pays off what rounding left,
+          // so it differs by a few NT\$: said when it does.
+          LoanRepay.even when plan.last == plan.first => '',
+          LoanRepay.even || LoanRepay.principal => '最後 ${money(plan.last)}',
+          LoanRepay.interest => '到期還本金',
+        },
       ),
-    );
+      _EstimateBlock(
+        glyph: Glyph.coins,
+        tone: color,
+        label: '總利息',
+        value: money(plan.interest),
+        sub: '',
+      ),
+    ]);
   }
 }
 

@@ -17,14 +17,13 @@ abstract final class BackupWords {
   static const driveShort = '雲端硬碟';
   static const folderShort = '資料夾';
 
-  /// A way of backing up on the settings card, set or not: 「✓ 資料夾」,
-  /// 「資料夾未設定」 (UX-06: once a bare 「! 資料夾」).
-  static String wayOn(String way) => '✓ $way';
+  /// A way of backing up on the settings card that is not set:
+  /// 「資料夾未設定」 (UX-06: once a bare 「! 資料夾」). One set is ticked.
   static String wayOff(String way) => '$way未設定';
 
   /// Asked before a restore from another backup, and its yes.
   static const restoreAsk = '從備份還原？';
-  static const restoreAskBody = '會先把目前的帳本連同照片備份一份，再換成你選的備份';
+  static const restoreAskBody = '目前的帳本會先留一份備份';
   static const restoreChoose = '選擇備份';
 
   /// Asked before backups to Google Drive stop, and what stays.
@@ -104,12 +103,11 @@ abstract final class BackupWords {
   /// Under them: the backups the app keeps on the phone, which grow with
   /// each restore and go only with the app (review 134 #5).
   static String ownBackups(int count, String size) =>
-      'App 自己在手機上留了 $count 份備份，共 $size；每還原一次多一段歷史，'
-      '每段最新的一份一直留著，解除安裝 App 時才會刪掉';
+      '手機裡還自動留著 $count 份（$size）';
 
   /// Google Drive: the card, linking it, the photos, and stopping.
   static const drive = 'Google 雲端硬碟';
-  static const driveLinked = '已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次';
+  static const driveLinked = '已備份到雲端硬碟，之後有變動每天一次';
   static const driveNotLinked = '沒有連結 Google 雲端硬碟';
   static const codeForDrive = '在新手機還原雲端硬碟上的備份時要輸入它';
   static const backupFailed = '備份失敗';
@@ -126,7 +124,13 @@ abstract final class BackupWords {
   static const driveStopped = '已停止雲端硬碟備份';
   static const lastBackup = '上次備份';
   static const backingUp = '備份中…';
-  static const notYet = '還沒有';
+
+  /// The card's row that sends one at once, and under it when the last
+  /// went, null for never, and that one goes by itself each day.
+  static const backUpNow = '現在備份';
+  static const driveSent = '已備份到雲端硬碟';
+  static String driveDaily(String? last) =>
+      '${last == null ? none : lastAt(last)} · 每天自動一次';
   static const photos = '收據照片';
   static const photosOnWifiOnly = '連 Wi-Fi 時一起備份';
 
@@ -134,13 +138,9 @@ abstract final class BackupWords {
   /// rules it says (first, and when Android refused the place), and what
   /// came of it.
   static const toFolder = '存到資料夾';
-  static const folderRules =
-      '選一個已經有的資料夾，例如「文件（Documents）」或裡面的資料夾。'
-      'Android 不讓 App 直接用「下載」或儲存空間最外層。備份檔會直接放在你選的資料夾裡。';
+  static const folderRules = '選「文件（Documents）」或裡面的資料夾。「下載」和最外層不能選。';
   static const chooseFolder = '選資料夾';
-  static const folderRefused =
-      'Android 不讓 App 存到這個位置（「下載」或儲存空間最外層都不行）。'
-      '請進到「文件（Documents）」或其他資料夾裡，再按「使用這個資料夾」。';
+  static const folderRefused = '這個位置不能用。請進到「文件（Documents）」裡，再按「使用這個資料夾」。';
   static const chooseAgain = '重新選';
   static String folderBackedUp(String folder, {required bool daily}) =>
       '已備份到「$folder」，之後${daily ? everyDay : everyWeek}自動備份';

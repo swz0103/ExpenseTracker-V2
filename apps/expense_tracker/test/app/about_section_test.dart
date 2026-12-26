@@ -92,6 +92,31 @@ void main() {
     skip: !canSelfUpdate,
   );
 
+  testWidgets('the app people use has no 診斷; a long press on the version '
+      'opens it', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              AboutSection(
+                ledger: demoLedger(),
+                services: const PlatformServices(),
+                diagnostics: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('診斷'), findsNothing);
+    await tester.longPress(find.byKey(Keys.checkUpdate));
+    await tester.pumpAndSettle();
+    expect(find.text('診斷'), findsOneWidget);
+    expect(find.text('載入'), findsOneWidget);
+  });
+
   // F102: 檢查更新 used to leave the card as it was when nothing newer was
   // found, so a tap looked like nothing happened.
   group('檢查更新 always answers', () {

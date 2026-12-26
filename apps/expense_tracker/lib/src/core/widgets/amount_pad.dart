@@ -35,12 +35,17 @@ class AmountPad extends StatelessWidget {
   final VoidCallback onDone;
   final bool decimal;
 
-  /// How tall a key is.
-  static const _height = Space.target + Space.s1;
+  /// How tall a key is on the glass, and the gap between two: large words
+  /// grow the figures on it, not the key, which leaves the form its room.
+  static double _height(BuildContext context) =>
+      (largeText(context) ? Space.target : Space.target + Space.s1) /
+      pageGrowth(context);
+  static double _gap(BuildContext context) => Space.s2 / pageGrowth(context);
 
   /// How tall the keys stand together; what takes the keypad's place
   /// keeps to it, so the form above does not move.
-  static const keysHeight = 4 * _height + 3 * Space.s2;
+  static double keysHeight(BuildContext context) =>
+      4 * _height(context) + 3 * _gap(context);
 
   /// Around the keys.
   static const padding = EdgeInsets.fromLTRB(
@@ -52,6 +57,7 @@ class AmountPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = _gap(context);
     final rows = [
       ['7', '8', '9'],
       ['4', '5', '6'],
@@ -63,7 +69,7 @@ class AmountPad extends StatelessWidget {
       child: Padding(
         padding: padding,
         child: SizedBox(
-          height: keysHeight,
+          height: keysHeight(context),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -72,13 +78,13 @@ class AmountPad extends StatelessWidget {
                 child: Column(
                   children: [
                     for (final (i, row) in rows.indexed) ...[
-                      if (i > 0) const SizedBox(height: Space.s2),
+                      if (i > 0) SizedBox(height: gap),
                       Expanded(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (final (j, key) in row.indexed) ...[
-                              if (j > 0) const SizedBox(width: Space.s2),
+                              if (j > 0) SizedBox(width: gap),
                               Expanded(child: _key(key)),
                             ],
                           ],
@@ -88,15 +94,15 @@ class AmountPad extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: Space.s2),
+              SizedBox(width: gap),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(child: _key('⌫')),
-                    const SizedBox(height: Space.s2),
+                    SizedBox(height: gap),
                     Expanded(child: _key('−')),
-                    const SizedBox(height: Space.s2),
+                    SizedBox(height: gap),
                     Expanded(flex: 2, child: _done()),
                   ],
                 ),

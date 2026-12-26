@@ -56,6 +56,36 @@ void main() {
     expect(await tall(message: true), greaterThan(one * 1.5));
   });
 
+  testWidgets('with large words the amount goes on the line under the shop, '
+      'which has the width to itself', (tester) async {
+    Future<(Rect, Rect)> laid(double text) async {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await onScreen(
+        tester,
+        CaptureRow(
+          mark: (Glyph.food, AppColors.accent),
+          title: '早餐店',
+          line: const TextSpan(text: '昨天'),
+          second: const TextSpan(text: '飲食'),
+          spoken: '',
+          amount: '−75',
+          onTap: null,
+        ),
+      );
+      expect(find.text('飲食', findRichText: true), findsOneWidget);
+      return (
+        tester.getRect(find.text('早餐店')),
+        tester.getRect(find.text('−75')),
+      );
+    }
+
+    final (shop, paid) = await laid(1);
+    expect(paid.top, lessThan(shop.bottom));
+    final (large, under) = await laid(2);
+    expect(under.top, greaterThanOrEqualTo(large.bottom));
+  });
+
   test('a shop not told is called by where it was heard of', () {
     expect(shopOf(captureOf('a')), '早餐店');
     expect(shopOf(captureOf('a'), known: '豆漿店'), '豆漿店');

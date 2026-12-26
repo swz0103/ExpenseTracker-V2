@@ -27,6 +27,7 @@ enum KindFilter {
   all(Words.all),
   expense(Words.expense),
   income(Words.income),
+  card(FlowWords.cards),
   transfer(Words.transfer),
   investment(Words.investment);
 
@@ -34,10 +35,16 @@ enum KindFilter {
 
   final String label;
 
-  bool shows(Entry e) => switch (this) {
+  /// Whether [e] is of this kind; 信用卡 is every entry a card of [ledger]
+  /// has a part in, payments too.
+  bool shows(Ledger ledger, Entry e) => switch (this) {
     all => true,
     expense => e.type == EntryType.expense,
     income => e.type == EntryType.income || e.type == EntryType.dividend,
+    card => [
+      e.account,
+      ?e.to,
+    ].any((id) => ledger.accounts.byId(id)?.kind == AccountKind.card),
     transfer => e.type == EntryType.transfer,
     investment => e.isInvestment,
   };
@@ -80,6 +87,9 @@ final class EntryFilter {
     account != null,
     category != null,
   ].where((on) => on).length;
+
+  /// Those on besides the kind, which 紀錄 shows as pills of its own.
+  int get countBesideKind => count - (kind == KindFilter.all ? 0 : 1);
 
   EntryFilter withKind(KindFilter kind) => EntryFilter(
     kind: kind,
@@ -128,7 +138,7 @@ final class EntryFilter {
     final most = this.most;
     final account = this.account;
     final category = this.category;
-    if (!kind.shows(e)) return false;
+    if (!kind.shows(ledger, e)) return false;
     if (range != null) {
       final day = dayOf(e.date);
       if (day.isBefore(dayOf(range.start)) || day.isAfter(dayOf(range.end))) {
@@ -146,10 +156,6 @@ final class EntryFilter {
         entryIsUnder(e, category, (name) => ledger.category(name).parent);
   }
 
-  /// The chosen days as words, such as 9/1–10/4.
-  static String rangeLabel(DateTimeRange range) =>
-      '${formatMd(range.start)}–${formatMd(range.end)}';
-
   /// The amount bounds as words, such as 金額 100–500.
   String get amountLabel => switch ((least, most)) {
     (final least?, final most?) =>
@@ -160,8 +166,7 @@ final class EntryFilter {
   };
 }
 
-/// Opens 篩選 over [current] in the middle of the screen; returns the
-/// filter applied, or null when closed without 套用.
+/// Opens 篩選 over [current]; the filter applied, or null without 套用.
 Future<EntryFilter?> showLedgerFilter(
   BuildContext context,
   Ledger ledger,
@@ -351,7 +356,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             labels: [
               for (final s in _Span.values)
                 s == _Span.custom && span == _Span.custom && range != null
-                    ? EntryFilter.rangeLabel(range)
+                    ? formatDayRange(range.start, range.end, today: _today)
                     : s.label,
             ],
             selected: span.index,
@@ -473,6 +478,7 @@ class _KindTile extends StatelessWidget {
       KindFilter.all => (Glyph.records, AppColors.accent),
       KindFilter.expense => (Glyph.payout, AppColors.negative),
       KindFilter.income => (Glyph.income, AppColors.positive),
+      KindFilter.card => (Glyph.chipCard, AppColors.card),
       KindFilter.transfer => (Glyph.transfer, AppColors.transfer),
       KindFilter.investment => (Glyph.investment, AppColors.investment),
     };

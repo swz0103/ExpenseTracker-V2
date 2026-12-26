@@ -3,13 +3,23 @@ import 'package:ledger_entries/model/capture.dart';
 
 /// A card a purchase can be booked on, or another account that can have
 /// paid an e-invoice: its [name], and the last four digits a card is known
-/// by; null when none were typed.
+/// by, more than one when a phone pays with it under a number of its own;
+/// none when none were typed.
 final class CaptureCard {
-  const CaptureCard({required this.id, required this.name, this.lastFour});
+  const CaptureCard({
+    required this.id,
+    required this.name,
+    this.fours = const [],
+  });
 
   final String id;
   final String name;
-  final String? lastFour;
+  final List<String> fours;
+
+  /// Whether what names a card by [digits] can be this one: any can be
+  /// when either says none.
+  bool mayEndIn(String? digits) =>
+      digits == null || fours.isEmpty || fours.contains(digits);
 
   /// The id picked for none of the cards.
   static const none = '';
@@ -81,8 +91,8 @@ abstract interface class CapturesBook {
   // Exception to undo rule: a declaration; the pages tell it with 復原.
   void Function()? putBack(String id);
 
-  /// Notes that [card] ends in [digits]; what takes it back, or null when
-  /// it already did.
+  /// Notes that [card] ends in [digits] too; what takes it back, or null
+  /// when it already did.
   // Exception to undo rule: a declaration; the pages tell it with 復原.
   void Function()? endsIn(String card, String digits);
 }

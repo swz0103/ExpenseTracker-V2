@@ -73,6 +73,14 @@ void main() {
     expect(categories.isNameFree('交通'), isTrue);
   });
 
+  test('a name taken is taken in any capitals (A56, G28)', () {
+    final categories = CategoryRepository([_c('CoffeeT'), _c('飲食')]);
+    expect(categories.isNameFree('coffeet'), isFalse);
+    expect(categories.isNameFree('COFFEET', except: '飲食'), isFalse);
+    // Its own capitals can still be changed.
+    expect(categories.isNameFree('coffeet', except: 'CoffeeT'), isTrue);
+  });
+
   test('the index follows an added category', () {
     final categories = CategoryRepository([_c('飲食')]);
     expect(categories.byName('交通').id, '');

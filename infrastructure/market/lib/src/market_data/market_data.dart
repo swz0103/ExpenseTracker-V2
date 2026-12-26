@@ -3,6 +3,10 @@ import 'dart:convert';
 
 import 'package:core/foundation_values.dart';
 
+import 'day_rates.dart';
+
+export 'day_rates.dart' show DayRates;
+
 /// Every value here is informational. What was actually traded or
 /// converted is what the user books.
 enum MarketState { available, stale, missing, unsupported, failed }
@@ -85,62 +89,11 @@ final class StockClose {
   final UtcInstant fetchedAt;
 }
 
-/// Bank of Taiwan's board rates for one currency, in NT$ per unit. A rate
-/// the bank does not quote, such as cash for some currencies, is null.
-final class BankRate {
-  const BankRate({
-    required this.currency,
-    this.cashBuy,
-    this.cashSell,
-    this.spotBuy,
-    this.spotSell,
-  });
-
-  final Currency currency;
-  final FxRate? cashBuy;
-  final FxRate? cashSell;
-  final FxRate? spotBuy;
-  final FxRate? spotSell;
-
-  /// The board's rate on [side] for money in an account: the spot rate,
-  /// or the cash rate where the bank quotes no spot one. What values a
-  /// foreign balance in NT\$ (the side by core's `valuationSide`): the
-  /// buying rate for what is held, the selling rate for what is owed.
-  FxRate? rateFor(BoardSide side) => switch (side) {
-    BoardSide.buying => spotBuy ?? cashBuy,
-    BoardSide.selling => spotSell ?? cashSell,
-  };
-}
-
-/// The day's board, one row per quoted currency.
-final class BankRates {
-  BankRates({
-    required this.asOf,
-    required this.fetchedAt,
-    required Map<String, BankRate> rates,
-  }) : rates = Map.unmodifiable(rates);
-
-  /// The Taipei date the bank posted the board on, as its reply names it
-  /// ([MarketResponse.postedAt]); the date it was fetched on when the
-  /// reply names none, such as a copy kept without it. Over a weekend or
-  /// a holiday the bank posts no new board, so this can be days back.
-  final BusinessDate asOf;
-  final UtcInstant fetchedAt;
-  final Map<String, BankRate> rates;
-
-  BankRate? operator [](Currency currency) => rates[currency.code];
-}
-
 final class MarketResponse {
-  const MarketResponse(this.statusCode, this.body, {this.postedAt});
+  const MarketResponse(this.statusCode, this.body);
 
   final int statusCode;
   final String body;
-
-  /// When the source says it posted [body], where its reply says so, such
-  /// as the time in the name of the Bank of Taiwan's board file
-  /// (`ExchangeRate@202612181600.csv`, Taipei's clock); null otherwise.
-  final DateTime? postedAt;
 }
 
 abstract interface class MarketTransport {
@@ -168,8 +121,9 @@ final class Listing {
   final Exchange market;
 }
 
-/// Daily closing prices (TWSE, TPEx) and Bank of Taiwan board rates: one
-/// free source each, no account needed. A snapshot is fetched once and
+/// Daily closing prices (TWSE, TPEx) and the day's exchange rates (the
+/// central banks', gathered by Frankfurter; TAIFEX's when it cannot be
+/// had): free sources, no account needed. A snapshot is fetched once and
 /// shared by every holding; requests in flight are shared, and a failure
 /// is not retried for [retryAfter], falling back to the last snapshot as
 /// stale.
@@ -213,7 +167,7 @@ final class MarketDataGateway {
   /// host's month reports, which wait their turn behind it.
   static const defaultRequestDeadline = Duration(seconds: 30);
 
-  /// How long a day list's or the bank board's whole reply is waited for
+  /// How long a day list's or the day's rates' whole reply is waited for
   /// before the request counts as failed: a source that sends a little
   /// at a time does not hold the request open for minutes. TPEx's list is
   /// over 2 MiB, so this leaves room for about 20 KB/s.
@@ -232,7 +186,26 @@ final class MarketDataGateway {
     'www.tpex.org.tw',
     '/openapi/v1/tpex_mainboard_daily_close_quotes',
   );
-  static final bankRatesUri = Uri.https('rate.bot.com.tw', '/xrt/flcsv/0/day');
+
+  /// The rates the central banks publish each day, as Frankfurter gathers
+  /// them, in euros: every currency the app offers at once, whichever the
+  /// book holds, so the request tells nothing of it. Through the euro and
+  /// not from NT\$, whose own rates have too few digits to turn round.
+  static final ratesUri = Uri.https('api.frankfurter.dev', '/v2/rates', {
+    'base': _eur.code,
+    'quotes': [
+      for (final code in Currency.supported)
+        if (code != _eur.code) code,
+    ].join(','),
+  });
+
+  /// TAIFEX's rates of each day of the month (每日外幣參考匯率), read when
+  /// [ratesUri] cannot be: from the exchange itself, but for fewer
+  /// currencies.
+  static final spareRatesUri = Uri.https(
+    'openapi.taifex.com.tw',
+    '/v1/DailyForeignExchangeRates',
+  );
 
   /// TWSE's month report of one listed stock: each trading day's open,
   /// high, low and close. The fallback for a stock the daily snapshot
@@ -635,21 +608,24 @@ final class MarketDataGateway {
     return null;
   }
 
-  /// Today's Bank of Taiwan board.
-  Future<MarketResult<BankRates>> bankRates() async {
-    final fetched = await _fetch(bankRatesUri);
-    final snapshot = fetched.snapshot;
-    if (snapshot == null) {
-      return MarketResult(fetched.state, reason: fetched.reason);
+  /// The day's rates of every currency the sources have. TAIFEX's stand
+  /// in when Frankfurter's cannot be had today, unless an older copy of
+  /// those is no older than they are; [MarketResult.reason] then still
+  /// says why, for a source had but not readable to be noted.
+  Future<MarketResult<DayRates>> rates() async {
+    final first = await _fetch(ratesUri);
+    final kept = first.snapshot?.rates;
+    if (first.state == MarketState.available) {
+      return MarketResult(first.state, value: kept);
     }
-    try {
-      final rates = snapshot.bankRates ??= _parseBankRates(snapshot);
-      return MarketResult(fetched.state, value: rates, reason: fetched.reason);
-    } on FormatException {
-      return const MarketResult(MarketState.failed, reason: 'Bad board');
-    } on FxException {
-      return const MarketResult(MarketState.failed, reason: 'Bad rate');
+    final spare = await _fetch(spareRatesUri);
+    final other = spare.snapshot?.rates;
+    if (other != null &&
+        spare.state == MarketState.available &&
+        (kept == null || other.asOf.compareTo(kept.asOf) > 0)) {
+      return MarketResult(spare.state, value: other, reason: first.reason);
     }
+    return MarketResult(first.state, value: kept, reason: first.reason);
   }
 
   /// Whether [day] is after today in Taipei.
@@ -717,30 +693,27 @@ final class MarketDataGateway {
       }
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
-        final bank = uri == bankRatesUri;
-        // An exchange's snapshot keeps only its decoded rows, not the
-        // several MiB of text they came from.
-        final snapshot = _Snapshot(
-          bank ? response.body : '',
-          now,
-          postedAt: response.postedAt,
-        );
+        final snapshot = _Snapshot(now);
+        final ofRates = uri == ratesUri || uri == spareRatesUri;
         // A page that is not the source's, such as a maintenance page
         // sent with 200, fails like a bad status: the last good snapshot
         // stands in, stale, rather than being replaced by it, and the
         // source is asked again after [retryAfter].
         try {
-          if (bank) {
-            snapshot.bankRates = _parseBankRates(snapshot);
+          final decoded = await _decode(response.body);
+          if (ofRates) {
+            snapshot.rates = uri == ratesUri
+                ? readRates(decoded, now, today: _taipeiDate(now.value))
+                : readSpareRates(decoded, now, today: _taipeiDate(now.value));
           } else {
-            snapshot.decoded = await _decode(response.body);
+            snapshot.decoded = decoded;
           }
           _cache[uri] = snapshot;
           _failedAt.remove(uri);
           return _Fetch(snapshot, MarketState.available);
         } on FormatException {
           // Told by its reason below.
-          unread = bank
+          unread = ofRates
               ? 'Bad board'
               : _isMonthReport(uri)
               ? 'Bad report'
@@ -762,60 +735,6 @@ final class MarketDataGateway {
     prior == null ? MarketState.failed : MarketState.stale,
     reason,
   );
-
-  BankRates _parseBankRates(_Snapshot snapshot) {
-    final body = snapshot.body.replaceFirst('\uFEFF', '');
-    final lines = [
-      for (final line in const LineSplitter().convert(body))
-        if (line.trim().isNotEmpty) line,
-    ];
-    if (lines.isEmpty || !lines.first.startsWith('幣別')) {
-      throw const FormatException('Not a Bank of Taiwan board');
-    }
-    final rates = <String, BankRate>{};
-    for (final line in lines.skip(1)) {
-      final cells = [for (final cell in line.split(',')) cell.trim()];
-      // Columns: code, 本行買入, cash, spot, 7 forwards, 本行賣出, cash,
-      // spot, 7 forwards.
-      if (cells.length < 14 || cells[1] != '本行買入' || cells[11] != '本行賣出') {
-        throw const FormatException('Unexpected board row');
-      }
-      // A currency this app does not offer is skipped.
-      if (!Currency.supported.contains(cells[0])) continue;
-      final currency = Currency.of(cells[0]);
-      if (currency == _twd || rates.containsKey(currency.code)) {
-        throw const FormatException('Unexpected board currency');
-      }
-      FxRate? rate(int column) {
-        final decimal = _positiveDecimal(cells[column]);
-        return decimal == null ? null : FxRate.parse(currency, _twd, decimal);
-      }
-
-      rates[currency.code] = BankRate(
-        currency: currency,
-        cashBuy: rate(2),
-        cashSell: rate(12),
-        spotBuy: rate(3),
-        spotSell: rate(13),
-      );
-    }
-    return BankRates(
-      asOf: _boardDay(snapshot),
-      fetchedAt: snapshot.fetchedAt,
-      rates: rates,
-    );
-  }
-
-  /// The day the bank posted [snapshot]'s board, as its reply names it;
-  /// the day it was fetched when the reply names none, or names a day
-  /// after that (D95: no figure is dated ahead).
-  static BusinessDate _boardDay(_Snapshot snapshot) {
-    final fetched = _taipeiDate(snapshot.fetchedAt.value);
-    final posted = snapshot.postedAt;
-    if (posted == null) return fetched;
-    final day = _taipeiDate(posted);
-    return day.compareTo(fetched) > 0 ? fetched : day;
-  }
 }
 
 final class _Fetch {
@@ -827,21 +746,18 @@ final class _Fetch {
 }
 
 /// One fetched body, decoded at most once per use: rows by symbol for
-/// the exchanges, the parsed board for the bank.
+/// the exchanges, the day's rates for the sources of those. Not the text
+/// it came from, which can be several MiB.
 final class _Snapshot {
-  _Snapshot(this.body, this.fetchedAt, {this.postedAt});
+  _Snapshot(this.fetchedAt);
 
-  final String body;
   final UtcInstant fetchedAt;
-
-  /// [MarketResponse.postedAt] of the reply this came from.
-  final DateTime? postedAt;
 
   /// The exchange's rows as decoded JSON, until indexed; null when they
   /// did not decode.
   Object? decoded;
   Map<String, Map<String, Object?>>? _rows;
-  BankRates? bankRates;
+  DayRates? rates;
 
   /// The row for [symbol]; a symbol listed twice makes the snapshot
   /// unusable for it.
@@ -876,7 +792,7 @@ const Map<String, Object?> _duplicate = {};
 
 Future<Object?> _decodeHere(String body) async => jsonDecode(body);
 
-final _twd = Currency.of(Currency.ntd);
+final _eur = Currency.of('EUR');
 
 /// Ordinary and preferred shares (2881A); ETFs including bond, leveraged
 /// and inverse ones (00679B, 00631L, 00632R).

@@ -25,7 +25,7 @@ void main() {
   });
 
   test('the list says a card in one breath and its parts in place', () {
-    expect(ListWords.moveAndShares('▲8.00', '1,000'), '▲8.00 · 1,000 股');
+    expect(ListWords.sharesHeld('1,000'), '· 1,000 股');
     expect(ListWords.spokenPrice('1,050'), '股價 1,050');
     expect(ListWords.moved('8.00'), '漲跌 8.00');
     expect(

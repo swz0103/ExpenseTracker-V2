@@ -11,6 +11,7 @@ import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
 
 import '../baseline/baseline_ledger.dart';
+import '../support/rate_page.dart';
 
 final class _Transport implements MarketTransport {
   _Transport(this.body);
@@ -32,31 +33,6 @@ final class _Offline implements MarketTransport {
       throw const SocketException('offline');
 }
 
-/// The bank's rate board as CSV, with one buying rate per row.
-String board(List<String> rows) {
-  final days = [10, 30, 60, 90, 120, 150, 180];
-  final side = ['匯率', '現金', '即期', for (final d in days) '遠期$d天'];
-  return [
-    ['﻿幣別', ...side, ...side].join(','),
-    ...rows,
-  ].join('\r\n');
-}
-
-String row(String code, String spot) {
-  final forward = List.filled(7, '0.00000').join(',');
-  return [
-    code,
-    '本行買入',
-    '0',
-    spot,
-    forward,
-    '本行賣出',
-    '0',
-    spot,
-    forward,
-  ].join(',');
-}
-
 void main() {
   test(
     'PKG-02: a currency missing from one refresh keeps its last rate',
@@ -75,11 +51,11 @@ void main() {
           MarketDataGateway(transport: _Transport(text), clock: () => now);
       await SqlLedgerDataSource(
         db,
-        market: gateway(board([row('USD', '31.8'), row('JPY', '0.2125')])),
+        market: gateway(ratePage({'USD': 31.8, 'JPY': 0.2125})),
       ).refreshRates();
       await SqlLedgerDataSource(
         db,
-        market: gateway(board([row('USD', '31.9')])),
+        market: gateway(ratePage({'USD': 31.9})),
       ).refreshRates();
       final rates = SqlLedgerDataSource(db).market().rates;
       expect(rates['USD'], 31.9);
@@ -128,7 +104,7 @@ void main() {
       dir.deleteSync(recursive: true);
     });
     var now = DateTime.utc(2026, 10, 2, 4);
-    final transport = _Switching(board([row('USD', '31.8')]));
+    final transport = _Switching(ratePage({'USD': 31.8}));
     final source = SqlLedgerDataSource(
       db,
       market: MarketDataGateway(transport: transport, clock: () => now),

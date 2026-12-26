@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An entry of 一鍵記, four in a row: widget_tile, 1dp in at its top and
+     foot, so it is tapped across 48dp and drawn lower. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_tile"
+    android:insetTop="1dp"
+    android:insetBottom="1dp" />

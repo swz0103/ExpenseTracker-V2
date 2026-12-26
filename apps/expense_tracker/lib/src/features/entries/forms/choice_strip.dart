@@ -55,7 +55,10 @@ class ChoiceStrip extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(children: items),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: items,
+                    ),
                   ),
                 ),
               if (still.isNotEmpty) ...[

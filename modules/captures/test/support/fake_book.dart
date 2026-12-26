@@ -73,7 +73,7 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
 
   @override
   List<CaptureCard> cards = const [
-    CaptureCard(id: 'cube', name: '日常卡', lastFour: '1234'),
+    CaptureCard(id: 'cube', name: '日常卡', fours: ['1234']),
     CaptureCard(id: 'other', name: '另一張卡'),
   ];
 
@@ -171,7 +171,7 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
     cards = [
       for (final c in cards)
         c.id == card
-            ? CaptureCard(id: c.id, name: c.name, lastFour: digits)
+            ? CaptureCard(id: c.id, name: c.name, fours: [...c.fours, digits])
             : c,
     ];
     notifyListeners();
@@ -258,6 +258,9 @@ final class FakeMail extends ChangeNotifier implements MailAccess {
 
   @override
   BillLock bill = BillLock.shut;
+
+  @override
+  BillFound? billFound;
 
   /// The password that opens the bill.
   static const opensBill = 'A123456789';

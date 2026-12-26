@@ -2,7 +2,6 @@
 // corners Android draws its widgets with, not the app's own scale.
 
 import 'package:flutter/material.dart';
-import 'package:design/components.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/widget_colors.dart';
@@ -39,7 +38,13 @@ class TodayFace extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Today(shown),
+            WidgetLines(
+              shown.text('dayLabel') ?? shown.text('shortLabel') ?? '',
+              shown.text('dayFigure') ?? shown.text('shortFigure') ?? '',
+              shown.text('dayDetail') ?? '',
+              size: 22,
+              state: shown.text('dayState'),
+            ),
             if (progress != null)
               WidgetBar(
                 snapshot: JsonFields({'progress': progress}),
@@ -53,8 +58,8 @@ class TodayFace extends StatelessWidget {
   }
 }
 
-/// 一鍵記 (usual_widget.xml): the entries recorded again and again, two a
-/// row, under a line that says what was just recorded ([tapped]).
+/// 一鍵記 (usual_widget.xml): the entries recorded again and again, side by
+/// side, under a line that says what was just recorded ([tapped]).
 class UsualFace extends StatelessWidget {
   const UsualFace({
     super.key,
@@ -72,13 +77,14 @@ class UsualFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WidgetCard(
     radius: 26,
-    padding: const EdgeInsets.fromLTRB(Space.s4, Space.s1, Space.s4, Space.s4),
-    child: _Usual(snapshot, across: 2, tapped: tapped, onRecord: onRecord),
+    padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s2),
+    child: _Usual(snapshot, across: 4, tapped: tapped, onRecord: onRecord),
   );
 }
 
-/// 今天和本月 (combined_widget.xml): 今天還能花 beside the month's spending
-/// over the month's bar, three of 一鍵記, and 支出 and 收入 at the foot.
+/// 今天和本月 (combined_widget.xml): 今天還能花, with 支出 and 收入 beside it,
+/// over the month's bar and its figures in one line, and three of 一鍵記.
+/// What was just recorded ([tapped]) is said over them.
 class CombinedFace extends StatelessWidget {
   const CombinedFace({
     super.key,
@@ -105,146 +111,82 @@ class CombinedFace extends StatelessWidget {
       radius: 26,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
-        Space.s4,
-        Space.s4,
+        Space.s2,
+        Space.s2,
         Space.s2,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GestureDetector(
-            onTap: onOpen,
-            behavior: HitTestBehavior.opaque,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _Today(shown)),
-                    if (figures != null) ...[
-                      const SizedBox(width: Space.s3),
-                      Expanded(
-                        child: _Lines(
-                          shown.text('title') ?? '',
-                          shown.text('figure') ?? '',
-                          shown.text('detail') ?? '',
-                          state: shown.text('state'),
-                          end: true,
-                        ),
-                      ),
-                    ],
+      child: GestureDetector(
+        onTap: onOpen,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WidgetHead(
+              label: shown.text('dayLabel') ?? shown.text('shortLabel') ?? '',
+              figure:
+                  shown.text('dayFigure') ?? shown.text('shortFigure') ?? '',
+              detail: tapped != null && figures != null
+                  ? WidgetWords.usualWaiting
+                  : '',
+              state: shown.text('dayState'),
+              onExpense: onExpense,
+              onIncome: onIncome,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: Space.s2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WidgetBar(snapshot: shown, height: 6, top: 4),
+                  if (figures != null) ...[
+                    const SizedBox(height: Space.s1),
+                    _Month(shown),
                   ],
-                ),
-                WidgetBar(snapshot: shown, height: 6, top: 6),
-              ],
-            ),
-          ),
-          _Usual(snapshot, across: 3, tapped: tapped, onRecord: onRecord),
-          const SizedBox(height: Space.s2),
-          SizedBox(
-            height: 48,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: WidgetHalf(
-                    label: Words.expense,
-                    mark: '−',
-                    color: WidgetColors.expense,
-                    tint: WidgetColors.expenseTint,
-                    onTap: onExpense,
+                  _Usual(
+                    snapshot,
+                    across: 3,
+                    tapped: tapped,
+                    onRecord: onRecord,
                   ),
-                ),
-                const SizedBox(width: Space.s2),
-                Expanded(
-                  child: WidgetHalf(
-                    label: Words.income,
-                    mark: '＋',
-                    color: WidgetColors.income,
-                    tint: WidgetColors.incomeTint,
-                    onTap: onIncome,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Today's three lines of a snapshot; one with no figure has the short
-/// ones' words.
-class _Today extends StatelessWidget {
-  const _Today(this.shown);
+/// The month in one line: what it spent, and what is left of its budget.
+class _Month extends StatelessWidget {
+  const _Month(this.shown);
 
   final JsonFields shown;
 
   @override
-  Widget build(BuildContext context) => _Lines(
-    shown.text('dayLabel') ?? shown.text('shortLabel') ?? '',
-    shown.text('dayFigure') ?? shown.text('shortFigure') ?? '',
-    shown.text('dayDetail') ?? '',
-    state: shown.text('dayState'),
+  Widget build(BuildContext context) => Row(
+    children: [
+      Text(shown.text('title') ?? '', style: widgetNote),
+      const SizedBox(width: Space.s1),
+      Text(shown.text('figure') ?? '', style: widgetNote),
+      const SizedBox(width: Space.s2),
+      Expanded(
+        child: Text(
+          shown.text('detail') ?? '',
+          textAlign: TextAlign.end,
+          style: widgetNote.copyWith(
+            color: widgetStateColor(shown.text('state')),
+          ),
+        ),
+      ),
+    ],
   );
 }
 
-/// A label, its figure and a line under it, the label (or, at the [end],
-/// the line) in the colour of its [state].
-class _Lines extends StatelessWidget {
-  const _Lines(
-    this.label,
-    this.figure,
-    this.detail, {
-    this.state,
-    this.end = false,
-  });
-
-  final String label;
-  final String figure;
-  final String detail;
-  final String? state;
-  final bool end;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (state) {
-      'over' => WidgetColors.expense,
-      'near' => WidgetColors.near,
-      _ => WidgetColors.muted,
-    };
-    final align = end ? TextAlign.end : TextAlign.start;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          textAlign: align,
-          style: widgetText(11, end ? WidgetColors.muted : color),
-        ),
-        const SizedBox(height: Space.half),
-        OneLine(
-          figure,
-          alignment: end
-              ? AlignmentDirectional.centerEnd
-              : AlignmentDirectional.centerStart,
-          style: widgetText(22, WidgetColors.ink),
-        ),
-        const SizedBox(height: Space.half),
-        if (detail.isNotEmpty)
-          Text(
-            detail,
-            textAlign: align,
-            style: widgetText(11, end ? color : WidgetColors.muted),
-          ),
-      ],
-    );
-  }
-}
-
-/// The line of 一鍵記 and its entries, [across] in a row.
+/// The entries of 一鍵記, the first [across] of them in a row under their
+/// line; three stand without it until there is something to say.
 class _Usual extends StatelessWidget {
   const _Usual(
     this.snapshot, {
@@ -266,13 +208,12 @@ class _Usual extends StatelessWidget {
         for (final item in items)
           if (item is Map<String, Object?>) JsonFields(item),
     ];
-    // Two rows of two, or one of three.
-    final rows = across == 2 ? 2 : 1;
+    final flat = across == 3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _line(),
+        if (!flat || tapped != null) _line(),
         if (items.isEmpty)
           SizedBox(
             height: 48,
@@ -284,22 +225,19 @@ class _Usual extends StatelessWidget {
               ),
             ),
           ),
-        for (var row = 0; row < rows; row++)
-          if (items.length > row * across) ...[
-            if (row > 0) const SizedBox(height: Space.s2),
-            Row(
-              children: [
-                for (var i = row * across; i < (row + 1) * across; i++) ...[
-                  if (i > row * across) const SizedBox(width: Space.s2),
-                  Expanded(
-                    child: i < items.length
-                        ? _Tile(items[i], onRecord: onRecord)
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+        if (items.isNotEmpty)
+          Row(
+            children: [
+              for (var i = 0; i < across; i++) ...[
+                if (i > 0) const SizedBox(width: Space.s2),
+                Expanded(
+                  child: i < items.length
+                      ? _Tile(items[i], flat: flat, onRecord: onRecord)
+                      : const SizedBox.shrink(),
+                ),
               ],
-            ),
-          ],
+            ],
+          ),
       ],
     );
   }
@@ -331,11 +269,13 @@ class _Usual extends StatelessWidget {
   );
 }
 
-/// One entry of 一鍵記: its shop over its amount.
+/// One entry of 一鍵記: its shop over its amount, or beside it where it is
+/// [flat]; pressed in the room of a finger, drawn lower.
 class _Tile extends StatelessWidget {
-  const _Tile(this.item, {required this.onRecord});
+  const _Tile(this.item, {required this.flat, required this.onRecord});
 
   final JsonFields item;
+  final bool flat;
   final ValueChanged<String>? onRecord;
 
   @override
@@ -345,6 +285,13 @@ class _Tile extends StatelessWidget {
     final tap = onRecord == null || entry == null
         ? null
         : () => onRecord!(entry);
+    final name = Text(
+      item.text('name') ?? '',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: widgetText(13, WidgetColors.ink),
+    );
+    final paid = Text(amount, style: widgetText(11, WidgetColors.ink));
     return Semantics(
       button: tap != null,
       label: item.text('say'),
@@ -354,25 +301,28 @@ class _Tile extends StatelessWidget {
         onTap: tap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 48,
+          height: flat ? 38 : 46,
+          margin: EdgeInsets.symmetric(vertical: flat ? 5 : 1),
           padding: const EdgeInsets.symmetric(horizontal: Space.s2),
           decoration: BoxDecoration(
             color: WidgetColors.tile,
             borderRadius: BorderRadius.circular(Radii.large),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                item.text('name') ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: widgetText(13, WidgetColors.ink),
-              ),
-              if (amount.isNotEmpty)
-                Text(amount, style: widgetText(11, WidgetColors.ink)),
-            ],
-          ),
+          child: flat
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: name),
+                    if (amount.isNotEmpty) ...[
+                      const SizedBox(width: Space.s1),
+                      paid,
+                    ],
+                  ],
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [name, if (amount.isNotEmpty) paid],
+                ),
         ),
       ),
     );

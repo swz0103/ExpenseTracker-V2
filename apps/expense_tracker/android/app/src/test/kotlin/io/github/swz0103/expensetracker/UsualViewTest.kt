@@ -30,6 +30,7 @@ class UsualViewTest {
         assertEquals("一鍵記", shown.line)
         assertEquals(null, shown.undoes)
         assertEquals(null, shown.waiting)
+        assertFalse(shown.told)
     }
 
     @Test
@@ -40,6 +41,7 @@ class UsualViewTest {
         assertEquals(tap.name, shown.undoes)
         assertEquals("復原", shown.undo)
         assertEquals("打開 App 才會算進去", shown.waiting)
+        assertTrue(shown.told)
     }
 
     @Test
@@ -57,7 +59,10 @@ class UsualViewTest {
 
     @Test
     fun aTapThatCouldNotBeKeptSaysSo() {
-        assertEquals("沒記到，打開 App 再記", UsualView.of(usual, emptyList(), failed = true).line)
+        val shown = UsualView.of(usual, emptyList(), failed = true)
+        assertEquals("沒記到，打開 App 再記", shown.line)
+        // Said even where there is no room for the line as a heading.
+        assertTrue(shown.failed && shown.told)
     }
 
     @Test
@@ -75,9 +80,12 @@ class UsualViewTest {
         val tapped = UsualView.of(usual, listOf(tap("a", 1000)))
         assertEquals("今天花了 300", WidgetNow(month, UsualView.of(usual, emptyList())).dayDetail)
         assertEquals("打開 App 才會算進去", WidgetNow(month, tapped).dayDetail)
+        assertTrue(WidgetNow(month, tapped).waits)
+        assertFalse(WidgetNow(month, UsualView.of(usual, emptyList())).waits)
         // With no figure there is none it is missing from.
         val hidden = month.copy(dayDetail = "", hidden = true)
         assertEquals("", WidgetNow(hidden, tapped).dayDetail)
+        assertFalse(WidgetNow(hidden, tapped).waits)
     }
 
     @Test

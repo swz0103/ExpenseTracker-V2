@@ -2,6 +2,7 @@
 /// module): its button on 更多, 存錢目標, a goal's page and its form.
 library;
 
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 
@@ -30,6 +31,8 @@ abstract final class GoalWords {
   static const putAll = '一次撥入';
   static String overHeld(String amount) => '比帳戶裡的錢多 $amount，看看是不是有的已經花掉了';
   static const finished = '已完成';
+  static String finishedSum(String amount) => '一共存到 $amount';
+  static String took(int months) => '花 $months 個月';
   static const apart = '只是分開記，帳戶餘額不變';
 
   // A goal's figures.
@@ -85,7 +88,8 @@ abstract final class GoalWords {
       '已撥 $amount 到 $goals 個目標';
   static String didTakeOut(String name, String amount) => '已從「$name」拿出 $amount';
   static const history = '撥入紀錄';
-  static String showAll(int count) => '看全部 $count 筆';
+  static String showAll(int count) =>
+      '看全部 ${countOf(count, CountUnit.entries)}';
   static const opening = '開始時已有';
   static String removePutOf(String day, String amount) => '刪除 $day $amount';
   static const didRemovePut = '已刪除這一筆';
@@ -104,8 +108,6 @@ abstract final class GoalWords {
   static String icon(String name) => '圖示：$name';
   static const target = '目標金額';
   static const when = '什麼時候要';
-  static const earlier = '早一個月';
-  static const later = '晚一個月';
   static String inMonths(int months) => switch (months) {
     6 => '半年',
     12 => '1 年',

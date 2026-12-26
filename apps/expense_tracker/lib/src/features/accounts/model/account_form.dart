@@ -34,7 +34,7 @@ final class AccountForm {
       _balanceAtOpen = _startBalance(ledger, old),
       _openingAtOpen = _startOpening(old),
       limit = '${old?.limit ?? ''}',
-      lastFour = old?.lastFour ?? '',
+      lastFour = old?.fours.join(LastFour.between) ?? '',
       kind = old?.kind ?? AccountKind.bank,
       icon = old?.icon,
       closing = old?.closingDay ?? CardSchedule.defaultClosingDay,
@@ -437,16 +437,16 @@ final class AccountForm {
   /// limit ([limitProblem]).
   int? get typedLimit => card ? _limitTyped.minorOrNull : null;
 
-  /// What is wrong with the card's last four digits as typed; null when
-  /// they are four, or left empty.
-  String? get lastFourProblem =>
-      card && lastFour.trim().isNotEmpty && typedLastFour == null
+  /// What is wrong with the card's last fours as typed; null when each is
+  /// four digits, or left empty.
+  String? get lastFourProblem => card && LastFour.readAll(lastFour) == null
       ? AccountWords.lastFourShort
       : null;
 
-  /// The card's last four digits as typed; null when left empty, not four
-  /// digits ([lastFourProblem]) or not a card.
-  String? get typedLastFour => card ? LastFour.read(lastFour) : null;
+  /// The card's last fours as typed; none when left empty, not four digits
+  /// each ([lastFourProblem]) or not a card.
+  List<String> get _typedFours =>
+      (card ? LastFour.readAll(lastFour) : null) ?? const [];
 
   AmountResult get _limitTyped =>
       parseAmount(limit, scale: Currency.scaleOf(homeCode));
@@ -520,8 +520,7 @@ final class AccountForm {
             ? null
             : _nextPlace,
         brokerDiscount: typedDiscount,
-        lastFour: typedLastFour,
-      );
+      ).withFours(_typedFours);
     }
     return Account(
       before.id,
@@ -542,8 +541,7 @@ final class AccountForm {
       color: color,
       place: before.place,
       brokerDiscount: typedDiscount,
-      lastFour: typedLastFour,
-    );
+    ).withFours(_typedFours);
   }
 
   /// Writes the account to the ledger; false when it cannot be saved.

@@ -10,6 +10,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../ledger/ledger.dart';
+import 'entry_words.dart';
 import 'swipe_actions.dart';
 import 'shown_amounts.dart';
 
@@ -20,9 +21,9 @@ import 'package:design/words/words.dart';
 
 import 'package:design/words/done_messages.dart';
 
-import 'package:design/words/status_words.dart';
-
 import 'package:design/display/amount_text.dart';
+
+export 'entry_words.dart';
 
 /// The icon of an entry: its category's, or transfer and trade marks.
 (Glyph, Color) entryMark(Ledger ledger, Entry e) {
@@ -57,82 +58,6 @@ Widget entryBadge(Ledger ledger, Entry e, {double size = 34}) {
   };
 }
 
-/// 「2330 台積電」, or only the code while the name is not known (the
-/// name then falls back to the code).
-String holdingLabel(Holding h) =>
-    h.name == h.code || h.name.isEmpty ? h.code : '${h.code} ${h.name}';
-
-/// The colour of [e]'s amount: refunds in a quiet colour, as they give
-/// spending back rather than bring income.
-Color entryTone(Entry e) => e.isRefund ? AppColors.muted : entryColor(e.type);
-
-/// [item]'s amount in its account's currency, as the screens write it.
-String recurringAmount(Ledger ledger, Recurring item) =>
-    amountIn(item.amount, ledger.account(item.account).currency);
-
-/// How [e]'s amount reads: spending (−) for spending and buys, nothing
-/// for a transfer, a refund (+, read 退款) for spending given back,
-/// income (+) for the rest.
-AmountSense entrySense(Entry e) => switch (e.type) {
-  EntryType.expense || EntryType.buy => AmountSense.spending,
-  EntryType.transfer => AmountSense.plain,
-  _ when e.isRefund => AmountSense.refund,
-  _ => AmountSense.income,
-};
-
-/// What a trade or dividend is called when read out: 買進, 賣出, 股息 or
-/// 減資. They move money without being the month's spending or income,
-/// so they are not read as 支出 or 收入. Null for any other entry.
-String? tradeWord(Entry e) => switch (e.type) {
-  EntryType.buy => '買進',
-  EntryType.sell => '賣出',
-  EntryType.dividend when e.isReduction => '減資',
-  EntryType.dividend => Words.dividend,
-  _ => null,
-};
-
-/// What a screen reader says for [entryAmount]: 支出 200 元, 收入 52,000
-/// 元, 退款 300 元, and for a trade what reached or left its account,
-/// 買進 105,089 元; 金額已隱藏 while [hidden]. With [gross], a trade
-/// reads its traded value instead, for a screen that shows that.
-String entrySpoken(
-  Entry e, {
-  String currency = homeCode,
-  bool hidden = false,
-  bool gross = false,
-}) {
-  final word = tradeWord(e);
-  if (word == null) {
-    return spokenAmount(
-      e.amount,
-      currency: currency,
-      sense: entrySense(e),
-      hidden: hidden,
-    );
-  }
-  final size = spokenAmount(
-    gross ? e.amount : e.settlement.abs(),
-    currency: currency,
-    hidden: hidden,
-  );
-  return '$word $size';
-}
-
-/// `−200`, `+52,000`, or a plain amount for transfers, in the [currency]
-/// of the entry's account. A trade or dividend shows what reached or left
-/// the account (`Entry.settlement`), fee, tax and premium counted.
-String entryAmount(Entry e, {String currency = homeCode}) {
-  final amount = amountIn(
-    e.isInvestment ? e.settlement.abs() : e.amount,
-    currency,
-  );
-  return switch (e.type) {
-    EntryType.expense || EntryType.buy => '−$amount',
-    EntryType.transfer => amount,
-    _ => '+$amount',
-  };
-}
-
 /// [entry]'s amount at the end of a list row: [entryAmount] in its
 /// account's currency, dots while amounts are hidden, read out with its
 /// direction. The one way a row other than [EntryTile] shows an entry's
@@ -156,59 +81,6 @@ class EntryFigure extends StatelessWidget {
       ),
     );
   }
-}
-
-/// What a row says under [e]'s title: 「星巴克 · 隨身現金」, its merchant
-/// and account, or the two accounts of a transfer. Its category is told by
-/// the icon and the colour beside it (2026-12-23), so in words only to a
-/// screen reader ([entryDetailSpoken]). On the page of the account [on],
-/// that one is not named again on every row; empty when nothing is left.
-String entryDetail(Ledger ledger, Entry e, {String? on}) {
-  final detail = _detailOf(ledger, e, on: on);
-  // A 預定 entry says so first: it counts nowhere until its day (D25).
-  if (!isPlanned(e, ledger.today)) return detail;
-  return [StatusWords.planned, if (detail.isNotEmpty) detail].join(' · ');
-}
-
-/// [entryDetail] as a screen reader says it: with the category, and a
-/// refund without its ↩ and with its original after a comma, 退款，原：
-/// 午餐.
-String entryDetailSpoken(Ledger ledger, Entry e, {String? on}) {
-  final detail = _detailOf(ledger, e, on: on, spoken: true);
-  return isPlanned(e, ledger.today) ? '${StatusWords.planned}，$detail' : detail;
-}
-
-String _detailOf(Ledger ledger, Entry e, {String? on, bool spoken = false}) {
-  final account = ledger.account(e.account).name;
-  final here = e.account == on;
-  final split = e.parts.length > 1;
-  final shares = '${e.holding} · ${countOf(e.shares, CountUnit.shares)}';
-  return switch (e.type) {
-    EntryType.transfer => '$account → ${ledger.account(e.to ?? '').name}',
-    EntryType.buy ||
-    EntryType.sell => spoken && !here ? '$shares · $account' : shares,
-    EntryType.dividend when e.shares < 0 =>
-      '${e.holding} · 減資 ${countOf(-e.shares, CountUnit.shares)}',
-    EntryType.dividend when e.shares > 0 =>
-      '${e.holding} · ${e.split ? '分割' : '配股'} ${countOf(e.shares, CountUnit.shares)}',
-    _ when e.isRefund => switch (ledger.entries.byId(e.refundOf!)) {
-      final original? =>
-        spoken
-            ? '${Words.refund}，原：${original.title}'
-            : '↩ ${Words.refund} · 原：${original.title}',
-      null =>
-        spoken ? '${Words.refund}，$account' : '↩ ${Words.refund} · $account',
-    },
-    _ => [
-      if (e.merchant.isNotEmpty) e.merchant,
-      if (split)
-        '${e.category} 等 ${e.parts.length} 類'
-      else if (spoken)
-        e.category,
-      if (e.installments > 1) countOf(e.installments, CountUnit.periods),
-      if (!here) account,
-    ].join(' · '),
-  };
 }
 
 /// One entry as a list row.
@@ -322,6 +194,7 @@ class EntryTile extends StatelessWidget {
   /// The entry's title over what it is and which account, and for whom
   /// how much when part was paid for others ([forOthers]).
   Widget _words(String? forOthers) {
+    final name = entryName(entry);
     final detail = entryDetail(ledger, entry, on: on);
     final spoken = entryDetailSpoken(ledger, entry, on: on);
     return Column(
@@ -329,18 +202,20 @@ class EntryTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         WholeText(
-          entry.title,
-          semanticsLabel: detail.isEmpty ? '${entry.title}，$spoken' : null,
+          name,
+          semanticsLabel: detail.isEmpty ? '$name，$spoken' : null,
           style: const TextStyle(
             fontSize: TextSize.body,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w700,
           ),
         ),
         if (detail.isNotEmpty)
           Semantics(
             label: spoken,
             excludeSemantics: true,
-            child: WholeText(detail, style: mutedSmall),
+            child: entry.isRefund
+                ? MarkedWords(Glyph.refund, detail, style: mutedSmall)
+                : WholeText(detail, style: mutedSmall),
           ),
         if (forOthers != null)
           WholeText(
@@ -418,22 +293,18 @@ class EntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final delete = SwipeAction(
-      Words.delete,
-      AppColors.danger,
-      () => deleteEntries(context, ledger, [entry]).isNotEmpty,
-    );
     final row = SwipeActions(
       key: ValueKey(entry.id),
       // On the page itself, not a white board, when drawn on a line.
       background: line == null ? AppColors.group : AppColors.paper,
       actions: [
         SwipeAction(Words.edit, AppColors.accent, () => onOpen(entry)),
-        delete,
+        SwipeAction(
+          Words.delete,
+          AppColors.danger,
+          () => deleteEntries(context, ledger, [entry]).isNotEmpty,
+        ),
       ],
-      // Slid all the way, it is deleted with no question; 復原 brings it
-      // back (H1).
-      full: delete,
       child: GestureDetector(
         onLongPressStart: switch (onLongPress) {
           final pressed? => (details) => pressed(
@@ -503,8 +374,8 @@ List<Entry> deleteEntries(
     one == null
         ? DoneWords.deletedEntries(rows)
         : one.recurring == null
-        ? DoneWords.deleted(one.title)
-        : DoneWords.deletedBooking(one.title),
+        ? DoneWords.deleted(entryName(one))
+        : DoneWords.deletedBooking(entryName(one)),
     () => ledger.entryCommands.restoreAll(removed),
   );
   return removed;

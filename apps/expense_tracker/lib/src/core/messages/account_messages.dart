@@ -20,8 +20,8 @@ abstract final class AccountWords {
   static const creditLimit = Words.creditLimit;
   static const limitHint = '額度';
   static const lastFour = '卡號末四碼';
-  static const lastFourHint = '選填';
-  static const lastFourShort = '要 4 個數字';
+  static const lastFourHint = '選填，可多組';
+  static const lastFourShort = '每組要 4 個數字';
 
   // How an account's balance is said before its figure.
   static const balance = '餘額';

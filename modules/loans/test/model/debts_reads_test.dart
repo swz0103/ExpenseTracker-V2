@@ -31,6 +31,7 @@ void main() {
     expect(reads.peopleOwing(), ['amy']);
     expect(reads.openLoans(), ['car']);
     expect((reads.owedByPeople(), reads.owedOnLoans()), (500, 250));
+    expect(reads.owedToPeople(), 0);
     // (1,000 - 250) / 1,000 = 0.75.
     expect(reads.paidShare('car'), 0.75);
     expect(reads.owedBy('amy'), isEmpty);

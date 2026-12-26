@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
+import '../support/period.dart';
 
 /// How many times an entry's date or amount is read ([EntryReads]) for
 /// what a person does first on a large book: counted, not timed, so the
@@ -45,6 +46,14 @@ void main() {
     return ledger;
   }
 
+  /// The steps between frames that follow the first screen, the book mapped
+  /// for the pages to come among them.
+  Future<void> steps(WidgetTester tester) async {
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
   Future<int> reads(String what, Future<void> Function() run) async {
     EntryReads.reset();
     await run();
@@ -71,11 +80,11 @@ void main() {
   testWidgets('上個月 on 總覽 counts the month once', (tester) async {
     final ledger = large();
     await show(tester, 360, 1, height: 800, book: ledger);
+    await steps(tester);
     final (y, m) = (ledger.today.year, ledger.today.month - 1);
     final month = ledger.entries.inMonth(y, m).length;
     final back = await reads('上個月 ($month entries)', () async {
-      await tester.tap(find.byTooltip('上個月').first);
-      await tester.pumpAndSettle();
+      await turnPeriod(tester, -1);
     });
     // Before review 148: 25,192, the month's sums worked out again by each
     // section that shows one (nine passes over the month).
@@ -99,9 +108,7 @@ void main() {
     // The first screen, then the steps between frames that follow it.
     final shown = await reads('總覽 and the steps after it', () async {
       await show(tester, 360, 1, height: 800, book: ledger);
-      for (var i = 0; i < 200; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await steps(tester);
     });
     expect(shown, greaterThan(n), reason: 'the book mapped between frames');
     final more = await reads('更多 opened', () => go(tester, ['更多']));

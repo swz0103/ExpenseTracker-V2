@@ -95,6 +95,7 @@ class QuoteRow extends StatelessWidget {
     this.detail,
     this.spokenDetail,
     this.trailing,
+    this.figureUnder = false,
     this.onTap,
   });
 
@@ -107,10 +108,16 @@ class QuoteRow extends StatelessWidget {
   /// the sign, 金額已隱藏 rather than dots ([readOut], [spokenAmount]).
   final String? spokenDetail;
   final Widget? trailing;
+
+  /// Whether [trailing], a figure, goes under the words with large text:
+  /// for a [detail] as wide as a day with its year, which a long figure
+  /// beside it leaves no room to stand on one line.
+  final bool figureUnder;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final under = figureUnder && largeText(context);
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -131,6 +138,7 @@ class QuoteRow extends StatelessWidget {
               semanticsLabel: spokenDetail,
             ),
           ),
+        if (under) ?trailing,
       ],
     );
     return InkWell(
@@ -146,7 +154,7 @@ class QuoteRow extends StatelessWidget {
             children: [
               if (lead != null) ...[lead!, const SizedBox(width: Space.s4)],
               Expanded(child: words),
-              if (trailing != null) ...[
+              if (trailing != null && !under) ...[
                 const SizedBox(width: Space.s2),
                 trailing!,
               ],
@@ -295,7 +303,16 @@ class DotsMenu extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
-            child: const GlyphIcon(Glyph.more, size: 22, color: AppColors.ink),
+            // Named itself: the menu's tooltip alone is not read as its name
+            // (A56, G29).
+            child: Semantics(
+              label: label,
+              child: const GlyphIcon(
+                Glyph.more,
+                size: 22,
+                color: AppColors.ink,
+              ),
+            ),
           ),
         ),
       ),
@@ -373,7 +390,7 @@ class EmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.s4),
-          Text(message, textAlign: TextAlign.center, style: mutedBody),
+          Sentence(message, style: mutedBody),
           if (action != null && act != null) ...[
             const SizedBox(height: Space.s4),
             FilledButton(

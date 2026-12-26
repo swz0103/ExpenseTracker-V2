@@ -8,7 +8,14 @@ import '../../../../support/seeded_book.dart' show emptyBook;
 /// percent of the assets (review 16: percent call sites).
 void main() {
   testWidgets('a part picked says its share of the assets', (tester) async {
-    await show(tester, 360, 1, height: 1600, book: emptyBook());
+    await show(
+      tester,
+      360,
+      1,
+      height: 1600,
+      book: emptyBook(),
+      everyBlock: true,
+    );
     final map = find.byType(Treemap);
     await tester.ensureVisible(map);
     await tester.pumpAndSettle();

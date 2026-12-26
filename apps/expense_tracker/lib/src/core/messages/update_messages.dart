@@ -25,20 +25,20 @@ abstract final class UpdateMessages {
 
   /// Android's side found an APK that is not a newer version of this app
   /// signed with the same key.
-  static const notThisApp = '這個更新檔不是「記帳本」的新版（套件、版本或簽章不符），已刪除，不會安裝';
+  static const notThisApp = '這個檔案不是「記帳本」的新版，已刪除，不會安裝';
 
   /// Why a look or a download did not work, in words to act on.
   static String failure(UpdateFailure failure) => switch (failure) {
     UpdateFailure.offline => '連不上 GitHub，請稍後再試',
     UpdateFailure.refused => 'GitHub 現在沒有提供更新資訊，請稍後再試',
     UpdateFailure.unreadableFeed => '更新資訊看不懂',
-    UpdateFailure.checkUnforeseen => '檢查更新時發生未預期的錯誤，已記在診斷，請稍後再試',
+    UpdateFailure.checkUnforeseen => '檢查更新失敗，請稍後再試',
     UpdateFailure.absurdSize => absurdSize,
     UpdateFailure.grewPastSize => grewPastSize,
     UpdateFailure.downloadCut => '下載中斷，請稍後再試',
     UpdateFailure.damaged => '下載的檔案不完整，請再試一次',
     UpdateFailure.notThisApp => notThisApp,
-    UpdateFailure.installUnforeseen => '更新時發生未預期的錯誤，已記在診斷，請稍後再試',
+    UpdateFailure.installUnforeseen => '更新時發生未預期的錯誤，請稍後再試',
   };
 
   /// What the panel of a newer version says: its title, the mark before

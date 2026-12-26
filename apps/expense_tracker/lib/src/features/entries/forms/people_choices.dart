@@ -50,7 +50,8 @@ class _PeopleChoicesState extends State<PeopleChoices> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OptionGrid<String>(
-          columns: 3,
+          // Two with large words, or a short name takes two lines.
+          columns: largeText(context) ? 2 : 3,
           ring: widget.color,
           selected: null,
           chosen: {..._picked},

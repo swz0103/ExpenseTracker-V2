@@ -6,6 +6,7 @@ import 'compose_form.dart';
 
 final _accountPicked = Expando<bool>('accountPicked');
 final _categoryPicked = Expando<bool>('categoryPicked');
+final _startedFrom = Expando<Entry>('startedFrom');
 
 extension Picks on ComposeForm {
   /// Whether the person picked the category on this tab.
@@ -23,10 +24,19 @@ extension Picks on ComposeForm {
     _accountPicked[this] = true;
   }
 
+  /// The usual entry last tapped: what it filled in, another tapped after
+  /// it takes the place of, while what the person typed stays (A56, F17).
+  Entry? get startedFrom => _startedFrom[this];
+  set startedFrom(Entry? entry) => _startedFrom[this] = entry;
+
+  /// Whether the person typed the amount themselves.
+  bool get amountTyped => amount != 0 && amount != startedFrom?.amount;
+
   /// A fresh tab: nothing picked yet.
   void forgetPicks() {
     _accountPicked[this] = false;
     _categoryPicked[this] = false;
+    _startedFrom[this] = null;
   }
 
   /// A merchant picked: on a new entry, the category it was last filed

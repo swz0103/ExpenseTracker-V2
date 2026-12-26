@@ -2,10 +2,16 @@ import 'package:expense_tracker/src/features/overview/model/overview_blocks.dart
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('the app order shows every block', () {
+  test('首頁 ends with 今天 until the person asks for more (2026-12-25)', () {
     final choices = blocksFrom(null);
     expect([for (final c in choices) c.block], OverviewBlock.values);
-    expect(choices.every((c) => c.shown), isTrue);
+    expect(
+      [
+        for (final c in choices)
+          if (c.shown) c.block,
+      ],
+      [OverviewBlock.plan, OverviewBlock.daily],
+    );
   });
 
   test('a kept order reads back, hidden blocks included', () {
@@ -16,10 +22,10 @@ void main() {
       (block: OverviewBlock.market, shown: false),
       (block: OverviewBlock.plan, shown: true),
     ]);
-    // Blocks not in the kept order come after, shown.
-    expect(choices.skip(3).map((c) => c.block), [
-      OverviewBlock.daily,
-      OverviewBlock.assets,
+    // Blocks not in the kept order come after, as the app has them.
+    expect(choices.skip(3).toList(), [
+      (block: OverviewBlock.daily, shown: true),
+      (block: OverviewBlock.assets, shown: false),
     ]);
     expect(blocksToKeep(choices).take(3), kept);
   });

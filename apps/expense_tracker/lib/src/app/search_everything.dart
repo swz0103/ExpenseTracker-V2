@@ -60,6 +60,8 @@ class _SearchEverythingState extends State<SearchEverything> {
     names: widget.ledger.nameService,
     recurring: widget.ledger.recurring,
     amountsHidden: () => widget.ledger.amounts.hidden,
+    costs: (words, item) =>
+        widget.ledger.searchService.isAmount(words, item.amount, item.account),
   );
 
   /// As 紀錄 lists a search: a record written as one with what was paid

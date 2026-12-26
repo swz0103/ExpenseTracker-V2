@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:design/design_system.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
@@ -63,6 +64,37 @@ class _LotteryPageState extends State<LotteryPage> {
 
   void _show(DrawPeriod period) => setState(() => _period = period);
 
+  /// The latest period drawn, which the page opens on.
+  DrawPeriod get _drawn => DrawPeriod.latestDrawn(scope.today);
+
+  /// Whether [period] is from [_start] to the one today is in.
+  bool _covers(DrawPeriod period) =>
+      period.compareTo(_start) >= 0 &&
+      period.compareTo(DrawPeriod.of(scope.today)) <= 0;
+
+  /// What going to the period before or after does; null at either end.
+  VoidCallback? _step(int by) {
+    final next = by < 0 ? _period.previous : _period.next;
+    return _covers(next) ? () => _show(next) : null;
+  }
+
+  Future<void> _pick() async {
+    final picked = await pickPart(
+      context,
+      chosen: _period,
+      year: _period.first.year,
+      firstYear: _start.first.year,
+      lastYear: scope.today.year,
+      columns: 3,
+      parts: (year) => [
+        for (var m = 1; m <= DateTime.monthsPerYear; m += 2)
+          if (DrawPeriod(YearMonth(year, m)) case final period)
+            (LotteryWords.monthsOf(period), period, _covers(period)),
+      ],
+    );
+    if (picked != null && mounted) _show(picked);
+  }
+
   Future<void> _type() async {
     final typed = await typeNumbers(
       context,
@@ -81,34 +113,39 @@ class _LotteryPageState extends State<LotteryPage> {
     builder: (context, _) {
       final check = scope.checkOf(_period);
       final coming = DrawPeriod.latestDrawn(scope.today).next;
-      return HeadedList(
-        padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-        header: CenterHeader(LotteryWords.title, onBack: scope.nav.back),
-        children: [
-          StepSwitch(
-            expand: true,
-            label: LotteryWords.periodName(_period),
-            spoken: LotteryWords.spokenPeriod(_period),
-            previousLabel: LotteryWords.previous,
-            nextLabel: LotteryWords.next,
-            onPrevious: _period.compareTo(_start) > 0
-                ? () => _show(_period.previous)
-                : null,
-            onNext: _period.compareTo(DrawPeriod.of(scope.today)) < 0
-                ? () => _show(_period.next)
-                : null,
-          ),
-          if (_period.isDrawnBy(scope.today)) ...[
-            NextDraw(
-              scope: scope,
-              check: scope.checkOf(coming),
-              onTap: () => _show(coming),
+      return SidewaysSteps(
+        onPrevious: _step(-1),
+        onNext: _step(1),
+        child: HeadedList(
+          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
+          header: CenterHeader(LotteryWords.title, onBack: scope.nav.back),
+          children: [
+            PeriodSwitch(
+              label: LotteryWords.monthsOf(_period),
+              beside: '${_period.first.year}',
+              spoken: LotteryWords.spokenPeriod(_period),
+              previousLabel: LotteryWords.previous,
+              nextLabel: LotteryWords.next,
+              onPrevious: _step(-1),
+              onNext: _step(1),
+              onPick: _pick,
+              pickHint: LotteryWords.pickPeriod,
+              back: _period == _drawn
+                  ? null
+                  : (LotteryWords.backToDrawn, () => _show(_drawn)),
             ),
-            const SizedBox(height: Space.s3),
+            if (_period.isDrawnBy(scope.today)) ...[
+              NextDraw(
+                scope: scope,
+                check: scope.checkOf(coming),
+                onTap: () => _show(coming),
+              ),
+              const SizedBox(height: Space.s3),
+            ],
+            ResultCard(scope: scope, check: check, onType: _type),
+            ..._invoices(check),
           ],
-          ResultCard(scope: scope, check: check, onType: _type),
-          ..._invoices(check),
-        ],
+        ),
       );
     },
   );
@@ -147,11 +184,7 @@ class _LotteryPageState extends State<LotteryPage> {
           builder: (_) => _scrolled([
             NumbersCard(numbers),
             const SizedBox(height: Space.s3),
-            const Text(
-              LotteryWords.cloudApart,
-              textAlign: TextAlign.center,
-              style: mutedCaption,
-            ),
+            const Sentence(LotteryWords.cloudApart, style: mutedCaption),
           ]),
         ),
       // Numbers typed by hand can be typed again.

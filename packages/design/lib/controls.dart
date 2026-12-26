@@ -36,6 +36,18 @@ class Segments extends StatelessWidget {
   Color get _chosenWords =>
       pickedInk(selectedColor, picked: true, rest: selectedColor);
 
+  /// How much of the track [label] takes: an equal part; with large text,
+  /// as its words are long, so a long one such as 近 30 天 keeps to its
+  /// line beside short ones.
+  int _shareOf(BuildContext context, String label) => largeText(context)
+      ? wordsWidth(
+              context,
+              label,
+              const TextStyle(fontSize: TextSize.small),
+            ).round() +
+            Space.s2.round()
+      : 1;
+
   @override
   Widget build(BuildContext context) {
     // Each choice is a 48 dp target; the track and the chosen one's white
@@ -57,6 +69,7 @@ class Segments extends StatelessWidget {
           children: [
             for (final (i, label) in labels.indexed)
               Expanded(
+                flex: _shareOf(context, label),
                 child: Semantics(
                   button: true,
                   selected: i == selected,
@@ -294,7 +307,7 @@ class ChoicePill extends StatelessWidget {
   Widget _pill(Widget words, bool fill) {
     return TapArea(
       selected: removable ? null : selected,
-      label: removable ? '清除這個篩選' : null,
+      label: removable ? '清除篩選：$label' : null,
       onTap: onTap,
       // 30 high, taller when large text puts its words on two lines.
       child: Container(

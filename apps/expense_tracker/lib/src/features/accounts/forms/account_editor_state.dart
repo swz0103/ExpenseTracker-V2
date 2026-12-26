@@ -6,7 +6,9 @@ import 'package:design/dialogs.dart';
 import 'package:design/display/amount.dart' show currencyName;
 import 'package:design/glyphs.dart';
 
+import '../../../core/messages/icon_messages.dart';
 import '../../../core/messages/validation_messages.dart';
+import '../../../core/widgets/icon_picker.dart';
 import '../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';
@@ -53,8 +55,10 @@ class AccountEditorState extends State<AccountEditor> {
   @override
   void initState() {
     super.initState();
-    if (widget.currency case final currency? when oldAccount == null) {
-      accountForm.currency = currency;
+    if (oldAccount == null) {
+      accountForm
+        ..currency = widget.currency ?? accountForm.currency
+        ..lastFour = widget.lastFour ?? '';
     }
     _opened = accountForm.fields;
   }
@@ -321,61 +325,11 @@ class AccountEditorState extends State<AccountEditor> {
   }
 
   Future<void> _moreIcons() async {
-    final color = accountColor(previewAccount);
-    final shown = accountForm.icon ?? kindIcon(accountForm.kind).name;
-    final picked = await showSheet<String>(
+    final picked = await pickIcon(
       context,
-      (context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '選圖示',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            for (final (group, marks) in accountIconGroups) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: Space.s4, bottom: Space.s2),
-                child: Text(group, style: accentLabel),
-              ),
-              // Each row as tall as its words: with large text a name
-              // no longer spills out of a cell of fixed height.
-              CardGrid(columns: 4, gap: 0, [
-                for (final (key, name) in marks)
-                  TapArea(
-                    label: name,
-                    selected: key == shown,
-                    onTap: () => Navigator.of(context).pop(key),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                      child: Column(
-                        children: [
-                          IconChoiceSquare(
-                            icon: iconFor(key),
-                            color: color,
-                            selected: key == shown,
-                          ),
-                          const SizedBox(height: Space.s1),
-                          Text(
-                            name,
-                            textAlign: TextAlign.center,
-                            style: mutedTiny,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ]),
-            ],
-          ],
-        ),
-      ),
+      groups: accountIconGroups,
+      selected: accountForm.icon ?? kindIcon(accountForm.kind).name,
+      color: accountColor(previewAccount),
     );
     if (picked != null && mounted) setState(() => accountForm.icon = picked);
   }
@@ -403,25 +357,36 @@ class AccountEditorState extends State<AccountEditor> {
   /// 算進負債與淨資產, or 計入資產與淨資產, as a whole row.
   Widget get countedRow {
     final label = _loanForm ? '算進負債與淨資產' : '計入資產與淨資產';
-    return FormGroup(
-      child: ToggleRow(
-        value: accountForm.counted,
-        onChanged: (on) => setState(() => accountForm.counted = on),
-        label: label,
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(fontSize: TextSize.body),
-              ),
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s3),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.group,
+          borderRadius: BorderRadius.circular(Radii.large),
+        ),
+        child: ToggleRow(
+          value: accountForm.counted,
+          onChanged: (on) => setState(() => accountForm.counted = on),
+          label: label,
+          radius: Radii.large,
+          child: Padding(
+            padding: const EdgeInsets.only(left: Space.s3),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: TextSize.body),
+                  ),
+                ),
+                TickSwitch(
+                  value: accountForm.counted,
+                  label: label,
+                  onChanged: (on) => setState(() => accountForm.counted = on),
+                ),
+              ],
             ),
-            TickSwitch(
-              value: accountForm.counted,
-              label: label,
-              onChanged: (on) => setState(() => accountForm.counted = on),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -438,11 +403,10 @@ class AccountEditorState extends State<AccountEditor> {
             Expanded(
               child: IconChoiceButton(
                 icon: accountMark(key) ?? kindIcon(accountForm.kind),
-                label: '圖示：${accountIconName(key)}',
+                label: IconWords.mark(accountIconName(key)),
                 color: color,
                 selected: key == shownIcon,
                 size: 40,
-                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.icon = key),
               ),
             ),
@@ -455,7 +419,7 @@ class AccountEditorState extends State<AccountEditor> {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: PressColors.raised,
+                  color: PressColors.pill,
                   borderRadius: BorderRadius.circular(Radii.medium),
                 ),
                 padding: const EdgeInsets.all(Space.half),
@@ -494,17 +458,11 @@ class AccountEditorState extends State<AccountEditor> {
               ChoicePill(
                 label: code == homeCode ? currencyName(code) : code,
                 selected: code == accountForm.currency,
-                background: PressColors.raised,
                 onTap: () => setState(() => accountForm.currency = code),
               ),
               const SizedBox(width: Space.s2),
             ],
-            ChoicePill(
-              label: '更多',
-              selected: false,
-              background: PressColors.raised,
-              onTap: _moreCurrencies,
-            ),
+            ChoicePill(label: '更多', selected: false, onTap: _moreCurrencies),
           ],
         ),
       ),

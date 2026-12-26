@@ -6,173 +6,11 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 
-/// Icon groups a category may take its mark from, by what it is for:
-/// a hundred in all (`icons_test`), each with the name a screen reader
-/// says.
-const categoryIconGroups = [
-  (
-    '飲食',
-    [
-      ('food', '碗'),
-      ('cup', '咖啡'),
-      ('drink', '手搖飲'),
-      ('cake', '蛋糕'),
-      ('beer', '啤酒'),
-      ('cart', '購物車'),
-      ('apple', '蘋果'),
-      ('burger', '漢堡'),
-      ('pizza', '披薩'),
-      ('rice', '飯糰'),
-      ('icecream', '冰淇淋'),
-      ('wine', '酒杯'),
-      ('bread', '吐司'),
-    ],
-  ),
-  (
-    '交通',
-    [
-      ('travel', '公車'),
-      ('bus', '遊覽車'),
-      ('train', '火車'),
-      ('bike', '腳踏車'),
-      ('car', '汽車'),
-      ('fuel', '加油'),
-      ('parking', '停車'),
-      ('plane', '飛機'),
-      ('ship', '船'),
-      ('scooter', '機車'),
-      ('pin', '地點'),
-      ('map', '地圖'),
-    ],
-  ),
-  (
-    '居家',
-    [
-      ('home', '房子'),
-      ('bolt', '電'),
-      ('water', '水'),
-      ('wifi', '網路'),
-      ('tool', '扳手'),
-      ('bed', '床'),
-      ('leaf', '葉子'),
-      ('sofa', '沙發'),
-      ('lamp', '檯燈'),
-      ('washer', '洗衣機'),
-      ('door', '門'),
-      ('calendar', '日曆'),
-    ],
-  ),
-  (
-    '購物',
-    [
-      ('bag', '購物袋'),
-      ('shirt', '衣服'),
-      ('sparkle', '閃亮'),
-      ('scissors', '剪刀'),
-      ('gift', '禮物'),
-      ('store', '商店'),
-      ('glasses', '眼鏡'),
-      ('shoe', '鞋子'),
-      ('lipstick', '口紅'),
-      ('jewel', '戒指'),
-      ('perfume', '香水'),
-      ('tag', Words.tag),
-    ],
-  ),
-  (
-    '娛樂',
-    [
-      ('game', '遊戲'),
-      ('film', '電視'),
-      ('music', '音樂'),
-      ('camera', '相機'),
-      ('ticket', '票券'),
-      ('suitcase', '行李箱'),
-      ('palette', '調色盤'),
-      ('tent', '帳篷'),
-      ('headphones', '耳機'),
-      ('ball', '球'),
-      ('image', '照片'),
-    ],
-  ),
-  (
-    '健康',
-    [
-      ('health', '健康'),
-      ('pill', '藥丸'),
-      ('fitness', '啞鈴'),
-      ('baby', '奶瓶'),
-      ('pet', '寵物'),
-      ('tooth', '牙齒'),
-      ('clinic', '醫療'),
-    ],
-  ),
-  (
-    '學習與工作',
-    [
-      ('book', '書'),
-      ('school', '學士帽'),
-      ('laptop', '筆電'),
-      ('briefcase', '公事包'),
-      ('phone', '手機'),
-      ('pen', '筆'),
-      ('calculator', '計算機'),
-    ],
-  ),
-  (
-    '人情',
-    [
-      ('chat', '對話'),
-      ('bell', '鈴鐺'),
-      ('flower', '花'),
-      ('people', '朋友'),
-      ('redPacket', '紅包'),
-      ('balloon', '氣球'),
-    ],
-  ),
-  (
-    '金融',
-    [
-      ('subscription', '訂閱'),
-      ('shield', '保險'),
-      ('tax', '稅單'),
-      ('card', '卡片'),
-      ('coins', '硬幣'),
-      ('safe', '保險箱'),
-      ('heart', '愛心'),
-      ('receipt', Words.receipt),
-      ('percent', '折扣'),
-    ],
-  ),
-  (
-    Words.income,
-    [
-      ('salary', '薪水'),
-      ('income', '錢袋'),
-      ('dividend', Words.dividend),
-      ('investment', Words.investment),
-      ('trophy', '獎盃'),
-      ('medal', '獎牌'),
-    ],
-  ),
-  (
-    '其他',
-    [
-      ('umbrella', '雨傘'),
-      ('other', '其他'),
-      ('sun', '太陽'),
-      ('cloud', '雲'),
-      ('parcel', '包裹'),
-    ],
-  ),
-];
+Glyph iconFor(String key) => _byName[key] ?? Glyph.other;
 
-Glyph iconFor(String key) {
-  for (final glyph in Glyph.values) {
-    if (glyph.name == key) return glyph;
-  }
-  return Glyph.other;
-}
+/// Every glyph by its name, which is what the ledger keeps: looked up for
+/// each row drawn, so not gone through one by one.
+final _byName = {for (final glyph in Glyph.values) glyph.name: glyph};
 
 /// Marks an account may take, in groups by what the account is, each
 /// with the name a screen reader says. None is a category's mark.
@@ -188,6 +26,12 @@ const accountIconGroups = [
       ('jar', '零錢罐'),
       ('envelope', '信封袋'),
       ('goldBar', '金條'),
+      ('post', '郵局'),
+      ('broker', '證券戶'),
+      ('lockSquareRounded', '鎖定存款'),
+      ('pigMoney', '豬公'),
+      ('moneybagPlus', '緊急金'),
+      ('briefcase2', '公司戶'),
     ],
   ),
   (
@@ -201,6 +45,12 @@ const accountIconGroups = [
       ('scan', '掃碼'),
       ('watch', '手錶'),
       ('topUp', '儲值卡'),
+      ('cashBanknote', '新鈔'),
+      ('qrcode', '行動條碼'),
+      ('deviceMobileDollar', '電子錢包'),
+      ('points', '點數'),
+      ('voucher', '禮券'),
+      ('cashHeart', '孝親費'),
     ],
   ),
   (
@@ -217,6 +67,29 @@ const accountIconGroups = [
     ],
   ),
   (
+    '各國貨幣',
+    [
+      ('euro', '歐元'),
+      ('won', '韓元'),
+      ('coinPound', '英鎊'),
+      ('coinYuan', '人民幣'),
+      ('coinRupee', '盧比'),
+      ('currencyBaht', '泰銖'),
+      ('currencyDong', '越南盾'),
+      ('currencyDollarAustralian', '澳幣'),
+      ('currencyDollarCanadian', '加幣'),
+      ('currencyDollarSingapore', '新加坡幣'),
+      ('currencyKroneSwedish', '克朗'),
+      ('currencyPeso', '披索'),
+      ('currencyReal', '巴西幣'),
+      ('currencyLira', '土耳其幣'),
+      ('currencyRubel', '盧布'),
+      ('currencyDirham', '阿聯幣'),
+      ('currencyEthereum', '以太幣'),
+      ('bitcoin', '虛擬幣'),
+    ],
+  ),
+  (
     '目標與心願',
     [
       ('diamond', '鑽石'),
@@ -227,6 +100,15 @@ const accountIconGroups = [
       ('lifebuoy', '救生圈'),
       ('star', '星號'),
       ('sprout', '成長'),
+      ('family', '家用'),
+      ('user', '自己'),
+      ('users', '共用'),
+      ('buildingAirport', '旅費'),
+      ('schoolBell', '學費'),
+      ('rosetteNumber1', '主要帳戶'),
+      ('circleNumber2', '第二帳戶'),
+      ('rosette', '花章'),
+      ('medal2', '獎章'),
     ],
   ),
 ];

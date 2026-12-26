@@ -47,7 +47,7 @@ void main() {
     ) async {
       final r = Random(seed);
       final ledger = demoLedger();
-      await show(tester, 360, 1, book: ledger);
+      await show(tester, 360, 1, book: ledger, everyBlock: true);
       await tester.pumpAndSettle();
       expect(words(tester).values.where((w) => w.isNotEmpty), hasLength(6));
       var serial = 0;
@@ -120,7 +120,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         final kept = words(tester);
-        await show(tester, 360, 1, book: ledger);
+        await show(tester, 360, 1, book: ledger, everyBlock: true);
         await tester.pumpAndSettle();
         expect(kept, words(tester), reason: 'step $step, change $what');
       }

@@ -17,6 +17,8 @@ final class Holding {
     required this.change,
     this.dividends = 0,
     this.realized = 0,
+    this._move,
+    this._before,
   });
 
   final String code;
@@ -29,8 +31,21 @@ final class Holding {
   /// What the shares still held cost.
   final int cost;
 
-  /// Today's change in market value.
+  /// The change in market value on the latest trading day, of the shares
+  /// held then: those bought since did not move with it.
   final int change;
+
+  final double? _move;
+  final int? _before;
+
+  /// How far a share moved that day, in NT\$ and in today's shares; the
+  /// close's own move, whatever was bought or sold since (A56, G31: 200
+  /// shares up 55 and 1,000 bought the day after read as up 9.17).
+  double get move => _move ?? (shares == 0 ? 0 : change / shares);
+
+  /// What the shares held that day were worth before it: what [change] is
+  /// a share of.
+  int get before => _before ?? value - change;
 
   /// Dividends received so far.
   final int dividends;
@@ -47,8 +62,9 @@ final class Holding {
   /// that takes every share realises the whole cost, R59 #1).
   int get made => realized + dividends;
 
-  /// This holding with [change] as the day's change in value.
-  Holding withChange(int change) => Holding(
+  /// This holding with [change] as the day's change in value, [move] of it
+  /// a share, from what was held [before].
+  Holding withChange(int change, {double? move, int? before}) => Holding(
     code,
     name,
     shares: shares,
@@ -57,6 +73,8 @@ final class Holding {
     change: change,
     dividends: dividends,
     realized: realized,
+    move: move,
+    before: before,
   );
 
   Holding copyWith({
@@ -74,8 +92,15 @@ final class Holding {
     change: change,
     dividends: dividends ?? this.dividends,
     realized: realized ?? this.realized,
+    move: _move,
+    before: _before,
   );
 }
+
+/// What [holdings] were worth before the latest day's change, of what was
+/// held then: what the day's change of them all is a share of.
+int worthBefore(Iterable<Holding> holdings) =>
+    holdings.fold(0, (sum, h) => sum + h.before);
 
 /// Shares bought together and still held, with what they cost.
 final class Lot {

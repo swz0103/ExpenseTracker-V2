@@ -6,20 +6,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
 
-Future<void> _show(WidgetTester tester, Ledger ledger, String id) =>
-    tester.pumpWidget(
-      MaterialApp(
-        theme: appTheme(),
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 154,
-              child: AccountCard(ledger: ledger, account: ledger.account(id)),
-            ),
+Future<void> _show(
+  WidgetTester tester,
+  Ledger ledger,
+  String id, {
+  double scale = 1,
+  double width = 154,
+}) => tester.pumpWidget(
+  MaterialApp(
+    theme: appTheme(),
+    home: MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+      child: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            child: AccountCard(ledger: ledger, account: ledger.account(id)),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   final ledger = ledgerOf(
@@ -40,13 +48,26 @@ void main() {
 
   testWidgets('a credit card shows what its last statement asks, not all it '
       'owes, and the day it is due', (tester) async {
-    await _show(tester, ledger, 'card');
+    // The test font is wider than the app's: room for both on one line.
+    await _show(tester, ledger, 'card', width: 230);
     expect(find.text('7,680'), findsOneWidget);
     expect(find.text('10/15 繳'), findsOneWidget);
     expect(
       tester.getSemantics(find.text('7,680')).label,
       contains('本期應繳 7,680 元'),
     );
+    // At the right of the figure, on its line.
+    final figure = tester.getRect(find.text('7,680'));
+    final day = tester.getRect(find.text('10/15 繳'));
+    expect(day.left, greaterThan(figure.right));
+    expect(day.bottom, moreOrLessEquals(figure.bottom, epsilon: 1.5));
+    // Under it where the two do not fit.
+    await _show(tester, ledger, 'card', scale: 2);
+    expect(
+      tester.getRect(find.text('10/15 繳')).top,
+      greaterThanOrEqualTo(tester.getRect(find.text('7,680')).bottom),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an account shows its balance, red below nothing', (

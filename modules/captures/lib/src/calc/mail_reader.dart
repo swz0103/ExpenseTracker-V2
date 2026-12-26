@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:domain/data_exchange.dart'
-    show InvoiceRefusal, readInvoiceLines;
+    show InvoiceRefusal, readInvoiceLines, shopName;
 import 'package:ledger_entries/model.dart' show homeCode;
 import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;
@@ -12,6 +12,7 @@ import '../model/words.dart';
 import 'bank_words.dart';
 import 'bill.dart';
 import 'bill_check.dart';
+import '../model/mail_access.dart' show BillFound;
 import 'mail.dart';
 import 'pdf/pdf_file.dart';
 import 'pdf/pdf_lock.dart';
@@ -22,13 +23,15 @@ import 'pdf/pdf_text.dart';
 typedef InvoiceNote = String Function(List<String> items, String number);
 
 /// What a mail is read with: what writes an e-invoice's note, what unpacks
-/// a bill's file and the password it opens with, and the book, as a bill
-/// tells of a whole month and only what is not in it yet is asked about.
+/// a bill's file and the password it opens with, the book, as a bill tells
+/// of a whole month and only what is not in it yet is asked about, and who
+/// is told how much of it that was.
 typedef MailDesk = ({
   InvoiceNote noteOf,
   Inflate inflate,
   String? billPassword,
   CapturesBook book,
+  void Function(BillFound found) onBill,
 });
 
 /// The mails that are read, each with how: a bank's is added once there is
@@ -321,5 +324,6 @@ List<Capture>? _bill(MailReader reader, Mail mail, MailDesk desk) {
     desk.book,
     source: (place) => reader._source(mail, place),
     sent: mail.at,
+    found: desk.onBill,
   );
 }

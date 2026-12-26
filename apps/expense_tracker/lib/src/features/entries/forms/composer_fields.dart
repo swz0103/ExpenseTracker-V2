@@ -22,6 +22,7 @@ import 'package:design/spacing.dart';
 import 'compose_cards.dart';
 import 'compose_chips.dart';
 import 'extras_fields.dart';
+import 'fields_fold.dart';
 import 'investment_fields.dart';
 import 'lend_fields.dart';
 import 'form_rows.dart';
@@ -114,9 +115,12 @@ extension ComposerFields on ComposerState {
   /// its weekday in the tab's colour when it is another.
   Widget dateChip() {
     final today = form.date == composerLedger.today;
+    final day = formatDay(form.date, today: composerLedger.today);
     final words = today
         ? Words.today
-        : '${formatMd(form.date)} ${formatE(form.date)}';
+        : largeText(context)
+        ? day
+        : '$day ${formatE(form.date)}';
     return TapArea(
       onTap: viewing ? null : chooseDate,
       // Read as the day's card was: 日期：今天 10/4.
@@ -159,7 +163,7 @@ extension ComposerFields on ComposerState {
 
   /// The day as the form says it: 今天 10/4, or 10/3 週六.
   String dayWords() {
-    final day = formatMd(form.date);
+    final day = formatDay(form.date, today: composerLedger.today);
     return form.date == composerLedger.today
         ? '今天 $day'
         : '$day ${formatE(form.date)}';
@@ -174,19 +178,24 @@ extension ComposerFields on ComposerState {
     );
   }
 
-  /// The note, folded to one line until opened or written in.
-  Widget _noteRow() => NoteRow(
-    controller: note,
-    viewing: viewing,
-    open: form.more,
-    onOpen: () => update(() => form.more = true),
-  );
+  /// The note alone, folded away until opened.
+  Widget _noteFold() {
+    final written = note.text.trim();
+    return FieldsFold(
+      closed: written.isEmpty ? Words.note : written,
+      brief: Words.note,
+      open: form.more || viewing,
+      viewing: viewing,
+      onToggle: () => update(() => form.more = !form.more),
+      body: [NoteField(controller: note, viewing: viewing)],
+    );
+  }
 
   List<Widget> kindFields() {
     // A refund, new or opened again, shows only what it keeps: no
     // category or tags of its own, they are its purchase's (review 43 10).
     if (form.refundedPurchase != null) {
-      return [amountHero(), _spaced(accountCard('退回到')), _noteRow()];
+      return [amountHero(), _spaced(accountCard('退回到')), _noteFold()];
     }
     switch (form.mode) {
       case ComposeMode.expense || ComposeMode.income:
@@ -201,12 +210,11 @@ extension ComposerFields on ComposerState {
                 : CategoryFields(this).splitState(),
           ),
           if (parts != null)
-            AllocationBar(
+            SplitBar(
               parts: [
                 for (final (name, value) in parts)
                   (composerLedger.category(name), value),
               ],
-              onTap: editPart,
             ),
           CategoryFields(this).row(expense: expense),
           _accountRow(),
@@ -246,7 +254,7 @@ extension ComposerFields on ComposerState {
               ),
             ),
           if (form.repaysLoan) ..._loanRows(),
-          _noteRow(),
+          _noteFold(),
         ];
       case ComposeMode.lend:
         return LendFields(this).build();

@@ -97,11 +97,13 @@
 | 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton`；自己畫底色的用 `ButtonFace`，只有圖示的用 `FaceIconButton`：看起來 34 高（`Controls.button`），按得到 48 | `components/buttons.dart`、`components/button_face.dart` |
 | 頁面數字下的動作鈕（記一筆、對帳、買進…） | `ActionButton` | `components/action_button.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
+| 說明用的長句 | `Sentence`：靠左，不置中 | `components/one_line.dart` |
 | 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
 | 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
 | 報價列、空狀態、⋯ 選單 | `QuoteBoard`、`EmptyState`、`DotsMenu` | `components/boards.dart` |
 | 圖示 | `GlyphIcon`；卡片與色塊用方形 `SquareIcon`，清單列與選單用圓形 `RoundIcon`；新圖示加在 `tool/glyphs.py` 再產生 | `glyphs.dart`、`components/marks.dart` |
-| 小標記 | `Pill`、`LegendKey` | `components/marks.dart` |
+| 小標記；字旁邊帶一個小圖示（✓ 資料夾） | `Pill`、`LegendKey`；`MarkedWords`，不寫表情符號或字型裡的符號 | `components/marks.dart` |
+| 切月份、切年份 | `PeriodSwitch`：月份大字靠左、點了選、左右滑 | `period_switch.dart` |
 
 認得帳本的元件（紀錄列、帳戶選擇、計算機、金額顯示）在 `core/widgets/`。
 
@@ -117,6 +119,7 @@
   - 再放不下時，那一塊照換行演算法自己的規則斷開，不會縮成小到讀不了的字；版面測試會抓到數字斷開，要換排法（金額移到名稱下面、兩欄改一欄）。
   - 版面測試的 `wrapped` 以每個字的中線分行，檢查每段數字與日期，含句中與帶幣別的。
   - `Unbroken` 的一塊連同換行演算法黏在數字上的字一起量（`(`、`（`、`「`、`¥`、`£`、`#`、`x`、結尾的括號、2026-10-01），但只到換行演算法可以斷開的地方為止：`/` 之後、`-` 接字母之前、空白、中文字。所以 https://shop.example.com/orders/12345 只量 12345、Costco-Taichung-Store2 只量 Store2（`one_line_test` 直接問換行演算法核對）。
+- 放大字級是整頁一起放大（`PageZoom`，在 `package:design/page_zoom.dart`）：頁面照比例排窄一點再放大，字、圖示、按鈕、間距、卡片的比例不變，排到 288 dp 寬為止；剩下的倍數才只給字（`textGrowth`）與圖示（`iconGrowth`，一半）。大數字至少跟圖示長一樣多（`ZoomedText`），因為 Android 對大字幾乎不放大。要在玻璃上維持固定大小的（鍵盤的鍵）除以 `PageZoom.over`。
 - 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改。
 - 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`）不得被省略號截斷：
   - `OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`。

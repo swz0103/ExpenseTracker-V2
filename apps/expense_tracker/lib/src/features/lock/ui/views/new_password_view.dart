@@ -90,17 +90,12 @@ class _NewPasswordViewState extends State<NewPasswordView> {
       canPop: false,
       child: LockForm(
         title: KeyWords.newPasswordTitle,
-        hint: KeyWords.newPasswordHint(passwordRule),
+        hint: passwordRule,
         fields: [
-          PasswordField(
-            controller: _next,
-            hint: KeyWords.newPassword,
-            boxed: true,
-          ),
+          PasswordField(controller: _next, hint: KeyWords.newPassword),
           PasswordField(
             controller: _again,
             hint: KeyWords.again,
-            boxed: true,
             onSubmitted: _submit,
           ),
         ],

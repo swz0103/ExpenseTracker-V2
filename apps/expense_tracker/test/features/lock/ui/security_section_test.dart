@@ -286,7 +286,7 @@ void main() {
     await type(tester, ['old secret']);
     expect(find.byType(TextField), findsNothing, reason: 'closed');
     expect(backupManager.password, 'new secret');
-    expect(find.text('密碼已變更'), findsOneWidget);
+    expect(find.textContaining('密碼已變更'), findsOneWidget);
 
     await tester.tap(find.byKey(Keys.lockNow));
     await tester.pump();
@@ -300,7 +300,7 @@ void main() {
     await change(tester, ['apple pie 1', 'apple pie 1']);
     expect(backupManager.password, 'apple pie 1');
     expect(find.text('新的救援碼'), findsOneWidget);
-    expect(find.text('密碼設好了。忘記密碼時，只有它能打開帳本'), findsOneWidget);
+    expect(find.text('忘記密碼時要用它打開帳本'), findsOneWidget);
     // Kept sealed until put away (review 141 MED-1).
     expect(backupManager.seen, 0);
     await go(tester, ['存好了']);
@@ -319,7 +319,7 @@ void main() {
     await change(tester, ['apple pie 1', 'apple pie 1']);
     expect(backupManager.password, 'apple pie 1');
     expect(find.text('新的救援碼'), findsNothing);
-    expect(find.text('已設定密碼，但救援碼沒有產生，請點「救援碼」再產生一組'), findsOneWidget);
+    expect(find.text('已設定密碼，救援碼沒有產生，請點「救援碼」再產生'), findsOneWidget);
     expect(find.text('已設定密碼'), findsNothing);
   });
 
@@ -330,8 +330,8 @@ void main() {
     await show(tester, backupManager);
     await tester.tap(find.byKey(Keys.password));
     await tester.pumpAndSettle();
-    expect(find.textContaining('已經存在的舊備份不會改變，仍可用當時的密碼或救援碼打開'), findsOneWidget);
     await type(tester, ['old secret', 'new secret', 'new secret']);
+    expect(find.text('密碼已變更，之前的備份仍用舊密碼打開'), findsOneWidget);
     expect(backupManager.password, 'new secret');
     expect(backupManager.codes, 0, reason: 'the code stays');
   });
@@ -352,7 +352,7 @@ void main() {
       ..password = '123456'
       ..passwordBelowRule = true;
     await show(tester, backupManager);
-    expect(find.text('目前的密碼比現在的規定短或太簡單，仍可使用，建議變更'), findsOneWidget);
+    expect(find.text('目前的密碼太短或太簡單，建議變更'), findsOneWidget);
   });
 
   testWidgets('救援碼 makes a new code only once agreed, saying what old '
@@ -360,7 +360,7 @@ void main() {
     final backupManager = _StubBackupManager()..password = 'old secret';
     await show(tester, backupManager);
     await go(tester, ['忘記密碼、換手機用']);
-    expect(find.textContaining('已經存在的舊備份仍可用舊的救援碼打開'), findsOneWidget);
+    expect(find.textContaining('舊的救援碼只剩之前的備份能用'), findsOneWidget);
     await go(tester, ['取消']);
     expect(backupManager.codes, 0);
 
@@ -430,8 +430,8 @@ void main() {
     await show(tester, backupManager);
     await tester.tap(find.byKey(Keys.resetKeys));
     await tester.pumpAndSettle();
-    expect(find.textContaining('資料庫與收據照片重新加密'), findsOneWidget);
-    expect(find.textContaining('已經存在的舊備份'), findsOneWidget);
+    expect(find.textContaining('帳本換新鎖'), findsOneWidget);
+    expect(find.textContaining('舊備份仍打得開'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'wrong one');
     await tester.tap(find.byKey(Keys.resetGo));

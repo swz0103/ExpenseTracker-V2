@@ -193,7 +193,7 @@ void main() {
       ..auto = true
       ..end = DateTime.utc(2027, 3, 5)
       ..active = false;
-    expect(form.notes, ['10/5 起', '到期自動入帳', '到 3/5', '已暫停']);
+    expect(form.notes, ['10/5 起', '到期自動入帳', '到 2027/3/5', '已暫停']);
   });
 
   group('CORR-2', () {

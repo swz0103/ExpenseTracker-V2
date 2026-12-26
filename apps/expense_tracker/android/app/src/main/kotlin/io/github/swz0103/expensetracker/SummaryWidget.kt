@@ -11,10 +11,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The home-screen widget 本月概況: the month's spending over its budget
- * bar, this week day by day, and 支出 and 收入 at the foot. Made smaller
- * it keeps only what is left of the budget and the two buttons, one row
- * high or square. It shows what the app left in widget.json
+ * The home-screen widget 本月概況: the month's spending with 支出 and 收入
+ * beside it, over its budget bar, and this week day by day where there is
+ * room. Made smaller it keeps only what is left of the budget and the two
+ * buttons, one row high or square. It shows what the app left in widget.json
  * (lib/src/features/overview/model/home_widget.dart) and never reads the
  * ledger. What may be shown on the home screen, locked or not, is the
  * app's decision alone: it writes only that, and the widget draws what is
@@ -37,13 +37,17 @@ class SummaryWidget : AppWidgetProvider() {
          */
         fun views(context: Context, shown: WidgetView.Shown, small: Boolean): RemoteViews {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                return if (small) compact(context, shown, R.layout.quick_widget) else full(context, shown)
+                return if (small) compact(context, shown, R.layout.quick_widget) else full(context, shown, week = true)
             }
+            val room = WidgetRoom.of(context)
             return RemoteViews(
                 mapOf(
                     SizeF(110f, 40f) to compact(context, shown, R.layout.quick_widget),
-                    SizeF(110f, 110f) to compact(context, shown, R.layout.widget_square),
-                    SizeF(220f, 150f) to full(context, shown),
+                    SizeF(110f, room.square()) to compact(context, shown, R.layout.widget_square),
+                    // Wide, but too low for the month: the row, not the square.
+                    SizeF(220f, 100f) to compact(context, shown, R.layout.quick_widget),
+                    SizeF(220f, room.summary(week = false)) to full(context, shown, week = false),
+                    SizeF(220f, room.summary(week = true)) to full(context, shown, week = true),
                 ),
             )
         }
@@ -53,26 +57,29 @@ class SummaryWidget : AppWidgetProvider() {
         private val dots = intArrayOf(R.id.dot0, R.id.dot1, R.id.dot2, R.id.dot3, R.id.dot4, R.id.dot5, R.id.dot6)
         private val labels = intArrayOf(R.id.label0, R.id.label1, R.id.label2, R.id.label3, R.id.label4, R.id.label5, R.id.label6)
 
-        private fun full(context: Context, shown: WidgetView.Shown): RemoteViews {
+        private fun full(context: Context, shown: WidgetView.Shown, week: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.summary_widget)
             // Light or dark as the phone is now (values-night).
             val accent = context.getColor(R.color.widget_accent)
             val day = context.getColor(R.color.widget_muted)
             views.setTextViewText(R.id.summary_title, shown.title)
             views.setTextViewText(R.id.summary_figure, shown.figure)
-            views.setTextViewText(R.id.summary_budget, shown.budget)
-            views.setTextViewText(R.id.summary_detail, shown.detail)
+            // With no budget to stand beside, what is said of the month is
+            // under its figure.
+            val alone = shown.budget.isEmpty()
+            views.setTextViewText(R.id.summary_budget, if (alone) shown.detail else shown.budget)
+            views.setTextViewText(R.id.summary_detail, if (alone) "" else shown.detail)
             views.setTextColor(R.id.summary_detail, stateColor(context, shown.state))
             bar(views, R.id.summary_bar, shown)
-            val week = shown.week
-            if (week == null) {
+            val days = shown.week?.takeIf { week }
+            if (days == null) {
                 views.setViewVisibility(R.id.week_box, View.GONE)
             } else {
                 views.setViewVisibility(R.id.week_box, View.VISIBLE)
                 views.setTextViewText(R.id.week_total, shown.weekTotal)
                 views.visible(R.id.week_total, shown.weekTotal.isNotEmpty())
                 for (i in 0 until 7) {
-                    val share = week[i]
+                    val share = days[i]
                     val today = i == shown.today
                     views.visible(dots[i], share < 0)
                     views.visible(bars[i], share >= 0 && !today)
@@ -235,6 +242,8 @@ internal object WidgetView {
         val dayState: String = state,
         /** No figure may be shown: the widget says so instead. */
         val hidden: Boolean = false,
+        /** The snapshot's month is over: it only asks for the app. */
+        val stale: Boolean = false,
     )
 
     private fun dayOf(json: JSONObject): Day? = if (!json.has("dayFigure")) null else Day(
@@ -324,7 +333,7 @@ internal object WidgetView {
                 NativeWords.WIDGET_STALE_FIGURE,
                 NativeWords.WIDGET_STALE_DETAIL,
             )
-            return Shown(stale.title, stale.figure, stale.detail, null, dayDetail = stale.detail)
+            return Shown(stale.title, stale.figure, stale.detail, null, dayDetail = stale.detail, stale = true)
         }
         val ahead = today?.let { snapshot.ahead[it] }
         val figures = ahead?.figures

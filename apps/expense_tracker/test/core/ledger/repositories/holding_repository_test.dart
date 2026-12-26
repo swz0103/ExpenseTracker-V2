@@ -1,3 +1,4 @@
+import 'package:domain/investments.dart' show worthBefore;
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
@@ -336,5 +337,49 @@ void main() {
     expect([for (final h in kept.start) h.code], ['1101', '1102']);
     kept.replaceStart([...start, start.first]);
     expect(kept.start.map((h) => h.shares), [1000, 0]);
+  });
+
+  test('shares bought after the quote day leave a share its move and the '
+      "day's percent (A56, G31)", () {
+    // 6 shares up 2.5 to 1,000 on Friday, then 10 more on Monday.
+    final monday = _trade('monday', EntryType.buy, 7, 10, 10000);
+    HoldingRepository of(List<Entry> trades) => HoldingRepository(
+      [_tsmc],
+      moveOf: (_) => 2.5,
+      quoteDayOf: (_) => DateTime.utc(2026, 9, 4),
+    )..replay(trades, today: _today);
+    for (final trades in [
+      [buy, sell],
+      [buy, sell, monday],
+    ]) {
+      final held = of(trades).byCode('2330')!;
+      // 6 × 1,000 less the 15 it rose: 5,985 before, however many now.
+      expect((held.move, held.change, held.before), (2.5, 15, 5985));
+    }
+    expect(worthBefore(of([buy, sell, monday]).all), 5985);
+  });
+
+  test("a split booked after the quote day keeps the day's change (A56, "
+      'F61)', () {
+    final split = Entry(
+      id: 'split',
+      date: DateTime.utc(2026, 9, 7),
+      type: EntryType.dividend,
+      amount: 0,
+      account: 'bank',
+      holding: '2330',
+      shares: 30,
+      split: true,
+    );
+    final holdings = HoldingRepository(
+      [_tsmc],
+      moveOf: (_) => 2.0,
+      quoteDayOf: (_) => DateTime.utc(2026, 9, 4),
+    )..replay([buy, split], today: _today);
+    final held = holdings.byCode('2330')!;
+    // 10 shares up 2 are 20, not 40 × 2 = 80; each of the 40 rose 0.5 to
+    // 250.
+    expect((held.shares, held.price), (40, 250.0));
+    expect((held.change, held.move, held.before), (20, 0.5, 9980));
   });
 }

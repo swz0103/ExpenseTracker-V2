@@ -2,6 +2,7 @@
 /// place (rule B9 for a module).
 library;
 
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/words.dart' show Words;
 
 /// What 投資 and a holding's page say.
@@ -82,7 +83,7 @@ abstract final class InvestWords {
   /// A price typed by hand, and the day it is for (the third layer).
   static String typedOn(String day) => '手動 · $day';
   static const typePrice = '輸入股價';
-  static const typePriceWhy = '收盤價抓不到時，先用你輸入的價格估算；之後抓到收盤價就會自動換掉';
+  static const typePriceWhy = '抓不到收盤價時先用它估算，之後自動換掉';
   static const notAPrice = '請輸入大於 0 的價格';
 }
 
@@ -102,17 +103,23 @@ abstract final class ChartWords {
 
   /// What a screen reader says of the line: 走勢圖，1年，2025/10/9 到
   /// 2026/10/9，最後收盤 1,050，+12.3%，最高 1,080 · 最低 890;
-  /// without [range] while amounts are hidden.
+  /// without [range] while amounts are hidden, nor [change] while the
+  /// closes are still being read.
   static String spoken(
     String span,
     String from,
     String to,
     String close,
-    String change,
+    String? change,
     String? range,
-  ) =>
-      '$title，$span，$from 到 $to，$lastClose $close，$change'
-      '${range == null ? '' : '，$range'}';
+  ) => [
+    title,
+    span,
+    '$from 到 $to',
+    '$lastClose $close',
+    ?change,
+    ?range,
+  ].join('，');
 
   /// The highest and lowest price shown, [rough] when some are a month's
   /// average.
@@ -121,42 +128,50 @@ abstract final class ChartWords {
     return '最高 $about$high · 最低 $about$low';
   }
 
-  /// The line's last dot when the holding's price is another, such as one
-  /// typed by hand.
+  /// The last close, as a screen reader hears it, and under the line when
+  /// the holding's price is another, such as one typed by hand.
   static const lastClose = '最後收盤';
+  static const endsAtLastClose = '線到$lastClose';
 
-  /// A buy under the finger: 買 1,000 股.
-  static String bought(String shares) => '買 $shares 股';
+  /// A buy under the finger: 買進 1,000 股.
+  static String bought(String shares) => '${InvestWords.buy} $shares 股';
+
+  /// Under the chart, beside a buy's ring: 買進 2 次.
+  static String boughtTimes(int count) =>
+      '${InvestWords.buy} ${countOf(count, CountUnit.times)}';
 
   /// What the change is counted over: all of it, or the span picked.
   /// Said as the share price's move, not the holding's return, which the
   /// page shows apart (損益).
-  static const sinceFirstBuy = '從第一次買到現在';
+  static const sinceFirstBuy = '買進至今';
   static const thisSpan = '這段期間';
 
-  /// A day's close under the finger.
-  static String close(String price) => '收盤 $price';
+  /// A day's close against the average cost: 比均價 −16.0%.
+  static String toAverage(String change) => '比$average $change';
 
   /// Several buys on one point, a month's average while its days are not
   /// read: 3 筆買進 2,000 股.
-  static String boughtMany(int count, String shares) => '$count 筆買進 $shares 股';
+  static String boughtMany(int count, String shares) =>
+      '${countOf(count, CountUnit.entries)}${InvestWords.buy} $shares 股';
 
   /// What the change is counted from when the span starts on a month's
   /// average rather than a close (review 74 #1): 自 2025/3 月均價.
   static String sinceMonthAverage(String month) => '自 $month 月均價';
 
+  /// What the change is counted from when the closes begin later than the
+  /// span: 自 2026/12/1.
+  static String since(String day) => '自 $day';
+
+  /// In place of the change while the closes are being read (A56, G16):
+  /// worked out on those read so far, a gain could read as a loss.
+  static const stillReading = '讀取中';
+
   /// Before a change worked out on a month's average: roughly.
   static const roughly = '≈';
 
   /// A month's weighted average under the finger, drawn at the month's
-  /// start until its days are read (D137): 2025/7 月均價 500.
-  static String monthAverage(String month, String price) => '$month 月均價 $price';
-
-  /// Before how a buy stands now.
-  static const thisLot = '這批 ';
-
-  /// Before how several buys on one point stand now, at their average.
-  static const theseLots = '這幾批 ';
+  /// start until its days are read (D137): 2025/7 月均價.
+  static String monthAverage(String month) => '$month 月$average';
 
   /// Why there is no line yet, or none at all.
   static const reading = '讀取收盤價…';
@@ -167,8 +182,9 @@ abstract final class ChartWords {
   /// What the error log calls a failed reading of the closes.
   static const readingStep = '讀取收盤價';
 
-  /// The legend's dashed average.
+  /// The dashed line of the average cost, with what it is: 均價 937.9.
   static const average = '均價';
+  static String averageOf(String price) => '$average $price';
 }
 
 /// What a holding's page says at its top, in its figures and in its
@@ -221,9 +237,8 @@ abstract final class ListWords {
   /// Beside the cost: what fetches the closes now.
   static const update = '更新收盤價';
 
-  /// Under a held stock's close: today's move of a share, and the shares.
-  static String moveAndShares(String move, String shares) =>
-      '$move · $shares 股';
+  /// Under a held stock's close, after today's move of a share.
+  static String sharesHeld(String shares) => '· $shares 股';
 
   /// Under what a stock sold out made: what is in the figure.
   static const allMade = '已實現＋股息';
@@ -241,8 +256,7 @@ abstract final class ListWords {
   static const rename = '改簡稱';
   static const renameWhich = '改哪一檔的簡稱？';
   static String renameWhy(String original, int most) =>
-      '只改這支手機上顯示的名字，最多 $most 個字。'
-      '輸入「$original」就改回原本的。';
+      '最多 $most 個字，輸入「$original」就改回原本的';
 
   /// 股息: what a year is expected to bring, and what has come.
   static const yearAhead = '一年預估配息';
@@ -258,7 +272,8 @@ abstract final class ListWords {
   static const nextYear = '明年';
   static String month(int month) => '$month 月';
   static String monthTotal(String count) => '共 $count';
-  static String allMonths(int count) => '看全部 $count 個月';
+  static String allMonths(int count) =>
+      '看全部 ${countOf(count, CountUnit.months)}';
 
   /// The companies ETFs are named after, which a short name leaves out;
   /// no issuer's name is the start of another's.

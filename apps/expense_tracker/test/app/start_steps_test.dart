@@ -277,10 +277,10 @@ void main() {
       );
       await home();
       final card = tester.getRect(find.byType(StartSection)).top;
-      for (final block in [DailySection, FlowSection]) {
-        final above = tester.getRect(find.byType(block)).bottom;
-        expect(above, lessThanOrEqualTo(card), reason: '$block');
-      }
+      final above = tester.getRect(find.byType(DailySection)).bottom;
+      expect(above, lessThanOrEqualTo(card));
+      // 首頁 ends with 今天 until more is asked for (2026-12-25).
+      expect(find.byType(FlowSection), findsNothing);
       for (final (item, page) in [
         (StartItem.entry, find.byKey(Keys.save)),
         (StartItem.accounts, find.byType(AccountsPage)),

@@ -16,6 +16,7 @@ final class Budget {
     this.limit, {
     this.warning = defaultWarning,
     this.carry = false,
+    this.carryTurns = const [],
     this.since,
     this.earlier = const [],
   });
@@ -48,7 +49,14 @@ final class Budget {
 
   /// Whether what was left of last month's limit is added to this month's:
   /// at most the whole limit, whatever last month's refunds came to.
+  /// As it stands now; what it was in a month, [carriesIn].
   final bool carry;
+
+  /// The first days of the months from which [carry] was turned on or off,
+  /// the oldest first, so the months before keep what they allowed (A56,
+  /// G13). None for one never turned, or kept before this was: [carry]
+  /// then holds for every month.
+  final List<DateTime> carryTurns;
 
   /// The first day of the first month the budget counts; null when not
   /// known.
@@ -83,6 +91,13 @@ final class Budget {
     return limit;
   }
 
+  /// Whether what the month before left was added to [year]/[month]'s.
+  bool carriesIn(int year, int month) {
+    final at = DateTime.utc(year, month);
+    final since = carryTurns.where((turn) => turn.isAfter(at)).length;
+    return since.isEven ? carry : !carry;
+  }
+
   /// This budget and [other] as one, kept under this one's name, its
   /// warning share and carry, as when [other]'s category is merged into
   /// this one's (D60). [within] (the merged category was under this one,
@@ -95,6 +110,7 @@ final class Budget {
     within ? limit : limit + other.limit,
     warning: warning,
     carry: carry,
+    carryTurns: carryTurns,
     since: within ? since : _earlier(since, other.since),
     earlier: within ? earlier : _summedSteps(this, other),
   );
@@ -105,6 +121,7 @@ final class Budget {
     limit,
     warning: warning,
     carry: carry,
+    carryTurns: carryTurns,
     since: since,
     earlier: earlier,
   );

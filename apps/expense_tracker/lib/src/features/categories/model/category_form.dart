@@ -74,11 +74,14 @@ final class CategoryForm {
     if (book == null || trimmed.isEmpty || trimmed == initial.name) {
       return null;
     }
-    if (book.categories.all.any((c) => c.name == trimmed)) {
-      return '已經有「$trimmed」這個分類，可以改用合併';
-    }
     if (book.categories.isNameFree(trimmed, except: initial.name)) {
       return null;
+    }
+    final lower = trimmed.toLowerCase();
+    for (final c in book.categories.all) {
+      if (c.name != initial.name && c.name.toLowerCase() == lower) {
+        return '已經有「${c.name}」這個分類，可以改用合併';
+      }
     }
     return reservedCategoryWords(trimmed);
   }

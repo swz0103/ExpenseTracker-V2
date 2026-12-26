@@ -27,6 +27,11 @@ void main() {
       categories: [Category('a', 'other', 1), Category('z', 'other', 1)],
     );
     expect(found.totals((_) => homeCode), {homeCode: 100, 'USD': -100});
+    // In and out apart; what only moves between accounts is in neither.
+    expect(found.flows((_) => homeCode), {
+      'USD': (gained: 0, spent: 100),
+      homeCode: (gained: 100, spent: 0),
+    });
     final b = found.only({1});
     expect(b.entries.single.id, 'b');
     expect(b.accounts, isEmpty);

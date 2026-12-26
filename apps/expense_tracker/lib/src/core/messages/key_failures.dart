@@ -6,7 +6,6 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
-import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 
 import '../platform/startup_state.dart';
@@ -82,9 +81,9 @@ String? keyRefusal(Object error) =>
 String? describeUnlockFailure(Object error, {required bool recovery}) =>
     switch (error) {
       BackupException(:final problem) => switch (problem) {
-        BackupProblem.invalidFormat => '這個檔案不是完整的記帳本備份，可能已損毀或沒有下載完',
+        BackupProblem.invalidFormat => '這個檔案不是完整的備份，可能沒有下載完',
         BackupProblem.unsupportedVersion => '這個備份是較新版本的 App 做的，請先更新 App',
-        BackupProblem.authenticationFailed => '打不開這個備份：輸入的不是它的救援碼或密碼，或檔案被改過',
+        BackupProblem.authenticationFailed => '救援碼或密碼不對，或檔案被改過',
         BackupProblem.targetNotEmpty => '這台手機上已經有帳本了',
         BackupProblem.invalidContent => '這個備份裡有 App 讀不懂的資料，沒有還原',
         BackupProblem.tooLarge =>
@@ -161,33 +160,46 @@ String? describeLocked(StartupState state) => switch (state) {
   _ => null,
 };
 
-/// When a backup was taken and how many records it holds.
+/// When a backup was taken and how much it holds.
 String describeBackup(BackupHeader header) =>
-    '${formatYMdHm(header.createdAt.toLocal())} 的備份 · ${countOf(header.rows, CountUnit.entries)}資料';
+    '${formatYMdHm(header.createdAt.toLocal())} 的備份 · ${heldIn(header.rows)}';
 
 /// What opens the backup [header] describes, said on the restore form.
 String restoreNeeds(BackupHeader header) => header.keyring.hasPassword
     ? '輸入那本帳本的密碼或救援碼'
     : header.keyring.hasPassphrase
-    ? '這份備份要用救援碼或備份密碼打開（不是 App 的密碼）'
-    : '這份備份要用救援碼打開（不是 App 的密碼）';
+    ? '要用救援碼或備份密碼打開，不是 App 的密碼'
+    : '要用救援碼打開，不是 App 的密碼';
 
-/// The label of a ledger kept before a restore, by when the backup it is
-/// was taken; [header] null when it cannot be read.
-String keptLabel(BackupHeader? header, {required bool broughtBack}) {
-  if (header == null) return '無法讀取的備份';
-  final at = formatYMdHm(header.createdAt.toLocal());
-  final from = broughtBack ? '（Google 系統備份帶回）' : '';
-  return '$at 的帳本 · ${countOf(header.rows, CountUnit.entries)}$from';
-}
+/// A ledger kept before a restore as the chooser names it: when the backup
+/// it is was taken, and what it holds; [header] null when it cannot be
+/// read.
+({String label, String detail}) keptLabel(
+  BackupHeader? header, {
+  required bool broughtBack,
+}) => header == null
+    ? (label: '無法讀取的備份', detail: '')
+    : (
+        label: formatYMdHm(header.createdAt.toLocal()),
+        detail: [heldIn(header.rows), if (broughtBack) 'Google 帶回'].join(' · '),
+      );
 
 /// The warning before a backup replaces a ledger with more records, or a
-/// newer state of the same ledger: both dates and counts.
-String olderBackupWarning(BackupHeader backup, BackupHeader current) =>
-    '要還原的備份比目前的帳本舊或筆數較少：\n'
-    '目前的帳本：${countOf(current.rows, CountUnit.entries)}（${formatYMdHm(current.createdAt.toLocal())} 留下一份）\n'
-    '要還原的備份：${countOf(backup.rows, CountUnit.entries)}（${formatYMdHm(backup.createdAt.toLocal())}）\n'
-    '還原後，目前帳本裡較新的資料會被換掉。確定要還原嗎？';
+/// newer state of the same ledger, over [backupsCompared].
+const olderBackupWarning = '目前帳本裡較新的紀錄會被換掉';
+
+/// Both of them, each with what it holds and when it was taken.
+List<({String label, String value, String? detail})> backupsCompared(
+  BackupHeader backup,
+  BackupHeader current,
+) => [
+  for (final (label, header) in [('目前的帳本', current), ('要還原的備份', backup)])
+    (
+      label: label,
+      value: heldIn(header.rows),
+      detail: formatYMdHm(header.createdAt.toLocal()),
+    ),
+];
 
 /// Whether [backup] would replace [current] with less: an earlier state of
 /// the same ledger, or fewer records.
@@ -198,3 +210,15 @@ bool backupIsOlder(BackupHeader backup, BackupHeader current) =>
 
 /// Bytes in a GiB, to say a size in GB.
 const _gib = 1024 * 1024 * 1024;
+
+/// Why [secret] cannot be the recovery code of [backup], by how it is
+/// written, said before anything is asked (A56, G06); null when it may
+/// be. Nothing is tried with it, so no wrong try is counted.
+Future<String?> codeProblem(BackupFacts? backup, String secret) async {
+  final passphrase = backup?.keyring.hasPassphrase ?? false;
+  if (passphrase && !looksLikeRecoveryCode(secret)) return null;
+  return switch (await recoveryCodeFault(secret)) {
+    null => null,
+    final fault => describeTry(fault, recovery: true, restore: true),
+  };
+}

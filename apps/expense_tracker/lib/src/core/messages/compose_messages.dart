@@ -15,9 +15,19 @@ abstract final class SaveWords {
   static const dividend = '記下股息';
 }
 
+/// Sharing one amount out among several categories.
+abstract final class SplitWords {
+  static const drop = '不分到這類';
+}
+
 /// A transfer's two ends, as its cards and the accounts under the form
 /// call them.
 abstract final class EndWords {
   static const from = '轉出帳戶';
   static const to = '轉入帳戶';
 }
+
+/// A tab with a form put aside, as a screen reader says it, and what is
+/// said as one is.
+const draftKeptWords = '有暫存';
+String draftKeptNote(String tab) => '已暫存在「$tab」';

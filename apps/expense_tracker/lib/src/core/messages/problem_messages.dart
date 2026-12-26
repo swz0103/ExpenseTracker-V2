@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart';
 import 'package:flutter/services.dart';
 
+import '../platform/build_kind.dart';
 import '../ledger/persistence/ledger_data_source.dart';
 import '../ledger/persistence/quarantine.dart' show RowSetAside;
 import '../ledger/ledger.dart'
@@ -29,8 +30,11 @@ const detailsInDiagnostics = '可在診斷匯出詳細資料';
 bool sendsToDiagnostics(String note) => note.contains(detailsInDiagnostics);
 
 /// [what] did not happen, as one sentence with where its details are:
-/// `failureNote('沒有存成圖片')` is 沒有存成圖片，可在診斷匯出詳細資料.
-String failureNote(String what) => '$what，$detailsInDiagnostics';
+/// `failureNote('沒有存成圖片')` is 沒有存成圖片，可在診斷匯出詳細資料; in the
+/// app people use, which does not name the diagnostics
+/// ([diagnosticsShown]), only what did not happen.
+String failureNote(String what, {bool shown = diagnosticsShown}) =>
+    shown ? '$what，$detailsInDiagnostics' : what;
 
 /// [sentence] closed with 。, to have another sentence follow it: a
 /// note of one sentence carries none (D81), one of several ends each.
@@ -43,9 +47,9 @@ String endSentence(String sentence) =>
 /// app, which only [failureNote] tells.
 String? actionableProblem(Object error) => switch (error) {
   KeepFailed(cause: DataSourceException(cause: RowSetAside())) ||
-  DataSourceException(cause: RowSetAside()) => '這筆變更會覆蓋一筆讀不出來、已隔離的資料，為了保護它沒有存下',
+  DataSourceException(cause: RowSetAside()) => '沒有存下：會蓋掉一筆讀不出來的資料',
   DataSourceException() || KeepFailed() => '帳本無法寫入，請重新打開 App 再試',
-  ReloadFailed() => '帳本無法重新讀取，請重新打開 App；畫面上的內容可能與已儲存的不同',
+  ReloadFailed() => '畫面可能不是最新的，請重新打開 App',
   RecordRefused(:final first) => validationMessage(first),
   StayedInTrash(:final count) => stayedInTrashNote(count),
   GoneForGood(:final count, :final also?) =>
@@ -56,7 +60,7 @@ String? actionableProblem(Object error) => switch (error) {
     count,
     marks: marks,
   ),
-  NameTaken() => '這個分類名稱已經有了，或是保留給「全部支出」「轉帳」等用途',
+  NameTaken() => '這個分類名稱已經有了，或不能使用',
   MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
   MoneyException() => '請輸入有效的金額',
   PlatformException(code: 'busy') => '上一個檔案還在處理，請稍候再試',

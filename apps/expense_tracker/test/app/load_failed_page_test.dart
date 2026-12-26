@@ -55,8 +55,8 @@ void main() {
       ),
     );
     expect(find.text('帳本檔案損毀'), findsOneWidget);
-    expect(find.textContaining('不是密碼錯誤'), findsOneWidget);
-    expect(find.textContaining('沒有建立新的空帳本'), findsOneWidget);
+    expect(find.textContaining('檔案已另外留著'), findsOneWidget);
+    expect(find.textContaining('請從備份還原'), findsOneWidget);
     await tester.tap(find.byKey(Keys.loadFailed('retry')));
     await tester.tap(find.byKey(Keys.loadFailed('restore')));
     expect(pressed, ['retry', 'restore']);
