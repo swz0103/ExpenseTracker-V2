@@ -8,8 +8,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_shape.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
-/// Savings goals, which no released version has kept yet: one with all it
-/// can hold, and one with only what it must.
+/// Savings goals, which no version before 0.23 kept: one with all it can
+/// hold, and one with only what it must.
 const _goals = [
   '{"id":"g1","name":"旅行","icon":"plane","color":1,"target":900,'
       '"since":"2026-05-01","due":"2027-03-01","opening":50,'
@@ -19,8 +19,8 @@ const _goals = [
       '"since":"2026-05-01"}',
 ];
 
-/// Purchases read from outside the book, which none has kept yet either:
-/// one with all it can hold, and one with only what it must.
+/// Purchases read from outside the book, kept since 0.23 too: one with
+/// all it can hold, and one with only what it must.
 const _captures = [
   '{"id":"c1","amount":75,"day":"2026-12-20","minute":1013,'
       '"merchant":"早餐店","lastFour":"1234","sources":[{"id":"c1",'
@@ -42,13 +42,18 @@ void bookOpeningFuzz() {
     'budgets': 'budget',
     'recurring': 'recurring',
     'trash': 'trash',
+    'goals': 'goal',
+    'captures': 'capture',
   };
 
+  // By name: a folder lists its own in an order that differs from machine
+  // to machine, and the seed would then meet other books on each.
   final fixtures = [
-    for (final d in Directory(
-      'test/fixtures/books',
-    ).listSync().whereType<Directory>())
-      jsonDecode(File('${d.path}/records.json').readAsStringSync())
+    for (final path in [
+      for (final d in Directory('test/fixtures/books').listSync())
+        if (d is Directory) d.path,
+    ]..sort())
+      jsonDecode(File('$path/records.json').readAsStringSync())
           as Map<String, Object?>,
   ];
 
