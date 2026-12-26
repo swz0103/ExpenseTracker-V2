@@ -114,7 +114,7 @@ void main() {
           const filter = EntryFilter(category: '飲食');
           var listed = 0;
           for (final e in l.entries.inMonth(2026, m)) {
-            if (!filter.shows(l, e)) continue;
+            if (!filter.shows(l.accounts, l.categories, e)) continue;
             for (final (n, v) in e.spendingParts) {
               if (n == '飲食' || n == '早餐' || n == '宵夜') listed += v;
             }

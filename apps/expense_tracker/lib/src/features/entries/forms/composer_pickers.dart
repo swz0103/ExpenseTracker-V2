@@ -22,6 +22,7 @@ import '../../../core/messages/problem_messages.dart';
 import '../../../core/messages/validation_messages.dart' show newCategoryTitle;
 import '../../../core/messages/scan_messages.dart';
 import '../../../core/platform/scan.dart';
+import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:ledger_import_export/ledger_import_export.dart';
 
@@ -164,7 +165,8 @@ extension ComposerPickers on ComposerState {
     final picked = await openPage<String>(
       '標的',
       (done) => HoldingChoices(
-        ledger: composerLedger,
+        holdings: composerLedger.holdings,
+        shares: composerLedger.shares,
         selected: form.holding,
         onPick: done,
         onAdd: viewing ? null : () => done(''),
