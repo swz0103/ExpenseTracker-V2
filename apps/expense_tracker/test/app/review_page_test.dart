@@ -309,7 +309,7 @@ void main() {
       'leaves', (tester) async {
     final ledger = book(fixes: [fixedOct1]);
     await show(tester, ReviewPage(ledger: ledger, nav: nav()));
-    expect(find.text('需要您修正（3 筆）'), findsOneWidget);
+    expect(find.text('需要你修正（3 筆）'), findsOneWidget);
     expect(find.text('已自動補上，請確認（1 筆）'), findsOneWidget);
     expect(find.text('2026/9/23 · 銀行'), findsOneWidget);
     expect(find.text('分期付款記在不是信用卡的帳戶上'), findsOneWidget);
@@ -325,7 +325,7 @@ void main() {
     await tester.tap(find.byKey(Keys.save));
     await tester.pumpAndSettle();
     expect(ledger.entries.byId('instal')!.installments, 0);
-    expect(find.text('需要您修正（2 筆）'), findsOneWidget);
+    expect(find.text('需要你修正（2 筆）'), findsOneWidget);
     expect(find.text('2026/9/23 · 銀行'), findsNothing);
   });
 
@@ -343,7 +343,7 @@ void main() {
         nav: nav(open: (r) => opened = r),
       ),
     );
-    expect(find.text('3 筆舊紀錄需要您看一下'), findsOneWidget);
+    expect(find.text('3 筆舊紀錄需要你看一下'), findsOneWidget);
     await tester.tap(find.byKey(Keys.tool(ReviewMessages.title)));
     expect(opened, AppRoutes.review);
 
@@ -396,7 +396,7 @@ void main() {
     expect(find.byKey(Keys.reviewSeen('gone')), findsNothing);
     expect(opacityOf('gone'), setAsideOpacity);
     expect(opacityOf('bare'), 1);
-    expect(find.text('需要您修正（3 筆）'), findsOneWidget);
+    expect(find.text('需要你修正（3 筆）'), findsOneWidget);
     expect(ledger.settings.autoFixes, [moved.asSeen, fixedOct1.asSeen]);
 
     await show(

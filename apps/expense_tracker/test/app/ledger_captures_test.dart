@@ -37,15 +37,15 @@ void main() {
   });
 
   test('a shop given another name in 商家 is booked under it from then on', () {
-    const told = 'GOOGLE*YOUTUBE MEMBER';
+    const told = 'SPOTIFY*MEMBER';
     final ledger = bookOf();
     final book = LedgerCaptures(ledger);
     ledger.captureCommands.hear([captureOf('a', merchant: told)]);
     book.book([draftsOf(book).single.entry]);
-    ledger.entryCommands.renameMerchant(told, 'YouTube');
-    final next = DateTime.utc(2027, 1, 20, 16, 53);
+    ledger.entryCommands.renameMerchant(told, 'Spotify');
+    final next = DateTime.utc(2027, 1, 20, 10, 24);
     ledger.captureCommands.hear([captureOf('b', merchant: told, at: next)]);
-    expect(draftsOf(book).single.entry.merchant, 'YouTube');
+    expect(draftsOf(book).single.entry.merchant, 'Spotify');
   });
 
   test('what waits is booked as an entry, taken out again by its undo', () {
@@ -112,7 +112,7 @@ void main() {
     );
     final book = LedgerCaptures(ledger);
     expect(book.categoryFor('早餐店'), starterShopping);
-    expect(book.categoryFor('GOOGLE*YOUTUBE MEMBER'), starterSubscriptions);
+    expect(book.categoryFor('SPOTIFY*MEMBER'), starterSubscriptions);
     expect(book.categoryFor('UBER *TRIP'), starterTravel);
     expect(book.categoryFor('某間小店'), feeCategory);
     // With no shop named, by what the bank says; never by the last
@@ -136,7 +136,7 @@ void main() {
     final ledger = bookOf();
     final book = LedgerCaptures(ledger);
     ledger.captureCommands.hear([
-      captureOf('a', merchant: 'GOOGLE*YOUTUBE MEMBER'),
+      captureOf('a', merchant: 'SPOTIFY*MEMBER'),
     ]);
     ledger.entryCommands.add(
       Entry(
@@ -146,7 +146,7 @@ void main() {
         amount: 75,
         account: 'cube',
         category: starterSubscriptions,
-        merchant: 'YouTube Premium',
+        merchant: 'Spotify Premium',
       ),
     );
     ledger.captureCommands
@@ -154,18 +154,18 @@ void main() {
       ..hear([
         captureOf(
           'b',
-          merchant: 'GOOGLE*YOUTUBE MEMBER',
+          merchant: 'SPOTIFY*MEMBER',
           at: DateTime.utc(2026, 12, 21, 9),
         ),
       ]);
     expect(
-      book.lastBookedAt('GOOGLE*YOUTUBE MEMBER')?.merchant,
-      'YouTube Premium',
+      book.lastBookedAt('SPOTIFY*MEMBER')?.merchant,
+      'Spotify Premium',
     );
     final next = draftsOf(book).single.entry;
     expect(
       (next.id, next.merchant, next.category),
-      ('capture-b', 'YouTube Premium', starterSubscriptions),
+      ('capture-b', 'Spotify Premium', starterSubscriptions),
     );
   });
 

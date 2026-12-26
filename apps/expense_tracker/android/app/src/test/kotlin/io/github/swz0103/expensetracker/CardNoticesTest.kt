@@ -12,8 +12,8 @@ import java.util.GregorianCalendar
 /** Which of the phone's notices are kept for the ledger, and as what. */
 class CardNoticesTest {
     private val bank = "com.cathaybk.mymobibank.android"
-    private val told = "【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/12/20 16:53" +
-        "在GOOGLE*YOUTUBE MEMBER刷卡，點擊查看消費明細"
+    private val told = "【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/12/20 10:24" +
+        "在SPOTIFY*MEMBER刷卡，點擊查看消費明細"
 
     @Test
     fun aCardNoticeOfTheBankIsKeptAsItWasWritten() {

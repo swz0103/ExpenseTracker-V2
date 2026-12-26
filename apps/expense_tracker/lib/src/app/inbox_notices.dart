@@ -46,7 +46,7 @@ Notice? _notice(List<int> plain) {
   return null;
 }
 
-/// 「2026-12-20T16:53」, the clock on the wall, in UTC as the book's days are.
+/// 「2026-12-20T10:24」, the clock on the wall, in UTC as the book's days are.
 DateTime _minute(String text) {
   final at = DateTime.parse(text);
   return dayOf(at).add(Duration(hours: at.hour, minutes: at.minute));

@@ -142,7 +142,7 @@ abstract final class NoticeWords {
   static const cathayMark = '【刷卡通知】';
 
   /// 國泰世華: 「【刷卡通知】金額NT$75元 卡號末四碼1234於 2026/12/20
-  /// 16:53在GOOGLE*YOUTUBE MEMBER刷卡，點擊查看消費明細」.
+  /// 10:24在SPOTIFY*MEMBER刷卡，點擊查看消費明細」.
   static const cathay =
       '^$cathayMark'
       r'\s*金額\s*NT\$\s*(\d[\d,]*)元\s*卡號末四碼(\S{4})\s*於\s*'
@@ -157,7 +157,7 @@ abstract final class MailWords {
   ///
   ///     卡號後4碼： 1234
   ///     卡別      行動卡號後4碼  授權日期    授權時間  消費地區
-  ///     正卡                    2026/12/20  16:53    TW
+  ///     正卡                    2026/12/20  10:24    TW
   ///     消費金額  商店名稱       消費類別    備註
   ///     NT$160                  餐飲        註一
   static const cathaySubject = '消費彙整通知';

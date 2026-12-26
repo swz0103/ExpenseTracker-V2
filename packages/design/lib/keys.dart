@@ -28,7 +28,7 @@ abstract final class Keys {
   /// Why the calculator's sum cannot be kept, under its figure.
   static const calcProblem = ValueKey('calc-problem');
 
-  /// A widget 設定 › 桌面小工具 puts on the home screen, by its name.
+  /// A widget 外觀與操作 › 桌面小工具 puts on the home screen, by its name.
   static Key placeWidget(String name) => ValueKey('place-widget:$name');
 
   /// A record listed on 待檢查紀錄, by its id (D153).

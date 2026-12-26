@@ -38,7 +38,7 @@ void main() {
       final again = captureOf(
         'w',
         from: 'wallet',
-        at: DateTime.utc(2026, 12, 20, 16, 55),
+        at: DateTime.utc(2026, 12, 20, 10, 26),
       );
       expect(captures.hear([again]), isEmpty);
       expect([for (final s in of('a').sources) s.id], ['a', 'w']);
@@ -90,7 +90,7 @@ void main() {
     test('two like it through one reader, in one reading, are two', () {
       final heard = captures.hear([
         captureOf('a'),
-        captureOf('b', at: DateTime.utc(2026, 12, 20, 16, 54)),
+        captureOf('b', at: DateTime.utc(2026, 12, 20, 10, 25)),
       ]);
       expect(heard, hasLength(2));
     });

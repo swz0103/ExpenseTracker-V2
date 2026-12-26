@@ -261,7 +261,7 @@ List<Capture>? _cathay(MailReader reader, Mail mail, MailDesk _) {
   ]);
 }
 
-/// The minute [day] (`2026/12/20`) and [minute] (`16:53`) tell of; null
+/// The minute [day] (`2026/12/20`) and [minute] (`10:24`) tell of; null
 /// when either is written otherwise, or is none of the calendar's.
 DateTime? _when(String day, String minute) =>
     switch ((_day.firstMatch(day), _minute.firstMatch(minute))) {
