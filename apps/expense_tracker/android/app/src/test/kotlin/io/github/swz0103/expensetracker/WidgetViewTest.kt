@@ -82,6 +82,14 @@ class WidgetViewTest {
         assertEquals(100, shown.pace)
     }
 
+    @Test
+    fun onlyAnOverspentBudgetFillsItsBarRed() {
+        assertEquals(R.color.widget_expense_button, WidgetView.barColor("over"))
+        for (state in listOf("", "within", "near")) {
+            assertEquals(R.color.widget_fill, WidgetView.barColor(state))
+        }
+    }
+
     // Written on Tuesday 2026-10-20: Sunday and Monday nothing, Tuesday
     // the most. The days ahead as the app worked them out (home_widget.dart).
     private val written = snapshot.copy(

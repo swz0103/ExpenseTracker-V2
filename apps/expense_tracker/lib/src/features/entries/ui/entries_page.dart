@@ -540,7 +540,7 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// The quick menu of [e] where it was long pressed, [at] (H2).
   void _menu(Entry e, Offset at) {
-    Haptics.selection();
+    Haptics.medium();
     final ledger = widget.ledger;
     final change = widget.nav.changeEntry;
     final plain = e.type == EntryType.expense || e.type == EntryType.income;
