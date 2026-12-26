@@ -4,7 +4,6 @@ import 'package:expense_tracker/src/core/widgets/shown_amounts.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_groups.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_trend.dart';
-import 'package:expense_tracker/src/features/accounts/ui/accounts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';

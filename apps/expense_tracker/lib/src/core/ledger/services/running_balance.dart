@@ -1,5 +1,6 @@
 import '../models/models.dart';
-import '../card_cycle.dart';
+
+import 'package:ledger_accounts/billing.dart';
 
 /// One account's changes in date order with the balance up to each of
 /// them, so a balance on any day is one search. A purchase in instalments

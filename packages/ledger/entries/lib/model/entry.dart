@@ -274,6 +274,10 @@ final class Entry {
     _ => 0,
   };
 
+  /// A visit to its [merchant], as a shop's times and sums count them:
+  /// spending there. A refund gives back of one and is none itself.
+  bool get isVisit => type == EntryType.expense && merchant.isNotEmpty;
+
   /// A capital reduction: the company takes back [shares] (negative) and
   /// returns [amount] in cash, which lowers the cost rather than earning.
   bool get isReduction => type == EntryType.dividend && shares < 0;

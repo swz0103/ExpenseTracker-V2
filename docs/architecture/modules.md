@@ -113,7 +113,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 **卡片怎麼請款**（`BillingPolicy`，`packages/ledger/accounts/lib/billing.dart`）：
 
 - 一張卡的結帳日與繳款日（某一期排定結帳日的，或現在設定的）、某天落在哪一期帳單、到哪天請了幾期，都問這一個介面。卡片頁的設定與帳戶頁都顯示同一個答案。
-- App 的預設是 `core/ledger/card_cycle.dart` 的 `ScheduleBilling`，照卡片自己的帳期答。`Ledger.billing` 交給帳單（`StatementService.statement`、`billedPeriods`）、卡片頁（`CardSummary` 的結帳日、繳款日、下次結帳）與帳戶頁（新增卡片時的「每月 N 日繳款」）。
+- App 的預設是 `ledger_accounts` 的 `ScheduleBilling`（`model/card_cycle.dart`），照卡片自己的帳期答。`Ledger.billing` 交給帳單（`StatementService.statement`、`billedPeriods`）、卡片頁（`CardSummary` 的結帳日、繳款日、下次結帳）與帳戶頁（新增卡片時的「每月 N 日繳款」）。
 - `test/scenarios/cards/billing_policy_test.dart` 檢查三者一年半裡每天、每種卡（預設、改過日子、挪過結帳）都一致，換一個 policy 時三者一起跟著換。
 - 分期怎麼拆不在介面上：拆法只有一處，`domain` 的 `installmentShares`。餘額（`BalanceService` 經 `CardBilling` 的請款步驟）與記帳表單的預覽都讀它；只讓一部分經 policy 會變成兩條路。
 - 要讓餘額也經 policy，等快取與讀者搬進共用套件時再把拆法一起放上介面。
@@ -143,7 +143,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - `lib/src/calc/card_summary.dart` 的 `CardSummary`（本期帳單、未出帳、可用額度、分期、今年回饋與年費、繳款與記一筆的草稿）經 `CardBook`（`lib/src/model/card_book.dart`）讀帳本，帳期問 `CardBook.billing`（`BillingPolicy`）。
 - App 的實作是 `app/ledger_cards.dart` 的 `LedgerCards`：帳單是 `StatementService` 的；餘額、下期與未請款是 `BalanceService` 的；挪結帳日是 `AccountCommands.moveClose`。
 - `CardsLooks` 由 App 交給模組：類別圖示、帳戶動作、紀錄列、帳單狀態的說法（`cardBillWords`，帳戶頁與總覽也用）、選日子、被拒絕的說法與帳戶表單。
-- 留在 App：繳卡款與記一筆經記帳表單寫入；分期入帳（`card_cycle.dart`）；`StatementService`（總覽、提醒也讀）；帳期的命令（`AccountCommands`）。
+- 留在 App：繳卡款與記一筆經記帳表單寫入；`StatementService`（總覽、提醒也讀）；帳期的命令（`AccountCommands`）。
 - 還沒用：修訂者（分期）、`sheetClaims`（未出帳分期，見缺口）。要的話再加回：記帳表單的欄位（分期）、提醒（繳款日）、紀錄列的標記。
 
 ### investments

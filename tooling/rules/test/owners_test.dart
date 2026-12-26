@@ -26,7 +26,7 @@ void main() {
     // As the baseline: an item made owned lowers this, and a new
     // scattered one is a decision written here. The plan of each says
     // how it becomes owned; docs/roadmap.md says which go first.
-    const scatteredNow = 20;
+    const scatteredNow = 3;
     final scattered = [
       for (final i in items)
         if (i['status'] == 'scattered') i['id'],
@@ -86,7 +86,7 @@ void main() {
       for (final i in items)
         if (i['status'] == 'scattered') i,
     ];
-    expect(scattered, hasLength(20));
+    expect(scattered, hasLength(3));
     for (final i in scattered) {
       final plan = i['plan'];
       expect(plan, isA<String>(), reason: '${i['id']} has no plan');

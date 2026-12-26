@@ -2,11 +2,11 @@ import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, Listenable, ValueNotifier;
-import 'package:ledger_accounts/billing.dart' show BillingPolicy;
+import 'package:ledger_accounts/billing.dart'
+    show BillingPolicy, ScheduleBilling;
 import 'package:ledger_entries/model/budget_reads.dart' show BudgetSpending;
 
 import 'amount_visibility.dart';
-import 'card_cycle.dart' show ScheduleBilling;
 import 'cache/query_cache.dart';
 import 'cache/topic.dart';
 import 'cache/topic_notifier.dart';
@@ -52,8 +52,6 @@ import 'services/name_service.dart';
 import 'services/search_service.dart';
 import 'review/review_index.dart';
 import 'services/statement_service.dart';
-
-export 'card_cycle.dart';
 
 export 'package:ledger_accounts/billing.dart';
 

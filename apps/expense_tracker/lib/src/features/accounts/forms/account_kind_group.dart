@@ -10,7 +10,6 @@ import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/icons.dart' show groupName;
 import '../../../core/messages/validation_messages.dart'
     show kindChangeInUseWords, kindChangeQuestion;
-import '../ui/accounts.dart' show walletKinds;
 import 'account_editor_state.dart';
 
 // 類型 on the account form: the kinds offered, and a kind changed only as

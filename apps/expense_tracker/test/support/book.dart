@@ -1,6 +1,4 @@
 import 'package:core/fx/dated_figures.dart' show MarketHistory;
-import 'package:expense_tracker/src/core/ledger/card_cycle.dart'
-    show ScheduleBilling;
 import 'package:expense_tracker/src/core/ledger/cache/query_cache.dart';
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/account_repository.dart';
@@ -20,6 +18,7 @@ import 'package:expense_tracker/src/core/ledger/services/search_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/recurring_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/report_service.dart';
 import 'package:expense_tracker/src/core/ledger/services/statement_service.dart';
+import 'package:ledger_accounts/billing.dart' show ScheduleBilling;
 
 /// The day every service test is asked on: a Sunday.
 final day = DateTime.utc(2026, 10, 4);

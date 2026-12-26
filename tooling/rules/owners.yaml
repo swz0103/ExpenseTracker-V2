@@ -224,9 +224,10 @@ items:
     layer: ledger
     owner:
       - packages/ledger/entries/lib/model/entry.dart
-    target: packages/ledger/entries/lib/rules/
-    status: scattered
-    plan: "One table of which entry types count as spending or income (refunds included) in packages/ledger/entries/lib/rules, read by reports, budgets and the widget."
+    target: packages/ledger/entries/lib/model/
+    status: owned
+    guard:
+      - packages/ledger/entries/test/model/entry_test.dart
   # ARC-06: netWorth(day) is the one walk of what is held and owed (D63);
   # worthOf / ratedWorthOf are an account's part of it, at the rates of
   # the day (today's by the dated table too, not the rates map alone);
@@ -323,9 +324,8 @@ items:
     target: modules/loans/lib/src/model/
     status: owned
   # 2.0: the day each instalment is billed is domain's
-  # installmentBillingDays alone; the card cycle asks it. The cycle
-  # itself is still in two. What a refund cancels of a purchase in
-  # instalments is domain's refundedInstalments alone (the card cycle's
+  # installmentBillingDays alone; the card cycle asks it. What a
+  # refund cancels of a purchase in instalments is domain's refundedInstalments alone (the card cycle's
   # cancelledBy). P4-6: what the statements, a card's
   # page and 我的帳戶 read of a card's days, its statements and the
   # instalments billed is BillingPolicy (ledger_accounts); how they are
@@ -338,10 +338,11 @@ items:
       - packages/domain/lib/src/credit_cards/installments.dart
       - packages/domain/lib/src/credit_cards/card_billing.dart
       - packages/ledger/accounts/lib/model/billing_policy.dart
-      - apps/expense_tracker/lib/src/core/ledger/card_cycle.dart
-    target: packages/domain/lib/src/credit_cards/
-    status: scattered
-    plan: "card_cycle.dart's cycle maths moves into packages/domain credit_cards beside card_billing.dart; the app keeps only the reads."
+      - packages/ledger/accounts/lib/model/card_cycle.dart
+    target: packages/ledger/accounts/lib/model/ + packages/domain/lib/src/credit_cards/
+    status: owned
+    guard:
+      - packages/ledger/accounts/test/model/card_cycle_test.dart
   # Work package 2.0's journal of postings is removed (ADR-0014): what an
   # earlier version kept of it in the file is let go as the book opens,
   # its room given back.
@@ -399,25 +400,36 @@ items:
       # Review 158, R158-7: the form's bar and the page's carry read the
       # service's allowance, not their own.
       - modules/budgets/test/feature/budgets_page_test.dart
+  # The service tells which periods are open and which a hand-written entry
+  # stands for; recurring_schedule.dart only sets a month out by day and
+  # asks it (RecurringReads.byHand).
   - id: recurring-due
     what: 定期項目哪幾期到期
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
       - modules/recurring/lib/src/calc/recurring_schedule.dart
-    target: modules/recurring/lib/src/calc/
-    status: scattered
-    plan: "recurring_schedule.dart's due periods move into recurring_service (then packages/ledger/recurring); the editor asks it."
+    target: apps/expense_tracker/lib/src/core/ledger/services/ + modules/recurring/lib/src/calc/
+    status: owned
+    guard:
+      - apps/expense_tracker/test/scenarios/ledger/recurring_hand_entries_test.dart
+  # Whether two words name one shop is asked of ShopMatch alone, as near
+  # as each source needs. What else must agree is each asker's own: a
+  # file's line against the book, an invoice against an entry, an entry
+  # by hand against its recurring item.
   - id: duplicate-detection
     what: 重複判斷（匯入、發票、定期對手動）
     layer: ledger
     owner:
-      - modules/import_export/lib/src/calc/import_reader.dart
+      - packages/domain/lib/src/data_exchange/shop_match.dart
+      - modules/import_export/lib/src/calc/book_matches.dart
       - modules/import_export/lib/src/calc/invoices.dart
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart
     target: packages/domain/lib/src/data_exchange/
-    status: scattered
-    plan: "One duplicate test (day, amount, account, merchant) in packages/domain, used by import_reader, invoices and recurring_service."
+    status: owned
+    guard:
+      - packages/domain/test/data_exchange/shop_match_test.dart
+      - modules/import_export/test/calc/book_matches_test.dart
   # Decision D93: the one rule for a day read from an imported file
   # (CSV lines, e-invoice M lines and the ministry's CSV).
   - id: import-dates
@@ -467,10 +479,14 @@ items:
     what: 預設帳戶與排序規則
     layer: ledger
     owner:
-      - apps/expense_tracker/lib/src/features/accounts/ui/sort_accounts.dart
+      - packages/ledger/accounts/lib/model/account_order.dart
     target: packages/ledger/accounts/lib/model/
-    status: scattered
-    plan: "sort_accounts.dart's rule moves into the accounts model (packages/ledger/accounts/lib/model); pages only call it."
+    status: owned
+    guard:
+      - packages/ledger/accounts/test/model/account_order_test.dart
+  # Each kind of notice is decided in one file: what falls due, the
+  # mornings that tell it, the budgets past a mark, the evening's nudge,
+  # and the lottery's days, which a module cannot tell of itself.
   - id: reminder-content
     what: 該提醒什麼
     layer: ledger
@@ -480,9 +496,10 @@ items:
       - apps/expense_tracker/lib/src/features/reminders/model/budget_notices.dart
       - apps/expense_tracker/lib/src/features/reminders/model/evening_nudges.dart
       - apps/expense_tracker/lib/src/app/lottery_mornings.dart
-    target: apps/expense_tracker/lib/src/features/reminders/model/
-    status: scattered
-    plan: "reminders.dart decides what is due; the notices only word and time it. The lottery's mornings are the app's until a module can tell of a day itself."
+    target: apps/expense_tracker/lib/src/features/reminders/model/ + apps/expense_tracker/lib/src/app/
+    status: owned
+    guard:
+      - apps/expense_tracker/test/scenarios/reminders/shared_plan_property_test.dart
 
   # ---- app ----
   - id: ledger-writes
@@ -493,6 +510,10 @@ items:
     target: apps/expense_tracker/lib/src/core/ledger/commands/
     status: scattered
     plan: "Every write through EntryCommands.save (1.4); the shared bookkeeping of what a refusal undoes is entry_bookkeeping.dart (TIDY-1B, review 32 3.2)."
+  # Each reads its own: names in use, the search, an entry's relations and
+  # what is usual, sums over days. Who owes what is worked out by
+  # packages/ledger/entries (rules/owed_sums.dart), which report_service
+  # only hands the book to.
   - id: ledger-reads
     what: 讀取與彙總
     layer: app
@@ -507,10 +528,9 @@ items:
       # entry_query_service).
       - apps/expense_tracker/lib/src/core/ledger/services/search_service.dart
     target: apps/expense_tracker/lib/src/core/ledger/services/
-    status: scattered
+    status: owned
     guard:
       - apps/expense_tracker/test/scenarios/ledger/cache_keys_test.dart
-    plan: "Names are name_service's and the search search_service's (done); left: report_service keeps only the report shapes (owedBy to the debts), entry_query_service an entry's relations (groups, trades, refunds) and what is usual."
   - id: cache-invalidation
     what: 快取何時失效
     layer: app
@@ -649,8 +669,9 @@ items:
       - apps/expense_tracker/lib/src/core/ledger/persistence/market_sync.dart
       - apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/expensetracker/MarketWorker.kt
     target: apps/expense_tracker/lib/src/features/investments/model/
-    status: scattered
-    plan: "MarketWorker.kt is handed the hosts and the size limit by market_feed.dart (review 2 K4) and keeps no rule of its own; the repository only stores."
+    status: owned
+    guard:
+      - apps/expense_tracker/test/rules/kotlin_mirrors_test.dart
   # Review 22 finding 5: the update feed and Drive follow a redirect only
   # to https and read a body only up to a limit, through one helper.
   - id: app-https-limits
@@ -697,8 +718,9 @@ items:
       - apps/expense_tracker/lib/src/core/ledger/commands/trash_commands.dart
       - apps/expense_tracker/lib/src/features/entries/ui/trash_section.dart
     target: apps/expense_tracker/lib/src/core/ledger/commands/
-    status: scattered
-    plan: "Undo now has one owner (undo-confirm, D82); fold the trash's own restore paths in trash_commands and trash_section into it."
+    status: owned
+    guard:
+      - apps/expense_tracker/test/rules/undo_rules_test.dart
   # D82: what can be undone is told with 復原 (showUndo) from the Undo its
   # command gives back; what cannot is asked first. Entries are deleted
   # by deleteEntries alone.
@@ -770,9 +792,11 @@ items:
       - apps/expense_tracker/lib/src/core/navigation/nav.dart
       - apps/expense_tracker/lib/src/core/platform/quick_action.dart
       - apps/expense_tracker/lib/src/app/shell.dart
-    target: apps/expense_tracker/lib/src/core/navigation/
-    status: scattered
-    plan: "Quick actions and widget taps resolve through nav.dart's one table; shell.dart only hosts."
+    target: apps/expense_tracker/lib/src/core/navigation/ + apps/expense_tracker/lib/src/app/
+    status: owned
+    guard:
+      - apps/expense_tracker/test/rules/layers_test.dart
+      - apps/expense_tracker/test/app/shell_test.dart
   - id: permission-prompts
     what: 權限詢問
     layer: app
@@ -847,8 +871,10 @@ items:
       - packages/design/lib/settings_colors.dart
       - packages/design/lib/widget_colors.dart
     target: packages/design/lib/
-    status: scattered
-    plan: "DS-1: colour tokens into lib/design_system/tokens; settings_colors and widget_colors derived from theme.dart's scale."
+    status: owned
+    guard:
+      - tooling/architecture_checks/test/app_syntax_test.dart
+      - apps/expense_tracker/test/rules/widget_colors_test.dart
   # appFont: the theme, canvas text and the preview frame take it; rule B5.
   - id: app-font
     what: 字型（Nunito 與中文後備字型）
@@ -865,8 +891,11 @@ items:
       - packages/design/lib/spacing.dart
       - packages/design/lib/shape.dart
     target: packages/design/lib/
-    status: scattered
-    plan: "DS-1: one token file for type, spacing and touch size under lib/design_system/tokens; unused Space steps pruned (review 32, 4.5)."
+    status: owned
+    guard:
+      - tooling/architecture_checks/test/app_syntax_test.dart
+      - tooling/architecture_checks/test/app_design_syntax_test.dart
+      - apps/expense_tracker/test/rules/accessibility_test.dart
   - id: dialogs-sheets-pickers
     what: 對話框、面板、選擇器、計算機、清單列
     layer: design_system
@@ -876,9 +905,10 @@ items:
       - apps/expense_tracker/lib/src/core/widgets/pickers.dart
       - apps/expense_tracker/lib/src/core/widgets/calculator.dart
       - apps/expense_tracker/lib/src/core/widgets/entry_tile.dart
-    target: packages/design/lib/components/
-    status: scattered
-    plan: "WP-E: every dialog through dialogs.dart (the raw AlertDialogs of review 32 go); pickers and panels move to lib/design_system/components."
+    target: packages/design/lib/components/ + apps/expense_tracker/lib/src/core/widgets/
+    status: owned
+    guard:
+      - tooling/architecture_checks/test/app_design_syntax_test.dart
   # core/widgets/shown_amounts.dart only passes a book's 隱藏金額 switch
   # (core/ledger/amount_visibility.dart) on to display/.
   - id: amount-display
@@ -907,20 +937,24 @@ items:
     what: 表單的草稿、返回、錯誤、鍵盤
     layer: design_system
     owner:
+      - packages/design/lib/edit_guard.dart
       - apps/expense_tracker/lib/src/features/entries/forms/form_frame.dart
       - apps/expense_tracker/lib/src/core/ledger/repositories/draft_repository.dart
-    target: apps/expense_tracker/lib/src/features/entries/forms/
-    status: scattered
-    plan: "form_frame.dart owns every form's back, draft and error behaviour (D83-D85); draft_repository only stores."
+    target: packages/design/lib/ + apps/expense_tracker/lib/src/features/entries/forms/
+    status: owned
+    guard:
+      - apps/expense_tracker/test/rules/edit_forms_rules_test.dart
   - id: empty-error-states
     what: 空白與錯誤狀態的畫面
     layer: design_system
     owner:
+      - packages/design/lib/components/boards.dart
       - packages/design/lib/feedback.dart
       - apps/expense_tracker/lib/src/core/widgets/problem_note.dart
     target: packages/design/lib/components/
-    status: scattered
-    plan: "One empty/error block in feedback.dart, problem_note its variant (with the FIX-R32 notes)."
+    status: owned
+    guard:
+      - tooling/architecture_checks/test/app_design_syntax_test.dart
   - id: all-text
     what: 所有文字
     layer: design_system
@@ -939,9 +973,12 @@ items:
       - apps/expense_tracker/lib/src/core/widgets/icons.dart
       - packages/design/lib/haptics.dart
       - packages/design/lib/motion.dart
-    target: packages/design/lib/
-    status: scattered
-    plan: "DS-1: icons, haptics and motion tokens into lib/design_system; which save earns the heavier knock is asked of BudgetService (review 32, 3.1)."
+    target: packages/design/lib/ + apps/expense_tracker/lib/src/core/widgets/
+    status: owned
+    guard:
+      - tooling/architecture_checks/test/app_design_syntax_test.dart
+      - apps/expense_tracker/test/design_system/motion_test.dart
+      - packages/design/test/haptics_test.dart
 
   # ---- data ----
   - id: data-format-migration
@@ -1004,11 +1041,10 @@ items:
       - apps/expense_tracker/lib/src/app/android/platform_channel.dart
       - apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/expensetracker/ChannelHandler.kt
     target: apps/expense_tracker/lib/src/app/android/
-    status: scattered
+    status: owned
     guard:
       - apps/expense_tracker/test/scenarios/app/channel_test.dart
       - apps/expense_tracker/test/core/messages/native_messages_test.dart
-    plan: "Method names and argument keys in one table on each side (Kotlin constants checked by channel_test)."
   - id: build-flavor
     what: 這個版本能不能自己更新（sideload 或 play）
     layer: app

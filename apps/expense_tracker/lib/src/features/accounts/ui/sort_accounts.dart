@@ -14,11 +14,12 @@ import '../../../core/widgets/shown_amounts.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_accounts/model.dart';
 
 import 'accounts.dart';
 
 class SortAccountsPageState extends State<SortAccountsPage> {
-  late final _order = walletAccounts(widget.ledger);
+  late var _order = walletAccounts(widget.ledger);
   var _by = SortAccountsBy.hand;
 
   void _sortBy(SortAccountsBy by) {
@@ -26,39 +27,24 @@ class SortAccountsPageState extends State<SortAccountsPage> {
     Haptics.selection();
     setState(() {
       _by = by;
-      switch (by) {
-        case SortAccountsBy.hand:
-          _order
-            ..clear()
-            ..addAll(walletAccounts(ledger));
-        case SortAccountsBy.balance:
-          _order.sort(
-            (a, b) => ledger.balanceService
-                .worthOf(b)
-                .compareTo(ledger.balanceService.worthOf(a)),
-          );
-        case SortAccountsBy.recent:
-          final last = ledger.entryQueryService.lastUsedOn;
-          final never = DateTime.utc(1);
-          _order.sort(
-            (a, b) => (last[b.id] ?? never).compareTo(last[a.id] ?? never),
-          );
-      }
+      _order = switch (by) {
+        SortAccountsBy.hand => walletAccounts(ledger),
+        SortAccountsBy.balance => accountsByWorth(
+          _order,
+          ledger.balanceService.worthOf,
+        ),
+        SortAccountsBy.recent => accountsByLastUse(
+          _order,
+          ledger.entryQueryService.lastUsedOn,
+        ),
+      };
     });
   }
 
-  void _byKind() {
-    final ledger = widget.ledger;
-    final first = {for (final (i, a) in ledger.accounts.open.indexed) a.id: i};
-    setState(() {
-      _order.sort((a, b) {
-        final byKind = walletKinds
-            .indexOf(a.kind)
-            .compareTo(walletKinds.indexOf(b.kind));
-        return byKind != 0 ? byKind : first[a.id]!.compareTo(first[b.id]!);
-      });
-    });
-  }
+  void _byKind() => setState(() {
+    _order = accountsByKind(widget.ledger.accounts.open);
+    _by = SortAccountsBy.hand;
+  });
 
   void _done() {
     widget.ledger.accountCommands.placeAccounts([for (final a in _order) a.id]);
@@ -74,10 +60,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
         horizontal: Space.s4,
         vertical: Space.s3,
       ),
-      onTap: () {
-        _byKind();
-        setState(() => _by = SortAccountsBy.hand);
-      },
+      onTap: _byKind,
       // 48 dp to tap, with the padding.
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Space.s6),
