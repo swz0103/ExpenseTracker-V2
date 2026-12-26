@@ -66,4 +66,15 @@ void main() {
     );
     expect(Lot(day, 0, 0).shares, 0);
   });
+
+  test("a share's move is the close's own, or the change over the shares", () {
+    // 3,000 over 1,000 shares; 612,500 less the 3,000 before it.
+    expect((held.move, held.before), (3.0, 609500));
+    final told = held.withChange(600, move: 3, before: 121900);
+    expect((told.change, told.move, told.before), (600, 3.0, 121900));
+    final copied = told.copyWith(cost: 1);
+    expect((copied.move, copied.before), (3.0, 121900));
+    expect(worthBefore([held, told]), 731400);
+    expect(held.copyWith(shares: 0).move, 0);
+  });
 }

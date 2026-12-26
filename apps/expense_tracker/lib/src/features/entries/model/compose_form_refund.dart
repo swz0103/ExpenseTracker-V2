@@ -44,10 +44,10 @@ extension RefundFields on ComposeForm {
     if (received != null) return null;
     final market = ledger.marketData;
     if (toCurrency == homeCode) return _rateLine(market.rateOn(currency, date));
-    final selling = market.rateOn(toCurrency, date, side: BoardSide.selling);
-    final into = selling != null
-        ? _rateLine(selling, selling: true)
-        : _rateLine(market.rateOn(toCurrency, date));
+    final into = _rateLine(
+      market.rateOn(toCurrency, date, side: BoardSide.selling) ??
+          market.rateOn(toCurrency, date),
+    );
     if (currency == homeCode || into == null) return into;
     // Foreign to foreign: both rates it is worked out at, each with its
     // own day or estimate (review 67 #2).
@@ -58,7 +58,7 @@ extension RefundFields on ComposeForm {
   /// The words for a rate [found] for the entry's day: a board kept for
   /// it or before it named by its day (D58), today's as today's; a day
   /// gone by valued at today's rate is an estimate (R5, D123).
-  String? _rateLine(FigureOn? found, {bool selling = false}) {
+  String? _rateLine(FigureOn? found) {
     final today = ledger.today;
     return switch (found) {
       null => null,
@@ -70,26 +70,21 @@ extension RefundFields on ComposeForm {
         found: FoundOn.today || FoundOn.todayEarlierTooOld,
       )
           when of != BusinessDate.of(today) =>
-        estimatedAtKeptRate(
-          figure,
-          of.asUtcMidnight,
-          today: today,
-          selling: selling,
-        ),
+        estimatedAtKeptRate(figure, of.asUtcMidnight, today: today),
       (:final figure, found: FoundOn.today, of: _) =>
         date.isBefore(today)
-            ? estimatedAtTodaysRate(figure, selling: selling)
-            : todaysRate(figure, selling: selling),
+            ? estimatedAtTodaysRate(figure)
+            : todaysRate(figure),
       (:final figure, found: FoundOn.todayEarlierTooOld, of: _) =>
         date.isBefore(today)
-            ? estimatedPastOldBoard(figure, selling: selling)
-            : todaysRate(figure, selling: selling),
+            ? estimatedPastOldBoard(figure)
+            : todaysRate(figure),
       (:final figure, :final of?, found: _)
           when ledger.marketData.history.foldedMonths.contains(of) =>
-        rateOfMonthEnd(figure, of.asUtcMidnight, selling: selling),
+        rateOfMonthEnd(figure, of.asUtcMidnight),
       (:final figure, :final of?, found: _) when of != BusinessDate.of(today) =>
-        rateOfDay(figure, of.asUtcMidnight, today: today, selling: selling),
-      (:final figure, of: _, found: _) => todaysRate(figure, selling: selling),
+        rateOfDay(figure, of.asUtcMidnight, today: today),
+      (:final figure, of: _, found: _) => todaysRate(figure),
     };
   }
 

@@ -125,8 +125,8 @@ void main() {
     await notifier.idle;
     final near = port.posted.single;
     expect(near.title, '「飲食」預算已用 85%');
-    // October has 11 days left after the 20th.
-    expect(near.text, '還剩 150，這個月還有 11 天');
+    // October has 12 days left, the 20th among them.
+    expect(near.text, '還剩 150，這個月還有 12 天');
     expect(near.quick, QuickAction.budgets);
     expect([for (final a in near.actions) a.label], ['看預算']);
     // The budget by an id, never its name (review 34), under this
@@ -148,7 +148,7 @@ void main() {
     // The same day and the same budget, another notice.
     expect(port.posted, hasLength(2));
     expect(port.posted.last.title, '「飲食」預算已超支');
-    expect(port.posted.last.text, '超出 100，這個月還有 11 天');
+    expect(port.posted.last.text, '超出 100，這個月還有 12 天');
     expect(port.posted.last.tag, tag);
     ledger.entryCommands.add(spend('e', 10));
     await notifier.idle;

@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,8 +34,8 @@ void main() {
                   builder: (_) => Scaffold(
                     body: BudgetMonthPicker(
                       book: pageBook(_book()),
-                      chosen: YearMonth(2026, 10),
-                      first: YearMonth(2026, 8),
+                      chosen: YearMonth(2026, 7),
+                      first: YearMonth(2026, 7),
                       last: YearMonth(2026, 10),
                     ),
                   ),
@@ -50,16 +51,15 @@ void main() {
     await tester.pumpAndSettle();
     Color? toneOf(String text) =>
         tester.widget<Text>(find.text(text)).style!.color;
-    expect(find.text('2026'), findsOneWidget);
+    // Its one year, with no other to go to.
+    expect(find.text('2026 年'), findsOneWidget);
+    expect(find.byType(ChoicePill), findsNothing);
     expect(toneOf('超支'), AppColors.negative);
     // 30% is within, 60% past the 50% warning: not only from nine in ten.
     expect(toneOf('30%'), AppColors.muted);
     expect(toneOf('60%'), AppColors.goldText);
-    // No year before or after the book's months.
-    final arrows = tester.widgetList<IconButton>(find.byType(IconButton));
-    expect(arrows.every((b) => b.onPressed == null), isTrue);
     // A month outside them cannot be picked; one inside is.
-    await tester.tap(find.text('7 月'));
+    await tester.tap(find.text('6 月'));
     await tester.pumpAndSettle();
     expect(picked, isNull);
     await tester.tap(find.text('9 月'));

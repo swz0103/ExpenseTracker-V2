@@ -42,6 +42,7 @@ class TodayWidget : AppWidgetProvider() {
             views.visible(R.id.today_detail, detail && now.dayDetail.isNotEmpty())
             views.visible(R.id.today_bar, bar && shown.dayProgress != null)
             views.setProgressBar(R.id.today_bar, 100, shown.dayProgress ?: 0, false)
+            SummaryWidget.fillBar(views, R.id.today_bar, shown.dayState)
             views.setOnClickPendingIntent(
                 R.id.today_body,
                 if (shown.hidden) MainActivity.opening(context, "", 8) else MainActivity.opening(context, "budgets", 9),

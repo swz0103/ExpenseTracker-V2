@@ -29,6 +29,7 @@ final class ImportReader {
     this.book,
     this.fallback, {
     this.signs = SpendingSigns.none,
+    this.negativeSpending = false,
     this.reading,
     this.mostlyNegative = false,
     this.fewSigned = false,
@@ -44,6 +45,9 @@ final class ImportReader {
   /// How the file writes its 支出 amounts, found from all its lines
   /// before the first is read (D139).
   final SpendingSigns signs;
+
+  /// Whether some 支出 of the file is below zero ([Import.negativeSpending]).
+  final bool negativeSpending;
 
   /// What a positive amount is, for a file with no 類型 column (D155):
   /// as spending, every line is read as a 支出 of a plain file.
@@ -187,7 +191,7 @@ final class ImportReader {
   String _categoryNamed(String name, {required bool income}) {
     final other = income ? otherIncomeCategory : feeCategory;
     if (name.isEmpty) return other;
-    if (_categoryByName[name] case final c?) {
+    if (_categoryByName[name] ?? _inOtherCapitals(name) case final c?) {
       return c.income == income ? c.name : other;
     }
     // A name the book keeps for itself is not made a category.
@@ -202,6 +206,16 @@ final class ImportReader {
     _categories.add(made);
     _categoryByName[name] = made;
     return name;
+  }
+
+  /// The category whose name is [name] but for its capitals: CoffeeT and
+  /// coffeet are one (A56, G28).
+  Category? _inOtherCapitals(String name) {
+    final lower = name.toLowerCase();
+    for (final MapEntry(:key, :value) in _categoryByName.entries) {
+      if (key.toLowerCase() == lower) return _categoryByName[name] = value;
+    }
+    return null;
   }
 
   /// The id the entry of a line takes: the 編號 [written], unless the
@@ -1188,6 +1202,7 @@ final class ImportReader {
       problems: [for (final (_, (_, why)) in problems) why],
       estimated: {for (final e in kept) e.id: ?_estimated[e.id]},
       signs: signs,
+      negativeSpending: negativeSpending,
       untyped: reading != null,
       reading: reading,
       untypedMostlyNegative: reading != null && mostlyNegative,

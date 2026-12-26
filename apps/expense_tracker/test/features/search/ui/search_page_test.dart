@@ -74,7 +74,7 @@ void main() {
     await go(tester, [SearchWords.seeAllRecords]);
     final page = tester.widget<EntriesPage>(find.byType(EntriesPage));
     expect(page.search, '家');
-    expect(find.text('搜尋「家」'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '家'), findsOneWidget);
 
     // Back to the search as it was, then to 首頁.
     await back(tester);
@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.byKey(Keys.tab(Words.records)));
     await tester.pumpAndSettle();
     expect(find.byType(EntriesPage), findsOneWidget);
-    expect(find.text('搜尋「家」'), findsNothing);
+    expect(find.widgetWithText(TextField, '家'), findsNothing);
   });
 
   testWidgets('a kind shows all of it, and what is found opens where it '

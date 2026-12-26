@@ -128,9 +128,9 @@ final class FigureFit {
   );
 }
 
-/// Cards two to a row, each row as tall as its tallest card, so a card
-/// grows with larger text and its neighbour grows with it; one to a row
-/// when [fit] says their figures do not fit two to a row.
+/// Cards two to a row, or [columns], each row as tall as its tallest card,
+/// so a card grows with larger text and its neighbour grows with it; as
+/// many fewer to a row as [fit] says their figures need, down to one.
 class CardGrid extends StatelessWidget {
   const CardGrid(
     this.children, {
@@ -155,13 +155,16 @@ class CardGrid extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, box) {
-        final card = (box.maxWidth - gap * (columns - 1)) / columns;
+        var across = columns;
+        while (across > 1 &&
+            !fit.within(
+              context,
+              (box.maxWidth - gap * (across - 1)) / across,
+            )) {
+          across--;
+        }
         return Column(
-          children: rowsOf(
-            children,
-            columns: fit.within(context, card) ? columns : 1,
-            gap: gap,
-          ),
+          children: rowsOf(children, columns: across, gap: gap),
         );
       },
     );

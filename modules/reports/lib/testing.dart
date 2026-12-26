@@ -6,5 +6,7 @@ library;
 export 'src/calc/comparison.dart';
 export 'src/calc/report.dart';
 export 'src/calc/report_period.dart';
+export 'src/feature/category_bubbles.dart';
+export 'src/feature/category_trends.dart';
 export 'src/feature/report_blocks.dart';
 export 'src/feature/reports.dart';

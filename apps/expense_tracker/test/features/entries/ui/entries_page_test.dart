@@ -1,8 +1,11 @@
+import 'package:design/haptics.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:design/keys.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/model/listed_days.dart';
+import 'package:expense_tracker/src/features/entries/ui/entries_search.dart';
+import 'package:expense_tracker/src/features/entries/ui/week_fold.dart';
+import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/core/widgets/search_box.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
@@ -11,10 +14,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
+import '../../../support/period.dart';
 
-/// 紀錄's search: what is typed is looked for after a pause in typing,
-/// the balance above says what is searched for, and the search's ✕ takes
-/// it away. (The time a search takes on a large book is the timing gate's,
+/// 紀錄's search: a button opens its box in the kinds' place, what is typed
+/// is looked for after a pause in typing, and the box's ✕ takes it away. (The time a search takes on a large book is the timing gate's,
 /// test/perf/records_page_gate_test.dart.)
 void main() {
   testWidgets('a search waits for a pause in typing, and its ✕ ends it', (
@@ -23,31 +26,77 @@ void main() {
     final ledger = demoLedger();
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['紀錄']);
-    final field = find.byType(TextField).first;
-    final clear = find.descendant(of: field, matching: find.byType(IconButton));
-    expect(clear, findsNothing, reason: 'nothing typed, nothing to clear');
+    final field = find.byType(TextField);
+    expect(field, findsNothing);
+    await go(tester, ['~搜尋紀錄']);
+    expect(find.byType(ChoicePill), findsNothing, reason: 'in their place');
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
 
     await tester.enterText(field, '午');
     // Not yet: the search waits 250 ms after the last letter.
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('搜尋「午」'), findsNothing);
+    expect(find.byType(EntriesSum), findsNothing);
+    expect(find.byType(MonthSwitch), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
-    expect(find.text('搜尋「午」'), findsOneWidget);
+    expect(find.byType(EntriesSum), findsOneWidget);
+    // Every month is searched, so no one month is named (A56, F12).
+    expect(find.byType(MonthSwitch), findsNothing);
+    expect(find.byType(PeriodName), findsOneWidget);
+    expect(find.text('全部月份'), findsOneWidget);
 
-    expect(clear, findsOneWidget);
-    await tester.tap(clear);
+    await tester.tap(
+      find.descendant(of: field, matching: find.byType(IconButton)),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('搜尋「午」'), findsNothing);
+    expect(field, findsNothing);
+    expect(find.byType(EntriesSum), findsNothing);
+    expect(find.byType(MonthSwitch), findsOneWidget);
+    await go(tester, ['~搜尋紀錄']);
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });
 
-  testWidgets('the balance above the list is headed with its month '
-      '(review 16: N 月結餘)', (tester) async {
-    // The demo book's today is 2026-10-04.
+  testWidgets('no card and no line for this week over the list: 首頁 has the '
+      'month\'s sums (2026-12-25)', (tester) async {
     await show(tester, 360, 1, height: 800, book: demoLedger());
     await go(tester, ['紀錄']);
-    expect(find.text('10 月結餘'), findsOneWidget);
+    expect(find.byType(HeroCard), findsNothing);
+    expect(find.byType(EntriesSum), findsNothing);
+    expect(find.text(Words.thisWeek), findsNothing);
+    // 10/1 – 10/4 are all of this week, which is open and has no line; a
+    // month gone by folds its weeks under one each, all but the newest.
+    expect(find.byType(WeekFold), findsNothing);
+    await go(tester, ['<']);
+    expect(find.byType(WeekFold), findsWidgets);
+  });
+
+  testWidgets('a kind\'s pill narrows the list to it; 信用卡 is told what it '
+      'came to, as 首頁 does not say', (tester) async {
+    await show(tester, 360, 1, height: 800, book: demoLedger());
+    await go(tester, ['紀錄', '收入']);
+    expect(find.text('十月薪資'), findsOneWidget);
+    expect(find.text('週末點心'), findsNothing);
+    expect(find.byType(EntriesSum), findsNothing);
+    // The kind is told by its own pill, not again by 篩選 or a ✕.
+    expect(find.byTooltip('篩選'), findsOneWidget);
+    expect(find.byType(EntriesFilterPills), findsNothing);
+
+    await go(tester, ['信用卡']);
+    expect(find.text('Spotify Premium'), findsOneWidget);
+    expect(find.text('週末點心'), findsNothing);
+    // 179 for Spotify, 1,290 and 1,680 (the demo book, 10/2 and 10/3).
+    expect(find.text('支出 3,149'), findsOneWidget);
+    await go(tester, ['全部']);
+    expect(find.text('週末點心'), findsOneWidget);
+  });
+
+  testWidgets('a kind chosen on 篩選 slides its pill into sight', (tester) async {
+    await show(tester, 320, 1, height: 800, book: demoLedger());
+    await go(tester, ['紀錄', '~篩選', '^投資', '套用']);
+    final pill = tester.getRect(find.widgetWithText(ChoicePill, '投資'));
+    final search = tester.getRect(find.byTooltip('搜尋紀錄'));
+    expect(pill.left, greaterThan(0));
+    expect(pill.right, lessThanOrEqualTo(search.left));
   });
 
   testWidgets('D85: a book with nothing written says so, with 記一筆', (
@@ -89,7 +138,8 @@ void main() {
       'brings the list back', (tester) async {
     await show(tester, 360, 1, height: 800, book: demoLedger());
     await go(tester, ['紀錄']);
-    await tester.enterText(find.byType(TextField).first, '沒有這種東西');
+    await go(tester, ['~搜尋紀錄']);
+    await tester.enterText(find.byType(TextField), '沒有這種東西');
     // Searched once the typing pauses (searchPause), not before.
     await tester.pump(searchPause - const Duration(milliseconds: 1));
     expect(find.text('沒有符合篩選的紀錄'), findsNothing);
@@ -100,7 +150,7 @@ void main() {
     await tester.tap(find.byKey(Keys.emptyAction('entries')));
     await tester.pumpAndSettle();
     expect(find.text('沒有符合篩選的紀錄'), findsNothing);
-    expect(find.textContaining('搜尋「'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
   });
 
   /// The demo book with [count] spendings of today, each of 600 from the
@@ -152,9 +202,9 @@ void main() {
     expect(find.text('幫朋友付0'), findsOneWidget);
     expect(find.text('聚餐0'), findsNothing);
     // The sums are the person's money in and out: 400 more owed.
-    expect(find.text('流入'), findsOneWidget);
-    expect(find.text('流出'), findsOneWidget);
-    expect(find.text('400'), findsWidgets);
+    // The day's, and the filter's own.
+    expect(find.text('流入 400'), findsNWidgets(2));
+    expect(find.textContaining('流出'), findsNothing);
   });
 
   testWidgets('R159-2: deleting picked spendings written with shares tells '
@@ -174,6 +224,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(ledger.entries.byId('lent1'), isNull);
     expect(find.text('已刪除 2 筆'), findsOneWidget);
+  });
+
+  testWidgets('a row held down answers with a heavier tap than a choice '
+      '(F74)', (tester) async {
+    final played = Haptics.perform;
+    addTearDown(() => Haptics.perform = played);
+    await show(tester, 360, 1, height: 800, book: shared(count: 1));
+    await go(tester, ['紀錄']);
+    final felt = <HapticKind>[];
+    Haptics.perform = felt.add;
+    await tester.longPress(find.byKey(const ValueKey('paid0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.menu(RecordMenuWords.pickMany)), findsOneWidget);
+    expect(felt, [HapticKind.heavy]);
   });
 
   test('a category\'s name alone finds its entries (R159-11)', () {
@@ -207,11 +271,13 @@ void main() {
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['紀錄']);
     expect(find.text('支出 640'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, '咖啡');
+    await go(tester, ['~搜尋紀錄']);
+    await tester.enterText(find.byType(TextField), '咖啡');
     await tester.pump(searchPause);
     await tester.pumpAndSettle();
     expect(find.text('支出 640'), findsNothing);
-    expect(find.text('支出 140'), findsOneWidget);
+    // The day's, and the search's own.
+    expect(find.text('支出 140'), findsNWidgets(2));
   });
 
   testWidgets('the months reach the latest entry written ahead, and no '
@@ -231,15 +297,11 @@ void main() {
     );
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['紀錄']);
-    final next = find.byTooltip(Words.nextMonth);
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    expect(find.text('2026 年 12 月'), findsOneWidget);
+    await go(tester, ['>', '>']);
+    expect(shownPeriod('2026 年 12 月'), findsOneWidget);
     expect(find.text('房租'), findsOneWidget);
-    final arrow = find.ancestor(of: next, matching: find.byType(IconButton));
-    expect(tester.widget<IconButton>(arrow.first).onPressed, isNull);
+    await go(tester, ['>']);
+    expect(shownPeriod('2026 年 12 月'), findsOneWidget);
     expect(
       lastListedDay(ledger.entries, ledger.today),
       DateTime.utc(2026, 12, 5),
@@ -258,7 +320,8 @@ void main() {
     await go(tester, ['10/1 – 10/3']);
     expect(find.text('Spotify Premium'), findsNothing);
     // A search lists every match, whatever its week.
-    await tester.enterText(find.byType(TextField).first, 'Spotify');
+    await go(tester, ['~搜尋紀錄']);
+    await tester.enterText(find.byType(TextField), 'Spotify');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('Spotify Premium'), findsWidgets);

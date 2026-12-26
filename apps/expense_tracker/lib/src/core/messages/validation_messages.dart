@@ -121,7 +121,7 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   LoanRateTooHigh(:final max) => '利率不能超過 ${rateText(max)}%，請確認是否打錯',
   KindChangeInUse() => kindChangeInUseWords,
   ArchivedOwing() => '還有沒結清的款項，結清後才能封存',
-  CloseMoveRefused() => '結帳日只能前後調整 7 天內，要在上一期結帳日之後、下一期結帳日之前，也要在繳款日之前',
+  CloseMoveRefused() => '結帳日只能前後調 7 天，且要在前後兩期之間、繳款日之前',
   NegativeBudgetLimit() => '預算額度不能是負數',
   WarningOutOfRange() => '提醒比例要在 1% 到 100% 之間',
   BlankGoalName() => '請輸入目標名稱',
@@ -132,28 +132,30 @@ String validationMessage(RecordIssue issue) => switch (issue) {
 
 /// The words of a loan's 開始日 on its form (D135).
 abstract final class LoanFormWords {
-  /// The block's label and its picker's title.
+  /// Its picker's title.
   static const start = '開始日';
 
-  /// The block while no day is chosen: the first payment starts it.
-  static const startUnset = '第一筆還款';
+  /// The block's label: which day it is.
+  static const startLabel = '開始日 · 第一期還款日';
 
-  /// Under the loan's card: what the day changes.
-  static const startHint = '開始日填第一期的還款日';
+  /// The block while no day is chosen: the first payment starts it.
+  static const startUnset = '照第一筆還款';
 
   /// A day after the first payment into the loan: that payment would be
   /// counted as one made early, and every period after it shifts.
-  static const startAfterFirstPaid = '開始日不能晚於第一筆還款日，否則第一筆會被當成提前還款、之後每期都錯開一個月';
+  static const startAfterFirstPaid = '開始日不能晚於第一筆還款日';
 
   /// The loan's own count of periods paid (D144), and the same typed as
-  /// the periods left instead.
+  /// the periods left instead: the panel's title, its two ways, and the
+  /// block's label for each.
   static const periods = '目前已繳幾期';
+  static const paidWay = '填已繳';
+  static const leftWay = '填剩餘';
+  static const periodsPaid = '已繳期數';
   static const periodsLeft = '剩餘期數';
-  static const byLeft = '改填剩餘期數';
-  static const byPaid = '改填已繳期數';
 
   /// The count while none is given: worked out from the payments.
-  static String periodsUnset(int inferred) => '未填（推算 $inferred 期）';
+  static String periodsUnset(int inferred) => '推算 $inferred 期';
 
   /// A count that is no whole number from nothing to the loan's months.
   static const periodsBad = '期數要是 0 到總期數之間的整數';
@@ -181,12 +183,12 @@ abstract final class OpeningWords {
   static const debtTitle = Words.owedFromStart;
 
   /// Under the field: what changing it does, apart from 目前餘額.
-  static const detail = '記第一筆之前就有的金額；改這裡會讓目前餘額跟著變，不會新增對帳調整';
+  static const detail = '開始記帳前就有的錢，改了目前餘額也會變';
 
   /// Under the field when the book has records older than the account's
   /// first: one written back to then changes 目前餘額 unless the opening
   /// is changed with it.
-  static const backdated = '補記更早的紀錄會改變餘額；餘額本來就對時，一起調整期初餘額';
+  static const backdated = '補記更早的紀錄會改變餘額，記得一起調整';
 
   /// Both changed at once: each is worked out from the other, so one at
   /// a time.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/messages/update_messages.dart';
 
+import 'package:design/components/one_line.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/theme.dart';
 
@@ -96,9 +97,8 @@ class _UpdatePanelState extends State<_UpdatePanel> {
               if (_problem case final problem?)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.s2),
-                  child: Text(
+                  child: Sentence(
                     problem,
-                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: TextSize.body,
                       color: AppColors.negative,
@@ -143,11 +143,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
         ),
       ),
     if (info.notes.isEmpty)
-      const Text(
-        UpdateMessages.noNotes,
-        textAlign: TextAlign.center,
-        style: mutedBody,
-      ),
+      const Sentence(UpdateMessages.noNotes, style: mutedBody),
   ];
 
   /// The download under way: a bar filling and 下載中 with how far, and

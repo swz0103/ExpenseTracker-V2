@@ -69,7 +69,11 @@ void main() {
     final frame = FakeFrame(book);
     await onScreen(
       tester,
-      InvestmentsPage(book: InvestmentsPageBook(book, frame), nav: frame),
+      InvestmentsPage(
+        book: InvestmentsPageBook(book, frame),
+        nav: frame,
+        onFees: () {},
+      ),
     );
     return frame;
   }
@@ -189,7 +193,11 @@ void main() {
     final frame = FakeFrame(book);
     await onScreen(
       tester,
-      InvestmentsPage(book: InvestmentsPageBook(book, frame), nav: frame),
+      InvestmentsPage(
+        book: InvestmentsPageBook(book, frame),
+        nav: frame,
+        onFees: () {},
+      ),
       height: 700,
     );
     await tester.tap(find.text('股息'));

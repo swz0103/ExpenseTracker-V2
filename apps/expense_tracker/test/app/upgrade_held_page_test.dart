@@ -41,14 +41,8 @@ void main() {
   ) async {
     await open(tester, full);
     expect(find.text('升級前的備份沒有完成'), findsOneWidget);
-    expect(find.text('手機空間不足，無法先把帳本備份起來。帳本沒有被改動，也還沒有升級到這個版本。'), findsOneWidget);
-    expect(
-      find.text(
-        '升級前會先完整備份一份帳本（含收據照片），手機需要有足夠的空間。'
-        '可以先刪除不需要的照片、影片或 App，再按「再試一次」。',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('手機空間不足。帳本沒有被改動。'), findsOneWidget);
+    expect(find.text('清出一些空間，再按「再試一次」'), findsOneWidget);
   });
 
   testWidgets('another failure is said without its own words (D84)', (

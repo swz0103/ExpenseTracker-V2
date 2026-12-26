@@ -421,14 +421,7 @@ class _TickMark extends StatelessWidget {
       shape: BoxShape.circle,
     ),
     child: picked
-        ? Text(
-            '✓',
-            style: TextStyle(
-              fontSize: TextSize.caption,
-              fontWeight: FontWeight.w700,
-              color: solidInk(color),
-            ),
-          )
+        ? GlyphIcon(Glyph.check, size: 12, color: solidInk(color))
         : null,
   );
 }

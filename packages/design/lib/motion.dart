@@ -63,12 +63,17 @@ class MotionSize extends StatelessWidget {
     required this.duration,
     this.curve = Curves.linear,
     this.alignment = Alignment.center,
+    this.onEnd,
     required this.child,
   });
 
   final Duration duration;
   final Curve curve;
   final Alignment alignment;
+
+  /// Told when it has grown or shrunk to its size; with motion off there
+  /// is no such moment, and it is not.
+  final VoidCallback? onEnd;
   final Widget child;
 
   @override
@@ -78,6 +83,7 @@ class MotionSize extends StatelessWidget {
       duration: duration,
       curve: curve,
       alignment: alignment,
+      onEnd: onEnd,
       child: child,
     );
   }

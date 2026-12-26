@@ -43,8 +43,8 @@ class MarketCacheTest {
         )
         // The bank's rates: three hours (10,800,000 ms), no checkpoints.
         assertEquals(
-            MarketCache.Entry("rates", "https://rate.bot.com.tw/x", 10_800_000L),
-            MarketCache.entry("rates\thttps://rate.bot.com.tw/x\t10800000\t"),
+            MarketCache.Entry("fx", "https://api.frankfurter.dev/x", 21_600_000L),
+            MarketCache.entry("fx\thttps://api.frankfurter.dev/x\t21600000\t"),
         )
         assertNull(MarketCache.entry("twse\thttps://openapi.twse.com.tw/x\tsoon\t"))
         assertNull(MarketCache.entry("twse\thttps://openapi.twse.com.tw/x\t43200000\t1,x"))

@@ -42,6 +42,7 @@ void hearDemoNotices(Ledger ledger) {
           // No bill is among them.
           inflate: (packed) => packed,
           billPassword: null,
+          onBill: (_) {},
           book: LedgerCaptures(ledger),
         ),
       )!,

@@ -55,13 +55,14 @@ final class CapturesLooks {
   /// The icon and colour of the card of an id.
   final (Glyph, Color) Function(BookView book, String card) cardLook;
 
-  /// Asks which card, under `title`, or none of them, said as `skip`:
-  /// the card's id, [CaptureCard.none], or null when closed.
+  /// Asks which card ends in `digits`, under `title`, or none of them, said
+  /// as `skip`: the card's id, [CaptureCard.none], or null when closed.
   final Future<String?> Function(
     BuildContext context,
     BookView book, {
     required String title,
     required String skip,
+    required String digits,
   })
   pickCard;
 

@@ -19,4 +19,10 @@ void main() {
       '2025 年 9 月 1 日',
     );
   });
+
+  test('what was searched for is said back short', () {
+    expect(SearchWords.nothing('早餐'), contains('「早餐」'));
+    expect(SearchWords.brief('一二三四五六七八九十'), '一二三四五六七八九十');
+    expect(SearchWords.brief('一二三四五六七八九十百'), '一二三四五六七八九十…');
+  });
 }

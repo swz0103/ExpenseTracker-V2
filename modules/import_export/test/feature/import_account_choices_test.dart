@@ -1,4 +1,6 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:design/components/panels.dart' show PanelButton;
+import 'package:design/components/setting_card.dart' show AcrossCard;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,9 +99,7 @@ void main() {
     expect(find.text(question), findsOneWidget);
     expect(find.text(importUntypedWaitingWords(2)), findsOneWidget);
     // Nothing imported before the answer.
-    expect(find.text(importAccountFirstWords), findsOneWidget);
-    await tap(importAccountFirstWords);
-    expect(book.entries, isEmpty);
+    expect(find.byType(PanelButton), findsNothing);
     String offered(int? place, {bool archived = false}) =>
         importAccountChoiceWords(
           '現金',
@@ -195,7 +195,7 @@ void main() {
     );
     final files = FakeFiles(read: const TextRead(_twoLines, TextEncoding.utf8));
     final tap = await _open(tester, FakeReads(book, files: files));
-    expect(find.text(ImportPageWords.pickFile), findsOneWidget);
+    expect(find.byType(AcrossCard), findsNWidgets(2));
     await tap(ImportPageWords.paste);
     final first = importAccountChoiceWords(
       '現金',
@@ -208,7 +208,8 @@ void main() {
     // 貼上 and 選檔案 are of the page before a file is read: with the
     // questions shown, the file they are of is the only one (R118-5).
     expect(find.text(ImportPageWords.paste), findsNothing);
-    expect(find.text(ImportPageWords.pickFile), findsNothing);
+    // Only the step's name.
+    expect(find.byType(AcrossCard), findsNothing);
     await tap(first);
     expect(find.text('匯入 2 筆'), findsOneWidget);
   });
@@ -340,6 +341,7 @@ void main() {
     final book = FakeBook(rates: {'USD': (32.0, FoundOn.theDay)});
     final tap = await _open(tester, FakeReads(book));
     await tap('貼上');
+    await tap('10/3 週六');
     expect(find.text('1250 USD'), findsOneWidget);
     expect(find.text('1250 $homeCode'), findsNothing);
     expect(find.text(ImportPageWords.transferTo('旅費')), findsOneWidget);

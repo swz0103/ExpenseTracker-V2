@@ -38,6 +38,6 @@ abstract final class Haptics {
   /// Something done: saved, moved.
   static void light() => _play(HapticKind.tick, HapticKind.click);
 
-  /// Something weighty: deleted, locked.
+  /// Something weighty: deleted, locked, held down until it answers.
   static void medium() => _play(HapticKind.click, HapticKind.heavy);
 }

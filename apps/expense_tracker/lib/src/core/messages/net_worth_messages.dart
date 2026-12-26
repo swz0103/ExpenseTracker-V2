@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/words.dart';
 
 /// The words of the net worth's page (淨資產), opened from its card on
@@ -64,7 +65,7 @@ abstract final class NetWorthWords {
   static const stepTitle = '多少算一個里程碑？';
   static String every(String money) => '每 $money';
   static String everyNow(String money) => '每 $money · 目前';
-  static String nextWould(String level, String gap) => '下一個 $level，還差 $gap';
+  static String nextWould(String level) => '下一個 $level';
   static const otherStep = '自己填';
   static const otherStepHint = '例如 80萬';
 
@@ -77,7 +78,8 @@ abstract final class NetWorthWords {
 
   /// Under 股價漲跌 when [count] stocks have no close from the start of
   /// the range, so what they moved is not known.
-  static String pricesUnknown(int count) => '$count 檔查不到舊股價，沒算';
+  static String pricesUnknown(int count) =>
+      '${countOf(count, CountUnit.stocks)}查不到舊股價，沒算';
   static const reconciled = '對帳調整';
   static const reconciledNote = '對帳補上的差額';
   static const exchange = '匯率變動';

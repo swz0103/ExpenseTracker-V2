@@ -6,9 +6,6 @@ import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-import 'package:design/words/words.dart';
-
-import 'fields_fold.dart';
 
 /// An entry's note: a box to type in, [lines] tall and growing to three,
 /// with [hint] while it is empty. While [viewing], the note is words on
@@ -70,31 +67,5 @@ class NoteField extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The note under a short form: folded to one line, 備註, where a longer
-/// form folds 商家、標籤、備註 (`FieldsFold`), until it is tapped ([onOpen])
-/// or [open]; a [NoteField] once open, written in, or while [viewing].
-class NoteRow extends StatelessWidget {
-  const NoteRow({
-    super.key,
-    required this.controller,
-    required this.viewing,
-    required this.open,
-    required this.onOpen,
-  });
-
-  final TextEditingController controller;
-  final bool viewing;
-  final bool open;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    if (open || controller.text.isNotEmpty || viewing) {
-      return NoteField(controller: controller, viewing: viewing);
-    }
-    return FoldHeading(Words.note, onTap: onOpen);
   }
 }

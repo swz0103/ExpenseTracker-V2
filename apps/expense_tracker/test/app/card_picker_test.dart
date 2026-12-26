@@ -1,3 +1,4 @@
+import 'package:design/keys.dart';
 import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +21,8 @@ void main() {
     final ledger = await ask(tester);
     // Its name heads its own card on the page behind, too.
     await go(tester, ['^日常信用卡']);
-    expect(ledger.account('card').lastFour, '5678');
+    // Beside those it is known by already (A56, G30).
+    expect(ledger.account('card').fours, ['1234', '5678']);
     expect(find.text('以後末四碼 5678 就記在「日常信用卡」'), findsOneWidget);
   });
 
@@ -34,6 +36,19 @@ void main() {
   testWidgets('a new one made there and then takes them', (tester) async {
     final ledger = await ask(tester);
     await go(tester, ['新增信用卡']);
+    // The digits it is made for are there already (A56, G03).
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(Keys.accountLastFour),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      '5678',
+    );
     await tester.enterText(find.byType(TextField).first, '旅遊卡');
     await go(tester, ['^儲存']);
     final made = ledger.accounts.all.singleWhere((a) => a.name == '旅遊卡');

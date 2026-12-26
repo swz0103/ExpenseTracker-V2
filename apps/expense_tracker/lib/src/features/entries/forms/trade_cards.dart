@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:ledger_investments/ledger_investments.dart' show shortNameOf;
 import 'package:design/sizes.dart';
-import 'package:ledger_trade_costs/rules/instruments.dart' show isEtf;
 
 import '../../../core/messages/amount_messages.dart';
-import '../../../core/ledger/ledger.dart';
 
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
@@ -14,8 +11,8 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-// The cards of a trade on the entry form: its figures, the sums it
-// settles at, and the holdings to choose from.
+// The cards of a trade on the entry form: its figures and the sums it
+// settles at. The holdings to choose from are in holding_cards.dart.
 
 /// A white card to tap for a figure of a trade, such as 股數: a grey
 /// mark and the name on the left, the figure large on the right; ringed
@@ -28,6 +25,8 @@ class TradeFigureCard extends StatelessWidget {
     required this.value,
     required this.onTap,
     this.current = false,
+    this.under,
+    this.warned = false,
   });
 
   final Glyph icon;
@@ -36,11 +35,17 @@ class TradeFigureCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool current;
 
+  /// A few words under its name, such as 持有 3,000 股; in gold when
+  /// [warned].
+  final String? under;
+  final bool warned;
+
   Color _inkOf(Color rest) =>
       pickedInk(AppColors.investment, picked: current, rest: rest);
 
-  /// Its name, and its figure, shrunk where the room is less.
-  (Widget, Widget) _words() => (
+  /// Its name, its figure, shrunk where the room is less, and what is
+  /// said under them.
+  (Widget, Widget, Widget?) _words() => (
     Text(
       label,
       style: TextStyle(
@@ -61,6 +66,17 @@ class TradeFigureCard extends StatelessWidget {
         ),
       ),
     ),
+    switch (under) {
+      final under? => OneLine(
+        under,
+        style: TextStyle(
+          fontSize: TextSize.caption,
+          fontWeight: FontWeight.w600,
+          color: _inkOf(warned ? AppColors.goldText : PressColors.quiet),
+        ),
+      ),
+      null => null,
+    },
   );
 
   @override
@@ -68,9 +84,9 @@ class TradeFigureCard extends StatelessWidget {
     final radius = BorderRadius.circular(Radii.large);
     final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
-    final (name, figure) = _words();
+    final (name, figure, below) = _words();
     return ReadAsButton(
-      label: '$label：$value',
+      label: ['$label：$value', ?under].join('，'),
       onTap: onTap,
       child: Material(
         color: pickedFill(
@@ -106,6 +122,7 @@ class TradeFigureCard extends StatelessWidget {
                               Flexible(child: name),
                             ],
                           ),
+                          ?below,
                           Align(
                             alignment: Alignment.centerRight,
                             child: figure,
@@ -117,9 +134,22 @@ class TradeFigureCard extends StatelessWidget {
                       children: [
                         mark,
                         gap,
-                        name,
-                        const SizedBox(width: Space.s1),
-                        Expanded(child: figure),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  name,
+                                  const SizedBox(width: Space.s1),
+                                  Expanded(child: figure),
+                                ],
+                              ),
+                              ?below,
+                            ],
+                          ),
+                        ),
                       ],
                     ),
             ),
@@ -179,12 +209,25 @@ class SettlementBox extends StatelessWidget {
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      tap == null ? value : '$value ✎',
-                      style: const TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: TextSize.title,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (tap != null) ...[
+                          const SizedBox(width: Space.s1),
+                          const GlyphIcon(
+                            Glyph.edit,
+                            size: 12,
+                            color: AppColors.muted,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -192,179 +235,6 @@ class SettlementBox extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A holding as a pill in one row: its code bold, then its name cut
-/// short; tinted and ringed when [picked].
-class HoldingCodePill extends StatelessWidget {
-  const HoldingCodePill({
-    super.key,
-    required this.code,
-    required this.name,
-    required this.picked,
-    required this.onTap,
-  });
-
-  final String code;
-  final String name;
-  final bool picked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TapArea(
-      onTap: onTap,
-      selected: picked,
-      label: name.isEmpty ? code : '$code $name',
-      child: TintedChip(
-        color: AppColors.investment,
-        picked: picked,
-        edge: 2,
-        minHeight: Controls.chip,
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s3,
-          vertical: Space.s1,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              code,
-              style: TextStyle(
-                fontSize: TextSize.small,
-                fontWeight: FontWeight.w800,
-                color: TintedChip.inkOf(AppColors.investment, picked: picked),
-              ),
-            ),
-            if (name.isNotEmpty) ...[
-              const SizedBox(width: Space.s2),
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  color: TintedChip.inkOf(
-                    AppColors.investment,
-                    picked: picked,
-                    rest: AppColors.muted,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// [h]'s name as 投資's cards write it, a fund's without the house it
-/// starts with when it is long, such as 永續高股息 for 國泰永續高股息;
-/// empty while its name is not known, when the name is only its code
-/// again.
-String shortHoldingName(Holding h) => h.name.isEmpty || h.name == h.code
-    ? ''
-    : isEtf(h.code)
-    ? shortNameOf(h.name)
-    : h.name;
-
-/// One holding in the page of them all: its code large, its short name
-/// and how many shares are held; tinted and ringed when [picked].
-class HoldingCard extends StatelessWidget {
-  const HoldingCard({
-    super.key,
-    required this.code,
-    required this.name,
-    required this.held,
-    required this.picked,
-    required this.onTap,
-  });
-
-  final String code;
-  final String name;
-  final String held;
-  final bool picked;
-  final VoidCallback onTap;
-
-  Color _inkOf(Color rest) =>
-      pickedInk(AppColors.investment, picked: picked, rest: rest);
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(Radii.large);
-    return TintedChip(
-      color: AppColors.investment,
-      picked: picked,
-      radius: Radii.large,
-      edge: 2,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.s3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              OneLine(
-                code,
-                style: TextStyle(
-                  fontSize: TextSize.title,
-                  fontWeight: FontWeight.w800,
-                  color: TintedChip.inkOf(AppColors.investment, picked: picked),
-                ),
-              ),
-              WholeText(
-                name,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w700,
-                  color: _inkOf(AppColors.ink),
-                ),
-              ),
-              WholeText(
-                held,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  color: _inkOf(PressColors.quiet),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A grey square with a mark, such as the one that opens every holding.
-class SquareIconButton extends StatelessWidget {
-  const SquareIconButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final Glyph icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TapArea(
-      onTap: onTap,
-      label: label,
-      child: Container(
-        width: Controls.chip,
-        height: Controls.chip,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: PressColors.choice,
-          borderRadius: BorderRadius.circular(Radii.medium),
-        ),
-        child: GlyphIcon(icon, size: 19, color: AppColors.muted),
       ),
     );
   }
@@ -501,69 +371,6 @@ class SettlementRow extends StatelessWidget {
           Expanded(child: _charge('證交稅', tax, suggestedTax, onTax)),
         ],
       ],
-    );
-  }
-}
-
-/// The holdings as one row of pills that slides sideways, [picked]
-/// ringed, one picked that is not held yet first; the square at the
-/// right end, kept still, opens them all and 新增 ([onAll]).
-class HoldingCodeRow extends StatelessWidget {
-  const HoldingCodeRow({
-    super.key,
-    required this.holdings,
-    required this.picked,
-    required this.onPick,
-    required this.onAll,
-  });
-
-  final List<Holding> holdings;
-  final String? picked;
-  final ValueChanged<String> onPick;
-  final VoidCallback onAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final code = picked;
-    final known = {for (final h in holdings) h.code};
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s2),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  if (code != null && !known.contains(code))
-                    HoldingCodePill(
-                      code: code,
-                      name: '',
-                      picked: true,
-                      onTap: () {},
-                    ),
-                  for (final h in holdings) ...[
-                    const SizedBox(width: Space.s2),
-                    HoldingCodePill(
-                      code: h.code,
-                      name: shortHoldingName(h),
-                      picked: h.code == code,
-                      onTap: () => onPick(h.code),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 24,
-            margin: const EdgeInsets.only(left: Space.s1),
-            color: AppColors.line,
-          ),
-          SquareIconButton(icon: Glyph.categories, label: '全部標的', onTap: onAll),
-        ],
-      ),
     );
   }
 }

@@ -42,6 +42,7 @@ Future<bool> editAccount(
   Account? account,
   AccountKind? kind,
   String? currency,
+  String? lastFour,
 }) async {
   final gone = await showSheet<bool>(
     context,
@@ -50,6 +51,7 @@ Future<bool> editAccount(
       account: account,
       kind: kind,
       currency: currency,
+      lastFour: lastFour,
     ),
   );
   return gone ?? false;
@@ -76,6 +78,7 @@ class AccountEditor extends StatefulWidget {
     this.account,
     this.kind,
     this.currency,
+    this.lastFour,
   });
 
   final Ledger ledger;
@@ -83,6 +86,10 @@ class AccountEditor extends StatefulWidget {
 
   /// The currency a new account opens in; the home one when null.
   final String? currency;
+
+  /// The last four digits a new card opens with, as a notice of a payment
+  /// told them; null for none.
+  final String? lastFour;
 
   /// The kind a new account opens as.
   final AccountKind? kind;

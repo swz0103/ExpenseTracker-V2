@@ -457,26 +457,14 @@ void main() {
     expect(ledger.reportService.expense(2026, 10), 17519);
   });
 
-  testWidgets('a row slid all the way is deleted at once, and comes back '
-      'with 復原 (H1)', (tester) async {
+  testWidgets('a row slid all the way only shows its buttons: nothing is '
+      'deleted (A56, G08)', (tester) async {
     final ledger = await show(tester);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('週末點心')),
-    );
-    for (var i = 0; i < 20; i++) {
-      await gesture.moveBy(const Offset(-40, 0));
-      await tester.pump();
-    }
-    expect(find.text(Words.releaseToDelete), findsOneWidget);
-    await gesture.up();
+    await tester.fling(find.text('週末點心'), const Offset(-800, 0), 2000);
     await tester.pumpAndSettle();
-    // No question first.
-    expect(find.byKey(Keys.confirm), findsNothing);
-    expect(ledger.reportService.expense(2026, 10), 17519 - 200);
-    await tester.tap(find.byKey(Keys.snack('復原')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.swipe(Words.delete)), findsOneWidget);
     expect(ledger.reportService.expense(2026, 10), 17519);
   });
 

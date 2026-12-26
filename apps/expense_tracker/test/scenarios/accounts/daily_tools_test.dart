@@ -173,6 +173,39 @@ void main() {
     expect(again.date, day);
   });
 
+  test('常用 leaves what was typed and picked, and one tapped after another '
+      'takes its place (A56, F17)', () {
+    final ledger = book([
+      spend('a', 3, 200, category: '飲食'),
+      spend('b', 3, 1280, account: 'card', category: '交通', merchant: '捷運'),
+      spend('c', 3, 900, account: 'usd', merchant: '海外'),
+    ]);
+    Entry usual(String id) => ledger.entries.byId(id)!;
+
+    final typed = ComposeForm(ledger, type: EntryType.expense)
+      ..setAmount(500)
+      ..pickAccount('bank')
+      ..startFrom(usual('b'));
+    expect(
+      (typed.amount, typed.account, typed.merchant, typed.category),
+      (500, 'bank', '捷運', '交通'),
+    );
+    // Its account in another currency would turn 500 into US\$5.
+    typed
+      ..accountPicked = false
+      ..startFrom(usual('c'));
+    expect((typed.amount, typed.account), (500, 'bank'));
+
+    // A category picked stays, but for the one the chip is called by.
+    final picked = ComposeForm(ledger, type: EntryType.expense)
+      ..pickCategory('飲食')
+      ..startFrom(usual('b'));
+    expect(picked.category, '飲食');
+    expect(picked.amount, 1280);
+    picked.startFrom(usual('a'));
+    expect((picked.amount, picked.merchant, picked.account), (200, '', 'cash'));
+  });
+
   test('the month is heading where its pace so far takes it', () {
     final ledger = book(const []);
     // 20 of 31 days gone with 2,000 spent.

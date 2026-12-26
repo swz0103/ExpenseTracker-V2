@@ -9,6 +9,7 @@ import 'package:shell/book.dart';
 
 import '../support/fake_reads.dart';
 import '../support/planned.dart';
+import '../support/period.dart';
 
 /// The figure under [label] of the three at the top.
 FigureColumn figure(WidgetTester tester, String label) => tester
@@ -22,7 +23,7 @@ void main() {
         'with no rate named', (tester) async {
       big(tester);
       final book = await showMain(tester);
-      expect(find.text('2026 年 10 月'), findsOneWidget);
+      expect(shownPeriod('2026 年 10 月'), findsOneWidget);
       // 房租 12,000 is booked; Netflix 480, 雜誌 100, 有線電視 600 and 電話
       // 999 are not; the rest let go, income, without a rate or paused.
       final fixed = figure(tester, '本月固定支出');
@@ -70,8 +71,8 @@ void main() {
     ) async {
       big(tester);
       await showMain(tester);
-      await step(tester, Words.nextMonth);
-      expect(find.text('2026 年 11 月'), findsOneWidget);
+      await step(tester, 1);
+      expect(shownPeriod('2026 年 11 月'), findsOneWidget);
       // The 社團 too, let go in October only.
       final fixed = figure(tester, '固定支出');
       expect((fixed.value, fixed.sub), ('14,479', '11 月 · 6 筆'));
@@ -83,7 +84,7 @@ void main() {
       await openTab(tester, '11 月');
       await tester.tap(find.text('回到今天'));
       await tester.pumpAndSettle();
-      expect(find.text('2026 年 10 月'), findsOneWidget);
+      expect(shownPeriod('2026 年 10 月'), findsOneWidget);
       expect(find.text('回到今天'), findsNothing);
     });
 
@@ -162,13 +163,13 @@ void main() {
   testWidgets('R90-5: a month of another year says its year', (tester) async {
     big(tester);
     await showMain(tester);
-    await step(tester, Words.previousMonth, 12);
-    expect(find.text('2025 年 10 月'), findsWidgets);
+    await step(tester, -12);
+    expect(shownPeriod('2025 年 10 月'), findsWidgets);
     expect(figure(tester, '固定支出').sub, '2025 年 10 月 · 0 筆');
     await tester.tap(find.text('回到今天'));
     await tester.pumpAndSettle();
-    await step(tester, Words.nextMonth, 3);
-    expect(find.text('2027 年 1 月'), findsWidgets);
+    await step(tester, 3);
+    expect(shownPeriod('2027 年 1 月'), findsWidgets);
     expect(figure(tester, '固定支出').sub, startsWith('2027 年 1 月 · '));
   });
 }

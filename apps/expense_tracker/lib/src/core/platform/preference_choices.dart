@@ -26,13 +26,16 @@ enum Vibration {
 /// month's spending and what is left of the budget, or only the share of
 /// the budget used.
 enum WidgetFigures {
-  off('不顯示數字'),
-  amounts(Words.showAmounts),
-  percent('只顯示百分比');
+  off('不顯示數字', '不顯示'),
+  amounts(Words.showAmounts, Words.amount),
+  percent('只顯示百分比', '百分比');
 
-  const WidgetFigures(this.label);
+  const WidgetFigures(this.label, this.short);
 
   final String label;
+
+  /// [label] where the three stand side by side.
+  final String short;
 }
 
 /// 自動上鎖: how long the app may be off the screen before a ledger with a

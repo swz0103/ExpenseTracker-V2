@@ -56,7 +56,7 @@ const heldTitle = '有定期交易多期尚未入帳';
 /// which it says when an item has more (R95-4).
 String heldBody(List<HeldBooking> held, {DateTime? today}) => [
   for (final h in held) heldLine(h, today: today),
-  '確認後各期記在自己的日期；不確認的話，可到「定期交易」逐期入帳',
+  '各期記在自己的日期，也可以到「定期交易」逐期入帳',
   if (held.any((h) => h.days.length > RecurringCommands.bookedAtOnce))
     heldCapWords,
 ].join('\n');

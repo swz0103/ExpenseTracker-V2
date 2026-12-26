@@ -17,6 +17,7 @@ void main() {
     inflate: zlib.decode,
     billPassword: password,
     book: book ?? FakeBook(),
+    onBill: (_) {},
   );
   List<Capture> purchasesIn(Mail mail) => reader.purchasesIn(mail, desk())!;
 

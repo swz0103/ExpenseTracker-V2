@@ -117,4 +117,38 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(48), reason: name);
     }
   });
+
+  testWidgets('a sheet ends over the phone\'s bar at the bottom, and the '
+      'shade beside it is read as what a tap does (A56, G02, G32)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.reset);
+    var under = -1.0;
+    await open(tester, (context) {
+      showSheet<void>(context, (context) {
+        under = MediaQuery.paddingOf(context).bottom;
+        return const SizedBox(
+          height: 100,
+          width: double.infinity,
+          child: Text('foot', key: ValueKey('foot')),
+        );
+      });
+    });
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byKey(const ValueKey('foot'))).dy,
+      lessThanOrEqualTo(700 - 24),
+    );
+    expect(under, 0, reason: 'left once, not twice');
+    expect(
+      find.bySemanticsLabel(
+        const DefaultMaterialLocalizations().modalBarrierDismissLabel,
+      ),
+      findsOneWidget,
+    );
+  });
 }

@@ -376,7 +376,7 @@ void startupKeyTests() {
       // to end).
       expect(
         describeUnlockFailure(refused!, recovery: true),
-        '這個檔案不是完整的記帳本備份，可能已損毀或沒有下載完',
+        '這個檔案不是完整的備份，可能沒有下載完',
       );
       expect(mine.readAsStringSync(), 'mine');
       expect(

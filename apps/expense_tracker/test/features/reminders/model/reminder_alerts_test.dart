@@ -319,14 +319,14 @@ void main() {
     String first() =>
         alertsFor(reminders, prefs, DateTime(2026, 11, 23, 10)).first.text;
     expect(first(), '扣款：gym 300（11/20）');
-    // November has 7 days left after the 23rd.
-    expect(budgetCrossings(reminders, prefs).single.text, '超出 200，這個月還有 7 天');
+    // November has 8 days left, the 23rd among them, as 預算管理 counts.
+    expect(budgetCrossings(reminders, prefs).single.text, '超出 200，這個月還有 8 天');
     ledger.amounts.toggle();
     expect(heard, 1);
     expect(first(), '扣款：gym（11/20）');
     final over = budgetCrossings(reminders, prefs).single;
     expect(over.title, contains('本月總預算'));
-    expect(over.text, '這個月還有 7 天');
+    expect(over.text, '這個月還有 8 天');
   });
 
   test('review 159 R159-8: a budget notification says over or near exactly '

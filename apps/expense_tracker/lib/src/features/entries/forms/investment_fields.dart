@@ -1,3 +1,5 @@
+import '../../../core/messages/trade_messages.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -10,6 +12,7 @@ import 'package:design/display/date.dart';
 import 'package:design/display/amount.dart';
 
 import '../../../core/widgets/calculator.dart';
+import '../../../core/widgets/shown_amounts.dart';
 import '../model/compose_form.dart';
 import 'compose_actions.dart';
 import 'compose_chips.dart';
@@ -17,6 +20,7 @@ import 'compose_widgets.dart';
 import 'fields_fold.dart';
 import 'note_field.dart';
 import 'pad_typing.dart';
+import 'holding_cards.dart';
 import 'trade_cards.dart';
 
 import 'package:design/words/words.dart';
@@ -69,6 +73,11 @@ final class InvestmentFields {
             label: '股數',
             value: groupDigits(_f.shares),
             current: _boxed(PadField.shares, _f.shares == 0),
+            // What there is to sell (A56, F58).
+            under: switch (_f.heldShares) {
+              final held? when sell => TradeWords.held(_f.ledger.shares(held)),
+              _ => null,
+            },
             onTap: () => _figure(PadField.shares, () async {
               final value = await _a.ask('股數', _f.shares, unit: '股');
               if (value != null) _a.update(() => _f.setShares(value));
@@ -79,6 +88,11 @@ final class InvestmentFields {
             label: '成交價',
             value: plainPrice(_f.price),
             current: _boxed(PadField.price, _f.shares > 0 && _f.price == 0),
+            under: switch (_f.closeNear) {
+              final close? => TradeWords.close(stockPrice(close)),
+              null => null,
+            },
+            warned: _f.priceFarFromClose,
             onTap: () => _figure(PadField.price, () async {
               final value = await showPriceCalculator(
                 context,
@@ -94,12 +108,12 @@ final class InvestmentFields {
         _a.accountPick(_f.trade == EntryType.buy ? '扣款帳戶' : '入帳帳戶'),
         _a.datePick(),
       ),
-      if (_f.trading) _tradeFold() else _dividendFold(),
+      if (_f.trading) _tradeFold() else _dividendFold(context),
     ];
   }
 
   /// A trade's sums, what a sale made and the note, folded away: closed,
-  /// the heading says the fee, tax and how cost is reckoned.
+  /// its pill says the fee and tax.
   Widget _tradeFold() {
     final (fee, tax) = _f.charges;
     final suggested = _f.suggested;
@@ -110,16 +124,15 @@ final class InvestmentFields {
     // not worked out.
     final cost = open ? _f.saleCost : null;
     final settled = _f.settles;
-    final method = _f.average ? '平均成本' : '先進先出';
     return FieldsFold(
       viewing: _a.viewing,
       onToggle: () => _a.update(() => _f.more = !_f.more),
       closed: [
         '手續費 ${groupDigits(fee)}',
         if (sell) '證交稅 ${groupDigits(tax)}',
-        if (sell) method,
         if (_a.note.text.trim().isNotEmpty) _a.note.text.trim(),
       ].join(' · '),
+      brief: Words.fee,
       open: open,
       body: [
         // What it settles at, as a sum: the trade, then the fee and tax
@@ -192,8 +205,11 @@ final class InvestmentFields {
 
   /// A dividend's change in shares, its premium and the note, folded
   /// away.
-  Widget _dividendFold() {
+  Widget _dividendFold(BuildContext context) {
     final change = _f.shareChangeKind;
+    // A split brings no cash for the premium to be taken from.
+    final premium =
+        !_f.reducing && (change != ShareChange.split || _f.withheld > 0);
     final filled = [
       if (_f.shareChange)
         '${_shareChangeNames[change.index]} ${groupDigits(_f.shares)} 股',
@@ -216,58 +232,96 @@ final class InvestmentFields {
                 _a.update(() => _f.setShareChange(ShareChange.values[i])),
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s2),
-          child: Row(
-            children: [
-              if (_f.shareChange) ...[
-                Expanded(
-                  child: SettlementBox(
-                    '${_shareChangeNames[change.index]}'
-                        '${change == ShareChange.capitalReduction ? '減少' : '增加'}',
-                    '${groupDigits(_f.shares)} 股',
-                    _a.viewing
-                        ? null
-                        : () async {
-                            final value = await _a.ask(
-                              _f.reduce ? '減少股數' : '增加股數',
-                              _f.shares,
-                              unit: '股',
-                            );
-                            if (value != null) {
-                              _a.update(() => _f.shares = value);
-                            }
-                          },
-                  ),
-                ),
-                const SizedBox(width: Space.s2),
-              ],
-              if (!_f.reducing)
-                Expanded(
-                  child: SettlementBox(
-                    '二代健保',
-                    groupDigits(_f.withheld),
-                    _a.viewing
-                        ? null
-                        : () async {
-                            final value = await _a.ask('二代健保補充保費', _f.withheld);
-                            if (value != null) {
-                              _a.update(() => _f.premium = value);
-                            }
-                          },
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (!_a.viewing && !_f.reducing)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(Space.s1, Space.s2, Space.s1, 0),
-            child: Text('單筆股息 2 萬以上才扣二代健保，會自動算', style: mutedSmall),
+        _changeBoxes(context, change, premium: premium),
+        if (!_a.viewing && (_f.shareChange ? _f.heldShares != null : premium))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.s1, Space.s2, Space.s1, 0),
+            child: Text(
+              _f.shareChange
+                  ? TradeWords.countedOn(_f.ledger.shares(_f.heldShares ?? 0))
+                  : '單筆股息 2 萬以上才扣二代健保，會自動算',
+              style: mutedSmall,
+            ),
           ),
         NoteField(controller: _a.note, viewing: _a.viewing, lines: 2),
       ],
     );
+  }
+
+  /// The shares a [change] adds or takes away, what they are worked out
+  /// from, and the [premium], side by side.
+  Widget _changeBoxes(
+    BuildContext context,
+    ShareChange change, {
+    required bool premium,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: Row(
+      children: [
+        if (_f.shareChange) ...[
+          Expanded(
+            child: SettlementBox(
+              '${_shareChangeNames[change.index]}'
+                  '${change == ShareChange.capitalReduction ? '減少' : '增加'}',
+              '${groupDigits(_f.shares)} 股',
+              _a.viewing
+                  ? null
+                  : () async {
+                      final value = await _a.ask(
+                        _f.reduce ? '減少股數' : '增加股數',
+                        _f.shares,
+                        unit: '股',
+                      );
+                      if (value != null) {
+                        _a.update(() => _f.shares = value);
+                      }
+                    },
+            ),
+          ),
+          const SizedBox(width: Space.s2),
+          if (_f.heldShares != null && !_a.viewing) ...[
+            Expanded(child: _rateBox(context, change)),
+            if (premium) const SizedBox(width: Space.s2),
+          ],
+        ],
+        if (premium)
+          Expanded(
+            child: SettlementBox(
+              '二代健保',
+              groupDigits(_f.withheld),
+              _a.viewing
+                  ? null
+                  : () async {
+                      final value = await _a.ask('二代健保補充保費', _f.withheld);
+                      if (value != null) {
+                        _a.update(() => _f.premium = value);
+                      }
+                    },
+            ),
+          ),
+      ],
+    ),
+  );
+
+  /// What the company says of [change], such as 1 股變幾股: typed, the
+  /// shares are worked out from it ([TradeFields.sharesFromRate]).
+  Widget _rateBox(BuildContext context, ShareChange change) {
+    final label = switch (change) {
+      ShareChange.split => TradeWords.splitRate,
+      ShareChange.capitalReduction => TradeWords.reductionRate,
+      _ => TradeWords.stockRate,
+    };
+    return SettlementBox(label, TradeWords.workOut, () async {
+      final rate = await showPriceCalculator(
+        context,
+        title: label,
+        initial: 0,
+        color: _a.color,
+      );
+      if (rate != null && rate > 0) {
+        _a.update(() => _f.shares = _f.sharesFromRate(rate));
+      }
+    });
   }
 
   /// Whether [field]'s card is boxed: the one the keypad types into, or

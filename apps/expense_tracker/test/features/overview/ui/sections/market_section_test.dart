@@ -27,7 +27,7 @@ void main() {
     final change = ledger.holdings.dayChange;
     expect(change, isNot(0));
     final semantics = tester.ensureSemantics();
-    await show(tester, 360, 1, book: ledger);
+    await show(tester, 360, 1, book: ledger, everyBlock: true);
     // The arrow on the figure, the word under it.
     expect(
       find.textContaining(change > 0 ? '▲\u00A0' : '▼\u00A0'),
@@ -151,7 +151,7 @@ void main() {
     tester,
   ) async {
     final ledger = demoLedger()..amounts.toggle();
-    await show(tester, 360, 1, book: ledger);
+    await show(tester, 360, 1, book: ledger, everyBlock: true);
     expect(find.textContaining(RegExp(r'^[▲▼]\s')), findsNothing);
     expect(find.byType(Scaffold), findsWidgets);
   });

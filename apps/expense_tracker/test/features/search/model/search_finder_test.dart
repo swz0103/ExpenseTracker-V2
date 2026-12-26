@@ -59,6 +59,8 @@ void main() {
     names: book.names,
     recurring: book.recurring,
     amountsHidden: () => hidden,
+    costs: (words, item) =>
+        book.searches.isAmount(words, item.amount, item.account),
   );
 
   List<String> ids(SearchFound found) => [
@@ -127,5 +129,16 @@ void main() {
   test('the example is the merchant visited most; none in a new book', () {
     expect(finderOf(bookOf()).example, '茶湯會');
     expect(finderOf(Book()).example, isNull);
+  });
+
+  test('a recurring item is found by its amount as a record is, but not '
+      'while amounts are hidden (A56, G07)', () {
+    final book = bookOf();
+    final typed = '${gym.amount}';
+    expect(
+      [for (final r in finderOf(book).find(typed).recurring) r.id],
+      [gym.id],
+    );
+    expect(finderOf(book, hidden: true).find(typed).recurring, isEmpty);
   });
 }

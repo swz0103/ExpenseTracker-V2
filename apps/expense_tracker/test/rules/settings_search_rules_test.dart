@@ -216,6 +216,17 @@ void main() {
               return offered(tester, page);
             },
           ),
+        (
+          '券商手續費, from the top of 投資: every setting is found by search',
+          SettingsDestination.brokerFee,
+          (tester) async {
+            await show(tester, 400, 1);
+            await go(tester, ['更多', '投資與股息']);
+            await tester.tap(find.byTooltip('券商手續費'));
+            await tester.pumpAndSettle();
+            return offered(tester, SettingsDestination.brokerFee);
+          },
+        ),
         for (final page in [
           SettingsDestination.reminders,
           SettingsDestination.security,

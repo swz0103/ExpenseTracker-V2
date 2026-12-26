@@ -23,6 +23,23 @@ const categoryColorValues = <int>[
   0xFFB08AA6,
 ];
 
+/// What a screen reader calls each of [categoryColorValues], in their
+/// order: no two the same, so one can be told from the next (A56, G01).
+const categoryColorNames = <String>[
+  '藍色',
+  '橘色',
+  '綠色',
+  '紫色',
+  '金色',
+  '玫瑰色',
+  '藍綠色',
+  '棕色',
+  '灰藍色',
+  '黃綠色',
+  '灰綠色',
+  '粉紫色',
+];
+
 /// The colour a new category takes when the book already has [count]:
 /// the colours in turn, starting over after the last.
 int nextCategoryColor(int count) =>

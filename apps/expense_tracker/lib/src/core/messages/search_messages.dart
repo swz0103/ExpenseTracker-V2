@@ -1,5 +1,8 @@
 import 'package:design/display/date.dart';
 import 'package:design/words/words.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
+
+import 'name_messages.dart';
 
 /// The words of 搜尋: the search over the records, the merchants, the
 /// recurring items and the settings at once.
@@ -15,7 +18,7 @@ abstract final class SearchWords {
   static const all = Words.all;
   static const records = Words.records;
   static const merchants = Words.merchant;
-  static const recurring = '固定收支';
+  static const recurring = NameWords.recurring;
   static const settings = Words.settings;
   static const others = '其他結果';
 
@@ -58,12 +61,19 @@ abstract final class SearchWords {
   static String tryOne(String words) => '找「$words」看看';
 
   /// Nothing found anywhere, with the way to start again.
-  static String nothing(String words) => '找不到「$words」\n換短一點的字試試';
+  static String nothing(String words) => '找不到「${brief(words)}」\n換短一點的字試試';
   static const startAgain = '清掉重打';
 
   /// Nothing of the kind chosen, though elsewhere there is.
   static String nothingHere(String kind, String words, String elsewhere) =>
-      '$kind裡沒有「$words」，\n其他地方找到 $elsewhere';
+      '$kind裡沒有「${brief(words)}」，\n其他地方找到 $elsewhere';
+
+  /// The words typed as a message says them back: their start, when they
+  /// are long, so it stays two lines.
+  static String brief(String words) => words.characters.length <= _brief
+      ? words
+      : '${words.characters.take(_brief)}…';
+  static const _brief = 10;
   static const seeEverything = '看全部結果';
 
   /// An amount typed while amounts are hidden: the records are not looked

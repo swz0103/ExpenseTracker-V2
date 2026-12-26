@@ -204,7 +204,7 @@ class TrendPainter extends CustomPainter {
         );
       }
     }
-    if (points.last.day.difference(points.first.day).inDays < _fewDays) {
+    if (_short) {
       _days(canvas, size, plot, small);
     } else {
       _months(canvas, size, plot, small);
@@ -258,6 +258,19 @@ class TrendPainter extends CustomPainter {
   /// Under this many days a line may hold one month's start, or none: its
   /// days are marked instead.
   static const _fewDays = 62;
+
+  bool get _short =>
+      points.last.day.difference(points.first.day).inDays < _fewDays;
+
+  /// What a line is marked at under it, a day or a month's start each, and
+  /// its words.
+  List<(DateTime, String)> get marked => _short
+      ? [for (final day in markedDays) (day, formatMd(day))]
+      : [for (final start in markedMonths) (start, _month(start))];
+
+  /// 「10月」, a January as its year.
+  static String _month(DateTime start) =>
+      start.month == 1 ? '${start.year}' : '${start.month}月';
 
   /// The days a short line is marked at under it, evenly from its first
   /// to its last: 9/4, 9/14, 9/24, 10/4; three when the text is large.
@@ -321,7 +334,7 @@ class TrendPainter extends CustomPainter {
     ];
   }
 
-  /// [markedMonths] under the line: 「10月」, a January as its year.
+  /// [markedMonths] under the line.
   void _months(Canvas canvas, Size size, Rect plot, TextStyle style) {
     final first = points.first.day;
     final days = math.max(1, points.last.day.difference(first).inDays);
@@ -330,7 +343,7 @@ class TrendPainter extends CustomPainter {
           .clamp(plot.left + 12, size.width - 14);
       paintText(
         canvas,
-        start.month == 1 ? '${start.year}' : '${start.month}月',
+        _month(start),
         style,
         Offset(x, size.height - _axis / 2),
       );

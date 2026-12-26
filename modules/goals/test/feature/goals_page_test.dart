@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model/goal.dart';
+import 'package:ledger_goals/src/feature/finished_goals.dart';
 import 'package:ledger_goals/src/feature/goal_row.dart';
 import 'package:ledger_goals/src/feature/goals_page.dart';
 
@@ -56,7 +57,7 @@ void main() {
       for (final words in ['換手機', '日本旅行', '備用金', '已完成', '相機']) top(words),
     ];
     expect(down, [...down]..sort());
-    expect(find.byType(FinishedGoalRow), findsOneWidget);
+    expect(find.byType(FinishedGoalCard), findsOneWidget);
     // Money is in one already: that it moves no balance was seen.
     expect(find.text('只是分開記，帳戶餘額不變'), findsNothing);
   });

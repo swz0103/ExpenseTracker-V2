@@ -255,7 +255,7 @@ void main() {
         port.fails = const FormatException('odd');
         expect(await failing(), (
           UpdateFailure.checkUnforeseen,
-          '檢查更新時發生未預期的錯誤，已記在診斷，請稍後再試',
+          '檢查更新失敗，請稍後再試',
           '檢查更新：FormatException',
         ));
         port
@@ -286,7 +286,7 @@ void main() {
       port.downloadFails = const FormatException('odd');
       expect(await app.install(), isNull);
       expect(app.failure, UpdateFailure.installUnforeseen);
-      expect(app.problem, '更新時發生未預期的錯誤，已記在診斷，請稍後再試');
+      expect(app.problem, '更新時發生未預期的錯誤，請稍後再試');
     });
 
     test('an answer past the cap or a redirect refused is not said as the '

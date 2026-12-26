@@ -12,10 +12,15 @@ typedef Drawn = (double left, double y, String words, double width);
 /// A PDF laid out as 國泰世華's bills are, [pages] of words, locked with
 /// [password] unless there is none: PDF 1.4, a font whose codes a map says
 /// the letters of, and a barcode's font with none.
+///
+/// [drawnBy] draws the pages by its own operators instead, from the codes
+/// of some words; [listed] tells all the letters as one range's list.
 Uint8List billPdf(
   List<List<Drawn>> pages, {
   String? password = 'A123456789',
   String filter = '/FlateDecode',
+  String Function(String Function(String words) codes)? drawnBy,
+  bool listed = false,
 }) {
   final letters = {
     for (final page in pages)
@@ -39,6 +44,10 @@ Uint8List billPdf(
 
   final map = [
     '1 begincodespacerange <0000> <ffff> endcodespacerange',
+    if (listed)
+      '1 beginbfrange <0001> <${hex(letters.last)}> '
+          '[${[for (final letter in letters) '<${_utf16(letter)}>'].join(' ')}]'
+          ' endbfrange',
     '1 beginbfrange <0001> <0001> <${_utf16(letters.first)}> endbfrange',
     '${letters.length - 1} beginbfchar',
     for (final letter in letters.skip(1))
@@ -64,7 +73,7 @@ Uint8List billPdf(
   for (var i = 0; i < pages.length; i++) {
     file
       ..add('<< /Type /Page /Parent 2 0 R /Contents ${8 + 2 * i} 0 R >>')
-      ..stream(drawn(pages[i]));
+      ..stream(drawnBy?.call(hex) ?? drawn(pages[i]));
   }
   return file.end();
 }

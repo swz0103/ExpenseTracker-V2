@@ -70,7 +70,7 @@ void main() {
     await show(tester, 360, 1, book: ledger);
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
     // No board kept on or before 2020-01-02: today's rate stands in.
-    expect(find.text('飲食日常 · 新台幣金額以今日匯率估算'), findsOneWidget);
+    expect(find.text('新台幣金額以今日匯率估算'), findsOneWidget);
   });
 
   testWidgets('D139: the preview says how the file writes its 支出, and '
@@ -90,39 +90,20 @@ void main() {
     await show(tester, 360, 1, book: demoLedger());
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
     // One negative 支出 is no evidence of a signed file: plain.
-    final plain = find.textContaining(plainSpendingWords, findRichText: true);
-    expect(plain, findsOneWidget);
-    // The way to read it the other way, on the reading's own line; the
-    // lone negative 支出 is held for a look and says so too (D185).
-    expect(
-      find.descendant(
-        of: find.byKey(Keys.importFlipSigns),
-        matching: find.textContaining(
-          flipSpendingWords(signed: true),
-          findRichText: true,
-        ),
-      ),
-      findsOneWidget,
+    Finder readAs(SpendingSigns signs) => find.descendant(
+      of: find.byKey(Keys.importFlipSigns),
+      matching: find.text(importNegativeReadWords(signs)),
     );
+    expect(readAs(SpendingSigns.plain), findsOneWidget);
     await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining(signedSpendingWords, findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(flipSpendingWords(signed: false), findRichText: true),
-      findsOneWidget,
-    );
+    expect(readAs(SpendingSigns.signed), findsOneWidget);
     await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining(plainSpendingWords, findRichText: true),
-      findsOneWidget,
-    );
+    expect(readAs(SpendingSigns.plain), findsOneWidget);
   });
 
-  testWidgets('略過 N 行 ⓘ opens the panel of the lines left out and why, '
+  testWidgets('略過 N 行 opens the panel of the lines left out and why, '
       'and 知道了 closes it', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -143,13 +124,13 @@ void main() {
     );
     await show(tester, 360, 1, book: demoLedger());
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
-    await go(tester, ['略過 1 行 ⓘ']);
+    await go(tester, [ImportPageWords.why]);
     expect(find.text(importSkippedTitle(1)), findsOneWidget);
     expect(find.text(importSkippedDetail), findsOneWidget);
     expect(find.textContaining('第 3 行'), findsOneWidget);
     expect(find.text(duplicateRules), findsOneWidget);
     await go(tester, ['知道了']);
-    expect(find.text(importSkippedTitle(1)), findsNothing);
+    expect(find.text(importSkippedDetail), findsNothing);
   });
 
   testWidgets('a flip of the reading keeps the lines left out (review 73 '
@@ -177,7 +158,7 @@ void main() {
     // Three negative 支出: a signed file, every line ticked. 早餐 is left
     // out by hand, and stays out when the file is read the other way.
     expect(find.text('匯入 3 筆'), findsOneWidget);
-    await go(tester, ['早餐']);
+    await go(tester, ['10/1 週四', '早餐']);
     expect(find.text('匯入 2 筆'), findsOneWidget);
     await tester.tap(find.byKey(Keys.importFlipSigns));
     await tester.pumpAndSettle();

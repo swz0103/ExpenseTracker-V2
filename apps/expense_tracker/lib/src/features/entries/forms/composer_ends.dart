@@ -39,7 +39,7 @@ extension ComposerEnds on ComposerState {
     child: Padding(
       padding: AmountPad.padding,
       child: SizedBox(
-        height: AmountPad.keysHeight,
+        height: AmountPad.keysHeight(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

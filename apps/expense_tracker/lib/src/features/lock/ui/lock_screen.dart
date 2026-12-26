@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:design/dialogs.dart';
 
 import '../../../core/messages/backup_messages.dart';
 import '../../../core/platform/drive_backups.dart';
@@ -75,6 +74,9 @@ class _LockScreenState extends State<LockScreen> {
   /// The copy of the backup chosen with the file picker or downloaded
   /// from Google Drive, in the cache.
   String? _picked;
+
+  /// Where the backup chosen was found.
+  RestoreSource? _source;
 
   /// Google Drive, once a backup is looked for there.
   DriveBackups? _drive;
@@ -266,21 +268,19 @@ class _LockScreenState extends State<LockScreen> {
     final secret = _password.text;
     final startup = widget.startup;
     final recovery = _recovery || _codeOnly;
-    // Replacing this phone's ledger with less: both are shown, and the
-    // restore goes on only once confirmed.
+    if (_restoring && recovery) {
+      final wrong = await codeProblem(_chosen, secret);
+      if (wrong != null) return _fail(wrong);
+      if (!mounted) return;
+    }
+    // Replacing this phone's ledger with less goes on only once confirmed.
     final current = startup.replacedLedger;
     final chosen = _chosen;
     if (_restoring &&
         current != null &&
         chosen != null &&
         backupIsOlder(chosen, current)) {
-      final ok = await confirm(
-        context,
-        KeyWords.olderBackup,
-        KeyWords.restoreAnyway,
-        danger: true,
-        body: olderBackupWarning(chosen, current),
-      );
+      final ok = await replaceWithOlder(context, chosen, current);
       if (!ok || !mounted) return;
     }
     setState(() {
@@ -345,6 +345,7 @@ class _LockScreenState extends State<LockScreen> {
     if (path != _picked) _forgetPicked();
     _picked = path;
     setState(() {
+      _source = RestoreSource.file;
       _file.text = path;
       // Another backup: what was wrong with the one before is not said
       // of this one.
@@ -380,13 +381,7 @@ class _LockScreenState extends State<LockScreen> {
         return;
       }
       setState(() => _busy = false);
-      final chosen = await chooseOne(
-        context,
-        files,
-        title: LockWords.pickDriveBackup,
-        label: (file) => driveBackupLabel(file.modified, file.size),
-        detail: (file) => file.name,
-      );
+      final chosen = await chooseDriveBackup(context, files);
       if (chosen == null || !mounted) return;
       setState(() => _busy = true);
       _forgetPicked();
@@ -398,6 +393,7 @@ class _LockScreenState extends State<LockScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _source = RestoreSource.drive;
         _file.text = path;
       });
       await _describe(path);
@@ -420,7 +416,10 @@ class _LockScreenState extends State<LockScreen> {
     if (chosen == null || !mounted) return;
     // Not a copy in the cache: kept as it is.
     _forgetPicked();
-    setState(() => _file.text = chosen.path);
+    setState(() {
+      _source = RestoreSource.kept;
+      _file.text = chosen.path;
+    });
     await _describe(chosen.path);
   }
 
@@ -474,6 +473,7 @@ class _LockScreenState extends State<LockScreen> {
       _recovery = false;
       _problem = null;
       _read = null;
+      _source = null;
       _file.clear();
       _password.clear();
     });
@@ -533,13 +533,13 @@ class _LockScreenState extends State<LockScreen> {
         onSubmit: _submit,
         onToggleRecovery: _codeOnly ? null : _toggleRecovery,
         hint: chosen == null ? KeyWords.restoreHint : restoreNeeds(chosen),
-        codeLabel: chosen?.keyring.hasPassphrase ?? false
-            ? KeyWords.recoveryOrPassphrase
-            : KeyWords.recoveryCode,
+        passphrase: chosen?.keyring.hasPassphrase ?? false,
         onPickFile: widget.sources.pickFile == null ? null : _pickBackup,
         onPickDrive: widget.sources.drive == null ? null : _pickDrive,
         onBack: _back,
+        source: _source,
         about: _read?.about,
+        readable: chosen != null,
         onPickKept:
             widget.startup.state is Locked &&
                 widget.startup.folder.keptBeforeRestore().isNotEmpty
@@ -559,12 +559,7 @@ class _LockScreenState extends State<LockScreen> {
         onSubmit: _submit,
         onPassword: _toggleRecovery,
         onBack: _back,
-        hint: passphrase
-            ? KeyWords.recoveryOrPassphraseHint
-            : KeyWords.recoveryHint,
-        codeLabel: passphrase
-            ? KeyWords.recoveryOrPassphrase
-            : KeyWords.recoveryCode,
+        passphrase: passphrase,
       );
     } else {
       form = UnlockView(

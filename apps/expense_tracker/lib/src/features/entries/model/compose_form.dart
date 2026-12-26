@@ -296,6 +296,7 @@ final class ComposeForm {
     receipt = null;
     lent = null;
     lentWhole = false;
+    if (mode == ComposeMode.transfer) startEnds();
     if (mode == ComposeMode.lend) {
       // Paid from the main account, for the first person owing.
       final main = ledger.accounts.main;

@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/setting_topic.dart';
 
 import 'key_messages.dart' show KeyWords;
@@ -28,14 +29,19 @@ abstract final class LockWords {
   static const notABackup = '這個檔案不是記帳本的備份';
 
   /// Over the unlock screen's dots (UX-11).
-  static const typePassword = '輸入帳本密碼';
+  static const typePassword = '輸入密碼';
 
   /// The unlock screen's button that opens with what was typed, where the
   /// enter key may not be known to (the web preview).
   static const open = '解鎖';
 
-  /// Above the backups on Google Drive, to restore one.
-  static const pickDriveBackup = '要還原哪一份備份';
+  /// Above the backups to choose from, to restore one.
+  static const pickBackup = '要還原哪一份';
+
+  /// Where a backup to restore is found: a file of the phone, Google
+  /// Drive, or the ledger kept before an earlier restore.
+  static const fromFile = '手機檔案';
+  static const fromKept = '還原前的帳本';
 
   /// What the lock screen says while a wait after wrong tries is on, the
   /// time left counted down: 輸入錯誤太多次，請等 4 分 30 秒再試.
@@ -58,11 +64,11 @@ abstract final class LockWords {
 
   /// Making the book again on opening found the phone full (review 29):
   /// the book is as it was, and opens once there is room.
-  static const noSpace = '手機空間不足，帳本還沒整理好。請先清出一些空間，再打開帳本';
+  static const noSpace = '手機空間不足，請清出一些空間再打開帳本';
 
   /// A backup not restored for want of room on the phone: the book here is
   /// as it was (review 30).
-  static const restoreNoSpace = '手機空間不足，備份沒有還原，帳本維持原狀。請先清出一些空間，再試一次';
+  static const restoreNoSpace = '手機空間不足，沒有還原，帳本沒變。請清出空間再試';
 
   /// The fingerprint could not open the ledger (not the person's own
   /// choice of the password, which says nothing).
@@ -77,6 +83,9 @@ abstract final class LockWords {
 
   /// 安全 › 生物辨識解鎖.
   static const fingerprint = '生物辨識解鎖';
+
+  /// The unlock screen's mark of a fingerprint, as a screen reader says it.
+  static const fingerprintOpens = '用$fingerprint';
   static const fingerprintOn = '已開啟';
   static const fingerprintOff = '已關閉';
   static const fingerprintTurnedOn = '已開啟生物辨識解鎖';
@@ -87,8 +96,7 @@ abstract final class LockWords {
   /// 安全 › 自動上鎖.
   static const autoLock = '自動上鎖';
   static final autoLockWhy =
-      '離開 App 多久後要重新解鎖。拍收據、選檔案時，'
-      '至少 ${AutoLock.errand.inMinutes} 分鐘內不會上鎖。';
+      '離開 App 多久後上鎖。拍收據、選檔案時至少等 ${AutoLock.errand.inMinutes} 分鐘。';
 
   /// What finds 自動上鎖 in the settings' search, beside its name.
   static const autoLockSearch = ['上鎖', '鎖定', '離開'];
@@ -143,3 +151,7 @@ abstract final class SecurityTopics {
 
   static const lockNow = SettingTopic(KeyWords.lockNow, words: ['鎖定']);
 }
+
+/// What a backup holds, counted: every row of its book, prices and settings
+/// among them, so never called 紀錄, which 紀錄 counts fewer of (A56, G25).
+String heldIn(int rows) => '${countOf(rows, CountUnit.entries)}資料';

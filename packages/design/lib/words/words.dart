@@ -34,6 +34,9 @@ abstract final class Words {
   static const investment = '投資';
   static const fee = '手續費';
 
+  /// The page of what the broker charges, opened from 投資.
+  static const brokerFee = '券商手續費';
+
   /// A loan repayment's interest, its fee (D131).
   static const interest = '利息';
   static const lend = '代墊';
@@ -194,9 +197,6 @@ abstract final class Words {
   /// How much more than the income went out, as a share: 多花 50%.
   static const overspent = '多花';
 
-  /// Shown as a row slides past the line where a let-go deletes it.
-  static const releaseToDelete = '放開就刪除';
-
   /// An account with money left, settled into another as it is put away.
   static const settleArchive = '結清封存';
 
@@ -243,6 +243,7 @@ abstract final class Words {
   static const previousMonth = '上個月';
   static const nextMonth = '下個月';
   static const pickMonth = '選月份';
+  static const backToMonth = '回本月';
 
   /// What a screen reader says as a page opens on the setting [name]
   /// that search found (`SettingTopic.foundSaid`).

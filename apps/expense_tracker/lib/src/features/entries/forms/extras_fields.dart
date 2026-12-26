@@ -11,13 +11,14 @@ import 'compose_actions.dart';
 import 'compose_chips.dart';
 import 'fields_fold.dart';
 import 'note_field.dart';
+import 'receipt_images.dart';
 
 import 'package:design/words/words.dart';
 
-/// The merchant, tags, note and receipt under one heading at the foot of
-/// the entry form, opened and closed with it; closed, the heading shows
-/// what is filled in. Open, they are no list: the note a large box with
-/// the receipt beside it, merchants and tags words to tap in a row.
+/// The merchant, tags, note and receipt behind one pill at the foot of the
+/// entry form, which shows what is filled in; open, they take the keypad's
+/// place ([panel]). Looked at, they are no list: the note a large box with
+/// the receipt beside it, merchants and tags words in a row.
 final class ExtrasFields {
   const ExtrasFields(this._a);
 
@@ -36,8 +37,6 @@ final class ExtrasFields {
     final photos = _a.photos;
     final withPhoto = photos != null || _f.receipt != null;
     if (_a.viewing && filled.isEmpty) return const SizedBox.shrink();
-    // With the keypad under the form they open in its place (panel).
-    final open = (_f.more && !_a.padShown) || _a.viewing;
     final names = [
       if (expense) Words.merchant,
       Words.tag,
@@ -49,59 +48,57 @@ final class ExtrasFields {
       viewing: _a.viewing,
       onToggle: () => _a.update(() => _f.more = !_f.more),
       closed: filled.isEmpty ? names.join('、') : filled.join(' · '),
-      open: open,
+      open: _f.more || _a.viewing,
       body: [
-        // The square as tall as the note box and level with it.
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: NoteField(
-                  controller: _a.note,
-                  viewing: _a.viewing,
-                  lines: 3,
-                ),
-              ),
-              if (photos != null && (!_a.viewing || _f.receipt != null)) ...[
-                const SizedBox(width: Space.s2),
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.s2),
-                  child: _a.receiptSquare(photos),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (expense && (!_a.viewing || _f.merchant.isNotEmpty)) ...[
-          const GroupLabel(Words.merchant),
-          WordRow([
-            for (final name in _f.merchantChoices())
-              WordChip(
-                name,
-                () => _a.update(() => _f.toggleMerchant(name)),
-                color: _a.color,
-                picked: name == _f.merchant,
-              ),
-            if (!_a.viewing) WordChip('＋', _a.pickMerchant, color: _a.color),
-          ]),
-        ],
-        if (!_a.viewing || _f.tags.isNotEmpty) ...[
-          const GroupLabel(Words.tag),
-          WordRow([
-            for (final tag in _f.tagChoices())
-              WordChip(
-                '#$tag',
-                () => _a.update(() => _f.toggleTag(tag)),
-                color: _a.color,
-                picked: _f.tags.contains(tag),
-              ),
-            if (!_a.viewing) WordChip('＋', _a.pickTags, color: _a.color),
-          ]),
-        ],
+        // With the keypad under the form they open in its place (panel).
+        if (_a.viewing) ..._body(expense: expense, photos: photos),
       ],
     );
   }
+
+  /// What is filled in, as it is looked at.
+  List<Widget> _body({
+    required bool expense,
+    required ReceiptImages? photos,
+  }) => [
+    // The square as tall as the note box and level with it.
+    IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: NoteField(controller: _a.note, viewing: true, lines: 3),
+          ),
+          if (photos != null && _f.receipt != null) ...[
+            const SizedBox(width: Space.s2),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s2),
+              child: _a.receiptSquare(photos),
+            ),
+          ],
+        ],
+      ),
+    ),
+    if (expense && _f.merchant.isNotEmpty) ...[
+      const GroupLabel(Words.merchant),
+      WordRow([
+        for (final name in _f.merchantChoices())
+          WordChip(name, () {}, color: _a.color, picked: name == _f.merchant),
+      ]),
+    ],
+    if (_f.tags.isNotEmpty) ...[
+      const GroupLabel(Words.tag),
+      WordRow([
+        for (final tag in _f.tagChoices())
+          WordChip(
+            '#$tag',
+            () {},
+            color: _a.color,
+            picked: _f.tags.contains(tag),
+          ),
+      ]),
+    ],
+  ];
 
   /// 商家、標籤、備註 opened in the keypad's place (2026-12-20): the
   /// merchants and tags each a row with its name before it, then the

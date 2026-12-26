@@ -456,7 +456,7 @@ void main() {
       () => find.textContaining('已停止同步').evaluate().isNotEmpty,
     );
     expect(calendar.chosen, isNull);
-    expect(find.text('已停止同步；日曆無法存取，已寫入的提醒請到日曆 App 刪除'), findsOneWidget);
+    expect(find.text('已停止同步，舊的提醒請到日曆 App 刪除'), findsOneWidget);
     expect(find.text('提醒定期扣款與卡費'), findsOneWidget);
   });
 }

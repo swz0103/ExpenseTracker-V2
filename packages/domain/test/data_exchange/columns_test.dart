@@ -62,6 +62,22 @@ void main() {
       expect(header.cell(['120'], ExchangeColumn.date), '');
     });
 
+    test('takes another app\'s name for the kind when it has no 類型 '
+        '(A56, G23)', () {
+      for (final name in ['收支', '收/支', '收／支', '收支類型']) {
+        final header = ExchangeHeader(['日期', '金額', name]);
+        final row = ['2026-10-01', '120', '支出'];
+        expect(header.has(ExchangeColumn.kind), isTrue, reason: name);
+        expect(header.cell(row, ExchangeColumn.kind), '支出', reason: name);
+      }
+      // Its own name first, wherever it stands; and never written so.
+      expect(
+        ExchangeHeader(['收支', '類型']).cell(['支出', '收入'], ExchangeColumn.kind),
+        '收入',
+      );
+      expect(exchangeHeader, isNot(contains('收支')));
+    });
+
     test('names the required columns it lacks', () {
       expect(ExchangeHeader(['備註']).missing, [
         ExchangeColumn.date,

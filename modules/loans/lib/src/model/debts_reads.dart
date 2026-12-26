@@ -12,6 +12,10 @@ abstract interface class DebtsReads {
   /// and 代墊與借貸 both show.
   int owedByPeople();
 
+  /// What the open people paid back beyond what they owed, in all, in
+  /// whole NT$: owed to them.
+  int owedToPeople();
+
   /// The open loans.
   List<String> openLoans();
 

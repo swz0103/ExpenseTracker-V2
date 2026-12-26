@@ -28,6 +28,15 @@ abstract final class FlowWords {
   /// 紀錄 where the search or the filters leave nothing.
   static const noMatches = '沒有符合篩選的紀錄';
 
+  /// 紀錄's search: its button, and what its box asks for.
+  static const searchRecords = '搜尋紀錄';
+
+  /// 紀錄 narrowed to what a credit card has a part in.
+  static const cards = '信用卡';
+
+  /// 紀錄 while a search looks through all of them, where the month is.
+  static const everyMonth = '全部月份';
+
   /// What takes the search and the filters away.
   static const clearFilters = '清除篩選';
 
@@ -84,5 +93,5 @@ abstract final class SettleWords {
   static String noAccount(String currency) => '沒有$currency的帳戶可以結清';
 
   /// What can be done about it, for [name].
-  static String noAccountBody(String name) => '要先新增一個同幣別的帳戶來結清，還是保留「$name」不封存？';
+  static String noAccountBody(String name) => '先新增一個同幣別的帳戶，或保留「$name」不封存';
 }

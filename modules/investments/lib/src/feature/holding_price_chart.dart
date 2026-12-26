@@ -8,7 +8,8 @@ import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-import 'package:domain/investments.dart' show PriceHistory, PriceLine;
+import 'package:domain/investments.dart'
+    show PriceHistory, PriceLine, splitAdjusted;
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart' show Entry;
 
@@ -18,11 +19,12 @@ import 'holding_price_line.dart';
 import 'holding_price_reading.dart';
 
 /// The holding's daily closes as a line over 1月, 3月, 6月, 1年 or 全部, on
-/// the page itself, each point placed by its date: the average cost as a
-/// dashed line, the buys as circles, the last close as a dot. A finger on
-/// the line reads the day and close under it, or, for a month whose days
-/// are not yet read, that month's 均價; on a buy, that buy: when, how many
-/// at what price, and how it stands now. The closes come from the
+/// the page itself, each point placed by its date, round prices beside it:
+/// the average cost as a dashed line, the buys as gold rings, the last close
+/// as a dot with its price. A finger on the line reads the day and close
+/// under it, or, for a month whose days are not yet read, that month's 均價,
+/// against the average cost; on a buy, that buy: when, how many at what
+/// price. The closes come from the
 /// exchanges through the app's quotes ([InvestmentsBook.prices]), kept on
 /// the phone once read.
 class HoldingPriceChart extends StatefulWidget {
@@ -35,12 +37,17 @@ class HoldingPriceChart extends StatefulWidget {
     required this.average,
     required this.buys,
     required this.record,
+    this.reshapedBy,
     this.hidden = false,
   });
 
   /// Keeps a fault reading the closes in the app's error log
   /// ([InvestmentsBook.record]).
   final void Function(String what, Object error, [StackTrace? stack]) record;
+
+  /// How many times the book multiplied the shares after a day
+  /// ([InvestmentsBook.reshapedBy]); null for none.
+  final double? Function(DateTime day)? reshapedBy;
 
   /// Whether amounts are dotted (隱藏金額): the book's own direction is
   /// hidden with them. No average cost to set the close against (review
@@ -182,6 +189,12 @@ class _PriceChartState extends State<HoldingPriceChart> {
     show(all, done: true);
   }
 
+  /// How many times the book multiplied the shares after [after] up to
+  /// [to].
+  double _multiplied(DateTime after, DateTime to) =>
+      (widget.reshapedBy?.call(after) ?? 1) /
+      (widget.reshapedBy?.call(to) ?? 1);
+
   /// Which [_load] is the latest.
   var _asked = 0;
 
@@ -190,10 +203,13 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// 72 #1).
   void _keep(PriceLine all, DateTime from) {
     final month = monthStart(from);
-    final closes = [
-      for (final c in all)
-        if (!c.$1.isBefore(all.averages.contains(c.$1) ? month : from)) c,
-    ];
+    final closes = splitAdjusted(
+      PriceLine([
+        for (final c in all)
+          if (!c.$1.isBefore(all.averages.contains(c.$1) ? month : from)) c,
+      ], averages: all.averages),
+      booked: _multiplied,
+    );
     _closes = closes;
     _averages = all.averages;
     _points = [
@@ -253,7 +269,9 @@ class _PriceChartState extends State<HoldingPriceChart> {
       formatYMd(start),
       formatYMd(end),
       stockPrice(last),
-      widget.hidden
+      _loading
+          ? null
+          : widget.hidden
           ? tenthsPercent(ratioTenths(ratio).abs())
           : ratioPercent(ratio),
       range,
@@ -278,7 +296,6 @@ class _PriceChartState extends State<HoldingPriceChart> {
   Widget build(BuildContext context) {
     final closes = _closes ?? const [];
     final drawn = closes.length >= 2;
-    final price = widget.price ?? closes.lastOrNull?.$2 ?? 0;
     // Red when the span closed higher than it began, green when lower;
     // ink while amounts are hidden, for the span may be the holding's own
     // since its first buy (review 146 LOW-1).
@@ -287,40 +304,34 @@ class _PriceChartState extends State<HoldingPriceChart> {
           ? AppColors.ink
           : AppColors.ofMarket(closes.last.$2 - closes.first.$2),
     );
+    Widget reading(PriceFinger read) => HoldingPriceReading(
+      closes: closes,
+      averages: _averages,
+      day: read.day,
+      buys: read.buys,
+      average: widget.average,
+      sinceFirstBuy: _span == _Span.all && _first != null,
+      from: _from,
+      loading: _loading,
+      color: color,
+      hidden: widget.hidden,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ValueListenableBuilder(
-          valueListenable: _finger,
-          builder: (context, finger, _) => HoldingPriceReading(
-            closes: closes,
-            averages: _averages,
-            day: finger.day,
-            buys: finger.buys,
-            price: price,
-            sinceFirstBuy: _span == _Span.all && _first != null,
-            color: color,
-            hidden: widget.hidden,
-          ),
-        ),
-        const SizedBox(height: Space.s2),
         if (drawn)
-          ..._line(closes, color, price)
+          ..._line(closes, color, reading)
         else
           SizedBox(
-            height: HoldingPriceLine.height,
-            child: Center(
-              child: Text(
-                _loading
-                    ? ChartWords.reading
-                    : _failed
-                    ? ChartWords.unreadable
-                    : widget.prices != null
-                    ? ChartWords.noCloses
-                    : ChartWords.offline,
-                textAlign: TextAlign.center,
-                style: mutedSmall,
-              ),
+            height: HoldingPriceLine.heightOf(context),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: HoldingPriceLine.headOf(context),
+                  child: reading((day: null, buys: null)),
+                ),
+                Expanded(child: Center(child: _none())),
+              ],
             ),
           ),
         const SizedBox(height: Space.s3),
@@ -336,33 +347,43 @@ class _PriceChartState extends State<HoldingPriceChart> {
     );
   }
 
-  /// The line over [closes] and what its marks are.
+  /// Why there is no line yet, or none at all.
+  Widget _none() => Sentence(
+    _loading
+        ? ChartWords.reading
+        : _failed
+        ? ChartWords.unreadable
+        : widget.prices != null
+        ? ChartWords.noCloses
+        : ChartWords.offline,
+    style: mutedSmall,
+  );
+
+  /// The line over [closes], and under it the key to its rings.
   List<Widget> _line(
     List<(DateTime, double)> closes,
     Color color,
-    double price,
+    Widget Function(PriceFinger read) reading,
   ) {
-    final average = widget.hidden ? 0.0 : widget.average;
-    final range = _range(closes);
+    final price = widget.price;
+    final typed = price != null && price != closes.last.$2;
     return [
       HoldingPriceLine(
         points: _points,
-        average: average,
+        average: widget.hidden ? 0 : widget.average,
         buys: _circled,
         color: color,
-        spoken: _spoken(closes, range),
+        spoken: _spoken(closes, _range(closes)),
         finger: _finger,
+        reading: reading,
       ),
-      const SizedBox(height: Space.s2),
-      HoldingPriceLegend(
-        color: color,
-        average: average > 0,
-        buys: _circled.isNotEmpty,
-        last: closes.last.$2 == price
-            ? HoldingWords.price
-            : ChartWords.lastClose,
-        range: range,
-      ),
+      if (_circled.isNotEmpty || typed) ...[
+        const SizedBox(height: Space.s2),
+        HoldingPriceLegend(
+          buys: _circled.values.fold(0, (sum, on) => sum + on.length),
+          last: typed,
+        ),
+      ],
     ];
   }
 }

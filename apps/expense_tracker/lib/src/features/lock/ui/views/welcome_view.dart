@@ -1,11 +1,12 @@
+import 'package:design/components/one_line.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
-import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 
+import '../../../../core/messages/lock_messages.dart' show heldIn;
 import '../../../../core/messages/flow_messages.dart' show FlowWords;
 import 'lock_parts.dart';
 
@@ -144,7 +145,7 @@ class _WelcomeViewState extends State<WelcomeView>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [AppColors.halo, AppColors.none],
+                  colors: [AppColors.halo, AppColors.haloEnd],
                   stops: [0, 0.68],
                 ),
               ),
@@ -211,11 +212,7 @@ class _WelcomeViewState extends State<WelcomeView>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // What the app is, before anything is asked (UX-12).
-            const Text(
-              FlowWords.welcomeValue,
-              textAlign: TextAlign.center,
-              style: mutedText,
-            ),
+            const Sentence(FlowWords.welcomeValue, style: mutedText),
             ProblemLine(widget.problem),
             const SizedBox(height: Space.s3),
             FilledButton(
@@ -324,8 +321,8 @@ class _WelcomeViewState extends State<WelcomeView>
   }
 }
 
-/// The pill offering the backup Android brought back: its date and record
-/// count; tapped, it asks for that backup's password or recovery code.
+/// The pill offering the backup Android brought back: its date and how
+/// much it holds; tapped, it asks for that backup's password or recovery code.
 class _FoundBackupPill extends StatelessWidget {
   const _FoundBackupPill({
     required this.at,
@@ -337,15 +334,14 @@ class _FoundBackupPill extends StatelessWidget {
   /// When the backup was taken, in local time.
   final DateTime at;
 
-  /// How many records the backup holds.
+  /// How many rows the backup holds.
   final int rows;
 
   /// Restoring: the pill takes no taps and shows a busy mark.
   final bool busy;
   final VoidCallback? onTap;
 
-  /// 1234 as 1,234.
-  /// What the backup is: 還原 and its date, then how many records.
+  /// What the backup is: 還原 and its date, then how much it holds.
   Widget _summary() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
@@ -357,7 +353,7 @@ class _FoundBackupPill extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      Text('${countOf(rows, CountUnit.entries)}紀錄', style: mutedCaption),
+      Text(heldIn(rows), style: mutedCaption),
     ],
   );
 

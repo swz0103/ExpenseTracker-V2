@@ -8,9 +8,6 @@ import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
-import 'package:core/time/utc_days.dart';
-import 'package:core/time/month_arithmetic.dart';
-
 import 'pickers.dart';
 
 /// The calendar of [pickDate], for a page of its own or one opened inside
@@ -58,14 +55,7 @@ class _DayChoicesState extends State<DayChoices> {
     final marked =
         widget.marksOf?.call(first.year, first.month) ?? widget.marked;
     final latest = widget.latest;
-    final atEnd =
-        monthIndex(first.year, first.month) >=
-        monthIndex(latest.year, latest.month);
     final earliest = widget.earliest;
-    final atStart =
-        earliest != null &&
-        monthIndex(first.year, first.month) <=
-            monthIndex(earliest.year, earliest.month);
     // The days written down most: picked at once, without the calendar;
     // one the form does not allow is shown, but cannot be picked.
     final today = widget.today;
@@ -101,29 +91,19 @@ class _DayChoicesState extends State<DayChoices> {
               ],
             ),
           ),
-        StepSwitch(
-          label: formatYMMM(first),
-          previousLabel: Words.previousMonth,
-          nextLabel: Words.nextMonth,
-          iconSize: 20,
-          expand: true,
-          onPrevious: atStart
-              ? null
-              : () => setState(() {
-                  _month = monthStart(first, -1);
-                }),
-          onNext: atEnd
-              ? null
-              : () => setState(() {
-                  _month = monthStart(first, 1);
-                }),
-        ),
-        const SizedBox(height: Space.s1),
-        MonthGrid(
-          year: first.year,
-          month: first.month,
-          blank: 48,
-          day: (d) => _day(DateTime.utc(first.year, first.month, d), marked),
+        MonthPager(
+          month: (first.year, first.month),
+          earliest: earliest == null ? null : (earliest.year, earliest.month),
+          latest: (latest.year, latest.month),
+          onChanged: (picked) => setState(() {
+            _month = DateTime.utc(picked.$1, picked.$2);
+          }),
+          days: MonthGrid(
+            year: first.year,
+            month: first.month,
+            blank: 48,
+            day: (d) => _day(DateTime.utc(first.year, first.month, d), marked),
+          ),
         ),
       ],
     );

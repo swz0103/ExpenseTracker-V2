@@ -61,7 +61,10 @@ class CapturesDonePage extends StatelessWidget {
                   fill: PressColors.button,
                   minimumSize: const Size(0, Controls.chip),
                 ),
-                child: const Text(CaptureWords.putBack),
+                child: Text(
+                  CaptureWords.putBack,
+                  semanticsLabel: '${CaptureWords.putBack} $shop',
+                ),
               ),
             )
           : null,

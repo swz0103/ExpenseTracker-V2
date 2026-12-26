@@ -560,7 +560,9 @@ export 'package:ledger_loans/b.dart' show B;
       // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
       // count and its prepayment's choice kept with the terms (the count's
       // field itself is account_form_periods.dart).
-      'lib/src/features/accounts/model/account_form.dart': 630,
+      'lib/src/features/accounts/model/account_form.dart': 628,
+      // One line per icon there is to pick.
+      'lib/src/core/widgets/category_icons.dart': 661,
     };
     final excused = <String>{};
     for (final file in imports.keys) {

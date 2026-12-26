@@ -40,6 +40,17 @@ Future<String> encodeRecoveryCode(List<int> key) async {
 bool looksLikeRecoveryCode(String text) =>
     text.toUpperCase().replaceAll(RegExp(r'[\s-]'), '').startsWith(_prefix);
 
+/// Why [code], typed by a person, cannot be a recovery code by how it is
+/// written; null when it can. Nothing is opened with it.
+Future<KeyringException?> recoveryCodeFault(String code) async {
+  try {
+    await decodeRecoveryCode(code);
+    return null;
+  } on KeyringException catch (error) {
+    return error;
+  }
+}
+
 /// Reads a code typed by a person: case, spaces and dashes are ignored and
 /// the look-alike letters O, I and L are read as digits.
 Future<Uint8List> decodeRecoveryCode(String code) async {

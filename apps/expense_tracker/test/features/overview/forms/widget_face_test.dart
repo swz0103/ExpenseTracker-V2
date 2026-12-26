@@ -60,8 +60,12 @@ void main() {
     // Sunday and Monday spent nothing, Tuesday is all of it, the rest to
     // come are dots with no bar.
     expect(bars(tester), [0.0, 0.0, 1.0]);
-    expect(find.text('支出'), findsOneWidget);
-    expect(find.text('收入'), findsOneWidget);
+    // 支出 and 收入 stand beside the month's figure.
+    for (final label in ['記支出', '記收入']) {
+      final button = tester.getRect(find.bySemanticsLabel(label));
+      expect(button.size, const Size(48, 48));
+      expect(button.top, lessThan(tester.getCenter(find.text('10 月支出')).dy));
+    }
   });
 
   testWidgets('the budget bar fills to the share used, with the pace mark '
@@ -109,7 +113,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('without callbacks the halves are a picture, not buttons', (
+  testWidgets('without callbacks the rounds are a picture, not buttons', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();

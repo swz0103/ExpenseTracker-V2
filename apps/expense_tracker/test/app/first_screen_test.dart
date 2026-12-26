@@ -86,7 +86,7 @@ void main() {
     // The error itself is in the diagnostics it copies, never on the
     // page (D84).
     expect(find.textContaining('StateError'), findsNothing);
-    expect(find.textContaining('啟動時發生問題，資料沒有被改動'), findsOneWidget);
+    expect(find.textContaining('資料沒有被改動'), findsOneWidget);
     expect(
       find.byKey(Keys.loadFailed('restore')),
       findsNothing,

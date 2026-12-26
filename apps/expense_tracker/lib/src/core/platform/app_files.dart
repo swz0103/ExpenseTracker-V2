@@ -61,6 +61,15 @@ abstract final class AppFiles {
   /// whole as the copies already taken carry it.
   static const backupEnd = '.etbk';
 
+  /// When the backup named [name] was taken, on the phone's clock, by the
+  /// time in its name (…-20261226-1204….etbk); null for a name without
+  /// one. A folder or Google Drive says when the file came there, which
+  /// can be days later.
+  static DateTime? backupTimeIn(String name) {
+    final stamp = RegExp(r'-(\d{8})-(\d{4})\d*').allMatches(name).lastOrNull;
+    return stamp == null ? null : DateTime.tryParse('${stamp[1]}T${stamp[2]}');
+  }
+
   /// The encrypted copy of the ledger in [cloud]. A mark, not
   /// `Words.appName`: the copies already taken carry it, so it stays as
   /// it is whatever the app is called.

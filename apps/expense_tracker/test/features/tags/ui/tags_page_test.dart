@@ -141,7 +141,7 @@ void main() {
     }
     await open(tester, book: book);
     expect(find.byType(TagSummaryCard), findsNothing);
-    expect(find.textContaining('同一趟旅行或計畫'), findsOneWidget);
+    expect(find.textContaining('同一趟旅行的花費'), findsOneWidget);
     expect(find.byType(MerchantBar), findsWidgets);
   });
 }

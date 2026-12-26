@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:design/feedback.dart';
 import 'package:design/haptics.dart';
+import 'package:design/page_zoom.dart';
 import 'package:design/theme.dart';
 
 import '../core/platform/preferences.dart';
@@ -123,10 +124,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
           physics: const ClampingScrollPhysics(),
         ),
         builder: (context, child) {
-          final framed =
-              widget.frame?.call(context, child) ??
-              child ??
-              const SizedBox.shrink();
+          final zoomed = PageZoom(child: child ?? const SizedBox.shrink());
+          final framed = widget.frame?.call(context, zoomed) ?? zoomed;
           return widget.cover
               ? PrivacyCover(systemHides: widget.systemHides, child: framed)
               : framed;

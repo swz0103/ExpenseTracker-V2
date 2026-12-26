@@ -38,4 +38,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(importSkippedTitle(3)), findsNothing);
   });
+
+  testWidgets('會新增 opens the names it adds, all of them', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showAddedNames(context, ['新的帳戶', '寵物'], Colors.blue),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('會新增 2 個'), findsOneWidget);
+    expect(find.text('＋ 新的帳戶'), findsOneWidget);
+    expect(find.text('＋ 寵物'), findsOneWidget);
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
+    expect(find.text('＋ 寵物'), findsNothing);
+  });
 }

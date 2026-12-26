@@ -43,12 +43,21 @@ String formatYM(DateTime d) => '${d.year}/${d.month}';
 /// 「10 月 4 日」.
 String formatMMMd(DateTime d) => '${d.month} 月 ${d.day} 日';
 
+/// 「2026 年」.
+String formatYear(int year) => '$year 年';
+
+/// 「10 月」, the month alone, its year said elsewhere.
+String formatMMM(int month) => '$month 月';
+
 /// 「2026 年 10 月」.
 String formatYMMM(DateTime d) => '${d.year} 年 ${d.month} 月';
 
 /// The months from [from] to [to] of one year, such as 「2026 年 9–10 月」.
 String formatYMMMs(DateTime from, DateTime to) =>
-    '${from.year} 年 ${from.month}–${to.month} 月';
+    '${formatYear(from.year)} ${formatMMMs(from.month, to.month)}';
+
+/// 「9–10 月」, their year said elsewhere.
+String formatMMMs(int from, int to) => '$from–$to 月';
 
 /// 「10 月 4 日 週日」.
 String formatMMMEd(DateTime d) => '${formatMMMd(d)} ${formatE(d)}';
@@ -83,7 +92,7 @@ String formatDayRange(DateTime from, DateTime to, {required DateTime today}) =>
 /// 「9 月」 in the same year, 「2025 年 9 月」 in another.
 String monthWord(int year, int month, {required DateTime today}) {
   if (year == today.year && month == today.month) return '本月';
-  if (year == today.year) return '$month 月';
+  if (year == today.year) return formatMMM(month);
   return '$year 年 $month 月';
 }
 

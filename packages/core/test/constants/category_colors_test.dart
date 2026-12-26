@@ -11,4 +11,9 @@ void main() {
     expect(nextCategoryColor(12), 0xFF5B8DB0);
     expect(nextCategoryColor(25), 0xFFD08B5B);
   });
+
+  test('each has a name of its own', () {
+    expect(categoryColorNames, hasLength(categoryColorValues.length));
+    expect(categoryColorNames.toSet(), hasLength(categoryColorNames.length));
+  });
 }

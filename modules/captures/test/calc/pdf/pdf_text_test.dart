@@ -38,6 +38,34 @@ void main() {
     expect([for (final words in line) words.text], ['早餐店', '午餐']);
   });
 
+  test('lines moved on by any of the ways there are, their letters told as '
+      'a list', () {
+    final pdf = billPdf(
+      [
+        [(0, 0, '早餐店', 0)],
+      ],
+      password: null,
+      listed: true,
+      drawnBy: (codes) => [
+        'BT /F 10 Tf 40 700 Td <${codes('早')}> Tj',
+        // On by the leading it sets, then by it alone, then with words.
+        '0 -20 TD <${codes('餐')}> Tj',
+        'T* <${codes('店')}> Tj',
+        "30 TL <${codes('早餐')}> '",
+        // Half as wide.
+        '50 Tz T* <${codes('餐店')}> Tj ET',
+      ].join('\n'),
+    );
+    final [lines] = linesOf(PdfFile(pdf, inflate: zlib.decode));
+    expect(
+      [for (final [words] in lines) (words.text, words.y.round())],
+      [('早', 700), ('餐', 680), ('店', 660), ('早餐', 630), ('餐店', 600)],
+    );
+    final [..., [whole], [half]] = lines;
+    expect(whole.right - whole.left, closeTo(20, .01));
+    expect(half.right - half.left, closeTo(10, .01));
+  });
+
   test('a column is what stands over or under it, in part at least', () {
     PdfWords at(double left, double right) =>
         PdfWords('', left: left, right: right);

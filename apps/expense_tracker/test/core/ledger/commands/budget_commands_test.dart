@@ -141,4 +141,28 @@ void main() {
     l.budgetCommands.setBudget('交通', 500);
     expect(l.budgets.forCategory('交通').since, day(2026, 12, 1));
   });
+
+  test('a carry turned on or off counts from this month, and turned back in '
+      'it leaves no turn (A56, G13)', () {
+    final l = ledgerOf(
+      today: day(2026, 12, 2),
+      budgets: const [Budget('飲食', 1000)],
+    );
+    Budget kept() => l.budgets.forCategory('飲食');
+    l.budgetCommands.setBudget('飲食', 1000, carry: true);
+    expect(kept().carryTurns, [day(2026, 12, 1)]);
+    expect(
+      [kept().carriesIn(2026, 11), kept().carriesIn(2026, 12)],
+      [false, true],
+    );
+    // Another change keeps it.
+    l.budgetCommands.setBudget('飲食', 2000);
+    expect(kept().carryTurns, [day(2026, 12, 1)]);
+    l.budgetCommands.setBudget('飲食', 2000, carry: false);
+    expect([kept().carry, kept().carryTurns], [false, isEmpty]);
+    // One made this month never was without it.
+    l.budgetCommands.setBudget('交通', 500);
+    l.budgetCommands.setBudget('交通', 500, carry: true);
+    expect(l.budgets.forCategory('交通').carryTurns, isEmpty);
+  });
 }

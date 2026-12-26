@@ -265,7 +265,6 @@ class _PreviewLaunchState extends State<PreviewLaunch> {
       onDevice: () => setState(() => _stage = _Stage.app),
       problem: _problem,
       arrive: true,
-      openButton: true,
     );
   }
 }

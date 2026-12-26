@@ -8,7 +8,7 @@ import '../support/places.dart';
 /// 150% and Android's 200%. layout_large_amounts_*_test.dart hold every
 /// page of that book; this one only 總覽, at each size.
 void main() {
-  final overview = [largePlaces.firstWhere((p) => p.name == '首頁')];
+  final overview = [largePlaces.firstWhere((p) => p.name == '首頁 全部區塊')];
   for (final width in const [320.0, 360.0]) {
     layoutTests(
       width,

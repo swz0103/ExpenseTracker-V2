@@ -94,4 +94,13 @@ void main() {
     expect(deleted, 1);
     expect(find.byKey(Keys.menu('編輯')), findsNothing);
   });
+
+  testWidgets('it is read by its name', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: DotsMenu([DotsItem(Glyph.edit, '編輯', () {})])),
+      ),
+    );
+    expect(find.bySemanticsLabel('更多選項'), findsOneWidget);
+  });
 }

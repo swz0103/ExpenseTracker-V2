@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:design/sizes.dart';
 import 'package:design/glyphs.dart';
 
+import '../../../core/widgets/category_icons.dart';
+import '../../../core/widgets/icon_picker.dart';
 import '../../../core/widgets/icons.dart';
 
 import 'package:design/theme.dart';
@@ -10,9 +12,12 @@ import 'package:design/design_system.dart';
 import 'package:design/words/words.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/ledger/services/name_uses.dart';
+import '../../../core/widgets/ask_uses.dart';
 
 import 'package:design/words/done_messages.dart';
 
+import '../../../core/messages/name_messages.dart';
 import '../../../core/messages/validation_messages.dart'
     show blankCategoryNameWords;
 import '../../../core/widgets/pickers.dart';
@@ -72,9 +77,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
   final _nameFocus = FocusNode();
   String? _problem;
 
-  /// The icons are open to choose from.
-  var _icons = false;
-
   Color get _color => Color(_f.color);
 
   @override
@@ -131,7 +133,15 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       ),
     );
     if (into == null || !mounted) return;
-    // Told with 復原, not asked first (D82).
+    final uses = usesOf(
+      // Exception to as-of-today: a new name reaches every entry written.
+      ledger.entries.all,
+      ledger.recurring.all,
+      category: c.name,
+    );
+    if (!await askMerge(context, uses, from: c.name, into: into)) return;
+    if (!mounted) return;
+    // Told with 復原 too (D82).
     if (ledger.categoryCommands.mergeCategory(c.name, into) case Merged(
       :final undo,
     )) {
@@ -162,6 +172,16 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     );
     if (next != null) ledger.categoryCommands.updateCategory(child.name, next);
     if (mounted) setState(() {});
+  }
+
+  Future<void> _pickIcon() async {
+    final picked = await pickIcon(
+      context,
+      groups: categoryIconGroups,
+      selected: _f.icon,
+      color: _color,
+    );
+    if (picked != null && mounted) setState(() => _f.icon = picked);
   }
 
   Future<void> _pickParent(Ledger ledger) async {
@@ -219,14 +239,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               padding: const EdgeInsets.only(top: Space.s2),
               child: Text(problem, style: dangerText),
             ),
-          if (_icons)
-            for (final (group, marks) in categoryIconGroups) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: Space.s3, bottom: Space.s2),
-                child: Text(group, style: mutedSmall),
-              ),
-              _iconGrid(marks),
-            ],
           const SizedBox(height: Space.s4),
           ColorChoiceRow(
             colors: widget.colors,
@@ -248,36 +260,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     );
   }
 
-  /// The icons of a group, [marks]: 48 dp to tap each, as many to a row as
-  /// fit, spread across the card's width.
-  Widget _iconGrid(List<(String, String)> marks) => LayoutBuilder(
-    builder: (context, box) {
-      const least = Space.half;
-      final across = (box.maxWidth + least) ~/ (Space.target + least);
-      return Wrap(
-        spacing: across < 2
-            ? least
-            :
-              // A hair less, so rounding does not wrap the last.
-              (box.maxWidth - 0.1 - across * Space.target) / (across - 1),
-        runSpacing: least,
-        children: [
-          for (final (key, name) in marks)
-            IconChoiceButton(
-              icon: iconFor(key),
-              label: '圖示：$name',
-              color: _color,
-              selected: key == _f.icon,
-              onTap: () => setState(() {
-                _f.icon = key;
-                _icons = false;
-              }),
-            ),
-        ],
-      );
-    },
-  );
-
   /// The card that is the form: the icon, tapped to choose another, and
   /// the name on the category's tint.
   Widget _card() {
@@ -294,7 +276,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
             button: true,
             label: '換圖示',
             child: GestureDetector(
-              onTap: () => setState(() => _icons = !_icons),
+              onTap: _pickIcon,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -364,7 +346,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     ],
   );
 
-  /// 子分類: those under it, four to a row, and ＋子分類.
+  /// 子分類: those under it, four to a row (three with large
+  /// text), and ＋子分類.
   List<Widget> _children(Ledger book) => [
     const SizedBox(height: Space.s2),
     const Text(
@@ -376,7 +359,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       ),
     ),
     const SizedBox(height: Space.s2),
-    CardGrid(columns: 4, gap: 8, [
+    CardGrid(columns: largeText(context) ? 3 : 4, gap: 8, [
       for (final c in _f.children)
         SubcategoryTile(
           label: c.name,
@@ -412,7 +395,9 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       children: [
         Row(
           children: [
-            Expanded(child: PanelButton('合併', onTap: () => _merge(book))),
+            Expanded(
+              child: PanelButton(NameWords.merge, onTap: () => _merge(book)),
+            ),
             const SizedBox(width: Space.s2),
             Expanded(
               child: PanelButton(

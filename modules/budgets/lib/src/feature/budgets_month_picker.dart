@@ -69,47 +69,19 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
 
   @override
   Widget build(BuildContext context) {
-    Widget arrow(Glyph glyph, String label, bool on, int by) => FaceIconButton(
-      glyph: glyph,
-      label: label,
-      color: AppColors.ink,
-      face: on ? PressColors.choice : AppColors.paper,
-      radius: Radii.full,
-      onPressed: on ? () => setState(() => _year += by) : null,
-    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              arrow(
-                Glyph.back,
-                BudgetWords.previousYear,
-                _year > widget.first.year,
-                -1,
-              ),
-              Expanded(
-                child: Text(
-                  '$_year',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: TextSize.heading,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              arrow(
-                Glyph.next,
-                BudgetWords.nextYear,
-                _year < widget.last.year,
-                1,
-              ),
-            ],
+          YearRow(
+            year: _year,
+            first: widget.first.year,
+            last: widget.last.year,
+            onChanged: (year) => setState(() => _year = year),
           ),
-          const SizedBox(height: Space.s4),
+          const SizedBox(height: Space.s2),
           CardGrid(columns: 4, gap: 8, [
             for (final month in _shownMonths) _monthCell(context, month),
           ]),
@@ -127,72 +99,22 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
     // Over and near are decided by the budget rules on the amounts:
     // 50,174 of 50,000 is over, though its rounded share is 100%.
     final status = sums.status;
-    final over = status is BudgetOver;
     final share = total == 0 ? null : percent(sums.spent, total);
-    final chosen = month == widget.chosen;
-    final tone = switch (status) {
-      BudgetOver() => AppColors.negative,
-      BudgetNear() => AppColors.goldText,
-      _ => AppColors.muted,
-    };
-    final pick = on ? () => Navigator.of(context).pop(month) : null;
-    return ReadAsButton(
-      selected: chosen,
-      enabled: on,
-      label: BudgetWords.monthName(m),
-      onTap: pick,
-      child: Material(
-        color: pickedFill(
-          AppColors.accent,
-          picked: chosen,
-          rest: chosen ? AppColors.selected : AppColors.surface,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.large),
-          side: chosen && !Shade.dark
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.large),
-          onTap: pick,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s2),
-            child: Column(
-              children: [
-                Text(
-                  BudgetWords.monthName(m),
-                  style: TextStyle(
-                    fontSize: TextSize.title,
-                    fontWeight: FontWeight.w800,
-                    color: pickedInk(
-                      AppColors.accent,
-                      picked: chosen,
-                      rest: on ? AppColors.ink : AppColors.faint,
-                    ),
-                  ),
-                ),
-                Text(
-                  !on || share == null
-                      ? ' '
-                      : over
-                      ? StatusWords.over
-                      : '$share%',
-                  style: TextStyle(
-                    fontSize: TextSize.small,
-                    fontWeight: FontWeight.w700,
-                    color: pickedInk(
-                      AppColors.accent,
-                      picked: chosen,
-                      rest: tone,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return PeriodCard(
+      BudgetWords.monthName(m),
+      // A line even with nothing to say: the cards stay as tall.
+      under: !on || share == null
+          ? ' '
+          : status is BudgetOver
+          ? StatusWords.over
+          : '$share%',
+      underTone: switch (status) {
+        BudgetOver() => AppColors.negative,
+        BudgetNear() => AppColors.goldText,
+        _ => AppColors.muted,
+      },
+      chosen: month == widget.chosen,
+      onTap: on ? () => Navigator.of(context).pop(month) : null,
     );
   }
 }

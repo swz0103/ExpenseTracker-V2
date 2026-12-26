@@ -232,7 +232,6 @@ void main() {
     expect(WidgetColors.track.darkValue, AppColors.paper.darkValue);
     expect(WidgetColors.accent.darkValue, AppColors.accent.darkValue);
     expect(WidgetColors.expense.darkValue, AppColors.negative.darkValue);
-    expect(WidgetColors.income.darkValue, AppColors.positive.darkValue);
     for (final (button, color) in [
       (WidgetColors.fill, AppColors.accent),
       (WidgetColors.expenseButton, AppColors.negative),
@@ -264,8 +263,6 @@ void main() {
         (WidgetColors.near, WidgetColors.card),
         (WidgetColors.accent, WidgetColors.card),
         (WidgetColors.expense, WidgetColors.card),
-        (WidgetColors.expense, WidgetColors.expenseTint),
-        (WidgetColors.income, WidgetColors.incomeTint),
       ]) {
         expect(
           contrast(of(words), of(on)),

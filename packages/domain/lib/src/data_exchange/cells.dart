@@ -387,6 +387,9 @@ final class KindCell extends CellCodec {
 
   static final _read = {
     for (final k in LineKind.values) k.word: k,
+    // As a 收/支 column writes them.
+    '支': LineKind.expense,
+    '收': LineKind.income,
     'expense': LineKind.expense,
     'income': LineKind.income,
     'transfer': LineKind.transfer,

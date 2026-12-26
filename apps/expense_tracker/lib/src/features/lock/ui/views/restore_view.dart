@@ -1,19 +1,36 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/sizes.dart';
+import 'package:design/glyphs.dart';
+import 'package:design/shape.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
+import 'package:design/code_field.dart';
 import 'package:design/design_system.dart';
 
 import 'lock_parts.dart';
 
 import 'package:design/words/words.dart';
 
+import '../../../../core/messages/backup_messages.dart';
 import '../../../../core/messages/key_messages.dart';
 import '../../../../core/messages/lock_messages.dart' show LockWords;
 
-/// Restoring a ledger from a backup: the file, then what opens it, as
-/// the backup chosen says ([hint]): its recovery code or backup
-/// passphrase, or for an older backup its ledger's password too.
+/// Where a backup to restore is found.
+enum RestoreSource {
+  file(Glyph.folder, LockWords.fromFile),
+  drive(Glyph.cloud, BackupWords.driveShort),
+  kept(Glyph.reset, LockWords.fromKept);
+
+  const RestoreSource(this.glyph, this.label);
+
+  final Glyph glyph;
+  final String label;
+}
+
+/// Restoring a ledger from a backup: where it is found, side by side; once
+/// one is chosen, when it was taken, and what opens it, as the backup says
+/// ([hint]): its recovery code or backup passphrase, or for an older
+/// backup its ledger's password too.
 class RestoreView extends StatelessWidget {
   const RestoreView({
     super.key,
@@ -27,10 +44,12 @@ class RestoreView extends StatelessWidget {
     this.onPickDrive,
     this.onBack,
     this.problem,
+    this.source,
     this.about,
+    this.readable = false,
     this.onPickKept,
     this.hint = KeyWords.restoreHint,
-    this.codeLabel = '救援碼',
+    this.passphrase = false,
   });
 
   /// The backup's path: typed, or filled in by [onPickFile].
@@ -49,8 +68,8 @@ class RestoreView extends StatelessWidget {
   /// What the form asks for, said under its title.
   final String hint;
 
-  /// The words in the field for the recovery code, such as 救援碼或備份密碼.
-  final String codeLabel;
+  /// Whether the backup's own password opens it as well as the code.
+  final bool passphrase;
 
   /// Opens the system's file chooser; none where the path is typed.
   final VoidCallback? onPickFile;
@@ -62,8 +81,13 @@ class RestoreView extends StatelessWidget {
   final VoidCallback? onBack;
   final String? problem;
 
-  /// When the chosen backup was taken and what it holds.
+  /// Where the backup chosen was found; null before one is.
+  final RestoreSource? source;
+
+  /// When the chosen backup was taken and what it holds, or that it is
+  /// none ([readable] false).
   final String? about;
+  final bool readable;
 
   /// Chooses the ledger kept before an earlier restore; none when there
   /// is none.
@@ -71,73 +95,158 @@ class RestoreView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pick = onPickFile;
-    final drive = onPickDrive;
-    final back = onBack;
+    final typed = onPickFile == null;
+    // Where it is chosen, what opens it is asked once there is one.
+    final asks = typed || file.text.isNotEmpty;
+    final sources = [
+      if (onPickFile case final pick?) (RestoreSource.file, pick),
+      if (onPickDrive case final pick?) (RestoreSource.drive, pick),
+      if (onPickKept case final pick?) (RestoreSource.kept, pick),
+    ];
     return LockForm(
       title: '從備份還原',
-      hint: hint,
+      hint: asks ? hint : null,
       fields: [
-        if (pick != null)
-          FilledButton(
-            onPressed: busy ? null : pick,
-            style: _choice,
-            child: Text(file.text.isEmpty ? '選擇備份檔' : '已選好備份檔'),
-          )
-        else
-          PasswordField(
-            controller: file,
-            hint: '備份檔路徑，例如 C:\\Users\\me\\記帳本.etbk',
-            hidden: false,
-            boxed: true,
+        if (sources.isNotEmpty)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, (from, pick)) in sources.indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.s2),
+                  Expanded(
+                    child: _Source(
+                      from,
+                      chosen: from == source,
+                      onTap: busy ? null : pick,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-        if (about case final about?)
-          Text(
-            about,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: TextSize.small),
-          ),
-        if (drive != null)
-          FilledButton(
-            onPressed: busy ? null : drive,
-            style: _choice,
-            child: const Text('從 Google 雲端硬碟選擇'),
-          ),
-        if (onPickKept case final kept?)
-          FilledButton(
-            onPressed: busy ? null : kept,
-            style: _choice,
-            child: const Text('還原前自動留下的帳本'),
-          ),
-        PasswordField(
-          controller: secret,
-          hint: recovery ? codeLabel : '密碼',
-          boxed: true,
-          onSubmitted: onSubmit,
-        ),
+        if (typed)
+          PasswordField(controller: file, hint: '備份檔路徑', hidden: false),
+        if (about case final about?) _About(about, readable: readable),
+        if (asks)
+          if (recovery)
+            CodeField(
+              controller: secret,
+              label: passphrase
+                  ? KeyWords.recoveryOrPassphrase
+                  : KeyWords.recoveryCode,
+              password: passphrase,
+              onSubmitted: onSubmit,
+            )
+          else
+            PasswordField(
+              controller: secret,
+              hint: KeyWords.password,
+              onSubmitted: onSubmit,
+            ),
       ],
-      action: Words.restore,
+      action: asks ? Words.restore : null,
       actionKey: Keys.restoreGo,
       busy: busy,
       onSubmit: onSubmit,
       problem: problem,
       extras: [
-        if (onToggleRecovery case final toggle?)
+        if (onToggleRecovery case final toggle? when asks)
           LockLink(
             recovery ? LockWords.usePassword : '忘記密碼？用救援碼',
             toggle,
             busy: busy,
           ),
-        if (back != null)
+        if (onBack case final back?)
           LockLink(Words.back, back, busy: busy, key: Keys.back),
       ],
     );
   }
 }
 
-/// A way to find the backup: a quiet button the width of the form.
-final _choice = solidButton(
-  PressColors.choice,
-  ink: PressColors.accent,
-  minimumSize: const Size.fromHeight(Controls.button),
-);
+/// One place a backup is found: its icon over its name, on one solid
+/// colour once the backup chosen is from it.
+class _Source extends StatelessWidget {
+  const _Source(this.source, {required this.chosen, required this.onTap});
+
+  final RestoreSource source;
+  final bool chosen;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = chosen ? solidInk(AppColors.accent) : AppColors.accent;
+    return Semantics(
+      button: true,
+      selected: chosen,
+      enabled: onTap != null,
+      child: Material(
+        color: chosen ? solidFill(AppColors.accent) : PressColors.choice,
+        borderRadius: BorderRadius.circular(Radii.large),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.large),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s1,
+              vertical: Space.s4,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GlyphIcon(source.glyph, size: 26, color: ink, tinted: false),
+                const SizedBox(height: Space.s2),
+                Text(
+                  source.label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: TextSize.small,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the backup chosen says of itself, or that it is none.
+class _About extends StatelessWidget {
+  const _About(this.about, {required this.readable});
+
+  final String about;
+  final bool readable;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = readable ? AppColors.accent : AppColors.danger;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GlyphIcon(
+            readable ? Glyph.check : Glyph.info,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: Space.s2),
+          Flexible(
+            child: Text(
+              about,
+              style: TextStyle(
+                fontSize: TextSize.small,
+                fontWeight: FontWeight.w700,
+                color: readable ? AppColors.ink : color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

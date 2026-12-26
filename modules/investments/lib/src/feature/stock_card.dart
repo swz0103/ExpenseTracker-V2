@@ -140,7 +140,7 @@ class StockCard extends StatelessWidget {
     final way = _soldOut(held)
         ? held.made
         : book.reads.hasQuote(held.code)
-        ? held.change
+        ? held.move
         : 0;
     return way == 0 ? AppColors.ink : book.tone(way);
   }
@@ -197,15 +197,10 @@ class StockCard extends StatelessWidget {
                     figureOf(book, held),
                     figureStyle.copyWith(color: _tone),
                   ),
-                  _middle(
-                    _soldOut(held)
-                        ? ListWords.allMade
-                        : ListWords.moveAndShares(
-                            book.move(held),
-                            book.shares(held.shares),
-                          ),
-                    mutedSmall,
-                  ),
+                  if (_soldOut(held))
+                    _middle(ListWords.allMade, mutedSmall)
+                  else
+                    _moveAndShares(),
                 ],
               ),
             ),
@@ -214,6 +209,26 @@ class StockCard extends StatelessWidget {
       ),
     );
   }
+
+  /// Today's move of a share in its colour and bold, the shares held
+  /// quiet beside it (2026-12-25); an earlier close's day, or none come,
+  /// is quiet too.
+  Widget _moveAndShares() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: Space.s1,
+    children: [
+      OneLine(
+        book.move(held),
+        style: book.moveKnown(held.code)
+            ? mutedSmall.copyWith(color: _tone, fontWeight: FontWeight.w800)
+            : mutedSmall,
+      ),
+      OneLine(
+        ListWords.sharesHeld(book.shares(held.shares)),
+        style: mutedSmall,
+      ),
+    ],
+  );
 
   static Widget _middle(String words, TextStyle style) => OneLine(
     words,
@@ -245,12 +260,20 @@ class StockCard extends StatelessWidget {
     );
   }
 
+  /// The code in 投資's own colour, bold, so it is told from the name
+  /// (2026-12-20).
+  static const _codeStyle = TextStyle(
+    fontSize: TextSize.tiny,
+    fontWeight: FontWeight.w800,
+    color: AppColors.investment,
+  );
+
   Widget _code() => Container(
     padding: const EdgeInsets.symmetric(horizontal: Space.s1),
     decoration: BoxDecoration(
       color: AppColors.white,
       borderRadius: BorderRadius.circular(Radii.extraSmall),
     ),
-    child: Text(held.code, style: mutedTiny),
+    child: Text(held.code, style: _codeStyle),
   );
 }

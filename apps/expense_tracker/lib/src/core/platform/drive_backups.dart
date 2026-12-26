@@ -5,6 +5,8 @@
 /// that lock imports no other feature (rule A2).
 library;
 
+import 'app_files.dart';
+
 import 'dart:io';
 
 import '../diagnostics/app_fault.dart';
@@ -23,6 +25,10 @@ final class DriveFile {
   final String id;
   final String name;
   final DateTime modified;
+
+  /// When it was taken, on the phone's clock: by its name, else by when
+  /// it came to Drive.
+  DateTime get taken => AppFiles.backupTimeIn(name) ?? modified.toLocal();
 
   /// Bytes; 0 when Google did not say.
   final int size;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/code_field.dart';
 import 'package:design/design_system.dart';
 
 import 'lock_parts.dart';
@@ -10,8 +11,8 @@ import '../../../../core/messages/key_messages.dart';
 import '../../../../core/messages/lock_messages.dart' show LockWords;
 
 /// Opening a ledger with the recovery code given when it was made, when
-/// the password is forgotten. The code is shown as typed: it is read off
-/// paper.
+/// the password is forgotten. The code is shown as typed, in its groups:
+/// it is read off paper ([CodeField]).
 class RecoveryView extends StatelessWidget {
   const RecoveryView({
     super.key,
@@ -22,8 +23,7 @@ class RecoveryView extends StatelessWidget {
     this.onBack,
     this.problem,
     this.waiting,
-    this.hint = KeyWords.recoveryHint,
-    this.codeLabel = '救援碼',
+    this.passphrase = false,
   });
 
   final TextEditingController code;
@@ -41,23 +41,23 @@ class RecoveryView extends StatelessWidget {
   /// after too many wrong ones, counting down.
   final String? waiting;
 
-  /// What the form asks for, said under its title.
-  final String hint;
-
-  /// The words in the field, such as 救援碼或備份密碼.
-  final String codeLabel;
+  /// Whether a backup password opens it as well.
+  final bool passphrase;
 
   @override
   Widget build(BuildContext context) {
     final back = onBack;
     return LockForm(
-      title: '打開帳本',
-      hint: hint,
+      title: passphrase
+          ? KeyWords.typeRecoveryOrPassphrase
+          : KeyWords.typeRecovery,
       fields: [
-        PasswordField(
+        CodeField(
           controller: code,
-          hint: codeLabel,
-          boxed: true,
+          label: passphrase
+              ? KeyWords.recoveryOrPassphrase
+              : KeyWords.recoveryCode,
+          password: passphrase,
           enabled: waiting == null,
           onSubmitted: onSubmit,
         ),

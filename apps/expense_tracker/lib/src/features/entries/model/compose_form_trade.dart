@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:core/foundation_values.dart'
     show BusinessDate, BusinessDayAnswer;
+import 'package:design/display/amount.dart' show stockPrice;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart' show TradeKind;
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 import '../../../core/ledger/trading.dart';
 import 'compose_form.dart';
@@ -137,6 +141,60 @@ extension TradeFields on ComposeForm {
   /// holidays skipped where the calendar knows the year.
   BusinessDayAnswer<BusinessDate> get settles => settlementDay(date);
 
+  /// The shares of the stock held on the day written, without this entry's
+  /// own: what a sale can sell and a split or 配股 is counted on. Null
+  /// when none were.
+  int? get heldShares {
+    final code = holding;
+    if (code == null) return null;
+    final own = editing;
+    final counted = ledger.holdings.sharesCountedOn(code, date);
+    final held = own == null || own.holding != code || own.date.isAfter(date)
+        ? counted
+        : counted -
+              switch (own.type) {
+                EntryType.sell => -own.shares,
+                EntryType.buy || EntryType.dividend => own.shares,
+                _ => 0,
+              };
+    return held > 0 ? held : null;
+  }
+
+  /// The close kept of the stock traded, when it is of about the day
+  /// written; null when none is, as for a trade of long ago.
+  double? get closeNear {
+    final code = holding, day = ledger.marketData.quotedOn;
+    if (code == null || day == null || !ledger.holdings.hasQuote(code)) {
+      return null;
+    }
+    if (date.difference(day).inDays.abs() > 7) return null;
+    return ledger.holdings.byCode(code)?.price;
+  }
+
+  /// Whether the price typed is a fifth or more away from [closeNear]: a
+  /// day moves one by a tenth at most, so it may be typed wrong (A56, F28).
+  bool get priceFarFromClose => switch (closeNear) {
+    final close? when close > 0 && price > 0 =>
+      (price - close).abs() >= close / 5,
+    _ => false,
+  };
+
+  /// The shares the dividend adds or takes when [rate] is what the
+  /// company says (A56, F60): the shares one becomes for a split, those
+  /// given or given back for a thousand otherwise. Counted on
+  /// [heldShares], the part of a share left out, as it is paid in cash.
+  int sharesFromRate(double rate) {
+    final held = heldShares ?? 0;
+    // A hair more, so 0.1 × 3 does not lose the share it comes to.
+    int whole(double shares) => (shares + 1e-6).floor();
+    return switch (shareChangeKind) {
+      ShareChange.none => 0,
+      ShareChange.stockDividend => whole(held * rate / 1000),
+      ShareChange.split => max(0, whole(held * rate) - held),
+      ShareChange.capitalReduction => max(0, held - whole(held * rate / 1000)),
+    };
+  }
+
   /// How the dividend being written changes the shares held.
   ShareChange get shareChangeKind => !shareChange
       ? ShareChange.none
@@ -165,7 +223,7 @@ extension SaveWarning on ComposeForm {
   /// shows it.
   String? get warning {
     final made = buildAll();
-    final key = '${ledger.revision}|${made.map(_fields).join('|')}';
+    final key = '${ledger.revision}|$closeNear|${made.map(_fields).join('|')}';
     if (key == keptWarningFor) return keptWarning;
     keptWarningFor = key;
     return keptWarning = _warningOf(made);
@@ -186,7 +244,10 @@ extension SaveWarning on ComposeForm {
         said ??= issue;
       }
     }
-    return said == null ? null : validationMessage(said);
+    if (said != null) return validationMessage(said);
+    return trading && priceFarFromClose
+        ? TradeWords.farFromClose(stockPrice(closeNear!))
+        : null;
   }
 
   /// Every field of [e] but its id, which a new entry draws afresh each

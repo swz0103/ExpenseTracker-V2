@@ -5,12 +5,12 @@ library;
 import 'package:design/words/words.dart';
 import 'package:design/words/status_words.dart';
 
+import '../calc/report_period.dart' show ReportSpan;
+
 /// The words of a report's periods, of its comparison and of its page.
 abstract final class ReportWords {
   // A period's title, by its span.
-  static String monthTitle(int year, int month) => '$year 年 $month 月';
-  static String quarterTitle(int year, int quarter) => '$year 年 第 $quarter 季';
-  static String yearTitle(int year) => '$year 年';
+  static String quarterName(int quarter) => '第 $quarter 季';
 
   /// A week of a month's stretches, by the day it starts on.
   static String weekFrom(int day) => '$day 日';
@@ -21,11 +21,15 @@ abstract final class ReportWords {
   /// What a period left, income less spending (a comparison's line).
   static const left = '結餘';
 
-  /// Over the 分類 tab's blocks: the category that spent the most, and
-  /// its [share] of what the blocks spent.
-  static String biggest(String name, String share) => '最大分類 $name $share';
+  /// Under the 分類 tab's bubbles: the category that spent the most more
+  /// than a year before, over by how much.
+  static const mostMore = '比去年多最多';
 
-  /// Under the blocks: a category whose refunds of earlier purchases came
+  /// Over the categories' own bars, a month or a week each.
+  static const byMonth = '每個月的走勢';
+  static const byWeek = '每週的走勢';
+
+  /// Under the bubbles: a category whose refunds of earlier purchases came
   /// to more than the period spent on it, and by how much ([amount],
   /// signed).
   static String refunded(String name, String amount) =>
@@ -39,6 +43,12 @@ abstract final class ReportWords {
   /// A category's spending against last year's same stretch, read aloud
   /// (review 47 3): 較去年同期多 5%, or 少; 與去年同期持平 for no change
   /// (review 67 6).
+  /// The same in a corner: 「▲12%」; past a thousand percent how much more is
+  /// no longer worth reading.
+  static String changeShort(int change) =>
+      '${change < 0 ? '▼' : '▲'}'
+      '${change.abs() > 999 ? '999%+' : '${change.abs()}%'}';
+
   static String changeOnLastYear(int change) => change == 0
       ? '與去年同期持平'
       : '較去年同期${change > 0 ? '多' : '少'} ${change.abs()}%';
@@ -56,6 +66,14 @@ abstract final class ReportWords {
   static const spans = ['月', '季', '年', Words.custom];
   static const periodPicker = '報表期間';
   static const choosePeriod = '選擇期間';
+
+  /// Back to the one today is in; none for 自訂, which has none.
+  static String? backTo(ReportSpan span) => switch (span) {
+    ReportSpan.month => Words.backToMonth,
+    ReportSpan.quarter => '回本季',
+    ReportSpan.year => '回今年',
+    ReportSpan.custom => null,
+  };
   static const previous = Words.previousPeriod;
   static const next = Words.nextPeriod;
   static const custom = Words.custom;

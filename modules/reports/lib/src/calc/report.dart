@@ -64,6 +64,7 @@ final class Report {
     required this.worth,
     required this.spending,
     required this.lastSpending,
+    required this.spendingByStretch,
     required this.names,
     required this.refunded,
     required this.largest,
@@ -94,14 +95,17 @@ final class Report {
     // The same days a year before (none is 預定).
     final before = source.tallyBetween(yearBefore(from), yearBefore(until));
     final lastExpense = before.expense;
+    // Each stretch's own; none for one still ahead.
+    final tallies = [
+      for (final (_, a, b) in stretches)
+        a.isAfter(today) ? null : source.tallyBetween(a, b),
+    ];
     final buckets = [
-      for (final (label, a, b) in stretches)
-        if (a.isAfter(today))
-          StretchSum(label, 0, 0, ahead: true)
-        else
-          switch (source.tallyBetween(a, b)) {
-            final t => StretchSum(label, t.income, t.expense),
-          },
+      for (final (i, (label, _, _)) in stretches.indexed)
+        switch (tallies[i]) {
+          null => StretchSum(label, 0, 0, ahead: true),
+          final t => StretchSum(label, t.income, t.expense),
+        },
     ];
     final passed = [
       for (final (i, b) in buckets.indexed)
@@ -164,6 +168,10 @@ final class Report {
       ],
       spending: spending,
       lastSpending: lastSpending,
+      spendingByStretch: [
+        for (final t in tallies)
+          t == null ? const {} : byTopCategory(t.spending, parentOf),
+      ],
       names: names,
       refunded: refunded,
       largest: names.fold(
@@ -213,6 +221,35 @@ final class Report {
   /// Spending by category, now and a year before.
   final Map<String, int> spending;
   final Map<String, int> lastSpending;
+
+  /// Spending by category in each of [stretches]; nothing in one ahead.
+  final List<Map<String, int>> spendingByStretch;
+
+  /// What the category [name] spent in each of [stretches].
+  List<int> spentBy(String name) => [
+    for (final spent in spendingByStretch) spent[name] ?? 0,
+  ];
+
+  /// The stretch today is in; null for a period gone by.
+  int? get runningStretch {
+    final at = stretches.indexWhere(
+      (stretch) => !stretch.$2.isAfter(today) && !stretch.$3.isBefore(today),
+    );
+    return at < 0 ? null : at;
+  }
+
+  /// The category that spent the most more than over the same days a year
+  /// before, and by how much; null when none spent more, or when there is
+  /// nothing of a year before to compare with.
+  (String, int)? get mostMore {
+    if (lastExpense == 0) return null;
+    (String, int)? most;
+    for (final name in names) {
+      final more = spending[name]! - (lastSpending[name] ?? 0);
+      if (more > 0 && (most == null || more > most.$2)) most = (name, more);
+    }
+    return most;
+  }
 
   /// The categories spent on (more than their refunds), largest first:
   /// those the blocks show.

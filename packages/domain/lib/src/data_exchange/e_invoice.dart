@@ -4,6 +4,7 @@ import 'package:core/money/typed_text.dart' show plainText;
 import 'cells.dart' show AmountCell;
 import 'csv.dart';
 import 'import_day.dart';
+import 'shop_name.dart';
 
 /// One e-invoice of a Ministry of Finance download: the consumption CSV
 /// (財政部電子發票整合服務平台「消費明細」), its line items added up, or
@@ -126,7 +127,7 @@ EInvoiceFile readInvoiceLines(String text, {BusinessDate? latest}) {
   final numbers = <String>{};
   for (final (line, cells) in heads) {
     final day = readImportDay(cells[3], latest: latest);
-    final seller = cells[5];
+    final seller = shopName(cells[5]);
     final number = cells[6];
     final total = const AmountCell().read(cells[7], twd.code).minorOrNull;
     final why = switch (day) {
@@ -241,7 +242,7 @@ EInvoiceFile readEInvoices(String text) {
     if (invoice.disagrees || day is! DayRead) {
       refused.add((
         number: invoice.number,
-        seller: invoice.seller,
+        seller: shopName(invoice.seller),
         line: invoice.line,
         why: invoice.disagrees
             ? InvoiceRefusal.rowsDisagree
@@ -253,7 +254,7 @@ EInvoiceFile readEInvoices(String text) {
       EInvoice(
         number: invoice.number,
         date: day.date,
-        seller: invoice.seller,
+        seller: shopName(invoice.seller),
         amount: Money.quantizeRatio(twd, invoice.millionths, million),
         items: invoice.items,
         line: invoice.line,

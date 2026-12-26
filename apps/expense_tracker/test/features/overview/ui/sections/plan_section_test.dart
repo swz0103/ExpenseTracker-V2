@@ -155,6 +155,19 @@ void main() {
     }
   }
 
+  testWidgets('a book that holds nothing keeps the three: 投資今日 says so '
+      '(2026-12-25)', (tester) async {
+    await show(tester, 360, 1, height: 800, book: newLedger());
+    final plan = find.byType(PlanSection);
+    final cards = find.descendant(of: plan, matching: find.byType(ColorCard));
+    expect(cards, findsNWidgets(3));
+    expect({
+      for (final i in [0, 1, 2]) tester.getTopLeft(cards.at(i)).dy,
+    }, hasLength(1));
+    expect(find.text('尚無持股'), findsOneWidget);
+    expect(find.text('尚無收盤價'), findsNothing);
+  });
+
   for (final (share, filled) in [(1, 1), (55, 6), (99, 9), (100, 10)]) {
     testWidgets('$share% of the budget used fills $filled of ten segments', (
       tester,

@@ -214,7 +214,7 @@ final class CategoryCommands {
     required EntryImages book,
     required EntryImages trash,
   }) {
-    if (!_categories.isNameFree(from)) return;
+    if (_categories.all.any((c) => c.name == from)) return;
     final unit = UnitOfWork();
     unit.registerAllDirty(_entries.changeAll(book.back));
     unit.registerAllDirty(_trash.changeEntries(trash.back));

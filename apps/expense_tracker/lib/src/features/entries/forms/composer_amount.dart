@@ -103,13 +103,16 @@ extension ComposerAmount on ComposerState {
   }
 
   /// Under the form: the keypad, or with 商家、標籤、備註 open on a
-  /// spending or income, those in its place; its ✓ read as [done] and
+  /// spending, an income or 代墊, those in its place; its ✓ read as [done] and
   /// doing [onDone].
   Widget lowerPanel(String done, VoidCallback onDone) {
     final extras =
         form.more &&
         form.refundedPurchase == null &&
-        (form.mode == ComposeMode.expense || form.mode == ComposeMode.income);
+        switch (form.mode) {
+          ComposeMode.expense || ComposeMode.income || ComposeMode.lend => true,
+          ComposeMode.transfer || ComposeMode.investment => false,
+        };
     final end = form.mode == ComposeMode.transfer ? typing.fromEnd : null;
     return KeyedSubtree(
       key: typing.area,

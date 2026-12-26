@@ -3,10 +3,9 @@ import 'package:design/dialogs.dart' show confirm;
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
-import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:domain/data_exchange.dart'
     show FileText, TextRead, TextUnreadable;
 import 'package:flutter/material.dart';
@@ -19,8 +18,12 @@ import '../model/import_book.dart';
 import '../model/import_reads.dart';
 import '../model/words.dart';
 import 'import_account_choices.dart';
+import 'import_days.dart';
 import 'import_looks.dart';
 import 'import_read_notes.dart';
+import 'import_start.dart';
+import 'import_steps.dart';
+import 'import_tiles.dart';
 
 /// The colours of the two imports, as on 匯入與匯出.
 const _csvColor = Palette.periwinkle;
@@ -44,11 +47,11 @@ Future<void> importInto(
   );
 }
 
-/// 匯入: first two big squares, 貼上 and 選檔案, with an example and one
-/// line on what is read. Once something is read: the main card (how many,
-/// their total, 略過 N 行 ⓘ listing why), one strip for the account, the
-/// accounts and categories that will be added in gold, each entry under
-/// its day with a tick, and 匯入 N 筆 fixed at the bottom.
+/// 匯入, in three steps told at its top. 選檔案: an example, and 選檔案 and
+/// 貼上. 核對: what is asked of the file first, else a tile each for how
+/// many were read, how many lines were left out, the account for lines
+/// with none and what will be added, then the lines day by day, the
+/// latest day open, and 匯入 N 筆 fixed at the bottom.
 class ImportPage extends StatefulWidget {
   const ImportPage({super.key, required this.book, required this.invoices});
 
@@ -66,6 +69,11 @@ class _ImportPageState extends State<ImportPage> {
   late ImportBook _book = widget.book.importBook();
   late var _account = _first();
   Import? _found;
+
+  /// The days read, by whether their lines are shown: the latest day and
+  /// any with a line to decide on (D147) at first, then as the person
+  /// leaves them, a reading of the file another way too.
+  final _opened = <DateTime, bool>{};
 
   /// How the person chose to read the file's 支出 in the preview (review
   /// 70, 2); null for the way found from its lines.
@@ -225,6 +233,12 @@ class _ImportPageState extends State<ImportPage> {
       }
       _found = found;
       _book = book;
+      DateTime? latest;
+      for (final e in found.entries) {
+        if (latest == null || e.date.isAfter(latest)) latest = e.date;
+        if (found.doubtful.containsKey(e.id)) _opened[e.date] ??= true;
+      }
+      if (latest != null) _opened[latest] ??= true;
       _askedLines = {
         ..._askedLines,
         for (final q in found.asking) q.key: q.examples,
@@ -268,15 +282,26 @@ class _ImportPageState extends State<ImportPage> {
       showNote(context, ImportPageWords.pastedTooLong);
       return;
     }
+    await _readNew(text);
+  }
+
+  /// Reads [text], pasted or of a file, with nothing answered of it yet.
+  Future<void> _readNew(String text) {
     _text = text;
     _signs = null;
     _untyped = null;
     _chosenAccounts = {};
     _askedLines = {};
-    await _read();
+    _opened.clear();
+    return _read();
   }
 
-  /// Reads a file the person chooses.
+  /// Reads a file the person chooses; null where the book has none to.
+  VoidCallback? get _pick => switch (widget.book.reads.files) {
+    final files? => () => _pickFile(files),
+    null => null,
+  };
+
   Future<void> _pickFile(ImportFiles files) async {
     final looks = widget.book.looks;
     final FileText? read;
@@ -302,12 +327,7 @@ class _ImportPageState extends State<ImportPage> {
       case TextUnreadable():
         showNote(context, importUnreadableFileWords);
       case TextRead(:final text):
-        _text = text;
-        _signs = null;
-        _untyped = null;
-        _chosenAccounts = {};
-        _askedLines = {};
-        await _read();
+        await _readNew(text);
     }
   }
 
@@ -450,8 +470,6 @@ class _ImportPageState extends State<ImportPage> {
     _leftAsDoubtful.remove(line);
   });
 
-  void _skipped(Import found) => showSkippedLines(context, found, _color);
-
   /// Whether [found] waits for the person, nothing read yet: a file with
   /// no 類型 not yet told what its positive amounts are (D155), or a name
   /// of more than one account not yet told which (COR-01).
@@ -476,441 +494,360 @@ class _ImportPageState extends State<ImportPage> {
                 onBack: () => Navigator.of(context).pop(),
               ),
             ),
-            Expanded(child: found == null ? _start() : _preview(found)),
-            if (found != null) _bottom(),
+            Expanded(
+              child: found == null
+                  ? ImportStart(
+                      invoices: widget.invoices,
+                      color: _color,
+                      onPaste: _paste,
+                      onPickFile: _pick,
+                    )
+                  : _list([
+                      if (_waiting(found))
+                        for (final part in _asked(found)) () => part
+                      else if (_empty(found))
+                        for (final part in _nothing(found)) () => part
+                      else ...[
+                        for (final part in _told(found)) () => part,
+                        ..._days(found),
+                      ],
+                    ]),
+            ),
+            // Nothing is imported before a file with no 類型 says what its
+            // positive amounts are (D155), nor before each name of more
+            // than one account is said (COR-01).
+            if (found != null && !_waiting(found) && !_empty(found)) _bottom(),
           ],
         ),
       ),
     );
   }
 
-  /// Before anything is read: 貼上 and 選檔案, an example and a line.
-  Widget _start() {
-    final files = widget.book.reads.files;
-    final color = _color;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s5,
-        Space.s1,
-        Space.s5,
-        Space.s6,
+  /// The page's [parts], each built as it comes on screen: a file may
+  /// hold thousands of lines.
+  static Widget _list(List<Widget Function()> parts) => ListView.builder(
+    padding: importPadding,
+    itemCount: parts.length,
+    itemBuilder: (_, i) => parts[i](),
+  );
+
+  /// Whether nothing of [found] can be added or marked.
+  static bool _empty(Import found) =>
+      found.entries.isEmpty && found.marking.isEmpty;
+
+  /// What the person says before the file is read: what its positive
+  /// amounts are (D155), and which account a name of more than one is
+  /// (COR-01).
+  List<Widget> _asked(Import found) => [
+    const ImportSteps(2),
+    Text(importUntypedWaitingWords(found.waiting), style: mutedSmall),
+    if (found.untyped && found.reading == null)
+      UntypedQuestion(onAnswer: _readUntyped)
+    else if (found.reading case final reading?)
+      ImportTiles([_untypedTile(reading)]),
+    if (found.asking.isNotEmpty || _chosenAccounts.isNotEmpty)
+      _accountChoices(found),
+  ];
+
+  /// Nothing read that can be added: why, what a file looks like when it
+  /// has not the columns it must, and another go. Another account is
+  /// offered only where this one is why (A56, F37).
+  List<Widget> _nothing(Import found) {
+    final problems = found.problems;
+    final why = problems.length == 1 ? problems.single : null;
+    final pick = _pick;
+    return [
+      const ImportSteps(1),
+      EmptyState(
+        glyph: Glyph.records,
+        color: _color,
+        message: why ?? ImportPageWords.nothingRead,
       ),
-      children: [
-        CardGrid([
-          _BigChoice(
-            glyph: Glyph.clipboard,
-            label: ImportPageWords.paste,
-            color: color,
-            onTap: _paste,
-          ),
-          if (files != null)
-            _BigChoice(
-              glyph: Glyph.records,
-              label: ImportPageWords.pickFile,
-              color: color,
-              onTap: () => _pickFile(files),
+      if (why == importHeaderWords) SampleTable(color: _color),
+      ImportTiles([
+        if (why == null && found.skipped > 0) _leftTile(found),
+        if (problems.any(
+          (p) => importBlamesAccount(p, _book.account(_account).name),
+        ))
+          _accountTile(),
+      ]),
+      const SizedBox(height: Space.s4),
+      Row(
+        children: [
+          if (pick != null) ...[
+            Expanded(
+              child: ActionButton(
+                icon: Glyph.records,
+                label: ImportPageWords.pickAgain,
+                onTap: pick,
+                solid: true,
+              ),
             ),
-        ]),
-        const RuleHead(ImportPageWords.example),
-        Container(
-          padding: const EdgeInsets.all(Space.s4),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(Radii.large),
+            const SizedBox(width: Space.s2),
+          ],
+          Expanded(
+            child: ActionButton(
+              icon: Glyph.clipboard,
+              label: ImportPageWords.pasteAgain,
+              onTap: _paste,
+              solid: pick == null,
+            ),
           ),
-          child: Text(
-            widget.invoices
-                ? ImportPageWords.invoiceExample
-                : ImportPageWords.csvExample,
-            style: const TextStyle(fontSize: TextSize.small, height: 1.5),
-          ),
-        ),
-        const SizedBox(height: Space.s3),
-        Text(
-          widget.invoices ? importInvoicesHint : importCsvHint,
-          style: mutedSmall,
-        ),
-      ],
-    );
+        ],
+      ),
+    ];
   }
 
-  /// What was read: the main card, the account, what will be added, and
-  /// each entry under its day, the latest first.
-  Widget _preview(Import found) {
+  /// What was read: a tile each for what is told or asked of it.
+  List<Widget> _told(Import found) {
     final chosen = _chosen!;
+    final caution =
+        found.reading == UntypedReading.spending && found.untypedMostlyNegative;
+    return [
+      const ImportSteps(2),
+      ImportTiles([
+        _readTile(found, chosen),
+        if (found.skipped > 0) _leftTile(found),
+        _accountTile(),
+        if (chosen.accounts.length + chosen.categories.length > 0)
+          _addedTile(chosen),
+        if (found.reading case final reading?) _untypedTile(reading),
+        // The way the file's 支出 below zero are read (D139).
+        if (found.negativeSpending && found.signs != SpendingSigns.none)
+          _signsTile(found),
+      ]),
+      // Read as spending, a file mostly of negative amounts: likely the
+      // other way round (review 110, R110-6).
+      if (caution) _caution(importUntypedCautionWords),
+      if (chosen.addsMany)
+        _caution(
+          importManyAddedWords(
+            chosen.accounts.length,
+            chosen.categories.length,
+          ),
+        ),
+      if (_chosenAccounts.isNotEmpty) _accountChoices(found),
+      const SizedBox(height: Space.s2),
+    ];
+  }
+
+  /// The lines read, day by day, the latest first: each day's head, and
+  /// its lines where it is open.
+  List<Widget Function()> _days(Import found) {
     final shown = found.readOtherWay(_otherWayIn(found));
     final days = groupByDay(
       shown.entries.indexed,
       (indexed) => indexed.$2.date,
     ).entries.toList()..sort((a, b) => b.key.compareTo(a.key));
-    final added = [
-      for (final a in chosen.accounts) a.name,
-      for (final c in chosen.categories) c.name,
-    ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s5,
-        Space.s1,
-        Space.s5,
-        Space.s6,
-      ),
-      children: [
-        _summary(found, chosen.totals((id) => _accountOf(id).currency)),
-        // Nothing new read: why, and the way to read something else.
-        if (!_waiting(found) && found.entries.isEmpty && found.marking.isEmpty)
-          _readAgain(found),
-        // A file with no 類型 column: what its positive amounts are, asked
-        // first (D155); once said, a tap reads it the other way.
-        if (found.untyped) _untypedChoice(found),
-        // A name of more than one account: which, asked first (COR-01);
-        // once said, what was chosen, to choose again.
-        if (found.asking.isNotEmpty || _chosenAccounts.isNotEmpty)
-          ImportAccountChoices(
-            asking: found.asking,
-            chosen: _chosenAccounts,
-            accounts: _book.accounts,
-            added: [
-              ...found.accounts,
-              for (final q in found.asking) ...q.among,
-            ],
-            examples: _askedLines,
-            // The questions shown are of the file last read: none taken
-            // while another is read (review 118, R118-5).
-            enabled: _shownWith?.text == _text,
-            onChoose: (key, id) {
-              if (_shownWith?.text != _text) return;
-              // A map anew, the read shown keeping its own (_shownWith).
-              _chosenAccounts = {
-                for (final MapEntry(key: k, value: v)
-                    in _chosenAccounts.entries)
-                  if (k != key) k: v,
-                key: ?id,
-              };
-              _read(keepLeft: true);
-            },
-          ),
-        // A caption under the card: how the file's 支出 were read (D139).
-        // A tap reads them the other way and reads the file again.
-        if (found.signsWords case final s?)
-          SpendingSignsCaption(
-            found.signs,
-            s,
-            color: _color,
-            onFlip: () {
-              _signs = found.signs.flipped;
-              _read(keepLeft: true);
-            },
-          ),
-        const SizedBox(height: Space.s2),
-        _accountChoice(),
-        if (added.isNotEmpty) _added(chosen, added),
-        for (final MapEntry(key: day, value: group) in days) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s2,
-              Space.s4,
-              Space.s2,
-              Space.s2,
-            ),
-            child: Text(
-              formatMEd(day),
-              style: const TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w700,
-                color: AppColors.muted,
-              ),
-            ),
-          ),
-          QuoteBoard([
-            for (final (i, e) in group)
-              if (found.doubtful[e.id] case final doubt?)
-                _doubtfulRow(e, i, doubt.reason, flips: doubt.other != null)
-              else
-                _row(e, i),
-          ]),
-        ],
-      ],
+    final parts = <Widget Function()>[];
+    for (final MapEntry(key: day, value: group) in days) {
+      final open = _opened[day] ?? false;
+      parts.add(
+        () => DayHead(
+          day: day,
+          count: group.length,
+          open: open,
+          onTap: () => setState(() => _opened[day] = !open),
+        ),
+      );
+      if (!open) continue;
+      for (final (i, e) in group) {
+        parts.add(() => DayLine(last: i == group.last.$1, child: _row(e, i)));
+      }
+    }
+    return parts;
+  }
+
+  /// 讀到: how many entries, and what [chosen] of them bring in and take
+  /// out; in more than one currency, what each comes to.
+  Widget _readTile(Import found, Import chosen) {
+    String currencyOf(String id) => _accountOf(id).currency;
+    final flows = chosen.flows(currencyOf);
+    final book = widget.book;
+    final sums = switch (flows.entries.toList()) {
+      [] => null,
+      [MapEntry(key: final currency, value: final flow)] =>
+        ImportPageWords.inOut(
+          gained: flow.gained == 0 ? null : book.moneyIn(flow.gained, currency),
+          spent: flow.spent == 0 ? null : book.moneyIn(flow.spent, currency),
+        ),
+      _ => [
+        for (final MapEntry(:key, :value) in chosen.totals(currencyOf).entries)
+          key == homeCode
+              ? book.moneySigned(value)
+              : book.orDots(
+                  '${value < 0 ? '−' : '+'}${amountIn(value.abs(), key)}',
+                ),
+      ].join('、'),
+    };
+    final count = countOf(found.entries.length, CountUnit.entries);
+    return ImportTile(
+      glyph: Glyph.records,
+      label: ImportPageWords.read,
+      value: count,
+      detail: sums,
+      spoken: book.view.amountsHidden ? count : null,
     );
   }
 
-  /// The accounts and categories [chosen] adds, by their [names]; when
-  /// so many a file read wrong is likelier (one naming a new account and
-  /// category on every line), said above them.
-  Widget _added(Import chosen, List<String> names) => Padding(
-    padding: const EdgeInsets.only(top: Space.s2),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (chosen.addsMany) ...[
-          Text(
-            importManyAddedWords(
-              chosen.accounts.length,
-              chosen.categories.length,
-            ),
-            style: const TextStyle(
-              fontSize: TextSize.small,
-              fontWeight: FontWeight.w700,
-              color: AppColors.negative,
-            ),
-          ),
-          const SizedBox(height: Space.s2),
-        ],
-        AddedNames(names, tint: _invoiceColor),
-      ],
-    ),
+  /// 略過: how many lines were left out; a tap says why.
+  Widget _leftTile(Import found) => ImportTile(
+    glyph: Glyph.info,
+    label: ImportPageWords.left,
+    value: ImportPageWords.lines(found.skipped),
+    detail: ImportPageWords.why,
+    onTap: () => showSkippedLines(context, found, _color),
   );
-
-  /// What was read holds nothing to add: the one reason when there is
-  /// one, else where the reasons are, and 重新貼上 and 重新選檔案.
-  Widget _readAgain(Import found) {
-    final files = widget.book.reads.files;
-    final color = deepOf(_color);
-    Widget again(String label, VoidCallback onTap) => TextButton(
-      onPressed: onTap,
-      style: wordButton(color, minimumSize: Size(0, Controls.button)),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            found.problems.length == 1
-                ? found.problems.single
-                : ImportPageWords.nothingRead,
-            style: mutedSmall,
-          ),
-          Wrap(
-            spacing: Space.s2,
-            children: [
-              again(ImportPageWords.pasteAgain, _paste),
-              if (files != null)
-                again(ImportPageWords.pickAgain, () => _pickFile(files)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 讀到: how many entries, what they change the book by in each
-  /// currency ([Import.totals]), and the lines skipped.
-  Widget _summary(Import found, Map<String, int> totals) {
-    final color = _color;
-    return ColorCard(
-      color: color,
-      amount: 0.22,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ImportPageWords.read,
-                  style: TextStyle(
-                    fontSize: TextSize.small,
-                    fontWeight: FontWeight.w700,
-                    color: deepOf(color),
-                  ),
-                ),
-                Text(
-                  _waiting(found)
-                      ? importUntypedWaitingWords(found.waiting)
-                      : countOf(found.entries.length, CountUnit.entries),
-                  style: const TextStyle(
-                    fontSize: TextSize.figure,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (!_waiting(found))
-                  Text(
-                    ImportPageWords.totals([
-                      for (final MapEntry(:key, :value) in totals.entries)
-                        key == homeCode
-                            ? widget.book.moneySigned(value)
-                            : widget.book.orDots(
-                                '${value < 0 ? '−' : '+'}'
-                                '${amountIn(value.abs(), key)}',
-                              ),
-                    ]),
-                    style: TextStyle(
-                      fontSize: TextSize.body,
-                      color: deepOf(color),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (found.skipped > 0)
-            TextButton(
-              onPressed: () => _skipped(found),
-              style: wordButton(
-                deepOf(color),
-                minimumSize: Size(0, Controls.button),
-              ),
-              child: Text(
-                ImportPageWords.skipped(found.skipped),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   /// The account entries without one are booked to, or invoices paid
   /// from.
-  Widget _accountChoice() {
-    return ColorCard(
-      color: AppColors.accent,
-      amount: 0.1,
-      radius: Radii.large,
-      onTap: _pickAccount,
-      label: widget.invoices
-          ? ImportPageWords.payFrom
-          : ImportPageWords.fallback,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s4,
-        vertical: Space.s4,
-      ),
-      child: Row(
-        children: [
-          const GlyphIcon(Glyph.wallet, size: 20, color: AppColors.accent),
-          const SizedBox(width: Space.s2),
-          Text(
-            widget.invoices
-                ? ImportPageWords.payFrom
-                : ImportPageWords.fallbackTo,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const Spacer(),
-          Text(
-            '${_book.account(_account).name} ›',
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.accent,
-            ),
-          ),
-        ],
-      ),
+  Widget _accountTile() => ImportTile(
+    glyph: Glyph.wallet,
+    label: widget.invoices ? ImportPageWords.payFrom : ImportPageWords.fallback,
+    value: _book.account(_account).name,
+    detail: ImportPageWords.change,
+    onTap: _pickAccount,
+  );
+
+  /// 會新增: the accounts and categories [chosen] adds; a tap names each.
+  Widget _addedTile(Import chosen) {
+    final names = [
+      for (final a in chosen.accounts) a.name,
+      for (final c in chosen.categories) c.name,
+    ];
+    return ImportTile(
+      glyph: Glyph.tag,
+      label: ImportPageWords.adding,
+      value: ImportPageWords.names(names.length),
+      detail: names.join('、'),
+      onTap: () => showAddedNames(context, names, _color),
     );
   }
 
-  /// A line the person decides on (D147): it says why, and a tick books
-  /// it as shown: income at first, spending once changed below it. One
-  /// the book would refuse as spending ([flips] false) offers no change.
-  Widget _doubtfulRow(Entry e, int i, String reason, {required bool flips}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          _row(e, i, reason: reason),
-          if (flips)
-            SmallLink(
+  /// What the positive amounts of a file with no 類型 were said to be
+  /// (D155), said as it changes (review 110, R110-5); a tap reads them
+  /// the other way.
+  Widget _untypedTile(UntypedReading reading) => Focus(
+    focusNode: _readFocus,
+    child: MergeSemantics(
+      child: Semantics(
+        liveRegion: true,
+        child: ImportTile(
+          glyph: Glyph.swap,
+          label: importUntypedReadAsWords,
+          value: switch (reading) {
+            UntypedReading.income => Words.income,
+            UntypedReading.spending => Words.expense,
+          },
+          detail: ImportPageWords.change,
+          spoken: importUntypedReadWords(reading),
+          onTap: () => _readUntyped(switch (reading) {
+            UntypedReading.income => UntypedReading.spending,
+            UntypedReading.spending => UntypedReading.income,
+          }),
+        ),
+      ),
+    ),
+  );
+
+  /// Reads the file with its positive amounts [as], the unticked lines
+  /// kept: the same lines read the other way (review 110, R110-3).
+  Future<void> _readUntyped(UntypedReading as) async {
+    _untyped = as;
+    await _read(keepLeft: true);
+    if (mounted) _readFocus.requestFocus();
+  }
+
+  /// What the file's 支出 below zero are read as (D139); a tap reads the
+  /// file again the other way.
+  Widget _signsTile(Import found) => ImportTile(
+    key: Keys.importFlipSigns,
+    glyph: Glyph.swap,
+    label: importNegativeSpendingWords,
+    value: importNegativeReadWords(found.signs),
+    detail: ImportPageWords.change,
+    spoken: found.signsWords,
+    onTap: () {
+      _signs = found.signs.flipped;
+      _read(keepLeft: true);
+    },
+  );
+
+  Widget _caution(String words) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: Text(
+      words,
+      style: const TextStyle(
+        fontSize: TextSize.small,
+        fontWeight: FontWeight.w700,
+        color: AppColors.negative,
+      ),
+    ),
+  );
+
+  /// A name of more than one account: which, asked first (COR-01); once
+  /// said, what was chosen, to choose again.
+  Widget _accountChoices(Import found) => ImportAccountChoices(
+    asking: found.asking,
+    chosen: _chosenAccounts,
+    accounts: _book.accounts,
+    added: [...found.accounts, for (final q in found.asking) ...q.among],
+    examples: _askedLines,
+    // The questions shown are of the file last read: none taken while
+    // another is read (review 118, R118-5).
+    enabled: _shownWith?.text == _text,
+    onChoose: (key, id) {
+      if (_shownWith?.text != _text) return;
+      // A map anew, the read shown keeping its own (_shownWith).
+      _chosenAccounts = {
+        for (final MapEntry(key: k, value: v) in _chosenAccounts.entries)
+          if (k != key) k: v,
+        key: ?id,
+      };
+      _read(keepLeft: true);
+    },
+  );
+
+  /// The line of [e], at [i]. One the person decides on (D147) says why,
+  /// and a tick books it as shown: income at first, spending once changed
+  /// below it; one the book would refuse as spending offers no change.
+  Widget _row(Entry e, int i) {
+    final found = _found!;
+    final looks = widget.book.looks;
+    final doubt = found.doubtful[e.id];
+    final currency = _accountOf(e.account).currency;
+    final title = [
+      if (e.holding != null) e.holding!,
+      if (e.to != null)
+        ImportPageWords.transferTo(_accountOf(e.to!).name)
+      else if (e.merchant.isNotEmpty)
+        e.merchant
+      else
+        e.title,
+    ].join(' · ');
+    return ImportRow(
+      mark: looks.entryMark(widget.book.view, e),
+      title: title,
+      detail: e.category.isEmpty || e.category == title
+          ? _accountOf(e.account).name
+          : e.category,
+      amount: looks.entryAmount(e, currency: currency),
+      spoken: looks.entrySpoken(e, currency: currency),
+      tone: looks.entryTone(e),
+      ticked: _ticked(i),
+      onTap: () => _toggle(i),
+      notes: [
+        ?doubt?.reason,
+        // Whether its worth at home is an estimate (D123).
+        if (found.estimated[e.id] case final how?)
+          importEstimatedWords(how, oldBoard: looks.boardTooOld),
+      ],
+      change: doubt?.other == null
+          ? null
+          : (
               importReadAsWords(spending: e.type == EntryType.income),
               () => _flipLine(e.id, i),
             ),
-        ],
-      );
-
-  Widget _row(Entry e, int i, {String? reason}) {
-    final looks = widget.book.looks;
-    final ticked = _ticked(i);
-    // Its category, and whether its worth at home is an estimate (D123).
-    final detail = [
-      ?reason,
-      if (e.category.isNotEmpty) e.category,
-      if (_found?.estimated[e.id] case final found?)
-        importEstimatedWords(found, oldBoard: looks.boardTooOld),
-    ];
-    return QuoteRow(
-      onTap: () => _toggle(i),
-      lead: TickSwitch(
-        value: ticked,
-        color: _color,
-        label: e.title,
-        onChanged: (_) => _toggle(i),
-      ),
-      title: [
-        if (e.holding != null) e.holding!,
-        if (e.to != null)
-          ImportPageWords.transferTo(_accountOf(e.to!).name)
-        else if (e.merchant.isNotEmpty)
-          e.merchant
-        else
-          e.title,
-      ].join(' · '),
-      detail: detail.isEmpty ? null : detail.join(' · '),
-      trailing: RowFigure(
-        looks.entryAmount(e, currency: _accountOf(e.account).currency),
-        spoken: looks.entrySpoken(e, currency: _accountOf(e.account).currency),
-        color: ticked ? looks.entryTone(e) : AppColors.hint,
-      ),
-    );
-  }
-
-  /// The question of a file with no 類型 column (D155), or, answered,
-  /// what it was read as and the offer to read it the other way: each
-  /// reads the file again, through the one matching of its lines.
-  Widget _untypedChoice(Import found) {
-    final reading = found.reading;
-    // The unticked lines kept, the same lines read the other way, as the
-    // D139 flip keeps them (review 110, R110-3).
-    Future<void> read(UntypedReading as) async {
-      _untyped = as;
-      await _read(keepLeft: true);
-      if (mounted) _readFocus.requestFocus();
-    }
-
-    const style = TextStyle(
-      fontSize: TextSize.body,
-      fontWeight: FontWeight.w700,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: Space.s2),
-        // The question a heading; once answered, what was read is said
-        // as it changes (review 110, R110-5).
-        if (reading == null)
-          Semantics(
-            header: true,
-            child: const Text(importUntypedQuestionWords, style: style),
-          )
-        else
-          Focus(
-            focusNode: _readFocus,
-            child: Semantics(
-              liveRegion: true,
-              child: Text(importUntypedReadWords(reading), style: style),
-            ),
-          ),
-        // Read as spending, a file mostly of negative amounts: likely
-        // the other way round (review 110, R110-6).
-        if (reading == UntypedReading.spending && found.untypedMostlyNegative)
-          Text(
-            importUntypedCautionWords,
-            style: TextStyle(fontSize: TextSize.small, color: deepOf(_color)),
-          ),
-        if (reading == null)
-          Wrap(
-            children: [
-              for (final answer in UntypedReading.values)
-                SmallLink(importUntypedAnswerWords(answer), () => read(answer)),
-            ],
-          )
-        else
-          SmallLink(
-            importUntypedOtherWords(reading),
-            () => read(
-              reading == UntypedReading.income
-                  ? UntypedReading.spending
-                  : UntypedReading.income,
-            ),
-          ),
-      ],
     );
   }
 
@@ -918,11 +855,7 @@ class _ImportPageState extends State<ImportPage> {
     final chosen = _chosen;
     final count = chosen?.entries.length ?? 0;
     final marked = chosen?.marking.length ?? 0;
-    // Nothing is imported before a file with no 類型 says what its
-    // positive amounts are (D155), nor before each name of more than one
-    // account is said (COR-01).
-    final found = _found;
-    final asking = found != null && _waiting(found);
+    final none = count == 0 && marked == 0;
     return Container(
       color: AppColors.paper,
       padding: const EdgeInsets.fromLTRB(
@@ -932,56 +865,15 @@ class _ImportPageState extends State<ImportPage> {
         Space.s4,
       ),
       child: PanelButton(
-        asking
-            ? found.asking.isNotEmpty
-                  ? importAccountFirstWords
-                  : importUntypedFirstWords
-            : count > 0
+        count > 0
             ? ImportPageWords.importCount(countOf(count, CountUnit.entries))
             : marked > 0
             ? importMarkOnlyWords(marked)
             : ImportPageWords.noneTicked,
-        color: asking || count == 0 && marked == 0 ? null : _color,
+        color: none ? null : AppColors.accent,
         // A line left out may still be an answer to keep (R88-1, R94-2).
-        onTap: asking || count == 0 && marked == 0 ? null : _add,
+        onTap: none ? null : _add,
       ),
     );
   }
-}
-
-/// 貼上 or 選檔案: a big square in the import's colour.
-class _BigChoice extends StatelessWidget {
-  const _BigChoice({
-    required this.glyph,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final Glyph glyph;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ColorCard(
-    color: color,
-    onTap: onTap,
-    label: label,
-    padding: const EdgeInsets.symmetric(vertical: Space.s6),
-    child: Column(
-      children: [
-        SquareIcon(glyph, color, size: IconTile.hero),
-        const SizedBox(height: Space.s3),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: TextSize.heading,
-            fontWeight: FontWeight.w800,
-            color: deepOf(color),
-          ),
-        ),
-      ],
-    ),
-  );
 }

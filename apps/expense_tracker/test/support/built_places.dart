@@ -226,9 +226,8 @@ final builtPlaces = <Place>[
     await tester.pumpAndSettle();
   }),
 
-  // A split's bar, three parts of very different shares: the narrowest
-  // has room for little, and its figure is shrunk or cut, never clipped
-  // to 12,5 (review 128, MED-1).
+  // A split's bar, three parts of very different shares, the narrowest
+  // still in sight.
   Place(
     'split bar',
     (tester, look) => showScene(
@@ -238,13 +237,12 @@ final builtPlaces = <Place>[
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            AllocationBar(
+            SplitBar(
               parts: [
                 (Category('飲食日常', 'food', 0xFFE8A33D), 12500),
                 (Category('家庭醫療保健', 'other', 0xFF5B8DB8), 1250),
-                (Category('交通', 'car', 0xFF6BA368), 300),
+                (Category('交通', 'car', 0xFF6BA368), 30),
               ],
-              onTap: (_) {},
             ),
           ],
         ),

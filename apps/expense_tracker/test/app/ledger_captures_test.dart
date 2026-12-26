@@ -30,8 +30,8 @@ void main() {
   test('its cards are those in use, with the digits typed for them', () {
     final book = LedgerCaptures(bookOf());
     expect(
-      [for (final c in book.cards) (c.id, c.name, c.lastFour)],
-      [('cube', '日常卡', '1234'), ('other', '另一張卡', null)],
+      [for (final c in book.cards) (c.id, c.name, c.fours.join())],
+      [('cube', '日常卡', '1234'), ('other', '另一張卡', '')],
     );
     expect(book.today, today);
   });
@@ -86,8 +86,14 @@ void main() {
     expect(ledger.account('other').lastFour, '5678');
     undo();
     expect(ledger.account('other').lastFour, isNull);
-    book.endsIn('cube', '9999')!();
-    expect(ledger.account('cube').lastFour, '1234');
+    // A phone pays under a number of its own: the card keeps both, and
+    // both name it (A56, G30).
+    final back = book.endsIn('cube', '9999')!;
+    expect(ledger.account('cube').fours, ['1234', '9999']);
+    expect(book.cards.first.mayEndIn('1234'), isTrue);
+    expect(book.endsIn('cube', '1234'), isNull);
+    back();
+    expect(ledger.account('cube').fours, ['1234']);
   });
 
   test('a shop goes under its last category, else one its name hints at', () {

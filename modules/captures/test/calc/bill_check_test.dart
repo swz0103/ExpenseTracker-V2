@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/src/calc/bill.dart';
 import 'package:ledger_captures/src/calc/bill_check.dart';
+import 'package:ledger_captures/ledger_captures.dart' show BillFound;
 import 'package:ledger_entries/model/capture.dart';
 
 import '../support/fake_book.dart';
@@ -177,5 +178,17 @@ void main() {
       ],
     );
     expect(asked(FakeBook(), const [], off: null), isEmpty);
+  });
+
+  test('how many were new and how many the book has is told (A56, G38)', () {
+    BillFound? told;
+    newOn(
+      (lines: [line(), line(amount: 60, day: 21)], off: 0),
+      FakeBook([], [written('e')]),
+      source: (place) => CaptureSource('b.$place', 'cathayBill'),
+      sent: sent,
+      found: (found) => told = found,
+    );
+    expect(told, (fresh: 1, known: 1));
   });
 }

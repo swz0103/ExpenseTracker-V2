@@ -84,7 +84,7 @@ void main() {
       final handler = errors(surface: false);
       handler.onFlutterError(details('a'));
       expect(shown, isEmpty);
-      expect(told, ['發生未預期的錯誤，已記在「設定 › 關於 › 診斷」']);
+      expect(told, ['發生未預期的錯誤，請重新打開 App']);
       // Dealt with: true keeps the engine from printing it.
       expect(
         handler.onPlatformError(StateError('b'), StackTrace.empty),
@@ -214,7 +214,7 @@ void main() {
       await tester.pump();
       fail = false;
       await tester.pump();
-      expect(find.text('發生未預期的錯誤，已記在「設定 › 關於 › 診斷」'), findsOneWidget);
+      expect(find.text('發生未預期的錯誤，請重新打開 App'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // The note goes by itself.
       await tester.pumpAndSettle();

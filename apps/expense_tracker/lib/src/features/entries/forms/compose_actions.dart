@@ -100,6 +100,9 @@ abstract interface class ComposeActions {
   /// Scans an invoice's code and fills the form from it.
   Future<void> scanInvoice();
 
+  /// Asks how much the split's part at [index] is; none takes it away.
+  Future<void> editPart(int index);
+
   /// Picks a category to add as a part of the split.
   Future<void> addPart();
 

@@ -24,23 +24,35 @@ import 'package:design/words/done_messages.dart';
 
 import 'budgets_page.dart' show budgetMonthOf;
 
-/// Opens the form of [budget] as a bottom sheet; saving or removing it
-/// writes to [book].
+/// Opens the form of [budget] as a bottom sheet, from its page showing
+/// [month]; saving or removing it writes to [book].
 Future<void> editBudget(
   BuildContext context,
   BudgetsBook book,
   Budget budget,
-) => showSheet<void>(context, (_) => _BudgetEditor(book: book, budget: budget));
+  YearMonth month,
+) => showSheet<void>(
+  context,
+  (_) => _BudgetEditor(book: book, budget: budget, month: month),
+);
 
 /// A budget's form, the card itself: its icon and name, the monthly
-/// allowance in big figures (the calculator beside), this month's use on
+/// allowance in big figures (the calculator beside), the month's use on
 /// a bar with the warning line; then the share to warn at, whether what
 /// is left carries over, and 儲存. A category's or tag's has a bin.
 class _BudgetEditor extends StatefulWidget {
-  const _BudgetEditor({required this.book, required this.budget});
+  const _BudgetEditor({
+    required this.book,
+    required this.budget,
+    required this.month,
+  });
 
   final BudgetsBook book;
   final Budget budget;
+
+  /// The month its page shows: whose use the bar holds, so the form does
+  /// not say another month's beside it (A56, G14).
+  final YearMonth month;
 
   @override
   State<_BudgetEditor> createState() => _BudgetEditorState();
@@ -74,19 +86,22 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     final shade = category?.color;
     final color = shade == null ? AppColors.accent : Color(shade);
     final today = book.reads.today;
-    final used = budgetMonthOf(
-      book,
-      YearMonth.of(today),
-    ).spentOn(widget.budget);
+    final month = widget.month;
+    final current = month == YearMonth.of(today);
+    final used = budgetMonthOf(book, month).spentOn(widget.budget);
     // What the budget allows this month as set here, a carry in included:
     // what 預算管理's square holds the month against (review 158, R158-7).
-    final allowed = book.reads.service.allowanceAsSet(
-      widget.budget,
-      today.year,
-      today.month,
-      limit: _limit,
-      carry: _carry,
-    );
+    // A month gone by keeps what it allowed, whatever is set here (D128).
+    final service = book.reads.service;
+    final allowed = current
+        ? service.allowanceAsSet(
+            widget.budget,
+            month.year,
+            month.month,
+            limit: _limit,
+            carry: _carry,
+          )
+        : service.allowance(widget.budget, month.year, month.month);
     final ink = deepOf(color);
     final budget = widget.budget;
     return EditGuard(
@@ -120,7 +135,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                     color: color,
                   ),
                   const SizedBox(height: Space.s2),
-                  _usage(used, ink),
+                  _usage(used, ink, current: current),
                 ],
               ),
             ),
@@ -241,10 +256,10 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     );
   }
 
-  /// 這個月已用 and the share warned at, at the two ends, or the second
+  /// 這個月已用, or 11 月已用 of a month gone by, and the share warned at, at the two ends, or the second
   /// under the first when both do not fit, as with large text on a small
   /// phone.
-  Widget _usage(int used, Color ink) {
+  Widget _usage(int used, Color ink, {required bool current}) {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       runSpacing: Space.s1,
@@ -252,7 +267,11 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         Text.rich(
           TextSpan(
             children: [
-              const TextSpan(text: BudgetWords.usedThisMonth),
+              TextSpan(
+                text: current
+                    ? BudgetWords.usedThisMonth
+                    : BudgetWords.usedIn(widget.month.month),
+              ),
               TextSpan(
                 text: widget.book.money(used),
                 style: const TextStyle(fontWeight: FontWeight.w800),
@@ -367,7 +386,9 @@ class _UsageBar extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.centerLeft,
             children: [
-              _track(AppColors.white),
+              // What is left, in the budget's own colour and quieter: white
+              // showed as a gap at the end of the bar (2026-12-25).
+              _track(trackOf(color, 0.45)),
               FractionallySizedBox(
                 widthFactor: share,
                 child: _track(markOf(color)),

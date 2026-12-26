@@ -79,8 +79,8 @@ CapturesScope scopeOf(
     CapturesLooks(
       categoryLook: (_, _) => (Glyph.food, AppColors.goldText),
       cardLook: (_, _) => (Glyph.card, AppColors.negative),
-      pickCard: (_, _, {required title, required skip}) async {
-        asked?.add('$title / $skip');
+      pickCard: (_, _, {required title, required skip, required digits}) async {
+        asked?.add('$title / $skip / $digits');
         return picked;
       },
       pickPayer:

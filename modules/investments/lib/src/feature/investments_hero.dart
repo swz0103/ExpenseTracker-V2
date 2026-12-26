@@ -5,6 +5,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
+import 'package:domain/investments.dart' show worthBefore;
 import 'package:flutter/material.dart';
 
 import '../calc/holding_shares.dart';
@@ -134,7 +135,7 @@ class InvestHero extends StatelessWidget {
   /// it, shrunk to the page with large text rather than cut short.
   Widget _day(DateTime quoted) {
     final day = book.reads.dayChange;
-    final before = book.reads.marketValue - day;
+    final before = worthBefore(book.reads.holdings);
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Pill(
@@ -170,7 +171,7 @@ class InvestHero extends StatelessWidget {
       ),
       FigureColumn(
         label: InvestWords.yearly,
-        value: rate == null ? '—' : book.yearly(rate),
+        value: rate == null ? '—' : book.ratio(rate),
         color: _tone(rate ?? 0),
         sub: switch (rate) {
           null => InvestWords.tooLittle,

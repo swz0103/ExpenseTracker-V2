@@ -19,9 +19,16 @@ Shapes:
             ("A", cx, cy, r, from_deg, sweep_deg), ("Z",)])
   ("svg", "M5 4h3.5v15H5z ...")                SVG path data: M L H V C S A Z,
                                                absolute or relative
+
+glyphs_more.json beside this holds the icons added on 2026-12-25, a line
+each, by layer: a string is SVG path data, a list a "box" or a "ring" as
+above. Most are Tabler Icons' outlines (MIT, assets/licenses/Tabler-Icons.txt)
+at this set's weight, their largest closed shape tinted.
 """
 
+import json
 import math
+import os
 import re
 import sys
 
@@ -515,13 +522,12 @@ ICONS = {
         S: [ring(6.5, 12, 1), ring(17.5, 12, 1)],
     },
     "bank": {
-        T: [poly(3.5, 9.5, 12, 4.5, 20.5, 9.5, closed=True)],
+        T: [svg("M11.3 3.7a1.6 1.6 0 0 1 1.4 0l6.9 3.6c0.50.30.90.80.9 1.4a0.9 0.9 0 0 1-0.90.9H4.4a0.9 0.9 0 0 1-0.9-0.9c0-0.60.4-1.10.9-1.4Z"),
+            box(3.5, 17, 20.5, 20, 1.2)],
         L: [
-            poly(3.5, 9.5, 12, 4.5, 20.5, 9.5, closed=True),
-            poly(7, 12.5, 7, 17),
-            poly(12, 12.5, 12, 17),
-            poly(17, 12.5, 17, 17),
-            poly(4, 20, 20, 20),
+            svg("M11.3 3.7a1.6 1.6 0 0 1 1.4 0l6.9 3.6c0.50.30.90.80.9 1.4a0.9 0.9 0 0 1-0.90.9H4.4a0.9 0.9 0 0 1-0.9-0.9c0-0.60.4-1.10.9-1.4Z"),
+            box(3.5, 17, 20.5, 20, 1.2),
+            svg("M6.5 9.8V17 M12 9.8V17 M17.5 9.8V17"),
         ],
     },
     "phone": {
@@ -1322,8 +1328,27 @@ ICONS = {
 }
 
 # Comment lines written into the enum just above the named glyph.
+
+def more():
+    """The icons of glyphs_more.json, as ICONS holds them."""
+    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "glyphs_more.json")
+    with open(beside, encoding="utf-8") as fh:
+        return {
+            name: {
+                layer: [svg(s) if isinstance(s, str) else tuple(s)
+                        for s in shapes]
+                for layer, shapes in layers.items()
+            }
+            for name, layers in json.load(fh).items()
+        }
+
+
+ICONS.update(more())
+
 ENUM_NOTES = {
     "passbook": "Marks an account may take; none of them is a category's.",
+    "noodle": "2026-12-25: the icons of glyphs_more.json.",
     "check": "0.9.0: controls and the tools on 更多.",
 }
 
@@ -1454,7 +1479,7 @@ class GlyphIcon extends StatelessWidget {
       widthFactor: 1,
       heightFactor: 1,
       child: SizedBox.square(
-        dimension: size,
+        dimension: size * iconGrowth(context),
         child: CustomPaint(
           painter: GlyphPainter(glyph, ink, weight, tinted: tinted),
         ),

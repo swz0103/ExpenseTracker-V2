@@ -1,4 +1,5 @@
 import 'package:core/money/typed_text.dart' show searchKey;
+import 'package:domain/data_exchange.dart' show shopName;
 
 import '../../../core/ledger/ledger.dart'
     show Entry, NameService, Recurring, RecurringReader, SearchService;
@@ -60,6 +61,7 @@ final class SearchFinder {
     required this.names,
     required this.recurring,
     required this.amountsHidden,
+    required this.costs,
   });
 
   /// The records that hold some words, as 紀錄 lists them, newest first;
@@ -75,6 +77,9 @@ final class SearchFinder {
   /// Whether 隱藏金額 is on. A record found by its amount tells it, so
   /// amounts are then not looked through.
   final bool Function() amountsHidden;
+
+  /// Whether some words are what a recurring item comes to.
+  final bool Function(String words, Recurring item) costs;
 
   SearchFound find(String typed) {
     final words = typed.trim();
@@ -92,16 +97,24 @@ final class SearchFinder {
       ],
       recurring: _runningFirst([
         for (final item in recurring.all)
-          if (named([item.name, item.merchant, item.category])) item,
+          // By its amount too, as a record is found (A56, G07).
+          if (named([item.name, item.merchant, item.category]) ||
+              !hidden && costs(words, item))
+            item,
       ]),
       settings: settings(words),
       amountsLeftOut: hidden && SearchService.couldBeAmount(words),
     );
   }
 
-  /// A word to look for from the book itself: the merchant visited most;
-  /// null when it has none.
-  String? get example => names.merchantStats.firstOrNull?.$1;
+  /// A word to look for from the book itself: the merchant visited most
+  /// whose name is short enough for a button (2026-12-25); null when it
+  /// has none.
+  String? get example =>
+      [for (final (name, _, _) in names.merchantStats.take(20)) shopName(name)]
+          .where((name) => name.length <= _short)
+          .firstOrNull;
+  static const _short = 8;
 
   /// The merchants 標籤與商家 lists, most used first, then those only on
   /// 預定 entries.

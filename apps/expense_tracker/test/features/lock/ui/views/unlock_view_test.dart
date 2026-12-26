@@ -115,7 +115,7 @@ void main() {
   });
 
   for (final width in [320.0, 360.0]) {
-    testWidgets('at ${width.toInt()} dp a full row of dots, doubled text and '
+    testWidgets('at ${width.toInt()} dp a full box of dots, doubled text and '
         'a long problem fit', (tester) async {
       password.text = 'x' * 20;
       addTearDown(password.clear);
@@ -128,37 +128,39 @@ void main() {
     });
   }
 
-  /// The password's dots, in order: true for a filled one, false for a
-  /// hollow one.
-  List<bool> dots(WidgetTester tester) => [
-    for (final c in tester.widgetList<Container>(
-      find.byWidgetPredicate(
+  /// How many dots the box shows.
+  int dots(WidgetTester tester) => find
+      .byWidgetPredicate(
         (w) =>
             w is Container &&
-            w.constraints ==
-                const BoxConstraints.tightFor(width: 11, height: 11),
-      ),
-    ))
-      (c.decoration! as BoxDecoration).color != null,
-  ];
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
+            (w.constraints?.maxWidth ?? 99) <= 11,
+      )
+      .evaluate()
+      .length;
 
-  testWidgets('nothing typed shows a single hollow dot, not a row (3.2-4)', (
-    tester,
-  ) async {
+  testWidgets('the box says what to type until something is, then shows a '
+      'dot for each letter, closer together as they fill it', (tester) async {
     password.clear();
     await show(tester, view());
-    expect(dots(tester), [false]);
-    // Three letters typed: three filled, then one hollow for the next.
+    expect(find.text('輸入密碼'), findsOneWidget);
+    expect(dots(tester), 0);
     password.text = 'abc';
     addTearDown(password.clear);
     await tester.pump();
-    expect(dots(tester), [true, true, true, false]);
+    expect(find.text('輸入密碼'), findsNothing);
+    expect(dots(tester), 3);
+    password.text = 'x' * 40;
+    await tester.pump();
+    expect(dots(tester), 18);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('UX-11: the screen says to type the password, and a tap on '
       'the words brings the keyboard', (tester) async {
     await show(tester, view());
-    expect(find.text('輸入帳本密碼'), findsOneWidget);
+    expect(find.text('輸入密碼'), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     field.focusNode!.unfocus();
     await tester.pump();
@@ -168,8 +170,8 @@ void main() {
     expect(field.focusNode!.hasFocus, isTrue);
   });
 
-  testWidgets('the web preview has a 解鎖 button: it opens with what was '
-      'typed, and with nothing typed brings the keyboard', (tester) async {
+  testWidgets('the arrow in the box opens with what was typed, and with '
+      'nothing typed brings the keyboard', (tester) async {
     var opened = 0;
     password.clear();
     await show(
@@ -180,7 +182,6 @@ void main() {
           busy: false,
           onSubmit: () => opened++,
           onRecovery: () {},
-          openButton: true,
         ),
       ),
     );
@@ -198,10 +199,54 @@ void main() {
     expect(opened, 1);
   });
 
-  testWidgets('the app itself has no 解鎖 button: its enter key opens', (
+  testWidgets('while the person must wait the arrow opens nothing', (
     tester,
   ) async {
+    password.text = 'abc';
+    addTearDown(password.clear);
+    var opened = 0;
+    await show(
+      tester,
+      MaterialApp(
+        home: UnlockView(
+          password: password,
+          busy: false,
+          waiting: '請等 30 秒再試',
+          onSubmit: () => opened++,
+          onRecovery: () {},
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(UnlockView.openKey));
+    await tester.pump();
+    expect(opened, 0);
+  });
+
+  testWidgets('the keyboard put away comes back at a tap on the box or on '
+      'the arrow (A56, G20)', (tester) async {
+    password.clear();
     await show(tester, view());
-    expect(find.byKey(UnlockView.openKey), findsNothing);
+    expect(tester.testTextInput.isVisible, isTrue);
+    for (final again in [Keys.typePassword, UnlockView.openKey]) {
+      // The phone's back: the keyboard goes, the focus stays.
+      tester.testTextInput.hide();
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      await tester.tap(find.byKey(again));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.testTextInput.isVisible, isTrue, reason: '$again');
+    }
+  });
+
+  testWidgets('a screen reader finds the field where the box is, as large '
+      'as a finger (A56, G21)', (tester) async {
+    final handle = tester.ensureSemantics();
+    await show(tester, view());
+    final field = tester.getSemantics(find.bySemanticsLabel('帳本密碼'));
+    expect(field.rect.width, greaterThan(200));
+    expect(field.rect.height, greaterThanOrEqualTo(Space.target));
+    final box = tester.getRect(find.byKey(Keys.typePassword));
+    expect(box.contains(tester.getCenter(find.byType(TextField))), isTrue);
+    handle.dispose();
   });
 }

@@ -135,6 +135,10 @@ final class LedgerInvestments implements InvestmentsBook {
   List<Lot> lotsOf(String code) => ledger.holdings.lotsOf(code);
 
   @override
+  double? reshapedBy(String code, DateTime day) =>
+      ledger.holdings.reshapedBy(code, day);
+
+  @override
   Holding? everHeld(String code) => ledger.holdings.everByCode(code);
 
   @override

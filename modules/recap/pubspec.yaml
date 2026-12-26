@@ -11,6 +11,8 @@ dependencies:
     path: ../../packages/core
   design:
     path: ../../packages/design
+  domain:
+    path: ../../packages/domain
   kernel:
     path: ../../packages/kernel
   ledger_entries:

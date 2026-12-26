@@ -42,7 +42,6 @@ import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
 import 'ledger_recurring.dart';
 import 'card_picker.dart';
-import 'inbox_button.dart';
 import 'ledger_captures.dart';
 import 'ledger_goals.dart';
 import 'ledger_recap.dart';
@@ -193,8 +192,15 @@ void installModules(Contributions contributions, ModuleHost host) {
         final card = (book as LedgerBook).ledger.account(id);
         return (accountIcon(card), accountColor(card));
       },
-      pickCard: (context, book, {required title, required skip}) =>
-          pickCardOf(context, (book as LedgerBook).ledger, title, skip: skip),
+      pickCard:
+          (context, book, {required title, required skip, required digits}) =>
+              pickCardOf(
+                context,
+                (book as LedgerBook).ledger,
+                title,
+                skip: skip,
+                digits: digits,
+              ),
       pickPayer:
           (
             context,
@@ -248,11 +254,7 @@ void installModules(Contributions contributions, ModuleHost host) {
       (book as LedgerBook).ledger,
       market: nav is AppShellNav ? nav.market : null,
     ),
-    headerEnd: (book, nav) => InboxButton(
-      (book as LedgerBook).ledger,
-      onOpen: () => nav.open(CapturesPages.captures),
-      always: false,
-    ),
+    onFees: (nav) => (nav as AppShellNav).openBrokerFee(),
   );
   ReportsModule.install(
     contributions,
@@ -296,6 +298,7 @@ void installModules(Contributions contributions, ModuleHost host) {
       refusalShown: refusalShown,
       problemNote: problemNote,
       record: ErrorLog.instance.record,
+      entryMark: (book, entry) => entryMark((book as LedgerBook).ledger, entry),
       entryAmount: entryAmount,
       entrySpoken: entrySpoken,
       entryTone: entryTone,

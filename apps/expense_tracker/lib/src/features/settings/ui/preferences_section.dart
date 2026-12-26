@@ -4,7 +4,6 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/platform/preferences.dart';
 import '../../../core/platform/preference_choices.dart';
@@ -13,17 +12,13 @@ import 'package:design/settings_colors.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-/// 外觀與操作: five cards: light or dark, the small vibrations (關, 輕 or
-/// 標準), what the home-screen widget shows, the overview's blocks, and
-/// the broker's discount a trade's fee is suggested at.
+/// 外觀與操作: four cards: light or dark, the small vibrations (關, 輕 or
+/// 標準), what the home-screen widget shows, and the overview's blocks.
 class AppearanceSection extends StatelessWidget {
   const AppearanceSection({
     super.key,
     required this.preferences,
     required this.overviewCards,
-    required this.book,
-    required this.setBroker,
-    required this.bookChanges,
   });
 
   final Preferences preferences;
@@ -32,31 +27,12 @@ class AppearanceSection extends StatelessWidget {
   /// drawn by 總覽 and handed in by `app/` (rule A2, review 138 R138-4).
   final List<Widget> overviewCards;
 
-  /// The book's settings, which keep the broker's terms (D146); [setBroker]
-  /// keeps new ones, and [bookChanges] tells when they changed.
-  final BookSettingsReader book;
-  final void Function(BrokerSettings) setBroker;
-  final Listenable bookChanges;
-
-  BrokerSettings get _broker => book.broker;
-
-  void _setBroker({int? discount, int? minimumFee, int? oddLotFee}) =>
-      setBroker(
-        _broker.copyWith(
-          discount: discount,
-          minimumFee: minimumFee,
-          oddLotFee: oddLotFee,
-        ),
-      );
-
   // What search finds here (N8): each topic marks its card.
   static const topics = [
     AppearanceTopics.look,
     AppearanceTopics.vibration,
     AppearanceTopics.homeWidget,
     AppearanceTopics.blocks,
-    AppearanceTopics.discount,
-    AppearanceTopics.minimumFee,
   ];
 
   /// Light, dark, or as the phone is, each as a small picture of a page.
@@ -117,81 +93,6 @@ class AppearanceSection extends StatelessWidget {
     );
   }
 
-  /// The broker's discount the fee of a trade is suggested at, from the
-  /// usual ones, in two rows.
-  void _pickDiscount(BuildContext context) {
-    showCenterPanel(
-      context,
-      glyph: Glyph.percent,
-      color: SettingsColors.brokerDiscount,
-      title: BrokerDiscountText.title,
-      detail: BrokerDiscountText.detail,
-      body: (context) => ListenableBuilder(
-        listenable: bookChanges,
-        builder: (context, _) => Column(
-          children: [
-            for (final (i, row) in BrokerDiscountText.rows.indexed) ...[
-              if (i > 0) const SizedBox(height: Space.s2),
-              Segments(
-                labels: [for (final d in row) discountName(d)],
-                selected: row.indexOf(_broker.discount),
-                selectedColor: SettingsColors.brokerDiscount,
-                onChanged: (k) => _setBroker(discount: row[k]),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The broker's least fees (D136): a row for a board lot, one for an
-  /// odd lot.
-  void _pickMinimums(BuildContext context) {
-    showCenterPanel(
-      context,
-      glyph: Glyph.percent,
-      color: SettingsColors.brokerDiscount,
-      title: BrokerMinimumText.title,
-      detail: BrokerMinimumText.detail,
-      body: (context) => ListenableBuilder(
-        listenable: bookChanges,
-        builder: (context, _) {
-          final now = _broker.minimums;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, (label, fees, chosen, pick)) in [
-                (
-                  BrokerMinimumText.boardLot,
-                  BrokerMinimumText.boardLots,
-                  now.boardLot,
-                  (int f) => _setBroker(minimumFee: f),
-                ),
-                (
-                  BrokerMinimumText.oddLot,
-                  BrokerMinimumText.oddLots,
-                  now.oddLot,
-                  (int f) => _setBroker(oddLotFee: f),
-                ),
-              ].indexed) ...[
-                if (i > 0) const SizedBox(height: Space.s2),
-                Text(label, style: mutedSmall),
-                const SizedBox(height: Space.s1),
-                Segments(
-                  labels: [for (final f in fees) BrokerMinimumText.fee(f)],
-                  selected: fees.indexOf(chosen),
-                  selectedColor: SettingsColors.brokerDiscount,
-                  onChanged: (k) => pick(fees[k]),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return CardGrid(
@@ -221,22 +122,6 @@ class AppearanceSection extends StatelessWidget {
           onTap: () => _pickVibration(context),
         ),
         ...overviewCards,
-        SettingCard(
-          topic: AppearanceTopics.discount,
-          glyph: Glyph.percent,
-          color: SettingsColors.brokerDiscount,
-          title: BrokerDiscountText.title,
-          detail: discountName(_broker.discount),
-          onTap: () => _pickDiscount(context),
-        ),
-        SettingCard(
-          topic: AppearanceTopics.minimumFee,
-          glyph: Glyph.percent,
-          color: SettingsColors.brokerDiscount,
-          title: BrokerMinimumText.title,
-          detail: BrokerMinimumText.summary(_broker.minimums),
-          onTap: () => _pickMinimums(context),
-        ),
       ],
       columns: 1,
       gap: 10,
