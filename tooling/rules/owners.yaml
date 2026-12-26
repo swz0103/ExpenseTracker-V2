@@ -1068,3 +1068,16 @@ items:
       - apps/expense_tracker/test/core/messages/native_messages_test.dart
       - apps/expense_tracker/test/scenarios/app/widget_words_test.dart
       - apps/expense_tracker/test/rules/kotlin_literals_test.dart
+  # A card has a number of its own and one for each phone it pays with, so
+  # two different last fours can be one card (review of 2026-12, A1, A2).
+  - id: same-card
+    what: 兩組末四碼是不是同一張卡
+    layer: ledger
+    owner:
+      - packages/ledger/entries/lib/model/capture.dart
+    target: packages/ledger/entries/lib/model/
+    status: owned
+    guard:
+      - packages/ledger/entries/test/model/capture_test.dart
+      - modules/captures/test/calc/bill_check_test.dart
+      - modules/captures/test/calc/sure_drafts_test.dart
