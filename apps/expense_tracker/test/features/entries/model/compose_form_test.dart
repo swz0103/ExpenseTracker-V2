@@ -437,9 +437,9 @@ void main() {
     expect(form.parts, [('飲食', 300)]);
     form
       ..setPart(0, 200)
-      ..togglePart('居家');
+      ..addPart('居家');
     expect(form.parts, [('飲食', 200), ('居家', 100)]);
-    form.togglePart('飲食');
+    form.setPart(0, 0);
     expect(form.parts, [('居家', 100)]);
   });
 
@@ -982,19 +982,19 @@ void main() {
       final form = on(DateTime.utc(2026, 9, 3));
       // US$100 x 30 = 3,000, at 9/1's board.
       expect(form.homeValue, 3000);
-      expect(form.homeRateLine, '臺銀 9/1 即期買入 30');
+      expect(form.homeRateLine, '9/1 匯率 30');
     });
 
     test("today: today's board, as before", () {
       final form = on(day);
       expect(form.homeValue, 3200);
-      expect(form.homeRateLine, '臺銀即期買入 32');
+      expect(form.homeRateLine, '匯率 32');
     });
 
     test('before any board kept: an estimate at today\'s rate (R5)', () {
       final form = on(DateTime.utc(2026, 8, 3));
       expect(form.homeValue, 3200);
-      expect(form.homeRateLine, '以今日臺銀即期買入 32 估算，請改成當日金額');
+      expect(form.homeRateLine, '以今日匯率 32 估算，請改成當日金額');
     });
 
     test('D123: a board more than doubtfulMoveKeptDays before the day is '
@@ -1003,7 +1003,7 @@ void main() {
       // 32, US\$100 x 32 = 3,200.
       final form = on(DateTime.utc(2026, 10, 2));
       expect(form.homeValue, 3200);
-      expect(form.homeRateLine, '最近的牌價早於當日 30 天以上，不採用；以今日臺銀即期買入 32 估算，請改成當日金額');
+      expect(form.homeRateLine, '最近的匯率早於當日 30 天以上，不採用；以今日匯率 32 估算，請改成當日金額');
       // 10/1, 30 days after: still 9/1's board.
       expect(on(DateTime.utc(2026, 10, 1)).homeValue, 3000);
     });
@@ -1214,14 +1214,14 @@ void main() {
     out.setAmount(32500);
     // 32,500 / 32.5 = US$1,000.00, 100,000 cents.
     expect(out.receivedValue, 100000);
-    expect(out.receivedRateLine, '臺銀即期賣出 32.5');
+    expect(out.receivedRateLine, '匯率 32.5');
     final back = ComposeForm(l, type: EntryType.transfer)
       ..account = 'usd'
       ..to = 'bank';
     back.setAmount(100000);
     // US$1,000 at the buying 32.0: NT$32,000.
     expect(back.receivedValue, 32000);
-    expect(back.receivedRateLine, '臺銀即期買入 32');
+    expect(back.receivedRateLine, '匯率 32');
     // Typed, nothing is said of a rate.
     out.received = 99000;
     expect(out.receivedRateLine, isNull);
@@ -1255,7 +1255,7 @@ void main() {
       ..account = 'usd'
       ..date = date
       ..setAmount(10000);
-    expect(on(DateTime.utc(2025, 6, 4)).homeRateLine, '臺銀 2025/6 月底即期買入 30');
+    expect(on(DateTime.utc(2025, 6, 4)).homeRateLine, '2025/6 月底匯率 30');
     // July 1 is a day's own board, not folded: its day is named.
     expect(on(DateTime.utc(2025, 7, 4)).homeRateLine, contains('2025/7/1'));
   });

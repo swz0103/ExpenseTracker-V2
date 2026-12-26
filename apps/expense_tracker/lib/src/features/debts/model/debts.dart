@@ -17,6 +17,11 @@ List<Account> peopleOwing(AccountReader accounts, BalanceService balances) {
 int owedByPeople(AccountReader accounts, BalanceService balances) =>
     owedFromAll(balances, peopleOwing(accounts, balances));
 
+/// What the open people paid back beyond what they owed, in whole NT\$: owed
+/// to them.
+int owedToPeople(AccountReader accounts, BalanceService balances) =>
+    owedOnAll(balances, peopleOwing(accounts, balances));
+
 /// The open loans.
 List<Account> openLoans(AccountReader accounts) => [
   for (final a in accounts.open)
@@ -45,7 +50,8 @@ int owedFrom(BalanceService balances, Account person) {
 int owedFromAll(BalanceService balances, Iterable<Account> people) =>
     people.fold(0, (sum, a) => sum + max(0, balances.worthOf(a)));
 
-/// What is left on [loans] in all, in whole NT$, each at home.
+/// What is left on [loans] in all, in whole NT$, each at home; the same of
+/// people owed something.
 int owedOnAll(BalanceService balances, Iterable<Account> loans) =>
     loans.fold(0, (sum, a) => sum + max(0, -balances.worthOf(a)));
 

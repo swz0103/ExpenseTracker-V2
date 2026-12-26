@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'components/button_face.dart';
 import 'keys.dart';
 import 'components/colours.dart';
+import 'components/one_line.dart';
 import 'components/panels.dart';
 import 'theme.dart';
 import 'shape.dart';
@@ -46,21 +47,31 @@ class DialogFrame extends StatelessWidget {
   );
 }
 
-/// A short [title], what it means in [body] under it, then [content] (a
-/// field to type in), and [choices] along the bottom: two side by side,
-/// more one above another. The words scroll when they do not fit (a long
-/// body, a big text size); the choices stay in view under them.
+/// One line of a [DialogBlock]'s list: what it is, how many or how much,
+/// and what more there is to say of it under them.
+typedef DialogFact = ({String label, String value, String? detail});
+
+/// A short [title], what it means in [body] under it, [facts] as a list,
+/// a last [note], then [content] (a field to type in), and [choices] along
+/// the bottom: two side by side, more one above another. The words start
+/// at the left, as centred lines of different lengths are hard to follow
+/// (2026-12-25). They scroll when they do not fit (a long body, a big text
+/// size); the choices stay in view under them.
 class DialogBlock extends StatelessWidget {
   const DialogBlock({
     super.key,
     required this.title,
     this.body,
+    this.facts = const [],
+    this.note,
     this.content,
     required this.choices,
   });
 
   final String title;
   final String? body;
+  final List<DialogFact> facts;
+  final String? note;
   final Widget? content;
   final List<DialogChoice> choices;
 
@@ -80,7 +91,6 @@ class DialogBlock extends StatelessWidget {
                   header: true,
                   child: Text(
                     title,
-                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: TextSize.heading,
                       fontWeight: FontWeight.w800,
@@ -89,7 +99,15 @@ class DialogBlock extends StatelessWidget {
                 ),
                 if (body case final body?) ...[
                   const SizedBox(height: Space.s2),
-                  Text(body, textAlign: TextAlign.center, style: mutedBody),
+                  Text(body, style: mutedBody),
+                ],
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: Space.s3),
+                  _Facts(facts),
+                ],
+                if (note case final note?) ...[
+                  const SizedBox(height: Space.s3),
+                  Text(note, style: mutedSmall),
                 ],
                 if (content case final content?) ...[
                   const SizedBox(height: Space.s4),
@@ -114,6 +132,66 @@ class DialogBlock extends StatelessWidget {
             if (i > 0) const SizedBox(height: Space.s2),
             choice,
           ],
+      ],
+    ),
+  );
+}
+
+/// [DialogBlock.facts]: each name with its figure at the right end, and its
+/// detail under them.
+class _Facts extends StatelessWidget {
+  const _Facts(this.facts);
+
+  final List<DialogFact> facts;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Space.s3,
+      vertical: Space.s2,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(Radii.large),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final fact in facts)
+          MergeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          fact.label,
+                          style: const TextStyle(
+                            fontSize: TextSize.body,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s2),
+                      Text(
+                        fact.value,
+                        style: const TextStyle(
+                          fontSize: TextSize.body,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (fact.detail case final detail?)
+                    KeepFigures(child: Text(detail, style: mutedSmall)),
+                ],
+              ),
+            ),
+          ),
       ],
     ),
   );
@@ -171,14 +249,17 @@ class DialogChoice extends StatelessWidget {
 }
 
 /// Asks to go ahead with something that cannot be taken back easily: a
-/// short [title], [body] under it saying what happens when given, and
-/// [cancel] (取消) beside [action], red when [danger].
+/// short [title], [body] under it saying what happens when given, what it
+/// is about as [facts] with a [note] under them, and [cancel] (取消) beside
+/// [action], red when [danger].
 Future<bool> confirm(
   BuildContext context,
   String title,
   String action, {
   bool danger = false,
   String? body,
+  List<DialogFact> facts = const [],
+  String? note,
   String cancel = Words.cancel,
 }) async {
   final ok = await showPanel<bool>(
@@ -186,6 +267,8 @@ Future<bool> confirm(
     (context) => DialogBlock(
       title: title,
       body: body,
+      facts: facts,
+      note: note,
       choices: [
         DialogChoice(
           cancel,
@@ -260,17 +343,12 @@ class _TypedConfirmState extends State<_TypedConfirm> {
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          Words.typeToGoAhead(widget.word),
-          textAlign: TextAlign.center,
-          style: mutedSmall,
-        ),
+        Text(Words.typeToGoAhead(widget.word), style: mutedSmall),
         const SizedBox(height: Space.s2),
         TextField(
           key: Keys.askedText,
           controller: _controller,
           autofocus: true,
-          textAlign: TextAlign.center,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: widget.word,
@@ -492,18 +570,38 @@ class _TextDialogState extends State<_TextDialog> {
 }
 
 /// Shows [image] over the page, to pinch and zoom; a tap closes it.
-Future<void> showImage(BuildContext context, ImageProvider image) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(Space.s3),
-        clipBehavior: Clip.antiAlias,
-        child: GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: InteractiveViewer(
-            maxScale: 5,
-            child: Image(image: image, fit: BoxFit.contain),
+Future<void> showImage(
+  BuildContext context,
+  ImageProvider image, {
+  required String label,
+}) => showDialog<void>(
+  context: context,
+  builder: (context) => Dialog(
+    insetPadding: const EdgeInsets.all(Space.s3),
+    clipBehavior: Clip.antiAlias,
+    // Said as it opens, and what a tap does (A56, F64).
+    child: Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: label,
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).pop(),
+        excludeFromSemantics: true,
+        child: InteractiveViewer(
+          maxScale: 5,
+          child: Semantics(
+            image: true,
+            label: label,
+            onTapHint: MaterialLocalizations.of(context)
+                .modalBarrierDismissLabel,
+            onTap: () => Navigator.of(context).pop(),
+            child: ExcludeSemantics(
+              child: Image(image: image, fit: BoxFit.contain),
+            ),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);

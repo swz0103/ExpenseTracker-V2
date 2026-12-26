@@ -65,6 +65,7 @@ final class LedgerBook implements BookView, BookEdits {
         final p? => (kind: p.kind.name, on: p.on, keep: p.keep),
         null => null,
       },
+      dueDay: loan ? a.dueDay : null,
     );
   }
 
@@ -220,6 +221,10 @@ final class AppShellNav implements ShellNav {
   @override
   Future<bool> Function(String name, List<int> bytes)? get saveFile =>
       _nav.saveFile;
+
+  /// 券商手續費, a page of the app's own.
+  void openBrokerFee() =>
+      _nav.open(AppRoutes.settingsPart(SettingsDestination.brokerFee));
 
   /// The app's closes and rates, for the investments module's pages; none
   /// in the preview.

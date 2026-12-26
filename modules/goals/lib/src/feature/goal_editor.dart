@@ -1,5 +1,6 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/display/amount.dart' show amountIn, spokenAmount;
 import 'package:design/display/date.dart';
 import 'package:design/shape.dart';
@@ -88,6 +89,9 @@ class _GoalEditorState extends State<_GoalEditor> {
   YearMonth _inMonths(int months) => _now.addMonths(months - 1);
 
   static const _choices = [3, 6, 12, 24];
+
+  /// How many years on the months to pick from go.
+  static const _yearsAhead = 10;
 
   /// The earliest month it can be for: this one, or the one it was set in
   /// for a goal whose month is already over.
@@ -198,7 +202,7 @@ class _GoalEditorState extends State<_GoalEditor> {
           _colors(),
           _heading(GoalWords.when),
           _whenChoices(),
-          if (_due != null) _dueSwitch(),
+          if (_due != null) _dueRow(),
           const SizedBox(height: Space.s2),
           _alreadyHave(),
           const SizedBox(height: Space.s3),
@@ -322,19 +326,47 @@ class _GoalEditorState extends State<_GoalEditor> {
     ],
   );
 
-  /// The month itself, a step at a time.
-  Widget _dueSwitch() {
-    final due = _due!;
-    return StepSwitch(
-      expand: true,
-      label: GoalWords.dueBy(formatYMMM(due.asUtcMidnight)),
-      previousLabel: GoalWords.earlier,
-      nextLabel: GoalWords.later,
-      onPrevious: _earliest.monthsUntil(due) > 0
-          ? () => _setDue(due.previous)
-          : null,
-      onNext: () => _setDue(due.next),
+  /// The month itself, on a row that opens the months to pick from.
+  Widget _dueRow() {
+    final due = GoalWords.dueBy(formatYMMM(_due!.asUtcMidnight));
+    return ReadAsButton(
+      label: due,
+      onTap: _pickDue,
+      child: ButtonFace(
+        onTap: _pickDue,
+        color: PressColors.choice,
+        child: Row(
+          children: [
+            const GlyphIcon(Glyph.calendar, size: 18, color: AppColors.muted),
+            const SizedBox(width: Space.s2),
+            Expanded(
+              child: Text(
+                due,
+                style: const TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const GlyphIcon(Glyph.next, size: 15, color: AppColors.muted),
+          ],
+        ),
+      ),
     );
+  }
+
+  Future<void> _pickDue() async {
+    final due = _due!;
+    final picked = await pickMonth(
+      context,
+      chosen: (due.year, due.month),
+      now: (_now.year, _now.month),
+      earliest: (_earliest.year, _earliest.month),
+      latest: (_earliest.year + _yearsAhead, DateTime.monthsPerYear),
+    );
+    if (picked != null && mounted) {
+      _setDue(YearMonth(picked.$1, picked.$2));
+    }
   }
 
   /// What is there for it already, on a row to tap.

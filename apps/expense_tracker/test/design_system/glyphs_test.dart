@@ -1,5 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:design/glyphs.dart';
+import 'package:expense_tracker/src/core/widgets/category_icons.dart';
 import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,8 +29,8 @@ void main() {
       for (final (_, marks) in accountIconGroups)
         for (final (key, _) in marks) key,
     ];
-    expect(keys.length, 32);
-    expect(keys.toSet().length, 32);
+    expect(keys.length, 71);
+    expect(keys.toSet().length, 71);
     for (final key in keys) {
       expect(categoryMarks, isNot(contains(key)), reason: key);
       expect(iconFor(key).name, key);

@@ -14,7 +14,7 @@ typedef BundledNotice = ({List<String> packages, List<String> assets});
 /// The licenses of what the APK carries that Flutter's own list (the Dart
 /// packages' LICENSE files, NOTICES) does not know (SEC-01): the app's own
 /// GPL-3.0, the native SQLCipher with the OpenSSL and SQLite inside it,
-/// the two fonts, the Android libraries Gradle packages
+/// the two fonts, the Tabler icons, the Android libraries Gradle packages
 /// (android/app/gradle.lockfile) and the open-source parts Google built
 /// into its own (tool/google_notices.py). Registered with
 /// [LicenseRegistry] once as the app starts; read from the assets only
@@ -64,6 +64,9 @@ abstract final class BundledLicenses {
     (packages: ['SQLCipher'], assets: ['$_folder/SQLCipher.txt']),
     (packages: ['OpenSSL'], assets: ['$_folder/OpenSSL-NOTICE.txt', _apache]),
     (packages: ['SQLite'], assets: ['$_folder/SQLite.txt']),
+    // Most of the marks a category or an account takes
+    // (tool/glyphs_more.json).
+    (packages: ['Tabler Icons'], assets: ['$_folder/Tabler-Icons.txt']),
     (packages: ['Noto Sans TC'], assets: ['fonts/OFL-NotoSansTC.txt']),
     // The font the theme names (appFont).
     (packages: [appFont.fontFamily!], assets: ['fonts/OFL-Nunito.txt']),

@@ -555,4 +555,30 @@ void main() {
     expect(form.loanPeriod, isNull);
     expect(form.prepaid, isNull);
   });
+
+  test('a new transfer starts from an account with money in it (A56, F16)', () {
+    Ledger book(List<Account> accounts) => Ledger(
+      today: _today,
+      accounts: accounts,
+      categories: starterCategories(),
+      entries: const [],
+      holdings: const [],
+      budgets: const [],
+      recurring: const [],
+      dataSource: _Nowhere(),
+    );
+    (String, String) ends(Ledger ledger) {
+      final form = ComposeForm(ledger, type: EntryType.transfer);
+      return (form.account, form.to);
+    }
+
+    const empty = Account('empty', '空的', AccountKind.bank, 0);
+    const owes = Account('card', '卡', AccountKind.card, -500);
+    const usd = Account('usd', '美元', AccountKind.bank, 900, currency: 'USD');
+    const bank = Account('bank', '銀行', AccountKind.bank, 500);
+    const cash = Account('cash', '現金', AccountKind.cash, 80);
+    expect(ends(book(const [empty, owes, usd, bank, cash])), ('bank', 'empty'));
+    expect(ends(book(const [empty, usd])), ('usd', 'empty'));
+    expect(ends(book(const [empty])), ('empty', 'empty'));
+  });
 }

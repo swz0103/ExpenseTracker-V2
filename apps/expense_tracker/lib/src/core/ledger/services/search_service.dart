@@ -53,6 +53,21 @@ final class SearchService {
   static bool couldBeAmount(String words) =>
       _amountLike.hasMatch(halfWidth(words).trim());
 
+  /// Whether [words] are [amount] as the currency of [account] writes it:
+  /// how a record is found by its amount, for what else has one, such as a
+  /// recurring item (A56, G07).
+  bool isAmount(String words, int amount, String account) {
+    final typed = halfWidth(words).trim();
+    final currency = _accounts.byId(account)?.currency ?? homeCode;
+    return typed == '$amount' ||
+        typed ==
+            amount_format.figures(
+              amount,
+              Currency.scaleOf(currency),
+              grouped: false,
+            );
+  }
+
   /// The words last searched for, whether among the amounts too, and what
   /// they found.
   (String, bool, List<Entry>)? _last;

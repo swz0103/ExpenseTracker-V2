@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -22,7 +21,8 @@ class SecretPanel extends StatefulWidget {
     required this.glyph,
     required this.color,
     required this.title,
-    required this.detail,
+    this.detail,
+    this.why,
     required this.askCurrent,
     required this.action,
     required this.submit,
@@ -35,7 +35,11 @@ class SecretPanel extends StatefulWidget {
   final Glyph glyph;
   final Color color;
   final String title;
-  final String detail;
+
+  /// The rule under the title, and what there is to know first, over the
+  /// fields.
+  final String? detail;
+  final String? why;
   final bool askCurrent;
   final bool askNew;
   final String action;
@@ -105,35 +109,7 @@ class _SecretPanelState extends State<SecretPanel> {
     final color = widget.color;
     Widget field(TextEditingController controller, String label) => Padding(
       padding: const EdgeInsets.only(bottom: Space.s2),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          Space.s4,
-          Space.s2,
-          Space.s4,
-          Space.s1,
-        ),
-        decoration: BoxDecoration(
-          color: tintOf(color, 0.14),
-          borderRadius: BorderRadius.circular(Radii.large),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Read once, as the field's name: its hint carries the words.
-            ExcludeSemantics(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: TextSize.small,
-                  fontWeight: FontWeight.w700,
-                  color: deepOf(color),
-                ),
-              ),
-            ),
-            PasswordField(controller: controller, hint: label, plain: true),
-          ],
-        ),
-      ),
+      child: PasswordField(controller: controller, hint: label),
     );
     final extra = widget.extra;
     return CenterPanel(
@@ -144,6 +120,10 @@ class _SecretPanelState extends State<SecretPanel> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.why case final why?) ...[
+            Text(why, style: mutedBody),
+            const SizedBox(height: Space.s3),
+          ],
           if (widget.askCurrent) field(_current, KeyWords.currentPassword),
           if (widget.askNew) ...[
             field(_next, KeyWords.newPassword),

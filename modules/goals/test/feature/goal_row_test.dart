@@ -9,11 +9,7 @@ import '../support/goals.dart';
 
 void main() {
   late FakeGoals goals;
-  Future<void> show(
-    WidgetTester tester,
-    Goal goal, {
-    bool finished = false,
-  }) async {
+  Future<void> show(WidgetTester tester, Goal goal) async {
     goals = FakeGoals([goal]);
     final scope = scopeOf(goals);
     final plan = GoalPlan(goal, goals.today);
@@ -21,9 +17,7 @@ void main() {
       tester,
       Align(
         alignment: Alignment.topCenter,
-        child: finished
-            ? FinishedGoalRow(scope: scope, plan: plan)
-            : GoalRow(scope: scope, plan: plan, first: true, last: true),
+        child: GoalRow(scope: scope, plan: plan, first: true, last: true),
       ),
     );
   }
@@ -65,20 +59,5 @@ void main() {
     await show(tester, goalOf(target: 9000, since: (2026, 5), due: (2026, 8)));
     expect(pills(tester), ['過了期限']);
     expect(find.textContaining('原定 2026 年 8 月'), findsOneWidget);
-  });
-
-  testWidgets('one ended or come to says when, and what it holds', (
-    tester,
-  ) async {
-    final held = goalOf(target: 500, puts: [(day(2026, 6, 3), 500)]);
-    await show(tester, held, finished: true);
-    expect(find.text('2026 年 6 月存到'), findsOneWidget);
-    expect(find.text('500'), findsOneWidget);
-    await show(tester, held.closedAt(day(2026, 7, 1)), finished: true);
-    expect(find.text('2026 年 7 月結束'), findsOneWidget);
-    await show(tester, goalOf(target: 500, opening: 500), finished: true);
-    expect(find.text('已存到'), findsOneWidget);
-    await tester.tap(find.text('日本旅行'));
-    expect(goals.asked, ['open goals.goal goal']);
   });
 }

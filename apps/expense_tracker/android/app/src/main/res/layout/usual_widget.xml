@@ -1,82 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 一鍵記 (UsualWidget.kt): the entries recorded again and again, one tap
-     each, under a line that says what was just recorded, with 復原. Made
-     low, the first row alone. The entries written here are what the widget
-     picker shows. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     each and side by side, under a line that says what was just recorded,
+     with 復原; where it is too low for the line, 復原 stands at the end of
+     the row. The card is as high as what it holds, however high the place
+     it is given. The entries written here are what the widget picker
+     shows. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="HardcodedText,NestedWeights"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="14dp">
+    android:layout_height="match_parent">
 
     <LinearLayout
+        android:id="@+id/usual_body"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/usual_line"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="一鍵記"
-            android:textColor="@color/widget_muted"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/usual_undo"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:visibility="gone"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="復原"
-            android:textColor="@color/widget_accent"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/usual_empty"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:visibility="gone"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:text="打開一次 App，常記的就會列在這裡"
-        android:textColor="@color/widget_muted"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <LinearLayout
-        android:id="@+id/usual_places"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/widget_background"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="6dp">
 
         <LinearLayout
-            android:id="@+id/usual_row0"
+            android:id="@+id/usual_head"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/usual_line"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="一鍵記"
+                android:textColor="@color/widget_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/usual_undo"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="復原"
+                android:textColor="@color/widget_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/usual_empty"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:visibility="gone"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="打開一次 App，常記的就會列在這裡"
+            android:textColor="@color/widget_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/usual_places"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:baselineAligned="false"
-            android:layout_weight="1"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -85,7 +86,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:background="@drawable/widget_tile"
+                android:background="@drawable/widget_tile_low"
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:orientation="vertical"
@@ -97,6 +98,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -110,6 +112,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -124,7 +127,8 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_tile"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/widget_tile_low"
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:orientation="vertical"
@@ -136,6 +140,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -149,6 +154,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -157,16 +163,6 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/usual_row1"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:baselineAligned="false"
-            android:layout_marginTop="6dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/usual2"
@@ -174,7 +170,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:background="@drawable/widget_tile"
+                android:background="@drawable/widget_tile_low"
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:orientation="vertical"
@@ -186,6 +182,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -199,6 +196,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -213,7 +211,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/widget_tile"
+                android:background="@drawable/widget_tile_low"
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:orientation="vertical"
@@ -225,6 +223,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -238,6 +237,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:importantForAccessibility="no"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -246,6 +246,23 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/usual_back"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone"
+                android:minHeight="48dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="復原"
+                android:textColor="@color/widget_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

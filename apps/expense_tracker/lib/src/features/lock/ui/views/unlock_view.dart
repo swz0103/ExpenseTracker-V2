@@ -1,8 +1,13 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 
 import 'package:design/app_mark.dart';
 import 'package:design/theme.dart';
 import 'package:design/components/buttons.dart';
+import 'package:design/components/colours.dart';
+import 'package:design/controls.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/keys.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
@@ -12,12 +17,13 @@ import 'package:design/words/words.dart';
 
 import '../../../../core/messages/lock_messages.dart' show LockWords;
 import '../../../../core/widgets/diagnostics_button.dart';
+import 'lock_parts.dart' show FingerprintButton;
 
 /// Opening a ledger with its password, on the welcome's ground: the mark
-/// and the name, the password as dots that fill in as it is typed (the
-/// field itself is not shown; the keyboard comes up by itself and its
-/// enter key opens), the fingerprint under them when the phone can, and
-/// 忘記密碼？ for the recovery code.
+/// and the name, a box with the password as dots that fill in as it is
+/// typed (the field itself is not shown; the keyboard comes up by itself,
+/// and its enter key or the arrow in the box opens), the fingerprint under
+/// it when the phone can, and 忘記密碼？ for the recovery code.
 ///
 /// With [arrive], it follows the opening animation: the mark moves up
 /// from the middle and shrinks into place while the rest comes in.
@@ -33,15 +39,10 @@ class UnlockView extends StatefulWidget {
     this.problem,
     this.waiting,
     this.arrive = false,
-    this.openButton = false,
   });
 
-  /// A 解鎖 button beside the fingerprint, for where the enter key is not
-  /// at hand or not known to open, such as the web preview: a tap opens
-  /// with what was typed, or, with nothing typed, brings the keyboard up.
-  final bool openButton;
-
-  /// The [openButton].
+  /// The arrow in the box: a tap opens with what was typed, or, with
+  /// nothing typed, brings the keyboard up.
   static const openKey = ValueKey('unlock-open');
 
   /// Said in place of [problem] while the password may not be typed: the
@@ -81,11 +82,11 @@ class _UnlockViewState extends State<UnlockView>
     duration: Motion.long4,
   );
 
-  /// The most dots shown; a longer password keeps the row this wide.
-  static const _most = 14;
+  /// The most dots shown; a longer password keeps the row this full.
+  static const _most = 18;
 
-  /// A dot with its gap, wide.
-  static const _dotSlot = 11.0 + 13.0;
+  /// A dot with its gap, wide; closer together once they fill the box.
+  static const _dotSlot = 20.0;
 
   /// What a screen reader is told, once, when a wait begins and when it
   /// ends: the countdown itself changes every second and is not read out.
@@ -144,9 +145,16 @@ class _UnlockViewState extends State<UnlockView>
     super.dispose();
   }
 
-  /// Brings the keyboard up for the password.
+  /// Brings the keyboard up for the password: also when the field has the
+  /// focus still, as after the phone's back put the keyboard away (A56,
+  /// G20).
   void _type() {
-    if (mounted && !widget.busy && widget.waiting == null) {
+    if (!mounted || widget.busy || widget.waiting != null) return;
+    if (_focus.hasFocus) {
+      _focus.context
+          ?.findAncestorStateOfType<EditableTextState>()
+          ?.requestKeyboard();
+    } else {
       _focus.requestFocus();
     }
   }
@@ -162,16 +170,17 @@ class _UnlockViewState extends State<UnlockView>
   static const _mark = 72.0;
   static const _nameBox = 32.0;
   static const _problemBox = 34.0;
-  static const _promptBox = 24.0;
+  static const _box = 50.0;
+
+  /// The fingerprint's room; less with none, for the spinner alone.
+  double get _printBox => widget.onDevice == null ? 28 : 58;
   static const _height =
       _mark +
-      14 +
+      Space.s4 +
       _nameBox +
-      22 +
-      _promptBox +
-      20 +
+      Space.s5 +
+      _box +
       _problemBox +
-      58 +
       6 +
       Space.target;
 
@@ -179,7 +188,8 @@ class _UnlockViewState extends State<UnlockView>
   /// room of 匯出診斷 when it shows under the problem.
   double _heightFor(double scale) =>
       _height +
-      (scale - 1) * (_nameBox + _promptBox + _problemBox + Space.target) +
+      _printBox +
+      (scale - 1) * (_nameBox + _box + _problemBox + Space.target) +
       (DiagnosticsButton.shows(context, _sendable) ? Space.target * scale : 0);
 
   /// The problem 匯出診斷 may show under: none while the wait is said.
@@ -248,8 +258,6 @@ class _UnlockViewState extends State<UnlockView>
                           top: 4,
                           child: _rise(come, _back(back)),
                         ),
-                      // The password itself, typed into but not shown.
-                      Positioned(left: 0, top: 0, child: _field()),
                     ],
                   ),
                 ),
@@ -274,7 +282,7 @@ class _UnlockViewState extends State<UnlockView>
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [AppColors.halo, AppColors.none],
+            colors: [AppColors.halo, AppColors.haloEnd],
             stops: [0, 0.68],
           ),
         ),
@@ -304,9 +312,8 @@ class _UnlockViewState extends State<UnlockView>
         ),
         const SizedBox(height: Space.s4),
         _rise(come, _name()),
-        const SizedBox(height: Space.s6),
-        _rise(come, _prompt()),
-        _rise(come, _dots()),
+        const SizedBox(height: Space.s5),
+        _rise(come, _passwordBox()),
         _rise(come, _problem()),
         _rise(come, _fingerprint()),
         const SizedBox(height: Space.s2),
@@ -348,77 +355,131 @@ class _UnlockViewState extends State<UnlockView>
     ),
   );
 
-  /// What to do here, over the dots (UX-11): a tap on it, as on the
-  /// dots, brings the keyboard back. Not read out: the field is.
-  Widget _prompt() => ExcludeSemantics(
-    child: GestureDetector(
-      key: Keys.typePassword,
-      behavior: HitTestBehavior.opaque,
-      onTap: _type,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _promptBox),
-        child: const Center(
-          child: Text(
-            LockWords.typePassword,
-            textAlign: TextAlign.center,
-            style: mutedSmall,
+  /// The box: what to do here (UX-11), then the password as dots, and the
+  /// arrow that opens; a tap anywhere else on it brings the keyboard back.
+  Widget _passwordBox() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Space.s6),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: GestureDetector(
+        key: Keys.typePassword,
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _type,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: _box),
+          padding: const EdgeInsets.only(left: Space.s4),
+          decoration: BoxDecoration(
+            color: AppColors.group,
+            borderRadius: BorderRadius.circular(Radii.large),
           ),
-        ),
-      ),
-    ),
-  );
-
-  /// The password as dots: filled for each letter typed, then one hollow
-  /// for the next. No row of hollow dots stands for a length, so none is
-  /// suggested; a tap brings the keyboard back.
-  Widget _dots() => ExcludeSemantics(
-    // The password field is what a screen reader finds; the dots show it.
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: _type,
-      child: SizedBox(
-        height: 20,
-        width: double.infinity,
-        child: LayoutBuilder(
-          builder: (context, box) => _dotRow(
-            // Fewer dots on a narrow screen, so the row always fits.
-            ((box.maxWidth / _dotSlot).floor() - 1).clamp(1, _most),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _dotRow(int most) => ListenableBuilder(
-    listenable: widget.password,
-    builder: (context, _) {
-      final typed = widget.password.text.length;
-      final filled = typed > most ? most : typed;
-      final hollow = filled >= most ? 0 : 1;
-      final wrong = widget.problem != null && typed == 0;
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < filled + hollow; i++)
-            Container(
-              width: 11,
-              height: 11,
-              margin: const EdgeInsets.symmetric(horizontal: 6.5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: i < filled ? AppColors.accent : null,
-                border: i < filled
-                    ? null
-                    : Border.all(
-                        color: wrong ? AppColors.danger : AppColors.accentRule,
-                        width: 1.6,
+          child: ListenableBuilder(
+            listenable: widget.password,
+            builder: (context, _) {
+              final typed = widget.password.text.length;
+              final wrong = widget.problem != null && typed == 0;
+              return Row(
+                children: [
+                  GlyphIcon(
+                    Glyph.lock,
+                    size: 18,
+                    color: wrong ? AppColors.danger : AppColors.muted,
+                  ),
+                  const SizedBox(width: Space.s3),
+                  // The password itself, typed into but not shown, over
+                  // the whole of what shows it: a screen reader finds it
+                  // where the box is (A56, G21).
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: _box),
+                      child: Stack(
+                        alignment: AlignmentDirectional.centerStart,
+                        children: [
+                          ExcludeSemantics(
+                            child: typed == 0
+                                ? _placeholder(wrong)
+                                : _dots(typed),
+                          ),
+                          Positioned.fill(child: _field()),
+                        ],
                       ),
+                    ),
+                  ),
+                  _arrow(typed > 0),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _placeholder(bool wrong) => Text(
+    LockWords.typePassword,
+    style: TextStyle(
+      fontSize: TextSize.title,
+      color: wrong ? AppColors.danger : AppColors.muted,
+    ),
+  );
+
+  /// One dot for each letter typed.
+  Widget _dots(int typed) => LayoutBuilder(
+    builder: (context, box) {
+      final dots = typed > _most ? _most : typed;
+      final slot = min(_dotSlot, box.maxWidth / dots);
+      return Row(
+        children: [
+          for (var i = 0; i < dots; i++)
+            SizedBox(
+              width: slot,
+              child: Center(
+                child: Container(
+                  width: min(11, slot * 0.6),
+                  height: min(11, slot * 0.6),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accent,
+                  ),
+                ),
               ),
             ),
         ],
       );
     },
   );
+
+  Widget _arrow(bool ready) {
+    final off = widget.busy || widget.waiting != null;
+    final solid = ready && !off;
+    return TapArea(
+      key: UnlockView.openKey,
+      label: LockWords.open,
+      onTap: off ? null : _open,
+      child: SizedBox.square(
+        dimension: _box,
+        child: Center(
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: solid
+                  ? solidFill(AppColors.accent)
+                  : tintOf(AppColors.accent, 0.16),
+              borderRadius: BorderRadius.circular(Radii.medium),
+            ),
+            child: Center(
+              child: GlyphIcon(
+                Glyph.next,
+                size: 17,
+                color: solid ? solidInk(AppColors.accent) : AppColors.muted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _problem() =>
       Column(children: [_problemLine(), DiagnosticsButton(_sendable)]);
@@ -441,7 +502,6 @@ class _UnlockViewState extends State<UnlockView>
                   child: Text(
                     text,
                     key: waiting == null ? null : Keys.unlockWait,
-                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: TextSize.small,
                       color: AppColors.danger,
@@ -453,13 +513,11 @@ class _UnlockViewState extends State<UnlockView>
     );
   }
 
-  /// The fingerprint on a soft round tint, with the [UnlockView.openButton]
-  /// before it when asked for; a spinner while opening.
+  /// The fingerprint on a soft round tint; a spinner while opening.
   Widget _fingerprint() {
     final device = widget.onDevice;
-    final print = widget.busy || device == null ? null : _print(device);
     return SizedBox(
-      height: 58,
+      height: _printBox,
       child: Center(
         child: widget.busy
             ? const SizedBox.square(
@@ -469,29 +527,15 @@ class _UnlockViewState extends State<UnlockView>
                   color: AppColors.accent,
                 ),
               )
-            : !widget.openButton
-            ? print
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FilledButton(
-                    key: UnlockView.openKey,
-                    onPressed: widget.waiting != null ? null : _open,
-                    style: solidButton(AppColors.accent),
-                    child: const Text(LockWords.open),
-                  ),
-                  if (print != null) ...[
-                    const SizedBox(width: Space.s4),
-                    print,
-                  ],
-                ],
-              ),
+            : device == null
+            ? null
+            : FingerprintButton(device),
       ),
     );
   }
 
-  /// The [UnlockView.openButton]: opens with what was typed; with nothing
-  /// typed, the keyboard comes up for it.
+  /// The arrow: opens with what was typed; with nothing typed, the
+  /// keyboard comes up for it.
   void _open() {
     if (widget.password.text.isEmpty) {
       _type();
@@ -499,25 +543,6 @@ class _UnlockViewState extends State<UnlockView>
       _submit();
     }
   }
-
-  Widget _print(VoidCallback device) => Material(
-    color: AppColors.accentTrack,
-    shape: const CircleBorder(),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      key: Keys.fingerprint,
-      onTap: device,
-      child: const SizedBox.square(
-        dimension: 58,
-        child: Icon(
-          Icons.fingerprint,
-          size: 30,
-          color: AppColors.accent,
-          semanticLabel: '用生物辨識解鎖',
-        ),
-      ),
-    ),
-  );
 
   Widget _forgot() => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: Space.target),
@@ -534,30 +559,30 @@ class _UnlockViewState extends State<UnlockView>
     ),
   );
 
-  /// The field the keyboard types into: one pixel, see-through; the dots
-  /// show what is in it.
+  /// The field the keyboard types into, see-through; the dots show what is
+  /// in it.
   Widget _field() => Opacity(
     opacity: 0,
     // Still in the semantics tree: it is the password field to TalkBack.
     alwaysIncludeSemantics: true,
-    child: SizedBox(
-      width: 1,
-      height: 1,
-      child: Semantics(
-        label: '帳本密碼',
-        child: TextField(
-          controller: widget.password,
-          focusNode: _focus,
-          obscureText: true,
-          enableSuggestions: SecretKeyboard.suggestions,
-          autocorrect: SecretKeyboard.autocorrect,
-          enableIMEPersonalizedLearning: SecretKeyboard.personalizedLearning,
-          keyboardType: SecretKeyboard.type,
-          textInputAction: TextInputAction.go,
-          showCursor: false,
-          enableInteractiveSelection: false,
-          readOnly: widget.busy || widget.waiting != null,
-          onSubmitted: (_) => _submit(),
+    child: Semantics(
+      label: '帳本密碼',
+      child: TextField(
+        controller: widget.password,
+        focusNode: _focus,
+        obscureText: true,
+        enableSuggestions: SecretKeyboard.suggestions,
+        autocorrect: SecretKeyboard.autocorrect,
+        enableIMEPersonalizedLearning: SecretKeyboard.personalizedLearning,
+        keyboardType: SecretKeyboard.type,
+        textInputAction: TextInputAction.go,
+        showCursor: false,
+        enableInteractiveSelection: false,
+        readOnly: widget.busy || widget.waiting != null,
+        onSubmitted: (_) => _submit(),
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          constraints: BoxConstraints(minHeight: _box),
         ),
       ),
     ),

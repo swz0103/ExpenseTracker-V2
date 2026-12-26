@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/words.dart';
 
 import 'problem_messages.dart';
@@ -8,18 +9,19 @@ import '../ledger/persistence/upgrade_backup.dart';
 // could not be opened at all; and the diagnostics either one exports.
 
 /// The title of the notice of rows set aside as the book opened.
-String quarantineTitle(int count) => '有 $count 筆資料讀不出來，已先隔離';
+String quarantineTitle(int count) =>
+    '有 ${countOf(count, CountUnit.entries)}資料讀不出來，已先隔離';
 
 /// What the notice says of [rows]: what happened to them, and what is
 /// safe to do.
 String quarantineBody(List<QuarantinedRow> rows) {
   final newer = rows.where((r) => r.reason == QuarantineReason.newer).length;
   final lines = [
-    '其他資料都已正常打開。這些資料原封不動留在手機上，這個版本不會改寫或刪除它們。',
-    if (newer > 0) '其中 $newer 筆由較新版本寫入，請更新 App 到最新版本後再打開',
-    if (newer < rows.length) '可以匯出診斷資料回報問題，或從備份還原',
+    '其他資料都正常，這些原樣留在手機上',
+    if (newer > 0) '$newer 筆來自較新的 App，更新後就能打開',
+    if (newer < rows.length) '可以從備份還原，或匯出診斷資料回報',
   ];
-  return lines.join('\n\n');
+  return lines.join('\n');
 }
 
 /// The words of each reason a row is set aside.
@@ -45,17 +47,14 @@ const quarantineContinue = '繼續使用';
 
 /// The book could not be opened at all.
 const loadFailedTitle = '帳本打不開';
-const loadFailedBody = '讀取帳本時發生問題，資料沒有被改動。可以再試一次；如果一直打不開，可以從備份還原，或匯出診斷資料回報問題。';
+const loadFailedBody = '資料沒有被改動。請再試一次，或從備份還原。';
 const loadFailedRetry = Words.retry;
 const loadFailedRestore = '從備份還原';
 
 /// The ledger's file is damaged (D94): told apart from a wrong password,
 /// with what was done to it and what is safe to do.
 const damagedTitle = '帳本檔案損毀';
-const damagedBody =
-    '帳本檔案已損毀或不完整（不是密碼錯誤），無法打開。'
-    '損毀的檔案已原封不動另外儲存在裝置上，不會被覆蓋，也沒有建立新的空帳本。'
-    '請從備份還原；也可以複製診斷資料回報問題。';
+const damagedBody = '檔案已另外留著，請從備份還原';
 
 /// A book kept by an earlier version is not brought up to this one while
 /// the copy kept first cannot be written (D19).
@@ -65,22 +64,20 @@ const upgradeHeldTitle = '升級前的備份沒有完成';
 /// failure, its error ([error]) never said as it is (D84).
 String upgradeHeldBody(UpgradeBackupProblem problem, Object error) {
   final cause = switch (problem) {
-    UpgradeBackupProblem.noSpace => '手機空間不足，無法先把帳本備份起來',
+    UpgradeBackupProblem.noSpace => '手機空間不足',
     UpgradeBackupProblem.other => problemNote('無法先把帳本備份起來', error),
   };
-  return '${endSentence(cause)}帳本沒有被改動，也還沒有升級到這個版本。';
+  return '${endSentence(cause)}帳本沒有被改動。';
 }
 
 /// How much room the copy takes, and how to make it.
-const upgradeHeldSpace =
-    '升級前會先完整備份一份帳本（含收據照片），手機需要有足夠的空間。'
-    '可以先刪除不需要的照片、影片或 App，再按「再試一次」。';
+const upgradeHeldSpace = '清出一些空間，再按「再試一次」';
 const upgradeHeldRetry = Words.retry;
 const upgradeHeldSkip = '不備份，仍要升級';
 
 /// The second question before going on without the copy.
 const upgradeHeldConfirm = '不備份就升級？';
-const upgradeHeldConfirmBody = '升級後，這本帳本只能由這個版本以後的 App 打開；如果升級出了問題，只能從更早的備份還原';
+const upgradeHeldConfirmBody = '之後舊版打不開，出問題只能還原更早的備份';
 const upgradeHeldConfirmAction = '仍要升級';
 
 /// What is typed before [upgradeHeldConfirmAction] can be pressed.
@@ -89,7 +86,7 @@ const upgradeHeldConfirmWord = '升級';
 /// The app could not start at all; what failed is in the diagnostics it
 /// copies, never said on the page (D84).
 const startFailedTitle = '${Words.appName}無法啟動';
-const startFailedBody = '啟動時發生問題，資料沒有被改動。可以再試一次；如果一直無法啟動，可以複製診斷資料回報問題。';
+const startFailedBody = '資料沒有被改動。請再試，或複製診斷回報。';
 const startFailedCopy = '複製診斷資料';
 const startFailedCopied = '已複製診斷資料';
 
@@ -107,7 +104,7 @@ String openingReport({
 }) => [
   '${Words.appName} 打開診斷',
   if (failure != null) '無法打開：$failure',
-  if (rows.isNotEmpty) '隔離的資料：${rows.length} 筆',
+  if (rows.isNotEmpty) '隔離的資料：${countOf(rows.length, CountUnit.entries)}',
   for (final row in rows)
     '${_shelf(row.shelf)} ${row.key}：${quarantineReason(row)}'
         '${row.detail.isEmpty ? '' : '（${row.detail}）'}',

@@ -103,11 +103,25 @@ void main() {
     );
     expect(find.text('代墊 · 1 人'), findsOneWidget);
     expect(find.text('你欠 300'), findsOneWidget);
+    // The same on top (A56, G36), with no loan to count.
+    expect(find.text('300'), findsOneWidget);
+    expect(find.text('1 人'), findsOneWidget);
     expect(find.text('收回'), findsNothing);
     expect(find.text('沒有欠款'), findsOneWidget);
     expect(find.text('Ben'), findsNothing);
     await tester.tap(find.text('已結清 1 人 ›'));
     expect(b.asked, ['open loans.settled null']);
+  });
+
+  testWidgets('everyone settled: said so, not that nobody was paid for '
+      '(A56, G34)', (tester) async {
+    final b = FakeBook(accounts: book().openAccounts(AccountKind.receivable));
+    await tester.pumpWidget(
+      onPhone(DebtsPage(page: b.page(), debts: b, looks: b.looks)),
+    );
+    expect(find.text('已結清 1 人 ›'), findsOneWidget);
+    expect(find.text('都還清了'), findsOneWidget);
+    expect(find.text('還沒幫人付過錢'), findsNothing);
   });
 
   testWidgets('one lent money dated ahead is not settled: on the page, '

@@ -32,8 +32,10 @@ class WidgetTouchTargetTest {
             .filterKeys { it in ids }
     }
 
-    /** The height [view] is laid out at: its own, or the row's it fills. */
+    /** The least height [view] is laid out at: its own, or the row's it fills. */
     private fun height(view: Element): Int {
+        val least = view.getAttributeNS(android, "minHeight")
+        if (least.isNotEmpty()) return dp(least)
         var at = view
         while (at.getAttributeNS(android, "layout_height") == "match_parent") at = at.parentNode as Element
         return dp(at.getAttributeNS(android, "layout_height"))
@@ -41,8 +43,12 @@ class WidgetTouchTargetTest {
 
     @Test
     fun theButtonsAreAtLeast48dp() {
-        val ids = setOf("short_expense", "short_income")
-        for (layout in listOf("quick_widget", "widget_square")) {
+        val round = mapOf(
+            "quick_widget" to "short", "widget_square" to "short",
+            "summary_widget" to "summary", "combined_widget" to "combined",
+        )
+        for ((layout, name) in round) {
+            val ids = setOf("${name}_expense", "${name}_income")
             val found = views(layout, ids)
             assertEquals(layout, ids, found.keys)
             for ((id, view) in found) for (side in listOf("layout_width", "layout_height")) {
@@ -53,13 +59,12 @@ class WidgetTouchTargetTest {
     }
 
     @Test
-    fun theWideButtonsAndUndoAreAtLeast48dpHigh() {
-        val wide = mapOf(
-            "summary_widget" to setOf("summary_expense", "summary_income"),
-            "combined_widget" to setOf("combined_expense", "combined_income", "usual_undo"),
-            "usual_widget" to setOf("usual_undo"),
+    fun undoIsAtLeast48dpHigh() {
+        val undo = mapOf(
+            "combined_widget" to setOf("usual_undo"),
+            "usual_widget" to setOf("usual_undo", "usual_back"),
         )
-        for ((layout, ids) in wide) {
+        for ((layout, ids) in undo) {
             val found = views(layout, ids)
             assertEquals(layout, ids, found.keys)
             for ((id, view) in found) {

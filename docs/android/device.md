@@ -9,7 +9,7 @@
 
 | 權限 | 為什麼 |
 | --- | --- |
-| `INTERNET` | 抓證交所、櫃買中心的收盤價與臺灣銀行匯率 |
+| `INTERNET` | 抓證交所、櫃買中心的收盤價與外幣匯率 |
 | `USE_BIOMETRIC` | 指紋或臉部解鎖 |
 | `READ_CALENDAR`、`WRITE_CALENDAR` | 把到期提醒寫進使用者選的日曆；只在設定裡連結日曆時才詢問 |
 | `POST_NOTIFICATIONS` | 到期提醒與每日記帳提醒（Android 13 以上第一次開提醒時詢問） |
@@ -75,9 +75,10 @@
   | 本月概況 | `SummaryWidget.kt` | 大，可縮成一列或方形 |
   | 預算剩多少 | `QuickWidget.kt` | 一列高 |
   | 今天還能花 | `TodayWidget.kt` | 小 |
-  | 一鍵記 | `UsualWidget.kt` | 兩列，每列兩筆 |
-  | 今天和本月 | `CombinedWidget.kt` | 大 |
+  | 一鍵記 | `UsualWidget.kt` | 一到兩列高，一排最多四筆 |
+  | 今天和本月 | `CombinedWidget.kt` | 大，可縮到兩列高 |
 
+- 放不下的整塊收起來，不切掉半行字：Android 12 起一次給桌面好幾種大小的版面（`RemoteViews(Map<SizeF, RemoteViews>)`），由桌面挑放得下的。每種要多高、多寬寫在 `WidgetRoom.kt`，跟著手機的字級變大。
 - 都只顯示 App 寫在 `filesDir/widget.json` 的文字，自己不讀帳本，所以帳本鎖著也能顯示。
 - 「設定 › 外觀與操作 › 桌面小工具」的「加到桌面」走 `requestPinAppWidget`（Android 8 起），由手機的桌面自己問要不要放；桌面不支援時 App 改說怎麼手動放。
 - App 在帳本變動後 1 秒、或改了設定時重寫這個檔（`lib/src/features/overview/model/home_widget.dart`），再經 `refreshWidgets` 通知小工具。讀檔、解析與畫小工具都在主執行緒外依序做，所有小工具共用一次解析。回到 App 時也重畫一次，因為收件匣裡的那幾筆已經進帳本、不能再復原。

@@ -4,11 +4,14 @@ import 'package:design/findable.dart';
 
 import 'package:design/setting_topic.dart';
 
+import 'package:design/dialogs.dart' show chooseOne;
+
 import 'package:design/glyphs.dart';
 import 'package:design/design_system.dart';
 import 'package:design/theme.dart';
 
 import '../../../core/messages/backup_messages.dart';
+import '../model/phone_backup.dart';
 
 import 'package:design/spacing.dart';
 import 'package:design/shape.dart';
@@ -33,8 +36,11 @@ class BackupCardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final opens = onTap != null && trailing == null;
+    final row = InkWell(
       onTap: onTap,
+      // A control at its end says the row's name itself.
+      excludeFromSemantics: opens || trailing != null,
       borderRadius: BorderRadius.circular(Radii.medium),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Space.target),
@@ -45,22 +51,26 @@ class BackupCardRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  OneLine(
-                    title,
-                    style: const TextStyle(
-                      fontSize: TextSize.body,
-                      fontWeight: FontWeight.w700,
+                  ExcludeSemantics(
+                    excluding: trailing != null,
+                    child: OneLine(
+                      title,
+                      style: const TextStyle(
+                        fontSize: TextSize.body,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   if (detail != null) Text(detail!, style: mutedCaption),
                 ],
               ),
             ),
-            if (value != null)
+            // › only on a row that opens or does something (A56, G05).
+            if (value != null || opens)
               Padding(
                 padding: const EdgeInsets.only(right: Space.s2),
                 child: OneLine(
-                  '${value!} ›',
+                  [?value, if (opens) '›'].join(' '),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.muted,
@@ -71,6 +81,15 @@ class BackupCardRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+    // Read as one button, without its › (A56, G26).
+    if (!opens) return row;
+    return Semantics(
+      button: true,
+      label: [title, ?value, ?detail].join('，'),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: row,
     );
   }
 }
@@ -180,4 +199,16 @@ class BackupCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks how often [phone] writes to the folder, 每天 or 每週: a row with a
+/// › opens the choice, and does not change it at once (A56, F94).
+Future<void> pickFolderRhythm(BuildContext context, PhoneBackup phone) async {
+  final daily = await chooseOne<bool>(
+    context,
+    const [true, false],
+    title: BackupWords.howOften,
+    label: (daily) => daily ? BackupWords.everyDay : BackupWords.everyWeek,
+  );
+  if (daily != null) phone.setDaily(daily);
 }

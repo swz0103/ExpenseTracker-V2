@@ -459,9 +459,8 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// A group of a form: a small title over [child], whose choices sit on
-/// a flat light grey of their own, so 類型, 圖示 and 幣別 read as three
-/// separate groups.
+/// A group of a form: a small title over [child], which brings its own
+/// ground: a field or a pill on a second grey box reads as twice as large.
 class FormGroup extends StatelessWidget {
   const FormGroup({super.key, this.title, required this.child});
 
@@ -472,13 +471,13 @@ class FormGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final head = title;
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s4),
+      padding: const EdgeInsets.only(top: Space.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (head != null)
             Padding(
-              padding: const EdgeInsets.only(left: Space.s1, bottom: Space.s2),
+              padding: const EdgeInsets.only(left: Space.s1, bottom: Space.s1),
               child: OneLine(
                 head,
                 style: const TextStyle(
@@ -488,16 +487,7 @@ class FormGroup extends StatelessWidget {
                 ),
               ),
             ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.group,
-              borderRadius: BorderRadius.circular(Radii.large),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(Space.s2),
-              child: child,
-            ),
-          ),
+          child,
         ],
       ),
     );

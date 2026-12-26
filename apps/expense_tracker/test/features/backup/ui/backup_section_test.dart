@@ -260,17 +260,13 @@ void main() {
     });
 
     testWidgets('review 134 #5: says how many backups the app keeps on the '
-        'phone, and that they go only with the app', (tester) async {
+        'phone', (tester) async {
       await open(tester);
-      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+      expect(find.textContaining('手機裡還自動留著'), findsNothing);
       keys.own = (count: 20, bytes: 3 * 1024 * 1024 ~/ 2);
       await tester.pumpWidget(const SizedBox());
       await open(tester);
-      expect(
-        find.textContaining('App 自己在手機上留了 20 份備份，共 1.5 MB'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('解除安裝 App 時才會刪掉'), findsOneWidget);
+      expect(find.textContaining('手機裡還自動留著 20 份（1.5 MB）'), findsOneWidget);
     });
 
     testWidgets('review 137 #5: the count is made away from the build, '
@@ -280,14 +276,14 @@ void main() {
         ..hasPassword = true
         ..own = (count: 2, bytes: 1024 * 1024);
       await open(tester);
-      expect(find.textContaining('留了 2 份備份'), findsOneWidget);
+      expect(find.textContaining('留著 2 份（'), findsOneWidget);
       keys.own = (count: 3, bytes: 2 * 1024 * 1024);
       await tap(tester, '匯出一份');
-      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
+      expect(find.textContaining('留著 3 份（2.0 MB）'), findsOneWidget);
       keys.own = null;
       await tester.pumpWidget(const SizedBox());
       await open(tester);
-      expect(find.textContaining('App 自己在手機上留了'), findsNothing);
+      expect(find.textContaining('手機裡還自動留著'), findsNothing);
     });
 
     testWidgets('review 139 LOW-5, 142 LOW-7: counted again once the '
@@ -312,7 +308,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(keys.counted, 2);
-      expect(find.textContaining('留了 3 份備份，共 2.0 MB'), findsOneWidget);
+      expect(find.textContaining('留著 3 份（2.0 MB）'), findsOneWidget);
     });
 
     testWidgets('with a password, no code', (tester) async {
@@ -350,7 +346,7 @@ void main() {
     testWidgets('asks first, and nothing happens on 取消', (tester) async {
       await open(tester);
       await tap(tester, '還原');
-      expect(find.textContaining('會先把目前的帳本連同照片備份一份'), findsOneWidget);
+      expect(find.textContaining('目前的帳本會先留一份備份'), findsOneWidget);
       await tap(tester, '取消');
       expect(keys.restores, 0);
       await tap(tester, '還原');
@@ -405,13 +401,22 @@ void main() {
       await tester.tap(tick('Google 雲端硬碟'));
       await step(tester);
       expect(sync.linked, isTrue);
-      expect(find.text('已把帳本備份到 Google 雲端硬碟，之後有變動就每天一次'), findsOneWidget);
+      expect(find.text('已備份到雲端硬碟，之後有變動每天一次'), findsOneWidget);
       expect(find.text('上次備份'), findsWidgets);
       expect(find.textContaining('今天'), findsWidgets);
       expect(find.text('沒有自動備份'), findsNothing);
       // Which Google account it goes to (F90).
       expect(find.text('帳號'), findsOneWidget);
       expect(find.text('me@example.com'), findsOneWidget);
+
+      // One more at once, and when they go by themselves (A56, G05): one
+      // button to a screen reader, without its › (G26).
+      expect(find.textContaining('· 每天自動一次'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^現在備份，.*每天自動一次$')), findsOneWidget);
+      expect(find.bySemanticsLabel('收據照片'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.backUpNow));
+      await step(tester);
+      expect(find.text('已備份到雲端硬碟'), findsOneWidget);
 
       // Stopping asks first, and leaves what is on Drive.
       await tester.tap(tick('Google 雲端硬碟'));
@@ -481,12 +486,15 @@ void main() {
       await open(tester, phone: backup);
       await tester.tap(tick('存到資料夾'));
       await settle(tester);
-      expect(find.textContaining('Android 不讓 App 直接用「下載」'), findsOneWidget);
+      expect(find.textContaining('「下載」和最外層不能選'), findsOneWidget);
       await tap(tester, '選資料夾');
       expect(find.text('已備份到「備份」，之後每週自動備份'), findsOneWidget);
       expect(folder.files, hasLength(1));
       expect(backup.daily, isFalse);
+      // A choice, not a change at once (A56, F94).
       await tap(tester, '多久一次');
+      expect(backup.daily, isFalse);
+      await tap(tester, '每天');
       expect(backup.daily, isTrue);
       expect(find.textContaining('每天'), findsWidgets);
 
@@ -507,7 +515,7 @@ void main() {
       await tester.tap(tick('存到資料夾'));
       await settle(tester);
       await tap(tester, '選資料夾');
-      expect(find.textContaining('Android 不讓 App 存到這個位置'), findsOneWidget);
+      expect(find.textContaining('這個位置不能用'), findsOneWidget);
       folder.rejects = false;
       await tap(tester, '重新選');
       expect(backup.on, isTrue);

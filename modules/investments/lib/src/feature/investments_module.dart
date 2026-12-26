@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart' show Widget;
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
@@ -32,12 +31,13 @@ abstract final class InvestmentsModule {
   /// Adds the module's contributions to [contributions]: the two pages
   /// and the button on 更多. [reads] reads the investments of the book a
   /// page is given, with the app's quotes when its frame `nav` has them;
-  /// [host] is what the app gives every module.
+  /// [onFees] opens the app's own page of what the broker charges, from
+  /// the top of 投資; [host] is what the app gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required InvestmentsBook Function(BookView book, ShellNav? nav) reads,
-    Widget Function(BookView book, ShellNav nav)? headerEnd,
+    required void Function(ShellNav nav) onFees,
   }) {
     contributions.on(ShellPoints.pages)
       ..add(
@@ -47,7 +47,7 @@ abstract final class InvestmentsModule {
           build: (context, page) => InvestmentsPage(
             book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
             nav: page.nav,
-            headerEnd: headerEnd?.call(page.book, page.nav),
+            onFees: () => onFees(page.nav),
           ),
         ),
       )

@@ -1,6 +1,7 @@
 import 'dart:math' show max, min;
 
-import 'package:core/time/utc_days.dart' show dayOf;
+import 'package:core/time/month_arithmetic.dart' show daysInMonth;
+import 'package:core/time/utc_days.dart' show dayOf, monthStart;
 
 import 'package:ledger_accounts/model/loan_terms.dart';
 
@@ -29,6 +30,7 @@ final class LoanProgress extends LoanStanding {
     super.since,
     super.borrowed,
     super.prepay,
+    super.dueDay,
   });
 
   /// Where a loan stands from what [s] says of it.
@@ -48,7 +50,106 @@ final class LoanProgress extends LoanStanding {
         since: s.since,
         borrowed: s.borrowed,
         prepay: s.prepay,
+        dueDay: s.dueDay,
       );
+
+  /// What the count starts from, worked out once ([_basisNow]).
+  _Basis get _basis => _bases[this] ??= _basisNow;
+
+  /// The first payment day the payment days are counted from.
+  DateTime? get _first => _basis.first;
+
+  /// The count to go on from: the person's own ([anchor]), or, for a loan
+  /// partly paid back before the book, the one reckoned; null when the
+  /// count starts with the loan's first repayment.
+  LoanAnchor? get _from => _basis.from;
+
+  /// Whether [_from] is reckoned, not said.
+  bool get _reckoned => _basis.reckoned;
+
+  /// With no 開始日 kept, [start] is only the first repayment booked. A loan
+  /// that owed less than it [borrowed] by then was paid for some time
+  /// before the book kept it, and that repayment is not its first period
+  /// (A56, G10: 400,000 over 60 months owing 286,000 asked 5,122 a month in
+  /// place of 7,099 from its first repayment on). The periods before are
+  /// those whose schedule leaves no less than what it owed; or, when that
+  /// repayment says its period, the ones before it. The payment day it
+  /// paid is the nearest on [dueDay].
+  _Basis get _basisNow {
+    final paidFirst = start;
+    if (anchor != null || paidFirst == null) {
+      return (first: paidFirst, from: anchor, reckoned: false);
+    }
+    final day = dayOf(paidFirst);
+    final booked = [
+      for (final r in paid) r.day,
+      for (final r in whole) r.day,
+      for (final r in unmarked) r.day,
+      for (final r in marks) r.day,
+    ];
+    if (booked.isEmpty || booked.any((d) => dayOf(d).isBefore(day))) {
+      return (first: paidFirst, from: null, reckoned: false);
+    }
+    if (!booked.any((d) => dayOf(d) == day)) {
+      return (first: paidFirst, from: null, reckoned: false);
+    }
+    final before = _paidBefore(day);
+    if (before == null) {
+      return (first: paidFirst, from: null, reckoned: false);
+    }
+    final due = _nearestDue(day);
+    return (
+      first: due,
+      from: (periods: before, asOf: due.subtract(const Duration(days: 1))),
+      reckoned: true,
+    );
+  }
+
+  /// The periods paid before the first repayment booked, on [day]; null
+  /// when it owed all it borrowed then, or that is not known.
+  int? _paidBefore(DateTime day) {
+    final amount = borrowed;
+    final term = months;
+    if (amount == null || term == null || repay == LoanRepay.interest) {
+      return null;
+    }
+    final then = _owedBefore(day);
+    if (then <= 0 || then >= amount) return null;
+    for (final m in marks) {
+      if (dayOf(m.day) == day && m.period > 1) return m.period - 1;
+    }
+    final schedule = loanSchedule(
+      amount: amount,
+      rate: rate,
+      months: term,
+      repay: repay,
+    );
+    if (schedule == null) return null;
+    // A few dollars of rounding, or of a bank's own, are no period.
+    final made = schedule
+        .takeWhile((p) => p.balance + p.principal ~/ 20 >= then)
+        .length;
+    return made == 0 ? null : min(made, term - 1);
+  }
+
+  /// The payment day nearest [day], a tie read as paid late; [day] itself
+  /// when the loan keeps no [dueDay].
+  DateTime _nearestDue(DateTime day) {
+    final on = dueDay;
+    if (on == null) return day;
+    DateTime due(int month) {
+      final at = monthStart(day, month);
+      return DateTime.utc(
+        at.year,
+        at.month,
+        min(on, daysInMonth(at.year, at.month)),
+      );
+    }
+
+    return [due(-1), due(0), due(1)].reduce(
+      (a, b) => b.difference(day).abs() < a.difference(day).abs() ? b : a,
+    );
+  }
 
   /// How many periods are paid by [today]: the payment days the person
   /// has settled (D151, [settledPeriods]). With an [anchor], from the
@@ -68,7 +169,7 @@ final class LoanProgress extends LoanStanding {
     for (final m in marks) {
       final on = dayOf(m.day);
       if (on.isAfter(day)) continue;
-      if (anchor != null && on.isBefore(dayOf(anchor!.asOf))) continue;
+      if (_from case final from? when on.isBefore(dayOf(from.asOf))) continue;
       said = max(said, m.period);
     }
     final count = _capped(max(_count.settled, said));
@@ -113,15 +214,16 @@ final class LoanProgress extends LoanStanding {
   LoanCount get _countNow {
     final day = dayOf(today);
     final tagged = _tagged;
-    final from = anchor == null ? null : dayOf(anchor!.asOf);
-    if (from == null) return _inferred(tagged);
+    final count = _from;
+    if (count == null) return _inferred(tagged);
+    final from = dayOf(count.asOf);
     // Interest only: the calendar, as without the person's count (review
     // 103, 4; D151.8): principal paid back is no period, and a plain
     // interest payment pays its day's.
     if (repay == LoanRepay.interest) {
       final yesterday = day.subtract(const Duration(days: 1));
       return (
-        settled: max(anchor!.periods, _dueBy(yesterday)),
+        settled: max(count.periods, _dueBy(yesterday)),
         ahead: 0,
         held: 0,
         prepaid: 0,
@@ -132,7 +234,7 @@ final class LoanProgress extends LoanStanding {
         if (!r.day.isBefore(from) && !r.day.isAfter(day)) r,
     ];
     return settledPeriods(
-      count: anchor!.periods,
+      count: count.periods,
       // What the bank was owed as the person's count began: repayments
       // booked whole since paid interest too (review 103).
       owing: max(0, _owedBefore(from)),
@@ -157,9 +259,9 @@ final class LoanProgress extends LoanStanding {
   /// month, or a month on from its day without one): the person's count
   /// takes in the periods due by its day.
   int _dueBy(DateTime day) {
-    final first = start;
+    final first = _first;
     final calendar = first == null ? 0 : dueDaysBy(first, day);
-    final count = anchor;
+    final count = _from;
     if (count == null) return calendar;
     final asOf = dayOf(count.asOf);
     final since = first == null
@@ -245,7 +347,7 @@ final class LoanProgress extends LoanStanding {
   }
 
   LoanCount _inferred(List<LoanRepayment> tagged) {
-    final first = start;
+    final first = _first;
     final term = months;
     if (first == null || term == null) {
       return (settled: 0, ahead: 0, held: 0, prepaid: 0);
@@ -292,10 +394,10 @@ final class LoanProgress extends LoanStanding {
   /// which is not its first period. Null without a [start], when no day
   /// of the month is known, and with nothing left to pay.
   DateTime? get nextPaymentDay {
-    final first = start;
+    final first = _first;
     if (first == null || thisPeriod == null) return null;
     var n = nextPeriod;
-    if (anchor case final count?) {
+    if (_from case final count?) {
       n = min(n, dueDaysBy(first, dayOf(count.asOf)) + n - count.periods);
     }
     final yesterday = dayOf(today).subtract(const Duration(days: 1));
@@ -421,11 +523,20 @@ final class LoanProgress extends LoanStanding {
   /// 記一筆還款 draft would split a repayment unlike the page. Null with a
   /// count, for a loan paying interest only, or for one owing no less
   /// than it borrowed (its first period, as the schedule already is).
+  ///
+  /// The same for a loan whose periods before the book are only reckoned
+  /// ([_from]): how many there were is told by what was owed to within one,
+  /// and what is left over a month too many or too few is not what the
+  /// bank asks. Not once its terms changed or more than its payments was
+  /// paid back, when what is left is spread over the months left.
   int? get _keptAsTakenOut {
-    if (counted || repay == LoanRepay.interest) return null;
+    final reckoned = _reckoned;
+    if (counted && !reckoned) return null;
+    if (repay == LoanRepay.interest) return null;
     final amount = borrowed;
     final owing = owedTruly;
     if (amount == null || owing == null || owing >= amount) return null;
+    if (reckoned && (since != null || prepay != null)) return null;
     final first = loanFirstPeriod(
       amount: amount,
       rate: rate,
@@ -433,15 +544,35 @@ final class LoanProgress extends LoanStanding {
       repay: repay,
     );
     if (first == null) return null;
-    return repay == LoanRepay.principal ? first.principal : first.payment;
+    final kept = repay == LoanRepay.principal ? first.principal : first.payment;
+    return reckoned && _paidBeyond(kept) ? null : kept;
+  }
+
+  /// Whether more was paid back since the first repayment booked than
+  /// the periods paid since ask at [kept] a month: a lump paid ahead.
+  bool _paidBeyond(int kept) {
+    final count = _from!;
+    final then = _owedBefore(dayOf(count.asOf));
+    final periods = periodsPaid + paidAhead - count.periods;
+    if (periods <= 0) return false;
+    final asked = loanSchedule(
+      amount: then,
+      rate: rate,
+      months: longestKeptTerm,
+      repay: repay,
+      keep: kept,
+    )?.take(periods).toList();
+    if (asked == null || asked.isEmpty) return false;
+    return owedTruly! < asked.last.balance - asked.last.principal ~/ 2;
   }
 
   /// The period a repayment made now pays ([nextPeriod]), when the loan
   /// says it: with a count ([counted]), a period said by a repayment, or
   /// nothing paid back yet. Null for a loan partly paid back with
-  /// neither, whose periods paid are not known: 記一筆還款 then proposes
+  /// neither, whose periods paid are not known or only reckoned: 記一筆還款 then proposes
   /// none rather than 第 1 期.
   int? get knownNextPeriod {
+    if (_reckoned && marks.isEmpty) return null;
     if (counted || periodsPaid > 0) return nextPeriod;
     final amount = borrowed;
     final owing = owedTruly;
@@ -540,6 +671,14 @@ List<LoanRepayment> _byDay(List<LoanRepayment> repayments) {
     });
   return [for (final (_, r) in indexed) r];
 }
+
+/// Where a loan's count starts ([LoanProgress._basis]): the first payment
+/// day its payment days are counted from, the count gone on from, and
+/// whether that is reckoned rather than said.
+typedef _Basis = ({DateTime? first, LoanAnchor? from, bool reckoned});
+
+/// The basis of each [LoanProgress] read ([LoanProgress._basis]).
+final _bases = Expando<_Basis>();
 
 /// The count of each [LoanProgress] read ([LoanProgress._count]).
 final _counts = Expando<LoanCount>();

@@ -1,3 +1,4 @@
+import 'package:design/page_zoom.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +55,7 @@ Future<void> showScene(
           textScaler: look.scaler ?? TextScaler.linear(look.text),
           disableAnimations: look.still,
         ),
-        child: child!,
+        child: PageZoom(child: child!),
       ),
       home: home,
     ),

@@ -117,6 +117,9 @@ abstract final class Keys {
   /// write.
   static const chooseFolderAgain = ValueKey('backup:choose-folder-again');
 
+  /// 雲端硬碟's 現在備份.
+  static const backUpNow = ValueKey('backup:now');
+
   /// The update panel's 更新, 晚一點再說 and 略過這一版.
   static const install = ValueKey('update:install');
   static const later = ValueKey('update:later');

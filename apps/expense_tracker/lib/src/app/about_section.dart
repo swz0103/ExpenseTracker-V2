@@ -20,6 +20,7 @@ import '../core/messages/flow_messages.dart';
 import '../core/messages/problem_messages.dart';
 import '../core/messages/update_messages.dart';
 import '../core/platform/update_status.dart';
+import '../core/platform/build_kind.dart';
 import '../core/platform/distribution.dart';
 import '../features/settings/model/app_update.dart';
 import '../features/settings/ui/update_panel.dart';
@@ -44,14 +45,23 @@ import 'package:design/words/progress_words.dart';
 /// 關於: the main card says the version and how it stands against the
 /// newest (已是最新, 有新版 with 更新, or the download with its bar); then
 /// rows: 自動檢查新版本; 診斷, whose panel has the load, frame and fault
-/// figures, the build's details, and 複製 or 下載; 資料與隱私 and 開源授權
-/// (about_legal.dart). In the preview, starting
+/// figures, the build's details, and 複製 or 下載, in a build that shows it
+/// ([diagnosticsShown]), else behind a long press on the version;
+/// 資料與隱私 and 開源授權 (about_legal.dart). In the preview, starting
 /// the made-up book over.
 class AboutSection extends StatelessWidget {
-  const AboutSection({super.key, required this.ledger, required this.services});
+  const AboutSection({
+    super.key,
+    required this.ledger,
+    required this.services,
+    this.diagnostics = diagnosticsShown,
+  });
 
   final Ledger ledger;
   final PlatformServices services;
+
+  /// Whether 診斷 has a row of its own.
+  final bool diagnostics;
 
   // What search finds here (N8): each topic marks its card.
   static const topics = [
@@ -64,13 +74,13 @@ class AboutSection extends StatelessWidget {
   ];
 
   /// The [topics] whose cards the section shows with [services]: 自動檢查新版本
-  /// only where the app can update itself, 重設範例資料 only in the
-  /// preview (review 39 #4).
+  /// only where the app can update itself, 診斷 only in a build that shows
+  /// it, 重設範例資料 only in the preview (review 39 #4).
   static List<SettingTopic> offered(PlatformServices services) => [
     AboutTopics.version,
     if (services.preferences != null && (services.update?.possible ?? false))
       AboutTopics.updates,
-    AboutTopics.diagnostics,
+    if (diagnosticsShown) AboutTopics.diagnostics,
     AboutTopics.privacy,
     AboutTopics.licenses,
     if (services.sample != null) AboutTopics.sampleReset,
@@ -203,7 +213,10 @@ class AboutSection extends StatelessWidget {
         children: [
           Findable(
             topic: AboutTopics.version,
-            child: _VersionCard(update: update),
+            child: GestureDetector(
+              onLongPress: diagnostics ? null : () => _diagnostics(context),
+              child: _VersionCard(update: update),
+            ),
           ),
           const SizedBox(height: Space.s3),
           CardGrid(
@@ -224,13 +237,14 @@ class AboutSection extends StatelessWidget {
                     updateChecks: !preferences.updateChecks,
                   ),
                 ),
-              SettingCard(
-                topic: AboutTopics.diagnostics,
-                glyph: Glyph.bolt,
-                color: SettingsColors.about,
-                title: AboutWords.diagnostics,
-                onTap: () => _diagnostics(context),
-              ),
+              if (diagnostics)
+                SettingCard(
+                  topic: AboutTopics.diagnostics,
+                  glyph: Glyph.bolt,
+                  color: SettingsColors.about,
+                  title: AboutWords.diagnostics,
+                  onTap: () => _diagnostics(context),
+                ),
               SettingCard(
                 topic: AboutTopics.privacy,
                 glyph: Glyph.lock,
@@ -245,7 +259,7 @@ class AboutSection extends StatelessWidget {
                 color: SettingsColors.about,
                 title: LicenseWords.title,
                 detail: LicenseWords.detail,
-                onTap: () => showLicenses(context, version: buildLabel),
+                onTap: () => showLicenses(context),
               ),
             ],
             columns: 1,

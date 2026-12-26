@@ -12,7 +12,17 @@ void main() {
     // somewhere else on the screen, and widgets the tests make. Anything
     // else is pressed by its key, or as a screen reader would (`go`).
     // A holding of the book is pressed by its name too (台積電, 元大台灣50).
-    const content = {'週末點心', '日常銀行', '收支紀錄', 'open', '第一站', '台積電', '元大台灣50'};
+    // 10 月支出 is the heading a test gives the widget's picture.
+    const content = {
+      '週末點心',
+      '日常銀行',
+      '收支紀錄',
+      'open',
+      '第一站',
+      '台積電',
+      '元大台灣50',
+      '10 月支出',
+    };
     final pressed = RegExp(
       r'\.(tap|longPress|drag|press|ensureVisible)\w*\(\s*'
       r'find\.(text|textContaining|widgetWithText)\(([^)]*)\)',

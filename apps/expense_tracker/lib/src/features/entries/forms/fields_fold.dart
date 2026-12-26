@@ -1,22 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:design/components.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
+import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/motion.dart';
 
-/// Fields that fold away under one line: [closed] says what is in them,
-/// a tap on it ([onToggle]) opens or closes them, and [body] shows while
-/// [open]. While [viewing] an entry there is nothing to open or close:
-/// [body] shows, with no heading repeating it. [headingKey] marks the
-/// line to tap.
-class FieldsFold extends StatelessWidget {
+import '../../../core/messages/shell_messages.dart';
+
+/// Fields that fold away: [closed] says what is in them, on the pill at
+/// the form's foot ([FoldPill], keyed [headingKey]) whose tap opens or
+/// closes them ([onToggle]); [body] shows while [open], brought into sight
+/// as it opens. While [viewing] an entry there is nothing to open or
+/// close: [body] shows.
+class FieldsFold extends StatefulWidget {
   const FieldsFold({
     super.key,
     this.headingKey,
     required this.closed,
+    this.brief = ShellWords.more,
     required this.open,
     required this.viewing,
     required this.onToggle,
@@ -25,86 +30,119 @@ class FieldsFold extends StatelessWidget {
 
   final Key? headingKey;
   final String closed;
+
+  /// What the pill says in place of [closed] with large words, which leave
+  /// it room for no more.
+  final String brief;
   final bool open;
   final bool viewing;
   final VoidCallback onToggle;
   final List<Widget> body;
 
   @override
-  Widget build(BuildContext context) {
-    if (viewing) {
-      return Padding(
-        padding: const EdgeInsets.only(top: Space.s1),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: body,
-        ),
-      );
+  State<FieldsFold> createState() => _FieldsFoldState();
+}
+
+class _FieldsFoldState extends State<FieldsFold> {
+  @override
+  void didUpdateWidget(FieldsFold old) {
+    super.didUpdateWidget(old);
+    if (widget.open && !old.open && MediaQuery.disableAnimationsOf(context)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _show());
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FoldHeading(closed, key: headingKey, open: open, onTap: onToggle),
-        MotionSize(
-          duration: Motion.short4,
-          curve: Curves.easeOut,
-          alignment: Alignment.topCenter,
-          child: open
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: body,
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
+  }
+
+  /// Scrolls the fields into sight once they have opened: the pill is at
+  /// the foot of the form, and they open above it.
+  void _show() {
+    if (!mounted || !widget.open) return;
+    unawaited(
+      Scrollable.maybeOf(context)?.position.ensureVisible(
+        context.findRenderObject()!,
+        alignment: 1,
+        duration: Motion.of(context, Motion.short4),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Padding(
+      padding: const EdgeInsets.only(top: Space.s1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: widget.body,
+      ),
+    );
+    if (widget.viewing) return body;
+    return MotionSize(
+      duration: Motion.short4,
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      onEnd: _show,
+      child: widget.open && widget.body.isNotEmpty
+          ? body
+          : const SizedBox(width: double.infinity),
     );
   }
 }
 
-/// The line that opens a fold of a form, 48 dp to tap: what is in it or
-/// can be, and an arrow, up while it is [open].
-class FoldHeading extends StatelessWidget {
-  const FoldHeading(
-    this.words, {
-    super.key,
-    this.open = false,
-    required this.onTap,
-  });
+/// The pill that opens [fold], at the foot of a form: what is in it or can
+/// be, on one line, and an arrow, up while it is open; pressed anywhere in
+/// 48 dp.
+class FoldPill extends StatelessWidget {
+  const FoldPill(this.fold, {super.key});
 
-  final String words;
-  final bool open;
-  final VoidCallback onTap;
+  final FieldsFold fold;
 
   @override
   Widget build(BuildContext context) => InkWell(
+    key: fold.headingKey,
     borderRadius: BorderRadius.circular(Radii.medium),
-    onTap: onTap,
-    child: Container(
+    onTap: fold.onToggle,
+    child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Space.target),
-      padding: const EdgeInsets.symmetric(horizontal: Space.s1),
-      child: Row(
-        children: [
-          const GlyphIcon(Glyph.note, size: 18, color: AppColors.muted),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: WholeText(
-              words,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: open ? FontWeight.w700 : FontWeight.w600,
-                color: open ? AppColors.ink : AppColors.muted,
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: Controls.button),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s3,
+            vertical: Space.half,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(Radii.medium),
+          ),
+          child: Row(
+            children: [
+              const GlyphIcon(Glyph.note, size: 16, color: AppColors.muted),
+              const SizedBox(width: Space.s2),
+              Expanded(
+                child: Text(
+                  largeText(context) ? fold.brief : fold.closed,
+                  semanticsLabel: fold.closed,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: TextSize.body,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: Space.s1),
+              RotatedBox(
+                quarterTurns: fold.open ? 3 : 1,
+                child: const GlyphIcon(
+                  Glyph.next,
+                  size: 14,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
           ),
-          RotatedBox(
-            quarterTurns: open ? 3 : 1,
-            child: const GlyphIcon(
-              Glyph.next,
-              size: 16,
-              color: AppColors.faint,
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );

@@ -1,10 +1,11 @@
 import 'package:core/time/utc_days.dart';
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
 import '../model/captures_book.dart';
+import '../model/mail_access.dart' show BillFound;
 import '../model/words.dart';
-import 'bank_words.dart';
 import 'bill.dart';
 import 'capture_draft.dart';
 
@@ -15,12 +16,14 @@ import 'capture_draft.dart';
 ///
 /// A line that a purchase heard of stands for tells the shop where the
 /// bank's mail of the day did not: it is given as that purchase (its id)
-/// told of by the bill as well.
+/// told of by the bill as well. How many were new and how many known goes
+/// to [found].
 List<Capture> newOn(
   CardBill bill,
   CapturesBook book, {
   required CaptureSource Function(int place) source,
   required DateTime sent,
+  void Function(BillFound found)? found,
 }) {
   final CardBill(:lines, :off) = bill;
   Capture unread(int place, String text) => Capture(
@@ -45,6 +48,7 @@ List<Capture> newOn(
         ),
   };
   final known = _Known(book).among(read, lines);
+  found?.call((fresh: lines.length - known.length, known: known.length));
   final fees = <(String, String?), Capture>{};
   final purchases = <Capture>[];
   for (final MapEntry(key: i, value: one) in read.entries) {

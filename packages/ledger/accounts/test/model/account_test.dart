@@ -167,4 +167,24 @@ void main() {
     expect(LastFour.read('12 34'), isNull);
     expect(LastFour.read(''), isNull);
   });
+
+  test('a card is named by more than one last four (A56, G30)', () {
+    expect(LastFour.readAll('1234、5678'), ['1234', '5678']);
+    expect(LastFour.readAll(' 1234,5678 1234 '), ['1234', '5678']);
+    expect(LastFour.readAll(''), isEmpty);
+    expect(LastFour.readAll('1234、56'), isNull);
+    const card = Account('c', '卡', AccountKind.card, 0, lastFour: '1234');
+    expect(card.fours, ['1234']);
+    final both = card.withFours(['1234', '5678']);
+    expect(
+      [both.lastFour, both.moreFours],
+      [
+        '1234',
+        ['5678'],
+      ],
+    );
+    expect(both.copyWith(name: '新卡').fours, ['1234', '5678']);
+    expect(both.withFours(const []).fours, isEmpty);
+    expect(both.withFours(['5678']).fours, ['5678']);
+  });
 }

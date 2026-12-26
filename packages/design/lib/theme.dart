@@ -284,6 +284,10 @@ abstract final class AppColors {
   /// The soft light behind the lock screen's mark.
   static const halo = Shade(0xBFFFFFFF, 0x1A72A8BC);
 
+  /// Where [halo] ends: the same light with nothing of it left. Fading to
+  /// [none] would pass through grey, black with nothing of it left.
+  static const haloEnd = Shade(0x00FFFFFF, 0x0072A8BC);
+
   /// The dark over the page behind a panel in the middle.
   static const scrim = Color(0x66222B30);
 

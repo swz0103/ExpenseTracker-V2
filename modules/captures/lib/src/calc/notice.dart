@@ -1,3 +1,4 @@
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_entries/model.dart' show homeCode;
 import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;

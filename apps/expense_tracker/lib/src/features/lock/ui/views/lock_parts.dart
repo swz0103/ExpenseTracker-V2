@@ -1,3 +1,4 @@
+import 'package:design/components/one_line.dart';
 import 'package:design/words/words.dart';
 
 import 'dart:async';
@@ -13,18 +14,19 @@ import 'package:design/shape.dart';
 import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
+import '../../../../core/messages/lock_messages.dart' show LockWords;
 import '../../../../core/widgets/diagnostics_button.dart';
 
 /// The page every lock screen form sits on: the mark, a [title], a
-/// [hint] under it, the [fields] on a tinted block, what went wrong, the
-/// main button and [extras] under it, such as 返回.
+/// [hint] under it, the [fields], each a box of its own, what went wrong,
+/// the main button and [extras] under it, such as 返回.
 class LockForm extends StatelessWidget {
   const LockForm({
     super.key,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.fields,
-    required this.action,
+    this.action,
     required this.busy,
     required this.onSubmit,
     this.problem,
@@ -38,11 +40,12 @@ class LockForm extends StatelessWidget {
   final String? waiting;
 
   final String title;
-  final String hint;
+  final String? hint;
   final List<Widget> fields;
 
-  /// The main button's words, such as 打開.
-  final String action;
+  /// The main button's words, such as 打開; null while there is nothing to
+  /// send yet.
+  final String? action;
 
   /// Working: the button shows a spinner and nothing can be tapped.
   final bool busy;
@@ -57,7 +60,7 @@ class LockForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return LockPage(
       children: [
-        const Center(child: AppMark(size: 72)),
+        const Center(child: AppMark(size: 60)),
         const SizedBox(height: Space.s4),
         Text(
           title,
@@ -67,39 +70,33 @@ class LockForm extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: Space.s2),
-        Text(hint, textAlign: TextAlign.center, style: mutedText),
+        if (hint case final hint?) ...[
+          const SizedBox(height: Space.s1),
+          Sentence(hint, style: mutedSmall),
+        ],
         const SizedBox(height: Space.s5),
-        Container(
-          padding: const EdgeInsets.all(Space.s4),
-          decoration: BoxDecoration(
-            color: AppColors.hero,
-            borderRadius: BorderRadius.circular(Radii.largeIncreased),
-          ),
-          child: Column(
-            children: [
-              for (final (i, field) in fields.indexed) ...[
-                if (i > 0) const SizedBox(height: Space.s2),
-                field,
-              ],
-            ],
-          ),
-        ),
+        for (final (i, field) in fields.indexed) ...[
+          if (i > 0) const SizedBox(height: Space.s2),
+          field,
+        ],
         if (waiting case final waiting?)
           ProblemLine(waiting, key: Keys.unlockWait)
         else
           ProblemLine(problem),
         const SizedBox(height: Space.s4),
-        FilledButton(
-          key: actionKey,
-          onPressed: busy || waiting != null ? null : onSubmit,
-          style: solidButton(
-            AppColors.accent,
-            minimumSize: Size.fromHeight(Controls.button),
-            radius: Radii.large,
-          ),
-          child: busy ? const BusyMark() : Text(action),
-        ),
+        if (action case final action?)
+          FilledButton(
+            key: actionKey,
+            onPressed: busy || waiting != null ? null : onSubmit,
+            style: solidButton(
+              AppColors.accent,
+              minimumSize: Size.fromHeight(Controls.button),
+              radius: Radii.large,
+            ),
+            child: busy ? const BusyMark() : Text(action),
+          )
+        else if (busy)
+          const Center(child: CircularProgressIndicator()),
         ...extras,
       ],
     );
@@ -152,7 +149,7 @@ class ProblemLine extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(text, textAlign: TextAlign.center, style: dangerText),
+          Sentence(text, style: dangerText),
           Center(child: DiagnosticsButton(text)),
         ],
       ),
@@ -302,4 +299,31 @@ class _LockSplashState extends State<LockSplash>
       ),
     );
   }
+}
+
+/// The fingerprint on a soft round tint, under the password.
+class FingerprintButton extends StatelessWidget {
+  const FingerprintButton(this.onTap, {super.key});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.accentTrack,
+    shape: const CircleBorder(),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: Keys.fingerprint,
+      onTap: onTap,
+      child: const SizedBox.square(
+        dimension: 58,
+        child: Icon(
+          Icons.fingerprint,
+          size: 30,
+          color: AppColors.accent,
+          semanticLabel: LockWords.fingerprintOpens,
+        ),
+      ),
+    ),
+  );
 }

@@ -60,6 +60,7 @@ final class BookAccount {
     this.marks = const [],
     this.unmarked = const [],
     this.prepay,
+    this.dueDay,
   });
 
   final String id;
@@ -82,6 +83,9 @@ final class BookAccount {
   /// the principal it paid back.
   final List<({DateTime day, int amount, bool whole})> unmarked;
   final ({String kind, DateTime on, int? keep})? prepay;
+
+  /// The day of the month a loan is paid on; null when none is kept.
+  final int? dueDay;
 }
 
 /// What a module's page reads of the book.

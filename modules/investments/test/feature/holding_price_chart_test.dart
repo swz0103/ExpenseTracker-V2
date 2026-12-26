@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'dart:ui' show Paragraph;
 
-import 'package:design/charts/trend_line.dart' show TrendLine;
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
 import 'package:ledger_investments/src/feature/holding_price_line.dart';
+import 'package:ledger_investments/src/feature/holding_price_paint.dart';
 
 import '../support/fake_investments.dart';
 
@@ -54,6 +54,12 @@ void main() {
   HoldingPriceLine line(WidgetTester tester) =>
       tester.widget<HoldingPriceLine>(find.byType(HoldingPriceLine));
 
+  PriceLinePainter drawnLine(WidgetTester tester) => tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.painter)
+      .whereType<PriceLinePainter>()
+      .single;
+
   testWidgets('no feed: offline; an empty answer: no closes', (tester) async {
     await open(tester, null);
     expect(find.text('連上證交所、櫃買中心後才有走勢'), findsOneWidget);
@@ -77,7 +83,7 @@ void main() {
       FakePrices(PriceLine.none, partial: days(from), fails: StateError('x')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('從第一次買到現在'), findsOneWidget);
+    expect(find.text('買進至今'), findsOneWidget);
     expect(find.text('無法讀取收盤價，稍後再試'), findsNothing);
   });
 
@@ -102,15 +108,16 @@ void main() {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3)));
     await open(tester, prices);
     expect(prices.asked, [DateTime.utc(2025, 3, 3)]);
-    expect(find.text('從第一次買到現在'), findsOneWidget);
+    expect(find.text('買進至今'), findsOneWidget);
     final chart = find.byType(HoldingPriceLine);
     // A day under the finger reads its close.
-    await tester.tapAt(tester.getTopLeft(chart) + const Offset(60, 20));
+    await tester.tapAt(tester.getTopLeft(chart) + const Offset(60, 50));
     await tester.pump();
-    expect(find.textContaining(RegExp(r'^2025/\d+/\d+ 收盤 ')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^2025/\d+/\d+$')), findsOneWidget);
+    expect(find.textContaining('比均價 '), findsOneWidget);
     // A drag reads as it goes.
     await tester.dragFrom(
-      tester.getTopLeft(chart) + const Offset(60, 20),
+      tester.getTopLeft(chart) + const Offset(60, 50),
       const Offset(80, 0),
     );
     await tester.pump();
@@ -129,37 +136,35 @@ void main() {
     expect(find.text('這段期間'), findsOneWidget);
   });
 
-  testWidgets('the line has the average dashed, a circle at each day bought '
-      'and the price as its last dot, each named under it', (tester) async {
+  testWidgets('the line has the average, a ring at each day bought and the '
+      'price as its last dot; under it how often was bought', (tester) async {
     // 500 on 2025/3/3, a dollar a day: 1,085 on 2026/10/9.
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3)));
     await open(tester, prices, price: 1085);
-    final drawn = tester.widget<TrendLine>(find.byType(TrendLine));
+    final drawn = drawnLine(tester);
     expect(drawn.points.last, (day: today, value: 108500));
-    expect(drawn.guide, 52000);
+    expect(drawn.average, 52000);
     expect(
-      {for (final i in drawn.marks) drawn.points[i].day},
+      {for (final i in drawn.buys) drawn.points[i].day},
       {DateTime.utc(2025, 3, 3), DateTime.utc(2026, 7, 1)},
     );
     expect(drawn.color, AppColors.rise);
-    for (final key in ['均價', '買進', '現價', '最高 1,085 · 最低 500']) {
-      expect(find.text(key), findsOneWidget, reason: key);
-    }
-    // A price typed by hand is not the last close: the dot says so.
+    // Three buys, two of them on one day.
+    expect(find.text('買進 3 次'), findsOneWidget);
+    expect(find.textContaining('最低'), findsNothing);
+    expect(find.text('線到最後收盤'), findsNothing);
+    // A price typed by hand is not the last close: it says so.
     await open(tester, prices, price: 1200);
-    expect(find.text('現價'), findsNothing);
-    expect(find.text('最後收盤'), findsOneWidget);
+    expect(find.text('線到最後收盤'), findsOneWidget);
     // Hidden, neither the average nor a buy, drawn or named.
     await open(tester, prices, price: 1085, hidden: true);
-    final quiet = tester.widget<TrendLine>(find.byType(TrendLine));
-    expect(quiet.guide, isNull);
-    expect(quiet.marks, isEmpty);
+    final quiet = drawnLine(tester);
+    expect(quiet.average, isNull);
+    expect(quiet.buys, isEmpty);
     expect(quiet.color, AppColors.ink);
-    expect(find.text('均價'), findsNothing);
-    expect(find.textContaining('買進'), findsNothing);
+    expect(find.textContaining('次'), findsNothing);
     // Nor the lowest price since the first buy, near what the shares cost.
-    expect(find.textContaining('最低'), findsNothing);
-    expect(quiet.spoken, isNot(contains('最低')));
+    expect(line(tester).spoken, isNot(contains('最低')));
   });
 
   testWidgets('a finger on buys reads them, together on one day', (
@@ -179,7 +184,7 @@ void main() {
       }
     }
     expect(found, isTrue);
-    expect(find.textContaining('這幾批'), findsOneWidget);
+    expect(find.text('2 筆買進 300 股'), findsOneWidget);
   });
 
   testWidgets('R108-7, review 146 MED-1: with 隱藏金額 on, a finger finds '
@@ -193,13 +198,13 @@ void main() {
       for (var y = box.top; y < box.bottom; y += 10) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
-        for (final bought in ['股', '筆', '這批', '這幾批', '@']) {
+        for (final bought in ['股', '筆', '均價']) {
           expect(find.textContaining(bought), findsNothing, reason: bought);
         }
       }
     }
     // Nor a key for dots that are not drawn.
-    expect(find.textContaining('買進'), findsNothing);
+    expect(find.textContaining('次'), findsNothing);
   });
 
   testWidgets("a month's average stands in until its days are read", (
@@ -219,7 +224,7 @@ void main() {
       wait: true,
     );
     await open(tester, prices);
-    expect(find.textContaining('均價'), findsWidgets);
+    expect(find.text('自 2025/3 月均價'), findsOneWidget);
     final chart = find.byType(HoldingPriceLine);
     final box = tester.getRect(chart);
     await tester.tapAt(Offset(box.left + 4, box.center.dy));
@@ -254,13 +259,13 @@ void main() {
       for (var y = box.top; y < box.bottom && !found; y += 6) {
         await tester.tapAt(Offset(x, y));
         await tester.pump();
-        found = find.textContaining('買 200 股').evaluate().isNotEmpty;
+        found = find.textContaining('買進 200 股').evaluate().isNotEmpty;
       }
     }
     expect(found, isTrue);
     prices.more.complete();
     await tester.pumpAndSettle();
-    expect(find.textContaining('買 200 股'), findsOneWidget);
+    expect(find.textContaining('買進 200 股'), findsOneWidget);
   });
 
   testWidgets('a long wait reads 讀取中', (tester) async {
@@ -269,32 +274,6 @@ void main() {
     expect(find.text('讀取收盤價…'), findsOneWidget);
     prices.more.complete();
     await tester.pumpAndSettle();
-  });
-
-  testWidgets('review 143 MED-1: with 隱藏金額 on, no average cost to set the '
-      'close against; shown, a buy stands up in red with its sign', (
-    tester,
-  ) async {
-    final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
-    for (final hidden in [false, true]) {
-      await open(tester, prices, price: null, hidden: hidden);
-      expect(find.text('均價'), hidden ? findsNothing : findsOneWidget);
-    }
-    final box = tester.getRect(find.byType(HoldingPriceLine));
-    await open(tester, prices, price: null);
-    final lot = find.textContaining('這');
-    for (var x = box.left + 2; x < box.right; x += 2) {
-      for (var y = box.top; y < box.bottom; y += 6) {
-        await tester.tapAt(Offset(x, y));
-        await tester.pump();
-        if (lot.evaluate().isNotEmpty) break;
-      }
-      if (lot.evaluate().isNotEmpty) break;
-    }
-    // Every buy is under the last close: each stands up.
-    final stands = tester.widget<Text>(lot.last);
-    expect(stands.data, contains('+'));
-    expect(stands.style?.color, AppColors.rise);
   });
 
   // Review 146 MED-1: the buys' dots sat on their closes, under or over
@@ -350,12 +329,31 @@ void main() {
     // No circle but the last close's dot and the ring around it: a buy's
     // would be more, and no finger is down.
     expect(gained.where((c) => c.contains('drawCircle')), hasLength(2));
-    expect(find.textContaining('買進'), findsNothing);
+    expect(find.textContaining('次'), findsNothing);
     // Shown, each book's buy is a dot where it was bought.
     expect(
       await drawn(crest, hidden: false),
       isNot(await drawn(trough, hidden: false)),
     );
+  });
+
+  testWidgets('a share cut into four since the first buy is no fall (A56, '
+      'F61)', (tester) async {
+    // 100 a share, then 26 of a quarter share: up 4%, not down 74%.
+    final cut = DateTime.utc(2026, 9, 18);
+    final whole = days(DateTime.utc(2026, 7, 1));
+    await open(
+      tester,
+      FakePrices(
+        PriceLine([
+          for (final (day, _) in whole) (day, day.isBefore(cut) ? 100.0 : 26.0),
+        ]),
+      ),
+      bought: [buys.first],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('+4.0%'), findsOneWidget);
+    expect(find.text('買進至今'), findsOneWidget);
   });
 }
 

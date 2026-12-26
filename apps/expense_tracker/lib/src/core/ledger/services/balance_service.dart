@@ -9,6 +9,7 @@ import '../repositories/market_data_repository.dart';
 import 'dated_worth.dart';
 import 'running_balance.dart';
 
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:core/time/utc_days.dart';
 
 /// Balances and worth: each account's on any day, what is owned and owed
@@ -200,6 +201,7 @@ final class BalanceService {
       since: kept?.changedOn,
       borrowed: borrowed ?? loan.principal,
       prepay: kept?.prepay,
+      dueDay: loan.dueDay,
     );
   }
 
@@ -452,13 +454,18 @@ final class BalanceService {
   }
 
   /// How many stocks held at the end of [day] have no close kept so
-  /// early: [netWorth] counts them at today's price, so what they gained
-  /// or lost since is not in it.
+  /// early: [netWorth] counts them at a later one or today's price, so
+  /// what they gained or lost since is not in it.
   int unpricedOn(DateTime day) => _holdings.every
       .where(
         (h) =>
             _holdings.sharesCountedOn(h.code, day) > 0 &&
-            _market.closeOn(h.code, day) == null,
+            switch (_market.closeOn(h.code, day)) {
+              null => true,
+              (figure: _, :final of, :final found) =>
+                found.isTodays &&
+                    (of == null || of.compareTo(BusinessDate.of(day)) > 0),
+            },
       )
       .length;
 

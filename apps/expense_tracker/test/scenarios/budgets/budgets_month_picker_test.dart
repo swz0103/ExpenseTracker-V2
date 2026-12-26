@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
+import '../../support/period.dart';
 
 void main() {
   late Ledger ledger;
@@ -44,7 +45,7 @@ void main() {
   ) async {
     await show(tester, 420, 1, book: ledger);
     await go(tester, ['更多', '預算管理', '2026 年 10 月']);
-    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('2026 年'), findsOneWidget);
     final texts = [
       for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
     ];
@@ -62,30 +63,26 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a month of last year is reached by its arrow and shown', (
+  testWidgets('a month of last year is picked from its year and shown', (
     tester,
   ) async {
     await show(tester, 420, 1, book: ledger);
-    await go(tester, ['更多', '預算管理', '2026 年 10 月', '~前一年']);
-    expect(find.text('2025'), findsOneWidget);
+    await go(tester, ['更多', '預算管理', '2026 年 10 月', '2025 年']);
     final texts = [
       for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
     ];
     // March 2025: 35,664 spent of 32,000.
     expect(texts[texts.lastIndexOf('3 月') + 1], '超支');
     // No year before the book's first.
-    await go(tester, ['~前一年']);
-    expect(find.text('2025'), findsOneWidget);
-    await go(tester, ['~下一年']);
-    expect(find.text('2026'), findsOneWidget);
-    await go(tester, ['~前一年', '11 月']);
+    expect(find.text('2024 年'), findsNothing);
+    await go(tester, ['11 月']);
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('2025 年 11 月'), findsOneWidget);
-    expect(find.text('回到本月'), findsOneWidget);
+    expect(find.text('回本月'), findsOneWidget);
     semantics.dispose();
-    await go(tester, ['回到本月']);
-    expect(find.text('回到本月'), findsNothing);
-    expect(find.text('2026 年 10 月'), findsOneWidget);
+    await go(tester, ['回本月']);
+    expect(find.text('回本月'), findsNothing);
+    expect(shownPeriod('2026 年 10 月'), findsOneWidget);
   });
 
   testWidgets('an allowance is set for a category that had none', (

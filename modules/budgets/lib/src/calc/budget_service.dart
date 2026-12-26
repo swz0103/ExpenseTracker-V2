@@ -231,7 +231,7 @@ final class BudgetService {
 
   /// [budget]'s limit for [year]/[month], the one it had then (D128);
   /// nothing in a month before it counted ([Budget.countsIn]):
-  /// with [Budget.carry], plus what was left of the month before's limit,
+  /// in one that carries ([Budget.carriesIn]), plus what was left of the month before's limit,
   /// when it counted then. Only the month before: a leftover does not
   /// pile up. What is left is at most that limit: a month whose refunds
   /// of older purchases came to more than it spent (D65) leaves its whole
@@ -243,7 +243,7 @@ final class BudgetService {
       year,
       month,
       limit: budget.limitIn(year, month),
-      carry: budget.carry,
+      carry: budget.carriesIn(year, month),
     );
   }
 

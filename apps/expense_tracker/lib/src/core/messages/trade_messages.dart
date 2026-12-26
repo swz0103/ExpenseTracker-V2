@@ -1,13 +1,8 @@
 import 'package:design/setting_topic.dart';
 
 import 'package:ledger_trade_costs/calc/charges.dart'
-    show
-        BrokerMinimums,
-        defaultMinimumFee,
-        defaultOddLotMinimumFee,
-        fullFeePerMillion;
+    show defaultMinimumFee, defaultOddLotMinimumFee;
 
-import 'package:design/display/amount.dart' show perMillionPercent;
 import 'package:design/words/words.dart';
 
 /// The words of the setting 券商手續費折扣: the broker's discount a trade's
@@ -15,14 +10,13 @@ import 'package:design/words/words.dart';
 abstract final class BrokerDiscountText {
   static const title = '券商手續費折扣';
 
-  /// What it changes, under the choices: the full fee's rate as the fee
-  /// is worked out at.
-  static final detail =
-      '記買進、賣出時試算的手續費：成交金額 × ${perMillionPercent(fullFeePerMillion)} × 折扣；帳戶可另設自己的折扣';
+  /// The page's head over the discounts, and what an account's own does.
+  static const short = '折扣';
+  static const ofAccount = '帳戶自己有設就用它的';
 
   /// The field of an account's own discount, and what it says empty: the
   /// two ways of writing one, as the same discount (D86).
-  static const accountHint = '例如 6 折或 0.6；空白沿用設定的預設折扣';
+  static const accountHint = '例如 6 折或 0.6；空白就用券商手續費的折扣';
 
   /// On an account form where the field is not shown yet (UX-10): a
   /// cash or bank account is seldom where stocks are paid from.
@@ -36,7 +30,7 @@ abstract final class BrokerDiscountText {
   static const unreadable = '看不懂這個折扣，請寫成 6 折或 0.6';
 
   /// Other words it is found by in the settings' search.
-  static const searchWords = [Words.fee, '折扣', '券商', '股票'];
+  static const searchWords = [Words.fee, short, '券商', '股票'];
 
   /// The discounts offered, in basis points of the full fee, as rows of
   /// choices: none, 6折, 5折; 3.8折, 2.8折, 2折.
@@ -73,24 +67,21 @@ String discountTyped(int? basisPoints) {
   return '0.$digits';
 }
 
-/// What search finds in AppearanceSection (N8): each setting's name and the other
-/// words a person may type for it, marking the card that section builds.
 /// The broker's least fees as a setting (D136).
 abstract final class BrokerMinimumText {
   static const title = '券商最低手續費';
 
-  /// What it changes, under the choices.
-  static const detail = '試算的手續費打折後低於這個金額時，以這個金額計；券商不同可調整';
+  /// The page's head over them.
+  static const short = '最低手續費';
 
   /// The two rows' labels: a board lot, an odd lot.
   static const boardLot = '整股';
   static const oddLot = '零股';
 
-  /// The card's line: both minimums.
-  static String summary(BrokerMinimums m) =>
-      '$boardLot ${m.boardLot} 元 · $oddLot ${m.oddLot} 元';
+  /// The trade an example is of, over its fee: 整股 100,000 元.
+  static String trade(String lot, String amount) => '$lot $amount 元';
 
-  /// A minimum as a choice.
+  /// A fee: a minimum as a choice, and what an example is charged.
   static String fee(int ntd) => '$ntd 元';
 
   /// Other words it is found by in the settings' search.
@@ -101,6 +92,28 @@ abstract final class BrokerMinimumText {
   static const oddLots = [defaultOddLotMinimumFee, 0];
 }
 
+/// What a trade's form says beside its figures.
+abstract final class TradeWords {
+  /// Under 股數: the shares held that day.
+  static String held(String shares) => '持有 $shares';
+
+  /// Under 成交價: the close of about that day, and the note when the
+  /// price typed is far from it.
+  static String close(String price) => '收盤 $price';
+  static String farFromClose(String close) => '成交價和收盤 $close 差很多，再看一下';
+
+  /// What a company says of a split, a 配股 and a 減資, to work the shares
+  /// out from.
+  static const splitRate = '1 股變幾股';
+  static const stockRate = '每千股配幾股';
+  static const reductionRate = '每千股換回幾股';
+  static const workOut = '計算';
+  static String countedOn(String shares) => '照持有的 $shares 股算，不足一股不算';
+}
+
+/// The square after a trade's row of holdings, which opens them all.
+const allHoldingsWords = '全部標的';
+
 /// What 外觀與操作 says: its cards' names, and what the panels they open
 /// say under their titles.
 abstract final class AppearanceWords {
@@ -110,7 +123,7 @@ abstract final class AppearanceWords {
   static const vibration = '震動';
   static const vibrationDetail = '標準比輕重一級';
   static const homeWidget = '桌面小工具';
-  static const homeWidgetDetail = '桌面上任何人都看得到，鎖著也一樣。開「隱藏金額」時不寫金額';
+  static const homeWidgetDetail = '桌面上誰都看得到，鎖著也一樣';
   static const blocks = '首頁區塊';
   static const blocksDetail = '排序、隱藏';
 
@@ -121,6 +134,8 @@ abstract final class AppearanceWords {
   static const sampleUsed = '已用 62%';
 }
 
+/// What search finds in AppearanceSection (N8): each setting's name and the other
+/// words a person may type for it, marking the card that section builds.
 abstract final class AppearanceTopics {
   static const look = SettingTopic(
     AppearanceWords.look,
@@ -141,7 +156,10 @@ abstract final class AppearanceTopics {
     AppearanceWords.blocks,
     words: ['排序', '隱藏'],
   );
+}
 
+/// What search finds in BrokerSection (N8).
+abstract final class BrokerTopics {
   static const discount = SettingTopic(
     BrokerDiscountText.title,
     words: BrokerDiscountText.searchWords,

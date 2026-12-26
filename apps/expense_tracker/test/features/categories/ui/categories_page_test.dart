@@ -120,11 +120,16 @@ void main() {
     await go(tester, ['交通通勤', '合併']);
     expect(find.text('把「交通通勤」合併到'), findsOneWidget);
     await go(tester, ['^購物休閒']);
+    // Asked first, with how many it moves (A56, G27).
+    expect(find.text('${moved.length} 筆'), findsOneWidget);
+    expect(tops(), contains('交通通勤'));
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(tops(), isNot(contains('交通通勤')));
     for (final id in moved) {
       expect(ledger.entries.all.firstWhere((e) => e.id == id).category, '購物休閒');
     }
-    // Not asked first; told with 復原, which puts it all back (D82).
+    // Told with 復原, which puts it all back (D82).
     expect(find.text('已把「交通通勤」合併到「購物休閒」'), findsOneWidget);
     await tester.tap(find.byKey(Keys.snack('復原')));
     await tester.pumpAndSettle();
@@ -139,7 +144,7 @@ void main() {
     await open(tester);
     final before = ledger.category('訂閱服務');
     await go(tester, ['訂閱服務', '換圖示']);
-    final icons = find.byType(IconChoiceButton);
+    final icons = find.byType(IconChoiceSquare);
     expect(icons, findsWidgets);
     await tester.tap(icons.at(3));
     await tester.pumpAndSettle();
@@ -177,7 +182,7 @@ void main() {
       );
       await go(tester, ['換圖示']);
       final icons = [
-        for (final i in on(find.byType(IconChoiceButton)).evaluate())
+        for (final i in on(find.byType(IconChoiceSquare)).evaluate())
           tester.getRect(find.byWidget(i.widget)),
       ];
       final left = icons.map((r) => r.left).reduce(min);

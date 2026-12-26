@@ -1,5 +1,8 @@
 // SEC-01, DOC-07, SEC-02: 關於 has the app's license with the third-party
 // ones, and what the app does with data, in the app itself.
+import 'package:expense_tracker/src/app/about_legal.dart';
+import 'package:expense_tracker/src/app/about_licenses.dart';
+import 'package:expense_tracker/src/app/about_privacy.dart';
 import 'package:expense_tracker/src/app/about_section.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
@@ -9,10 +12,19 @@ import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
+
+/// All that 資料與隱私 says, open or folded.
+final _said = [
+  PrivacyWords.gist,
+  PrivacyWords.gistDetail,
+  for (final (heading, items) in PrivacyWords.sections) ...[
+    heading,
+    for (final item in items) ...[item.title, item.gist, ...item.told],
+  ],
+];
 
 void main() {
   Future<void> open(WidgetTester tester) async {
@@ -36,56 +48,55 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('開源授權 opens the license page with the GPL notice', (
-    tester,
-  ) async {
+  testWidgets('開源授權 opens the page of licenses', (tester) async {
     await open(tester);
     await go(tester, [LicenseWords.title]);
-    await tester.pumpAndSettle();
-    expect(find.byType(LicensePage), findsOneWidget);
-    expect(find.text(LicenseWords.legalese), findsOneWidget);
+    expect(find.byType(LicensesPage), findsOneWidget);
   });
 
-  testWidgets('資料與隱私 says where data goes and links the full policy', (
+  testWidgets('資料與隱私 opens the page of what the app does with data', (
     tester,
   ) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map)['text'] as String;
-        }
-        return null;
-      },
-    );
     await open(tester);
     await go(tester, [PrivacyWords.title]);
+    expect(find.byType(PrivacyPage), findsOneWidget);
+  });
+
+  testWidgets('a line opens under itself, and folds again', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FoldRow(
+            title: '收盤價與匯率',
+            detail: '只帶股票代號',
+            child: (_) => const Text('證交所'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('證交所'), findsNothing);
+    final row = find.bySemanticsLabel('收盤價與匯率，只帶股票代號');
+    expect(
+      tester.getSemantics(row),
+      isSemantics(isButton: true, hasExpandedState: true, isExpanded: false),
+    );
+    await tester.tap(row);
     await tester.pumpAndSettle();
-    for (final (heading, lines) in PrivacyWords.sections) {
-      expect(find.text(heading), findsOneWidget);
-      for (final line in lines) {
-        expect(find.text(line), findsOneWidget);
-      }
-    }
-    expect(find.text(PrivacyWords.policyUrl), findsOneWidget);
-    await go(tester, [PrivacyWords.copyLink]);
-    await tester.pump();
-    expect(copied, PrivacyWords.policyUrl);
+    expect(find.text('證交所'), findsOneWidget);
+    expect(tester.getSemantics(row), isSemantics(isExpanded: true));
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('證交所'), findsNothing);
   });
 
   test('the in-app summary names what the policy names', () {
-    final lines = [
-      for (final (heading, lines) in PrivacyWords.sections) ...[
-        heading,
-        ...lines,
-      ],
-    ].join('\n');
+    final lines = _said.join('\n');
     // The data flows docs/privacy.md lists, each in the summary too.
     for (final word in [
       '證交所',
       '櫃買中心',
-      '臺灣銀行',
+      'Frankfurter',
+      '期交所',
       '財政部',
       'GitHub',
       '雲端硬碟',
@@ -104,9 +115,7 @@ void main() {
 
   test('MED-1 (review 120): the summary says a code is sent on its own '
       'when its close is missing, not only from its chart', () {
-    final market = PrivacyWords.sections
-        .expand((s) => s.$2)
-        .firstWhere((l) => l.startsWith('收盤價與匯率'));
+    final market = PrivacyItem.prices.told.join();
     expect(market, contains('抓不到收盤價'));
     expect(market, contains('代號'));
     expect(market, contains('有外幣帳戶時'));
@@ -217,12 +226,7 @@ void main() {
         ])
           file.path.replaceFirst('../../', ''): file.readAsStringSync(),
         'README.md': File('../../README.md').readAsStringSync(),
-        'PrivacyWords': [
-          for (final (heading, lines) in PrivacyWords.sections) ...[
-            heading,
-            ...lines,
-          ],
-        ].join('\n'),
+        'PrivacyWords': _said.join('\n'),
       };
       for (final MapEntry(key: name, value: text) in texts.entries) {
         for (final line in text.split('\n')) {

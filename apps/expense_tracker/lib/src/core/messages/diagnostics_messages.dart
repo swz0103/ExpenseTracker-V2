@@ -4,8 +4,9 @@ import 'package:design/words/words.dart';
 /// (unhandled_errors.dart).
 abstract final class DiagnosticsMessages {
   /// The one note the person gets, in a release build, when a fault
-  /// nobody foresaw happens: that it happened, and where it was kept.
-  static const unforeseenNote = '發生未預期的錯誤，已記在「設定 › 關於 › 診斷」';
+  /// nobody foresaw happens: that it happened, and what to do if
+  /// something looks wrong.
+  static const unforeseenNote = '發生未預期的錯誤，請重新打開 App';
 }
 
 /// Saving the diagnostics, from wherever it is offered, and its answer.

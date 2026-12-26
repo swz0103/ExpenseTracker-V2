@@ -150,9 +150,9 @@ final class RecurringForm {
   /// categories shows it: when it starts, how it is booked, an end and
   /// whether it is paused.
   List<String> get notes => [
-    '${formatMd(start)} 起',
+    '${formatDay(start, today: ledger.today)} 起',
     auto ? '到期自動入帳' : '手動入帳',
-    if (end case final end?) '到 ${formatMd(end)}',
+    if (end case final end?) '到 ${formatDay(end, today: ledger.today)}',
     if (!active) StatusWords.paused,
   ];
 

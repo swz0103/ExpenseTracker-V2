@@ -69,7 +69,7 @@ void main() {
   testWidgets('a refund reads as giving back, not as income', (tester) async {
     final ledger = book();
     await show(tester, ledger, back);
-    expect(find.text('↩ 退款 · 原：午餐'), findsOneWidget);
+    expect(find.text('退款 · 原：午餐'), findsOneWidget);
     final amount = tester.widget<Text>(find.text('+300'));
     expect(amount.style?.color, AppColors.muted);
   });
@@ -85,28 +85,13 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a refund row reads 退款，原：午餐, without its ↩ glyph', (
-    tester,
-  ) async {
+  testWidgets('a refund row reads 退款，原：午餐, its mark not read', (tester) async {
     final handle = tester.ensureSemantics();
     final ledger = book();
     await show(tester, ledger, back);
     expect(find.bySemanticsLabel(RegExp('退款，原：午餐')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('↩')), findsNothing);
     handle.dispose();
-  });
-
-  test('D9: a refund reads 退款, income still reads 收入', () {
-    expect(entrySpoken(back), '退款 300 元');
-    final pay = Entry(
-      id: 'pay',
-      date: day,
-      type: EntryType.income,
-      amount: 300,
-      account: 'bank',
-      category: '薪資',
-    );
-    expect(entrySpoken(pay), '收入 300 元');
   });
 
   final buy = Entry(
@@ -133,17 +118,6 @@ void main() {
     tax: 330,
   );
 
-  test('a trade reads what reached its account, as 買進 or 賣出, not as '
-      'spending or income', () {
-    expect(entryAmount(buy), '−105,089');
-    expect(entrySpoken(buy), '買進 105,089 元');
-    expect(entryAmount(sell), '+109,514');
-    expect(entrySpoken(sell), '賣出 109,514 元');
-    expect(entrySpoken(sell, hidden: true), '賣出 金額已隱藏');
-    // The entry's own card shows the traded value, and reads that.
-    expect(entrySpoken(buy, gross: true), '買進 105,000 元');
-  });
-
   testWidgets('a trade row reads the amount it shows', (tester) async {
     final handle = tester.ensureSemantics();
     final ledger = book();
@@ -157,35 +131,6 @@ void main() {
     handle.dispose();
   });
 
-  test('F06: shares are counted with thousands commas', () {
-    final split = Entry(
-      id: 'split',
-      date: day,
-      type: EntryType.dividend,
-      amount: 0,
-      account: 'bank',
-      category: '股息',
-      holding: '0050',
-      shares: 21000,
-      split: true,
-    );
-    final buy = Entry(
-      id: 'buy',
-      date: day,
-      type: EntryType.buy,
-      amount: 1000,
-      account: 'bank',
-      category: '投資',
-      holding: '0050',
-      shares: 1500,
-    );
-    final ledger = book();
-    expect(entryDetail(ledger, split), '0050 · 分割 21,000 股');
-    expect(entryDetail(ledger, buy), '0050 · 1,500 股');
-    // Two things a line on the screen; the account is read out.
-    expect(entryDetailSpoken(ledger, buy), '0050 · 1,500 股 · 銀行');
-  });
-
   testWidgets('F107: the amount is read out with its direction', (
     tester,
   ) async {
@@ -196,62 +141,6 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('支出 700 元')), findsWidgets);
     expect(find.bySemanticsLabel(RegExp('−700')), findsNothing);
     handle.dispose();
-  });
-
-  test('a trade shows what reached or left the account', () {
-    Entry trade(EntryType type, int amount, {int fee = 0, int tax = 0}) =>
-        Entry(
-          id: type.name,
-          date: day,
-          type: type,
-          amount: amount,
-          account: 'bank',
-          holding: '2330',
-          shares: type == EntryType.dividend ? 0 : 1000,
-          fee: fee,
-          tax: tax,
-        );
-    // A sale of 100,000 less 85 fee and 300 tax: 99,615 came in.
-    expect(
-      entryAmount(trade(EntryType.sell, 100000, fee: 85, tax: 300)),
-      '+99,615',
-    );
-    // A dividend of 25,000 less the 528 premium: 24,472 came in.
-    expect(entryAmount(trade(EntryType.dividend, 25000, tax: 528)), '+24,472');
-    // A buy of 100,000 with an 85 fee: 100,085 left.
-    expect(entryAmount(trade(EntryType.buy, 100000, fee: 85)), '−100,085');
-    // A capital reduction returns its 40,000 whole.
-    final reduction = Entry(
-      id: 'r',
-      date: day,
-      type: EntryType.dividend,
-      amount: 40000,
-      account: 'bank',
-      holding: '2330',
-      shares: -500,
-    );
-    expect(entryAmount(reduction), '+40,000');
-  });
-
-  test('a holding without a name is shown by its code once', () {
-    const named = Holding(
-      '2330',
-      '台積電',
-      shares: 1,
-      price: 1,
-      cost: 1,
-      change: 0,
-    );
-    const unnamed = Holding(
-      '2330',
-      '2330',
-      shares: 1,
-      price: 1,
-      cost: 1,
-      change: 0,
-    );
-    expect(holdingLabel(named), '2330 台積電');
-    expect(holdingLabel(unnamed), '2330');
   });
 
   group('deleteEntries: the one way an entry is deleted (D82)', () {

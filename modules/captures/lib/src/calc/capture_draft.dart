@@ -1,4 +1,5 @@
 import 'package:core/time/utc_days.dart';
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
@@ -100,12 +101,12 @@ bool _toldAlike(Entry entry, Capture? heard, Capture capture) =>
 
 /// Whether an entry on [account] can be [capture]'s: not when that is a
 /// card known to end in other digits.
-bool mayBeOn(String account, Capture capture, List<CaptureCard> cards) {
-  final digits = cards.where((c) => c.id == account).firstOrNull?.lastFour;
-  return digits == null ||
-      capture.lastFour == null ||
-      digits == capture.lastFour;
-}
+bool mayBeOn(String account, Capture capture, List<CaptureCard> cards) =>
+    cards
+        .where((c) => c.id == account)
+        .firstOrNull
+        ?.mayEndIn(capture.lastFour) ??
+    true;
 
 CaptureDraft _draftOf(
   Capture capture,
@@ -120,7 +121,7 @@ CaptureDraft _draftOf(
       ? const <CaptureCard>[]
       : [
           for (final c in cards)
-            if (c.lastFour == digits) c,
+            if (c.fours.contains(digits)) c,
         ];
   // Two cards ending alike are not guessed between.
   final card = invoice != null
@@ -128,11 +129,12 @@ CaptureDraft _draftOf(
       : named.length == 1
       ? named.single
       : null;
-  final told = capture.merchant;
+  // One kept before its name was made short is told as one read now.
+  final told = shopName(capture.merchant);
   final before = told.isEmpty ? null : book.lastBookedAt(told);
   final shop = before == null || before.merchant.isEmpty
       ? told
-      : before.merchant;
+      : shopName(before.merchant);
   return CaptureDraft(
     capture: capture,
     card: card,

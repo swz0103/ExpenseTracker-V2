@@ -1,3 +1,4 @@
+import 'package:design/components/setting_card.dart' show AcrossCard;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -216,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'CSV 檔案');
     expect(find.text('匯入 CSV'), findsOneWidget);
-    expect(find.text('選檔案'), findsOneWidget);
+    expect(find.widgetWithText(AcrossCard, '選檔案'), findsOneWidget);
     Navigator.of(tester.element(find.text('匯入 CSV'))).pop();
     await tester.pumpAndSettle();
     await tap(tester, '電子發票');

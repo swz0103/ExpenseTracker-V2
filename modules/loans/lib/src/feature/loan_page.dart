@@ -195,6 +195,9 @@ class LoanPage extends StatelessWidget {
     );
   }
 
+  /// The day of [e], with its year when it is not this one (A56, F87).
+  String _dayOf(Entry e) => formatDay(e.date, today: _book.today);
+
   /// A payment into the loan with the account it came from, or the money
   /// taken out.
   Widget _paymentRow(
@@ -212,9 +215,7 @@ class LoanPage extends StatelessWidget {
       onTap: () => _nav.showEntry(e),
       glyph: paid ? Glyph.check : Glyph.loan,
       color: _color,
-      title: paid
-          ? LoansWords.payment(formatMd(e.date))
-          : '${e.title} ${formatMd(e.date)}',
+      title: paid ? LoansWords.payment(_dayOf(e)) : '${e.title} ${_dayOf(e)}',
       details: [if (paid) LoansWords.from(_book.account(e.account).name)],
       amount: _shown.money(amount),
       spoken: _spoken(amount),

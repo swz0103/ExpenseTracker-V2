@@ -6,6 +6,8 @@ void main() {
     const none = NoMail();
     expect((none.offered, none.on, none.busy), (false, false, false));
     expect((none.problem, none.stuck), (null, false));
+    expect((none.bill, none.billFound), (BillLock.shut, null));
+    await none.openBills(null);
     void heard() => fail('it never changes');
     none.addListener(heard);
     await none.connect();

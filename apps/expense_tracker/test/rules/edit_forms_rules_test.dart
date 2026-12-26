@@ -67,7 +67,7 @@ const _forms = <String, String?>{
   'features/categories/forms/category_editor.dart':
       'features/categories/forms/category_editor.dart',
   'features/entries/forms/composer_state.dart':
-      'features/entries/forms/form_frame.dart',
+      'features/entries/forms/form_foot.dart',
   'features/recurring/forms/recurring_editor.dart':
       'features/recurring/forms/recurring_editor.dart',
   'features/tags/ui/tag_page.dart': 'features/tags/ui/tag_page.dart',
@@ -89,8 +89,13 @@ const _ownPickers = <String>{
 
 /// Files holding typed or chosen values that are not edit forms, and why.
 const _notForms = <String, String>{
+  'features/entries/forms/holding_cards.dart':
+      'a choice inside the entry form, which is guarded; its one state is '
+      'how far the holdings are scrolled',
   'features/accounts/forms/loan_fields.dart':
       'a one-field panel inside the account form, with 取消',
+  'features/entries/forms/fields_fold.dart':
+      'a part of the entry form, which is guarded; it holds nothing',
   'features/entries/forms/holding_choices.dart':
       'a choice inside the entry form, which is guarded',
   'features/entries/forms/entry_view_card.dart':
@@ -105,6 +110,7 @@ const _notForms = <String, String>{
       'sheets changing the recurring form as they go, which is guarded',
   'features/entries/ui/entries_filter_sheet.dart':
       'a filter, applied or not; nothing kept',
+  'core/widgets/icon_picker.dart': 'a search field over the marks to choose',
   'features/entries/ui/entries_search.dart': 'a search field',
   'features/entries/ui/entries_page.dart': 'a search field',
   'features/search/ui/search_page.dart': 'a search field',
@@ -119,6 +125,7 @@ const _notForms = <String, String>{
       'password panels with 取消; a secret is not kept to ask about',
   'packages/design/lib/dialogs.dart': 'askText: a dialog with 取消',
   'packages/design/lib/password_field.dart': 'a field of the lock screens',
+  'packages/design/lib/code_field.dart': 'a field of the lock screens',
   'modules/captures/lib/src/feature/bill_sheet.dart':
       'the password of the bills, not an edit',
   'core/widgets/pickers_days.dart': 'a picker; a choice closes it',

@@ -185,10 +185,7 @@ void main() {
           isA<RowSetAside>(),
         ),
       );
-      expect(
-        describeProblem(ledger.problem.value!),
-        '這筆變更會覆蓋一筆讀不出來、已隔離的資料，為了保護它沒有存下',
-      );
+      expect(describeProblem(ledger.problem.value!), '沒有存下：會蓋掉一筆讀不出來的資料');
       expect(store!.row('budget', food)!.body, budget);
       expect(store!.row('trash', 'old'), isNotNull);
     });

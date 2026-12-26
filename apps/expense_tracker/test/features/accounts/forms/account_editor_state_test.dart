@@ -16,6 +16,8 @@ import 'package:expense_tracker/src/core/widgets/icons.dart';
 import 'package:expense_tracker/src/features/accounts/forms/account_editor.dart';
 import 'package:expense_tracker/src/features/accounts/model/settlement.dart';
 import 'package:flutter/material.dart';
+import 'package:expense_tracker/src/core/messages/validation_messages.dart'
+    show LoanFormWords;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/places.dart';
@@ -125,9 +127,10 @@ void main() {
     await open(tester);
     await tester.enterText(find.byType(TextField).first, '旅遊卡');
     await go(tester, ['信用卡', '圖示：鑽石', '結帳日', '20', '繳款日', '^5']);
-    // 信用額度, then 卡號末四碼: digits alone, and four of them.
+    // 信用額度, then 卡號末四碼: digits alone, parted by four.
     await tester.enterText(find.byType(TextField).at(2), '80000');
-    await tester.enterText(find.byType(TextField).last, '00-1234');
+    await tester.enterText(find.byType(TextField).last, '00-125678');
+    expect(find.text('0012、5678'), findsOneWidget);
     await go(tester, ['卡片顏色']);
     // The first colour after 預設.
     await tester.tap(find.byType(SwatchButton).at(1));
@@ -139,6 +142,7 @@ void main() {
       ('旅遊卡', AccountKind.card, 'diamond', 20, 5),
     );
     expect((card.limit, card.lastFour), (80000, '0012'));
+    expect(card.moreFours, ['5678']);
     expect(card.color, isNotNull);
     expect(card.inNetWorth, isFalse);
     expect(gone, [false]);
@@ -170,7 +174,7 @@ void main() {
     await go(tester, ['信用卡', '結帳日']);
     expect(find.text(lateMonthDayHint), findsOneWidget);
     await go(tester, ['30', '繳款日', '31']);
-    await tester.enterText(find.byType(TextField).last, '50000');
+    await tester.enterText(find.byType(TextField).at(2), '50000');
     await go(tester, ['儲存']);
     final card = added(count);
     expect((card.closingDay, card.dueDay), (30, 31));
@@ -381,19 +385,26 @@ void main() {
     expect(ledger.balanceService.balance('new'), 0);
   });
 
-  testWidgets('D144: 目前已繳幾期 is typed, or 剩餘期數 instead, and kept '
+  testWidgets('D144: 已繳期數 is typed, or 剩餘期數 instead, and kept '
       'with the loan\'s terms', (tester) async {
     await open(tester, account: ledger.account('car-loan'));
-    await go(tester, ['未填（推算']);
+    await go(tester, ['推算']);
     await tester.enterText(find.byType(TextField).last, '5');
     await go(tester, [Words.done]);
     expect(find.text('5 期'), findsOneWidget);
-    await go(tester, ['改填剩餘期數']);
-    expect(find.text('剩餘期數'), findsOneWidget);
-    expect(find.text('55 期'), findsOneWidget);
-    await go(tester, ['55 期']);
+    // The same count as the periods left; closed without 完成, it is
+    // still the periods paid.
+    await go(tester, ['5 期', LoanFormWords.leftWay]);
+    final field = find.byType(TextField).last;
+    expect(tester.widget<TextField>(field).controller!.text, '55');
+    await go(tester, [Words.cancel]);
+    expect(find.text(LoanFormWords.periodsPaid), findsOneWidget);
+    expect(find.text('5 期'), findsOneWidget);
+    await go(tester, ['5 期', LoanFormWords.leftWay]);
     await tester.enterText(find.byType(TextField).last, '50');
     await go(tester, [Words.done]);
+    expect(find.text(LoanFormWords.periodsLeft), findsOneWidget);
+    expect(find.text('50 期'), findsOneWidget);
     await go(tester, ['儲存']);
     expect(ledger.loanOf('car-loan')?.anchor, (
       periods: 10,

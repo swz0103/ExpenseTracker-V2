@@ -17,8 +17,8 @@ import 'widget_parts.dart';
 /// What the widget shows with no figure to show: the one face of it.
 const _empty = hiddenWidgetFace;
 
-/// 本月概況 at full size: the month over its budget bar, this week day by
-/// day, and 支出 and 收入 at the foot. Without callbacks it is a picture.
+/// 本月概況 at full size: the month, with 支出 and 收入 beside it, over its
+/// budget bar, and this week day by day. Without callbacks it is a picture.
 class WidgetFace extends StatelessWidget {
   const WidgetFace({
     super.key,
@@ -36,107 +36,67 @@ class WidgetFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = JsonFields(snapshot ?? _empty);
+    final week = shown.wholes('week');
     return WidgetCard(
       radius: 26,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
-        Space.s4,
-        Space.s4,
         Space.s2,
+        Space.s2,
+        Space.s3,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GestureDetector(
-            onTap: onOpen,
-            behavior: HitTestBehavior.opaque,
-            child: _month(shown),
-          ),
-          const SizedBox(height: Space.s2),
-          _buttons(),
-        ],
-      ),
-    );
-  }
-
-  /// The month's title and figure over its budget bar, the budget line,
-  /// and the week day by day when [shown] has it.
-  Widget _month(JsonFields shown) {
-    final budget = shown.text('budget') ?? '';
-    final detail = shown.text('detail') ?? '';
-    final week = shown.wholes('week');
-    final weekTotal = shown.text('weekTotal') ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+      child: GestureDetector(
+        onTap: onOpen,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Text(
-                shown.text('title') ?? '',
-                style: widgetText(11, WidgetColors.muted),
-              ),
+            WidgetHead(
+              label: shown.text('title') ?? '',
+              figure: shown.text('figure') ?? '',
+              onExpense: onExpense,
+              onIncome: onIncome,
             ),
-            Expanded(
-              child: OneLine(
-                shown.text('figure') ?? '',
-                alignment: AlignmentDirectional.centerEnd,
-                style: widgetText(24, WidgetColors.ink),
+            Padding(
+              padding: const EdgeInsets.only(right: Space.s2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WidgetBar(snapshot: shown, height: 8, top: 4),
+                  const SizedBox(height: Space.s1),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          shown.text('budget') ?? '',
+                          style: widgetNote,
+                        ),
+                      ),
+                      WholeText(
+                        shown.text('detail') ?? '',
+                        style: widgetNote.copyWith(
+                          color: widgetStateColor(shown.text('state')),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (week != null && week.length == 7) ...[
+                    const SizedBox(height: Space.s2),
+                    _Week(
+                      week: week,
+                      total: shown.text('weekTotal') ?? '',
+                      today: shown.whole('today') ?? -1,
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
         ),
-        WidgetBar(snapshot: shown, height: 8, top: 6),
-        const SizedBox(height: Space.s1),
-        Row(
-          children: [
-            Expanded(child: Text(budget, style: widgetNote)),
-            WholeText(detail, style: widgetNote),
-          ],
-        ),
-        if (week != null && week.length == 7) ...[
-          const SizedBox(height: Space.s2),
-          _Week(
-            week: week,
-            total: weekTotal,
-            today: shown.whole('today') ?? -1,
-          ),
-        ],
-      ],
+      ),
     );
   }
-
-  /// 支出 and 收入 side by side at the foot.
-  Widget _buttons() => SizedBox(
-    height: 48,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: WidgetHalf(
-            label: Words.expense,
-            mark: '−',
-            color: WidgetColors.expense,
-            tint: WidgetColors.expenseTint,
-            onTap: onExpense,
-          ),
-        ),
-        const SizedBox(width: Space.s2),
-        Expanded(
-          child: WidgetHalf(
-            label: Words.income,
-            mark: '＋',
-            color: WidgetColors.income,
-            tint: WidgetColors.incomeTint,
-            onTap: onIncome,
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// 本月概況 one row high: what is left of the budget over its bar, and
@@ -162,9 +122,9 @@ class WidgetRow extends StatelessWidget {
       radius: 31,
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
-        Space.s3,
         Space.s2,
-        Space.s3,
+        Space.s2,
+        Space.s2,
       ),
       child: Row(
         children: [
@@ -176,7 +136,7 @@ class WidgetRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  OneLine(
                     shown.text('shortLabel') ?? shown.text('title') ?? '',
                     style: widgetNote,
                   ),
@@ -189,20 +149,8 @@ class WidgetRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: Space.s2),
-          _Round(
-            mark: '−',
-            label: WidgetWords.recordOf(Words.expense),
-            color: WidgetColors.expenseButton,
-            onTap: onExpense,
-          ),
-          const SizedBox(width: Space.s2),
-          _Round(
-            mark: '＋',
-            label: WidgetWords.recordOf(Words.income),
-            color: WidgetColors.incomeButton,
-            onTap: onIncome,
-          ),
+          const SizedBox(width: Space.s1),
+          WidgetRounds(size: 40, onExpense: onExpense, onIncome: onIncome),
         ],
       ),
     );
@@ -295,41 +243,6 @@ class _Week extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// A round − or ＋ of the one-row widget.
-class _Round extends StatelessWidget {
-  const _Round({
-    required this.mark,
-    required this.label,
-    required this.color,
-    this.onTap,
-  });
-
-  final String mark;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: Text(mark, style: widgetText(20, WidgetColors.onButton)),
-        ),
-      ),
     );
   }
 }

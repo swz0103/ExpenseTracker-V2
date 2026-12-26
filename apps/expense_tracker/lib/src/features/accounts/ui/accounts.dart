@@ -113,7 +113,7 @@ class AccountsPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: Space.s2),
                 child: Text(
-                  '尚未取得臺銀匯率，${ledger.balanceService.unrated.map((a) => a.name).join('、')}'
+                  '尚未取得匯率，${ledger.balanceService.unrated.map((a) => a.name).join('、')}'
                   '暫不計入總額',
                   style: mutedSmall,
                 ),

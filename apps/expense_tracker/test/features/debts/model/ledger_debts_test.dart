@@ -39,6 +39,8 @@ void main() {
     // 1,200 + 500; Ben, owed by the book, adds nothing.
     expect(d.owedByPeople(), 1700);
     expect((d.owedFrom('amy'), d.owedFrom('ben')), (500, 0));
+    // The 300 Ben paid back beyond what he owed.
+    expect(d.owedToPeople(), 300);
     expect(d.openLoans(), ['car']);
     expect((d.owedOn('car'), d.owedOnLoans()), (100000, 100000));
     // (120,000 - 100,000) / 120,000.

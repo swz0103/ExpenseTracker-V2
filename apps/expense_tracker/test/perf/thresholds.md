@@ -19,7 +19,7 @@ shared CI runner does not fail the build but a real regression does.
 |---|---|---|---|
 | `load_ms` | ms | 15–151 / 72–76 / 838–1,007 | 400 / 150 / 1,700 |
 | `save_shown_us` (save until the screen shows it) | microseconds | 117 / 118 / 133 ms | 250 / 250 / 270 ms |
-| `month_ms` (one month switch) | ms | 115 / 116 / 116 | 240 / 240 / 240 |
+| `month_ms` (one month switch, from the finger's letting go) | ms | 115 / 116 / 116 | 240 / 240 / 240 |
 | `reports_open_ms` | ms | 232 / 233 / 249 | 470 / 470 / 500 |
 | `save.average_frame_build_time_millis` (frame build after a save) | ms | 1.8 / 2.1 / 6.5 | 4 / 5 / 13 |
 | `memory_mb` (RSS with the book loaded) | MiB | 232 / 286 / 475 | 470 / 580 / 950 |
@@ -709,8 +709,9 @@ Not emulator figures: both run in the ordinary `flutter test`.
 each with what a screen reads right after (the month, an entry by id, an
 untouched account's entries), and gates each as a share of working the
 entries' indexes out afresh (the least of three runs) after a warm-up,
-each change the least of fifteen tries (review 23: tens of µs each, so a
-try a busy host preempts is likely, all fifteen are not).
+each change the least of forty tries (tens of µs each, so a try a busy
+host preempts is likely, all forty are not; with the fifteen of review 23
+one CI run in seventeen measured 43–52 µs for a delete that takes 11–27).
 Before, each of these threw every index away (120–150 ms at 100k).
 
 | measured (3 runs, Linux host, load 3–4.5, 2026-11-24) | limit |

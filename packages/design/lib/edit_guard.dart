@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'sizes.dart';
-
 import 'package:flutter/material.dart';
 
 import 'words/words.dart';
-import 'components/buttons.dart';
+import 'components/button_face.dart';
 import 'components/panels.dart';
 import 'dialogs.dart';
 import 'feedback.dart';
+import 'glyphs.dart';
 import 'keys.dart';
 import 'theme.dart';
 
@@ -163,24 +162,22 @@ class _EditGuardState extends State<EditGuard> {
 /// An edit form's 取消, beside its main button: leaves, asking first
 /// while the form holds changes ([EditGuard.cancel]).
 class CancelButton extends StatelessWidget {
-  const CancelButton({super.key, this.word = false});
+  const CancelButton({super.key, this.mark = false});
 
-  /// In words only, as a form's other word actions (刪除, 封存) beside a
-  /// filled 儲存; a panel button otherwise.
-  final bool word;
+  /// A cross alone, beside a form's other marks; a panel button otherwise.
+  final bool mark;
 
   @override
   Widget build(BuildContext context) {
     void cancel() => unawaited(EditGuard.cancel(context));
-    if (word) {
-      return TextButton(
+    if (mark) {
+      return FaceIconButton(
         key: Keys.cancelEdit,
+        glyph: Glyph.close,
+        label: Words.cancel,
         onPressed: cancel,
-        style: wordButton(
-          AppColors.muted,
-          minimumSize: const Size(Controls.wordWidth, Controls.button),
-        ),
-        child: const Text(Words.cancel),
+        color: AppColors.ink,
+        face: AppColors.surface,
       );
     }
     return PanelButton(Words.cancel, key: Keys.cancelEdit, onTap: cancel);

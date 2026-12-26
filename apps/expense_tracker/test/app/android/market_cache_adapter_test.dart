@@ -71,6 +71,16 @@ void main() {
     expect(lines.first, startsWith('twse\thttps://openapi.twse.com.tw/'));
   });
 
+  test('the board an earlier version kept, in a form no longer read, is '
+      'let go of', () async {
+    final old = File('${dir.path}/rates.txt')..writeAsStringSync('幣別');
+    await CachedMarketTransport(
+      _Network(),
+      dir,
+    ).writeList(stocks: false, rates: false);
+    expect(old.existsSync(), isFalse);
+  });
+
   test(
     'the background job fetches only what the ledger needs (AND-05)',
     () async {
@@ -82,7 +92,7 @@ void main() {
       expect(await cache.writeList(stocks: true, rates: false), isTrue);
       expect(names(), ['twse', 'tpex']);
       expect(await cache.writeList(stocks: false, rates: true), isTrue);
-      expect(names(), ['rates']);
+      expect(names(), ['fx']);
       // No holdings and no foreign account: nothing, and the job is stopped.
       expect(await cache.writeList(stocks: false, rates: false), isFalse);
       expect(list.readAsStringSync(), isEmpty);
@@ -107,8 +117,8 @@ void main() {
     expect(closes.first, '1794810600000');
     expect(closes[1], '1794897000000');
     expect(closes.last, '1795415400000');
-    // The bank's rates: 3 hours (10,800,000 ms), no closes.
-    expect(lines.last.split('\t').sublist(2), ['10800000', '']);
+    // The rates: 6 hours (21,600,000 ms), no closes.
+    expect(lines.last.split('\t').sublist(2), ['21600000', '']);
   });
 
   test('before the day\'s close the job is told of the one before', () {
@@ -212,17 +222,17 @@ void main() {
   test('the kept ages are the ones the rule uses', () {
     final now = DateTime.utc(2026, 11, 16, 8);
     final cache = CachedMarketTransport(_Network(), dir, clock: () => now);
-    // Rates: 2 h 59 min old is fresh, 3 h is not.
+    // Rates: 5 h 59 min old is fresh, 6 h is not.
     expect(
       cache.fresh(
-        MarketDataGateway.bankRatesUri,
-        now.subtract(const Duration(hours: 2, minutes: 59)),
+        MarketDataGateway.ratesUri,
+        now.subtract(const Duration(hours: 5, minutes: 59)),
       ),
       isTrue,
     );
     expect(
       cache.fresh(
-        MarketDataGateway.bankRatesUri,
+        MarketDataGateway.ratesUri,
         now.subtract(CachedMarketTransport.rateMaxAge),
       ),
       isFalse,

@@ -367,7 +367,8 @@ class _NoteCell extends StatelessWidget {
             const SizedBox(width: Space.s3),
             TapArea(
               label: '查看收據',
-              onTap: () => unawaited(showImage(context, photo)),
+              onTap: () =>
+                  unawaited(showImage(context, photo, label: Words.receipt)),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(Radii.medium),
                 child: Image(

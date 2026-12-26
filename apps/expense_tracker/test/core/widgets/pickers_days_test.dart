@@ -90,7 +90,7 @@ void main() {
     expect(picked, isEmpty);
     await tester.tap(find.byTooltip(Words.previousMonth));
     await tester.pump();
-    expect(find.text('2026 年 4 月'), findsWidgets);
+    expect(find.text('2026 年 4 月'), findsOneWidget);
   });
 
   testWidgets('今天, 昨天 and 前天 before the earliest day cannot be '

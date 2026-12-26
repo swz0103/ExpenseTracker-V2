@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 /// The app's type scale: every size words are drawn at, by role. Pages
@@ -44,10 +46,71 @@ abstract final class TextSize {
 double textGrowth(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(TextSize.body) / TextSize.body;
 
+/// How large words set at [size] are drawn on this phone.
+double drawnSize(BuildContext context, double size) =>
+    MediaQuery.textScalerOf(context).scale(size);
+
+/// How much larger the page round [context] is drawn (`PageZoom`): what
+/// must keep a size on the glass, such as a key, is that much smaller on
+/// the page.
+double pageGrowth(BuildContext context) =>
+    switch (MediaQuery.textScalerOf(context)) {
+      ZoomedText(:final zoom) => zoom,
+      _ => 1,
+    };
+
+/// How much larger icons are drawn beside words that grew: half as far, so
+/// they keep up without pushing the words off their row.
+double iconGrowth(BuildContext context) => 1 + (textGrowth(context) - 1) / 2;
+
 /// Whether the phone draws words large, as at 150% and Android's 200%:
 /// a row then gives its words more lines, or another layout, rather
-/// than cutting a name short to 「飲…」 (A11Y-01).
-bool largeText(BuildContext context) => textGrowth(context) > 1.4;
+/// than cutting a name short to 「飲…」 (A11Y-01). It goes by all the phone
+/// asks for, also the part the page itself grew by ([ZoomedText]); and on a
+/// small phone, whose page cannot grow as far, by what is left to the words
+/// alone: from a tenth, they outgrow the rows around them.
+bool largeText(BuildContext context) =>
+    asksLarge(MediaQuery.textScalerOf(context));
+
+/// [largeText] for words drawn by [scaler].
+bool asksLarge(TextScaler scaler) {
+  double growth(TextScaler scaler) =>
+      scaler.scale(TextSize.body) / TextSize.body;
+  return scaler is ZoomedText
+      ? growth(scaler.whole) > 1.4 || growth(scaler) > 1.1
+      : growth(scaler) > 1.4;
+}
+
+/// What [whole], the phone's own scaler, still asks of the words on a page
+/// drawn [zoom] times larger (`PageZoom`). A phone grows large words much
+/// less than small ones, an amount hardly at all beside a name twice its
+/// size (2026-12-25): they grow at least as an icon does ([iconGrowth]).
+final class ZoomedText extends TextScaler {
+  const ZoomedText(this.whole, this.zoom);
+
+  final TextScaler whole;
+  final double zoom;
+
+  /// The least any words grow on the page: half as much as body text.
+  double get _least =>
+      1 + max(0, whole.scale(TextSize.body) / TextSize.body / zoom - 1) / 2;
+
+  @override
+  double scale(double fontSize) =>
+      max(fontSize * _least, whole.scale(fontSize) / zoom);
+
+  @override
+  // The framework still asks a scaler for it.
+  // ignore: deprecated_member_use
+  double get textScaleFactor => max(1, whole.textScaleFactor / zoom);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ZoomedText && other.whole == whole && other.zoom == zoom;
+
+  @override
+  int get hashCode => Object.hash(whole, zoom);
+}
 
 /// The lines a field's hint may take: its field's own at the standard
 /// sizes; with [largeText], enough for an example such as 貸款名稱，例如房貸

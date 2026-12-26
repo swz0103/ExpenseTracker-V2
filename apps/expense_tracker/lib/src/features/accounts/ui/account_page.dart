@@ -129,6 +129,8 @@ class AccountBody extends StatefulWidget {
 class _AccountBodyState extends State<AccountBody> {
   late var _month = (widget.ledger.today.year, widget.ledger.today.month);
 
+  void _showMonth((int, int) month) => setState(() => _month = month);
+
   /// Opens the composer on a spending from [account].
   void _record(Account account) {
     final ledger = widget.ledger;
@@ -189,10 +191,11 @@ class _AccountBodyState extends State<AccountBody> {
         ),
         const SectionTitle(Words.records),
         MonthSwitch(
-          full: true,
           month: _month,
+          now: (today.year, today.month),
           latest: (today.year, today.month),
-          onChanged: (m) => setState(() => _month = m),
+          firstYear: ledger.reportService.firstDay.year,
+          onChanged: _showMonth,
         ),
         if (entries.isEmpty)
           const Text(AccountWords.noneThisMonth, style: mutedText),

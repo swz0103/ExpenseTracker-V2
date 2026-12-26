@@ -104,6 +104,7 @@ class HoldingPage extends StatelessWidget {
             if (e.type == EntryType.buy && e.shares > 0) e,
         ],
         record: book.reads.record,
+        reshapedBy: (day) => book.reads.reshapedBy(code, day),
       ),
       const SizedBox(height: Space.s1),
       HoldingFigures(

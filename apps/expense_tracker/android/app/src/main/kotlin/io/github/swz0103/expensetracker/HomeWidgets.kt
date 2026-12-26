@@ -39,6 +39,9 @@ internal enum class WidgetKind(val provider: Class<out AppWidgetProvider>) {
 
 /** What the widgets show now: the month's figures, and 一鍵記. */
 internal class WidgetNow(val month: WidgetView.Shown, val usual: UsualView.Shown) {
+    /** Whether something recorded with a tap is not in the figure yet. */
+    val waits = usual.waiting != null && !month.hidden
+
     /** Under today's figure: what the app wrote, or that what was recorded
      *  with a tap is not in the figure until the app is opened. */
     val dayDetail = usual.waiting?.takeIf { !month.hidden } ?: month.dayDetail

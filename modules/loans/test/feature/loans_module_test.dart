@@ -88,6 +88,47 @@ void main() {
     expect(opened, [LoansPages.debts]);
   });
 
+  testWidgets('its button never says 沒有欠款 beside a loan (A56, G19)', (
+    tester,
+  ) async {
+    final c = Contributions();
+    LoansModule.install(c, const ModuleHost(), debts: _reads, looks: _looks);
+    final more = c.of(ShellPoints.moreEntries).single;
+    Future<void> show(Map<String, int> balances) => tester.pumpWidget(
+      onPhone(
+        Builder(
+          builder: (context) => more.build(
+            context,
+            MoreContext(
+              book: FakeBook(
+                accounts: const [
+                  BookAccount(
+                    id: 'amy',
+                    name: 'Amy',
+                    kind: AccountKind.receivable,
+                    currency: 'TWD',
+                  ),
+                  BookAccount(
+                    id: 'car',
+                    name: '車貸',
+                    kind: AccountKind.loan,
+                    currency: 'TWD',
+                  ),
+                ],
+                balances: balances,
+              ),
+              open: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await show({'amy': -300, 'car': -250000});
+    expect(find.text('你欠 250,300'), findsOneWidget);
+    await show(const {});
+    expect(find.text('沒有欠款'), findsOneWidget);
+  });
+
   testWidgets('the account page is a person\'s or a loan\'s, and closes '
       'for one gone', (tester) async {
     final book = FakeBook(

@@ -27,6 +27,9 @@ final class LedgerDebts implements DebtsReads {
   int owedByPeople() => debts.owedByPeople(accounts, balances);
 
   @override
+  int owedToPeople() => debts.owedToPeople(accounts, balances);
+
+  @override
   List<String> openLoans() => [for (final a in debts.openLoans(accounts)) a.id];
 
   @override

@@ -34,21 +34,6 @@ extension Splitting on ComposeForm {
     parts = [...now, (name, amount - used)];
   }
 
-  /// Adds a part for [name], or takes away the one it has: a tap on a
-  /// category while splitting.
-  void togglePart(String name) {
-    final now = parts ?? [];
-    final at = now.indexWhere((p) => p.$1 == name);
-    if (at < 0) {
-      addPart(name);
-    } else {
-      parts = [
-        for (final (i, p) in now.indexed)
-          if (i != at) p,
-      ];
-    }
-  }
-
   /// The two accounts of a transfer the other way round.
   void swapEnds() {
     final from = account;
@@ -67,9 +52,12 @@ extension Splitting on ComposeForm {
         !open.contains(other)) {
       return;
     }
+    // An amount typed stays, in its unit (A56, F17).
+    final typed = amountTyped, unit = currency;
+    startedFrom = entry;
     account = entry.account;
     to = other;
-    setAmount(entry.amount);
+    if (!typed || currency != unit) setAmount(entry.amount);
   }
 
   /// Changes the part at [index] to [value]; zero takes it away.

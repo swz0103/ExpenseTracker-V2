@@ -92,18 +92,19 @@ void main() {
       await finger.moveBy(const Offset(8, 0));
       await tester.pump();
     }
+    debugOnRebuildDirtyWidget = null;
+    // The reading follows the finger: no longer the span's own words.
+    expect(find.text('買進至今'), findsNothing);
     await finger.up();
     await tester.pump();
-    debugOnRebuildDirtyWidget = null;
+    expect(find.text('買進至今'), findsOneWidget);
     expect(buys.reads, 0, reason: 'buys read while dragging');
     expect(rebuilt['Segments'] ?? 0, 0);
     expect(rebuilt['HoldingPriceLegend'] ?? 0, 0);
     // The line under the mark is not painted again: the finger's mark has
     // no words, so none is laid out.
-    expect(rebuilt['TrendLine'] ?? 0, 0);
+    expect(rebuilt['HoldingPriceLine'] ?? 0, 0);
     expect(laidOut, isEmpty);
-    // The reading follows the finger: no longer the span's own words.
-    expect(find.text('從第一次買到現在'), findsNothing);
     // A span picked anew reads each buy a bounded number of times.
     buys.reads = 0;
     await tester.tap(find.text('1年'));

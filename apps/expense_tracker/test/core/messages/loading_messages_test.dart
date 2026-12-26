@@ -24,8 +24,8 @@ void main() {
   test('the notice says how many, and what a later version wrote', () {
     expect(quarantineTitle(3), '有 3 筆資料讀不出來，已先隔離');
     final body = quarantineBody(rows);
-    expect(body, contains('其中 1 筆由較新版本寫入'));
-    expect(body, contains('不會改寫或刪除'));
+    expect(body, contains('1 筆來自較新的 App'));
+    expect(body, contains('原樣留在手機上'));
     expect(
       quarantineBody([rows[1]]),
       isNot(contains('從備份還原')),
@@ -69,16 +69,16 @@ void main() {
         const DataSourceException('x'),
       ),
       '無法先把帳本備份起來：帳本無法寫入，請重新打開 App 再試。'
-      '帳本沒有被改動，也還沒有升級到這個版本。',
+      '帳本沒有被改動。',
     );
     expect(
       upgradeHeldBody(UpgradeBackupProblem.other, StateError('x')),
       '無法先把帳本備份起來，可在診斷匯出詳細資料。'
-      '帳本沒有被改動，也還沒有升級到這個版本。',
+      '帳本沒有被改動。',
     );
     expect(
       upgradeHeldBody(UpgradeBackupProblem.noSpace, StateError('x')),
-      '手機空間不足，無法先把帳本備份起來。帳本沒有被改動，也還沒有升級到這個版本。',
+      '手機空間不足。帳本沒有被改動。',
     );
   });
 }

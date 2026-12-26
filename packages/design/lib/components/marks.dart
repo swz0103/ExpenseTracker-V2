@@ -26,12 +26,13 @@ class SquareIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final across = size * iconGrowth(context);
     return Container(
-      width: size,
-      height: size,
+      width: across,
+      height: across,
       decoration: BoxDecoration(
         color: solidFill(color),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        borderRadius: BorderRadius.circular(across * 0.3),
       ),
       alignment: Alignment.center,
       child: GlyphIcon(
@@ -80,27 +81,28 @@ class TickSwitch extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            // Off is a grey that shows on a card and on a sheet of the dark
-            // theme, where a tint would be lost on both.
-            color: value
-                ? solidFill(color)
-                : Shade.dark
-                ? AppColors.line
-                : tintOf(color, 0.3),
+            // Off is an empty ring, its tick gone: a fainter one was taken
+            // for on (A56, G37). Its grey shows on a card and on a sheet of
+            // the dark theme, where a tint would be lost on both.
+            color: value ? solidFill(color) : null,
+            border: value
+                ? null
+                : Border.all(
+                    color: Shade.dark ? AppColors.faint : tintOf(color, 0.55),
+                    width: 2,
+                  ),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: GlyphIcon(
-            Glyph.check,
-            size: 16,
-            weight: 2.2,
-            tinted: false,
-            color: value
-                ? solidMark(color)
-                : Shade.dark
-                ? AppColors.faint
-                : Color.lerp(tintOf(color, 0.3), color, 0.35),
-          ),
+          child: value
+              ? GlyphIcon(
+                  Glyph.check,
+                  size: 16,
+                  weight: 2.2,
+                  tinted: false,
+                  color: solidMark(color),
+                )
+              : null,
         ),
       ),
     );
@@ -185,9 +187,10 @@ class RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final across = size * iconGrowth(context);
     return Container(
-      width: size,
-      height: size,
+      width: across,
+      height: across,
       decoration: BoxDecoration(
         color: filled ? solidFill(color) : tintOf(color, 0.18),
         shape: BoxShape.circle,
@@ -200,7 +203,7 @@ class RoundIcon extends StatelessWidget {
             letter,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              fontSize: size * 0.44,
+              fontSize: across * 0.44,
               height: 1,
               fontWeight: FontWeight.w700,
               color: color,
@@ -253,8 +256,8 @@ class LegendKey extends StatelessWidget {
           ),
         ],
         const SizedBox(width: Space.s1),
-        // Wraps under itself rather than running past a narrow line.
-        Flexible(child: Text(label, style: mutedSmall)),
+        // Shrinks a little on a narrow line before it wraps under itself.
+        Flexible(child: OneLine(label, style: mutedSmall)),
       ],
     );
   }
@@ -361,6 +364,42 @@ class DayBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Words with a small mark in their own colour before them, or [after]
+/// them: 「✓ 資料夾」 drawn, as the letters of a font's own signs look
+/// different from phone to phone. The mark is as tall as the words.
+class MarkedWords extends StatelessWidget {
+  const MarkedWords(
+    this.glyph,
+    this.words, {
+    super.key,
+    required this.style,
+    this.after = false,
+  });
+
+  final Glyph glyph;
+  final String words;
+  final TextStyle style;
+  final bool after;
+
+  @override
+  Widget build(BuildContext context) {
+    // An icon grows with large text by itself, though less than words.
+    final size =
+        drawnSize(context, style.fontSize ?? TextSize.body) /
+        iconGrowth(context);
+    final mark = GlyphIcon(glyph, size: size, color: style.color);
+    const gap = SizedBox(width: Space.s1);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!after) ...[mark, gap],
+        Flexible(child: WholeText(words, style: style)),
+        if (after) ...[gap, mark],
+      ],
     );
   }
 }

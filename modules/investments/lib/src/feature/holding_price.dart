@@ -101,11 +101,7 @@ class HoldingPrice extends StatelessWidget {
           ),
         ),
         if (!quoted && !typed)
-          const Text(
-            InvestWords.noClose,
-            textAlign: TextAlign.center,
-            style: mutedSmall,
-          ),
+          const Sentence(InvestWords.noClose, style: mutedSmall),
         if ((!quoted || typed) && book.reads.quotes != null)
           TextButton(
             onPressed: () => _typePrice(context),
@@ -123,10 +119,11 @@ class HoldingPrice extends StatelessWidget {
   /// ▲ 5.00 · +0.5%, read 今天 漲 5.00. Neither arrow, sign nor colour
   /// while amounts are hidden (review 146 LOW-1).
   Widget _move() {
-    final change = held.change;
-    final before = held.value - change;
-    final each = priceMove(held.shares == 0 ? 0 : change / held.shares);
-    final share = before == 0 ? '—' : book.percent(change, before);
+    // The close's own move, whatever was bought since (A56, G31).
+    final change = held.move;
+    final before = held.price - change;
+    final each = priceMove(change);
+    final share = before <= 0 ? '—' : book.ratio(change / before);
     // The close's day is over the price already; 今天 is said again, for it
     // is what the move is of.
     final day = switch (closeDayWord(book)) {

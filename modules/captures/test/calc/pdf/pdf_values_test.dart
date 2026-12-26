@@ -30,6 +30,12 @@ void main() {
     expect(values.value(), isEmpty);
   });
 
+  test('a line ended within a string is none, however it is ended', () {
+    for (final end in ['\n', '\r', '\r\n']) {
+      expect(of('(a\\${end}b)').value(), latin1.encode('ab'));
+    }
+  });
+
   test('lists and dictionaries within one another', () {
     final dict = of('<</A[1 2 0 R/B]/C<</D(x)>>/E 5>>').value()! as PdfDict;
     expect(dict.keys, ['A', 'C', 'E']);

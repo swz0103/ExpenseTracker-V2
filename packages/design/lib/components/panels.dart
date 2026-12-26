@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sizes.dart';
 import '../controls.dart';
 import '../glyphs.dart';
+import '../keyboard.dart';
 import '../theme.dart';
 import '../components.dart';
 import '../shape.dart';
@@ -77,7 +78,9 @@ class CenterPanel extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (detail != null) OneLine(detail!, style: mutedBody),
+                      // All of it, on more lines when it is long (A56, G12).
+                      if (detail != null)
+                        OneLine(detail!, whole: true, style: mutedBody),
                     ],
                   ),
                 ),
@@ -156,12 +159,15 @@ Future<T?> showPanel<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool dismissible = true,
-}) => showDialog<T>(
-  context: context,
-  barrierDismissible: dismissible,
-  barrierColor: AppColors.scrim,
-  builder: builder,
-);
+}) {
+  letKeyboardGo();
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: dismissible,
+    barrierColor: AppColors.scrim,
+    builder: builder,
+  );
+}
 
 /// A wide button: grey by default, solid [color] when given.
 class PanelButton extends StatelessWidget {

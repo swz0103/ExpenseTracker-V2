@@ -152,61 +152,50 @@ class _CompareSectionState extends State<CompareSection> {
     String then(String label) => _against == _Against.custom
         ? ReportWords.custom
         : label.replaceAll(ReportWords.sameStretch, '');
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s4,
-        Space.s4,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.group,
-        borderRadius: BorderRadius.circular(Radii.largeIncreased),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _againstChoices(second),
+    // On the page's own ground: no block behind it all.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _againstChoices(second),
+        const SizedBox(height: Space.s2),
+        for (final (name, now, before) in rows.take(3))
+          _Pair(
+            book: book,
+            name: name,
+            now: now,
+            then: before,
+            thenLabel: then(_against.label),
+            largest: largest,
+            color: switch (name) {
+              Words.income => AppColors.positive,
+              Words.expense => AppColors.negative,
+              _ => AppColors.accent,
+            },
+          ),
+        if (moved.isNotEmpty) ...[
+          const SizedBox(height: Space.s4),
+          const Text(
+            ReportWords.mostChanged,
+            style: TextStyle(
+              fontSize: TextSize.body,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: Space.s2),
-          for (final (name, now, before) in rows.take(3))
-            _Pair(
-              book: book,
-              name: name,
-              now: now,
-              then: before,
-              thenLabel: then(_against.label),
-              largest: largest,
-              color: switch (name) {
-                Words.income => AppColors.positive,
-                Words.expense => AppColors.negative,
-                _ => AppColors.accent,
-              },
-            ),
-          if (moved.isNotEmpty) ...[
-            const SizedBox(height: Space.s4),
-            const Text(
-              ReportWords.mostChanged,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: Space.s2),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (name, now, before) in moved)
-                  _MovedChip(
-                    book: book,
-                    category: book.reads.category(name),
-                    change: now - before,
-                  ),
-              ],
-            ),
-          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (name, now, before) in moved)
+                _MovedChip(
+                  book: book,
+                  category: book.reads.category(name),
+                  change: now - before,
+                ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

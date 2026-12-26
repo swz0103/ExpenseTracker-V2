@@ -11,11 +11,9 @@ void main() {
           failure: ScanMessages.failure(failure),
       },
       {
-        ScanFailure.unavailable:
-            '無法下載掃描器。請確認手機有網路、還有儲存空間，並且 Google Play 服務已開啟並更新，'
-            '再按一次「掃發票」；也可以直接手動輸入這張發票。',
+        ScanFailure.unavailable: '無法下載掃描器。請確認網路、儲存空間和 Google Play 服務，或直接手動輸入。',
         ScanFailure.busy: '掃描器已經開著',
-        ScanFailure.failed: '沒有掃到。請再按一次「掃發票」，或直接手動輸入這張發票。',
+        ScanFailure.failed: '沒有掃到。請再掃一次，或直接手動輸入。',
       },
     );
     expect(ScanMessages.preparing, '第一次使用要先下載掃描器，請稍候…');

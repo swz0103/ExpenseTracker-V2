@@ -10,7 +10,7 @@ import '../../../core/widgets/shown_amounts.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 
-import 'trade_cards.dart';
+import 'holding_cards.dart';
 
 import 'package:design/words/words.dart';
 

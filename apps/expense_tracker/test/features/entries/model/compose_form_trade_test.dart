@@ -1,3 +1,4 @@
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,5 +153,64 @@ void main() {
     expect(form.saleCost, isNull);
     form.setShares(1000);
     expect(form.saleCost, 121020);
+  });
+
+  group('what a trade is held against (A56, F28, F58, F60)', () {
+    late Ledger book;
+    late ComposeForm form;
+    setUp(() {
+      book = demoLedger();
+      form = ComposeForm(book, type: EntryType.sell)..holding = '0050';
+    });
+
+    test('the shares held on the day, its own left out when changed', () {
+      expect(form.heldShares, 3000);
+      form.holding = '9999';
+      expect(form.heldShares, isNull, reason: 'none are held');
+
+      // 60 on 2025-03-12, 40 more on 2025-08-05.
+      final buy = book.entries.all.lastWhere(
+        (e) => e.type == EntryType.buy && e.holding == '2330',
+      );
+      final before = ComposeForm(book, type: EntryType.sell)
+        ..holding = '2330'
+        ..date = buy.date;
+      final changing = ComposeForm(book, type: buy.type, editing: buy);
+      expect(changing.heldShares, before.heldShares! - buy.shares);
+    });
+
+    test('a price a fifth from the close is asked about, near it is not', () {
+      expect(form.closeNear, 58.2);
+      form
+        ..setShares(1000)
+        ..setPrice(58);
+      expect(form.priceFarFromClose, isFalse);
+      expect(form.warning, isNull);
+      form.setPrice(29.1);
+      expect(form.priceFarFromClose, isTrue);
+      expect(form.warning, contains('收盤 58.2'));
+      form.setPrice(0);
+      expect(form.priceFarFromClose, isFalse, reason: 'not typed yet');
+      // The close is of another time: nothing to hold it against.
+      form
+        ..setPrice(29.1)
+        ..date = DateTime.utc(2026, 3, 2);
+      expect(form.closeNear, isNull);
+      expect(form.priceFarFromClose, isFalse);
+    });
+
+    test('shares from what the company says', () {
+      form.changeTrade(EntryType.dividend);
+      expect(form.sharesFromRate(4), 0);
+      form.setShareChange(ShareChange.split);
+      expect(form.sharesFromRate(4), 9000);
+      form.setShareChange(ShareChange.stockDividend);
+      expect(form.sharesFromRate(50), 150);
+      expect(form.sharesFromRate(0.5), 1, reason: '1.5: a part is cash');
+      form.setShareChange(ShareChange.capitalReduction);
+      expect(form.sharesFromRate(600), 1200);
+      form.holding = '9999';
+      expect(form.sharesFromRate(600), 0);
+    });
   });
 }

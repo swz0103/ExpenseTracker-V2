@@ -11,10 +11,9 @@ import '../model/record_rows.dart';
 /// One line of the record list.
 sealed class RecordLine {}
 
-/// A week, by its first day ([start], a Sunday), with its first and last
-/// listed days ([from], [end]),
-/// how many rows it holds, whether they are [folded] away under it, and
-/// whether it is today's week ([current]), which never folds.
+/// A week that folds, by its first day ([start], a Sunday), with its first
+/// and last listed days ([from], [end]), how many rows it holds, and
+/// whether they are [folded] away under it.
 final class WeekLine extends RecordLine {
   WeekLine({
     required this.start,
@@ -22,7 +21,6 @@ final class WeekLine extends RecordLine {
     required this.end,
     required this.count,
     required this.folded,
-    required this.current,
   });
 
   final DateTime start;
@@ -30,7 +28,6 @@ final class WeekLine extends RecordLine {
   final DateTime end;
   final int count;
   final bool folded;
-  final bool current;
 }
 
 /// A day's date, and while the list is narrowed what its listed entries
@@ -79,25 +76,25 @@ Set<DateTime> foldedWeeks(Iterable<DateTime> days, DateTime today) {
 /// Each day's heading, then its rows, newest first, one line each; with
 /// [daySums], each heading carries what its listed entries sum to.
 ///
-/// With [today], the rows go by week, each under a [WeekLine]; the weeks
-/// [foldedWeeks] folds and [opened] does not open show their line only.
+/// With [today], the weeks [foldedWeeks] folds stand under a [WeekLine]
+/// each, which is all they show until [opened]; the weeks that never fold
+/// have none (2026-12-25).
 List<RecordLine> recordLines(
   List<RecordRow> shown, {
   Map<DateTime, ({int income, int expense})>? daySums,
   DateTime? today,
   Set<DateTime> opened = const {},
 }) {
-  final folded = today == null
+  final folds = today == null
       ? const <DateTime>{}
-      : foldedWeeks([
-          for (final r in shown) r.entry.date,
-        ], today).difference(opened);
+      : foldedWeeks([for (final r in shown) r.entry.date], today);
   final lines = <RecordLine>[];
   for (final (i, (:entry, :merge)) in shown.indexed) {
     final day = entry.date;
     final firstOfDay = i == 0 || shown[i - 1].entry.date != day;
-    if (today != null) {
-      final week = weekOf(day);
+    final week = weekOf(day);
+    if (folds.contains(week)) {
+      final folded = !opened.contains(week);
       if (i == 0 || weekOf(shown[i - 1].entry.date) != week) {
         final ofWeek = shown
             .skip(i)
@@ -108,12 +105,11 @@ List<RecordLine> recordLines(
             from: dayOf(ofWeek.last.entry.date),
             end: dayOf(day),
             count: ofWeek.length,
-            folded: folded.contains(week),
-            current: week == weekOf(today),
+            folded: folded,
           ),
         );
       }
-      if (folded.contains(week)) continue;
+      if (folded) continue;
     }
     if (firstOfDay) {
       lines.add(

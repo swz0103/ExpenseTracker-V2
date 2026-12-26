@@ -159,19 +159,26 @@ final class HoldingRepository implements HoldingReader {
     // Built anew rather than changed, so a view handed out stays as it was.
     _withChanges ??= [
       for (final h in _replayed.holdings)
-        if (_moveOf(h.code) case final move?)
-          h.withChange(timesPrice(_sharesOnQuoteDay(h), move))
-        else
-          h,
+        if (_moveOf(h.code) case final move?) _moved(h, move) else h,
     ],
   );
 
-  /// The shares of [h] held at the end of its quote's trading day: those
-  /// bought later did not move with it.
-  int _sharesOnQuoteDay(Holding h) => switch (_quoteDayOf(h.code)) {
-    final day? => _replayed.sharesOn(h.code, day),
-    null => h.shares,
-  };
+  /// [h] with what its close's [move] did to the shares held at the end of
+  /// that trading day: those bought later did not move with it. The move is
+  /// of a share as counted that day, so a split booked since leaves the
+  /// change as it was and spreads the move over the new shares (A56, F61).
+  Holding _moved(Holding h, double move) {
+    final day = _quoteDayOf(h.code);
+    if (day == null) return h.withChange(timesPrice(h.shares, move));
+    final counted = _replayed.sharesCountedOn(h.code, day);
+    final now = _replayed.sharesOn(h.code, day);
+    final change = timesPrice(counted, move);
+    return h.withChange(
+      change,
+      move: now == 0 ? move : move * counted / now,
+      before: timesPrice(now, h.price) - change,
+    );
+  }
 
   @override
   Holding? byCode(String code) {

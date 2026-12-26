@@ -41,24 +41,19 @@ final class EntryCommands {
     required EntryRepository entryRepository,
     required AccountRepository accountRepository,
     required CategoryRepository categoryRepository,
-    required HoldingRepository holdingRepository,
+    required this._holdingRepository,
     required RecurringRepository recurringRepository,
-    required BudgetRepository budgetRepository,
+    required this._budgetRepository,
     required TrashRepository trashRepository,
-    required ReceiptRepository receiptRepository,
+    required this._receiptRepository,
     required this._recurringService,
-    required EntryQueryService entryQueryService,
-    required EntryValidator entryValidator,
+    required this._entryQueryService,
+    required this._entryValidator,
   }) : _entries = entryRepository,
        _accounts = accountRepository,
        _categories = categoryRepository,
-       _holdings = holdingRepository,
        _recurring = recurringRepository,
-       _budgets = budgetRepository,
-       _trash = trashRepository,
-       _receipts = receiptRepository,
-       _entryQueries = entryQueryService,
-       _validator = entryValidator;
+       _trash = trashRepository;
 
   final CommandContext _context;
 
@@ -67,14 +62,14 @@ final class EntryCommands {
   final EntryRepository _entries;
   final AccountRepository _accounts;
   final CategoryRepository _categories;
-  final HoldingRepository _holdings;
+  final HoldingRepository _holdingRepository;
   final RecurringRepository _recurring;
-  final BudgetRepository _budgets;
+  final BudgetRepository _budgetRepository;
   final TrashRepository _trash;
-  final ReceiptRepository _receipts;
+  final ReceiptRepository _receiptRepository;
   final RecurringService _recurringService;
-  final EntryQueryService _entryQueries;
-  final EntryValidator _validator;
+  final EntryQueryService _entryQueryService;
+  final EntryValidator _entryValidator;
 
   /// Adds [entry], with its receipt photo [receipt] when one is given.
   void add(Entry entry, {String? receipt}) =>
@@ -300,7 +295,7 @@ final class EntryCommands {
     // The refunds carried along keep their own photos.
     for (final id in {...was, ...ids}.difference(carried)) {
       final now = id == receiptOn ? receipt : null;
-      if (!_receipts.set(id, now)) continue;
+      if (!_receiptRepository.set(id, now)) continue;
       photos[id] = now;
     }
     _context.keep(
@@ -526,14 +521,14 @@ final class EntryCommands {
   /// and the recurring days let go.
   late final _book = EntryBookkeeping(
     context: _context,
-    entryQueries: _entryQueries,
+    entryQueries: _entryQueryService,
     told: _told,
     entries: _entries,
-    holdings: _holdings,
+    holdings: _holdingRepository,
     recurring: _recurring,
     trash: _trash,
     recurringService: _recurringService,
-    validator: _validator,
+    validator: _entryValidator,
   );
 
   late final _trashed = TrashCommands(
@@ -542,10 +537,10 @@ final class EntryCommands {
     book: _book,
     entries: _entries,
     accounts: _accounts,
-    holdings: _holdings,
+    holdings: _holdingRepository,
     recurring: _recurring,
     trash: _trash,
-    receipts: _receipts,
+    receipts: _receiptRepository,
   );
 
   late final _bulk = EntryBulkEdits(
@@ -556,11 +551,11 @@ final class EntryCommands {
     entries: _entries,
     accounts: _accounts,
     categories: _categories,
-    budgets: _budgets,
+    budgets: _budgetRepository,
     recurring: _recurring,
     trash: _trash,
-    entryQueries: _entryQueries,
-    validator: _validator,
+    entryQueries: _entryQueryService,
+    validator: _entryValidator,
   );
 
   /// [TrashCommands.holdsOf].
@@ -591,6 +586,10 @@ final class EntryCommands {
   /// [EntryBulkEdits.moveToAccount].
   int moveToAccount(Iterable<Entry> entries, String id) =>
       _bulk.moveToAccount(entries, id);
+
+  /// [EntryBulkEdits.movesToAccount].
+  bool movesToAccount(Iterable<Entry> entries, String id) =>
+      _bulk.movesToAccount(entries, id);
 
   /// [EntryBulkEdits.renameTag].
   Undo renameTag(String from, String to) => _bulk.renameTag(from, to);

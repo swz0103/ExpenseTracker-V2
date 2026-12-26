@@ -99,7 +99,7 @@ void main() {
     // latest kept), and the accounts page says the rate stopped
     // (`staleRates`). Before, the account's own worth (the debts page,
     // the account's card, the accounts' order, the modules) counted it
-    // at nothing and listed it 尚未取得臺銀匯率…暫不計入總額, while the
+    // at nothing and listed it 尚未取得匯率…暫不計入總額, while the
     // total above that line had it in.
     final today = DateTime.utc(2026, 10, 31);
     final ledger = Ledger(

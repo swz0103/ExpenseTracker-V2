@@ -77,10 +77,9 @@ class FormMarks extends StatelessWidget {
   );
 }
 
-/// The foot of the entry form: [discard] (刪除 or 暫存) in words, 退款
-/// when [onRefund] is given, 取消 while it is being written ([cancel],
-/// D83), and the main button, [action] in [actionColor]; none without
-/// [onAction], where the keypad's ✓ under it does that (記一筆, 2026-12-21).
+/// The foot of an entry looked at: [discard] (刪除) in words, 退款 when
+/// [onRefund] is given, and the main button, [action] in [actionColor].
+/// While it is written the foot is `FormFoot`.
 class FormFooter extends StatelessWidget {
   const FormFooter({
     super.key,
@@ -91,10 +90,7 @@ class FormFooter extends StatelessWidget {
     required this.action,
     required this.actionColor,
     required this.onAction,
-    this.cancel = false,
   });
-
-  final bool cancel;
 
   final String discard;
   final Color discardColor;
@@ -102,78 +98,46 @@ class FormFooter extends StatelessWidget {
   final VoidCallback? onRefund;
   final String action;
   final Color actionColor;
-  final VoidCallback? onAction;
+  final VoidCallback onAction;
 
   @override
-  Widget build(BuildContext context) {
-    final main = onAction != null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        Space.s3,
-        main ? Space.s2 : 0,
-        Space.s5,
-        main ? Space.s4 : 0,
-      ),
-      // With 取消 as well and the text grown large, the words take a row
-      // of their own over the main button, which would not fit beside
-      // them on a narrow phone.
-      child: !main
-          ? Row(children: _words())
-          : cancel && textGrowth(context) > 1.3
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: _words()),
-                const SizedBox(height: Space.s2),
-                _main(),
-              ],
-            )
-          : Row(
-              children: [
-                ..._words(),
-                const SizedBox(width: Space.s2),
-                Expanded(child: _main()),
-              ],
-            ),
-    );
-  }
-
-  List<Widget> _words() {
-    final refund = onRefund;
-    return [
-      TextButton(
-        key: Keys.discard,
-        onPressed: onDiscard,
-        style: wordButton(
-          discardColor,
-          minimumSize: Size(Controls.wordWidth, Controls.button),
-        ),
-        child: Text(discard),
-      ),
-      if (refund != null)
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.s3, Space.s2, Space.s5, Space.s4),
+    child: Row(
+      children: [
         TextButton(
-          onPressed: refund,
-          style: wordButton(
-            AppColors.positive,
-            minimumSize: Size(Controls.wordWidth, Controls.button),
-          ),
-          child: const Text(Words.refund),
+          key: Keys.discard,
+          onPressed: onDiscard,
+          style: _word(discardColor),
+          child: Text(discard),
         ),
-      if (cancel) const CancelButton(word: true),
-    ];
-  }
-
-  Widget _main() => FilledButton(
-    onPressed: onAction,
-    key: Keys.save,
-    style: solidButton(
-      actionColor,
-      words: appFont.copyWith(
-        fontSize: TextSize.title,
-        fontWeight: FontWeight.w700,
-      ),
+        if (onRefund case final refund?)
+          TextButton(
+            onPressed: refund,
+            style: _word(AppColors.positive),
+            child: const Text(Words.refund),
+          ),
+        const SizedBox(width: Space.s2),
+        Expanded(
+          child: FilledButton(
+            onPressed: onAction,
+            key: Keys.save,
+            style: solidButton(
+              actionColor,
+              words: appFont.copyWith(
+                fontSize: TextSize.title,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Text(action),
+          ),
+        ),
+      ],
     ),
-    child: Text(action),
+  );
+
+  static ButtonStyle _word(Color ink) => wordButton(
+    ink,
+    minimumSize: const Size(Controls.wordWidth, Controls.button),
   );
 }

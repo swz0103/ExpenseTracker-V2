@@ -1,3 +1,5 @@
+import 'package:design/display/amount.dart' show CountUnit, countOf;
+
 import '../ledger/review/old_shapes.dart';
 import '../ledger/ledger.dart';
 
@@ -7,7 +9,7 @@ abstract final class ReviewMessages {
   static const title = '待檢查紀錄';
 
   /// Under the title: what the page is, and that nothing changed yet.
-  static const intro = '這些是舊版 App 留下、格式不完整的紀錄。在您修正之前，數字照原本的算法計算。點一筆就能修改。';
+  static const intro = '舊版留下、內容不完整的紀錄，點一筆就能修改';
 
   /// When nothing is left to look at.
   static const none = '沒有需要檢查的紀錄';
@@ -16,14 +18,16 @@ abstract final class ReviewMessages {
   static const autoFixedHead = '已自動補上，請確認';
 
   /// Under [autoFixedHead].
-  static const autoFixedIntro = '這些已依當天的匯率自動補上，請看一下是否正確；有誤可點開修改';
+  static const autoFixedIntro = '依當天匯率補上，有誤可點開修改';
 
   /// What 更多 says of the page while it lists any.
-  static String moreDetail(int count) => '$count 筆舊紀錄需要您看一下';
+  static String moreDetail(int count) =>
+      '${countOf(count, CountUnit.entries)}舊紀錄需要您看一下';
 
   /// What 更多 says of the page while nothing in it counts (D161) but
   /// records put right by themselves are yet to be checked.
-  static String moreToCheck(int count) => '$count 筆自動補上的紀錄請確認';
+  static String moreToCheck(int count) =>
+      '${countOf(count, CountUnit.entries)}自動補上的紀錄請確認';
 
   /// What 更多 says of the page once the person said 看過了 of all it
   /// lists (D161): they stay listed, to open again.
@@ -34,18 +38,18 @@ abstract final class ReviewMessages {
   static const seen = '看過了';
 
   /// The count beside the page's name in 更多.
-  static String countPill(int count) => '$count 筆';
+  static String countPill(int count) => countOf(count, CountUnit.entries);
 
   /// What is wrong with a record of [shape], in one plain sentence.
   static String problemOf(OldShape shape) => switch (shape) {
-    OldShape.foreignWithoutHome => '外幣收支沒有新台幣金額，目前把外幣數字直接當成新台幣計算',
-    OldShape.crossCurrencyWithoutReceived => '跨幣轉帳沒有填收到多少，目前當成收到相同的數字',
+    OldShape.foreignWithoutHome => '沒有新台幣金額，外幣數字被當成新台幣',
+    OldShape.crossCurrencyWithoutReceived => '沒填收到多少，目前當成相同的數字',
     OldShape.incomeUnderSpendingCategory => '這筆收入放在支出分類下',
     OldShape.spendingUnderIncomeCategory => '這筆支出放在收入分類下',
-    OldShape.foreignTransferFee => '外幣帳戶轉出時記了手續費，目前把手續費的外幣數字當成新台幣計算',
-    OldShape.oversoldTrade => '賣出的股數比當時持有的多，持股沒有算進這一筆',
-    OldShape.tradeWithoutStock => '這筆股票交易沒有選是哪一支股票，持股沒有算進這一筆',
-    OldShape.foreignTrade => '股票交易用外幣帳戶付款，目前以相同數字扣外幣帳戶',
+    OldShape.foreignTransferFee => '外幣手續費被當成新台幣',
+    OldShape.oversoldTrade => '賣出的股數比持有的多，沒有算進持股',
+    OldShape.tradeWithoutStock => '沒有選股票，沒有算進持股',
+    OldShape.foreignTrade => '用外幣帳戶付款，目前以相同數字扣款',
     OldShape.missingAccount => '這筆紀錄的帳戶已經不在帳本裡',
     OldShape.instalmentsOffCard => '分期付款記在不是信用卡的帳戶上',
   };
@@ -67,14 +71,14 @@ abstract final class ReviewMessages {
   /// A record kept in the archived 找不到的帳戶 (JRN-09).
   /// The same whether or not the fix kept the account it named
   /// (`AutoFix.from`): an id means nothing to the person.
-  static const movedProblem = '原本的帳戶已不存在，已先收進封存的「$missingAccountName」';
+  static const movedProblem = '原本的帳戶不在了，先收進「$missingAccountName」';
   static const movedAction = '移到其他帳戶';
 
   /// What the book step did, for [AutoFixKind] other than moved.
   static String autoFixedOf(AutoFixKind kind) => switch (kind) {
     AutoFixKind.home => '已依當天匯率補上新台幣金額',
     AutoFixKind.received => '已依當天匯率補上轉入帳戶收到的金額',
-    AutoFixKind.fee => '外幣手續費已依當天匯率另記成一筆支出，轉帳不再記手續費',
+    AutoFixKind.fee => '手續費已依當天匯率另記成一筆支出',
     AutoFixKind.moved => movedProblem,
   };
 

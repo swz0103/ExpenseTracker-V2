@@ -12,5 +12,5 @@ abstract final class TourWords {
   /// to turn one on, rather than promising one; Android's own backup
   /// depends on the phone, which the app cannot tell.
   static const backupTitle = '帳本只存在這支手機';
-  static const backupDetail = '到「更多 › 設定 › 備份與還原」選雲端硬碟或資料夾，換手機或遺失時才能還原';
+  static const backupDetail = '在「更多 › 設定 › 備份與還原」選好位置，換手機才能還原';
 }

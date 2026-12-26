@@ -24,7 +24,7 @@ class GoalHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final goal = plan.goal;
     final color = GoalsScope.colorOf(goal);
-    final standing = plan.standing;
+    final stands = _stands(color);
     return ColorCard(
       color: color,
       // The figures at its foot bring room of their own.
@@ -45,19 +45,22 @@ class GoalHead extends StatelessWidget {
                 size: IconTile.large,
               ),
               const SizedBox(width: Space.s3),
-              Expanded(child: KeepFigures(child: _when())),
-              const SizedBox(width: Space.s2),
-              Pill(
-                switch (standing) {
-                  GoalBehind(:final by) => GoalWords.behindBy(
-                    standingWord(standing),
-                    scope.money(by),
+              // With large words the two are under each other.
+              if (largeText(context))
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      KeepFigures(child: _when()),
+                      stands,
+                    ],
                   ),
-                  _ => standingWord(standing),
-                },
-                color: standingColor(standing, color),
-                tinted: true,
-              ),
+                )
+              else ...[
+                Expanded(child: KeepFigures(child: _when())),
+                const SizedBox(width: Space.s2),
+                stands,
+              ],
             ],
           ),
           const SizedBox(height: Space.s1),
@@ -87,6 +90,22 @@ class GoalHead extends StatelessWidget {
           if (!goal.closed) FigureColumns(_figures(), inCard: true),
         ],
       ),
+    );
+  }
+
+  /// Whether it keeps up with its month: 落後 1,200.
+  Widget _stands(Color color) {
+    final standing = plan.standing;
+    return Pill(
+      switch (standing) {
+        GoalBehind(:final by) => GoalWords.behindBy(
+          standingWord(standing),
+          scope.money(by),
+        ),
+        _ => standingWord(standing),
+      },
+      color: standingColor(standing, color),
+      tinted: true,
     );
   }
 

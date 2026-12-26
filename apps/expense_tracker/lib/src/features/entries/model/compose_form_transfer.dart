@@ -8,6 +8,35 @@ import 'compose_form.dart';
 // A transfer: its two ends, and what each holds once it is made.
 
 extension TransferFields on ComposeForm {
+  /// Where a new transfer starts (A56, F16): from the main account, or
+  /// when that one has nothing in it the first that does, one in NT$
+  /// before others; to the next one in its currency.
+  void startEnds() {
+    final open = [
+      for (final a in startAccounts)
+        if (a.kind != AccountKind.receivable) a,
+    ];
+    if (open.isEmpty) return;
+    bool holds(Account a) =>
+        !a.kind.isDebt && ledger.balanceService.balance(a.id) > 0;
+    final main = ledger.accounts.main;
+    final from =
+        open.where((a) => a.id == main && holds(a)).firstOrNull ??
+        open.where((a) => a.currency == homeCode && holds(a)).firstOrNull ??
+        open.where(holds).firstOrNull ??
+        open.first;
+    account = from.id;
+    final others = [
+      for (final a in open)
+        if (a.id != from.id) a,
+    ];
+    if (others.isEmpty) return;
+    to =
+        (others.where((a) => a.currency == from.currency).firstOrNull ??
+                others.first)
+            .id;
+  }
+
   /// The category a transfer's fee is spending under: a payment into a
   /// loan pays interest (D131, [loanInterestOf]); any other, the
   /// [feeCategory] it always had (null). A transfer opened again keeps

@@ -32,7 +32,9 @@ void main() {
   // its way in follows the book, and is an empty box after the month's
   // third day. Two fewer since 收入 and 支出 stand beside their figures
   // on the balance card (2026-12-23).
-  const most = {'nothing': 0, 'a budget': 114, 'an entry': 598, 'amounts': 598};
+  // An entry and the amounts build 549 since 首頁 ends at 今天
+  // (2026-12-25): the sections under it are chosen, not shown at first.
+  const most = {'nothing': 0, 'a budget': 114, 'an entry': 549, 'amounts': 549};
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text

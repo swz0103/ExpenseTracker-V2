@@ -1,3 +1,4 @@
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:flutter/material.dart';
 
 import 'package:design/sizes.dart';
@@ -12,6 +13,8 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../../../core/ledger/ledger.dart';
+import '../../../core/ledger/services/name_uses.dart';
+import '../../../core/widgets/ask_uses.dart';
 import '../../../core/messages/visit_messages.dart';
 
 import 'package:design/words/done_messages.dart';
@@ -47,11 +50,10 @@ class TagPage extends StatelessWidget {
   final String name;
   final bool merchant;
 
-  String get _shown => merchant ? name : '#$name';
+  String get _shown => merchant ? shopName(name) : '#$name';
 
   /// Renames, merges ([to] another's name) or, with an empty [to],
-  /// deletes the tag or merchant, told with 復原 and not asked first
-  /// (D82).
+  /// deletes the tag or merchant, told with 復原 (D82).
   void _move(BuildContext context, String to, {bool merge = false}) {
     final undo = merchant
         ? ledger.entryCommands.renameMerchant(name, to)
@@ -67,6 +69,22 @@ class TagPage extends StatelessWidget {
       undo,
     );
   }
+
+  /// What a merge or a delete of it changes, asked with first (A56, G27).
+  NameUses get _uses => usesOf(
+    // Exception to as-of-today: a new name reaches every entry written.
+    ledger.entries.all,
+    ledger.recurring.all,
+    merchant: merchant ? name : null,
+    tag: merchant ? null : name,
+  );
+
+  Future<bool> _askMerge(BuildContext context, String into) => askMerge(
+    context,
+    _uses,
+    from: _shown,
+    into: merchant ? shopName(into) : '#$into',
+  );
 
   /// The others to merge into: every tag, those only on 預定 entries too
   /// (review 88, R88-5); every merchant written, whatever it is on, so a
@@ -89,7 +107,10 @@ class TagPage extends StatelessWidget {
     );
     if (typed == null || typed == name || !context.mounted) return;
     // A name another has merges into it.
-    _move(context, typed, merge: _others().contains(typed));
+    final merge = _others().contains(typed);
+    if (merge && !await _askMerge(context, typed)) return;
+    if (!context.mounted) return;
+    _move(context, typed, merge: merge);
     _openOther(typed);
   }
 
@@ -119,14 +140,14 @@ class TagPage extends StatelessWidget {
                     ColorCard(
                       color: nameColor(other),
                       radius: Radii.large,
-                      label: merchant ? other : '#$other',
+                      label: merchant ? shopName(other) : '#$other',
                       onTap: () => Navigator.of(context).pop(other),
                       padding: const EdgeInsets.symmetric(
                         vertical: Space.s4,
                         horizontal: Space.s2,
                       ),
                       child: WholeText(
-                        merchant ? other : '#$other',
+                        merchant ? shopName(other) : '#$other',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: TextSize.body,
@@ -143,12 +164,15 @@ class TagPage extends StatelessWidget {
       ),
     );
     if (into == null || !context.mounted) return;
+    if (!await _askMerge(context, into) || !context.mounted) return;
     _move(context, into, merge: true);
     _openOther(into);
   }
 
   /// Takes the tag or merchant off its entries, which stay.
-  void _remove(BuildContext context) {
+  Future<void> _remove(BuildContext context) async {
+    if (!await askNameDeleted(context, _uses, _shown)) return;
+    if (!context.mounted) return;
     _move(context, '');
     nav.back();
   }
@@ -231,9 +255,12 @@ class TagPage extends StatelessWidget {
                       size: IconTile.row,
                     ),
                     title: e.title,
-                    detail: formatMd(e.date),
-                    spokenDetail: '${e.category}，${formatMd(e.date)}',
+                    detail: formatDay(e.date, today: ledger.today),
+                    spokenDetail:
+                        '${e.category}，'
+                        '${formatDay(e.date, today: ledger.today)}',
                     trailing: EntryFigure(ledger, e),
+                    figureUnder: true,
                     onTap: () => nav.showEntry(e),
                   ),
               ]),

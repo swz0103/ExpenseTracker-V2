@@ -45,6 +45,8 @@ void main() {
 
   test('failureNote joins with a comma', () {
     expect(failureNote('沒有存成圖片'), '沒有存成圖片，可在診斷匯出詳細資料');
+    // The app people use does not name the diagnostics.
+    expect(failureNote('沒有存成圖片', shown: false), '沒有存成圖片');
   });
 
   test('endSentence closes a sentence once, for another to follow (D81)', () {

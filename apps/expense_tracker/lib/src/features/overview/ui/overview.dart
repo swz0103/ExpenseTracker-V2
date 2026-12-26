@@ -97,6 +97,8 @@ class _OverviewPageState extends State<OverviewPage> {
     }
   }
 
+  (int, int) get _now => (widget.ledger.today.year, widget.ledger.today.month);
+
   void _showMonth((int, int) month) {
     if (month != _month) setState(() => _month = month);
   }
@@ -135,7 +137,19 @@ class _OverviewPageState extends State<OverviewPage> {
     );
   }
 
+  /// The month [by] on, for a swipe across the page; none past this one.
+  void _step(int by) =>
+      MonthSwitch.step(_month, by, _showMonth, latest: _now)?.call();
+
   Widget _page() {
+    return SidewaysSteps(
+      onPrevious: () => _step(-1),
+      onNext: () => _step(1),
+      child: _list(),
+    );
+  }
+
+  Widget _list() {
     final ledger = widget.ledger;
     final preferences = widget.preferences;
     return HeadedList(
@@ -165,9 +179,10 @@ class _OverviewPageState extends State<OverviewPage> {
             // On a row of its own, in words (2026-12-20).
             MonthSwitch(
               month: _month,
-              latest: (ledger.today.year, ledger.today.month),
+              now: _now,
+              latest: _now,
+              firstYear: ledger.reportService.firstDay.year,
               onChanged: _showMonth,
-              full: true,
             ),
           ],
         ),

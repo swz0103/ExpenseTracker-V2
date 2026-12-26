@@ -1,4 +1,5 @@
 import 'package:core/time/utc_days.dart';
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show guessCategory;
@@ -22,7 +23,7 @@ final class LedgerCaptures implements CapturesBook {
   List<CaptureCard> get cards => [
     for (final a in ledger.accounts.open)
       if (a.kind == AccountKind.card)
-        CaptureCard(id: a.id, name: a.name, lastFour: a.lastFour),
+        CaptureCard(id: a.id, name: a.name, fours: a.fours),
   ];
 
   /// The kinds of account a shop is paid from.
@@ -38,7 +39,7 @@ final class LedgerCaptures implements CapturesBook {
     for (final a in ledger.accounts.open)
       // An invoice is in NT$: only an account in it can pay one.
       if (_pays.contains(a.kind) && a.currency == homeCode)
-        CaptureCard(id: a.id, name: a.name, lastFour: a.lastFour),
+        CaptureCard(id: a.id, name: a.name, fours: a.fours),
   ];
 
   @override
@@ -76,7 +77,7 @@ final class LedgerCaptures implements CapturesBook {
   @override
   Entry? lastBookedAt(String told) {
     for (final c in ledger.captures.done) {
-      if (c.merchant != told) continue;
+      if (shopName(c.merchant) != told) continue;
       if (entryOf(c) case final entry?) return entry;
     }
     return null;
@@ -93,7 +94,14 @@ final class LedgerCaptures implements CapturesBook {
   /// The category last used at [shop], while it is still in use.
   String? _lastAt(String shop) {
     if (shop.isEmpty) return null;
-    final last = ledger.nameService.categoryAt(shop);
+    // One booked under its registered name, before that was made short, is
+    // the same shop.
+    final last =
+        ledger.nameService.categoryAt(shop) ??
+        switch (lastBookedAt(shop)) {
+          final before? => ledger.nameService.categoryAt(before.merchant),
+          null => null,
+        };
     final open = ledger.categories.forEntries(income: false);
     return open.any((c) => c.name == last) ? last : null;
   }
@@ -130,14 +138,14 @@ final class LedgerCaptures implements CapturesBook {
   @override
   // Exception to undo rule: the module's pages tell it with 復原.
   void Function()? endsIn(String card, String digits) {
-    final before = ledger.account(card).lastFour;
-    if (before == digits) return null;
-    void set(String? digits) => ledger.accountCommands.updateAccount(
-      digits == null
-          ? ledger.account(card).copyWith(cleared: {AccountOptional.lastFour})
-          : ledger.account(card).copyWith(lastFour: digits),
+    final before = ledger.account(card).fours;
+    if (before.contains(digits)) return null;
+    void set(List<String> fours) => ledger.accountCommands.updateAccount(
+      ledger.account(card).withFours(fours),
     );
-    set(digits);
+    // Added to those it is known by, never in their place: one card is
+    // named by a number of its own on each phone (A56, G30).
+    set([...before, digits]);
     return () => set(before);
   }
 }

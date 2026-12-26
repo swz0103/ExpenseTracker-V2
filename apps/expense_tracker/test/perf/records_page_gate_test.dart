@@ -82,7 +82,10 @@ void main() {
   );
 
   Future<void> type(WidgetTester tester, String words) async {
-    await tester.enterText(find.byType(TextField).first, words);
+    if (find.byType(TextField).evaluate().isEmpty) {
+      await go(tester, ['~搜尋紀錄']);
+    }
+    await tester.enterText(find.byType(TextField), words);
     // The search waits for a pause in typing.
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();

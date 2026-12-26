@@ -16,7 +16,7 @@ import 'package:ledger_entries/model.dart'
 import 'package:design/setting_topic.dart';
 
 import '../calc/import.dart' show LineExample, joinAddedAnswer;
-import '../calc/import_lines.dart' show UntypedReading;
+import '../calc/import_lines.dart' show SpendingSigns, UntypedReading;
 
 // The import and export module's words (B9): what 掃發票 says, the words
 // a file's account names and merchants are told by, and an invoice
@@ -159,7 +159,17 @@ String importCurrencyWords(
   String account, {
   required String kept,
   required String read,
-}) => '帳戶「$account」是${currencyName(kept)}，這一行的金額是${currencyName(read)}';
+}) =>
+    '${_accountNamed(account)}是${currencyName(kept)}，'
+    '這一行的金額是${currencyName(read)}';
+
+/// How a line left out for its account's currency begins: by the account.
+String _accountNamed(String account) => '帳戶「$account」';
+
+/// Whether [problem], a line's reason to be left out, is that [account]
+/// cannot take it: then another account for the lines with none may.
+bool importBlamesAccount(String problem, String account) =>
+    problem.contains(_accountNamed(account));
 
 /// A line of a file writing currencies' codes whose amount names none,
 /// so is in NT\$ (IMP-02), for the [account] kept in [kept] (review
@@ -170,7 +180,7 @@ String importUncodedWords(
   required String kept,
   bool received = false,
 }) =>
-    '帳戶「$account」是${currencyName(kept)}，這一行的${received ? '轉入' : ''}${Words.amount}沒寫幣別，'
+    '${_accountNamed(account)}是${currencyName(kept)}，這一行的${received ? '轉入' : ''}${Words.amount}沒寫幣別，'
     '這個檔案裡沒寫幣別的金額是新台幣；若是${currencyName(kept)}，請在金額前寫 $kept';
 
 /// A refund line with no spending it can give back: none named or found
@@ -255,10 +265,11 @@ const importSkippedDetail = '這些不會匯入';
 /// ... the lines left out with no reason named.
 const importSkippedOtherWords = '其他的看不懂或是空白行';
 
-/// The preview's offer to read the file's 支出 the other way (review
-/// 70, 2): [signed] when the tap would read them as signed.
-String flipSpendingWords({required bool signed}) =>
-    '改讀成${signed ? '帶正負號' : '不帶正負號'}';
+/// The preview's tile of what the file's 支出 below zero are read as
+/// (D139): a tap reads them the other way (review 70, 2).
+const importNegativeSpendingWords = '負的${Words.expense}';
+String importNegativeReadWords(SpendingSigns signs) =>
+    signs == SpendingSigns.signed ? '算${Words.expense}' : '算退回';
 
 /// A refund whose 退款對象 ([id]) is spending its account cannot take
 /// back, [why] being the write rule that says so.
@@ -307,9 +318,6 @@ String importFileTooLargeWords(int maxBytes) =>
 const importInvoicesHint =
     '財政部「消費明細」CSV 或載具的 M／D 行，記過的不會重複。'
     '紙本的用「記一筆」的「掃發票」';
-
-/// What 匯入 says it reads, under its example: a CSV.
-const importCsvHint = '沒有的帳戶與分類會自動新增';
 
 /// What search finds in ImportExportSection (N8): each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
@@ -381,24 +389,23 @@ const exportFailedWords = Words.exportFailed;
 
 /// What the preview asks of a file with no 類型 column, before anything
 /// is read (D155), and its two answers.
-const importUntypedQuestionWords = '這個檔案的正數是收入還是支出';
+const importUntypedQuestionWords = '檔案裡的正數是';
 String importUntypedAnswerWords(UntypedReading reading) => switch (reading) {
   UntypedReading.income => '正數是收入',
   UntypedReading.spending => '正數是支出',
 };
 
-/// The import's button while that is not yet answered: why it waits.
-const importUntypedFirstWords = '先選正數是收入還是支出，才能匯入';
+/// What each answer does to an amount of the file, as its card shows it.
+String importUntypedExampleWords(UntypedReading reading) => switch (reading) {
+  UntypedReading.income => '120 → +120',
+  UntypedReading.spending => '120 → −120',
+};
 
-/// What the preview says of such a file once answered, and its offer to
-/// read it the other way.
+/// The preview's tile of the answer given, a tap on it reading the file
+/// the other way; and what is said as it changes.
+const importUntypedReadAsWords = '正數是';
 String importUntypedReadWords(UntypedReading reading) =>
     '沒有「類型」欄：${importUntypedAnswerWords(reading)}';
-String importUntypedOtherWords(UntypedReading reading) =>
-    '改成${importUntypedAnswerWords(switch (reading) {
-      UntypedReading.income => UntypedReading.spending,
-      UntypedReading.spending => UntypedReading.income,
-    })}';
 
 /// Why the preview asks about a line with no 類型 the book already holds
 /// the other way round (review 110, R110-2): likely this file read before
@@ -537,9 +544,6 @@ String importAccountChosenWords(
     : '檔案裡的「$name」（例如 ${importLineExampleWords(examples.first)}）記到：$account';
 const importAccountAgainWords = '重選';
 
-/// The import's button while such a name waits: why.
-const importAccountFirstWords = '先選同名帳戶要記到哪一個，才能匯入';
-
 /// What the error log names a failure to read an import file by.
 const importReadingWhatWords = '讀取匯入檔';
 
@@ -594,35 +598,71 @@ abstract final class ImportPageWords {
   /// Pasted text longer than the import reads (`importPasteMaxChars`).
   static const pastedTooLong = '貼上的文字太長，不能匯入，請分批貼上';
 
-  /// Under the card when nothing new was read, the lines skipped saying
-  /// why; and its buttons, to paste or pick again.
-  static const nothingRead = '沒有可以匯入的紀錄，原因請點「略過」';
+  // The three steps, at the top of the page: where the person is.
+  static const steps = [pickFile, check, ExportWords.importHead];
+  static const check = '核對';
+  static String stepSaid(int step) =>
+      '第 $step 步，共 ${steps.length} 步：${steps[step - 1]}';
+
+  /// Nothing new was read, for more than one reason; and the buttons to
+  /// paste or pick again.
+  static const nothingRead = '沒有可以匯入的紀錄';
   static const pasteAgain = '重新貼上';
   static const pickAgain = '重新選檔案';
   static const paste = '貼上';
   static const pickFile = '選檔案';
-  static const example = '範例';
 
   /// An e-invoice export's lines, as the example shows them.
   static const invoiceExample =
       'M|手機條碼|…|2026/11/03|…|全聯|AB12345678|268|開立\n'
       'D|AB12345678|1|鮮奶 2 瓶';
 
-  /// A CSV's lines, as the example shows them.
-  static const csvExample =
-      '日期,類型,金額,帳戶,分類,商家\n'
-      '2026-11-03,支出,268,現金,飲食,全聯';
+  /// A CSV as the example shows it: the columns most files have, and two
+  /// lines of it.
+  static final csvColumns = [
+    for (final c in [
+      ExchangeColumn.date,
+      ExchangeColumn.kind,
+      ExchangeColumn.amount,
+      ExchangeColumn.account,
+      ExchangeColumn.category,
+      ExchangeColumn.merchant,
+    ])
+      c.name,
+  ];
+  static const csvLines = [
+    ['2026-11-03', Words.expense, '268', '現金', '飲食', '早餐店'],
+    ['2026-11-04', Words.income, '5,000', Words.bankKind, '獎金', ''],
+  ];
+
+  /// Under it: the columns a file must have ([ExchangeColumn.required]).
+  static final csvNeeds =
+      '只有${[for (final c in ExchangeColumn.values)
+        if (c.required) c.name].join('和')}必填';
 
   // The account lines with none are put on, or invoices paid from.
   static const payFromAsk = '用哪個帳戶付款';
   static const payFrom = '付款帳戶';
-  static const fallback = '沒填帳戶時';
+  static const fallback = '沒填帳戶';
   static const fallbackTo = '沒填帳戶時記到';
 
-  // What was read.
+  // What was read: a tile each.
   static const read = '讀到';
-  static String totals(Iterable<String> figures) => '合計 ${figures.join('、')}';
-  static String skipped(int lines) => '略過 $lines 行 ⓘ';
+  static const left = '略過';
+  static String lines(int count) => countOf(count, CountUnit.lines);
+  static const adding = '會新增';
+  static String names(int count) => countOf(count, CountUnit.pieces);
+
+  /// Under a tile that opens or changes something.
+  static const why = '看原因';
+  static const change = '點一下換';
+
+  /// What the lines read bring in and take out, each when there is any.
+  static String inOut({String? gained, String? spent}) => [
+    if (gained != null) '收 $gained',
+    if (spent != null) '支 $spent',
+  ].join(' · ');
+
   static String transferTo(String account) => '轉到 $account';
   static String importCount(String count) => '匯入 $count';
   static const noneTicked = '沒有勾選的紀錄';

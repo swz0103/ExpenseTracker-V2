@@ -22,8 +22,15 @@ void main() {
   test('a card is known by the digits it is given', () {
     final CapturesBook book = FakeBook();
     final undo = book.endsIn('other', '5678');
-    expect(book.cards.last.lastFour, '5678');
+    expect(book.cards.last.fours, ['5678']);
     undo!();
-    expect(book.cards.last.lastFour, isNull);
+    expect(book.cards.last.fours, isEmpty);
+  });
+
+  test('a card can be told by any of its digits, or by none', () {
+    const card = CaptureCard(id: 'c', name: '卡', fours: ['1234', '5678']);
+    expect([null, '1234', '5678'].every(card.mayEndIn), isTrue);
+    expect(card.mayEndIn('9999'), isFalse);
+    expect(const CaptureCard(id: 'c', name: '卡').mayEndIn('9999'), isTrue);
   });
 }

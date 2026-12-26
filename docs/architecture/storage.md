@@ -80,12 +80,12 @@
 | 上櫃收盤 | 櫃買中心每日收盤 |
 | 收盤價的備援 | 上面都沒有或只有超過 4 天的舊價時，證交所基本市況報導 `mis.twse.com.tw`（請求帶股票代號；只取台北 14:30 之後的價格）；再沒有時用持股頁手動輸入的價格，抓到收盤價就換掉（存在自己的 `typed` 架，[ADR-0017](../adr/0017-new-data-for-the-redesign.md)） |
 | 走勢圖 | 證交所、櫃買月報；上市股票較早的月份也查證交所年報（請求帶股票代號，[D137b](../decisions.md#d137b)）。讀過的月份以帳本金鑰封存在 `prices.sealed`（`PriceMonths`），金鑰不符（還原、重設金鑰後）就刪掉重抓 |
-| 匯率 | 臺灣銀行牌告 CSV，讀成 `FxRate`（整數比例） |
+| 匯率 | Frankfurter（各國央行每天公布的匯率，以歐元為底換算成台幣），抓不到時用期交所每日外幣參考匯率；讀成 `FxRate`（整數比例）。只有一個中間價，沒有買賣價 |
 
 匯率怎麼存、怎麼換算：
 
 - 行情列存 double，每次換算先取回 1/1,000,000 的整數步（`scaledRate`），之後全用整數、最後才取位。
-- 牌告最多 5 位小數，六位小數以內的匯率經 double 存放一點不差（`packages/core/test/fx/fixed_point_test.dart`）。
+- 換算後取六位有效數字，六位小數以內的匯率經 double 存放一點不差（`packages/core/test/fx/fixed_point_test.dart`）。
 - 換算的算式只在 `packages/core/lib/fx/conversion.dart`；App 的 `MarketDataRepository` 只決定用哪一天的牌價。
 - `MarketDataReader` 只提供帶日期的換算（`toHomeOn`、`valueAtHomeOn`、`convertOn`，都經 `rateOn`）；淨資產、帳戶估值與定期收支的合計用同一個匯率（[D58](../decisions.md#d58)）。
 

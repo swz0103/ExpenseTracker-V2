@@ -47,14 +47,14 @@ void main() {
     expect(find.text(WidgetFigures.off.label), findsOneWidget);
     await go(tester, [AppearanceWords.homeWidget]);
     for (final f in WidgetFigures.values) {
-      expect(find.text(f.label), findsWidgets, reason: f.name);
+      expect(find.text(f.short), findsOneWidget, reason: f.name);
     }
     // One sample, of the choice as it is.
     Finder sample(String words) =>
         find.descendant(of: find.byType(WidgetRow), matching: find.text(words));
     expect(find.byType(WidgetRow), findsOneWidget);
     expect(sample(AppearanceWords.sampleUsed), findsNothing);
-    await go(tester, ['^${WidgetFigures.percent.label}']);
+    await go(tester, [WidgetFigures.percent.short]);
     expect(overview.widgetFigures, WidgetFigures.percent);
     expect(sample(AppearanceWords.sampleUsed), findsOneWidget);
   });

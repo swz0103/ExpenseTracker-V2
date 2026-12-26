@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('D78: removing an account says what of the trash goes with it', () {
     expect(trashedNamingNote(0), isNull);
-    expect(trashedNamingNote(3), '「最近刪除」裡還有 3 筆用到它的紀錄，會一併永久清除，無法再放回');
+    expect(trashedNamingNote(3), '「最近刪除」裡用到它的 3 筆會一起永久刪除');
   });
 
   test('each change is said in its own words', () {

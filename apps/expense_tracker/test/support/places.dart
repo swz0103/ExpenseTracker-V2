@@ -9,11 +9,13 @@ import 'package:expense_tracker/src/app/start_steps.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/widgets/search_box.dart'
     show searchPause;
+import 'package:design/page_zoom.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
+import 'package:expense_tracker/src/features/overview/model/overview_blocks.dart';
 import 'package:expense_tracker/src/features/overview/ui/sections/start_section.dart';
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
@@ -32,6 +34,7 @@ import 'large_book.dart';
 import 'place.dart';
 import 'recap_book.dart';
 import 'review_book.dart';
+import 'period.dart';
 
 export 'place.dart';
 
@@ -68,7 +71,11 @@ const places = <(String, List<String>)>[
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
   ('編輯紀錄', ['紀錄', '週末點心', '編輯']),
+  ('紀錄 搜尋', ['紀錄', '~搜尋紀錄', '=家']),
+  ('紀錄 信用卡', ['紀錄', '信用卡']),
   ('篩選', ['紀錄', '~篩選']),
+  ('紀錄 上個月', ['紀錄', '<']),
+  ('紀錄 選月份', ['紀錄', '2026 年 10 月']),
   ('選日期區間', ['紀錄', '~篩選', '自訂']),
   ('帳戶', ['帳戶']),
   ('淨資產走勢', ['帳戶', '淨資產走勢']),
@@ -95,6 +102,7 @@ const places = <(String, List<String>)>[
   ('編輯貸款', ['更多', '代墊與借貸', '車貸', '編輯']),
   ('預算管理', ['更多', '預算管理']),
   ('預算 選月份', ['更多', '預算管理', '2026 年 10 月']),
+  ('預算 上個月', ['更多', '預算管理', '<']),
   ('預算 編輯', ['更多', '預算管理', '居家生活']),
   ('存錢目標', ['更多', '存錢目標']),
   ('一個目標', ['更多', '存錢目標', '東京旅行']),
@@ -126,6 +134,8 @@ const places = <(String, List<String>)>[
   ('匯入與匯出', ['更多', '設定', '匯入與匯出']),
   ('匯入 CSV', ['更多', '設定', '匯入與匯出', 'CSV 檔案']),
   ('關於', ['更多', '設定', '關於']),
+  ('資料與隱私', ['更多', '設定', '關於', '資料與隱私']),
+  ('開源授權', ['更多', '設定', '關於', '開源授權']),
   ('通知與提醒', ['更多', '設定', '通知與提醒']),
   ('到期提醒', ['更多', '設定', '通知與提醒', '每天 08:00']),
   ('預算提醒', ['更多', '設定', '通知與提醒', '用到幾成時']),
@@ -136,12 +146,15 @@ const places = <(String, List<String>)>[
   ('外觀', ['更多', '設定', '外觀與操作', '外觀']),
   ('桌面小工具', ['更多', '設定', '外觀與操作', '桌面小工具']),
   ('首頁區塊', ['更多', '設定', '外觀與操作', '首頁區塊']),
+  ('券商手續費', ['更多', '投資與股息', '~券商手續費']),
   ('最近刪除', ['更多', '設定', '最近刪除']),
   ('備份與還原', ['更多', '設定', '沒有自動備份']),
   ('記一筆', ['~記一筆']),
   ('記一筆 收入', ['~記一筆', '收入']),
   ('記一筆 轉帳', ['~記一筆', '轉帳']),
   ('記一筆 投資', ['~記一筆', '^投資']),
+  ('記一筆 賣出', ['~記一筆', '^投資', '賣出']),
+  ('記一筆 分割', ['~記一筆', '^投資', '股息', '配股、二代健保、備註', '分割']),
   ('記一筆 全部標的', ['~記一筆', '^投資', '@全部標的']),
   ('記一筆 展開', ['~記一筆', '商家、標籤、備註']),
   ('記一筆 代墊', ['~記一筆', '代墊']),
@@ -241,10 +254,10 @@ const lotteryPaths = <(String, List<String>)>[
   ('發票對獎 沒中的', ['更多', '發票對獎', '沒中的 3 張']),
   ('發票對獎 怎麼領', ['更多', '發票對獎', '怎麼領']),
   ('發票對獎 中獎號碼', ['更多', '發票對獎', '中獎號碼']),
-  ('發票對獎 還沒開獎', ['更多', '發票對獎', '~下一期']),
-  ('發票對獎 沒中', ['更多', '發票對獎', '~上一期']),
-  ('發票對獎 沒有號碼', ['更多', '發票對獎', '~上一期', '~上一期']),
-  ('發票對獎 輸入號碼', ['更多', '發票對獎', '~上一期', '~上一期', '自己輸入']),
+  ('發票對獎 還沒開獎', ['更多', '發票對獎', '>']),
+  ('發票對獎 沒中', ['更多', '發票對獎', '<']),
+  ('發票對獎 沒有號碼', ['更多', '發票對獎', '<', '<']),
+  ('發票對獎 輸入號碼', ['更多', '發票對獎', '<', '<', '自己輸入']),
 ];
 
 /// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
@@ -293,6 +306,7 @@ final allPlaces = <Place>[
   ...placesOn(previewLedger, capturePaths),
   ...reviewPlaces,
   newBookPlace,
+  everyBlockPlace(demoLedger),
   settledPlace,
   ...builtPlaces,
 ];
@@ -339,6 +353,22 @@ final newBookPlace = Place('首頁 新帳本', (tester, look) async {
   expect(find.byType(StartSection), findsOneWidget);
 });
 
+/// 首頁 of [book] with every block on, those it leaves out until asked for
+/// too (投資行情, 財務分布, 收支對照).
+Place everyBlockPlace(Ledger Function() book) =>
+    Place('首頁 全部區塊', (tester, look) async {
+      await show(
+        tester,
+        look.width,
+        look.text,
+        height: look.height,
+        still: look.still,
+        scaler: look.scaler,
+        book: book(),
+        everyBlock: true,
+      );
+    });
+
 /// 代墊與借貸's people who owe nothing now: the demo ledger's one person
 /// owes, so on a book where they paid it all back.
 final settledPlace = Place('代墊 已結清', (tester, look) async {
@@ -370,6 +400,7 @@ final settledPlace = Place('代墊 已結清', (tester, look) async {
 /// book.
 final largePlaces = <Place>[
   ...placesOn(largeLedger),
+  everyBlockPlace(largeLedger),
   ...reviewPlacesOn(() => withLarge(reviewLedger())),
 ];
 
@@ -378,12 +409,14 @@ final largePlaces = <Place>[
 /// out another way than with the amounts shown (review 146 MED-2).
 final largeHiddenPlaces = <Place>[
   ...placesOn(() => largeLedger()..amounts.toggle()),
+  everyBlockPlace(() => largeLedger()..amounts.toggle()),
   ...reviewPlacesOn(() => withLarge(reviewLedger())..amounts.toggle()),
 ];
 
 /// The demo ledger's app, [width] wide and [height] high, with the text
 /// at [text], and motion turned off when [still]; [key] wraps it, such as
-/// to take a picture of it. [built] and [settled], when given, time the
+/// to take a picture of it. With [everyBlock], 首頁 shows the blocks it
+/// leaves out until asked for too. [built] and [settled], when given, time the
 /// first frame and the settling after it apart.
 Future<void> show(
   WidgetTester tester,
@@ -393,6 +426,7 @@ Future<void> show(
   Key? key,
   Ledger? book,
   bool still = false,
+  bool everyBlock = false,
   TextScaler? scaler,
   BackupManager? keys,
   CalendarSync? calendar,
@@ -401,6 +435,11 @@ Future<void> show(
   Stopwatch? settled,
 }) async {
   final preferences = SavedChoices();
+  if (everyBlock) {
+    preferences.overview.overviewSet([
+      for (final block in OverviewBlock.values) block.name,
+    ]);
+  }
   final ledger = book ?? demoLedger();
   final stand = previewServices(preferences, ledger: () => ledger);
   tester.view.physicalSize = Size(width, height);
@@ -419,7 +458,7 @@ Future<void> show(
             textScaler: scaler ?? TextScaler.linear(text),
             disableAnimations: still,
           ),
-          child: child!,
+          child: PageZoom(child: child!),
         ),
         // As in the web preview, with its stand-ins for notifications
         // and screen hiding, so those pages and panels are checked too.
@@ -453,7 +492,8 @@ Future<void> show(
 /// fails here. `@` before the words is the same, kept for paths written
 /// so; `~` presses a button by its tooltip instead; `^` takes the last
 /// one found, as a sheet over a page that holds the same words; `=` types
-/// the words into the page's box and waits for the search to be done.
+/// the words into the page's box and waits for the search to be done; `<`
+/// and `>` swipe the page's month or period to the one before or after.
 ///
 /// With [scroll], a step not on the screen is scrolled to, down the page
 /// on top, as a screen reader user swipes on: on a large book a demo
@@ -508,6 +548,8 @@ Future<void> _go(
     if (words.startsWith('=')) {
       await tester.enterText(find.byType(EditableText), words.substring(1));
       await tester.pump(searchPause);
+    } else if (words == '<' || words == '>') {
+      await turnPeriod(tester, words == '<' ? -1 : 1);
     } else if (words.startsWith('~')) {
       final button = find.byTooltip(words.substring(1));
       expect(button, findsWidgets, reason: 'no button 「$words」');

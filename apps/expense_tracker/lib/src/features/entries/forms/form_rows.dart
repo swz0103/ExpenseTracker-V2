@@ -1,3 +1,4 @@
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -59,7 +60,7 @@ final class UsualFields {
       ])
         UsualChip(
           icon: iconFor(category.icon),
-          name: e.merchant.isEmpty ? e.category : e.merchant,
+          name: e.merchant.isEmpty ? e.category : shopName(e.merchant),
           amount: _shown.orDots(
             amountIn(e.amount, _f.ledger.account(e.account).currency),
           ),
@@ -160,11 +161,12 @@ final class CategoryFields {
     return BubbleRow([
       Bubble(
         left == 0
-            ? '✓ 剛好分完'
+            ? '剛好分完'
             : left > 0
-            ? '還剩 ${groupDigits(left)}'
-            : '多了 ${groupDigits(-left)}',
+            ? '還剩 ${amountIn(left, _f.currency)}'
+            : '多了 ${amountIn(-left, _f.currency)}',
         null,
+        glyph: left == 0 ? Glyph.check : null,
         color: left == 0 ? AppColors.positive.withValues(alpha: 0.14) : null,
         ink: left == 0 ? AppColors.positive : AppColors.negative,
       ),
@@ -175,11 +177,16 @@ final class CategoryFields {
   /// The categories as a row of marks, then 全部 (whose list ends with
   /// 新增); 拆分 kept still at the right end. Grey until picked, then in
   /// the tab's colour; while splitting, each part in its category's own
-  /// colour, and a tap adds a category as a part or takes it away.
+  /// colour with its amount: a tap adds a category as a part, or changes
+  /// the amount of one that is.
   Widget row({required bool expense}) {
     final parts = _f.parts;
     final splitting = parts != null;
-    final inParts = {for (final p in parts ?? const <(String, int)>[]) p.$1};
+    final inParts = {
+      for (final (i, (name, value))
+          in (parts ?? const <(String, int)>[]).indexed)
+        name: (i, value),
+    };
     final (:shown, :more) = _f.categoryRow();
     final lending = _f.mode == ComposeMode.lend;
     final items = [
@@ -189,11 +196,19 @@ final class CategoryFields {
           icon: iconFor(category.icon),
           color: splitting ? shownColor(Color(category.color)) : _a.color,
           picked: splitting
-              ? inParts.contains(category.name)
+              ? inParts.containsKey(category.name)
               : !lending && category.name == _f.category,
-          onTap: splitting
-              ? () => _a.update(() => _f.togglePart(category.name))
-              : () => _a.pickCategoryName(category.name),
+          amount: switch (inParts[category.name]) {
+            (_, final value) => amountIn(value, _f.currency),
+            null => null,
+          },
+          onTap: switch (inParts[category.name]) {
+            (final i, _) => () => _a.editPart(i),
+            null when splitting => () => _a.update(
+              () => _f.addPart(category.name),
+            ),
+            null => () => _a.pickCategoryName(category.name),
+          },
         ),
       if (more)
         ChoiceStripItem(

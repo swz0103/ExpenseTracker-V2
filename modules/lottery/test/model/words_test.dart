@@ -6,7 +6,7 @@ import '../support/fake_book.dart';
 
 void main() {
   test('a period by its months, and read out in words', () {
-    expect(LotteryWords.periodName(autumn), '2026 年 9–10 月');
+    expect(LotteryWords.monthsOf(autumn), '9–10 月');
     expect(LotteryWords.spokenPeriod(autumn), '2026 年 9 月到 10 月');
     expect(LotteryWords.formTitle(autumn), '9–10 月中獎號碼');
   });

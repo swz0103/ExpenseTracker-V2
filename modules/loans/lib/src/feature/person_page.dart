@@ -271,7 +271,9 @@ class PersonPage extends StatelessWidget {
     // What they owed from the start has no known day, so no day and no
     // days waited (R136-2); nor has a sum dated ahead waited (R136-6).
     final on = TransferDrafts.lentOn(e);
-    final day = on == null ? LoansWords.sinceStart : formatMd(on);
+    final day = on == null
+        ? LoansWords.sinceStart
+        : formatDay(on, today: _book.today);
     final waited = on == null ? null : daysSince(_book.today, on);
     final partly = status == AdvanceStatus.partlySettled;
     return DebtRecord(
@@ -322,7 +324,10 @@ class PersonPage extends StatelessWidget {
       color: back ? AppColors.positive : nameColor(person.name),
       title: back ? LoansWords.collect : _what(e),
       details: [
-        LoansWords.together([formatMd(e.date), status?.words]),
+        LoansWords.together([
+          formatDay(e.date, today: _book.today),
+          status?.words,
+        ]),
       ],
       amount: back ? '−$amount' : amount,
       spoken: _shown.spoken(

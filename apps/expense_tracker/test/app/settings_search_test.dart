@@ -13,7 +13,8 @@ import '../support/places.dart';
 
 /// Opens 設定, presses its magnifier and types [words].
 Future<void> search(WidgetTester tester, String words) async {
-  await go(tester, ['更多', '設定']);
+  // 設定 is below the screen of a small phone with large text.
+  await go(tester, ['更多', '設定'], scroll: true);
   await tester.tap(find.byKey(Keys.searchSettings));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), words);
@@ -44,12 +45,12 @@ void main() {
     expect(findSettings('不存在的設定'), isEmpty);
   });
 
-  test('券商手續費折扣 is found by 手續費, 折扣, 券商 and 股票, on 外觀與操作 '
+  test('券商手續費折扣 is found by 手續費, 折扣, 券商 and 股票, on its page '
       '(review 16: settings search keywords)', () {
     for (final word in ['手續費', '折扣', '券商', '股票']) {
       expect(
         [for (final t in findSettings(word)) (t.topic.name, t.page)],
-        contains(('券商手續費折扣', SettingsDestination.appearance)),
+        contains(('券商手續費折扣', SettingsDestination.brokerFee)),
         reason: word,
       );
     }
@@ -217,26 +218,26 @@ void main() {
       'framed for a moment and said (N8)', (tester) async {
     await loadFonts();
     final said = listen(tester);
-    // Short and with large text, so 券商手續費折扣, the last card of
-    // 外觀與操作, starts below the screen.
+    // Short and with large text, so 券商最低手續費, the last of its
+    // page, starts below the screen.
     await show(tester, 360, 2, height: 640);
     await search(tester, '券商');
-    await tester.tap(find.bySemanticsLabel('券商手續費折扣，在外觀與操作'));
+    await tester.tap(find.bySemanticsLabel('券商最低手續費，在券商手續費'));
     await tester.pump();
     await tester.pump();
     final card = find.byWidgetPredicate(
-      (w) => w is Findable && w.topic.name == '券商手續費折扣',
+      (w) => w is Findable && w.topic.name == '券商最低手續費',
     );
-    expect(frameOn(tester, '券商手續費折扣'), isNotNull);
+    expect(frameOn(tester, '券商最低手續費'), isNotNull);
     expect(frameOn(tester, '外觀'), isNull, reason: 'only the one found');
-    expect(said, ['已找到「券商手續費折扣」']);
+    expect(said, ['已找到「券商最低手續費」']);
     await tester.pump(const Duration(milliseconds: 400));
     final rect = tester.getRect(card);
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(640));
     // The frame fades once its moment is over; nothing is said again.
     await tester.pumpAndSettle();
-    expect(frameOn(tester, '券商手續費折扣'), isNull);
+    expect(frameOn(tester, '券商最低手續費'), isNull);
     expect(said, hasLength(1));
   });
 
@@ -258,7 +259,7 @@ void main() {
     final said = listen(tester);
     await show(tester, 360, 1);
     await go(tester, ['更多', '設定', '外觀與操作']);
-    for (final name in ['外觀', '震動', '券商手續費折扣']) {
+    for (final name in ['外觀', '震動', '首頁區塊']) {
       expect(frameOn(tester, name), isNull, reason: name);
     }
     expect(said, isEmpty);

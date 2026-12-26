@@ -20,6 +20,7 @@ import 'package:vault/ledger_vault.dart';
 
 import '../test/support/held.dart';
 import '../test/support/places.dart';
+import '../test/support/period.dart';
 
 /// Times the app on an emulator in profile mode: writing and loading
 /// three years of entries in the encrypted ledger, then switching tabs and
@@ -144,12 +145,9 @@ Future<void> bench(
   // Six months back on 首頁, each drawn in full.
   final months = Stopwatch();
   Future<void> monthsBack() async {
-    months.start();
     for (var i = 0; i < 6; i++) {
-      await tester.tap(find.byTooltip('上個月').first);
-      await tester.pumpAndSettle();
+      await turnPeriod(tester, -1, timed: months);
     }
-    months.stop();
   }
 
   await binding.watchPerformance(monthsBack, reportKey: key('months'));

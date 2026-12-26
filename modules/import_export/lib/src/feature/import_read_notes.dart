@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 import '../calc/import_file.dart';
 import '../model/words.dart';
 
-/// What the import preview says of how a file was read: the lines it
-/// left out, and the way its 支出 were read.
+/// What the import preview lists on a panel: the lines it left out, and
+/// what it adds.
 
 /// The lines of [found] left out and why, on a panel in [color].
 void showSkippedLines(BuildContext context, Import found, Color color) {
@@ -42,38 +42,19 @@ void showSkippedLines(BuildContext context, Import found, Color color) {
   );
 }
 
-/// The caption under the preview's card saying how the file's 支出 were
-/// read (D139), [words], with the offer to read them the other way in
-/// [color]: a tap calls [onFlip] (review 70, 2).
-class SpendingSignsCaption extends StatelessWidget {
-  const SpendingSignsCaption(
-    this.signs,
-    this.words, {
-    required this.color,
-    required this.onFlip,
-    super.key,
-  });
-
-  final SpendingSigns signs;
-  final String words;
-  final Color color;
-  final VoidCallback onFlip;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    key: Keys.importFlipSigns,
-    onTap: onFlip,
-    child: Text.rich(
-      TextSpan(
-        text: '$words　',
-        children: [
-          TextSpan(
-            text: flipSpendingWords(signed: signs != SpendingSigns.signed),
-            style: TextStyle(color: color),
-          ),
-        ],
-      ),
-      style: mutedSmall,
+/// The accounts and categories an import adds, each by its name, on a
+/// panel in [color].
+void showAddedNames(BuildContext context, List<String> names, Color color) {
+  showPanel<void>(
+    context,
+    (context) => CenterPanel(
+      glyph: Glyph.tag,
+      color: color,
+      title: '${ImportPageWords.adding} ${ImportPageWords.names(names.length)}',
+      body: AddedNames(names, tint: color),
+      actions: [
+        PanelButton(Words.gotIt, onTap: () => Navigator.of(context).pop()),
+      ],
     ),
   );
 }
@@ -103,10 +84,10 @@ class AddedNames extends StatelessWidget {
             ),
             child: Text(
               '＋ $name',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: TextSize.small,
                 fontWeight: FontWeight.w700,
-                color: AppColors.goldText,
+                color: deepOf(tint),
               ),
             ),
           ),

@@ -111,7 +111,7 @@ void main() {
       },
     );
     await showMain(tester, book);
-    await step(tester, Words.previousMonth);
+    await step(tester, -1);
     expect(inside('不用記 2 筆'), findsOneWidget);
     expect(find.text('開始記這筆之前，不用記'), findsNWidgets(2));
     expect(find.textContaining('第一期'), findsNothing);
@@ -145,7 +145,7 @@ void main() {
         },
       ),
     );
-    await step(tester, Words.previousMonth);
+    await step(tester, -1);
     expect(find.text('這個月都處理好了'), findsOneWidget);
     expect(inside('已入帳 1 筆'), findsOneWidget);
     expect(inside('支出 800 · 不用記 1 筆'), findsOneWidget);

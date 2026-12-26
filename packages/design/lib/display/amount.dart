@@ -150,7 +150,19 @@ enum CountUnit {
   notes('則'),
 
   /// Hours: 1 小時.
-  hours('小時');
+  hours('小時'),
+
+  /// Months: 14 個月.
+  months('個月'),
+
+  /// Shops: 32 家.
+  shops('家'),
+
+  /// Receipts: 6 張.
+  sheets('張'),
+
+  /// Lines of a file: 1,204 行.
+  lines('行');
 
   const CountUnit(this.word);
 
@@ -166,8 +178,11 @@ String countOf(int count, CountUnit unit) =>
 /// grouped: `128.5`, `1,045`, `23.45`. Never rounds away a real tick.
 String stockPrice(double price) => _shown(trimmedDecimals(price, 2));
 
-/// A file's size in MiB to one decimal, as 1.5 MB.
-String megabytes(int bytes) => '${fixedDecimals(bytes / (1024 * 1024), 1)} MB';
+/// A file's size in MiB to one decimal, as 1.5 MB; in KiB when that would
+/// say 0.0 MB (A56, G26).
+String fileSize(int bytes) => bytes >= 1024 * 1024 / 10
+    ? '${fixedDecimals(bytes / (1024 * 1024), 1)} MB'
+    : '${(bytes / 1024).ceil()} KB';
 
 /// A price on a chart's axis, a tick rather than a close: one decimal
 /// under 100 (`23.5`), whole above (`129`).
