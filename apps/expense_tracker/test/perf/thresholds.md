@@ -709,8 +709,9 @@ Not emulator figures: both run in the ordinary `flutter test`.
 each with what a screen reads right after (the month, an entry by id, an
 untouched account's entries), and gates each as a share of working the
 entries' indexes out afresh (the least of three runs) after a warm-up,
-each change the least of fifteen tries (review 23: tens of µs each, so a
-try a busy host preempts is likely, all fifteen are not).
+each change the least of forty tries (tens of µs each, so a try a busy
+host preempts is likely, all forty are not; with the fifteen of review 23
+one CI run in seventeen measured 43–52 µs for a delete that takes 11–27).
 Before, each of these threw every index away (120–150 ms at 100k).
 
 | measured (3 runs, Linux host, load 3–4.5, 2026-11-24) | limit |
