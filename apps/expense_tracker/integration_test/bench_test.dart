@@ -145,11 +145,9 @@ Future<void> bench(
   // Six months back on 首頁, each drawn in full.
   final months = Stopwatch();
   Future<void> monthsBack() async {
-    months.start();
     for (var i = 0; i < 6; i++) {
-      await turnPeriod(tester, -1);
+      await turnPeriod(tester, -1, timed: months);
     }
-    months.stop();
   }
 
   await binding.watchPerformance(monthsBack, reportKey: key('months'));
