@@ -123,7 +123,6 @@
     "modules/budgets/lib/src/feature/budget_editor.dart": 1,
     "modules/import_export/lib/src/calc/import_accounts.dart": 2,
     "modules/import_export/lib/src/calc/import_file.dart": 1,
-    "modules/import_export/lib/src/calc/import_reader.dart": 4,
     "modules/import_export/lib/src/feature/import_account_choices.dart": 1,
     "modules/loans/lib/src/calc/loan_count.dart": 1,
     "modules/loans/lib/src/calc/loan_plan.dart": 1,
