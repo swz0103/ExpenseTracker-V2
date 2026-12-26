@@ -7,7 +7,11 @@ import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import '../features/lottery/model/lottery_feed.dart';
+import '../features/lottery/model/lottery_numbers.dart';
+import '../features/rates/model/rate_feed.dart';
+import '../features/rates/model/rates_kept.dart';
 import 'ledger_book.dart';
+import 'platform_services.dart';
 
 /// What the modules add to the screens: their pages, their buttons on 更多
 /// and the pages of their accounts, from the modules installed once
@@ -16,20 +20,37 @@ final class ModulePages {
   ModulePages(
     this.contributions, {
     this.lottery,
+    this.rates,
     this.captures = const CaptureSources(),
   });
 
   /// The modules of [registry], or, with none (a preview, a test), as
   /// `installModules` installs them.
-  factory ModulePages.installed([
+  factory ModulePages.installed({
     ModuleRegistry? registry,
     LotteryFeed? lottery,
+    RateFeed? rates,
     CaptureSources captures = const CaptureSources(),
-  ]) => ModulePages(
+  }) => ModulePages(
     (registry ?? ModuleRegistry()).contributions,
     lottery: lottery,
+    rates: rates,
     captures: captures,
   );
+
+  /// The modules as the app runs them on [services]: what those download
+  /// comes from there, or, with none (a preview, a test), is what is kept.
+  factory ModulePages.served(PlatformServices services) =>
+      ModulePages.installed(
+        registry: services.modules,
+        lottery:
+            services.lottery ??
+            LotteryFeed(services.preferences?.lottery ?? LotteryNumbers()),
+        rates:
+            services.rates ??
+            RateFeed(services.preferences?.rates ?? RatesKept()),
+        captures: services.captures,
+      );
 
   final Contributions contributions;
 
@@ -37,8 +58,15 @@ final class ModulePages {
   /// page asks for them.
   final LotteryFeed? lottery;
 
+  /// The rates 匯率 shows; null where no page asks for them.
+  final RateFeed? rates;
+
   /// Where 通知匣 hears of purchases from.
   final CaptureSources captures;
+
+  /// [ledger] as the modules read it.
+  LedgerBook bookOf(Ledger ledger) =>
+      LedgerBook(ledger, lottery: lottery, rates: rates, captures: captures);
 
   /// The module page [key], if a module adds it.
   ShellPage? pageOf(PageKey key) {
@@ -57,17 +85,28 @@ final class ModulePages {
   }
 
   /// The route of the module page [key] on [id], back to where its
-  /// module says.
-  ModuleRoute route(PageKey key, {String? id}) =>
-      ModuleRoute(key, id: id, up: pageOf(key)?.parent);
+  /// module says, and from there to [from].
+  ModuleRoute route(PageKey key, {String? id, AppRoute? from}) =>
+      ModuleRoute(key, id: id, up: pageOf(key)?.parent, from: from);
 
   /// The module page [key] on [id] over [ledger], opening others through
-  /// [nav]; null when no module adds it.
-  Widget? build(Ledger ledger, Nav nav, PageKey key, String? id) {
+  /// [nav]; null when no module adds it. A page under it leads back
+  /// through it to where it was opened [from].
+  Widget? build(
+    Ledger ledger,
+    Nav nav,
+    PageKey key,
+    String? id, {
+    AppRoute? from,
+  }) {
     final page = pageOf(key);
     if (page == null) return null;
-    final book = LedgerBook(ledger, lottery: lottery, captures: captures);
-    final frame = AppShellNav(nav, route: route);
+    final book = bookOf(ledger);
+    final frame = AppShellNav(
+      nav,
+      route: (to, {id}) =>
+          route(to, id: id, from: pageOf(to)?.parent == key ? from : null),
+    );
     return KeyedSubtree(
       key: ValueKey((key, id)),
       child: Builder(

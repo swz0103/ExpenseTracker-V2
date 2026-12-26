@@ -23,8 +23,6 @@ import '../features/accounts/ui/accounts.dart';
 import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
-import '../features/lottery/model/lottery_feed.dart';
-import '../features/lottery/model/lottery_numbers.dart';
 import 'more_page.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
@@ -36,7 +34,6 @@ import 'shell_stops.dart';
 import 'start_steps.dart';
 import 'between_frames.dart';
 import 'inbox_button.dart';
-import 'ledger_book.dart';
 import 'module_pages.dart';
 import '../core/messages/shell_messages.dart';
 import 'kept_note.dart';
@@ -91,12 +88,7 @@ class _AppShellState extends State<AppShell> {
   );
 
   /// What the modules add to the screens.
-  late final _modules = ModulePages.installed(
-    widget.services.modules,
-    widget.services.lottery ??
-        LotteryFeed(widget.services.preferences?.lottery ?? LotteryNumbers()),
-    widget.services.captures,
-  );
+  late final _modules = ModulePages.served(widget.services);
 
   late final Nav _nav = Nav(
     open: _open,
@@ -299,7 +291,7 @@ class _AppShellState extends State<AppShell> {
         ledger: widget.ledger,
         nav: _nav,
         modules: _modules,
-        book: LedgerBook(widget.ledger, lottery: _modules.lottery),
+        book: _modules.bookOf(widget.ledger),
       ),
     };
   }
@@ -321,8 +313,8 @@ class _AppShellState extends State<AppShell> {
             id,
           ) ??
           _gone(),
-    ModuleRoute(page: final key, :final id) =>
-      _modules.build(ledger, _nav, key, id) ?? _gone(),
+    ModuleRoute(page: final key, :final id, :final from) =>
+      _modules.build(ledger, _nav, key, id, from: from) ?? _gone(),
     AccountRoute(:final id) => AccountPage(
       key: ValueKey(page),
       ledger: ledger,

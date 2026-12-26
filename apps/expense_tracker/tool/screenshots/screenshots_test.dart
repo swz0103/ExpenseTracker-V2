@@ -31,7 +31,8 @@ void main() {
   final all = [
     for (final (name, taps) in places) (name, taps, null),
     for (final (name, taps) in recapPaths) (name, taps, recapLedger),
-    for (final (name, taps) in [...lotteryPaths, ...capturePaths])
+    for (final (name, taps) in foreignPaths) (name, taps, foreignLedger),
+    for (final (name, taps) in [...lotteryPaths, ...ratePaths, ...capturePaths])
       (name, taps, previewLedger),
   ];
   for (final (i, (name, taps, book)) in all.indexed) {

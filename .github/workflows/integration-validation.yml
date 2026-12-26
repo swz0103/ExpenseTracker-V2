@@ -178,6 +178,7 @@ jobs:
           ./tooling/run-host-checks.ps1 -Package modules/goals
           ./tooling/run-host-checks.ps1 -Package modules/recap
           ./tooling/run-host-checks.ps1 -Package modules/lottery
+          ./tooling/run-host-checks.ps1 -Package modules/rates
           ./tooling/run-host-checks.ps1 -Package modules/captures
           ./tooling/run-host-checks.ps1 -Package modules/import_export
           ./tooling/run-host-checks.ps1 -Package modules/recurring
@@ -192,8 +193,8 @@ jobs:
           dart run tooling/architecture_checks/bin/check_coverage.dart \
             packages/shell packages/design modules/loans modules/reports \
             modules/budgets modules/goals modules/recap modules/lottery \
-            modules/captures modules/import_export modules/recurring \
-            modules/cards modules/investments
+            modules/rates modules/captures modules/import_export \
+            modules/recurring modules/cards modules/investments
 
   flutter-app:
     runs-on: ubuntu-latest

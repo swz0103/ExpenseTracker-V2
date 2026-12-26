@@ -34,6 +34,9 @@ abstract class SyncJob extends ChangeNotifier {
   bool get failed => _failed;
   var _failed = false;
 
+  /// What a run that threw says of itself.
+  static const offline = '沒有連上，稍後再試';
+
   DateTime? _lastTry;
 
   /// Fetches or sends now; without [force], only when [gap] has passed
@@ -46,7 +49,7 @@ abstract class SyncJob extends ChangeNotifier {
   Future<void> attempt(
     Future<String?> Function() work, {
     required bool force,
-    String failure = '沒有連上，稍後再試',
+    String failure = offline,
   }) async {
     final last = _lastTry;
     if (_busy || (!force && last != null && _clock().difference(last) < gap)) {

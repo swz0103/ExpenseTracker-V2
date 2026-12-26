@@ -1,6 +1,8 @@
+import 'package:core/foundation_values.dart' show Currency;
 import 'package:design/design_system.dart' show ActionButton;
-import 'package:design/theme.dart' show shownColor;
-import 'package:flutter/painting.dart' show Color;
+import 'package:design/display/amount.dart' show currencyName;
+import 'package:design/theme.dart' show AppColors, shownColor;
+import 'package:flutter/widgets.dart' show BuildContext, Color;
 import 'package:kernel/kernel.dart';
 import 'package:ledger_budgets/feature.dart';
 import 'package:ledger_captures/feature.dart';
@@ -14,6 +16,7 @@ import 'package:ledger_cards/feature.dart';
 import 'package:ledger_investments/feature.dart';
 import 'package:ledger_loans/feature.dart';
 import 'package:ledger_lottery/feature.dart';
+import 'package:ledger_rates/feature.dart';
 import 'package:ledger_recurring/feature.dart';
 import 'package:ledger_reports/feature.dart';
 import 'package:shell/book.dart' show BookView;
@@ -37,6 +40,8 @@ import '../features/debts/model/ledger_debts.dart';
 import '../features/import_export/model/ledger_imports.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import '../features/lottery/model/lottery_numbers.dart';
+import '../features/rates/model/rate_feed.dart';
+import '../features/rates/model/rates_kept.dart';
 import 'ledger_budgets.dart';
 import 'ledger_cards.dart';
 import '../features/recurring/forms/recurring_editor.dart' show editRecurring;
@@ -48,6 +53,7 @@ import 'ledger_recap.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_investments.dart';
 import 'ledger_lottery.dart';
+import 'ledger_rates.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
 
@@ -227,6 +233,14 @@ void installModules(Contributions contributions, ModuleHost host) {
     reads: _lotteryOf,
     changes: (book) => _lotteryOf(book).changes,
   );
+  RatesModule.install(
+    contributions,
+    host,
+    // As the lottery's: the rates come with the app's book.
+    reads: _ratesOf,
+    changes: (book) => _ratesOf(book).changes,
+    type: _typeSum,
+  );
   RecurringModule.install(
     contributions,
     host,
@@ -333,4 +347,23 @@ final class _BackupFiles implements ImportFiles {
 LedgerLottery _lotteryOf(BookView book) {
   final LedgerBook(:ledger, :lottery) = book as LedgerBook;
   return LedgerLottery(ledger, lottery ?? LotteryFeed(LotteryNumbers()));
+}
+
+/// The rates of the app's [book].
+LedgerRates _ratesOf(BookView book) =>
+    LedgerRates((book as LedgerBook).rates ?? RateFeed(RatesKept()));
+
+/// A new sum of [code] typed on the calculator, from nothing, with that
+/// currency's own decimals; one no account is kept in is typed whole.
+Future<int?> _typeSum(BuildContext context, {required String code}) async {
+  final cents =
+      Currency.supported.contains(code) && Currency.scaleOf(code) == 2;
+  final typed = await showCalculator(
+    context,
+    title: currencyName(code),
+    initial: 0,
+    color: AppColors.accent,
+    unit: code,
+  );
+  return typed == null || cents ? typed : typed * 100;
 }

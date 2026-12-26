@@ -10,6 +10,7 @@ import '../features/accounts/forms/account_editor.dart' as accounts;
 import '../features/accounts/forms/reconcile_sheet.dart';
 import '../features/backup/model/backup_manager.dart';
 import '../features/lottery/model/lottery_feed.dart';
+import '../features/rates/model/rate_feed.dart';
 
 /// The book as a module's page reads and changes it ([BookView],
 /// [BookEdits]), over the app's [ledger]: the one place a module's page
@@ -19,6 +20,7 @@ final class LedgerBook implements BookView, BookEdits {
     this.ledger, {
     this.files,
     this.lottery,
+    this.rates,
     this.captures = const CaptureSources(),
   });
 
@@ -31,6 +33,10 @@ final class LedgerBook implements BookView, BookEdits {
   /// The invoice lottery's winning numbers, for 發票對獎 and its button on
   /// 更多; null where no page asks for them.
   final LotteryFeed? lottery;
+
+  /// The rates 匯率 and its button on 更多 show; null where no page asks
+  /// for them.
+  final RateFeed? rates;
 
   /// Where 通知匣 hears of purchases from.
   final CaptureSources captures;
@@ -185,6 +191,7 @@ final class LedgerBook implements BookView, BookEdits {
       identical(other.ledger, ledger) &&
       identical(other.files, files) &&
       identical(other.lottery, lottery) &&
+      identical(other.rates, rates) &&
       identical(other.captures, captures);
 
   @override
@@ -192,6 +199,7 @@ final class LedgerBook implements BookView, BookEdits {
     identityHashCode(ledger),
     identityHashCode(files),
     identityHashCode(lottery),
+    identityHashCode(rates),
     identityHashCode(captures),
   );
 }

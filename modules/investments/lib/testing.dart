@@ -4,5 +4,4 @@
 library;
 
 export 'src/calc/dividend_outlook.dart';
-export 'src/feature/holding_price_paint.dart';
 export 'src/feature/holding_price_reading.dart';

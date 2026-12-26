@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/search_messages.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
-import 'package:expense_tracker/src/core/widgets/search_box.dart';
+import 'package:design/search_box.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:expense_tracker/src/features/overview/ui/overview.dart';

@@ -1,14 +1,13 @@
 import 'dart:math';
 import 'dart:ui' show Paragraph;
 
+import 'package:design/charts/price_chart.dart';
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
-import 'package:ledger_investments/src/feature/holding_price_line.dart';
-import 'package:ledger_investments/src/feature/holding_price_paint.dart';
 
 import '../support/fake_investments.dart';
 
@@ -51,8 +50,8 @@ void main() {
     ),
   );
 
-  HoldingPriceLine line(WidgetTester tester) =>
-      tester.widget<HoldingPriceLine>(find.byType(HoldingPriceLine));
+  PriceChart<Entry> line(WidgetTester tester) =>
+      tester.widget<PriceChart<Entry>>(find.byType(PriceChart<Entry>));
 
   PriceLinePainter drawnLine(WidgetTester tester) => tester
       .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -109,7 +108,7 @@ void main() {
     await open(tester, prices);
     expect(prices.asked, [DateTime.utc(2025, 3, 3)]);
     expect(find.text('買進至今'), findsOneWidget);
-    final chart = find.byType(HoldingPriceLine);
+    final chart = find.byType(PriceChart<Entry>);
     // A day under the finger reads its close.
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(60, 50));
     await tester.pump();
@@ -143,7 +142,7 @@ void main() {
     await open(tester, prices, price: 1085);
     final drawn = drawnLine(tester);
     expect(drawn.points.last, (day: today, value: 108500));
-    expect(drawn.average, 52000);
+    expect(drawn.guide, (value: 52000, words: '均價 520'));
     expect(
       {for (final i in drawn.buys) drawn.points[i].day},
       {DateTime.utc(2025, 3, 3), DateTime.utc(2026, 7, 1)},
@@ -159,7 +158,7 @@ void main() {
     // Hidden, neither the average nor a buy, drawn or named.
     await open(tester, prices, price: 1085, hidden: true);
     final quiet = drawnLine(tester);
-    expect(quiet.average, isNull);
+    expect(quiet.guide, isNull);
     expect(quiet.buys, isEmpty);
     expect(quiet.color, AppColors.ink);
     expect(find.textContaining('次'), findsNothing);
@@ -172,7 +171,7 @@ void main() {
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     await open(tester, prices, price: null);
-    final chart = find.byType(HoldingPriceLine);
+    final chart = find.byType(PriceChart<Entry>);
     final box = tester.getRect(chart);
     // Sweep the line for the buys' dots.
     var found = false;
@@ -193,7 +192,7 @@ void main() {
   ) async {
     final prices = FakePrices(days(DateTime.utc(2025, 3, 3), base: 100));
     await open(tester, prices, price: null, hidden: true);
-    final box = tester.getRect(find.byType(HoldingPriceLine));
+    final box = tester.getRect(find.byType(PriceChart<Entry>));
     for (var x = box.left + 2; x < box.right; x += 4) {
       for (var y = box.top; y < box.bottom; y += 10) {
         await tester.tapAt(Offset(x, y));
@@ -225,7 +224,7 @@ void main() {
     );
     await open(tester, prices);
     expect(find.text('自 2025/3 月均價'), findsOneWidget);
-    final chart = find.byType(HoldingPriceLine);
+    final chart = find.byType(PriceChart<Entry>);
     final box = tester.getRect(chart);
     await tester.tapAt(Offset(box.left + 4, box.center.dy));
     await tester.pump();
@@ -253,7 +252,7 @@ void main() {
       wait: true,
     );
     await open(tester, prices, bought: [buys.first]);
-    final box = tester.getRect(find.byType(HoldingPriceLine));
+    final box = tester.getRect(find.byType(PriceChart<Entry>));
     var found = false;
     for (var x = box.left + 2; x < box.right && !found; x += 2) {
       for (var y = box.top; y < box.bottom && !found; y += 6) {
@@ -313,7 +312,7 @@ void main() {
       );
       await tester.tap(find.text('1年'));
       await tester.pumpAndSettle();
-      final chart = find.byType(HoldingPriceLine);
+      final chart = find.byType(PriceChart<Entry>);
       final canvas = _Drawn();
       for (final layer in tester.widgetList<CustomPaint>(
         find.descendant(of: chart, matching: find.byType(CustomPaint)),

@@ -5,7 +5,7 @@ import 'package:design/words/words.dart';
 /// 帳戶.
 abstract final class NetWorthWords {
   /// On the card, at its top right.
-  static const open = '走勢';
+  static const open = Words.trend;
 
   /// The card as a screen reader says it: what it opens, then [figures],
   /// what it shows in words.

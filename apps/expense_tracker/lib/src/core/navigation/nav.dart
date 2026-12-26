@@ -71,27 +71,35 @@ final class NetWorthRoute extends AppRoute {
 }
 
 /// A page a module adds (`ShellPoints.pages`), on the record [id] when
-/// it shows one, returning to the module's page [up], or to the tab
-/// underneath when none.
+/// it shows one, returning to the module's page [up] and from there to
+/// [from], the page it was opened from, or to the tab underneath when
+/// none.
 final class ModuleRoute extends AppRoute {
-  const ModuleRoute(this.page, {this.id, this.up});
+  const ModuleRoute(this.page, {this.id, this.up, this.from});
 
   final PageKey page;
   final String? id;
   final PageKey? up;
 
+  /// Given for a page opened from another than its own [up], such as 匯率
+  /// from an account.
+  final AppRoute? from;
+
   @override
   AppRoute? get parent => switch (up) {
-    final up? => ModuleRoute(up),
-    null => null,
+    final up? => ModuleRoute(up, from: from),
+    null => from,
   };
 
   @override
   bool operator ==(Object other) =>
-      other is ModuleRoute && other.page == page && other.id == id;
+      other is ModuleRoute &&
+      other.page == page &&
+      other.id == id &&
+      other.from == from;
 
   @override
-  int get hashCode => Object.hash(ModuleRoute, page, id);
+  int get hashCode => Object.hash(ModuleRoute, page, id, from);
 }
 
 /// 標籤與商家: where a merchant's page goes back to.
@@ -212,6 +220,15 @@ abstract final class AppRoutes {
   /// 月結回顧 of a month, the recap module's page (`RecapPages.recap`).
   static AppRoute recap(YearMonth month) =>
       ModuleRoute(const PageKey('recap.recap'), id: '$month');
+
+  /// 匯率 of [currency] into NT$, the rates module's page
+  /// (`RatesPages.rates`), opened from [account] and back to it.
+  static AppRoute ratesOf(String currency, {required String account}) =>
+      ModuleRoute(
+        const PageKey('rates.rates'),
+        id: currency,
+        from: AccountRoute(account),
+      );
 
   /// 通知匣, the captures module's page (`CapturesPages.captures`).
   static const captures = ModuleRoute(PageKey('captures.captures'));

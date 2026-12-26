@@ -67,7 +67,7 @@ class SettingsPage extends StatelessWidget {
   final ModulePages? modules;
 
   ModulePages get _modules =>
-      modules ?? ModulePages.installed(services.modules);
+      modules ?? ModulePages.installed(registry: services.modules);
 
   /// Keys, backups, the calendar and screen hiding; none in the preview.
   final PlatformServices services;

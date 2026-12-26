@@ -23,11 +23,10 @@ abstract final class SettingsWords {
   static const noReminders = '都沒開';
   static String remindersOn(int count) => '$count 種開著';
 
-  /// The search over the settings: its hint, what clears it, what it
-  /// says when nothing is found, and a setting found read out: its
-  /// name, then the page it is on.
+  /// The search over the settings: its hint, what it says when nothing is
+  /// found, and a setting found read out: its name, then the page it is
+  /// on.
   static const searchHint = '搜尋設定';
-  static const clearSearch = '清除搜尋';
   static const nothingFound = '找不到這個設定';
   static String foundLabel(String name, String page) => '$name，在$page';
 

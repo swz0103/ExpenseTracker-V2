@@ -188,6 +188,11 @@ class _AccountBodyState extends State<AccountBody> {
           onReconcile: reconcilable
               ? () => reconcileAccount(context, ledger, account)
               : null,
+          onRates: account.foreign
+              ? () => widget.nav.open(
+                  AppRoutes.ratesOf(account.currency, account: account.id),
+                )
+              : null,
         ),
         const SectionTitle(Words.records),
         MonthSwitch(
@@ -248,12 +253,13 @@ class _MonthFlow extends StatelessWidget {
 }
 
 /// The row of what is done with an account: 記一筆, a transfer, and 對帳
-/// when [onReconcile] is given.
+/// when [onReconcile] is given, or 匯率 of its currency when [onRates] is.
 class _AccountActions extends StatelessWidget {
   const _AccountActions({
     required this.onRecord,
     required this.onMove,
     required this.onReconcile,
+    required this.onRates,
   });
 
   final VoidCallback onRecord;
@@ -262,9 +268,13 @@ class _AccountActions extends StatelessWidget {
   /// Opens 對帳; null when the account cannot be reconciled.
   final VoidCallback? onReconcile;
 
+  /// Opens 匯率; null for an account kept in NT$.
+  final VoidCallback? onRates;
+
   @override
   Widget build(BuildContext context) {
     final onReconcile = this.onReconcile;
+    final onRates = this.onRates;
     return Padding(
       padding: const EdgeInsets.only(top: Space.s2),
       child: Row(
@@ -291,6 +301,16 @@ class _AccountActions extends StatelessWidget {
                 icon: Glyph.calculator,
                 label: Words.reconcile,
                 onTap: onReconcile,
+              ),
+            ),
+          ],
+          if (onRates != null) ...[
+            const SizedBox(width: Space.s2),
+            Expanded(
+              child: ActionButton(
+                icon: Glyph.worldDollar,
+                label: Words.rates,
+                onTap: onRates,
               ),
             ),
           ],

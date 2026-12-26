@@ -39,7 +39,8 @@ String currencyLabel(String currency) => currency == _home ? r'NT$' : currency;
 /// the app does not name.
 String currencyName(String currency) => _names[currency] ?? currency;
 
-/// The name of each of [Currency.supported], in its order.
+/// The name of each of [Currency.supported], in its order; then of those
+/// only 匯率 shows, which no account is kept in.
 const _names = {
   Currency.ntd: '新台幣',
   'USD': '美元',
@@ -55,6 +56,19 @@ const _names = {
   'CHF': '瑞士法郎',
   'NZD': '紐西蘭幣',
   'THB': '泰銖',
+  'MOP': '澳門幣',
+  'VND': '越南盾',
+  'MYR': '馬來幣',
+  'IDR': '印尼盾',
+  'PHP': '菲律賓披索',
+  'INR': '印度盧比',
+  'CZK': '捷克克朗',
+  'SEK': '瑞典克朗',
+  'NOK': '挪威克朗',
+  'DKK': '丹麥克朗',
+  'PLN': '波蘭幣',
+  'TRY': '土耳其里拉',
+  'MXN': '墨西哥披索',
 };
 
 /// [minor] units of [currency] as typed into a field, without grouping:

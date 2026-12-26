@@ -126,6 +126,8 @@ const _notForms = <String, String>{
   'packages/design/lib/dialogs.dart': 'askText: a dialog with 取消',
   'packages/design/lib/password_field.dart': 'a field of the lock screens',
   'packages/design/lib/code_field.dart': 'a field of the lock screens',
+  'modules/rates/lib/src/feature/place_picker.dart':
+      'places ticked, each kept as it is; and a search field',
   'modules/captures/lib/src/feature/bill_sheet.dart':
       'the password of the bills, not an edit',
   'core/widgets/pickers_days.dart': 'a picker; a choice closes it',

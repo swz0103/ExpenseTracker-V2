@@ -1,71 +1,72 @@
 import 'dart:math' as math;
 
-import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
-import 'package:design/charts/trend_line.dart' show TrendPoint;
-import 'package:design/spacing.dart';
-import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:ledger_entries/model.dart' show Entry;
 
-import '../model/words.dart';
-import 'holding_price_paint.dart';
+import '../spacing.dart';
+import '../theme.dart';
+import 'price_paint.dart';
+import 'trend_line.dart' show TrendPoint;
+
+export 'price_paint.dart';
 
 /// What a finger on the chart reads: a day or the buys picked.
-typedef PriceFinger = ({DateTime? day, List<Entry>? buys});
+typedef PriceFinger<Buy> = ({DateTime? day, List<Buy>? buys});
 
-/// The closes as a line on the page itself ([PriceLinePainter]) with what
+/// A price over time as a line on the page itself ([PriceLinePainter]) with what
 /// it says over it ([reading]): of the whole span, or, while a finger is on
 /// it, of the day or the buy under it, right over the finger. A drag reads
 /// as it goes and lets go of it at its end; a tap keeps what it reads until
 /// the next on the same. Only the reading and the mark of it are painted
 /// again, never the line (review 155 R155-2).
-class HoldingPriceLine extends StatelessWidget {
-  const HoldingPriceLine({
+class PriceChart<Buy> extends StatelessWidget {
+  const PriceChart({
     super.key,
     required this.points,
-    required this.average,
-    required this.buys,
+    required this.written,
+    this.guide,
+    this.buys = const {},
     required this.color,
     required this.spoken,
     required this.finger,
     required this.reading,
+    this.chart = defaultChart,
   });
 
-  /// The closes in hundredths of a dollar ([hundredths]), at least two.
+  /// The prices in whole units of the chart's own, at least two.
   final List<TrendPoint> points;
+  final PriceWords written;
 
-  /// What a share cost on average; 0 for none to draw.
-  final double average;
+  /// A price to see the others by, such as the average cost.
+  final PriceGuide? guide;
 
   /// The buys by the day of the point each is ringed on.
-  final Map<DateTime, List<Entry>> buys;
+  final Map<DateTime, List<Buy>> buys;
   final Color color;
 
   /// The line as a screen reader says it.
   final String spoken;
-  final ValueNotifier<PriceFinger> finger;
+  final ValueNotifier<PriceFinger<Buy>> finger;
 
   /// What stands over the line for what the finger reads.
-  final Widget Function(PriceFinger read) reading;
+  final Widget Function(PriceFinger<Buy> read) reading;
+
+  /// How high the line and what is under it are.
+  final double chart;
 
   static const _nothing = (day: null, buys: null);
 
   /// How high the reading over the line is, and the two together.
   static double headOf(BuildContext context) => 28 * textGrowth(context);
-  static double heightOf(BuildContext context) =>
-      headOf(context) + Space.s1 + _chart + 30 * (textGrowth(context) - 1);
-  static const _chart = 208.0;
+  static double heightOf(BuildContext context, {double chart = defaultChart}) =>
+      headOf(context) + Space.s1 + chart + 30 * (textGrowth(context) - 1);
+  static const defaultChart = 208.0;
 
   /// How far from a buy's ring a finger still reads it.
   static const _reach = 24.0;
 
-  /// [price] as the chart places it: a share price has two decimals at
-  /// most.
-  static int hundredths(double price) => roundHalfAwayFromZero(price, 2);
-
   /// What [at], a place on the chart, reads: the nearest buy within
   /// [_reach], or the day nearest in time.
-  PriceFinger _under(Offset at, List<Offset> places) {
+  PriceFinger<Buy> _under(Offset at, List<Offset> places) {
     var day = 0;
     int? buy;
     var nearest = _reach;
@@ -82,7 +83,7 @@ class HoldingPriceLine extends StatelessWidget {
 
   /// Where what [read] says is on the chart; null for nothing read, or a
   /// day off the line.
-  Offset? _placeOf(PriceFinger read, List<Offset> places) {
+  Offset? _placeOf(PriceFinger<Buy> read, List<Offset> places) {
     final day = switch (read.buys) {
       final picked? =>
         buys.entries
@@ -97,22 +98,27 @@ class HoldingPriceLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final guide = average > 0 ? hundredths(average) : null;
     final line = PriceLinePainter(
       points: points,
-      average: guide,
+      written: written,
+      guide: guide,
       buys: {
         for (final (i, p) in points.indexed)
           if (buys.containsKey(p.day)) i,
       },
       color: color,
-      beside: PriceLinePainter.roomBeside(context, points, guide),
+      beside: PriceLinePainter.roomBeside(
+        context,
+        points,
+        written: written,
+        guide: guide,
+      ),
       growth: textGrowth(context),
     );
     final head = headOf(context);
     final top = head + Space.s1;
     return SizedBox(
-      height: heightOf(context),
+      height: heightOf(context, chart: chart),
       child: LayoutBuilder(
         builder: (context, box) {
           final size = Size(box.maxWidth, box.maxHeight - top);
@@ -158,7 +164,7 @@ class HoldingPriceLine extends StatelessWidget {
     void touch(Offset at) => finger.value = _under(at, places);
     void letGo() => finger.value = _nothing;
     // What a tap found read already: tapped again, it is let go.
-    PriceFinger before = _nothing;
+    PriceFinger<Buy> before = _nothing;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // A screen reader hears the line whole, and each buy in 交易紀錄.
@@ -181,7 +187,7 @@ class HoldingPriceLine extends StatelessWidget {
 
   /// The finger's mark at [at] and the reading over it, in the [head]; the
   /// span's own reading along the head while nothing is read.
-  Widget _over(PriceFinger read, Offset? at, Rect plot, double head) =>
+  Widget _over(PriceFinger<Buy> read, Offset? at, Rect plot, double head) =>
       CustomPaint(
         painter: PriceFingerPainter(
           at: at,
@@ -227,55 +233,4 @@ class _Over extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_Over old) => old.x != x;
-}
-
-/// Under the chart: how many times was bought, with a buy's ring; and that
-/// the line ends on the last close when the price is another. For the eye
-/// alone.
-class HoldingPriceLegend extends StatelessWidget {
-  const HoldingPriceLegend({super.key, required this.buys, required this.last});
-
-  /// How many buys are on the chart: none while amounts are hidden.
-  final int buys;
-
-  /// Whether the last point is only the last close, the holding's price
-  /// being another, typed by hand.
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Wrap(
-      spacing: Space.s4,
-      runSpacing: Space.s1,
-      alignment: WrapAlignment.center,
-      children: [
-        if (buys > 0)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CustomPaint(
-                size: const Size.square(12),
-                painter: const _RingPainter(),
-              ),
-              const SizedBox(width: Space.s1),
-              Flexible(
-                child: Text(ChartWords.boughtTimes(buys), style: mutedSmall),
-              ),
-            ],
-          ),
-        if (last) const Text(ChartWords.endsAtLastClose, style: mutedSmall),
-      ],
-    ),
-  );
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      paintBuyRing(canvas, size.center(Offset.zero));
-
-  @override
-  bool shouldRepaint(_RingPainter old) => false;
 }
