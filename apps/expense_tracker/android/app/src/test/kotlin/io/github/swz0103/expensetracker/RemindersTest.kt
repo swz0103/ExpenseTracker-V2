@@ -42,6 +42,18 @@ class RemindersTest {
         assertEquals(false, Reminders.clears(null, emptySet()))
     }
 
+    @Test
+    fun theDailyNudgeIsAnsweredByATapOnTheWidgetThatDay() {
+        val tap = WidgetTaps.nameOf("2026-12-26", 1_766_700_000_000L, "breakfast")
+        val confirmed = InboxWriter.nameOf("2026-12-26", "netflix")
+        assertEquals(true, Reminders.answered("nudge", "2026-12-26", listOf(confirmed, tap)))
+        assertEquals(false, Reminders.answered("nudge", "2026-12-27", listOf(tap)))
+        assertEquals(false, Reminders.answered("nudge", "2026-12-26", listOf(confirmed)))
+        // Taken back again.
+        assertEquals(false, Reminders.answered("nudge", "2026-12-26", emptyList()))
+        assertEquals(false, Reminders.answered("due:netflix", "2026-12-26", listOf(tap)))
+    }
+
     // Review 56 finding 1: the tap and 「確認入帳」 are keyed to the alert,
     // not to its slot, so a later alert in the same slot cannot rewrite them.
     @Test

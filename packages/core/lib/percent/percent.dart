@@ -33,6 +33,27 @@ int percent(int part, int whole) =>
 int percentTenths(int part, int whole) =>
     whole == 0 ? 0 : divideRounded(part * 1000, whole);
 
+/// Each of [parts] of their sum as a percent in tenths, 1000 of them all
+/// told, for a list that says what a whole is made of: each rounded on its
+/// own, three thirds would come to 99.9%. Rounded down, what is then left goes a tenth each to those that
+/// lost the most by it, the earlier of two alike. All 0 when they are; none
+/// of [parts] may be negative.
+List<int> partTenths(List<int> parts) {
+  final whole = parts.fold(0, (sum, part) => sum + part);
+  if (whole == 0) return List.filled(parts.length, 0);
+  final tenths = [for (final part in parts) part * 1000 ~/ whole];
+  final int left = 1000 - tenths.fold(0, (sum, tenth) => sum + tenth);
+  final byLoss = [for (var i = 0; i < parts.length; i++) i]
+    ..sort((a, b) {
+      final more = (parts[b] * 1000 % whole).compareTo(parts[a] * 1000 % whole);
+      return more != 0 ? more : a.compareTo(b);
+    });
+  for (final i in byLoss.take(left)) {
+    tenths[i]++;
+  }
+  return tenths;
+}
+
 /// A ratio held as a double (0.1234 for 12.34%) as a percent in tenths,
 /// half away from zero from the ratio as written: 0.1234 → 123,
 /// -0.00949 → -9, 0.0125 → 13.

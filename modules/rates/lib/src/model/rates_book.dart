@@ -31,7 +31,7 @@ abstract interface class RatesBook {
   /// Downloads the latest rates, at most once in a while unless [force].
   Future<void> fetch({bool force = false});
 
-  /// The rates of [code] over the last year; null when they cannot be had
-  /// now.
+  /// The rates of [code] over the last year, those of an earlier time
+  /// said to be ([RateLine.old]); null when they cannot be had now.
   Future<RateLine?> yearOf(String code);
 }
