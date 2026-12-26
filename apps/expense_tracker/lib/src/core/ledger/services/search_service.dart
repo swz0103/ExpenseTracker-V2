@@ -31,12 +31,20 @@ final class SearchService {
   static final _words = Expando<String>('words');
 
   static String _wordsOf(Entry e) => _words[e] ??= [
-    for (final words in [e.note, e.merchant, e.category, ...e.tags])
+    for (final words in [
+      e.note,
+      e.merchant,
+      e.category,
+      ...e.tags,
+      for (final (category, _) in e.parts)
+        if (category != e.category) category,
+    ])
       searchKey(words),
   ].join('\n');
 
-  /// Entries of any month whose note, merchant, category or tags hold
-  /// [words], or whose amount is [words]; newest first. Without [amounts]
+  /// Entries of any month whose note, merchant, category, those it is
+  /// split into or tags hold [words], or whose amount is [words], as typed
+  /// or as the app writes it ([_figures]); newest first. Without [amounts]
   /// the words alone are looked in: while amounts are hidden, an entry
   /// found by its amount would tell it.
   List<Entry> search(String words, {bool amounts = true}) {
@@ -57,7 +65,7 @@ final class SearchService {
   /// how a record is found by its amount, for what else has one, such as a
   /// recurring item (A56, G07).
   bool isAmount(String words, int amount, String account) {
-    final typed = halfWidth(words).trim();
+    final typed = _figures(words);
     final currency = _accounts.byId(account)?.currency ?? homeCode;
     return typed == '$amount' ||
         typed ==
@@ -81,7 +89,7 @@ final class SearchService {
     // What is typed read as the entries' words are ([searchKey]), and as
     // an amount with full-width figures in ASCII (review 50 4).
     final lower = searchKey(typed);
-    final words = halfWidth(typed).trim();
+    final words = _figures(typed);
     final last = _last;
     final List<Entry> found;
     if (last != null &&
@@ -161,6 +169,16 @@ final class SearchService {
 
   /// Words that could be an amount as written, in whole or with decimals.
   static final _amountLike = RegExp(r'^[\d.,\-−]*$');
+
+  /// [typed] as the amounts are compared: without the sign and the commas
+  /// the app writes them with, 「−12,000」 being 12000. Commas anywhere else
+  /// are left, so half of a figure finds no other: 「12,00」 is not 1200.
+  static String _figures(String typed) {
+    final words = halfWidth(typed).trim().replaceFirst(RegExp('^[-−]'), '');
+    return _grouped.hasMatch(words) ? words.replaceAll(',', '') : words;
+  }
+
+  static final _grouped = RegExp(r'^\d{1,3}(,\d{3})+(\.\d*)?$');
 }
 
 /// A month's entries as a search reads them, in the month's order: each

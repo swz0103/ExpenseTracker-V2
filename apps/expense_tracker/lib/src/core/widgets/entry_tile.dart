@@ -383,9 +383,14 @@ List<Entry> deleteEntries(
 
 /// A date line over a group of entries.
 class DayHeading extends StatelessWidget {
-  const DayHeading(this.date, {super.key, this.total});
+  const DayHeading(this.date, {super.key, this.total, this.among});
 
   final DateTime date;
+
+  /// The day today, where days of other months are listed as well: the
+  /// month is then written too, and the year when it is another. Null in a
+  /// list of the one month its page names.
+  final DateTime? among;
 
   /// The day's spending, written on the right.
   final String? total;
@@ -393,10 +398,13 @@ class DayHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sum = total;
+    final today = among;
     // The day large, its weekday beside it (2026-12-20); read out whole.
     final day = Semantics(
       header: true,
-      label: formatMMMEd(date),
+      label: today == null || today.year == date.year
+          ? formatMMMEd(date)
+          : '${formatYear(date.year)} ${formatMMMEd(date)}',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -404,7 +412,7 @@ class DayHeading extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(
-            '${date.day}',
+            today == null ? '${date.day}' : formatDay(date, today: today),
             style: const TextStyle(
               fontSize: TextSize.large,
               fontWeight: FontWeight.w800,
