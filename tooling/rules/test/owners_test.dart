@@ -12,7 +12,7 @@ void main() {
       loadYaml(File(p.join(root, ownersFile)).readAsStringSync()) as YamlMap;
   final items = (doc['items'] as YamlList).cast<YamlMap>();
 
-  test('owners.yaml lists the 97 single sources with unique kebab ids', () {
+  test('owners.yaml lists the 98 single sources with unique kebab ids', () {
     expect(items, hasLength(98));
     final ids = [for (final i in items) i['id'] as String];
     expect(ids.toSet(), hasLength(98));
