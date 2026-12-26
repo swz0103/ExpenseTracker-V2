@@ -534,7 +534,7 @@ const categoryIconGroups = [
       ('carCrash', '車險'),
       ('buildingEstate', '房地產'),
       ('homeShield', '房屋險'),
-      ('chartLine', '走勢'),
+      ('chartLine', Words.trend),
       ('lockDollar', '押金'),
       ('invoice', Words.invoice),
       ('transferIn', '匯入'),

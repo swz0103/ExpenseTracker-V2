@@ -6,7 +6,8 @@
 
 - 色盤與淺深兩套主題（`theme.dart` 的 `Shade` 讀色時才決定淺深）、字級（`type.dart`）、間距（`spacing.dart`）、圓角（`shape.dart`）、尺寸（`sizes.dart`）、動態時間（`motion.dart`，含減少動態與 `Motion.flingSpeed`）、觸感（`haptics.dart`）。
 - 自繪圖示 `glyphs.dart`：由 `apps/expense_tracker/tool/glyphs.py` 產生，不要手改。
-- 元件：選擇列與開關（`controls.dart`）、對話框與面板（`dialogs.dart`）、卡片、清單板、按鈕、標題（`components/`）、月曆格（`month_grid.dart`）、日期區間面板（`time_panels.dart`）、樹狀圖（`charts/`）。
+- 元件：選擇列與開關（`controls.dart`）、對話框與面板（`dialogs.dart`）、卡片、清單板、按鈕、標題（`components/`）、月曆格（`month_grid.dart`）、日期區間面板（`time_panels.dart`）、樹狀圖與價格走勢圖（`charts/`）、搜尋框（`search_box.dart`）。
+- 地標與國旗（`places/`）：26 個地方各一張小景和一面旗，全部用程式畫，跟著深淺色換色；`SceneView` 寬的那種把字的位置空出來。
 - 顯示：金額與日期怎麼寫、怎麼念（`display/`），狀態徽章的樣子（`status_look.dart`）。
 - 表單的離開規則 `EditGuard`（[D83](../../docs/decisions.md#d83)：有改動先問「要捨棄修改嗎？」）、設定搜尋的 `SettingTopic` 與 `Findable`、底部提示 `showNoteAnywhere`（`feedback.dart`）、測試找控制項用的 `keys.dart`。
 - 全 App 共用的用詞：`words/`（狀態、進度、完成提示）。

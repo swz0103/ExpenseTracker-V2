@@ -335,16 +335,7 @@ class TransferEnds extends StatelessWidget {
       after: moved ? '變 ${_held(to, toAfter)}' : '餘額 ${_held(to, toNow)}',
       onTap: onPickTo,
     );
-    final swap = IconButton(
-      tooltip: '對調',
-      onPressed: onSwap,
-      style: IconButton.styleFrom(
-        backgroundColor: AppColors.white,
-        elevation: 2,
-        shadowColor: AppColors.lift,
-      ),
-      icon: const GlyphIcon(Glyph.arrow, size: 18, color: AppColors.transfer),
-    );
+    final swap = SwapButton(onPressed: onSwap);
     // With large text one above the other, each as wide as the page: side
     // by side, half a phone leaves a nine-digit balance no room.
     if (largeText(context)) {

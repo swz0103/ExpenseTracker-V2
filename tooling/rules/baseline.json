@@ -54,7 +54,7 @@
     "apps/expense_tracker/lib/src/features/categories/forms/category_form_widgets.dart": 2,
     "apps/expense_tracker/lib/src/features/categories/model/category_form.dart": 1,
     "apps/expense_tracker/lib/src/features/categories/ui/categories_page.dart": 7,
-    "apps/expense_tracker/lib/src/features/entries/forms/compose_cards.dart": 7,
+    "apps/expense_tracker/lib/src/features/entries/forms/compose_cards.dart": 6,
     "apps/expense_tracker/lib/src/features/entries/forms/compose_chips.dart": 4,
     "apps/expense_tracker/lib/src/features/entries/forms/compose_widgets.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_amount.dart": 7,

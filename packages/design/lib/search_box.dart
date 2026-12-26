@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:design/design_system.dart';
-import 'package:design/glyphs.dart';
-import 'package:design/shape.dart';
-import 'package:design/sizes.dart';
-import 'package:design/spacing.dart';
-import 'package:design/theme.dart';
-
-import '../messages/settings_messages.dart';
+import 'design_system.dart';
+import 'glyphs.dart';
+import 'shape.dart';
+import 'sizes.dart';
+import 'spacing.dart';
+import 'theme.dart';
+import 'words/words.dart';
 
 /// How long a search waits after the last letter typed before the book
 /// is searched again: typing a word searches once, not once per letter.
@@ -18,17 +17,21 @@ const searchPause = Duration(milliseconds: 250);
 /// The look of a box to search in: a white pill as high as a button
 /// ([Controls.button]) in the 48 dp it is pressed in, with a magnifier
 /// and what may be typed ([hint]), and a clear button once something is
-/// ([onClear], null while nothing is).
+/// ([onClear], null while nothing is). On a sheet ([onSheet]), white
+/// itself, the pill is grey as a sheet's other fields are.
 InputDecoration searchBoxLook(
   BuildContext context, {
   required String hint,
   required VoidCallback? onClear,
+  bool onSheet = false,
 }) => InputDecoration(
   hintText: hint,
   hintMaxLines: hintLines(context),
+  // With large text the hint takes lines what is typed does not need.
+  maintainHintSize: false,
   isDense: true,
   filled: true,
-  fillColor: AppColors.field,
+  fillColor: onSheet ? AppColors.surface : AppColors.field,
   contentPadding: const EdgeInsets.symmetric(vertical: Space.s3),
   prefixIcon: const Padding(
     padding: EdgeInsets.all(Space.s3),
@@ -37,7 +40,7 @@ InputDecoration searchBoxLook(
   suffixIcon: onClear == null
       ? null
       : IconButton(
-          tooltip: SettingsWords.clearSearch,
+          tooltip: Words.clearSearch,
           onPressed: onClear,
           icon: const GlyphIcon(Glyph.close, size: 14, color: AppColors.muted),
         ),

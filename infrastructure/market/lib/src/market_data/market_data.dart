@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:core/foundation_values.dart';
 
 import 'day_rates.dart';
+import 'rate_days.dart';
 
 export 'day_rates.dart' show DayRates;
+export 'rate_days.dart' show RateDay;
 
 /// Every value here is informational. What was actually traded or
 /// converted is what the user books.
@@ -198,6 +200,22 @@ final class MarketDataGateway {
         if (code != _eur.code) code,
     ].join(','),
   });
+
+  /// The rates of [codes] on each day since [from], as [ratesUri]: the
+  /// weekends stand as the Friday before them.
+  static Uri daysUri(Iterable<String> codes, BusinessDate from) =>
+      Uri.https(ratesUri.host, ratesUri.path, {
+        'base': _eur.code,
+        'quotes': [
+          Currency.ntd,
+          for (final code in codes)
+            if (code != _eur.code && code != Currency.ntd) code,
+        ].join(','),
+        'from': '$from',
+      });
+
+  static bool _isDays(Uri uri) =>
+      uri.host == ratesUri.host && uri.queryParameters.containsKey('from');
 
   /// TAIFEX's rates of each day of the month (每日外幣參考匯率), read when
   /// [ratesUri] cannot be: from the exchange itself, but for fewer
@@ -628,6 +646,20 @@ final class MarketDataGateway {
     return MarketResult(first.state, value: kept, reason: first.reason);
   }
 
+  /// What [codes] were worth on each day since [from], for 匯率: a run of
+  /// them has no second source, so an older copy stands in, stale.
+  Future<MarketResult<List<RateDay>>> rateDays(
+    Iterable<String> codes,
+    BusinessDate from,
+  ) async {
+    final fetched = await _fetch(daysUri(codes, from));
+    return MarketResult(
+      fetched.state,
+      value: fetched.snapshot?.days,
+      reason: fetched.reason,
+    );
+  }
+
   /// Whether [day] is after today in Taipei.
   bool _ahead(BusinessDate day) => day.compareTo(_taipeiDate(_clock())) > 0;
 
@@ -694,17 +726,20 @@ final class MarketDataGateway {
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
         final snapshot = _Snapshot(now);
-        final ofRates = uri == ratesUri || uri == spareRatesUri;
+        final ofRates = uri.host == ratesUri.host || uri == spareRatesUri;
+        final today = _taipeiDate(now.value);
         // A page that is not the source's, such as a maintenance page
         // sent with 200, fails like a bad status: the last good snapshot
         // stands in, stale, rather than being replaced by it, and the
         // source is asked again after [retryAfter].
         try {
           final decoded = await _decode(response.body);
-          if (ofRates) {
+          if (_isDays(uri)) {
+            snapshot.days = readRateDays(decoded, today: today);
+          } else if (ofRates) {
             snapshot.rates = uri == ratesUri
-                ? readRates(decoded, now, today: _taipeiDate(now.value))
-                : readSpareRates(decoded, now, today: _taipeiDate(now.value));
+                ? readRates(decoded, now, today: today)
+                : readSpareRates(decoded, now, today: today);
           } else {
             snapshot.decoded = decoded;
           }
@@ -758,6 +793,7 @@ final class _Snapshot {
   Object? decoded;
   Map<String, Map<String, Object?>>? _rows;
   DayRates? rates;
+  List<RateDay>? days;
 
   /// The row for [symbol]; a symbol listed twice makes the snapshot
   /// unusable for it.

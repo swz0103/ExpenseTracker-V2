@@ -208,6 +208,14 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 - App 的實作是 `app/ledger_lottery.dart` 的 `LedgerLottery`：發票是備註裡有發票號碼的支出（`modules/import_export` 的 `invoiceNumberIn` 寫和讀同一個格式），帳本不多存任何東西。
 - 號碼的下載與保存留在 App：`features/lottery/model/lottery_feed.dart` 的 `LotteryFeed`（什麼時候下載）、`lottery_numbers.dart`（存在 `settings/lottery.json`，不進備份，隨時可以再下載）與 `app/android/lottery_adapter.dart`（連線）。
 
+### rates
+
+- `lib/src/calc`：`Exchange`（正在換算的那一筆）、`RateDays`（最近幾天的匯率與一週漲跌）與 `RateLine`（一個幣別一年的走勢）。只給人看，帳本的淨值不用這些數字。
+- `lib/src/feature`：匯率頁、選地方的面板、走勢頁與更多頁的按鈕。地標與國旗在 `packages/design` 的 `lib/places/`，價格走勢圖在 `lib/charts/price_chart.dart`（投資模組的持股頁也用它）。
+- App 的實作是 `app/ledger_rates.dart` 的 `LedgerRates`；換算的金額用 App 的計算機輸入（`install` 的 `type`）。
+- 下載與保存留在 App：`features/rates/model/rate_feed.dart` 的 `RateFeed`（什麼時候下載、一年的走勢當天只問一次）、`rates_kept.dart`（最近的匯率與選了哪些地方，存在 `settings/rates.json`，不寫金額、不進備份）與 `app/android/rates_adapter.dart`（連線走 `infrastructure/market` 的 `MarketDataGateway.rateDays`）。
+- 從外幣帳戶打開時，`ModuleRoute.from` 記著是哪個帳戶，返回就回到那裡。
+
 ### captures
 
 - `lib/src/calc`：`NoticeReader`（讀得懂的銀行通知）、`MailReader`（讀得懂的信：去哪找、每一列怎麼讀；財政部的讀附檔，用 `packages/domain` 的 `readInvoiceLines`）、`draftsOf`（入帳後會是什麼樣子、像不像記過了）、`groupsOf`（一張卡一組，發票自己一組）與 `sureOf`（什麼都不用問、可以自動入帳的）。

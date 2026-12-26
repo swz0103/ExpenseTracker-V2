@@ -18,6 +18,8 @@ import '../../core/platform/sync_job.dart';
 import '../../core/ledger/ledger.dart';
 import '../saved_choices.dart';
 import 'seed_lottery.dart';
+import 'seed_rates.dart';
+import '../../features/rates/model/rate_feed.dart';
 import '../../core/platform/screen_privacy.dart';
 import '../../features/backup/model/backup_manager.dart';
 import '../../features/reminders/model/reminder_alerts.dart';
@@ -29,17 +31,26 @@ import 'package:core/time/utc_days.dart';
 /// nowhere, 讀刷卡通知 and 從 Gmail 帶入 turned on and off here, screen hiding kept in memory, made-up daily closes and keys
 /// that keep nothing, so 通知與提醒, 安全, 備份與還原, their panels and
 /// each holding's chart can be looked at; nothing leaves the browser. The
-/// invoice lottery's numbers of 2026 are put among the [preferences].
+/// invoice lottery's numbers of 2026 are put among the [preferences], and
+/// the rates are made up.
 ({
   Notifier notifier,
   ScreenPrivacy privacy,
   DemoPrices market,
   BackupManager backupManager,
   CaptureSources captures,
+  RateFeed rates,
 })
 previewServices(SavedChoices preferences, {Ledger Function()? ledger}) {
   preferences.lottery.keep(demoNumbers());
+  final book = ledger;
+  final today = book == null ? AppClock.today : () => book().today;
   return (
+    rates: RateFeed(
+      preferences.rates,
+      port: DemoRates(today: today),
+      today: today,
+    ),
     notifier: Notifier(const _NoNotifications(), preferences.reminders),
     privacy: ScreenPrivacy.inMemory(),
     market: DemoPrices(ledger),

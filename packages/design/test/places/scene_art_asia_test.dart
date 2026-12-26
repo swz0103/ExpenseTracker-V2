@@ -1,0 +1,37 @@
+import 'package:design/places/scene_art_asia.dart';
+import 'package:design/places/scene_brush.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/drawn.dart';
+import '../support/scenes.dart';
+
+/// The postcards of Asia: each place stands at the foot, and leaves the
+/// sky to what is written on it.
+void main() {
+  test('each stands on the ground and leaves the words their sky', () async {
+    expect(asiaScenes, hasLength(12));
+    final sky = await card('none');
+    final wide = await head('none');
+    for (final code in asiaScenes.keys) {
+      cardLeavesTheWords(await card(code), sky, code);
+      headLeavesTheWords(await head(code), wide, code);
+    }
+  });
+
+  test('each has the one warm light in it', () async {
+    for (final code in asiaScenes.keys) {
+      expect(litIn(await card(code)), greaterThan(20), reason: code);
+      expect(litIn(await head(code)), greaterThan(100), reason: code);
+    }
+  });
+
+  test('the one with a mountain has snow on it', () async {
+    final scene = await head('JPY');
+    expect(
+      [for (var y = 0; y < scene.height; y++) ...scene.row(y)]
+          .where((c) => near(c, SceneBrush.snow))
+          .length,
+      greaterThan(100),
+    );
+  });
+}

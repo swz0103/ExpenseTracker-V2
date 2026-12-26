@@ -1,16 +1,14 @@
-import 'package:flutter/material.dart';
-
 import 'package:core/money/typed_text.dart' show searchKey;
-
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/search_box.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
+import 'package:flutter/material.dart';
 
 import '../messages/icon_messages.dart';
 import 'icons.dart';
 import 'narrow_row.dart';
-import 'search_box.dart';
 
 /// Groups of marks to choose from: each group's name, and its marks as
 /// the key the ledger keeps and the name under it.
@@ -137,6 +135,7 @@ class _IconPickerState extends State<_IconPicker> {
                   context,
                   hint: IconWords.hint,
                   onClear: _closeSearch,
+                  onSheet: true,
                 ),
                 onChanged: (_) => _show(() {}),
               )

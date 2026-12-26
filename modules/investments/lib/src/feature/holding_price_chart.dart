@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:core/percent/percent.dart' show ratioTenths;
 import 'package:core/time/utc_days.dart';
+import 'package:design/charts/price_chart.dart';
 import 'package:design/charts/trend_line.dart' show TrendPoint;
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
@@ -15,7 +17,7 @@ import 'package:ledger_entries/model.dart' show Entry;
 
 import '../model/investments_book.dart';
 import '../model/words.dart';
-import 'holding_price_line.dart';
+import 'holding_price_legend.dart';
 import 'holding_price_reading.dart';
 
 /// The holding's daily closes as a line over 1月, 3月, 6月, 1年 or 全部, on
@@ -101,7 +103,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// What the finger reads: the day under it, kept by date while the
   /// line fills, or the buys picked. Only the reading and the mark on the
   /// line hear it, so a drag builds nothing else (review 155 R155-2).
-  final _finger = ValueNotifier<PriceFinger>(const (day: null, buys: null));
+  final _finger = ValueNotifier<PriceFinger<Entry>>(const (
+    day: null,
+    buys: null,
+  ));
   var _loading = false;
 
   /// Whether the last reading of the closes failed.
@@ -213,8 +218,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     _closes = closes;
     _averages = all.averages;
     _points = [
-      for (final (day, close) in closes)
-        (day: day, value: HoldingPriceLine.hundredths(close)),
+      for (final (day, close) in closes) (day: day, value: _hundredths(close)),
     ];
     _circled = _circles();
     // The line filling in keeps what the finger reads: the same day while
@@ -304,7 +308,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
           ? AppColors.ink
           : AppColors.ofMarket(closes.last.$2 - closes.first.$2),
     );
-    Widget reading(PriceFinger read) => HoldingPriceReading(
+    Widget reading(PriceFinger<Entry> read) => HoldingPriceReading(
       closes: closes,
       averages: _averages,
       day: read.day,
@@ -323,11 +327,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
           ..._line(closes, color, reading)
         else
           SizedBox(
-            height: HoldingPriceLine.heightOf(context),
+            height: PriceChart.heightOf(context),
             child: Column(
               children: [
                 SizedBox(
-                  height: HoldingPriceLine.headOf(context),
+                  height: PriceChart.headOf(context),
                   child: reading((day: null, buys: null)),
                 ),
                 Expanded(child: Center(child: _none())),
@@ -347,6 +351,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
     );
   }
 
+  /// [price] as the chart places it: a share price has two decimals at
+  /// most; and how one so placed is written.
+  static int _hundredths(double price) => roundHalfAwayFromZero(price, 2);
+  static String _written(int price, {int? step}) => stockPrice(price / 100);
+
   /// Why there is no line yet, or none at all.
   Widget _none() => Sentence(
     _loading
@@ -363,14 +372,20 @@ class _PriceChartState extends State<HoldingPriceChart> {
   List<Widget> _line(
     List<(DateTime, double)> closes,
     Color color,
-    Widget Function(PriceFinger read) reading,
+    Widget Function(PriceFinger<Entry> read) reading,
   ) {
     final price = widget.price;
     final typed = price != null && price != closes.last.$2;
     return [
-      HoldingPriceLine(
+      PriceChart<Entry>(
         points: _points,
-        average: widget.hidden ? 0 : widget.average,
+        written: _written,
+        guide: widget.hidden || widget.average <= 0
+            ? null
+            : (
+                value: _hundredths(widget.average),
+                words: ChartWords.averageOf(stockPrice(widget.average)),
+              ),
         buys: _circled,
         color: color,
         spoken: _spoken(closes, _range(closes)),

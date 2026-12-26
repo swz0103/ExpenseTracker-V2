@@ -6,7 +6,7 @@ library;
 
 import 'dart:async';
 
-import 'package:ledger_investments/testing.dart';
+import 'package:design/charts/price_chart.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -14,9 +14,10 @@ import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/sync_job.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_investments/testing.dart';
 
-import '../../support/places.dart';
 import '../../support/investments_pages.dart';
+import '../../support/places.dart';
 
 /// Closes from the exchanges: one a day, rising by one each day, from
 /// [start]; [asked] keeps each span asked for.

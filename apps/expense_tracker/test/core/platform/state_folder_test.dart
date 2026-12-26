@@ -117,8 +117,9 @@ void main() {
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
     // plan was first seen, whether Gmail is read and up to when, the
-    // last bill read and what the bills open with, and
-    // whether purchases heard of are booked by themselves.
+    // last bill read and what the bills open with, whether purchases
+    // heard of are booked by themselves, and 匯率's rates and how that
+    // page was left.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -135,6 +136,10 @@ void main() {
       'mailBill',
       'billPassword',
       'bookSure',
+      'rateDays',
+      'ratePlaces',
+      'rateCurrency',
+      'rateBack',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});

@@ -12,6 +12,7 @@ import 'package:vault/ledger_vault.dart';
 import 'android/background_backup_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
+import 'android/rates_adapter.dart';
 import 'capture_services.dart';
 import 'lottery_mornings.dart';
 import 'android/market_cache_adapter.dart';
@@ -40,6 +41,7 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/entries/forms/receipt_images.dart';
 import '../features/investments/model/market_feed.dart';
 import '../features/lottery/model/lottery_feed.dart';
+import '../features/rates/model/rate_feed.dart';
 import '../features/captures/model/self_booked.dart';
 import '../features/overview/model/home_widget.dart';
 import '../features/overview/ui/overview.dart' show widgetBookOf;
@@ -233,6 +235,12 @@ final class LifecycleServices {
 
   /// The invoice lottery's winning numbers and their download.
   late final lottery = LotteryFeed(preferences.lottery, port: _lotteryPort);
+
+  /// The rates 匯率 shows and their download, only while it is open.
+  late final rates = RateFeed(
+    preferences.rates,
+    port: GatewayRatePort(MarketDataGateway(transport: _transport)),
+  );
 
   /// What hears of purchases for 通知匣 (自動帶入).
   late final captures = CaptureServices(
@@ -554,6 +562,7 @@ final class LifecycleServices {
     phone?.dispose();
     _market?.dispose();
     lottery.dispose();
+    rates.dispose();
     captures.dispose();
     _update?.dispose();
   }
