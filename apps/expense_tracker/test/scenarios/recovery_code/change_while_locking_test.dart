@@ -41,9 +41,10 @@ void main() {
   );
 
   // Review 147's probe Q8, 20 times: on 9f4e6c0 every run left C in
-  // effect, unseen, its sealed copy deleted, and the opening on A.
-  test('locked and unlocked while a new code is made, 20 times', () async {
-    for (var run = 0; run < 20; run++) {
+  // effect, unseen, its sealed copy deleted, and the opening on A. A test
+  // each: all in one, a busy runner took them past a test's 30 seconds.
+  for (var run = 0; run < 20; run++) {
+    test('locked and unlocked while a new code is made, $run of 20', () async {
       final s = Startup(vault());
       final first = await s.setUp(_password);
       s.takeRecoveryCode();
@@ -59,25 +60,22 @@ void main() {
       final shown = s.takeRecoveryCode();
       final held = (s.state as Ready).vault;
       final disk = onDisk();
-      expect(held.keys.keyring.encode(), disk.encode(), reason: 'run $run');
+      expect(held.keys.keyring.encode(), disk.encode());
       if (made != null && await opens(disk, made)) {
-        expect(shown, made, reason: 'in effect, so shown (run $run)');
-        expect(sealed(), isTrue, reason: 'kept until seen (run $run)');
+        expect(shown, made, reason: 'in effect, so shown');
+        expect(sealed(), isTrue, reason: 'kept until seen');
       } else {
-        expect(await opens(disk, first), isTrue, reason: 'run $run');
-        expect(shown, isNull, reason: 'run $run');
+        expect(await opens(disk, first), isTrue);
+        expect(shown, isNull);
       }
       // A change of the keys from this opening keeps whichever code is
       // in effect.
       final code = shown ?? first;
       await held.updateKeys(await held.keys.changePassword('$_password!'));
-      expect(await opens(onDisk(), code), isTrue, reason: 'run $run');
+      expect(await opens(onDisk(), code), isTrue);
       s.lock();
-      for (final f in directory.listSync()) {
-        f.deleteSync(recursive: true);
-      }
-    }
-  });
+    });
+  }
 
   test('a new code asked for by an opening locked meanwhile changes no '
       'keys, and its sealed copy goes at the next unlock', () async {

@@ -19,5 +19,8 @@
   "100k_memory_mb": 950,
   "first_screen_ms": 300,
   "10k_first_screen_ms": 500,
-  "100k_first_screen_ms": 2200
+  "100k_first_screen_ms": 2200,
+  "startup_lock_ms": 160,
+  "startup_overview_ms": 2600,
+  "100k_keep_beside_backup_p95_us": 16700
 }

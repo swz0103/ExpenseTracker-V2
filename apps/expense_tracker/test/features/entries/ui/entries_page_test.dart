@@ -122,8 +122,7 @@ void main() {
     expect(list.offset, 0);
 
     scrolled(40);
-    await tester.tap(find.widgetWithText(ChoicePill, '支出'));
-    await tester.pumpAndSettle();
+    await go(tester, ['支出']);
     expect(list.offset, 0);
   });
 
