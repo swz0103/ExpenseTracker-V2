@@ -1,3 +1,4 @@
+import 'package:design/haptics.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
@@ -223,6 +224,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(ledger.entries.byId('lent1'), isNull);
     expect(find.text('已刪除 2 筆'), findsOneWidget);
+  });
+
+  testWidgets('a row held down answers with a heavier tap than a choice '
+      '(F74)', (tester) async {
+    final played = Haptics.perform;
+    addTearDown(() => Haptics.perform = played);
+    await show(tester, 360, 1, height: 800, book: shared(count: 1));
+    await go(tester, ['紀錄']);
+    final felt = <HapticKind>[];
+    Haptics.perform = felt.add;
+    await tester.longPress(find.byKey(const ValueKey('paid0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(Keys.menu(RecordMenuWords.pickMany)), findsOneWidget);
+    expect(felt, [HapticKind.heavy]);
   });
 
   test('a category\'s name alone finds its entries (R159-11)', () {

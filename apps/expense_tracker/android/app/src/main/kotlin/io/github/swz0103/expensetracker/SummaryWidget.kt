@@ -118,6 +118,18 @@ class SummaryWidget : AppWidgetProvider() {
             views.setViewVisibility(id, View.VISIBLE)
             views.setProgressBar(id, 100, progress, false)
             views.setInt(id, "setSecondaryProgress", shown.pace ?: 0)
+            fillBar(views, id, shown.state)
+        }
+
+        /**
+         * The colour of the bar [id] for [state], as of the words beside it
+         * ([stateColor]): 超支 is red. Always set, for a launcher keeps the
+         * colour a bar had before. Android 11 and older cannot be told a
+         * colour here: the bar stays blue, and the words say it.
+         */
+        fun fillBar(views: RemoteViews, id: Int, state: String) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+            views.setColorStateList(id, "setProgressTintList", WidgetView.barColor(state))
         }
 
         /**
@@ -137,6 +149,10 @@ class SummaryWidget : AppWidgetProvider() {
 
 /** What 本月概況 shows for a snapshot; kept apart from Android to be tested. */
 internal object WidgetView {
+    /** The colour a budget bar is filled with in [state]. */
+    fun barColor(state: String): Int =
+        if (state == "over") R.color.widget_expense_button else R.color.widget_fill
+
     /**
      * Each kind of widget [placed] (with its ids on the home screen)
      * given the views [draw] makes of what is [shown], with [update]: what
