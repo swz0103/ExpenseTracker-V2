@@ -135,9 +135,7 @@ void main() {
   test('a shop renamed in 記一筆 is known by that name from then on', () {
     final ledger = bookOf();
     final book = LedgerCaptures(ledger);
-    ledger.captureCommands.hear([
-      captureOf('a', merchant: 'SPOTIFY*MEMBER'),
-    ]);
+    ledger.captureCommands.hear([captureOf('a', merchant: 'SPOTIFY*MEMBER')]);
     ledger.entryCommands.add(
       Entry(
         id: 'capture-a',
@@ -158,10 +156,7 @@ void main() {
           at: DateTime.utc(2026, 12, 21, 9),
         ),
       ]);
-    expect(
-      book.lastBookedAt('SPOTIFY*MEMBER')?.merchant,
-      'Spotify Premium',
-    );
+    expect(book.lastBookedAt('SPOTIFY*MEMBER')?.merchant, 'Spotify Premium');
     final next = draftsOf(book).single.entry;
     expect(
       (next.id, next.merchant, next.category),
