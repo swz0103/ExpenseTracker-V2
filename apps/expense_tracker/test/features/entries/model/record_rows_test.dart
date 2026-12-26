@@ -68,7 +68,7 @@ void main() {
         month: (ledger.today.year, ledger.today.month),
         words: words,
       ),
-      (e) => filter.shows(ledger, e),
+      (e) => filter.shows(ledger.accounts, ledger.categories, e),
       ledger.entryQueryService,
     );
 
@@ -146,7 +146,8 @@ void main() {
             if (a.kind == AccountKind.receivable) a,
         ]) {
           final filter = EntryFilter(account: person.id);
-          bool shows(Entry e) => filter.shows(ledger, e);
+          bool shows(Entry e) =>
+              filter.shows(ledger.accounts, ledger.categories, e);
           // Month by month, as the page is stepped through.
           var net = 0;
           for (var m = 0; m < 9; m++) {

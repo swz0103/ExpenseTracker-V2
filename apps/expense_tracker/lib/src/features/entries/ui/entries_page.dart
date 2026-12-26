@@ -194,7 +194,7 @@ class _EntriesPageState extends State<EntriesPage>
         from: range?.start,
         to: range?.end,
       ),
-      (e) => filter.shows(ledger, e),
+      (e) => filter.shows(ledger.accounts, ledger.categories, e),
       ledger.entryQueryService,
     );
   }
