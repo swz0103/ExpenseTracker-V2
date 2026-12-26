@@ -4,11 +4,14 @@ import 'package:design/picture.dart';
 
 import 'period_charts.dart';
 
+import 'package:core/time/utc_days.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
+import 'category_bubbles.dart';
+import 'category_trends.dart';
 import 'report_book.dart';
 import 'compare_section.dart';
 
@@ -18,7 +21,6 @@ import '../calc/report_period.dart';
 import 'report_blocks.dart';
 import 'report_habits.dart';
 
-import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
 
@@ -65,7 +67,7 @@ class ReportsPageState extends State<ReportsPage> {
     ReportPeriod period,
   ) async {
     try {
-      final picture = await pictureOf(_picture);
+      final picture = await pictureOf(_picture, title: period.title);
       if (picture == null) return;
       final saved = await save(
         ReportWords.pictureName(period.title.replaceAll(RegExp(r'[ /]'), '')),
@@ -105,7 +107,70 @@ class ReportsPageState extends State<ReportsPage> {
   void _choose(int index) =>
       _show(ReportPeriod.of(ReportSpan.values[index], _today));
 
-  void _step(int by) => _show(_period.step(by));
+  /// What going to the period before or after does: none before the
+  /// book's first day, none that has not started.
+  VoidCallback? _step(int by) {
+    final there = by < 0
+        ? _period.from.isAfter(widget.book.reads.firstDay)
+        : !_period.next.isAfter(_today);
+    return there ? () => _show(_period.step(by)) : null;
+  }
+
+  /// Back to the month, quarter or year today is in, from another one.
+  (String, VoidCallback)? get _back {
+    final now = ReportPeriod.of(_period.span, _today);
+    final words = ReportWords.backTo(_period.span);
+    return words == null || _period.start == now.start
+        ? null
+        : (words, () => _show(now));
+  }
+
+  /// Picks another period of the same length, or both ends of 自訂.
+  Future<void> _pickPeriod() async {
+    final from = _period.start;
+    final (firstYear, lastYear) = (
+      widget.book.reads.firstDay.year,
+      _today.year,
+    );
+    final DateTime? start;
+    switch (_period.span) {
+      case ReportSpan.custom:
+        return _pickRange();
+      case ReportSpan.month:
+        final picked = await pickMonth(
+          context,
+          chosen: (from.year, from.month),
+          now: (_today.year, _today.month),
+          latest: (_today.year, _today.month),
+          firstYear: firstYear,
+        );
+        start = picked == null ? null : DateTime.utc(picked.$1, picked.$2);
+      case ReportSpan.quarter:
+        start = await pickPart(
+          context,
+          chosen: from,
+          year: from.year,
+          firstYear: firstYear,
+          lastYear: lastYear,
+          columns: 4,
+          parts: (year) => [
+            for (var q = 1; q <= 4; q++)
+              if (monthStart(DateTime.utc(year), q * 3 - 3) case final first)
+                (ReportWords.quarterName(q), first, !first.isAfter(_today)),
+          ],
+        );
+      case ReportSpan.year:
+        final year = await pickYear(
+          context,
+          chosen: from.year,
+          first: firstYear,
+          last: lastYear,
+        );
+        start = year == null ? null : DateTime.utc(year);
+    }
+    if (start == null || !mounted) return;
+    _show(ReportPeriod.of(_period.span, start));
+  }
 
   Future<void> _pickRange() async {
     final first = widget.book.reads.firstDay;
@@ -137,63 +202,63 @@ class ReportsPageState extends State<ReportsPage> {
         final report = _current;
         final period = _period;
         final today = report.today;
-        final from = period.from;
         final to = period.to;
-        return HeadedList(
-          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
-          header: _header(period),
-          children: [
-            Segments(
-              labels: ReportWords.spans,
-              selected: period.span.index,
-              onChanged: (i) {
-                if (i == ReportSpan.custom.index) {
-                  _pickRange();
-                } else {
-                  _choose(i);
-                }
-              },
-            ),
-            StepSwitch(
-              label: period.title,
-              previousLabel: ReportWords.previous,
-              nextLabel: ReportWords.next,
-              style: const TextStyle(
-                fontSize: TextSize.title,
-                fontWeight: FontWeight.w700,
+        return SidewaysSteps(
+          onPrevious: _step(-1),
+          onNext: _step(1),
+          child: HeadedList(
+            padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
+            header: _header(period),
+            children: [
+              Segments(
+                labels: ReportWords.spans,
+                selected: period.span.index,
+                onChanged: (i) {
+                  if (i == ReportSpan.custom.index) {
+                    _pickRange();
+                  } else {
+                    _choose(i);
+                  }
+                },
               ),
-              onPrevious: from.isAfter(book.reads.firstDay)
-                  ? () => _step(-1)
-                  : null,
-              onNext: period.next.isAfter(today) ? null : () => _step(1),
-              onLabelTap: _pickRange,
-              labelHint: ReportWords.choosePeriod,
-            ),
-            // What 存成圖片 saves: the period's sums, on the page's own
-            // background.
-            RepaintBoundary(
-              key: _picture,
-              child: ColoredBox(
-                color: AppColors.paper,
-                child: ReportHero(
-                  book: book,
-                  income: report.income,
-                  expense: report.expense,
-                  dividends: report.dividends,
-                  lastExpense: report.lastExpense,
-                  until: to.isAfter(today) ? today : null,
+              PeriodSwitch(
+                label: period.name,
+                beside: period.beside,
+                spoken: period.title,
+                previousLabel: ReportWords.previous,
+                nextLabel: ReportWords.next,
+                onPrevious: _step(-1),
+                onNext: _step(1),
+                onPick: _pickPeriod,
+                pickHint: ReportWords.choosePeriod,
+                back: _back,
+              ),
+              // What 存成圖片 saves: the period's sums, on the page's own
+              // background.
+              RepaintBoundary(
+                key: _picture,
+                child: ColoredBox(
+                  color: AppColors.paper,
+                  child: ReportHero(
+                    book: book,
+                    income: report.income,
+                    expense: report.expense,
+                    dividends: report.dividends,
+                    lastExpense: report.lastExpense,
+                    until: to.isAfter(today) ? today : null,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: Space.s3),
-            BigSegments(
-              items: _tabs,
-              selected: _tab,
-              onChanged: (i) => setState(() => _tab = i),
-            ),
-            const SizedBox(height: Space.s3),
-            _tabBody(report, period),
-          ],
+              const SizedBox(height: Space.s3),
+              BigSegments(
+                items: _tabs,
+                selected: _tab,
+                onChanged: (i) => setState(() => _tab = i),
+              ),
+              const SizedBox(height: Space.s3),
+              _tabBody(report, period),
+            ],
+          ),
         );
       },
     );
@@ -220,7 +285,6 @@ class ReportsPageState extends State<ReportsPage> {
     final book = widget.book;
     final buckets = _bars(report);
     final byMonth = period.span != ReportSpan.month;
-    final biggest = report.names.isEmpty ? null : report.names.first;
     return switch (_tab) {
       0 => Sections([
         ?reportPlannedRow(book, report),
@@ -230,15 +294,8 @@ class ReportsPageState extends State<ReportsPage> {
         if (report.count == 0) _nothing,
       ]),
       1 => Sections([
-        if (biggest != null)
-          TitleRow(
-            ReportWords.biggest(
-              biggest,
-              wholePercent(report.spending[biggest]!, report.spentOnBlocks),
-            ),
-          ),
-        section(null, _mix(report)),
-        if (biggest == null && report.refunded.isEmpty)
+        section(null, _mix(report, byMonth)),
+        if (report.names.isEmpty && report.refunded.isEmpty)
           const EmptyState(
             glyph: Glyph.grid,
             color: AppColors.faint,
@@ -305,62 +362,51 @@ class ReportsPageState extends State<ReportsPage> {
   /// figures of the stretch picked, and what the period's net worth did.
   Widget _flowChart(Report report, List<PeriodBucket> buckets) {
     final book = widget.book;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s4,
-        Space.s3,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.group,
-        borderRadius: BorderRadius.circular(Radii.largeIncreased),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _flowKeys,
-          const SizedBox(height: Space.s2),
-          ValueListenableBuilder(
-            valueListenable: _stretch,
-            builder: (context, selected, _) {
-              final readout = selected == null || selected >= buckets.length
-                  ? null
-                  : buckets[selected];
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PeriodBars(
-                    buckets: buckets,
-                    worth: report.worth,
-                    selected: selected,
-                    onSelect: (i) => _stretch.value = i,
-                    spoken: (b) => ReportWords.stretchSpoken(
-                      _stretchName(b),
-                      book.money(b.income),
-                      book.money(b.expense),
-                    ),
+    // On the page's own ground: no block behind the chart.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _flowKeys,
+        const SizedBox(height: Space.s2),
+        ValueListenableBuilder(
+          valueListenable: _stretch,
+          builder: (context, selected, _) {
+            final readout = selected == null || selected >= buckets.length
+                ? null
+                : buckets[selected];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PeriodBars(
+                  buckets: buckets,
+                  worth: report.worth,
+                  selected: selected,
+                  onSelect: (i) => _stretch.value = i,
+                  spoken: (b) => ReportWords.stretchSpoken(
+                    _stretchName(b),
+                    book.money(b.income),
+                    book.money(b.expense),
                   ),
-                  const SizedBox(height: Space.s2),
-                  ReportReadout(
-                    book: book,
-                    label: readout == null
-                        ? ReportWords.wholePeriod
-                        : _stretchName(readout),
-                    income: readout?.income ?? report.income,
-                    expense: readout?.expense ?? report.expense,
-                    worth: readout == null || selected == null
-                        ? report.worthNow
-                        : report.worth.elementAtOrNull(selected),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: Space.s2),
-          ..._worthChange(report),
-        ],
-      ),
+                ),
+                const SizedBox(height: Space.s2),
+                ReportReadout(
+                  book: book,
+                  label: readout == null
+                      ? ReportWords.wholePeriod
+                      : _stretchName(readout),
+                  income: readout?.income ?? report.income,
+                  expense: readout?.expense ?? report.expense,
+                  worth: readout == null || selected == null
+                      ? report.worthNow
+                      : report.worth.elementAtOrNull(selected),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: Space.s2),
+        ..._worthChange(report),
+      ],
     );
   }
 
@@ -458,22 +504,16 @@ class ReportsPageState extends State<ReportsPage> {
 
   /// 分類: every category ranked by what was spent, against the same time
   /// a year before; each opens its entries.
-  List<Widget> _mix(Report report) {
+  List<Widget> _mix(Report report, bool byMonth) {
     final book = widget.book;
     return [
       if (report.names.isNotEmpty) ...[
-        LayoutBuilder(
-          builder: (context, box) => reportTreemap(
-            context,
-            box,
-            book,
-            report,
-            onCategory: _showCategory,
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: Space.s2, left: Space.s1),
-          child: Text(ReportWords.arrowsMean, style: mutedSmall),
+        CategoryBubbles(book: book, report: report, onCategory: _showCategory),
+        CategoryTrends(
+          book: book,
+          report: report,
+          byMonth: byMonth,
+          onCategory: _showCategory,
         ),
       ],
       // Refunds of earlier purchases that took a category below nothing:

@@ -12,7 +12,8 @@ import '../../../support/places.dart';
 
 /// A tag's page and a merchant's in the demo book, with a second tag
 /// #旅行 added: their entries, and 改名, 合併到… and 刪除 from the ⋯ (each
-/// told with 復原, not asked first: D82),
+/// told with 復原 (D82), a merge or a delete asked first with how many it
+/// changes: A56, G27),
 /// each kept on the entries themselves.
 void main() {
   setUpAll(loadFonts);
@@ -141,14 +142,18 @@ void main() {
     expect(find.text('#出遊'), findsWidgets, reason: 'its page now');
   });
 
-  testWidgets('改名 to a tag already used merges at once, with 復原 (D82)', (
+  testWidgets('改名 to a tag already used merges once asked, with 復原 (D82)', (
     tester,
   ) async {
     await open(tester, ['#旅行']);
     final trips = tagged('旅行');
     final home = tagged('家用');
     await rename(tester, '家用');
-    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(find.text('把「#旅行」合併到「#家用」？'), findsOneWidget);
+    expect(find.text('2 筆'), findsOneWidget);
+    expect(tagged('旅行'), trips, reason: 'nothing before the yes');
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(tagged('旅行'), isEmpty);
     expect(tagged('家用'), {...trips, ...home});
     expect(find.text('已把「#旅行」合併到「#家用」'), findsOneWidget);
@@ -174,7 +179,8 @@ void main() {
     await go(tester, ['~更多選項', '合併到…']);
     expect(find.text('合併到'), findsOneWidget);
     await go(tester, ['^#旅行']);
-    expect(find.byKey(Keys.confirm), findsNothing);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(tagged('家用'), isEmpty);
     expect(tagged('旅行'), both);
     expect(find.text('#旅行'), findsWidgets, reason: 'opened on the one kept');
@@ -187,7 +193,13 @@ void main() {
     final trips = tagged('旅行');
     final count = ledger.entries.all.length;
     await go(tester, ['~更多選項', '刪除標籤']);
-    expect(find.byKey(Keys.confirm), findsNothing);
+    // No to the question: nothing is changed.
+    await tester.tap(find.byKey(Keys.confirmCancel));
+    await tester.pumpAndSettle();
+    expect(tagged('旅行'), trips);
+    await go(tester, ['~更多選項', '刪除標籤']);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(tagged('旅行'), isEmpty);
     expect(ledger.entries.all.length, count);
     expect(find.text('紀錄 · 2 筆'), findsNothing, reason: 'back on 標籤');
@@ -211,11 +223,14 @@ void main() {
     expect(find.text('紀錄'), findsWidgets);
   });
 
-  testWidgets('改名 a merchant to another merges them at once', (tester) async {
+  testWidgets('改名 a merchant to another merges them once asked', (
+    tester,
+  ) async {
     await open(tester, ['星巴克']);
     final both = {...at('星巴克'), ...at('家樂福')};
     await rename(tester, '家樂福');
-    expect(find.byKey(Keys.confirm), findsNothing);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(at('星巴克'), isEmpty);
     expect(at('家樂福'), both);
     expect(find.text('已把「星巴克」合併到「家樂福」'), findsOneWidget);
@@ -226,7 +241,9 @@ void main() {
     await open(tester, ['看全部', 'Apple']);
     final apple = at('Apple');
     await go(tester, ['~更多選項', '刪除商家']);
-    expect(find.byKey(Keys.confirm), findsNothing);
+    expect(find.text('刪除「Apple」？'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(at('Apple'), isEmpty);
     expect(
       ledger.entries.all.where((e) => e.note == 'iPhone 17'),
@@ -333,6 +350,8 @@ void main() {
     await go(tester, ['星巴克']);
     final both = {...at('星巴克'), ...at('台電')};
     await rename(tester, '台電');
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(at('台電'), both);
     expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
   });
@@ -370,6 +389,8 @@ void main() {
     await show(tester, 390, 1, book: ledger);
     await go(tester, ['更多', '標籤與商家', '星巴克']);
     await rename(tester, '公司');
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
     expect(at('公司'), both);
     expect(find.text('已把「星巴克」合併到「公司」'), findsOneWidget);
   });

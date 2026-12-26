@@ -285,7 +285,7 @@ void main() {
     await tester.tap(find.byKey(Keys.confirm));
     await tester.pumpAndSettle();
     expect(find.text('沒有新台幣的帳戶可以結清'), findsOneWidget);
-    expect(find.text('要先新增一個同幣別的帳戶來結清，還是保留「代墊朋友」不封存？'), findsOneWidget);
+    expect(find.text('先新增一個同幣別的帳戶，或保留「代墊朋友」不封存'), findsOneWidget);
     // 保留: nothing changes.
     await tester.tap(find.byKey(Keys.confirmCancel));
     await tester.pumpAndSettle();

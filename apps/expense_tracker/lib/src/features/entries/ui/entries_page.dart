@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:design/display/date.dart' show formatDayRange;
 import 'package:design/display/shown.dart';
 import 'package:design/display/amount.dart';
 
@@ -9,7 +10,6 @@ import '../../../core/widgets/pickers.dart';
 
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
-import 'package:design/motion.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -25,8 +25,8 @@ import 'entry_menu.dart';
 import 'pick_bar.dart';
 import 'week_fold.dart';
 import '../../../core/navigation/nav.dart';
-import '../../../core/widgets/balance_hero.dart';
 import '../../../core/widgets/search_box.dart';
+import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:design/spacing.dart';
 import 'package:design/words/words.dart';
@@ -34,17 +34,14 @@ import 'package:design/words/words.dart';
 import '../../../core/messages/flow_messages.dart';
 import '../../../core/messages/record_menu_messages.dart';
 
-import 'package:core/time/month_arithmetic.dart';
-
-/// 紀錄: the month's income against spending, then every entry by
-/// day, with search and filters; 設定 exports it.
+/// 紀錄: every entry of the month by day, with search and filters; what
+/// the month came to is on 首頁 (2026-12-25). 設定 exports it.
 class EntriesPage extends StatefulWidget {
   const EntriesPage({
     super.key,
     required this.ledger,
     required this.nav,
     this.search = '',
-    this.inbox,
   });
 
   final Ledger ledger;
@@ -54,9 +51,6 @@ class EntriesPage extends StatefulWidget {
   /// when opened from its tab.
   final String search;
 
-  /// The way to 通知匣, beside the title; none on 看全部.
-  final Widget? inbox;
-
   @override
   State<EntriesPage> createState() => _EntriesPageState();
 }
@@ -64,6 +58,9 @@ class EntriesPage extends StatefulWidget {
 class _EntriesPageState extends State<EntriesPage> {
   late var _month = (widget.ledger.today.year, widget.ledger.today.month);
   var _filter = const EntryFilter();
+
+  /// Whether the search's box stands in the place of the kinds.
+  late var _searching = widget.search.isNotEmpty;
 
   /// The words searched for, once typing has paused.
   late String? _search = widget.search;
@@ -92,15 +89,7 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// The title, named as its tab is (UX-08): kept, as nothing in it
   /// follows the entries.
-  late Widget _title = _titled();
-
-  Widget _titled() => PageHeader(Words.records, trailing: widget.inbox);
-
-  @override
-  void didUpdateWidget(EntriesPage old) {
-    super.didUpdateWidget(old);
-    if (old.inbox != widget.inbox) _title = _titled();
-  }
+  static const _title = PageHeader(Words.records);
 
   @override
   void dispose() {
@@ -117,11 +106,21 @@ class _EntriesPageState extends State<EntriesPage> {
     });
   }
 
-  void _clearSearch() {
+  /// Opens the search's box, ready to type in.
+  void _openSearch() {
+    setState(() => _searching = true);
+    _searchFocus.requestFocus();
+  }
+
+  /// Takes the search away, and its box.
+  void _closeSearch() {
     _typing?.cancel();
     _searchText.clear();
     _searchFocus.unfocus();
-    setState(() => _search = null);
+    setState(() {
+      _search = null;
+      _searching = false;
+    });
   }
 
   void _toggle(Entry e) {
@@ -170,12 +169,19 @@ class _EntriesPageState extends State<EntriesPage> {
   /// Moves [picked] to an account chosen, as [_pickCategory].
   Future<void> _pickAccount(List<Entry> picked) async {
     final ledger = widget.ledger;
+    final options = accountOptions(
+      ledger,
+      where: (a) => ledger.entryCommands.movesToAccount(picked, a.id),
+    );
+    if (options.isEmpty) {
+      return showNote(context, RecordMenuWords.noAccountFits);
+    }
     final id = await pickOption<String>(
       context,
       title: '改到哪個帳戶',
       selected: null,
       columns: 3,
-      options: accountOptions(ledger),
+      options: options,
     );
     if (id == null || !mounted) return;
     _done(
@@ -230,7 +236,7 @@ class _EntriesPageState extends State<EntriesPage> {
       shown.rows,
       shown.sums(reports, account),
       // Narrowed, a day is headed with what its listed entries sum to,
-      // as the balance above is.
+      // as the line above them is.
       daySums: _words.isEmpty && _filter.count == 0
           ? null
           : shown.daySums(reports, account),
@@ -292,13 +298,9 @@ class _EntriesPageState extends State<EntriesPage> {
             Expanded(
               // A swipe across the page goes to the month before or after;
               // a row's own slide, to 編輯 and 刪除, still wins on the row.
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragEnd: (details) {
-                  final speed = details.primaryVelocity ?? 0;
-                  if (speed.abs() < Motion.flingSpeed) return;
-                  _stepMonth(speed < 0 ? 1 : -1);
-                },
+              child: SidewaysSteps(
+                onPrevious: _step(-1),
+                onNext: _step(1),
                 // One line per heading and per entry: only the lines on
                 // screen are built, however many a day holds.
                 child: ListView.builder(
@@ -327,46 +329,56 @@ class _EntriesPageState extends State<EntriesPage> {
     return (last.year, last.month);
   }
 
-  /// Moves [by] months, never past [_latest].
-  void _stepMonth(int by) {
-    final (lastYear, lastMonth) = _latest;
-    final (year, month) = shiftMonth(_month.$1, _month.$2, by);
-    if (monthIndex(year, month) > monthIndex(lastYear, lastMonth)) return;
-    Haptics.selection();
-    setState(() {
-      _month = (year, month);
-      _opened.clear();
-    });
-  }
+  void _showMonth((int, int) month) => setState(() {
+    _month = month;
+    _opened.clear();
+  });
 
-  /// The search box's look, with a clear button once something is typed.
+  /// What the page lists while it is not one month's: 全部月份 for a
+  /// search, which looks through every month, or the days filtered on.
+  /// Null while it is [_month]'s.
+  String? get _beyondMonth => switch (_filter.range) {
+    _ when _words.isNotEmpty => FlowWords.everyMonth,
+    final range? => formatDayRange(
+      range.start,
+      range.end,
+      today: widget.ledger.today,
+    ),
+    null => null,
+  };
+
+  /// What a swipe across the page does: [by] months on, never past
+  /// [_latest]; nothing while the page is not one month's.
+  VoidCallback? _step(int by) => _beyondMonth != null
+      ? null
+      : MonthSwitch.step(_month, by, _showMonth, latest: _latest);
+
+  /// The search box's look, with the ✕ that closes it.
   InputDecoration _searchDecoration() => searchBoxLook(
     context,
-    hint: '搜尋紀錄',
-    onClear: _searchText.text.isEmpty ? null : _clearSearch,
+    hint: FlowWords.searchRecords,
+    onClear: _closeSearch,
   );
 
-  /// What sits above the entries: the title and month, the month's sums
-  /// or what to do with the picked entries, search and the filters on.
+  /// What sits above the entries: the title and month, what to do with
+  /// the picked entries, the kinds, search and the filters on.
   List<Widget> _head(_Shown shown) {
-    final ledger = widget.ledger;
-    final (_, month) = _month;
     final filter = _filter;
-    final words = _words;
-    final searching = words.isNotEmpty;
     final account = filter.account;
     return [
       _title,
-      // On a row of its own, in words (2026-12-20).
-      MonthSwitch(
-        month: _month,
-        latest: _latest,
-        full: true,
-        onChanged: (m) => setState(() {
-          _month = m;
-          _opened.clear();
-        }),
-      ),
+      // On a row of its own, in words (2026-12-20); what is listed instead
+      // while it is not the month's (A56, F12).
+      switch (_beyondMonth) {
+        final shown? => PeriodName(shown),
+        null => MonthSwitch(
+          month: _month,
+          now: (widget.ledger.today.year, widget.ledger.today.month),
+          latest: _latest,
+          firstYear: widget.ledger.reportService.firstDay.year,
+          onChanged: _showMonth,
+        ),
+      },
       if (_picked.isNotEmpty)
         PickBar(
           count: _picked.length,
@@ -374,43 +386,67 @@ class _EntriesPageState extends State<EntriesPage> {
           onAccount: () => _pickAccount(_pickedEntries),
           onRemove: _removePicked,
           onCancel: () => setState(_picked.clear),
-        )
-      else
-        BalanceHero(
-          ledger: ledger,
-          icon: Glyph.records,
-          label: searching
-              ? '搜尋「$words」'
-              : switch (filter.range) {
-                  final range? => '${EntryFilter.rangeLabel(range)} 結餘',
-                  null => '$month 月結餘',
-                },
-          income: shown.income,
-          expense: shown.expense,
-          // One account's: the money into and out of it, in its currency.
-          inLabel: account == null ? Words.income : FlowWords.inflow,
-          outLabel: account == null ? Words.expense : FlowWords.outflow,
-          currency: account == null ? null : ledger.account(account).currency,
-          rate: false,
-          size: 28,
         ),
-      const SizedBox(height: Space.s2),
-      EntriesSearchRow(
+      EntriesTools(
+        kind: filter.kind,
+        onKind: (kind) {
+          Haptics.selection();
+          setState(() => _filter = _filter.withKind(kind));
+        },
+        searching: _searching,
+        onSearch: _openSearch,
         text: _searchText,
         focus: _searchFocus,
         decoration: _searchDecoration,
         onChanged: _typed,
-        filterCount: filter.count,
+        filterCount: _searching ? filter.count : filter.countBesideKind,
         onFilter: _openFilter,
       ),
-      if (filter.count > 0)
+      if ((_searching ? filter.count : filter.countBesideKind) > 0)
         EntriesFilterPills(
           filter: filter,
-          accountName: account == null ? null : ledger.account(account).name,
+          withKind: _searching,
+          today: widget.ledger.today,
+          accountName: account == null
+              ? null
+              : widget.ledger.account(account).name,
           onChange: (change) => setState(() => _filter = change(_filter)),
         ),
-      if (shown.rows.isEmpty) _empty(searching || filter.count > 0),
+      if (shown.rows.isEmpty)
+        _empty(_words.isNotEmpty || filter.count > 0)
+      else if (_words.isNotEmpty ||
+          filter.countBesideKind > 0 ||
+          filter.kind == KindFilter.card)
+        _sum(shown),
     ];
+  }
+
+  /// What the listed entries come to, while they are narrowed to what no
+  /// other page sums: a kind alone is on 首頁. One account's is the money
+  /// into and out of it, in its currency (R159-1).
+  Widget _sum(_Shown shown) {
+    final ledger = widget.ledger;
+    final account = _filter.account;
+    String money(int value) => account == null
+        ? ledger.money(value)
+        : ledger.moneyIn(value, ledger.account(account).currency);
+    return EntriesSum(
+      count: countOf(shown.rows.length, CountUnit.entries),
+      sums: [
+        if (shown.income != 0)
+          (
+            account == null ? Words.income : FlowWords.inflow,
+            money(shown.income),
+            AppColors.positive,
+          ),
+        if (shown.expense != 0)
+          (
+            account == null ? Words.expense : FlowWords.outflow,
+            money(shown.expense),
+            AppColors.negative,
+          ),
+      ],
+    );
   }
 
   /// Nothing to list: none written yet, or none this month in a book
@@ -438,7 +474,7 @@ class _EntriesPageState extends State<EntriesPage> {
 
   /// Takes the search and every filter away.
   void _clearAll() {
-    _clearSearch();
+    _closeSearch();
     setState(() => _filter = const EntryFilter());
   }
 
@@ -448,11 +484,9 @@ class _EntriesPageState extends State<EntriesPage> {
     WeekLine() => WeekFold(
       line,
       today: widget.ledger.today,
-      onTap: line.current
-          ? null
-          : () => setState(() {
-              if (!_opened.remove(line.start)) _opened.add(line.start);
-            }),
+      onTap: () => setState(() {
+        if (!_opened.remove(line.start)) _opened.add(line.start);
+      }),
     ),
     DayLine(:final day, :final sums) => _heading(day, sums),
     EntryLine(:final entry, :final merge, :final first, :final last) => _tile(

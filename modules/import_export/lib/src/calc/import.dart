@@ -94,6 +94,7 @@ final class Import {
     this.problems = const [],
     this.estimated = const {},
     this.signs = SpendingSigns.none,
+    this.negativeSpending = false,
     this.doubtful = const {},
     this.held = const {},
     this.marking = const [],
@@ -169,6 +170,7 @@ final class Import {
       problems: problems,
       estimated: estimated,
       signs: signs,
+      negativeSpending: negativeSpending,
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,
@@ -191,6 +193,10 @@ final class Import {
   /// How the file writes its 支出 amounts (D139), as the preview says
   /// ([plainSpendingWords], [signedSpendingWords]).
   final SpendingSigns signs;
+
+  /// Whether some 支出 of the file is below zero: only then does the way
+  /// of [signs] change what is read, and is it offered to change.
+  final bool negativeSpending;
 
   /// Whether the file has no 類型 column (D155): what its positive
   /// amounts are is the person's to say ([reading]); until then nothing is
@@ -241,25 +247,42 @@ final class Import {
   /// 略過 N 行 lists them.
   final List<String> problems;
 
-  /// What these entries change the book by, by currency (review 53 4):
-  /// income and cash dividends add, spending takes away, each in its
-  /// account's currency ([currencyOf] an account of the book; one this
-  /// import adds is found among [accounts]). Transfers and trades only
-  /// move money between accounts and are left out. NT\$ first, the rest
-  /// in the order they first appear.
-  Map<String, int> totals(String Function(String account) currencyOf) {
+  /// What these entries bring in and take out of the book, by currency:
+  /// income and cash dividends in, spending out, each in its account's
+  /// currency ([currencyOf] an account of the book; one this import adds
+  /// is found among [accounts]). Transfers and trades only move money
+  /// between accounts and are left out. In the order they first appear.
+  Map<String, ({int gained, int spent})> flows(
+    String Function(String account) currencyOf,
+  ) {
     final made = {for (final a in accounts) a.id: a.currency};
-    final sums = <String, int>{homeCode: 0};
+    final sums = <String, ({int gained, int spent})>{};
     for (final e in entries) {
-      final sign = switch (e.type) {
-        EntryType.income || EntryType.dividend => 1,
-        EntryType.expense => -1,
-        _ => 0,
+      final (gained, spent) = switch (e.type) {
+        EntryType.income || EntryType.dividend => (e.amount, 0),
+        EntryType.expense => (0, e.amount),
+        _ => (0, 0),
       };
-      if (sign == 0) continue;
+      if (gained == 0 && spent == 0) continue;
       final currency = made[e.account] ?? currencyOf(e.account);
-      sums[currency] = (sums[currency] ?? 0) + sign * e.amount;
+      final before = sums[currency] ?? (gained: 0, spent: 0);
+      sums[currency] = (
+        gained: before.gained + gained,
+        spent: before.spent + spent,
+      );
     }
+    return sums;
+  }
+
+  /// What these entries change the book by, by currency (review 53 4):
+  /// what [flows] in less what flows out. NT\$ first, the rest in the
+  /// order they first appear.
+  Map<String, int> totals(String Function(String account) currencyOf) {
+    final sums = {
+      homeCode: 0,
+      for (final MapEntry(:key, :value) in flows(currencyOf).entries)
+        key: value.gained - value.spent,
+    };
     return {
       for (final MapEntry(:key, :value) in sums.entries)
         if (value != 0 || key == homeCode) key: value,
@@ -327,6 +350,7 @@ final class Import {
       problems: problems,
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
       signs: signs,
+      negativeSpending: negativeSpending,
       untyped: untyped,
       reading: reading,
       untypedMostlyNegative: untypedMostlyNegative,

@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
 
-/// What 匯入 CSV shows once a text is pasted: how many were read, their
-/// total, what the import adds, and each entry under its day, the
-/// latest day first.
+/// What 匯入 CSV shows once a text is pasted: how many were read, what
+/// they bring in and take out, what the import adds, and the days, the
+/// latest first with its entries.
 void main() {
   const csv =
       '日期,類型,金額,帳戶,分類,商家,標籤,備註\n'
@@ -32,11 +32,11 @@ void main() {
     await go(tester, ['更多', '設定', '匯入與匯出', 'CSV 檔案', '貼上']);
 
     expect(find.text('3 筆'), findsOneWidget);
-    // What the book gains (review 53 4): 500 - 120 - 80 = +300.
-    expect(find.text('合計 +300'), findsOneWidget);
-    expect(find.text('略過 1 行 ⓘ'), findsOneWidget);
-    expect(find.text('＋ 新的分類'), findsOneWidget);
-    // The days, the latest first.
+    expect(find.text('收 500 · 支 200'), findsOneWidget);
+    expect(find.text('1 行'), findsOneWidget);
+    // What the import adds: an account and a category.
+    expect(find.text('2 個'), findsOneWidget);
+    // The days, the latest first and it alone open.
     final days = [
       for (final t in tester.widgetList<Text>(
         find.textContaining(RegExp(r'^10/\d 週')),
@@ -44,5 +44,7 @@ void main() {
         t.data,
     ];
     expect(days, ['10/3 週六', '10/1 週四']);
+    expect(find.text('咖啡'), findsOneWidget);
+    expect(find.text('早餐店'), findsNothing);
   });
 }

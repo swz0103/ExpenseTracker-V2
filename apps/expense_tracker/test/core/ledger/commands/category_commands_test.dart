@@ -189,6 +189,33 @@ void main() {
       expect(l.categories.all.any((c) => c.name == '飲食'), isTrue);
     });
 
+    test('puts back a name merged into the same one in other capitals, which '
+        'an older book can have (A56, G28)', () {
+      final l = ledgerOf(
+        today: day(2026, 10, 4),
+        categories: [
+          Category('CoffeeT', 'food', 0xFF111111),
+          Category('coffeet', 'food', 0xFF222222),
+        ],
+        entries: [
+          entryOf(
+            'x',
+            day(2026, 10, 1),
+            EntryType.expense,
+            300,
+            'bank',
+            category: 'coffeet',
+          ),
+        ],
+      );
+      final merged =
+          l.categoryCommands.mergeCategory('coffeet', 'CoffeeT') as Merged;
+      expect(l.entries.byId('x')!.category, 'CoffeeT');
+      merged.undo();
+      expect(l.entries.byId('x')!.category, 'coffeet');
+      expect([for (final c in l.categories.all) c.name], contains('coffeet'));
+    });
+
     test('does nothing once the name is a category again', () {
       final l = book();
       final merged = l.categoryCommands.mergeCategory('飲食', '交通');

@@ -81,18 +81,20 @@ void main() {
     expect(kept, isEmpty);
   });
 
-  testWidgets('the month by a pill or a step at a time, never before this '
+  testWidgets('the month by a pill or from the months, never before this '
       'one; 不設期限 has none, and comes back to the last', (tester) async {
     await open(tester);
     await tap(tester, '3 個月');
     expect(find.text('2026 年 12 月底前'), findsOneWidget);
-    await tester.tap(find.byTooltip('晚一個月'));
-    await tester.pumpAndSettle();
+    await tap(tester, '2026 年 12 月底前');
+    await tap(tester, '2027 年');
+    await tap(tester, '1 月');
     expect(find.text('2027 年 1 月底前'), findsOneWidget);
-    for (var i = 0; i < 5; i++) {
-      await tester.tap(find.byTooltip('早一個月'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-    }
+    // No month before this one can be picked.
+    await tap(tester, '2027 年 1 月底前');
+    await tap(tester, '2026 年');
+    await tap(tester, '9 月');
+    await tap(tester, '10 月');
     expect(find.text('2026 年 10 月底前'), findsOneWidget);
     await tap(tester, '不設期限');
     expect(find.textContaining('底前'), findsNothing);
@@ -137,8 +139,9 @@ void main() {
     await open(tester, goal: trip);
     expect(find.text('編輯目標'), findsOneWidget);
     expect(find.text('2026 年 8 月底前'), findsOneWidget);
-    await tester.tap(find.byTooltip('早一個月'), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tap(tester, '2026 年 8 月底前');
+    await tap(tester, '7 月');
+    await tap(tester, '8 月');
     expect(find.text('2026 年 8 月底前'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '東京');
     await tap(tester, '儲存');

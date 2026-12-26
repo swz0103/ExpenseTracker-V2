@@ -33,16 +33,19 @@ void main() {
   /// button is a `ButtonFace`, its face drawn apart from what is pressed.
   /// 688, 97 and 122 since 收入 and 支出 stand beside their figures
   /// (2026-12-23): two columns fewer to build, two gaps more to paint.
+  /// 582 and nothing laid out or painted since 紀錄 has no card of figures
+  /// at its top (2026-12-25): its pills are kept as built, and an entry of
+  /// another month changes nothing on screen.
   const most = {
-    'built': 688,
-    'laid out': 20,
+    'built': 582,
+    'laid out': 0,
     // Render objects painted: the timeline's blocks named for a render
     // object (debugProfilePaintsEnabled), as RenderParagraph.
-    'painted': 97,
+    'painted': 0,
     // Every block of the frame's timeline: the render objects painted,
     // and the frame's phases (BUILD, LAYOUT, PAINT, COMPOSITING,
     // SEMANTICS and the rest) and the layout's dry baselines.
-    'timeline blocks': 122,
+    'timeline blocks': 18,
     'words': 0,
   };
 

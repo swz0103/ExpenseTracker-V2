@@ -4,10 +4,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:design/components.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart' show AppColors;
 import 'package:design/widget_colors.dart';
-import 'package:design/shape.dart';
-import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/messages/widget_messages.dart';
@@ -127,48 +128,138 @@ class WidgetBar extends StatelessWidget {
   }
 }
 
-/// 支出 or 收入 at the foot of a widget.
-class WidgetHalf extends StatelessWidget {
-  const WidgetHalf({
+/// 支出 and 收入 on a widget: a round − and ＋, [size] across, each pressed
+/// in the room of a finger.
+class WidgetRounds extends StatelessWidget {
+  const WidgetRounds({
     super.key,
-    required this.label,
-    required this.mark,
-    required this.color,
-    required this.tint,
-    this.onTap,
+    required this.size,
+    this.onExpense,
+    this.onIncome,
   });
 
-  final String label;
+  final double size;
+  final VoidCallback? onExpense;
+  final VoidCallback? onIncome;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _Round(size, '−', Words.expense, WidgetColors.expenseButton, onExpense),
+      _Round(size, '＋', Words.income, WidgetColors.incomeButton, onIncome),
+    ],
+  );
+}
+
+class _Round extends StatelessWidget {
+  const _Round(this.size, this.mark, this.kind, this.color, this.onTap);
+
+  final double size;
   final String mark;
+  final String kind;
   final Color color;
-  final Color tint;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      label: WidgetWords.recordOf(label),
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    label: WidgetWords.recordOf(kind),
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
       onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: BorderRadius.circular(Radii.large),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(mark, style: widgetText(15, color)),
-              const SizedBox(width: Space.s2),
-              Text(label, style: widgetText(14, color)),
-            ],
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox.square(
+        dimension: Space.target,
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: Text(
+              mark,
+              style: widgetText(size / 2, WidgetColors.onButton),
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// A figure under what it is called, in the colour of its [state], with
+/// 支出 and 收入 at the right: the head of a widget.
+class WidgetHead extends StatelessWidget {
+  const WidgetHead({
+    super.key,
+    required this.label,
+    required this.figure,
+    this.detail = '',
+    this.state,
+    this.onExpense,
+    this.onIncome,
+  });
+
+  final String label;
+  final String figure;
+
+  /// A line under the figure, when there is something to say of it.
+  final String detail;
+  final String? state;
+  final VoidCallback? onExpense;
+  final VoidCallback? onIncome;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: WidgetLines(label, figure, detail, size: 24, state: state),
+      ),
+      WidgetRounds(size: 32, onExpense: onExpense, onIncome: onIncome),
+    ],
+  );
+}
+
+/// The colour of the budget's words for a [state] (status.dart).
+Color widgetStateColor(String? state) => switch (state) {
+  'over' => WidgetColors.expense,
+  'near' => WidgetColors.near,
+  _ => WidgetColors.muted,
+};
+
+/// A label in the colour of its [state], its figure and a line under it.
+class WidgetLines extends StatelessWidget {
+  const WidgetLines(
+    this.label,
+    this.figure,
+    this.detail, {
+    super.key,
+    required this.size,
+    this.state,
+  });
+
+  final String label;
+  final String figure;
+  final String detail;
+
+  /// How large [figure] is.
+  final double size;
+  final String? state;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OneLine(label, style: widgetText(11, widgetStateColor(state))),
+      const SizedBox(height: Space.half),
+      OneLine(figure, style: widgetText(size, WidgetColors.ink)),
+      if (detail.isNotEmpty) ...[
+        const SizedBox(height: Space.half),
+        Text(detail, style: widgetText(11, WidgetColors.muted)),
+      ],
+    ],
+  );
 }

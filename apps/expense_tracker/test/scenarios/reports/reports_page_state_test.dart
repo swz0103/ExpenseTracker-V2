@@ -1,6 +1,6 @@
+import 'package:design/charts/bubble_chart.dart';
 import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:ledger_reports/testing.dart' show CategoryBlock;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
@@ -33,13 +33,16 @@ void main() {
     return ledger;
   }
 
-  testWidgets('分類 heads with the biggest category and its share', (
+  Iterable<Bubble> bubbles(WidgetTester tester) =>
+      tester.widget<BubbleChart>(find.byType(BubbleChart)).bubbles;
+
+  testWidgets('分類 has the biggest category first, with its share', (
     tester,
   ) async {
     await show(tester, 360, 1, height: 1200, book: book());
     await go(tester, ['更多', '財務報表', '分類']);
     // 3,000 of 4,000 spent = 75%.
-    expect(find.text('最大分類 飲食 75%'), findsOneWidget);
+    expect(bubbles(tester).first.label, '飲食 75%');
   });
 
   testWidgets('the year\'s 存下 is said as a share of income', (tester) async {
@@ -49,14 +52,22 @@ void main() {
     expect(find.textContaining('92%'), findsOneWidget);
   });
 
-  testWidgets('the block gathering the smallest categories, 其他, does not '
-      'open; a category\'s block does (review 16)', (tester) async {
+  testWidgets('the bubble gathering the smallest categories, 其他, does not '
+      'open; a category\'s does (review 16)', (tester) async {
     final ledger = emptyBook();
     for (final (id, amount, category) in [
       ('food', 900000, '飲食'),
-      ('bus', 10, '交通'),
-      ('shop', 10, '購物'),
-      ('fun', 10, '娛樂'),
+      for (final (i, name) in [
+        '交通',
+        '購物',
+        '娛樂',
+        '醫療',
+        '房租',
+        '水電',
+        '日用品',
+        '旅遊',
+      ].indexed)
+        ('small$i', 10, name),
     ]) {
       ledger.entryCommands.add(
         Entry(
@@ -71,20 +82,16 @@ void main() {
     }
     await show(tester, 360, 1, height: 1200, book: ledger);
     await go(tester, ['更多', '財務報表', '分類']);
-    // 10 of 900,030 is too small a block to name: the three together.
-    final rest = find.byWidgetPredicate(
-      (w) => w is CategoryBlock && w.category.name == '其他',
-    );
-    expect(rest, findsOneWidget);
-    expect(tester.widget<CategoryBlock>(rest).onTap, isNull);
-    final food = find.byWidgetPredicate(
-      (w) => w is CategoryBlock && w.category.name == '飲食',
-    );
-    expect(tester.widget<CategoryBlock>(food).onTap, isNotNull);
+    final rest = bubbles(tester).last;
+    expect(rest.label, '其他 0%');
+    expect(rest.onTap, isNull);
+    final food = bubbles(tester).first;
+    expect(food.label, '飲食 100%');
+    expect(food.onTap, isNotNull);
   });
 
-  testWidgets('a category its refunds took below nothing gets no block; it '
-      'is listed under the blocks, whose shares add up (review 48 #1)', (
+  testWidgets('a category its refunds took below nothing gets no bubble; it '
+      'is listed under them, whose shares add up (review 48 #1)', (
     tester,
   ) async {
     final ledger = emptyBook();
@@ -122,14 +129,8 @@ void main() {
     // 2026: 交通 3,000, 飲食 −1,000 (a refund of a 2025 purchase). The
     // one block is 3,000 of the 3,000 the blocks spent: 100%, not
     // 3,000 / 2,000 = 150%.
-    expect(find.text('最大分類 交通 100%'), findsOneWidget);
+    expect(bubbles(tester).single.label, '交通 100%');
     expect(find.textContaining('150%'), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is CategoryBlock && w.category.name == '飲食',
-      ),
-      findsNothing,
-    );
     expect(find.byKey(Keys.reportRefunded('飲食')), findsOneWidget);
     expect(find.text('飲食 退款 −1,000'), findsOneWidget);
   });

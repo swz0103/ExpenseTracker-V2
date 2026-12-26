@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:core/app_core.dart' show FixedClock;
 import 'package:design/keys.dart';
@@ -567,7 +568,7 @@ void main() {
     await press(tester, '忘記密碼？');
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('忘記密碼？'), findsNothing);
-    expect(find.text('救援碼'), findsWidgets);
+    expect(find.text('輸入救援碼'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '  $code  ');
     await tester.testTextInput.receiveAction(TextInputAction.go);
@@ -929,7 +930,7 @@ void main() {
         tester,
         () => find.text(LockWords.restoreNoSpace).evaluate().isNotEmpty,
       );
-      expect(find.text('手機空間不足，備份沒有還原，帳本維持原狀。請先清出一些空間，再試一次'), findsOneWidget);
+      expect(find.text('手機空間不足，沒有還原，帳本沒變。請清出空間再試'), findsOneWidget);
       expect(find.text(LockWords.noSpace), findsNothing);
       expect(startup.state, isA<Locked>());
       // Room again: the book here opens with its password, as it was.
@@ -1003,25 +1004,27 @@ void main() {
         RestoreSources(pickFile: () async => next),
       );
       final semantics = tester.ensureSemantics();
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await settle(
         tester,
         () => find.textContaining('的備份 · ').evaluate().isNotEmpty,
       );
-      expect(find.text('這份備份要用救援碼打開（不是 App 的密碼）'), findsOneWidget);
+      expect(find.text('要用救援碼打開，不是 App 的密碼'), findsOneWidget);
       expect(find.text('忘記密碼？用救援碼'), findsNothing);
+      // A code mistyped is said before anything is asked (A56, G06).
+      for (final wrong in ['', code.substring(0, code.length - 1)]) {
+        await tester.enterText(find.byType(TextField).last, wrong);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.text('備份比較舊'), findsNothing);
+        expect(find.text('救援碼的格式不對，請檢查是否少打或打錯字'), findsOneWidget);
+      }
       await tester.enterText(find.byType(TextField).last, code);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(find.text('備份比較舊'), findsOneWidget);
-      expect(
-        find.textContaining('目前的帳本：2 筆（2026/11/20 09:30 留下一份）'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('要還原的備份：0 筆（2026/11/3 21:03）'),
-        findsOneWidget,
-      );
+      expect(find.text('2026/11/20 09:30'), findsOneWidget);
+      expect(find.text('2026/11/3 21:03'), findsOneWidget);
       await go(tester, ['取消']);
       expect(startup.state, isA<Locked>());
 
@@ -1074,17 +1077,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('備份比較舊'), findsOneWidget);
-      expect(
-        find.textContaining('要還原的備份：0 筆（2026/11/3 21:03）'),
-        findsOneWidget,
-      );
+      expect(find.text('2026/11/3 21:03'), findsOneWidget);
       await go(tester, ['取消']);
       expect(startup.state, isA<Locked>());
       // Read now: what opens it is said, the toggle to a password gone.
-      expect(find.text('這份備份要用救援碼打開（不是 App 的密碼）'), findsOneWidget);
+      expect(find.text('要用救援碼打開，不是 App 的密碼'), findsOneWidget);
       expect(find.text('忘記密碼？用救援碼'), findsNothing);
       startup.lock();
     });
+
+    /// The place marked as the one the backup chosen is from.
+    String? chosenSource(WidgetTester tester) {
+      for (final name in ['手機檔案', '雲端硬碟', '還原前的帳本']) {
+        final place = find.text(name);
+        if (place.evaluate().isNotEmpty &&
+            tester.getSemantics(place).flagsCollection.isSelected ==
+                Tristate.isTrue) {
+          return name;
+        }
+      }
+      return null;
+    }
 
     testWidgets('the file picked says when it was taken and how much it '
         'holds; a file that is not a backup is said so', (tester) async {
@@ -1099,19 +1112,21 @@ void main() {
         RestoreSources(pickFile: () async => next),
       );
       final semantics = tester.ensureSemantics();
-      expect(find.text('選擇備份檔'), findsOneWidget);
-      await press(tester, '選擇備份檔');
+      // Nothing asked before there is a backup to open.
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(Keys.restoreGo), findsNothing);
+      await press(tester, '手機檔案');
       await settle(
         tester,
         () => find.text('這個檔案不是記帳本的備份').evaluate().isNotEmpty,
       );
       expect(find.text('這個檔案不是記帳本的備份'), findsOneWidget);
-      expect(find.text('已選好備份檔'), findsOneWidget);
+      expect(chosenSource(tester), '手機檔案');
       // Why it could not be read is kept for the diagnostics log.
       expect(ErrorLog.instance.entries.first.$2, contains('讀取備份檔'));
 
       next = backup.path;
-      await press(tester, '已選好備份檔');
+      await press(tester, '手機檔案');
       await settle(
         tester,
         () => find.textContaining('的備份 · ').evaluate().isNotEmpty,
@@ -1136,10 +1151,10 @@ void main() {
               throw const BackupException(BackupProblem.tooLarge),
         ),
       );
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await tester.pumpAndSettle();
       expect(find.text('這個檔案超過 4 GB，不是記帳本的備份'), findsOneWidget);
-      expect(find.text('已選好備份檔'), findsNothing);
+      expect(chosenSource(tester), isNull);
     });
 
     testWidgets('a file that cannot be copied in is said, not left '
@@ -1153,12 +1168,12 @@ void main() {
           pickFile: () async => throw StateError('the chooser went away'),
         ),
       );
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.textContaining('無法讀取選擇的檔案'), findsOneWidget);
       // Free to pick again.
-      expect(find.text('選擇備份檔'), findsOneWidget);
+      expect(find.text('手機檔案'), findsOneWidget);
     });
 
     testWidgets('the lock screen is busy until a picked backup is copied '
@@ -1177,14 +1192,14 @@ void main() {
           },
         ),
       );
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await tester.pump();
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await tester.pump();
       expect(picks, 1);
       copied.complete(null);
       await tester.pumpAndSettle();
-      await press(tester, '選擇備份檔');
+      await press(tester, '手機檔案');
       await tester.pump();
       expect(picks, 2);
     });
@@ -1214,14 +1229,16 @@ void main() {
         ),
       );
       final semantics = tester.ensureSemantics();
-      await press(tester, '從 Google 雲端硬碟選擇');
+      await press(tester, '雲端硬碟');
       await settle(
         tester,
-        () => find.text('記帳本 2026-11-03.etbk').evaluate().isNotEmpty,
+        () => find.byKey(Keys.choice(0)).evaluate().isNotEmpty,
       );
-      expect(find.text('記帳本 2026-11-03.etbk'), findsOneWidget);
+      // By when it was made, not its file's name, which says it again.
+      expect(find.textContaining('2026/11/3 '), findsOneWidget);
+      expect(find.textContaining('.etbk'), findsNothing);
       await tester.pump(const Duration(milliseconds: 500));
-      await press(tester, RegExp('記帳本 2026-11-03.etbk'));
+      await tester.tap(find.byKey(Keys.choice(0)));
       await settle(
         tester,
         () => find.textContaining('的備份 · ').evaluate().isNotEmpty,
@@ -1248,7 +1265,7 @@ void main() {
         ),
       );
       final semantics = tester.ensureSemantics();
-      await press(tester, '從 Google 雲端硬碟選擇');
+      await press(tester, '雲端硬碟');
       await settle(
         tester,
         () => find.textContaining('裡沒有備份').evaluate().isNotEmpty,
@@ -1275,7 +1292,7 @@ void main() {
         ),
       );
       final semantics = tester.ensureSemantics();
-      await press(tester, '從 Google 雲端硬碟選擇');
+      await press(tester, '雲端硬碟');
       await settle(
         tester,
         () => find.text('沒有取得 Google 雲端硬碟的權限').evaluate().isNotEmpty,
@@ -1310,13 +1327,13 @@ void main() {
         ),
       );
       final semantics = tester.ensureSemantics();
-      await press(tester, '從 Google 雲端硬碟選擇');
+      await press(tester, '雲端硬碟');
       await settle(
         tester,
-        () => find.text('記帳本 2026-11-03.etbk').evaluate().isNotEmpty,
+        () => find.byKey(Keys.choice(0)).evaluate().isNotEmpty,
       );
       await tester.pump(const Duration(milliseconds: 500));
-      await press(tester, RegExp('記帳本 2026-11-03.etbk'));
+      await tester.tap(find.byKey(Keys.choice(0)));
       await settle(
         tester,
         () => find.textContaining('無法下載備份').evaluate().isNotEmpty,
@@ -1340,17 +1357,17 @@ void main() {
       startup.lockToRestore();
       await show(tester, startup);
       final semantics = tester.ensureSemantics();
-      await press(tester, '還原前自動留下的帳本');
+      await press(tester, '還原前的帳本');
       // Each kept backup's header is read first.
       await settle(
         tester,
-        () => find.text('還原前自動留下的帳本').evaluate().length == 2,
+        () => find.byKey(Keys.choice(0)).evaluate().isNotEmpty,
       );
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('還原前自動留下的帳本'), findsNWidgets(2));
       // Named by when its backup was taken, as its header says (F91).
-      expect(find.text('2026/11/3 21:03 的帳本 · 0 筆'), findsOneWidget);
-      await press(tester, RegExp('的帳本 · '));
+      expect(find.text('2026/11/3 21:03'), findsOneWidget);
+      expect(find.text('0 筆資料'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.choice(0)));
       await settle(
         tester,
         () => find.textContaining('的備份 · ').evaluate().isNotEmpty,

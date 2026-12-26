@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/components/one_line.dart';
 import 'package:design/app_mark.dart';
 import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
@@ -45,7 +46,7 @@ class LockCover extends StatelessWidget {
                 if (note case final note?)
                   Padding(
                     padding: const EdgeInsets.all(Space.s6),
-                    child: Text(note, textAlign: TextAlign.center),
+                    child: Sentence(note),
                   ),
               ],
             ),

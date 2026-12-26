@@ -82,6 +82,7 @@ class _CapturesPageState extends State<CapturesPage> {
       scope.page.book,
       title: CaptureWords.whichCard(digits),
       skip: CaptureWords.skipAll,
+      digits: digits,
     );
     if (picked == null || !context.mounted) return;
     if (picked == CaptureCard.none) {

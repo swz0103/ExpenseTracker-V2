@@ -1,4 +1,5 @@
 import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show topOf;
 
@@ -253,7 +254,9 @@ final class VersusStory extends RecapStory {
     final (entry, cost) = _largestOn(now, category);
     final (_, was) = _largestOn(before, category);
     if (entry == null || (cost - was) * 5 < by * 3) return null;
-    final what = entry.merchant.isNotEmpty ? entry.merchant : entry.note;
+    final what = entry.merchant.isNotEmpty
+        ? shopName(entry.merchant)
+        : entry.note;
     return what.isEmpty ? null : (what, cost);
   }
 

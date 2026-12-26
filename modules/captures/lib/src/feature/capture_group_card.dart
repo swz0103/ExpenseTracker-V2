@@ -86,7 +86,7 @@ class CaptureGroupCard extends StatelessWidget {
         : _HeadButton(CaptureWords.pickCard, onPickCard);
   }
 
-  Widget _row(CaptureDraft draft) {
+  Widget _row(BuildContext context, CaptureDraft draft) {
     final capture = draft.capture;
     final id = capture.id;
     final shop = shopOf(capture, known: draft.entry.merchant);
@@ -103,24 +103,22 @@ class CaptureGroupCard extends StatelessWidget {
         onTap: () => onOpen(draft),
       );
     }
+    final like = TextSpan(
+      text: CaptureWords.like,
+      style: const TextStyle(
+        color: AppColors.goldText,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final apart = draft.like && largeText(context);
     return CaptureRow(
       key: ValueKey('capture:$id'),
       mark: scope.looks.categoryLook(scope.page.book, draft.entry.category),
       title: shop,
-      line: draft.like
-          ? TextSpan(
-              text: CaptureWords.line([when, '']),
-              children: [
-                TextSpan(
-                  text: said,
-                  style: const TextStyle(
-                    color: AppColors.goldText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            )
-          : TextSpan(text: CaptureWords.line([when, said])),
+      line: draft.like && !apart
+          ? TextSpan(text: CaptureWords.line([when, '']), children: [like])
+          : TextSpan(text: apart ? when : CaptureWords.line([when, said])),
+      second: apart ? like : null,
       spoken: CaptureWords.spokenLine([
         shop,
         scope.spoken(capture.amount),
@@ -197,7 +195,7 @@ class CaptureGroupCard extends StatelessWidget {
               ),
             Padding(
               padding: EdgeInsets.only(right: draft.ready ? 0 : Space.s3),
-              child: _row(draft),
+              child: _row(context, draft),
             ),
           ],
           if (_short)

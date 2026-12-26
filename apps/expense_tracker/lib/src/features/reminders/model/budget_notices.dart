@@ -60,7 +60,8 @@ List<BudgetCrossing> budgetCrossings(
   final today = book.today;
   final month = _monthKey(today);
   final left = ReminderMessages.daysLeft(
-    daysInMonth(today.year, today.month) - today.day,
+    // Today among them, as 預算管理 counts (A56, G18).
+    daysInMonth(today.year, today.month) - today.day + 1,
   );
   final found = <BudgetCrossing>[];
   for (final (:budget, :allowed, :spent, :id) in _budgetsUsed(book)) {

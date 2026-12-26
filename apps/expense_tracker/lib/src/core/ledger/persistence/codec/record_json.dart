@@ -48,6 +48,7 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   if (loan?.prepay != null) 'loanTermsSeal': loan!.seal,
   'brokerDiscount': ?a.brokerDiscount,
   'lastFour': ?a.lastFour,
+  if (a.moreFours.isNotEmpty) 'moreFours': a.moreFours,
   if (a.closes.isNotEmpty)
     'closes': {
       for (final MapEntry(:key, :value) in a.closes.entries)
@@ -148,6 +149,10 @@ Account accountFromJson(Map<String, Object?> json) => readRecord(
     color: intOrNone(json['color']),
     brokerDiscount: _discount(json['brokerDiscount']),
     lastFour: lastFourOf(json['lastFour']),
+    moreFours: [
+      for (final four in listOrNone(json, 'moreFours') ?? const [])
+        ?lastFourOf(four),
+    ],
     closes: {
       for (final MapEntry(:key, :value)
           in (objectOrNone(json, 'closes') ?? const {}).entries)
@@ -362,6 +367,8 @@ Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
   'limit': b.limit,
   if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
+  if (b.carryTurns.isNotEmpty)
+    'carryTurns': [for (final turn in b.carryTurns) dayText(turn)],
   if (b.since case final since?) 'since': dayText(since),
   if (b.earlier.isNotEmpty)
     'earlier': [
@@ -377,6 +384,10 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
         intOf(json['limit']),
         warning: intOrNone(json['warning']) ?? storedBudgetWarning,
         carry: json['carry'] == true,
+        carryTurns: [
+          for (final turn in listOrNone(json, 'carryTurns') ?? const [])
+            dateOf(wordsOf(turn)),
+        ],
         since: switch (json['since']) {
           final String day => dateOf(day),
           _ => null,

@@ -1,3 +1,4 @@
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/display/date.dart' show formatYM;
 import 'package:design/words/words.dart';
 
@@ -58,15 +59,17 @@ abstract final class TagsWords {
       '$name，去過 $times，共花 $spent，每次約 $each';
   static String unvisited(String name) => '$name，$notYet';
 
-  static String showAll(int count) => '看全部 $count 家 ›';
-  static String showFewer(int count) => '只看前 $count 家';
+  static String showAll(int count) =>
+      '看全部 ${countOf(count, CountUnit.shops)} ›';
+  static String showFewer(int count) =>
+      '只看前 ${countOf(count, CountUnit.shops)}';
 
   // Search.
   static const search = '搜尋標籤和商家';
   static String nothingFound(String words) => '找不到「$words」';
 
   // Nothing yet.
-  static const noTags = '記帳時在「標籤」加上 #名稱，同一趟旅行或計畫的花費就會收在這裡';
+  static const noTags = '記帳時加上標籤，同一趟旅行的花費就會收在這裡';
   static const noMerchants = '記帳時填上「商家」，最常去的店就會排在這裡';
-  static const nothing = '記帳時加上標籤或填上商家，\n旅行的花費、最常去的店就會在這裡';
+  static const nothing = '記帳時加上標籤或商家，就會收在這裡';
 }

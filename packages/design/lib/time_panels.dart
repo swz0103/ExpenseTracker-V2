@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'controls.dart';
 import 'glyphs.dart';
 import 'haptics.dart';
-import 'page_header.dart';
+import 'period_switch.dart';
 import 'components.dart';
 import 'theme.dart';
 import 'display/date.dart';
@@ -141,8 +141,6 @@ class _RangePanelState extends State<_RangePanel> {
         ? _label(start)
         : '${_label(start)} – ${_label(end)}';
     final month = _month;
-    final atStart = !month.isAfter(_monthOf(widget.first));
-    final atEnd = !month.isBefore(_monthOf(widget.last));
     return CenterPanel(
       glyph: Glyph.calendar,
       color: color,
@@ -165,29 +163,18 @@ class _RangePanelState extends State<_RangePanel> {
             ],
           ),
           const SizedBox(height: Space.s3),
-          StepSwitch(
-            label: formatYMMM(month),
-            previousLabel: Words.previousMonth,
-            nextLabel: Words.nextMonth,
-            iconSize: 20,
-            expand: true,
-            onPrevious: atStart
-                ? null
-                : () => setState(
-                    () => _month = _make(month.year, month.month - 1, 1),
-                  ),
-            onNext: atEnd
-                ? null
-                : () => setState(
-                    () => _month = _make(month.year, month.month + 1, 1),
-                  ),
-          ),
-          const SizedBox(height: Space.s1),
-          MonthGrid(
-            year: month.year,
-            month: month.month,
-            blank: 44,
-            day: (d) => _cell(_make(month.year, month.month, d)),
+          MonthPager(
+            month: (month.year, month.month),
+            earliest: (widget.first.year, widget.first.month),
+            latest: (widget.last.year, widget.last.month),
+            onChanged: (picked) =>
+                setState(() => _month = _make(picked.$1, picked.$2, 1)),
+            days: MonthGrid(
+              year: month.year,
+              month: month.month,
+              blank: 44,
+              day: (d) => _cell(_make(month.year, month.month, d)),
+            ),
           ),
         ],
       ),

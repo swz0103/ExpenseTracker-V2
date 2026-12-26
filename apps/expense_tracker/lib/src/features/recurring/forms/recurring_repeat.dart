@@ -223,9 +223,8 @@ class _RepeatSheetState extends State<RepeatSheet> {
             const SizedBox(height: Space.s4),
             _every(),
             const SizedBox(height: Space.s2),
-            Text(
+            Sentence(
               '接下來：${next.map((d) => formatMd(d)).join('、')}',
-              textAlign: TextAlign.center,
               style: mutedSmall,
             ),
           ],

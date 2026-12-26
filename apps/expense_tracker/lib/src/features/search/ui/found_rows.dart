@@ -1,3 +1,4 @@
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
@@ -67,7 +68,7 @@ class FoundMerchantRow extends StatelessWidget {
         size: IconTile.small,
       ),
       color: color,
-      title: name,
+      title: shopName(name),
       detail: visits == 0
           ? SearchWords.onlyPlanned
           : SearchWords.visits(times, Shown(hidden).money(spent)),
@@ -200,7 +201,7 @@ class _FoundRow extends StatelessWidget {
           title,
           style: const TextStyle(
             fontSize: TextSize.body,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w700,
           ),
         ),
         WholeText(detail, semanticsLabel: spoken, style: mutedSmall),

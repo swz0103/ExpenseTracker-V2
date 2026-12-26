@@ -40,8 +40,8 @@ void main() {
   test('the picker says how long a trip the app started stays open', () {
     expect(
       LockWords.autoLockWhy,
-      '離開 App 多久後要重新解鎖。拍收據、選檔案時，'
-      '至少 5 分鐘內不會上鎖。',
+      '離開 App 多久後上鎖。拍收據、選檔案時'
+      '至少等 5 分鐘。',
     );
   });
 }

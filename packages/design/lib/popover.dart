@@ -1,3 +1,5 @@
+import 'keyboard.dart';
+
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -20,14 +22,17 @@ Future<T?> showPopover<T>(
   BuildContext context, {
   required double above,
   required Widget Function(ValueChanged<T> done) build,
-}) => showGeneralDialog<T>(
-  context: context,
-  barrierColor: Colors.transparent,
-  barrierDismissible: false,
-  transitionDuration: Motion.short3,
-  pageBuilder: (context, _, _) =>
-      _Popover<T>(above: above < 0 ? 0 : above, content: build),
-);
+}) {
+  letKeyboardGo();
+  return showGeneralDialog<T>(
+    context: context,
+    barrierColor: Colors.transparent,
+    barrierDismissible: false,
+    transitionDuration: Motion.short3,
+    pageBuilder: (context, _, _) =>
+        _Popover<T>(above: above < 0 ? 0 : above, content: build),
+  );
+}
 
 /// Done once the page [context] is on has come fully into sight: what is
 /// measured on it before then, such as for [showPopover]'s `above`, is

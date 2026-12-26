@@ -34,13 +34,13 @@ void main() {
         UpdateFailure.offline: '連不上 GitHub，請稍後再試',
         UpdateFailure.refused: 'GitHub 現在沒有提供更新資訊，請稍後再試',
         UpdateFailure.unreadableFeed: '更新資訊看不懂',
-        UpdateFailure.checkUnforeseen: '檢查更新時發生未預期的錯誤，已記在診斷，請稍後再試',
+        UpdateFailure.checkUnforeseen: '檢查更新失敗，請稍後再試',
         UpdateFailure.absurdSize: '更新檔大小不合理，已取消下載',
         UpdateFailure.grewPastSize: '下載的檔案比預期大，已中止',
         UpdateFailure.downloadCut: '下載中斷，請稍後再試',
         UpdateFailure.damaged: '下載的檔案不完整，請再試一次',
-        UpdateFailure.notThisApp: '這個更新檔不是「記帳本」的新版（套件、版本或簽章不符），已刪除，不會安裝',
-        UpdateFailure.installUnforeseen: '更新時發生未預期的錯誤，已記在診斷，請稍後再試',
+        UpdateFailure.notThisApp: '這個檔案不是「記帳本」的新版，已刪除，不會安裝',
+        UpdateFailure.installUnforeseen: '更新時發生未預期的錯誤，請稍後再試',
       },
     );
   });

@@ -5,22 +5,15 @@ import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 
 import '../core/ledger/ledger.dart';
 
-/// The way to 通知匣 in a page's title row, with how many purchases wait
-/// there. On 首頁 it is always there; elsewhere only while some wait
-/// ([always] false).
+/// The way to 通知匣 in 首頁's title row, with how many purchases wait
+/// there. 首頁 alone has it (2026-12-25).
 class InboxButton extends StatefulWidget {
-  const InboxButton(
-    this.ledger, {
-    super.key,
-    required this.onOpen,
-    this.always = true,
-  });
+  const InboxButton(this.ledger, {super.key, required this.onOpen});
 
   final Ledger ledger;
 
   /// Opens 通知匣.
   final VoidCallback onOpen;
-  final bool always;
 
   @override
   State<InboxButton> createState() => _InboxButtonState();
@@ -64,12 +57,10 @@ class _InboxButtonState extends State<InboxButton> {
   }
 
   @override
-  Widget build(BuildContext context) => _waiting == 0 && !widget.always
-      ? const SizedBox.shrink()
-      : HeaderButton(
-          glyph: Glyph.inbox,
-          label: CaptureWords.open(_waiting),
-          count: _waiting,
-          onTap: widget.onOpen,
-        );
+  Widget build(BuildContext context) => HeaderButton(
+    glyph: Glyph.inbox,
+    label: CaptureWords.open(_waiting),
+    count: _waiting,
+    onTap: widget.onOpen,
+  );
 }

@@ -10,6 +10,10 @@ enum BillLock {
   open,
 }
 
+/// How many lines of a bill are new to the book, and how many it had
+/// already, which are passed over (A56, G38).
+typedef BillFound = ({int fresh, int known});
+
 /// Whether the person's Gmail is read for the mails their bank writes of
 /// each purchase, which they turn on through Google's own screens; tells
 /// when that changes, as Flutter's `Listenable` does.
@@ -43,6 +47,10 @@ abstract interface class MailAccess {
   /// Whether the bills of the person's card open.
   BillLock get bill;
 
+  /// What the bill last read held; null while none was read since the
+  /// password was given.
+  BillFound? get billFound;
+
   /// Opens the bills with [password] from now on, and reads the last one;
   /// null reads none any more, and lets go of the password. One that does
   /// not open it is told as [bill], not thrown.
@@ -74,6 +82,9 @@ final class NoMail implements MailAccess {
 
   @override
   BillLock get bill => BillLock.shut;
+
+  @override
+  BillFound? get billFound => null;
 
   @override
   Future<void> openBills(String? password) async {}

@@ -21,6 +21,7 @@ import 'platform_services.dart';
 import '../features/backup/model/backup_rules.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/backup/model/backup_manager.dart' show filesOf;
+import '../features/settings/ui/broker_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
 import '../features/entries/ui/trash_section.dart';
@@ -92,7 +93,7 @@ class SettingsPage extends StatelessWidget {
           Topic.recurring,
         }),
         // The cards say the look chosen, the reminders on, how the backups
-        // stand; 外觀與操作 says the widget's figures and the discount.
+        // stand; 外觀與操作 says the widget's figures.
         ?preferences?.app.watch(const {PreferenceTopic.look}),
         ?preferences?.reminders.watch(const {ReminderTopic.reminders}),
         ?preferences?.backup.watch(const {
@@ -199,14 +200,24 @@ class SettingsPage extends StatelessWidget {
       color: AppColors.white,
       borderRadius: BorderRadius.circular(Radii.small),
     ),
-    child: Text(
-      on ? BackupWords.wayOn(name) : BackupWords.wayOff(name),
-      style: TextStyle(
-        fontSize: TextSize.small,
-        fontWeight: FontWeight.w700,
-        color: on ? deepOf(SettingsColors.backup) : AppColors.goldText,
-      ),
-    ),
+    child: on
+        ? MarkedWords(
+            Glyph.check,
+            name,
+            style: TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w700,
+              color: deepOf(SettingsColors.backup),
+            ),
+          )
+        : Text(
+            BackupWords.wayOff(name),
+            style: const TextStyle(
+              fontSize: TextSize.small,
+              fontWeight: FontWeight.w700,
+              color: AppColors.goldText,
+            ),
+          ),
   );
 
   /// The cards two to a row, each saying how its page stands; one to a
@@ -347,10 +358,14 @@ class SettingsPage extends StatelessWidget {
               preferences.overview,
               pinWidget: services.pinWidget,
             ),
-            book: ledger.settings,
-            setBroker: ledger.settingsCommands.setBroker,
-            bookChanges: ledger.watch(const {}),
           ),
+      ],
+      SettingsDestination.brokerFee => [
+        BrokerSection(
+          book: ledger.settings,
+          setBroker: ledger.settingsCommands.setBroker,
+          bookChanges: ledger.watch(const {}),
+        ),
       ],
       SettingsDestination.about => [
         AboutSection(ledger: ledger, services: services),

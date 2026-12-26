@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'words/words.dart';
 import 'theme.dart';
+import 'keyboard.dart';
 import 'keys.dart';
 import 'shape.dart';
 import 'sizes.dart';
@@ -243,7 +244,6 @@ Future<T?> openFullScreen<T>(BuildContext context, WidgetBuilder builder) =>
 Future<T?> showSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
-  bool handle = true,
   bool capHeight = false,
   double cap = 0.75,
   double? height,
@@ -252,6 +252,7 @@ Future<T?> showSheet<T>(
   // keeps its edits (EditGuard) can bring the sheet back up after a swipe.
   final navigator = Navigator.of(context);
   final words = MaterialLocalizations.of(context);
+  letKeyboardGo();
   return navigator.push(
     SheetRoute<T>(
       capturedThemes: InheritedTheme.capture(
@@ -259,11 +260,11 @@ Future<T?> showSheet<T>(
         to: navigator.context,
       ),
       isScrollControlled: true,
-      barrierLabel: words.scrimLabel,
+      // 關閉, not Flutter's name of the shade, 紗罩 (A56, G02).
+      barrierLabel: words.modalBarrierDismissLabel,
       barrierOnTapHint: words.scrimOnTapHint(words.bottomSheetLabel),
       modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
       useSafeArea: true,
-      showDragHandle: handle,
       backgroundColor: AppColors.panel,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -273,17 +274,28 @@ Future<T?> showSheet<T>(
       builder: (context) {
         final share = height;
         final screen = MediaQuery.sizeOf(context).height;
-        final inset = MediaQuery.viewInsetsOf(context).bottom;
+        // Over the keyboard, and without one over the phone's own bar at
+        // the bottom, which covered a long form's last button (A56, G32).
+        final inset =
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom;
+        final body = MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: Builder(builder: builder),
+        );
         final child = Padding(
-          padding: EdgeInsets.only(bottom: inset),
+          // The first words clear the rounded corners; no bar over them, as
+          // a swipe down or a tap beside the sheet closes it (2026-12-25).
+          padding: EdgeInsets.only(top: Space.s4, bottom: inset),
           child: share == null
-              ? builder(context)
+              ? body
               : SizedBox(
                   height: math.max(
                     0.0,
                     math.min(screen * share, screen * 0.9 - inset),
                   ),
-                  child: builder(context),
+                  child: body,
                 ),
         );
         if (!capHeight || share != null) return child;

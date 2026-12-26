@@ -37,7 +37,7 @@ Ledger _stale() => Ledger(
   ),
 );
 
-const _kept = '以臺銀 9/1 即期買入 30 估算（之後的牌價沒有此幣別），請改成當日金額';
+const _kept = '以 9/1 匯率 30 估算，請改成當日金額';
 
 void main() {
   test('R67-1a: a kept rate is of its own day, an estimate, for today', () {
@@ -66,7 +66,7 @@ void main() {
     final form = ComposeForm(_stale(), type: EntryType.expense)
       ..account = 'jpy';
     form.setAmount(10000);
-    expect(form.homeRateLine, '臺銀即期買入 0.21');
+    expect(form.homeRateLine, '匯率 0.21');
   });
 
   test('R67-2: foreign to foreign names both rates, each with its day', () {
@@ -75,6 +75,6 @@ void main() {
       ..to = 'jpy';
     form.setAmount(10000);
     expect(form.receivedValue, 13636);
-    expect(form.receivedRateLine, 'USD $_kept · JPY 臺銀即期賣出 0.22');
+    expect(form.receivedRateLine, 'USD $_kept · JPY 匯率 0.22');
   });
 }

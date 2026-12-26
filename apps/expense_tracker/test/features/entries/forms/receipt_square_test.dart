@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:design/keys.dart';
+import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_square.dart';
 import 'package:expense_tracker/src/features/entries/forms/receipt_images.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +85,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(photos.usedCamera, isNull);
     expect(said, isEmpty);
+  });
+
+  testWidgets('a receipt opened large is named to a screen reader (A56, F64)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _show(tester, square(_Photos(), receipt: 'r1.etr'));
+    await tester.tapAt(tester.getCenter(find.byType(ReceiptSquare)));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.bySemanticsLabel(Words.receipt),
+      ),
+      findsOneWidget,
+    );
+    // The photo of these tests is no picture.
+    tester.takeException();
+    semantics.dispose();
   });
 
   testWidgets('a receipt kept can be removed only while editing', (

@@ -213,14 +213,16 @@ Widget d() => CupertinoActionSheet();
             }
           }
         }
-        // A widget's own radius too, but for a splash's reach, which is no
-        // corner, and a file marked `Exception to the radius scale`.
+        // A widget's own radius too, but for a splash's or a light's reach, which
+        // is no corner, and a file marked `Exception to the radius scale`.
         if (!s.excusedFile('the radius scale')) {
           for (final a in NamedArguments.of(s.unit)) {
             if (a.name.lexeme != 'radius') continue;
             final e = a.argumentExpression;
             if (e is! IntegerLiteral && e is! DoubleLiteral) continue;
             if (insideCall(a, 'InkResponse')) continue;
+            // How far a light reaches, in parts of its box.
+            if (insideCall(a, 'RadialGradient')) continue;
             yield '${at(a)}: use Radii for radius:';
           }
         }

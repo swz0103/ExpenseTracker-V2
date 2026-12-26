@@ -21,12 +21,13 @@ abstract interface class MarketDataReader {
   /// null when none was fetched yet.
   DateTime? get quotedOn;
 
-  /// NT$ for one unit of each foreign currency: 臺灣銀行's spot buying
-  /// rate. Empty until fetched; the map cannot be changed.
+  /// NT$ for one unit of each foreign currency: the day's rate. Empty
+  /// until fetched; the map cannot be changed.
   Map<String, double> get rates;
 
-  /// NT$ for one unit of each foreign currency: 臺灣銀行's spot selling
-  /// rate, what is owed in it is valued at (D59). Empty until fetched,
+  /// NT$ for one unit of each foreign currency, what is owed in it is
+  /// valued at (D59): the day's rate, or the selling one of a board kept
+  /// from 臺灣銀行 (before 2026-12). Empty until fetched,
   /// and for a board kept before the selling rates were; the map cannot
   /// be changed.
   Map<String, double> get sellRates;

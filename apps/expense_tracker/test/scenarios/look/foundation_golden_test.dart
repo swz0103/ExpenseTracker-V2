@@ -4,7 +4,7 @@ import 'package:design/dialogs.dart';
 import 'package:design/display/amount_text.dart';
 import 'package:design/feedback.dart';
 import 'package:design/glyphs.dart';
-import 'package:design/page_header.dart';
+import 'package:design/period_switch.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
@@ -61,7 +61,7 @@ class _Sheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MonthSwitch(month: (2026, 10), onChanged: (_) {}, full: true),
+          MonthSwitch(month: (2026, 9), now: (2026, 10), onChanged: (_) {}),
           const SizedBox(height: Space.s2),
           TimelineRecord(
             glyph: Glyph.food,

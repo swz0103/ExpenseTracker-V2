@@ -15,7 +15,7 @@ abstract interface class CategoryReader {
 
   /// Whether [name] can be a category's: not empty, not a name the book
   /// keeps for itself (all spending, transfers, a `#` tag budget) and not
-  /// taken, unless by [except].
+  /// taken, in capitals or not, unless by [except].
   bool isNameFree(String name, {String? except});
 }
 
@@ -69,7 +69,12 @@ final class CategoryRepository implements CategoryReader {
         trimmed.startsWith('#')) {
       return false;
     }
-    return !_items.any((c) => c.name == trimmed);
+    // Told apart by more than their capitals: CoffeeT and coffeet are one
+    // name to a person (A56, G28).
+    final lower = trimmed.toLowerCase();
+    return !_items.any(
+      (c) => c.name != except && c.name.toLowerCase() == lower,
+    );
   }
 
   /// [category] under its name without the spaces around it, as every

@@ -76,9 +76,7 @@ abstract final class CaptureWords {
   static const turnOn = '去開啟';
   static const turnOff = '去關閉';
   static const stuck = '開關按不下去？';
-  static const stuckHow =
-      '到手機設定的「應用程式」找到${Words.appName}，按右上角 ⋮，'
-      '選「允許受限制的設定」，再回來開一次';
+  static const stuckHow = '手機設定 › 應用程式 › ${Words.appName} › 右上角 ⋮ › 允許受限制的設定';
 
   /// What a person may type to find the setting.
   static const accessTopics = ['自動帶入', '刷卡', '銀行通知', '通知存取權'];
@@ -95,9 +93,7 @@ abstract final class CaptureWords {
   static const connectAgain = '重新連結';
   static const disconnect = '停止讀信';
   static const unverified = '出現「未經驗證」的畫面？';
-  static const unverifiedHow =
-      '這個 App 是自己用的，沒有送 Google 審查。'
-      '按「進階」，再按「前往${Words.appName}」就能繼續';
+  static const unverifiedHow = '按「進階」，再按「前往${Words.appName}」就能繼續';
 
   // The card's bill, which only a password opens.
   static const bill = '信用卡帳單';
@@ -111,6 +107,11 @@ abstract final class CaptureWords {
   static const billNew = '只列出帳本還沒有的';
   static const billRead = '讀帳單';
   static const billForget = '不讀帳單';
+  static String billFound(int fresh, int known) => switch ((fresh, known)) {
+    (0, _) => '帳單 ${_entries(known)}都記過了',
+    (_, 0) => '帳單有 ${_entries(fresh)}新的',
+    _ => '帳單有 ${_entries(fresh)}新的，略過記過的 ${_entries(known)}',
+  };
   static String billOff(int off) =>
       '帳單總額和讀到的明細差 ${amountIn(off.abs(), homeCode)}';
 

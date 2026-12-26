@@ -176,26 +176,38 @@ class _BackupSectionState extends State<BackupSection> {
         if (mounted) showNote(context, note);
       });
 
-  /// Adds the receipt photos to the backups on Drive, sending one with
-  /// them now, or leaves them out from the next.
-  Future<void> _drivePhotos(DriveSync drive, bool on) async {
+  /// Runs [send], which sends a backup to Drive, and says the words it
+  /// answers with, or why none went.
+  Future<void> _sending(Future<String?> Function() send) async {
+    String? note;
     try {
-      final note = switch (await drive.setPhotos(on)) {
-        PhotosTurnedOn.sent => BackupWords.photosAdded,
-        PhotosTurnedOn.waiting => BackupWords.photosWaitWifi,
-        PhotosTurnedOn.later => null,
-      };
-      if (mounted && note != null) showNote(context, note);
+      note = await send();
     } on DriveException catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.driveBackup, error, stack);
-      if (mounted) showNote(context, driveNote(error));
+      note = driveNote(error);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.backup, error, stack);
-      if (mounted) {
-        showNote(context, problemNote(BackupWords.backupFailed, error));
-      }
+      note = problemNote(BackupWords.backupFailed, error);
     }
+    if (mounted && note != null) showNote(context, note);
   }
+
+  /// Adds the receipt photos to the backups on Drive, sending one with
+  /// them now, or leaves them out from the next.
+  Future<void> _drivePhotos(DriveSync drive, bool on) => _sending(
+    () async => switch (await drive.setPhotos(on)) {
+      PhotosTurnedOn.sent => BackupWords.photosAdded,
+      PhotosTurnedOn.waiting => BackupWords.photosWaitWifi,
+      PhotosTurnedOn.later => null,
+    },
+  );
+
+  /// Sends a backup to Drive now, not waiting for the day's own (A56,
+  /// G05).
+  Future<void> _driveNow(DriveSync drive) => _sending(() async {
+    await drive.backUpNow();
+    return BackupWords.driveSent;
+  });
 
   Future<void> _unlinkDrive(DriveSync drive) async {
     final ok = await confirm(
@@ -392,13 +404,15 @@ class _BackupSectionState extends State<BackupSection> {
           if (drive.account case final account?)
             BackupCardRow(title: BackupWords.account, detail: account),
           BackupCardRow(
-            title: BackupWords.lastBackup,
-            value: drive.busy
+            key: Keys.backUpNow,
+            title: BackupWords.backUpNow,
+            detail: drive.busy
                 ? drive.stage?.label ?? BackupWords.backingUp
-                : switch (drive.backedUp) {
+                : BackupWords.driveDaily(switch (drive.backedUp) {
                     final at? => _when(at),
-                    null => BackupWords.notYet,
-                  },
+                    null => null,
+                  }),
+            onTap: drive.busy ? null : () => _driveNow(drive),
           ),
           BackupCardRow(
             title: BackupWords.photos,
@@ -458,7 +472,7 @@ class _BackupSectionState extends State<BackupSection> {
             title: BackupWords.howOften,
             detail: phone.problem != null ? BackupWords.lastFailed : null,
             value: phone.daily ? BackupWords.everyDay : BackupWords.everyWeek,
-            onTap: () => phone.setDaily(!phone.daily),
+            onTap: () => pickFolderRhythm(context, phone),
           ),
           BackupCardRow(
             title: BackupWords.folderShort,

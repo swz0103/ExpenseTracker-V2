@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:domain/investments.dart' show worthBefore;
 import 'package:flutter/material.dart';
 
 import '../../../../core/charts/bar_scale.dart';
@@ -58,7 +59,7 @@ class _MarketSectionState extends State<MarketSection> {
     final held = ledger.holdings.held;
     if (held.isEmpty) return const [];
     final change = ledger.holdings.dayChange;
-    final before = ledger.holdings.marketValue - change;
+    final before = worthBefore(ledger.holdings.all);
     final largest = held.fold(0, (m, h) => max(m, h.change.abs()));
     final anyLoss = held.any((h) => h.change < 0);
     final code = _holding;

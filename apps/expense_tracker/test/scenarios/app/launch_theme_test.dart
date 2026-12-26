@@ -55,5 +55,18 @@ void main() {
         ),
       );
     });
+
+    // Seen on a phone (2026-12-25): a green frame round the whole app, its
+    // status bar and all, which Android draws on what has the focus.
+    test('$dir: Android draws no focus frame of its own round the app', () {
+      final text = File('$res/$dir/styles.xml').readAsStringSync();
+      final normal = text.substring(text.indexOf('name="NormalTheme"'));
+      expect(
+        normal,
+        matches(
+          RegExp('"android:defaultFocusHighlightEnabled"[^>]*>false</item>'),
+        ),
+      );
+    });
   }
 }

@@ -63,13 +63,19 @@ extension ComposerPickers on ComposerState {
     return made.name.trim();
   }
 
-  Future<int?> askAmount(String title, int initial, {String unit = homeCode}) {
+  Future<int?> askAmount(
+    String title,
+    int initial, {
+    String unit = homeCode,
+    String? drop,
+  }) {
     return showCalculator(
       context,
       title: title,
       initial: initial,
       color: color,
       unit: unit,
+      drop: drop,
     );
   }
 
@@ -176,7 +182,7 @@ extension ComposerPickers on ComposerState {
     if (code.isEmpty) return;
     update(() => form.holding = code);
     if (!quotable(code) && mounted) {
-      showNote(context, '證交所與櫃買中心沒有「$code」這個代號，市值會以成本估算');
+      showNote(context, '找不到「$code」的股價，市值以成本估算');
     }
   }
 

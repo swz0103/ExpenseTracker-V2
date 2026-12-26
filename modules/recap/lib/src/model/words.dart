@@ -2,6 +2,7 @@
 /// its row on 首頁 and its cards.
 library;
 
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/words.dart';
 
 /// The words of 月結回顧.
@@ -47,14 +48,15 @@ abstract final class RecapWords {
 
   // 最常去.
   static const often = Words.mostVisited;
-  static String times(int count) => '$count 次';
+  static String times(int count) => countOf(count, CountUnit.times);
   static const spentThere = '共花';
   static const eachVisit = '每次約';
   static const habit = '常在';
   static const weekends = '週末';
   static const weekdays = '平日';
   static const anyDay = '平日和週末';
-  static String moreStamps(int count) => '還有 $count 次';
+  static String moreStamps(int count) =>
+      '還有 ${countOf(count, CountUnit.times)}';
 
   // 跟上月比.
   static const versus = '跟上月比';

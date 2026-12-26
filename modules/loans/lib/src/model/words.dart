@@ -18,6 +18,9 @@ abstract final class LoansWords {
   /// button that starts it.
   static const noPeopleYet = '還沒幫人付過錢';
 
+  /// In its place once everyone paid for has paid back (A56, G34).
+  static const allSettled = '都還清了';
+
   /// 代墊與借貸 with no loan yet.
   static const noLoansYet = '房貸、信貸或車貸，按右上的＋新增';
 

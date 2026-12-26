@@ -147,7 +147,7 @@ void main() {
     await open(tester);
     await amount(tester, '300');
     await go(tester, ['拆分', '居家生活', '交通通勤', '平均分配']);
-    expect(find.text('✓ 剛好分完'), findsOneWidget);
+    expect(find.text('剛好分完'), findsOneWidget);
     await save(tester);
     final made = added(count).single;
     expect(made.amount, 300);
@@ -170,6 +170,20 @@ void main() {
     await save(tester);
     // Not kept while the parts do not add up.
     expect(outcomes, isEmpty);
+  });
+
+  testWidgets('a part tapped can be done away with, without typing', (
+    tester,
+  ) async {
+    await open(tester);
+    await amount(tester, '300');
+    await go(tester, ['拆分', '居家生活', '平均分配']);
+    await go(tester, ['居家生活\n150']);
+    await go(tester, ['不分到這類']);
+    expect(find.text('還剩 150'), findsOneWidget);
+    // Not a part any more: grey, with no amount, to be added again.
+    await go(tester, ['居家生活']);
+    expect(find.text('剛好分完'), findsOneWidget);
   });
 
   testWidgets('拆分 on the category strip stays whole at its end, however '
@@ -235,7 +249,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('−456'), findsOneWidget);
-    await tester.tap(find.byTooltip('重填'));
+    await tester.tap(find.byTooltip('全部清掉'));
     await tester.pumpAndSettle();
     expect(find.text('−456'), findsNothing);
     expect(ledger.drafts.of('expense'), isNull);
@@ -263,13 +277,17 @@ void main() {
     await open(tester);
     await go(tester, ['收入']);
     await amount(tester, '900');
+    expect(find.bySemanticsLabel(RegExp('有暫存')), findsNothing);
     await tester.tap(find.byKey(Keys.discard));
     await tester.pumpAndSettle();
+    expect(find.text('已暫存在「收入」'), findsOneWidget);
 
     final count = ledger.entries.length;
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('+900'), findsNothing);
+    // The tab it is under is marked (A56, F59).
+    expect(find.bySemanticsLabel('收入，有暫存'), findsOneWidget);
     await go(tester, ['收入']);
     expect(find.text('+900'), findsOneWidget);
     await save(tester);

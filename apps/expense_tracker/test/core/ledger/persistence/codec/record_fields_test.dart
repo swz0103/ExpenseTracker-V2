@@ -79,6 +79,7 @@ void main() {
           closes: {day: day},
           brokerDiscount: 2800,
           lastFour: '0012',
+          moreFours: ['5678'],
           history: [
             CardScheduleChange(
               until: BusinessDate(2026, 11, 5),
@@ -117,6 +118,7 @@ void main() {
       1,
       warning: 50,
       carry: true,
+      carryTurns: [day],
       since: day,
       earlier: [BudgetStep(day, 2)],
     );

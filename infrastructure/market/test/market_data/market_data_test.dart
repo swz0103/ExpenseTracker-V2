@@ -16,22 +16,6 @@ const tpexRows = '''[
   {"Date":"1150929","SecuritiesCompanyCode":"00679B","Close":"28.10"}
 ]''';
 
-/// The shape of Bank of Taiwan's board: buy side, then sell side, each
-/// with cash, spot and seven forward columns.
-String board(List<String> rows) {
-  final days = [10, 30, 60, 90, 120, 150, 180];
-  final side = ['匯率', '現金', '即期', for (final d in days) '遠期$d天'];
-  final header = ['\uFEFF幣別', ...side, ...side].join(',');
-  return [header, ...rows].join('\r\n');
-}
-
-String boardRow(String code, String cashBuy, String spotBuy, String spotSell) {
-  final forwards = List.filled(7, '0.00000').join(',');
-  final buy = ['本行買入', cashBuy, spotBuy, forwards];
-  final sell = ['本行賣出', '32.15500', spotSell, forwards];
-  return [code, ...buy, ...sell].join(',');
-}
-
 final class FakeTransport implements MarketTransport {
   FakeTransport(this.handle);
 
@@ -230,22 +214,6 @@ void main() {
     expect(transport.requests, hasLength(3));
   });
 
-  test('a maintenance page in place of the bank board keeps the last '
-      'board, stale', () async {
-    var body = board([boardRow('USD', '31.48500', '31.83500', '31.98500')]);
-    final market = gateway(
-      FakeTransport((_) async => MarketResponse(200, body)),
-    );
-    expect((await market.bankRates()).state, MarketState.available);
-    now = now.add(const Duration(minutes: 21));
-    body = '<html>maintenance</html>';
-    final kept = await market.bankRates();
-    expect(kept.state, MarketState.stale);
-    // Told apart from no connection, so the app can note it.
-    expect(kept.reason, 'Bad board');
-    expect(kept.value![Currency.of('USD')], isNotNull);
-  });
-
   test('a day list that never finishes fails at its deadline', () async {
     final market = MarketDataGateway(
       transport: FakeTransport((_) => Completer<MarketResponse>().future),
@@ -256,35 +224,8 @@ void main() {
       (await market.stockClose(instrument('2330'))).state,
       MarketState.failed,
     );
-    expect((await market.bankRates()).state, MarketState.failed);
+    expect((await market.rates()).state, MarketState.failed);
     expect(MarketDataGateway.defaultListDeadline, const Duration(minutes: 2));
-  });
-
-  test('the board is dated by the day the bank posted it, not the day it '
-      'was fetched', () async {
-    // Monday 5 October in Taipei; the board was posted Friday 16:00.
-    now = DateTime.utc(2026, 10, 5, 1);
-    final rows = board([boardRow('USD', '31.48500', '31.83500', '31.98500')]);
-    Future<BusinessDate> dated(DateTime? postedAt) async {
-      final market = gateway(
-        FakeTransport(
-          (_) async => MarketResponse(200, rows, postedAt: postedAt),
-        ),
-      );
-      return (await market.bankRates()).value!.asOf;
-    }
-
-    expect(
-      await dated(DateTime.utc(2026, 10, 2, 8)),
-      BusinessDate(2026, 10, 2),
-    );
-    // No posting time: the day it was fetched, as before.
-    expect(await dated(null), BusinessDate(2026, 10, 5));
-    // A posting time after today is not taken (D95).
-    expect(
-      await dated(DateTime.utc(2026, 10, 9, 8)),
-      BusinessDate(2026, 10, 5),
-    );
   });
 
   test('concurrent lookups share one request', () async {
@@ -346,59 +287,6 @@ void main() {
       (await broken.stockClose(instrument('2330'))).state,
       MarketState.failed,
     );
-  });
-
-  test('the bank board gives exact rates for the currencies used', () async {
-    now = DateTime.utc(2026, 9, 30, 17); // 01:00 on 1 October in Taipei.
-    final transport = FakeTransport(
-      (_) async => MarketResponse(
-        200,
-        board([
-          boardRow('USD', '31.48500', '31.83500', '31.98500'),
-          boardRow('JPY', '0.20570', '0.21250', '0.21750'),
-          boardRow('THB', '0.00000', '0.95870', '1.00870'),
-          boardRow('ZAR', '0.00000', '1.77000', '1.85000'),
-        ]),
-      ),
-    );
-    final result = await gateway(transport).bankRates();
-    expect(result.state, MarketState.available);
-    final rates = result.value!;
-    expect(rates.asOf, BusinessDate(2026, 10, 1));
-    final usd = rates[Currency.of('USD')]!;
-    final hundred = Money(Currency.of('USD'), BigInt.from(10000));
-    // Valued at the spot buying rate; whole NT$, rounded half up.
-    expect(
-      usd.rateFor(BoardSide.buying)!.convert(hundred).minorUnits,
-      BigInt.from(3184),
-    );
-    // What is owed in US\$ at the spot selling rate (D59).
-    expect(
-      usd.rateFor(BoardSide.selling)!.convert(hundred).minorUnits,
-      BigInt.from(3199),
-    );
-    expect(rates[Currency.of('THB')]!.cashBuy, isNull);
-    expect(rates[Currency.of('THB')]!.rateFor(BoardSide.buying), isNotNull);
-    expect(rates[Currency.of('THB')]!.rateFor(BoardSide.selling), isNotNull);
-    // A currency this app does not use is skipped.
-    expect(rates.rates.keys, {'USD', 'JPY', 'THB'});
-  });
-
-  test('a page that is not the board, or fails, is refused', () async {
-    for (final response in [
-      const MarketResponse(200, '<html>maintenance</html>'),
-      MarketResponse(200, board(['USD,本行買入,31.4,31.8'])),
-      const MarketResponse(500, ''),
-    ]) {
-      final market = gateway(FakeTransport((_) async => response));
-      final result = await market.bankRates();
-      expect(result.state, MarketState.failed, reason: response.body);
-      expect(
-        result.reason,
-        response.statusCode == 200 ? 'Bad board' : 'Request failed',
-        reason: response.body,
-      );
-    }
   });
 
   group('a listed stock without a close today', () {

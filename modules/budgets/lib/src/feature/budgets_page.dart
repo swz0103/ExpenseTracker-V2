@@ -3,7 +3,6 @@ import 'package:ledger_budgets/src/model/words.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
-import 'package:design/motion.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -20,6 +19,7 @@ import 'package:shell/book.dart' show ShellNav;
 import 'package:design/shape.dart';
 import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
+import 'package:design/words/words.dart';
 
 import 'budgets_pace.dart';
 import 'budgets_month_picker.dart';
@@ -53,13 +53,15 @@ class _BudgetsPageState extends State<BudgetsPage> {
 
   YearMonth get _first => _months.first;
 
-  void _step(int by) {
+  /// What a swipe across the page does; null past this month or before
+  /// the book's first.
+  VoidCallback? _step(int by) {
     final next = _months.step(_month, by);
-    if (next != null) setState(() => _month = next);
+    return next == null ? null : () => setState(() => _month = next);
   }
 
   Future<void> _edit(String category) =>
-      editBudget(context, book, book.reads.budgetFor(category));
+      editBudget(context, book, book.reads.budgetFor(category), _month);
 
   Future<void> _addLimit() async {
     final picked = await showSheet<String>(
@@ -82,25 +84,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     if (picked != null && mounted) setState(() => _month = picked);
   }
 
-  /// 回到本月, under the month while another one is shown.
-  Widget _backToNow() => Center(
-    child: TextButton(
-      onPressed: () => setState(() => _month = _now),
-      style: wordButton(
-        AppColors.accent,
-        fill: AppColors.selected,
-        minimumSize: const Size(0, Controls.button),
-        radius: Radii.largeIncreased,
-      ),
-      child: const Text(
-        BudgetWords.backToThisMonth,
-        style: TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
-  );
-
-  /// The month's main card, or what to do when it has no budget; swiped
-  /// sideways, it goes to the month before or after.
+  /// The month's main card, or what to do when it has no budget.
   Widget _monthCard(
     BudgetMonth shown, {
     required int year,
@@ -110,30 +94,24 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final spent = shown.spent;
     final total = shown.total;
     final whole = shown.whole;
-    return GestureDetector(
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v.abs() >= Motion.flingSpeed) _step(v < 0 ? 1 : -1);
-      },
-      child: total == 0
-          ? _NoBudget(
-              book: book,
-              spent: spent,
-              month: month,
-              current: current,
-              onSet: () => _edit(allSpending),
-            )
-          : _Main(
-              book: book,
-              year: year,
-              month: month,
-              current: current,
-              spent: spent,
-              total: total,
-              whole: whole,
-              onEdit: () => _edit(allSpending),
-            ),
-    );
+    return total == 0
+        ? _NoBudget(
+            book: book,
+            spent: spent,
+            month: month,
+            current: current,
+            onSet: () => _edit(allSpending),
+          )
+        : _Main(
+            book: book,
+            year: year,
+            month: month,
+            current: current,
+            spent: spent,
+            total: total,
+            whole: whole,
+            onEdit: () => _edit(allSpending),
+          );
   }
 
   @override
@@ -147,57 +125,61 @@ class _BudgetsPageState extends State<BudgetsPage> {
         final spent = shown.spent;
         final total = shown.total;
         final current = _month == _now;
-        return HeadedList(
-          padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
-          header: CenterHeader(BudgetWords.title, onBack: widget.nav.back),
-          children: [
-            MonthSwitch(
-              full: true,
-              month: (year, month),
-              earliest: (_first.year, _first.month),
-              latest: (_now.year, _now.month),
-              onChanged: (picked) =>
-                  setState(() => _month = YearMonth(picked.$1, picked.$2)),
-              onPick: _pickMonth,
-            ),
-            if (!current) _backToNow(),
-            const SizedBox(height: Space.s2),
-            _monthCard(shown, year: year, month: month, current: current),
-            if (total > 0) ...[
+        return SidewaysSteps(
+          onPrevious: _step(-1),
+          onNext: _step(1),
+          child: HeadedList(
+            padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
+            header: CenterHeader(BudgetWords.title, onBack: widget.nav.back),
+            children: [
+              MonthSwitch(
+                month: (year, month),
+                now: (_now.year, _now.month),
+                earliest: (_first.year, _first.month),
+                latest: (_now.year, _now.month),
+                onChanged: (picked) =>
+                    setState(() => _month = YearMonth(picked.$1, picked.$2)),
+                onPick: _pickMonth,
+              ),
               const SizedBox(height: Space.s2),
-              BudgetPaceCard(
-                book: book,
-                year: year,
-                month: month,
-                spent: spent,
-                total: total,
+              _monthCard(shown, year: year, month: month, current: current),
+              if (total > 0) ...[
+                const SizedBox(height: Space.s2),
+                BudgetPaceCard(
+                  book: book,
+                  year: year,
+                  month: month,
+                  spent: spent,
+                  total: total,
+                ),
+              ],
+              _LimitsHeading(month: month, current: current),
+              CardGrid(
+                columns: 3,
+                gap: Space.s2,
+                fit: BudgetLimit.fitOf([
+                  for (final line in shown.lines)
+                    BudgetLimit.figureOf(
+                      book,
+                      line.budget,
+                      used: line.spent,
+                      limit: line.allowance,
+                    ),
+                ]),
+                [
+                  for (final line in shown.lines)
+                    BudgetLimit(
+                      book: book,
+                      budget: line.budget,
+                      used: line.spent,
+                      limit: line.allowance,
+                      onTap: () => _edit(line.budget.category),
+                    ),
+                  _AddLimit(onTap: _addLimit),
+                ],
               ),
             ],
-            _LimitsHeading(month: month, current: current),
-            CardGrid(
-              gap: 10,
-              fit: BudgetLimit.fitOf([
-                for (final line in shown.lines)
-                  BudgetLimit.figureOf(
-                    book,
-                    line.budget,
-                    used: line.spent,
-                    limit: line.allowance,
-                  ),
-              ]),
-              [
-                for (final line in shown.lines)
-                  BudgetLimit(
-                    book: book,
-                    budget: line.budget,
-                    used: line.spent,
-                    limit: line.allowance,
-                    onTap: () => _edit(line.budget.category),
-                  ),
-                _AddLimitCard(onTap: _addLimit),
-              ],
-            ),
-          ],
+          ),
         );
       },
     );
@@ -234,39 +216,35 @@ class _LimitsHeading extends StatelessWidget {
   );
 }
 
-/// The last square of the allowances: tapped, it sets one for another
+/// The last place among the allowances: tapped, it sets one for another
 /// category or tag.
-class _AddLimitCard extends StatelessWidget {
-  const _AddLimitCard({required this.onTap});
+class _AddLimit extends StatelessWidget {
+  const _AddLimit({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ColorCard(
-    color: AppColors.faint,
-    amount: 0.22,
-    onTap: onTap,
+  Widget build(BuildContext context) => LimitCell(
     label: BudgetWords.addLimitLabel,
-    padding: const EdgeInsets.symmetric(horizontal: Space.s2),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Space.target),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          GlyphIcon(Glyph.add, size: 20, color: AppColors.accent),
-          SizedBox(width: Space.s1),
-          Flexible(
-            child: OneLine(
-              BudgetWords.addLimit,
-              style: TextStyle(
-                fontSize: TextSize.body,
-                fontWeight: FontWeight.w800,
-                color: AppColors.accent,
-              ),
-            ),
-          ),
-        ],
+    onTap: onTap,
+    mark: DecoratedBox(
+      decoration: BoxDecoration(
+        color: tintOf(AppColors.faint, 0.22),
+        shape: BoxShape.circle,
       ),
+      child: const Center(
+        child: GlyphIcon(Glyph.add, size: 24, color: AppColors.accent),
+      ),
+    ),
+    name: const OneLine(
+      Words.add,
+      style: TextStyle(
+        fontSize: TextSize.small,
+        fontWeight: FontWeight.w700,
+        color: AppColors.accent,
+      ),
+      textAlign: TextAlign.center,
+      alignment: Alignment.center,
     ),
   );
 }

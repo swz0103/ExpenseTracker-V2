@@ -215,6 +215,10 @@ final class GoalPlan {
     return saved < planned ? GoalBehind(planned - saved) : const GoalOnTrack();
   }
 
+  /// The day it came to its target, ended since or not; null when it does
+  /// not hold it, or did from the start.
+  late final DateTime? reachedOn = left == 0 ? _heldSince(target) : null;
+
   /// 25%, 50%, 75% and 100% of the target ([marksAt]).
   late final List<GoalMark> marks = [
     for (final percent in marksAt) _mark(percent),

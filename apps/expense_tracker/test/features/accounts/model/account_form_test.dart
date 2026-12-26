@@ -154,8 +154,20 @@ void main() {
     });
     test('fewer are said so, and nothing is saved', () {
       final form = card('12');
-      expect(form.problem, '要 4 個數字');
+      expect(form.problem, '每組要 4 個數字');
       expect(form.save(), isFalse);
+    });
+    test('more than one is kept, each four digits', () {
+      final ledger = book();
+      final form = AccountForm(ledger)
+        ..kind = AccountKind.card
+        ..name = '卡'
+        ..lastFour = '0012、5678';
+      expect(form.save(), isTrue);
+      final kept = ledger.accounts.all.last;
+      expect(kept.fours, ['0012', '5678']);
+      expect(AccountForm(ledger, old: kept).lastFour, '0012、5678');
+      expect(card('0012、56').problem, '每組要 4 個數字');
     });
     test('only a card keeps them', () {
       final form = card('12')..kind = AccountKind.bank;

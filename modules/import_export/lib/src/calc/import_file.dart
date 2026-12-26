@@ -323,6 +323,7 @@ Iterable<Import?> _importing(
     signs: spending == 0
         ? SpendingSigns.none
         : chosen ?? SpendingSigns.of(negative, spending),
+    negativeSpending: negative > 0,
     accounts: found,
   );
   for (final (:line, cells: row) in rows.skip(1)) {

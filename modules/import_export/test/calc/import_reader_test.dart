@@ -135,7 +135,11 @@ void main() {
     expect(refundHomeWords(1200), contains('1,200'));
     expect(importFileTooLargeWords(20 * 1024 * 1024), contains('20 MB'));
     expect(importSkippedTitle(3), '略過 3 行');
-    expect(flipSpendingWords(signed: true), contains('帶正負號'));
+    expect(importNegativeReadWords(SpendingSigns.signed), '算支出');
+    expect(importNegativeReadWords(SpendingSigns.plain), '算退回');
+    final other = importCurrencyWords('現金', kept: 'TWD', read: 'USD');
+    expect(importBlamesAccount(other, '現金'), isTrue);
+    expect(importBlamesAccount(other, '銀行'), isFalse);
     expect(
       importEstimatedWords(FoundOn.todayEarlierTooOld, oldBoard: '舊'),
       startsWith('舊；'),

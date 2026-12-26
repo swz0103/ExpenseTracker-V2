@@ -5,6 +5,7 @@ import 'package:design/display/amount.dart';
 abstract final class RecordMenuWords {
   static const changeCategory = '改分類';
   static const changeAccount = '改帳戶';
+  static const noAccountFits = '沒有帳戶能放這些紀錄';
   static const changeDate = '改日期';
   static const makeLend = '變成代墊';
   static const pickMany = '多選';

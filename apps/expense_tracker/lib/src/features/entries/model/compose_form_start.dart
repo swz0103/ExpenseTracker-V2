@@ -42,17 +42,26 @@ extension StartFields on ComposeForm {
   }
 
   /// Starts a new expense from [entry], one of `EntryQueryService.usual`: its
-  /// category, merchant, account and amount, on today.
+  /// category, merchant, account and amount, on today. What the person
+  /// typed or picked already stays, but for what the entry is called by:
+  /// its merchant or, without one, its category (A56, F17).
   void startFrom(Entry entry) {
-    category = entry.category;
-    merchant = entry.merchant;
-    if (entry.merchant.isNotEmpty) more = true;
+    final before = startedFrom, typed = amountTyped;
+    startedFrom = entry;
+    final called = entry.merchant.isNotEmpty;
+    if (!called || !categoryPicked) category = entry.category;
+    if (called || merchant == before?.merchant) merchant = entry.merchant;
+    if (called) more = true;
     final open = {for (final a in ledger.accounts.open) a.id};
-    if (open.contains(entry.account)) account = entry.account;
-    // The amount only in its own unit.
-    if (ledger.account(entry.account).currency == currency) {
-      setAmount(entry.amount);
+    final own = ledger.account(entry.account).currency;
+    // An amount typed stays in its unit.
+    if (open.contains(entry.account) &&
+        !accountPicked &&
+        (!typed || own == currency)) {
+      account = entry.account;
     }
+    // The entry's amount only in its own unit.
+    if (!typed && own == currency) setAmount(entry.amount);
   }
 
   /// Notes the categories of a form put aside, [entry], that the book no

@@ -193,6 +193,9 @@ abstract final class ErrorSteps {
   /// The diagnostics could not be downloaded as a file.
   static const logExport = '下載診斷紀錄';
 
+  /// The components' licenses could not be read for 開源授權.
+  static const licenses = '開源授權';
+
   /// The phone could not say whether its network is metered.
   static const networkStatus = '網路狀態';
 

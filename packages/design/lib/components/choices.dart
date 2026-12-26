@@ -1,3 +1,4 @@
+import 'package:core/constants/category_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../controls.dart';
@@ -22,20 +23,26 @@ class SwatchButton extends StatelessWidget {
     required this.color,
     required this.selected,
     required this.onTap,
-    this.label = '顏色',
+    this.label,
   });
 
   final Color color;
   final bool selected;
   final VoidCallback onTap;
 
-  /// What a screen reader calls it, with whether it is chosen.
-  final String label;
+  /// What a screen reader calls it, with whether it is chosen: the
+  /// colour's own name unless given.
+  final String? label;
+
+  static String _nameOf(Color color) {
+    final at = categoryColorValues.indexOf(color.toARGB32());
+    return at < 0 ? '其他顏色' : categoryColorNames[at];
+  }
 
   @override
   Widget build(BuildContext context) {
     return TapArea(
-      label: label,
+      label: label ?? _nameOf(color),
       selected: selected,
       onTap: onTap,
       child: SizedBox.square(

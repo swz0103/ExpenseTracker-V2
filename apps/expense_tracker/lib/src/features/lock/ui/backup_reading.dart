@@ -1,15 +1,16 @@
 import 'dart:io';
 
+import 'package:design/dialogs.dart' show confirm;
+import 'package:flutter/widgets.dart' show BuildContext;
+
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/key_failures.dart';
+import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
 import '../../../core/platform/app_files.dart';
 import '../../../core/platform/ledger_folder.dart';
 import '../../../core/platform/startup_state.dart';
-
-import 'package:design/display/amount.dart' show megabytes;
-import 'package:design/display/date.dart';
 
 /// What the lock screen reads of a backup chosen to restore, apart from
 /// the screen itself: what the file says of itself, and a backup on
@@ -34,12 +35,20 @@ Future<({String? about, BackupFacts? facts})> readBackupAbout(
   }
 }
 
-/// A backup on Drive as the chooser names it: when it was [modified],
-/// and its [size] when known.
-String driveBackupLabel(DateTime modified, int size) => [
-  formatYMdHm(modified.toLocal()),
-  if (size > 0) megabytes(size),
-].join(' · ');
+/// Asks before [backup] takes the place of [current], this phone's own
+/// ledger, when it holds less; both are shown.
+Future<bool> replaceWithOlder(
+  BuildContext context,
+  BackupFacts backup,
+  BackupFacts current,
+) => confirm(
+  context,
+  KeyWords.olderBackup,
+  KeyWords.restoreAnyway,
+  danger: true,
+  body: olderBackupWarning,
+  facts: backupsCompared(backup, current),
+);
 
 /// Has [write] write the restore copy into [cache] (a backup downloaded
 /// from Drive), and returns where it is.

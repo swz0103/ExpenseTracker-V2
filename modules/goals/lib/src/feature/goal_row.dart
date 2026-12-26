@@ -148,36 +148,3 @@ class GoalRow extends StatelessWidget {
       GoalWords.needsMonthly(scope.money(monthly)),
   ].join(GoalWords.separator);
 }
-
-/// A goal come to or ended, at the foot of 存錢目標: when, and how much it
-/// holds.
-class FinishedGoalRow extends StatelessWidget {
-  const FinishedGoalRow({super.key, required this.scope, required this.plan});
-
-  final GoalsScope scope;
-  final GoalPlan plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final goal = plan.goal;
-    return TimelineRecord(
-      glyph: scope.looks.glyphOf(goal.icon),
-      color: plan.goal.closed ? AppColors.faint : GoalsScope.colorOf(goal),
-      title: goal.name,
-      detail: switch (plan.standing) {
-        GoalClosed(:final on) => GoalWords.endedIn(formatYMMM(on)),
-        GoalReached(:final on?) => GoalWords.reachedIn(formatYMMM(on)),
-        final standing => standingWord(standing),
-      },
-      amount: OneLine(
-        scope.money(plan.saved),
-        semanticsLabel: scope.spoken(plan.saved),
-        style: const TextStyle(
-          fontSize: TextSize.body,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      onTap: () => scope.nav.open(GoalsPages.goal, id: goal.id),
-    );
-  }
-}

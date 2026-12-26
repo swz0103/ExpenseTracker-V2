@@ -6,9 +6,11 @@ import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 
 import 'package:design/components.dart';
+import 'package:design/sizes.dart';
 import 'package:design/dialogs.dart';
 import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
+import 'package:design/theme.dart';
 
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../core/messages/loading_messages.dart';
@@ -63,25 +65,34 @@ class UpgradeHeldPage extends StatelessWidget {
                 upgradeHeldTitle,
                 textAlign: TextAlign.center,
                 alignment: Alignment.center,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: const TextStyle(
+                  fontSize: TextSize.large,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: Space.s3),
-              Text(
-                upgradeHeldBody(failure.problem, failure.error),
-                textAlign: TextAlign.center,
-              ),
+              Sentence(upgradeHeldBody(failure.problem, failure.error)),
               const SizedBox(height: Space.s3),
-              Text(upgradeHeldSpace, textAlign: TextAlign.center),
+              Sentence(upgradeHeldSpace),
               const SizedBox(height: Space.s6),
               FilledButton(
                 key: Keys.upgradeHeld('retry'),
                 onPressed: onRetry,
+                style: solidButton(
+                  AppColors.accent,
+                  minimumSize: Size.fromHeight(Controls.button),
+                ),
                 child: const Text(upgradeHeldRetry),
               ),
               const SizedBox(height: Space.s2),
-              OutlinedButton(
+              FilledButton(
                 key: Keys.upgradeHeld('export'),
                 onPressed: onExport,
+                style: solidButton(
+                  AppColors.group,
+                  ink: AppColors.ink,
+                  minimumSize: Size.fromHeight(Controls.button),
+                ),
                 child: const Text(diagnosticsExport),
               ),
               const SizedBox(height: Space.s2),

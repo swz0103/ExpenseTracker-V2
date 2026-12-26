@@ -54,13 +54,16 @@ void main() {
     expect(preferences.overview, [
       'plan',
       '!daily',
-      'market',
-      'assets',
-      'flow',
+      '!market',
+      '!assets',
+      '!flow',
     ]);
     await go(tester, ['今天的紀錄']);
     expect(preferences.overview, contains('daily'));
     expect(preferences.overview, isNot(contains('!daily')));
+    // One 首頁 leaves out until asked for is asked for the same way.
+    await go(tester, ['投資行情']);
+    expect(preferences.overview, contains('market'));
   });
 
   testWidgets('a block dragged by its handle takes its new place', (
@@ -81,12 +84,16 @@ void main() {
     // Moved down past the rows it was dragged over (two and a half, so
     // past three midpoints), the others keeping their order, and kept so.
     expect(listed(tester), ['今天的紀錄', '投資行情', '財務分布', '預算與扣款', '收支對照']);
-    expect(preferences.overview, ['daily', 'market', 'assets', 'plan', 'flow']);
+    expect(preferences.overview, [
+      'daily',
+      '!market',
+      '!assets',
+      'plan',
+      '!flow',
+    ]);
   });
 
-  testWidgets('恢復預設 puts every block back, shown, in the app\'s order', (
-    tester,
-  ) async {
+  testWidgets('恢復預設 puts the blocks back as the app has them', (tester) async {
     preferences.overviewSet(['flow', '!plan', 'daily']);
     await open(tester);
     expect(listed(tester).first, '收支對照');

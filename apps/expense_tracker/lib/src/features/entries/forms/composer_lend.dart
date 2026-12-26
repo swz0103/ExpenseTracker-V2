@@ -49,7 +49,7 @@ extension ComposerLendPickers on ComposerState {
             form.back ? '誰還錢' : '幫誰付',
             (done) => OptionGrid<String>(
               selected: form.to,
-              columns: 3,
+              columns: largeText(context) ? 2 : 3,
               ring: color,
               onPick: done,
               options: [

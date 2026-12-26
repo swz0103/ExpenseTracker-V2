@@ -7,7 +7,7 @@ import '../../core/time/app_clock.dart';
 import '../../core/diagnostics/error_log.dart';
 import '../../core/diagnostics/error_steps.dart';
 
-/// The exchanges' day lists and the bank's rates as Android's background
+/// The exchanges' day lists and the day's rates as Android's background
 /// job last fetched them (`MarketWorker.kt`), so the closes are there
 /// when the app opens rather than a few MiB later. A list still fresh is
 /// read from [dir]; otherwise [inner] asks the network, and what it
@@ -25,7 +25,7 @@ final class CachedMarketTransport implements MarketTransport {
   static final kept = {
     _twse: MarketDataGateway.twseUri,
     _tpex: MarketDataGateway.tpexUri,
-    rateBoard: MarketDataGateway.bankRatesUri,
+    rateBoard: MarketDataGateway.ratesUri,
   };
 
   static const _twse = 'twse';
@@ -34,15 +34,20 @@ final class CachedMarketTransport implements MarketTransport {
   /// The day lists of the exchanges, by the names in [kept].
   static const stockLists = {_twse, _tpex};
 
-  /// The bank's board, by its name in [kept].
-  static const rateBoard = 'rates';
+  /// The day's rates, by their name in [kept].
+  static const rateBoard = 'fx';
+
+  /// The file an earlier version kept 臺灣銀行's board in, in a form no
+  /// longer read.
+  static const _oldRateFile = 'rates.txt';
 
   /// How long a day list is kept at most: the last close stays the
   /// latest until the next.
   static const stockMaxAge = Duration(hours: 12);
 
-  /// How long the bank's rates are kept: they move through the day.
-  static const rateMaxAge = Duration(hours: 3);
+  /// How long the rates are kept: the central banks publish theirs at
+  /// different hours of the day.
+  static const rateMaxAge = Duration(hours: 6);
 
   /// How many closes, from the last one on, the background job is told
   /// of each time the list is written: a week and a day, so it keeps
@@ -70,7 +75,7 @@ final class CachedMarketTransport implements MarketTransport {
   /// rule: its most age in milliseconds, and the closes (as instants in
   /// milliseconds, commas between) a copy kept before goes stale at; the
   /// job only compares (`MarketWorker.kt`). The exchanges' day lists only
-  /// while [stocks] are held, the bank's rates only while an account is
+  /// while [stocks] are held, the rates only while an account is
   /// kept in another currency ([rates]); nothing for a ledger that needs
   /// neither (AND-05). True when there is anything to fetch.
   Future<bool> writeList({required bool stocks, required bool rates}) async {
@@ -79,6 +84,8 @@ final class CachedMarketTransport implements MarketTransport {
       for (final close in closesFrom(_clock())) close.millisecondsSinceEpoch,
     ].join(',');
     await dir.create(recursive: true);
+    final old = File('${dir.path}/$_oldRateFile');
+    if (old.existsSync()) await old.delete();
     await File('${dir.path}/urls.txt').writeAsString(
       [
         for (final MapEntry(:key, :value) in kept.entries)
@@ -102,13 +109,13 @@ final class CachedMarketTransport implements MarketTransport {
 
   /// Whether a list fetched at [at] still holds the latest close: fetched
   /// within [stockMaxAge], and after today's close ([marketClose] in
-  /// Taipei) once that has passed. The bank's rates move through the day,
-  /// so they are kept [rateMaxAge].
+  /// Taipei) once that has passed. The rates come through the day, so they
+  /// are kept [rateMaxAge].
   bool fresh(Uri uri, DateTime at) {
     final now = _clock();
     final age = now.difference(at);
     if (age.isNegative) return false;
-    if (uri == MarketDataGateway.bankRatesUri) return age < rateMaxAge;
+    if (uri == MarketDataGateway.ratesUri) return age < rateMaxAge;
     if (age >= stockMaxAge) return false;
     final close = _close(now);
     return now.isBefore(close) || !at.isBefore(close);

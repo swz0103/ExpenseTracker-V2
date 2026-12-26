@@ -58,7 +58,7 @@ void main() {
     await go(tester, ['~通知匣，14 筆待處理', 'UBER *TRIP']);
     expect(find.text('編輯中'), findsOneWidget);
     expect(find.text('收入'), findsNothing);
-    await go(tester, ['^略過']);
+    await go(tester, ['~略過']);
     expect(ledger.captures.waiting, hasLength(13));
     expect(ledger.drafts.of('expense'), isNull);
     await tester.tap(find.byKey(Keys.snack('復原')));

@@ -75,27 +75,40 @@ final class EntryBulkEdits {
   /// Returns how many of [entries] moved, as a list counts what was
   /// picked: not the transfers moved along with a spending (R159-2).
   int moveToAccount(Iterable<Entry> entries, String id) {
-    final into = _accounts.resolve(id);
     final moved = <Entry>[];
     var picked = 0;
     for (final e in [...entries]) {
-      if (!EntryBookkeeping.plain(e) || e.account == id) continue;
-      if (_accounts.resolve(e.account).currency != into.currency) continue;
-      // With what was paid in it for others, from the same account.
-      final group = [
-        (e, e.withAccount(id)),
-        for (final m in _entryQueries.groupOf(e))
-          if (m.type == EntryType.transfer && m.account == e.account)
-            (m, m.withAccount(id)),
-      ];
-      if (group.any((g) => _book.refusals(g.$2, replacing: g.$1) != null)) {
-        continue;
-      }
-      moved.addAll([for (final (_, next) in group) next]);
+      final group = _onAccount(e, id);
+      if (group.isEmpty) continue;
+      moved.addAll(group);
       picked++;
     }
     _replaceAll(moved);
     return picked;
+  }
+
+  /// Whether [moveToAccount] would move any of [entries] to [id]: else it
+  /// is not offered (A56, G35).
+  bool movesToAccount(Iterable<Entry> entries, String id) =>
+      entries.any((e) => _onAccount(e, id).isNotEmpty);
+
+  /// [e] on the account [id], with what was paid in it for others from the
+  /// same account; nothing when it cannot be there.
+  List<Entry> _onAccount(Entry e, String id) {
+    if (!EntryBookkeeping.plain(e) || e.account == id) return const [];
+    if (_accounts.resolve(e.account).currency !=
+        _accounts.resolve(id).currency) {
+      return const [];
+    }
+    final group = [
+      (e, e.withAccount(id)),
+      for (final m in _entryQueries.groupOf(e))
+        if (m.type == EntryType.transfer && m.account == e.account)
+          (m, m.withAccount(id)),
+    ];
+    return group.any((g) => _book.refusals(g.$2, replacing: g.$1) != null)
+        ? const []
+        : [for (final (_, next) in group) next];
   }
 
   /// Renames or merges a tag across every entry; an empty [to] removes it.

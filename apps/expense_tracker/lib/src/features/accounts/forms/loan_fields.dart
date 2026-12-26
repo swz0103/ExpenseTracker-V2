@@ -45,14 +45,15 @@ extension LoanFields on AccountEditorState {
       ),
       const SizedBox(height: Space.s3),
       _loanCard(old, color),
-      const SizedBox(height: Space.s1),
-      Text(
-        accountForm.startProblem ?? LoanFormWords.startHint,
-        style: accountForm.startProblem == null
-            ? mutedBody
-            : mutedBody.copyWith(color: AppColors.danger),
-      ),
-      _periodsRow(color),
+      for (final problem in [
+        accountForm.startProblem,
+        accountForm.periodsProblem,
+      ])
+        if (problem != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s1),
+            child: Text(problem, style: dangerText),
+          ),
       const SizedBox(height: Space.s2),
       LoanEstimate(
         ledger: widget.ledger,
@@ -114,69 +115,51 @@ extension LoanFields on AccountEditorState {
         null => LoanFormWords.startUnset,
       },
       onStart: pickStart,
+      periodsLabel: accountForm.periodsAsLeft
+          ? LoanFormWords.periodsLeft
+          : LoanFormWords.periodsPaid,
+      periods: accountForm.periods.trim().isEmpty
+          ? LoanFormWords.periodsUnset(accountForm.inferredPeriods)
+          : countOf(accountForm.periodsTyped ?? 0, CountUnit.periods),
+      onPeriods: () => _periods(color),
     );
   }
 
-  /// 目前已繳幾期 (D144), or 剩餘期數 typed instead: the loan's own count
-  /// of its periods paid, which its page's figures all read.
-  Widget _periodsRow(Color color) {
-    final typed = accountForm.periods.trim();
-    final title = accountForm.periodsAsLeft
-        ? LoanFormWords.periodsLeft
-        : LoanFormWords.periods;
-    final problem = accountForm.periodsProblem;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(title, style: mutedBody)),
-            SmallLink(
-              typed.isEmpty
-                  ? LoanFormWords.periodsUnset(accountForm.inferredPeriods)
-                  : countOf(accountForm.periodsTyped ?? 0, CountUnit.periods),
-              () => _periods(color, title),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: problem == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      problem,
-                      style: mutedBody.copyWith(color: AppColors.danger),
-                    ),
-            ),
-            SmallLink(
-              accountForm.periodsAsLeft
-                  ? LoanFormWords.byPaid
-                  : LoanFormWords.byLeft,
-              () => setFields(accountForm.turnPeriods),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// The panel to type the count in, [title] over it.
-  Future<void> _periods(Color color, String title) async {
+  /// The panel to type the periods paid in (D144), or the periods left:
+  /// the loan's own count, which its page's figures all read. Closed
+  /// without 完成, the count is as it was.
+  Future<void> _periods(Color color) async {
+    final typed = accountForm.periods;
+    final asLeft = accountForm.periodsAsLeft;
     final picked = await showPanel<String>(
       context,
       (context) => _NumberPanel(
         glyph: Glyph.hourglass,
         color: color,
-        title: title,
-        initial: accountForm.periods,
+        title: LoanFormWords.periods,
+        initial: typed,
         suffix: CountUnit.periods.word,
         picks: const [],
+        ways: (
+          names: const [LoanFormWords.paidWay, LoanFormWords.leftWay],
+          at: asLeft ? 1 : 0,
+          turn: (typed) {
+            setFields(() {
+              accountForm.periods = typed;
+              accountForm.turnPeriods();
+            });
+            return accountForm.periods;
+          },
+        ),
       ),
     );
-    if (picked != null && mounted) {
-      setFields(() => accountForm.periods = picked.trim());
-    }
+    if (!mounted) return;
+    setFields(() {
+      if (picked == null && accountForm.periodsAsLeft != asLeft) {
+        accountForm.turnPeriods();
+      }
+      accountForm.periods = picked?.trim() ?? typed;
+    });
   }
 
   /// 從哪扣款, and 撥款到 for a new loan: the accounts it is paid from
@@ -305,6 +288,7 @@ class _NumberPanel extends StatefulWidget {
     required this.suffix,
     required this.picks,
     this.label,
+    this.ways,
   });
 
   final Glyph glyph;
@@ -315,12 +299,17 @@ class _NumberPanel extends StatefulWidget {
   final List<String> picks;
   final String Function(String)? label;
 
+  /// The two ways the number can be typed, the one it opens on, and what
+  /// turning to the other makes of what is typed.
+  final ({List<String> names, int at, String Function(String) turn})? ways;
+
   @override
   State<_NumberPanel> createState() => _NumberPanelState();
 }
 
 class _NumberPanelState extends State<_NumberPanel> {
   late final _typed = TextEditingController(text: widget.initial);
+  late int _way = widget.ways?.at ?? 0;
 
   @override
   void dispose() {
@@ -340,6 +329,18 @@ class _NumberPanelState extends State<_NumberPanel> {
           spacing: 8,
           runSpacing: 8,
           children: [
+            if (widget.ways case final ways?)
+              for (final (i, name) in ways.names.indexed)
+                ChoicePill(
+                  label: name,
+                  selected: i == _way,
+                  onTap: i == _way
+                      ? null
+                      : () => setState(() {
+                          _way = i;
+                          _typed.text = ways.turn(_typed.text);
+                        }),
+                ),
             for (final v in widget.picks)
               ChoicePill(
                 label: widget.label?.call(v) ?? '$v${widget.suffix}',

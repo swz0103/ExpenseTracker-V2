@@ -50,6 +50,10 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// The lots of [code] still held, oldest first.
   List<Lot> lotsOf(String code);
 
+  /// How many times the shares of [code] were multiplied by the splits,
+  /// stock dividends and reductions booked after [day]; null for none.
+  double? reshapedBy(String code, DateTime day);
+
   /// The stock [code] as the trades leave it, sold out or not; null when
   /// never held.
   Holding? everHeld(String code);

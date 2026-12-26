@@ -1,5 +1,6 @@
 import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:ledger_accounts/model/category.dart'
     show Category, starterCategories;
 import 'package:ledger_entries/model.dart';
@@ -98,7 +99,7 @@ bool hasInvoice(
             // An entry still noting its own number is another invoice.
             invoiceNumberIn(e.note) == null &&
             e.date == day &&
-            e.merchant == shop &&
+            shopName(e.merchant) == shopName(shop) &&
             e.amount == amount),
   );
 }

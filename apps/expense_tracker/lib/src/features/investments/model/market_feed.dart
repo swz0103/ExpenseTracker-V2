@@ -21,8 +21,8 @@ import 'package:core/time/utc_days.dart';
 /// once when a stock without a close is bought, or the first account in
 /// another currency is kept. A stock the exchanges do not quote is named
 /// rather than left to look like it has a value. Only what the ledger
-/// needs is asked: no stock list without shares held, and 臺灣銀行's rates
-/// only while an account is kept in another currency ([_ratesWanted]),
+/// needs is asked: no stock list without shares held, and the rates only
+/// while an account is kept in another currency ([_ratesWanted]),
 /// as docs/privacy.md says (review 120, HIGH-1).
 final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   /// Fetches for the ledger whose [_holdings] it reads and sets with

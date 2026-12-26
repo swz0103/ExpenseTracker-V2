@@ -239,6 +239,9 @@ final class FakeInvestments implements InvestmentsBook {
   List<Lot> lotsOf(String code) => lots[code] ?? const [];
 
   @override
+  double? reshapedBy(String code, DateTime day) => null;
+
+  @override
   Holding? everHeld(String code) => ever[code] ?? holding(code);
 
   @override

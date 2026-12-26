@@ -8,6 +8,7 @@ import 'package:ledger_recurring/src/feature/recurring_rows.dart';
 
 import '../support/fake_reads.dart';
 import '../support/planned.dart';
+import '../support/period.dart';
 
 Recurring _on(
   int day,
@@ -135,7 +136,7 @@ void main() {
         )
         .tint;
     expect(tint('near'), greaterThan(tint('far')));
-    await step(tester, Words.nextMonth);
+    await step(tester, 1);
     expect(find.text('接下來 2 筆'), findsOneWidget);
     expect(find.text('入帳'), findsNothing);
   });
@@ -154,7 +155,7 @@ void main() {
     // Told on this month, and a tap goes there.
     await tester.tap(find.text('更早還有沒入帳的'));
     await tester.pumpAndSettle();
-    expect(find.text('2026 年 9 月'), findsOneWidget);
+    expect(shownPeriod('2026 年 9 月'), findsOneWidget);
     expect(find.text('還沒入帳 1 筆'), findsOneWidget);
     expect(find.text('更早還有沒入帳的'), findsNothing);
     await tester.tap(find.text('入帳'));
@@ -222,7 +223,7 @@ void main() {
       tester,
       FakeBook([_on(5, 'pay', 50000, income: true), _on(5, 'rent', 12000)]),
     );
-    await step(tester, Words.nextMonth);
+    await step(tester, 1);
     expect(find.text('16 天後  11/5 週四'), findsOneWidget);
     expect(find.text('合計 12,000 · 收入 50,000'), findsOneWidget);
     expect(find.textContaining('62,000'), findsNothing);
@@ -253,7 +254,7 @@ void main() {
         _on(9, 'c', 70),
       ]),
     );
-    await step(tester, Words.nextMonth);
+    await step(tester, 1);
     expect(find.text('合計 870'), findsOneWidget);
     await openTab(tester, '全部項目');
     expect(find.text('3 項 · 11 月合計 870'), findsOneWidget);

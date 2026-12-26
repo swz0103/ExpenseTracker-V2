@@ -1,6 +1,8 @@
 package io.github.swz0103.expensetracker
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 本月概況 shows this month's snapshot, and never last month's as this one's. */
@@ -39,6 +41,8 @@ class WidgetViewTest {
         assertEquals(null, shown.progress)
         assertEquals(null, shown.week)
         assertEquals("—", shown.shortFigure)
+        assertTrue(shown.stale)
+        assertFalse(WidgetView.of(snapshot, "2026-10").stale)
     }
 
     @Test

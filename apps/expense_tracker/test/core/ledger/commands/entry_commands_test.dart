@@ -1019,6 +1019,28 @@ void main() {
       expect(l.entries.byId('r')!.account, 'bank2');
       expect(l.balanceService.balance('bank'), 100000);
     });
+
+    test(
+      'an account none of the picked can go to is not offered (A56, G35)',
+      () {
+        final l = refunded(paid: 'bank', split: false);
+        final picked = [l.entries.byId('p')!];
+        expect(l.entryCommands.movesToAccount(picked, 'bank2'), isTrue);
+        // Where it is already.
+        expect(l.entryCommands.movesToAccount(picked, 'bank'), isFalse);
+        expect(l.entryCommands.movesToAccount(const [], 'bank2'), isFalse);
+        for (final a in l.accounts.open) {
+          final before = l.entries.byId('p')!.account;
+          final offered = l.entryCommands.movesToAccount([
+            l.entries.byId('p')!,
+          ], a.id);
+          final moved = l.entryCommands.moveToAccount([
+            l.entries.byId('p')!,
+          ], a.id);
+          expect(moved > 0, offered, reason: '$before to ${a.id}');
+        }
+      },
+    );
   });
 
   // R44 1 (D127): book20's purchase of 300 on 銀行 and its refund of 100.

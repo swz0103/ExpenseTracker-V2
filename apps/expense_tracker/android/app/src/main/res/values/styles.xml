@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- While the process starts: the app's paper colour and nothing
          else, so the opening animation seems to be the first thing shown. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
@@ -9,5 +9,9 @@
          white or black flashes between the start and the first frame. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@color/launch_background</item>
+        <!-- Android's own mark of what has the focus, a green frame round the
+             whole app once keys and not touches move about in it: Flutter
+             marks what has the focus itself. -->
+        <item name="android:defaultFocusHighlightEnabled" tools:targetApi="o">false</item>
     </style>
 </resources>

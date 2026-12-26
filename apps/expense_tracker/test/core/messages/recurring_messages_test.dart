@@ -80,7 +80,7 @@ void main() {
         ),
         allOf(
           startsWith('「房租」9/5 沒有自動入帳：還沒有匯率'),
-          endsWith('（最近的牌價早於當日 30 天以上，不採用）'),
+          endsWith('（最近的匯率早於當日 30 天以上，不採用）'),
         ),
       );
     });
@@ -103,7 +103,7 @@ void main() {
     test('the question and its body', () {
       expect(heldBody([HeldBooking(rent, days)]).split('\n'), [
         '「房租」3 期（9/5–11/5）',
-        '確認後各期記在自己的日期；不確認的話，可到「定期交易」逐期入帳',
+        '各期記在自己的日期，也可以到「定期交易」逐期入帳',
       ]);
       expect(heldTitle, '有定期交易多期尚未入帳');
       expect(heldRefusedTitle, '定期交易未自動入帳');

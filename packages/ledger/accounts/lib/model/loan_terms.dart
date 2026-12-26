@@ -124,6 +124,7 @@ base class LoanStanding {
     this.since,
     this.borrowed,
     this.prepay,
+    this.dueDay,
   });
 
   /// What the book says is still owed today.
@@ -159,4 +160,7 @@ base class LoanStanding {
 
   /// What the last prepayment chose (D145); null when none did.
   final LoanPrepayChoice? prepay;
+
+  /// The day of the month it is paid on, as the account keeps it.
+  final int? dueDay;
 }

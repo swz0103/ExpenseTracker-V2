@@ -26,12 +26,15 @@ final class PadTyping {
   /// the form can open just above it.
   final area = GlobalKey();
 
-  /// How far the keypad's top stands off the screen's foot; 0 before it
-  /// is laid out.
+  /// How far the keypad's top stands off the page's foot; 0 before it is
+  /// laid out. Measured on the page itself, which large words draw larger
+  /// than the screen's own dp (`PageZoom`).
   double heightIn(BuildContext context) {
     final box = area.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return 0;
-    return MediaQuery.sizeOf(context).height -
-        box.localToGlobal(Offset.zero).dy;
+    final page =
+        Navigator.of(context, rootNavigator: true).context.findRenderObject()!
+            as RenderBox;
+    return page.size.height - box.localToGlobal(Offset.zero, ancestor: page).dy;
   }
 }

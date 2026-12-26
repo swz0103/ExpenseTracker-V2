@@ -30,6 +30,7 @@ Future<int?> showCalculator(
   required int initial,
   required Color color,
   String unit = Currency.ntd,
+  String? drop,
 }) async {
   // The currency's own decimals (review 50 6); a unit that is no
   // currency is typed whole.
@@ -43,6 +44,7 @@ Future<int?> showCalculator(
       color: color,
       unit: unit,
       scale: scale,
+      drop: drop,
     ),
   );
 }
@@ -167,6 +169,7 @@ class _Calculator extends StatefulWidget {
     required this.color,
     required this.unit,
     this.scale = 0,
+    this.drop,
   });
 
   final String title;
@@ -176,6 +179,9 @@ class _Calculator extends StatefulWidget {
 
   /// The decimals typed.
   final int scale;
+
+  /// The word that does away with what the amount is of, closing at none.
+  final String? drop;
 
   @override
   State<_Calculator> createState() => _CalculatorState();
@@ -280,7 +286,16 @@ class _CalculatorState extends State<_Calculator> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: Space.s3),
+          if (widget.drop case final drop?)
+            Center(
+              child: TextButton(
+                onPressed: () => EditGuard.close(context, 0),
+                style: wordButton(AppColors.danger),
+                child: Text(drop),
+              ),
+            )
+          else
+            const SizedBox(height: Space.s3),
           _display(),
           const SizedBox(height: Space.s4),
           SizedBox(

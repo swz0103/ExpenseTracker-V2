@@ -57,14 +57,9 @@ class MilestoneRuler extends StatelessWidget {
           : step == m.step
           ? NetWorthWords.everyNow(milestoneText(step))
           : NetWorthWords.every(milestoneText(step)),
-      detail: (step) {
-        if (step == typed) return NetWorthWords.otherStepHint;
-        final next = Milestones.nextOver(m.net, step);
-        return NetWorthWords.nextWould(
-          _level(next),
-          _shown.money(next - m.net),
-        );
-      },
+      detail: (step) => step == typed
+          ? NetWorthWords.otherStepHint
+          : NetWorthWords.nextWould(_level(Milestones.nextOver(m.net, step))),
     );
     if (picked == null) return;
     if (picked != typed) return onStep(picked);

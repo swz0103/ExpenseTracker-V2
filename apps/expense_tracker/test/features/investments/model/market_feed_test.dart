@@ -374,9 +374,9 @@ void main() {
     expect(ledger.holding('2330')!.price, 1234.5);
   });
 
-  group('HIGH-1 (review 120): the bank\'s rates', () {
+  group('HIGH-1 (review 120): the exchange rates', () {
     bool askedRates(_Exchanges exchanges) =>
-        exchanges.asked.contains(MarketDataGateway.bankRatesUri);
+        exchanges.asked.contains(MarketDataGateway.ratesUri);
 
     test('are not asked without an account in another currency', () async {
       final exchanges = _Exchanges();
@@ -434,7 +434,7 @@ void main() {
       exchanges.release();
       await first;
       await pumpEventQueue();
-      expect(exchanges.inner.asked, contains(MarketDataGateway.bankRatesUri));
+      expect(exchanges.inner.asked, contains(MarketDataGateway.ratesUri));
       // The next fetch is in the gap: without the look after the first,
       // the rates would wait for it.
       exchanges.inner.asked.clear();

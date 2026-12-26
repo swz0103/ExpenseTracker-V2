@@ -1,8 +1,10 @@
+import 'package:design/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_lottery/src/feature/lottery_page.dart';
 
 import '../support/screen.dart';
+import '../support/period.dart';
 
 void main() {
   late FakeFrame frame;
@@ -22,7 +24,7 @@ void main() {
   testWidgets('the last draw first: what was won, by which, how to claim, '
       'and the numbers', (tester) async {
     final book = await show(tester, FakeBook(autumnEntries));
-    expect(find.text('2026 年 9–10 月'), findsOneWidget);
+    expect(shownPeriod('2026 年 9 月到 10 月'), findsOneWidget);
     expect(find.text('2 張中獎'), findsOneWidget);
     expect(find.text('1,200'), findsOneWidget);
     expect(find.text('領到 3/5 · 還有 73 天'), findsOneWidget);
@@ -38,7 +40,7 @@ void main() {
     await tester.tap(find.text('中獎號碼'));
     await tester.pumpAndSettle();
     expect(find.text('97606522'), findsOneWidget);
-    expect(find.textContaining('雲端發票專屬獎'), findsOneWidget);
+    expect(find.textContaining('雲端專屬獎'), findsOneWidget);
     await putAway(tester);
     // They are here already: nothing is asked of the network.
     expect(book.asked, isEmpty);
@@ -70,7 +72,7 @@ void main() {
     expect(find.text('1/25 開獎'), findsOneWidget);
     await tester.tap(find.text('下一期 · 1 張'));
     await tester.pumpAndSettle();
-    expect(find.text('2026 年 11–12 月'), findsOneWidget);
+    expect(shownPeriod('2026 年 11 月到 12 月'), findsOneWidget);
     expect(find.text('還沒開獎'), findsOneWidget);
     expect(find.text('1/25 開獎 · 還有 34 天'), findsOneWidget);
     expect(find.text('下一期 · 1 張'), findsNothing);
@@ -78,6 +80,29 @@ void main() {
     await tester.tap(find.text('這期的 1 張'));
     await tester.pumpAndSettle();
     expect(find.text('BB00000001'), findsOneWidget);
+  });
+
+  testWidgets('its name picks a period of a year, none to come; one tap '
+      'goes back to the last drawn', (tester) async {
+    await show(tester, FakeBook(autumnEntries));
+    Finder card(String months) => find.widgetWithText(PeriodCard, months);
+    await openPeriods(tester);
+    expect(tester.widget<PeriodCard>(card('9–10 月')).chosen, isTrue);
+    await tester.tap(card('3–4 月'));
+    await tester.pumpAndSettle();
+    expect(shownPeriod('2026 年 3 月到 4 月'), findsOneWidget);
+    // The year before: only its last period is still listed.
+    await openPeriods(tester);
+    await tester.tap(find.text('2025 年'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PeriodCard>(card('9–10 月')).onTap, isNull);
+    expect(tester.widget<PeriodCard>(card('11–12 月')).onTap, isNotNull);
+    // Put away, it stays where it was.
+    await putAway(tester);
+    expect(shownPeriod('2026 年 3 月到 4 月'), findsOneWidget);
+    await tester.tap(find.text('回最新一期'));
+    await tester.pumpAndSettle();
+    expect(shownPeriod('2026 年 9 月到 10 月'), findsOneWidget);
   });
 
   testWidgets('a period none won says so, those checked a tap away', (
@@ -95,25 +120,18 @@ void main() {
     Future<int> steps() async {
       var steps = 0;
       while (true) {
-        await tester.tap(find.byTooltip('上一期'), warnIfMissed: false);
-        await tester.pumpAndSettle();
-        final back = tester.widget<IconButton>(
-          find.ancestor(
-            of: find.byTooltip('上一期'),
-            matching: find.byType(IconButton),
-          ),
-        );
+        await turnPeriod(tester, -1);
         steps++;
-        if (back.onPressed == null) return steps;
+        final shown = tester.widget<PeriodSwitch>(find.byType(PeriodSwitch));
+        if (shown.onPrevious == null) return steps;
       }
     }
 
     await show(tester, FakeBook(const []));
     expect(await steps(), 5);
-    expect(find.text('2025 年 11–12 月'), findsOneWidget);
-    await tester.tap(find.byTooltip('下一期'));
-    await tester.pumpAndSettle();
-    expect(find.text('2026 年 1–2 月'), findsOneWidget);
+    expect(shownPeriod('2025 年 11 月到 12 月'), findsOneWidget);
+    await turnPeriod(tester, 1);
+    expect(shownPeriod('2026 年 1 月到 2 月'), findsOneWidget);
 
     var older = autumn;
     for (var i = 0; i < 7; i++) {
@@ -216,8 +234,7 @@ void main() {
         numbers: {autumn: autumnNumbers, autumn.next: autumnNumbers},
       ),
     );
-    await tester.tap(find.byTooltip('上一期'));
-    await tester.pumpAndSettle();
+    await turnPeriod(tester, -1);
     expect(find.text('已經過了領獎期限'), findsOneWidget);
     expect(find.text('怎麼領'), findsNothing);
   });

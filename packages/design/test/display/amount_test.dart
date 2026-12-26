@@ -245,9 +245,12 @@ void main() {
 
   test('a file size in MiB to one decimal', () {
     // 1,572,864 = 1.5 × 1,048,576.
-    expect(megabytes(1572864), '1.5 MB');
+    expect(fileSize(1572864), '1.5 MB');
     // 100,000 / 1,048,576 = 0.095… → 0.1.
-    expect(megabytes(100000), '0.1 MB');
+    expect(fileSize(110000), '0.1 MB');
+    // Never 0.0 MB (A56, G26).
+    expect(fileSize(100000), '98 KB');
+    expect(fileSize(20), '1 KB');
   });
 
   test('an estimate is written after 約', () {

@@ -65,7 +65,7 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
         connection.connectTimeout = MarketCache.CONNECT_WAIT_MS
         connection.readTimeout = MarketCache.READ_WAIT_MS
         connection.instanceFollowRedirects = false
-        connection.setRequestProperty("Accept", "application/json, text/csv")
+        connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("User-Agent", "ExpenseTracker-V2")
         return try {
             if (connection.responseCode != 200) return null
@@ -153,7 +153,7 @@ internal object MarketCache {
         }
     }
 
-    private val hosts = setOf("openapi.twse.com.tw", "www.tpex.org.tw", "rate.bot.com.tw")
+    private val hosts = setOf("openapi.twse.com.tw", "www.tpex.org.tw", "api.frankfurter.dev")
 
     /** Only https to the three hosts the app reads closes and rates from. */
     fun allowed(address: String): Boolean = try {
@@ -163,7 +163,7 @@ internal object MarketCache {
         false
     }
 
-    private val names = setOf("twse", "tpex", "rates")
+    private val names = setOf("twse", "tpex", "fx")
 
     /**
      * A line of `urls.txt` (name, address, and, from the app's version

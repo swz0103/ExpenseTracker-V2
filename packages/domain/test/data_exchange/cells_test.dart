@@ -272,6 +272,8 @@ void main() {
     );
     expect((cell.read('買入') as KindNamed).kind, LineKind.buy);
     expect((cell.read('Expense') as KindNamed).kind, LineKind.expense);
+    expect((cell.read('支') as KindNamed).kind, LineKind.expense);
+    expect((cell.read('收') as KindNamed).kind, LineKind.income);
     expect((cell.read('現金股利') as KindNamed).kind, LineKind.cash);
     expect((cell.read('') as KindNamed).kind, isNull);
     expect((cell.read('魔法') as KindUnknown).words, '魔法');

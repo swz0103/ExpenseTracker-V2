@@ -1,4 +1,5 @@
 import 'package:design/components.dart';
+import 'package:design/page_zoom.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -48,6 +49,10 @@ void layoutTests(
     // Android's own 200%, the largest the phone offers.
     if (android200) (2.0, false),
   ]) {
+    // As the page itself lays out: also a small phone's, whose words outgrew
+    // the page from 130% ([largeText]).
+    final scaler = TextScaler.linear(text);
+    final large = asksLarge(ZoomedText(scaler, PageZoom.of(scaler, width)));
     final targets = tapTargets && text == 1.0 && !dark;
     final inks = contrast && text == 1.0;
     testWidgets('${width.toInt()} dp, text ${(text * 100).round()}%'
@@ -84,7 +89,7 @@ void layoutTests(
         // With large text a name, a date or a button's word read as
         // 「飲…」 is a guess: the person who needs the text large reads
         // by the words (A11Y-01).
-        if (text >= 1.5) {
+        if (large) {
           for (final words in cutShort(tester)) {
             faults.add('$name: 「$words」 cut short with an ellipsis');
           }
@@ -94,7 +99,7 @@ void layoutTests(
         }
         // Short words may wrap with large text; a figure or a date never,
         // as half of 52,000 on each line reads as two numbers.
-        for (final words in wrapped(tester, figuresOnly: text >= 1.5)) {
+        for (final words in wrapped(tester, figuresOnly: large)) {
           faults.add('$name: 「$words」 wraps onto a second line');
         }
         if (targets) {

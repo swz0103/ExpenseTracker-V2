@@ -23,10 +23,12 @@ BusinessDate? marketDayOf(String id) => id.startsWith(marketDayPrefix)
 
 /// The three dated tables of a market history, as a day row names them.
 enum MarketSeries {
-  /// 臺灣銀行's spot buying rate, by currency.
+  /// The rate by currency; of a day kept from 臺灣銀行's board (before
+  /// 2026-12), its spot buying one.
   buying('rates'),
 
-  /// Its spot selling rate, by currency (D59).
+  /// What is owed is valued at, by currency (D59): the same rate; of
+  /// such a board, its spot selling one.
   selling('sell'),
 
   /// Each stock's close, by code.

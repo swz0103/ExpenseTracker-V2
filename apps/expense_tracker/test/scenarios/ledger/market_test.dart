@@ -15,6 +15,8 @@ import 'package:vault/ledger_backup.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
+import '../../support/rate_page.dart';
+
 const _twse = '''[
   {"Date":"1150929","Code":"2330","Name":"台積電","ClosingPrice":"1,234.50"},
   {"Date":"1150929","Code":"2317","Name":"鴻海","ClosingPrice":"--"}
@@ -24,21 +26,6 @@ const _twse = '''[
 const _report = '''{"stat":"OK","fields":["日期","成交股數","成交金額","開盤價","最高價","最低價","收盤價","漲跌價差","成交筆數"],
 "data":[["115/09/26","1,000","201,500","201.50","201.50","201.50","201.50","+1.50","3"],
 ["115/09/29","0","0","--","--","--","--"," 0.00","0"]]}''';
-
-/// Bank of Taiwan's board with one USD row: buy side, then sell side,
-/// each with cash, spot and seven forward columns.
-String _board() {
-  final days = [10, 30, 60, 90, 120, 150, 180];
-  final side = ['匯率', '現金', '即期', for (final d in days) '遠期$d天'];
-  final header = ['﻿幣別', ...side, ...side].join(',');
-  final forwards = List.filled(7, '0.00000').join(',');
-  final row = [
-    'USD',
-    ...['本行買入', '31.48500', '31.83500', forwards],
-    ...['本行賣出', '32.15500', '31.98500', forwards],
-  ].join(',');
-  return [header, row].join('\r\n');
-}
 
 final class _Market implements MarketTransport {
   var calls = 0;
@@ -50,8 +37,8 @@ final class _Market implements MarketTransport {
     if (uri.host == MarketDataGateway.twseHistoryHost) {
       return const MarketResponse(200, _report);
     }
-    if (uri == MarketDataGateway.bankRatesUri) {
-      return MarketResponse(200, _board());
+    if (uri == MarketDataGateway.ratesUri) {
+      return MarketResponse(200, ratePage({'USD': 31.835}));
     }
     return const MarketResponse(404, '');
   }
@@ -113,9 +100,9 @@ void main() {
     expect(ledger.holding('2330')!.price, 1234.5);
     expect(ledger.holding('2330')!.value, 123450);
     expect(ledger.marketData.rates['USD'], closeTo(31.835, 1e-9));
-    // The selling rate is kept too, for what is owed in US$ (D59).
-    expect(ledger.marketData.sellRates['USD'], closeTo(31.985, 1e-9));
-    // US$100 at the spot buying rate.
+    // What is owed in US$ is valued at the same (D59).
+    expect(ledger.marketData.sellRates['USD'], closeTo(31.835, 1e-9));
+    // US$100 at 31.835.
     expect(ledger.balanceService.worthOf(ledger.account(usd.id)), 3184);
 
     // Opened again without a connection, the last board still values
@@ -172,7 +159,7 @@ void main() {
     String closes(String date, String tsmc) =>
         '[{"Date":"$date","Code":"2330","ClosingPrice":"$tsmc"},'
         '{"Date":"$date","Code":"0050","ClosingPrice":"62.75"}]';
-    String board(String rate) => _board().replaceFirst('31.83500', rate);
+    String board(double rate) => ratePage({'USD': rate});
 
     late EncryptedDatabase store;
     late FixedClock sourceClock;
@@ -202,7 +189,7 @@ void main() {
     setUp(() {
       now = DateTime.utc(2026, 9, 30, 4);
       daily = closes('1150929', '1,234.50');
-      spot = board('31.83500');
+      spot = board(31.835);
     });
 
     test(
@@ -231,7 +218,7 @@ void main() {
     test('a rate ten times away is doubted, the kept one stays', () async {
       final data = await source();
       expect(await data.refreshRates(), isTrue);
-      spot = board('0.00001');
+      spot = board(0.00001);
       now = now.add(const Duration(hours: 1));
       expect(await data.refreshRates(), isFalse);
       expect(data.doubtfulRates, ['USD']);
@@ -247,7 +234,7 @@ void main() {
       final data = await source();
       expect(await data.refreshRates(), isTrue);
       // 400 / 31.835 = 12.6 times: doubted, kept to weigh the next by.
-      spot = board('400.00000');
+      spot = board(400.0);
       now = now.add(const Duration(hours: 1));
       await data.refreshRates();
       expect(data.doubtfulRates, ['USD']);
@@ -255,7 +242,7 @@ void main() {
       // With the board's day (review 25).
       expect(rates()['doubtedOn'], {'USD': '2026-09-30T00:00:00.000Z'});
       // A board without the dollar: its doubt stays.
-      spot = _board().replaceFirst('USD', 'JPY');
+      spot = ratePage({'JPY': 0.21});
       now = now.add(const Duration(hours: 1));
       await data.refreshRates();
       expect(data.doubtfulRates, isEmpty);
@@ -446,7 +433,7 @@ void main() {
       final data = await source();
       await data.refreshRates();
       // 31.835 to 3.18 (a tenth less a little): doubted.
-      spot = board('3.18000');
+      spot = board(3.18);
       now = now.add(const Duration(hours: 1));
       expect(await data.refreshRates(), isFalse);
       expect(data.doubtfulRates, ['USD']);
@@ -546,20 +533,21 @@ void main() {
         final data = await source();
         expect(await data.refreshRates(), isTrue);
         expect(dayRow('2026-09-30'), {
-          'rates': {'USD': 31.835},
-          'sell': {'USD': 31.985},
+          'rates': {'EUR': 35.0, 'USD': 31.835},
+          'sell': {'EUR': 35.0, 'USD': 31.835},
         });
-        // 10/2: the buying rate moved, the selling rate did not; the
-        // selling rate of 9/30 stands for 10/2, so it is not kept again.
+        // 10/2: the dollar moved, the euro did not; the euro's rate of
+        // 9/30 stands for 10/2, so it is not kept again.
         now = DateTime.utc(2026, 10, 2, 4);
-        spot = board('32.10000');
+        spot = board(32.1);
         expect(await data.refreshRates(), isTrue);
         expect(dayRow('2026-10-02'), {
           'rates': {'USD': 32.1},
+          'sell': {'USD': 32.1},
         });
         // 10/3: 0.00001 is doubted (D95): kept for no day.
         now = DateTime.utc(2026, 10, 3, 4);
-        spot = board('0.00001');
+        spot = board(0.00001);
         await data.refreshRates();
         expect(data.doubtfulRates, ['USD']);
         expect(dayRow('2026-10-03'), isNull);
@@ -578,9 +566,9 @@ void main() {
         expect(m.rateOn('USD', DateTime.utc(2026, 10, 1))?.figure, 31.835);
         expect(m.rateOn('USD', DateTime.utc(2026, 10, 3))?.figure, 32.1);
         expect(
-          m.rateOn('USD', DateTime.utc(2026, 10, 2), side: BoardSide.selling),
+          m.rateOn('EUR', DateTime.utc(2026, 10, 2), side: BoardSide.selling),
           (
-            figure: 31.985,
+            figure: 35.0,
             of: BusinessDate(2026, 9, 30),
             found: FoundOn.earlierDay,
           ),
@@ -641,8 +629,8 @@ void main() {
           data.refreshRates(),
         ]);
         expect(dayRow('2026-09-30'), {
-          'rates': {'USD': 31.835},
-          'sell': {'USD': 31.985},
+          'rates': {'EUR': 35.0, 'USD': 31.835},
+          'sell': {'EUR': 35.0, 'USD': 31.835},
           'closes': {'2330': 1240.0, '0050': 62.75},
         });
       });
@@ -784,7 +772,7 @@ final class _Pages implements MarketTransport {
   Future<MarketResponse> get(Uri uri) async {
     if (down) throw const SocketException('offline');
     if (uri == MarketDataGateway.twseUri) return MarketResponse(200, daily());
-    if (uri == MarketDataGateway.bankRatesUri) {
+    if (uri == MarketDataGateway.ratesUri) {
       return MarketResponse(200, spot());
     }
     // TPEx lists none of the stocks asked.

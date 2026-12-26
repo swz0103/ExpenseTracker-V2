@@ -104,6 +104,11 @@ void main() {
       decodeRecoveryCode('ETR1-0000'),
       _fails(KeyringError.invalidFormat),
     );
+    expect(await recoveryCodeFault(relaxed), isNull);
+    expect(
+      await recoveryCodeFault(typo),
+      const KeyringException(KeyringError.invalidFormat),
+    );
   });
 
   test('passwords are compared after NFC normalization', () async {

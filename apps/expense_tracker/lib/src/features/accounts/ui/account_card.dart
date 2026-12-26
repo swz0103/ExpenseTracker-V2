@@ -114,11 +114,15 @@ class AccountCard extends StatelessWidget {
         : WholeText(account.name, lines: 2, style: style);
   }
 
-  /// The figure, and [note] under it when there is one.
+  /// The figure, and [note] at the right of it on the same line
+  /// (2026-12-25); under it where the two do not fit, as with large text
+  /// or a long one, such as 順延至 10/12.
   Widget _foot(int amount, String note, Color color) => Padding(
     padding: const EdgeInsets.only(top: Space.s1),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: Space.s1,
       children: [
         OneLine(
           figureOf(ledger, account),
@@ -131,14 +135,16 @@ class AccountCard extends StatelessWidget {
                 : AppColors.ink,
           ),
         ),
-        if (note.isNotEmpty) ...[
-          const SizedBox(height: Space.half),
-          OneLine(
-            note,
-            alignment: AlignmentDirectional.centerEnd,
-            style: TextStyle(fontSize: TextSize.small, color: deepOf(color)),
+        if (note.isNotEmpty)
+          Padding(
+            // Up to the figure's own line: its larger digits stand higher
+            // over the foot of their box.
+            padding: const EdgeInsets.only(bottom: 1),
+            child: OneLine(
+              note,
+              style: TextStyle(fontSize: TextSize.small, color: deepOf(color)),
+            ),
           ),
-        ],
       ],
     ),
   );

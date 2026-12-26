@@ -79,7 +79,7 @@ class HoldingFigures extends StatelessWidget {
               : null,
         ),
         if (rate != null)
-          (text: HoldingWords.yearly(book.yearly(rate)), spoken: null),
+          (text: HoldingWords.yearly(book.ratio(rate)), spoken: null),
       ],
     );
   }

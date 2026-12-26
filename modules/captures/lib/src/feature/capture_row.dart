@@ -22,6 +22,7 @@ class CaptureRow extends StatelessWidget {
     required this.line,
     required this.spoken,
     required this.onTap,
+    this.second,
     this.message = false,
     this.amount,
     this.end,
@@ -31,9 +32,13 @@ class CaptureRow extends StatelessWidget {
   final (Glyph, Color) mark;
   final String title;
 
-  /// What is told of it under its name: words alone on one line, those
-  /// with a part set apart, or a [message], on as many as they take.
+  /// What is told of it under its name, on one line; a [message] on as
+  /// many as it takes.
   final TextSpan line;
+
+  /// More of it on a line of its own, where large words leave no room
+  /// beside [line].
+  final TextSpan? second;
 
   /// Whether [line] is a message no reader could read, which is judged by
   /// all its words.
@@ -48,26 +53,21 @@ class CaptureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (glyph, color) = mark;
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        OneLine(
-          title,
-          style: const TextStyle(
-            fontSize: TextSize.body,
-            fontWeight: FontWeight.w700,
-          ),
+    final paid = switch (amount) {
+      final amount? => Text(
+        amount,
+        style: const TextStyle(
+          fontSize: TextSize.title,
+          fontWeight: FontWeight.w600,
+          color: AppColors.negative,
         ),
-        switch (line.text) {
-          final words? when line.children == null && !message => OneLine(
-            words,
-            style: mutedSmall,
-          ),
-          _ => Text.rich(line, style: mutedSmall),
-        },
-      ],
-    );
+      ),
+      null => null,
+    };
+    // Large words leave the shop no room beside the amount: it goes on the
+    // line under it.
+    final under = paid != null && !message && largeText(context);
+
     final row = Semantics(
       button: onTap != null,
       label: spoken,
@@ -83,17 +83,10 @@ class CaptureRow extends StatelessWidget {
               children: [
                 RoundIcon(glyph, color, size: IconTile.medium),
                 const SizedBox(width: Space.s3),
-                Expanded(child: words),
-                if (amount case final amount?) ...[
+                Expanded(child: _words(under ? paid : null)),
+                if (paid != null && !under) ...[
                   const SizedBox(width: Space.s2),
-                  Text(
-                    amount,
-                    style: const TextStyle(
-                      fontSize: TextSize.title,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.negative,
-                    ),
-                  ),
+                  paid,
                 ],
               ],
             ),
@@ -111,6 +104,49 @@ class CaptureRow extends StatelessWidget {
             ],
           );
   }
+
+  /// The shop, and what is told of it, with [paid] on the same line when
+  /// it stands there.
+  Widget _words(Widget? paid) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      OneLine(
+        title,
+        style: const TextStyle(
+          fontSize: TextSize.body,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      if (message)
+        Text.rich(line, style: mutedSmall)
+      else if (paid != null)
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.s2,
+            children: [
+              Text.rich(line, style: mutedSmall),
+              if (second case final second?)
+                Text.rich(second, style: mutedSmall),
+              paid,
+            ],
+          ),
+        )
+      else
+        for (final part in [line, ?second])
+          if (part.children == null)
+            OneLine(part.text ?? '', style: mutedSmall)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(part, maxLines: 1, style: mutedSmall),
+            ),
+    ],
+  );
 }
 
 /// What the shop of [capture] is called where it is not known: what the

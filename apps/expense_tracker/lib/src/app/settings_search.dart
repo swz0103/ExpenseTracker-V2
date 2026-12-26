@@ -19,6 +19,7 @@ import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
 import '../features/lock/ui/security_section.dart';
 import '../features/reminders/ui/reminders_section.dart';
+import '../features/settings/ui/broker_section.dart';
 import '../features/settings/ui/preferences_section.dart';
 import 'about_section.dart';
 import 'module_pages.dart';
@@ -57,6 +58,7 @@ List<SettingTopic> topicsOn(
   SettingsDestination.reminders => RemindersSection.topics,
   SettingsDestination.security => SecuritySection.topics,
   SettingsDestination.appearance => AppearanceSection.topics,
+  SettingsDestination.brokerFee => BrokerSection.topics,
   SettingsDestination.about => AboutSection.topics,
   SettingsDestination.trash => TrashSection.topics,
 };
@@ -96,6 +98,7 @@ List<SettingTopic> offeredOn(
   ),
   SettingsDestination.appearance =>
     services.preferences == null ? const [] : AppearanceSection.topics,
+  SettingsDestination.brokerFee => BrokerSection.topics,
   SettingsDestination.about => AboutSection.offered(services),
   SettingsDestination.trash => TrashSection.topics,
 };

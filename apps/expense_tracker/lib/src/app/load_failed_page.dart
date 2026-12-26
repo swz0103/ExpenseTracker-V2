@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/components.dart';
+import 'package:design/theme.dart';
+import 'package:design/sizes.dart';
 import 'package:design/keys.dart';
 
 import '../core/diagnostics/error_log.dart';
@@ -53,21 +56,33 @@ class LoadFailedPage extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: const TextStyle(
+                  fontSize: TextSize.large,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: Space.s3),
-              Text(body, textAlign: TextAlign.center),
+              Sentence(body),
               const SizedBox(height: Space.s6),
               FilledButton(
                 key: Keys.loadFailed('retry'),
                 onPressed: onRetry,
+                style: solidButton(
+                  AppColors.accent,
+                  minimumSize: Size.fromHeight(Controls.button),
+                ),
                 child: const Text(loadFailedRetry),
               ),
               if (onRestore case final restore?) ...[
                 const SizedBox(height: Space.s2),
-                OutlinedButton(
+                FilledButton(
                   key: Keys.loadFailed('restore'),
                   onPressed: restore,
+                  style: solidButton(
+                    AppColors.group,
+                    ink: AppColors.ink,
+                    minimumSize: Size.fromHeight(Controls.button),
+                  ),
                   child: const Text(loadFailedRestore),
                 ),
               ],

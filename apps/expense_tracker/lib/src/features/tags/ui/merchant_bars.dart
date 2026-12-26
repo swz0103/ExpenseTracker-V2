@@ -1,3 +1,4 @@
+import 'package:domain/data_exchange.dart' show shopName;
 import 'package:flutter/material.dart';
 
 import 'package:design/design_system.dart';
@@ -45,7 +46,7 @@ class MerchantBar extends StatelessWidget {
     final color = nameColor(merchant.name);
     final each = merchant.each;
     final name = OneLine(
-      merchant.name,
+      shopName(merchant.name),
       style: const TextStyle(
         fontSize: TextSize.body,
         fontWeight: FontWeight.w700,
@@ -152,9 +153,9 @@ class MerchantBar extends StatelessWidget {
   String _spoken() {
     final each = merchant.each;
     return each == null
-        ? TagsWords.unvisited(merchant.name)
+        ? TagsWords.unvisited(shopName(merchant.name))
         : TagsWords.visited(
-            merchant.name,
+            shopName(merchant.name),
             countOf(merchant.visits, CountUnit.times),
             shown.spoken(merchant.spent, sense: AmountSense.plain),
             shown.spoken(each, sense: AmountSense.plain),

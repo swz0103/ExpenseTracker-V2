@@ -1,3 +1,5 @@
+import '../../../core/platform/app_files.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:design/display/date.dart';
@@ -28,13 +30,17 @@ Future<void> offerToRemoveOldKeyBackups(
     KeyWords.oldBackupsTitle,
     KeyWords.oldBackupsGo,
     danger: true,
-    body: KeyWords.oldBackupsBody(
-      drive: [for (final f in found.drive) formatYMd(f.modified.toLocal())],
-      phone: [for (final (_, at) in found.local) formatYMd(at.toLocal())],
-      folder: [for (final f in found.folder) formatYMd(f.modified.toLocal())],
-      databases: [
-        for (final (_, at) in found.databases) formatYMd(at.toLocal()),
-      ],
+    body: KeyWords.oldBackupsWhy,
+    facts: KeyWords.oldBackupsFound(
+      drive: _days([for (final f in found.drive) f.taken]),
+      phone: _days([for (final (_, at) in found.local) at]),
+      folder: _days([
+        for (final f in found.folder)
+          AppFiles.backupTimeIn(f.name) ?? f.modified,
+      ]),
+      databases: _days([for (final (_, at) in found.databases) at]),
+    ),
+    note: KeyWords.oldBackupsRest(
       driveUnreached: found.driveUnreached,
       folderUnreached: found.folderUnreached,
     ),
@@ -43,3 +49,9 @@ Future<void> offerToRemoveOldKeyBackups(
   final gone = await old.remove(found);
   if (context.mounted) showNote(context, KeyWords.oldBackupsGone(gone));
 }
+
+/// The day of each of [times], the newest first.
+List<String> _days(List<DateTime> times) => [
+  for (final at in times..sort((a, b) => b.compareTo(a)))
+    formatYMd(at.toLocal()),
+];

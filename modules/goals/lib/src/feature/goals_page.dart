@@ -8,6 +8,7 @@ import 'package:shell/book.dart' show BookTopic;
 import '../calc/goals_month.dart';
 import '../model/words.dart';
 import 'goal_editor.dart';
+import 'finished_goals.dart';
 import 'goal_row.dart';
 import 'goals_looks.dart';
 import 'goals_month_card.dart';
@@ -96,18 +97,12 @@ class GoalsPage extends StatelessWidget {
                     last: i == goals.running.length - 1,
                   ),
                 if (goals.finished.isNotEmpty)
-                  const SectionTitle(GoalWords.finished),
-                for (final plan in goals.finished)
-                  FinishedGoalRow(scope: scope, plan: plan),
+                  FinishedGoals(scope: scope, plans: goals.finished),
                 // Said until something is put in: once it was, the
                 // accounts showed it.
                 if (goals.held == 0) ...[
                   const SizedBox(height: Space.s4),
-                  const Text(
-                    GoalWords.apart,
-                    textAlign: TextAlign.center,
-                    style: mutedCaption,
-                  ),
+                  const Sentence(GoalWords.apart, style: mutedCaption),
                 ],
               ],
       );

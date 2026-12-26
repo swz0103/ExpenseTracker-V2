@@ -212,7 +212,7 @@ class TrashSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Space.s2),
-                    _putBack(context, t),
+                    _putBack(context, t, title),
                   ],
                 ),
               ],
@@ -223,15 +223,20 @@ class TrashSection extends StatelessWidget {
     );
   }
 
-  Widget _putBack(BuildContext context, Trashed t) => FilledButton(
-    onPressed: () => unawaited(_restore(context, t)),
-    style: solidButton(
-      AppColors.selected,
-      ink: AppColors.accent,
-      minimumSize: Size(Controls.wordWidth, Controls.button),
-      radius: Radii.large,
-      padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-    ),
-    child: const Text('放回', style: TextStyle(fontWeight: FontWeight.w800)),
-  );
+  Widget _putBack(BuildContext context, Trashed t, String title) =>
+      FilledButton(
+        onPressed: () => unawaited(_restore(context, t)),
+        style: solidButton(
+          AppColors.selected,
+          ink: AppColors.accent,
+          minimumSize: Size(Controls.wordWidth, Controls.button),
+          radius: Radii.large,
+          padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+        ),
+        child: Text(
+          '放回',
+          semanticsLabel: putBackNamed(title),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      );
 }

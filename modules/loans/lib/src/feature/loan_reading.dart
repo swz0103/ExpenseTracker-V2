@@ -40,6 +40,7 @@ LoanProgress progressOf(BookAccount loan, int owed, DateTime today) =>
         },
         null => null,
       },
+      dueDay: loan.dueDay,
     );
 
 /// The lines a loan says of itself, the same on its card and its page:

@@ -293,11 +293,7 @@ class _AppShellState extends State<AppShell> {
           onAccounts: () => setState(() => _tab = _Tab.accounts),
         ),
       ),
-      _Tab.ledger => EntriesPage(
-        ledger: widget.ledger,
-        nav: _nav,
-        inbox: InboxButton(widget.ledger, onOpen: _inbox, always: false),
-      ),
+      _Tab.ledger => EntriesPage(ledger: widget.ledger, nav: _nav),
       _Tab.accounts => AccountsPage(ledger: widget.ledger, nav: _nav),
       _Tab.more => MorePage(
         ledger: widget.ledger,
@@ -489,7 +485,8 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 56,
+          // Taller as its icons grow with the phone's text.
+          height: 56 * (1 + (iconGrowth(context) - 1) / 2),
           child: Row(
             children: [
               for (final (i, (item, icon, label)) in _items.indexed) ...[

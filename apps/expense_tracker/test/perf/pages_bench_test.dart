@@ -1,13 +1,14 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:design/design_system.dart';
 import 'package:expense_tracker/src/app/demo/seed.dart';
-import 'package:design/keys.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
+import '../support/period.dart';
 
 /// What each place of the app costs on a book of SIZE entries more than
 /// the demo book (spread over SPAN days, 1,095 by default): the first
@@ -201,15 +202,12 @@ void main() {
           '${page.$1}: toggle again',
           () async => ledger.amounts.toggle(),
         );
-        for (final tip in ['上個月', '上一期']) {
-          if (find.byTooltip(tip).evaluate().isNotEmpty) {
-            await row('${page.$1}: previous month/period ($tip)', () async {
-              await tester.tap(find.byTooltip(tip).first);
-            });
-            await row('${page.$1}: previous again', () async {
-              await tester.tap(find.byTooltip(tip).first);
-            });
-          }
+        if (find.byType(PeriodSwitch).evaluate().isNotEmpty) {
+          await row(
+            '${page.$1}: previous month/period',
+            () => turnPeriod(tester, -1),
+          );
+          await row('${page.$1}: previous again', () => turnPeriod(tester, -1));
         }
       }
       // 紀錄 specifics
@@ -227,7 +225,7 @@ void main() {
       });
       await fresh(['紀錄']);
       await row('紀錄: open filter (go)', () async => go(tester, ['~篩選']));
-      await fresh(['紀錄']);
+      await fresh(['紀錄', '~搜尋紀錄']);
       await row('紀錄: type search char 1', () async {
         await tester.enterText(find.byType(TextField).first, '午');
         // The search waits for a pause in typing.

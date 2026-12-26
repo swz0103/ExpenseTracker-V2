@@ -84,7 +84,7 @@ void main() {
   test('a backup that cannot be read, or is not there', () {
     expect(
       say(const BackupException(BackupProblem.invalidFormat)),
-      '這個檔案不是完整的記帳本備份，可能已損毀或沒有下載完',
+      '這個檔案不是完整的備份，可能沒有下載完',
     );
     expect(say(const FileSystemException('gone')), '找不到這個備份檔');
   });
@@ -174,19 +174,19 @@ void main() {
     // 13 is SQLITE_FULL.
     final database = SqliteException(extendedResultCode: 13, message: 'full');
     for (final full in <Object>[file, database]) {
-      expect(say(full), '手機空間不足，帳本還沒整理好。請先清出一些空間，再打開帳本');
+      expect(say(full), '手機空間不足，請清出一些空間再打開帳本');
       expect(
         describeTry(full, recovery: false, restore: false),
-        '手機空間不足，帳本還沒整理好。請先清出一些空間，再打開帳本',
+        '手機空間不足，請清出一些空間再打開帳本',
       );
       expect(
         describeTry(full, recovery: true, restore: true),
-        '手機空間不足，備份沒有還原，帳本維持原狀。請先清出一些空間，再試一次',
+        '手機空間不足，沒有還原，帳本沒變。請清出空間再試',
       );
       // Found by the fingerprint's opening: said as such, and not kept
       // as the fingerprint's fault (noted where the book is made again).
       expect(describeDeviceFailure(full), (
-        words: '手機空間不足，帳本還沒整理好。請先清出一些空間，再打開帳本',
+        words: '手機空間不足，請清出一些空間再打開帳本',
         kept: false,
       ));
     }

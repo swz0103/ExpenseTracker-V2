@@ -10,7 +10,8 @@ import '../core/widgets/pickers.dart';
 import '../features/accounts/forms/account_editor.dart' show editAccount;
 
 /// Asks under [title] which of [ledger]'s cards a purchase was on: the
-/// card's id, a new one made there and then included;
+/// card's id, a new one made there and then, ending in [digits],
+/// included;
 /// [CaptureCard.none] for none of them, told as [skip]; null when
 /// closed.
 Future<String?> pickCardOf(
@@ -18,6 +19,7 @@ Future<String?> pickCardOf(
   Ledger ledger,
   String title, {
   required String skip,
+  required String digits,
 }) async {
   List<Account> cards() => [
     for (final a in ledger.accounts.open)
@@ -37,7 +39,7 @@ Future<String?> pickCardOf(
     ],
   );
   if (picked != _new || !context.mounted) return picked;
-  await editAccount(context, ledger, kind: AccountKind.card);
+  await editAccount(context, ledger, kind: AccountKind.card, lastFour: digits);
   return cards().where((c) => !before.contains(c.id)).firstOrNull?.id;
 }
 

@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_budgets/src/feature/budget_editor.dart';
@@ -5,7 +6,12 @@ import 'package:ledger_entries/model/budget.dart';
 
 import '../support/fake_book.dart';
 
-Future<void> _open(WidgetTester tester, FakeBook book, Budget budget) async {
+Future<void> _open(
+  WidgetTester tester,
+  FakeBook book,
+  Budget budget, {
+  YearMonth? month,
+}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -13,7 +19,12 @@ Future<void> _open(WidgetTester tester, FakeBook book, Budget budget) async {
     onScreen(
       Builder(
         builder: (context) => TextButton(
-          onPressed: () => editBudget(context, pageBook(book), budget),
+          onPressed: () => editBudget(
+            context,
+            pageBook(book),
+            budget,
+            month ?? YearMonth.of(book.today),
+          ),
           child: const Text('open'),
         ),
       ),
@@ -72,5 +83,17 @@ void main() {
     expect(find.textContaining('300'), findsOneWidget);
     expect(find.textContaining('1,200'), findsNothing);
     expect(find.byTooltip('刪除額度'), findsOneWidget);
+  });
+
+  testWidgets('from a month gone by, that month\'s use against what it '
+      'allowed (A56, G14)', (tester) async {
+    final book = FakeBook(
+      today: DateTime.utc(2026, 10, 10),
+      entries: [spend('a', 1200), spend('b', 300, month: 9)],
+      budgets: const [Budget('飲食', 1000)],
+    );
+    await _open(tester, book, book.budgetFor('飲食'), month: YearMonth(2026, 9));
+    expect(find.textContaining('9 月已用 300'), findsOneWidget);
+    expect(find.textContaining('1,200'), findsNothing);
   });
 }
