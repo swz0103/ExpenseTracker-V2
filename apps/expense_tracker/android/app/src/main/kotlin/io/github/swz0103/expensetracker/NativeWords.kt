@@ -14,7 +14,7 @@ internal object NativeWords {
      * The home-screen widget with no snapshot to read (no figure may be
      * shown): `WidgetWords` in widget_messages.dart.
      */
-    const val WIDGET_HIDDEN_TITLE = "記帳本"
+    const val WIDGET_HIDDEN_TITLE = "Extra 記帳"
     const val WIDGET_HIDDEN = "已隱藏金額"
     const val WIDGET_HIDDEN_OPEN = "點此打開"
 
@@ -31,7 +31,7 @@ internal object NativeWords {
      * with the plan, going off before the app is next opened.
      */
     const val REMINDER_CONFIRM = "確認入帳"
-    const val REMINDER_PUBLIC_TITLE = "記帳本"
+    const val REMINDER_PUBLIC_TITLE = "Extra 記帳"
     const val REMINDER_PUBLIC_TEXT = "有一則提醒"
 
     /** What 國泰世華 begins the notice of a card purchase with
@@ -41,9 +41,9 @@ internal object NativeWords {
     /** A newer version noticed in the background (UpdateWorker, sideload build). */
     const val UPDATE_CHANNEL = "新版本"
     const val UPDATE_CHANNEL_ABOUT = "有新版本可以更新時"
-    const val UPDATE_TITLE = "記帳本有新版本"
+    const val UPDATE_TITLE = "Extra 記帳有新版本"
 
     /** With the version in place of `%s`. */
-    const val UPDATE_TITLE_OF = "記帳本 %s 可以更新"
+    const val UPDATE_TITLE_OF = "Extra 記帳 %s 可以更新"
     const val UPDATE_TEXT = "打開 App 就能更新"
 }

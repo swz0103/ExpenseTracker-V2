@@ -559,7 +559,7 @@ abstract final class ExportWords {
   static const invoices = Words.eInvoices;
   static const invoicesDetail = '貼上載具或財政部 CSV';
 
-  /// The name of an export's file, by what it holds: 「記帳本-2026-11.csv」.
+  /// The name of an export's file, by what it holds: 「Extra記帳-2026-11.csv」.
   static String fileName(String what) => '${Words.fileNameStart}$what.csv';
 
   /// What an export of every entry holds, and its choice.

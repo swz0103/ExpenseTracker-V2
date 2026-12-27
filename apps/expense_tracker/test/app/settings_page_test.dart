@@ -87,7 +87,7 @@ void main() {
     await export(tester, count);
 
     final (name, text) = backups.saved.single;
-    expect(name, '記帳本-2026-10.csv');
+    expect(name, 'Extra記帳-2026-10.csv');
     expect(text.trim().split('\n'), hasLength(count + 1));
     expect(find.text('已下載 $count 筆紀錄的 CSV'), findsOneWidget);
     expect(find.text('匯出多少'), findsNothing);
@@ -98,7 +98,7 @@ void main() {
     await open(tester, backups: backups);
     await go(tester, ['全部']);
     await export(tester, ledger.entries.length);
-    expect(backups.saved.last.$1, '記帳本-全部.csv');
+    expect(backups.saved.last.$1, 'Extra記帳-全部.csv');
 
     await go(tester, ['匯出 CSV', '今年']);
     final year = [
@@ -106,7 +106,7 @@ void main() {
         if (e.date.year == ledger.today.year) e,
     ];
     await export(tester, year.length);
-    expect(backups.saved.last.$1, '記帳本-2026.csv');
+    expect(backups.saved.last.$1, 'Extra記帳-2026.csv');
   });
 
   testWidgets('自訂 runs from the first of the month to today', (tester) async {
@@ -120,7 +120,7 @@ void main() {
         if (!e.date.isAfter(ledger.today)) e,
     ].length;
     await export(tester, count);
-    expect(backups.saved.single.$1, '記帳本-20261001-20261004.csv');
+    expect(backups.saved.single.$1, 'Extra記帳-20261001-20261004.csv');
   });
 
   // Run under TZ=Asia/Taipei and TZ=America/New_York by CI as well: a
@@ -141,7 +141,7 @@ void main() {
     expect(picked, hasLength(14));
     await export(tester, 14);
     final (name, text) = backups.saved.single;
-    expect(name, '記帳本-20261002-20261004.csv');
+    expect(name, 'Extra記帳-20261002-20261004.csv');
     // 14 rows under the heading row.
     expect(text.trim().split('\n'), hasLength(15));
   });

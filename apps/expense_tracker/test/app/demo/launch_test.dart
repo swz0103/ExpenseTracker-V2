@@ -28,7 +28,7 @@ void main() {
         )
         .onSelectionChanged!({PreviewStart.first});
     await tester.pump();
-    await go(tester, ['記帳本']);
+    await go(tester, ['Extra 記帳']);
     await tester.pump(const Duration(seconds: 5));
     await tester.tap(find.byKey(Keys.newBook).first);
     await tester.pump(const Duration(seconds: 2));

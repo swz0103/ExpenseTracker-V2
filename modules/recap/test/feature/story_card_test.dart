@@ -30,7 +30,10 @@ void main() {
     Finder tinted(Finder what) =>
         find.descendant(of: find.byType(ColorCard), matching: what);
     expect(tinted(find.text('2026/9')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('記帳本，2026 年 9 月')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Extra 記帳，2026 年 9 月')),
+      findsOneWidget,
+    );
     expect(tinted(find.byType(AppMark)), findsOneWidget);
     expect(tinted(find.text('數字')), findsOneWidget);
     expect(tinted(find.text('內容')), findsNothing);

@@ -20,18 +20,18 @@ void main() {
 
   test('the words the phone shows', () {
     expect(NativeWords.biometricEnrol, '開啟生物辨識解鎖');
-    expect(NativeWords.biometricUnlock, '解鎖記帳本');
+    expect(NativeWords.biometricUnlock, '解鎖 Extra 記帳');
     expect(NativeWords.biometricPassword, '改用密碼');
-    expect(NativeWords.clipboardLabel, '記帳本救援碼');
+    expect(NativeWords.clipboardLabel, 'Extra 記帳救援碼');
     expect(NativeWords.reminders, {
       'confirm': '確認入帳',
-      'publicTitle': '記帳本',
+      'publicTitle': 'Extra 記帳',
       'publicText': '有一則提醒',
     });
     expect(NativeWords.updateChannel, '新版本');
     expect(NativeWords.updateChannelAbout, '有新版本可以更新時');
-    expect(NativeWords.updateTitle, '記帳本有新版本');
-    expect(NativeWords.updateTitleOf('0.23.0'), '記帳本 0.23.0 可以更新');
+    expect(NativeWords.updateTitle, 'Extra 記帳有新版本');
+    expect(NativeWords.updateTitleOf('0.23.0'), 'Extra 記帳 0.23.0 可以更新');
     expect(NativeWords.updateText, '打開 App 就能更新');
   });
 
@@ -63,7 +63,7 @@ void main() {
       'password': '改用密碼',
     });
     expect(KeystoreDeviceKey.prompt(enrol: false), {
-      'title': '解鎖記帳本',
+      'title': '解鎖 Extra 記帳',
       'password': '改用密碼',
     });
     final handler = read('$main/KeystoreHandler.kt');

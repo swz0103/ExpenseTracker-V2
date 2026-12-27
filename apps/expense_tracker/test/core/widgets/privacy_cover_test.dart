@@ -39,7 +39,7 @@ void main() {
     expect(blur, findsOneWidget);
     // Over the whole app, the sheet included.
     expect(tester.getSize(blur), tester.getSize(find.byType(MaterialApp)));
-    expect(find.text('記帳本'), findsNothing, reason: 'no name panel');
+    expect(find.text('Extra 記帳'), findsNothing, reason: 'no name panel');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();

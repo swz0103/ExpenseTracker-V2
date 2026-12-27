@@ -7,6 +7,7 @@ import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
 import 'package:design/display/date.dart';
+import 'package:design/words/words.dart';
 
 import '../platform/startup_state.dart';
 import 'key_messages.dart' show KeyWords;
@@ -87,7 +88,8 @@ String? describeUnlockFailure(Object error, {required bool recovery}) =>
         BackupProblem.targetNotEmpty => '這台手機上已經有帳本了',
         BackupProblem.invalidContent => '這個備份裡有 App 讀不懂的資料，沒有還原',
         BackupProblem.tooLarge =>
-          '這個檔案超過 ${LedgerBackup.maxBackupBytes ~/ _gib} GB，不是記帳本的備份',
+          '這個檔案超過 ${LedgerBackup.maxBackupBytes ~/ _gib} GB，'
+              '不是 ${Words.appName}的備份',
       },
       // Not tried at all: too many wrong ones came before it.
       UnlockDelayed(:final wait) => LockWords.waitFor(wait),
