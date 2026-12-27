@@ -1,6 +1,6 @@
 # 設計系統
 
-> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `packages/design/lib/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。
+> 畫面怎麼長、用哪些顏色、字級和元件。程式在 `packages/design/lib/`；頁面不自己寫顏色、字級、按鈕樣式（`app_design_syntax_test` 讀語法樹檢查）。某一頁的規則和理由在 [design/pages.md](design/pages.md)。
 
 ## 原則
 

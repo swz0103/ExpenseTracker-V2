@@ -244,7 +244,7 @@ void main() {
             .listSync(recursive: true)
             .whereType<File>()
             .where((f) => f.path.endsWith('.md'))
-            .where((f) => !f.path.endsWith('CHANGELOG.md')),
+            .where((f) => !f.path.toLowerCase().contains('changelog')),
       ];
       for (final file in docs) {
         for (final line in file.readAsLinesSync()) {

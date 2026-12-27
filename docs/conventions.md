@@ -105,11 +105,11 @@
 | [README（根目錄）](../README.md) | App 介紹、安裝 | 功能大改時 |
 | [product.md](product.md) | App 能做什麼（給使用者看） | 新增或拿掉功能時 |
 | [architecture.md](architecture.md) 與 `docs/architecture/` | 總覽：模組、分層、守住規則的測試；細節頁：模組、帳本、匯入、資料與備份 | 結構、依賴規則或資料流改變時 |
-| [design.md](design.md) | 設計系統與畫面規則 | 加 token、元件或畫面規則時 |
+| [design.md](design.md) 與 `docs/design/` | 設計系統；細節頁：每一頁的規則和理由 | 加 token、元件，或改了某一頁的規則時 |
 | [conventions.md](conventions.md) | 本文件 | 規則改變時 |
 | [development.md](development.md) | 開發、測試、CI、發版 | 工具或流程改變時 |
 | [android.md](android.md) 與 `docs/android/` | 建置與發布；細節頁：手機上的功能、備份與還原 | 改 Kotlin、權限、Google 設定、發布流程時 |
-| [CHANGELOG.md](CHANGELOG.md) | 每版改了什麼 | 每個版本 |
+| [CHANGELOG.md](CHANGELOG.md) 與 `docs/changelog/` | 每版改了什麼；寫得長的那一版，細節另存一檔 | 每個版本 |
 | [acceptance.md](acceptance.md) | 要在手機上確認的事，依功能分 | 畫面或手機行為改變時；驗收完打勾 |
 | [roadmap.md](roadmap.md) | 現況數字、待辦、已知限制、刻意不做 | 發現或解決時；做完的移到 CHANGELOG |
 | [adr/](adr/) | 重大決策的理由 | 做出新的取捨時加一篇，不改舊的結論 |
@@ -122,8 +122,8 @@
 - 摘要的長度不設上限，寫清楚比壓短重要。
 - 能用表格就用表格，能用條列就不寫長段落；一段不超過三句。一段、一個條列項或一格表格最多 400 字，太長就拆成條列。
 - 提到檔案或測試時寫成反引號裡的 repo 路徑（`docs/architecture.md`、`layers_test`），它必須存在；舉例用的路徑寫成 `<名稱>` 的樣子（`modules/<名稱>/lib/`）。
-- 提到決策時連到決策紀錄：`[D142](decisions.md#d142)`；不寫審查的編號（評審幾、R 幾），把理由本身寫出來（`tooling/docs/check_docs.py` 擋下 docs/ 與各 README 裡的這類編號；CHANGELOG 例外）。
-- 以上（摘要、相對連結與 `#` 標題、反引號裡的路徑、段落長度）由 `tooling/docs/check_docs.py` 檢查（摘要不查 ADR，段落長度不查 CHANGELOG）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
+- 提到決策時連到決策紀錄：`[D142](decisions.md#d142)`；不寫審查的編號（評審幾、R 幾），把理由本身寫出來（`tooling/docs/check_docs.py` 擋下 docs/ 與各 README 裡的這類編號；CHANGELOG 與 `docs/changelog/` 例外）。
+- 以上（摘要、相對連結與 `#` 標題、反引號裡的路徑、段落長度）由 `tooling/docs/check_docs.py` 檢查（摘要不查 ADR，段落長度不查 CHANGELOG 與 `docs/changelog/`）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
 - 寫現在的狀態，不寫歷史；歷史在 CHANGELOG、ADR 與 git。
 - 同一件事只寫在一個地方，其他地方連結過去。
 - 提到程式時寫檔名或識別字（`HeadedList`），不貼大段程式碼。
