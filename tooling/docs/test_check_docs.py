@@ -151,6 +151,7 @@ class CheckDocsTest(unittest.TestCase):
                          f'[{just}](https://x.y/{"z" * 50})\n\n'
                          f'```\n{long}\n```\n',
             'docs/CHANGELOG.md': f'# C\n\n> s\n\n{long}\n',
+            'docs/changelog/0.1.0.md': f'# C\n\n> s\n\n{long}\n',
             'tooling/x/README.md': f'# X\n\n{long}\n',
             'apps/x/test/STATUS.md': f'# S\n\n{long}\n',
         })
@@ -166,6 +167,7 @@ class CheckDocsTest(unittest.TestCase):
             'docs/a.md': '# A\n\n> s\n\n- 見評審 160 的理由\n- 修好了（R160-2）\n'
                          '- per review 54\n- R 幾、評審幾都不寫；`R12-3` 寫成程式碼也算\n',
             'docs/CHANGELOG.md': '# C\n\n> s\n\n- R160-2\n',
+            'docs/changelog/0.1.0.md': '# C\n\n> s\n\n- R160-2\n',
             'docs/decisions.md': '# D\n\n> s\n\n- R159-1\n',
             'apps/x/test/STATUS.md': '# S\n\nreview 37\n',
         })

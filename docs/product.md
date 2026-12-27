@@ -1,6 +1,6 @@
 # App 能做什麼
 
-> 記帳本的功能，依畫面區分。怎麼做到的見 [architecture.md](architecture.md)；每版的變化見 [CHANGELOG.md](CHANGELOG.md)。
+> 記帳本的功能，依畫面區分。怎麼做到的見 [architecture.md](architecture.md)；每一頁為什麼這樣做見 [design/pages.md](design/pages.md)，每版的變化見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 第一次使用
 

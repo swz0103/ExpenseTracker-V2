@@ -10,7 +10,7 @@ final _han = RegExp('[\u4e00-\u9fff]');
 
 /// What a page says at too great a length: a line telling more than two
 /// things (「A · B · C」), or, unless it [explains], a text of more than
-/// [longestText] characters. docs/ui-redesign/decisions.md 「字太多、卡片太空」.
+/// [longestText] characters. docs/design.md 「原則」.
 List<String> wordFaults(String place, {bool explains = false}) {
   final faults = <String>{};
   for (final e in find.byType(RichText).evaluate()) {

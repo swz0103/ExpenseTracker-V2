@@ -7,6 +7,7 @@
 | App 能做什麼 | [product.md](product.md) |
 | 模組、分層、帳本、資料流、備份、外部資料、由測試守住的規則 | [architecture.md](architecture.md) |
 | 顏色、字級、元件、版面規則 | [design.md](design.md) |
+| 某一頁為什麼長這樣 | [design/pages.md](design/pages.md) |
 | 怎麼加功能、命名、寫測試、寫文件、發版 | [conventions.md](conventions.md) |
 | 本機開發、指令、工具、CI | [development.md](development.md) |
 | Android 端、權限、Google 設定、簽章 | [android.md](android.md) |
@@ -14,7 +15,7 @@
 | 手機上值得留意的事（不是發版門檻） | [acceptance.md](acceptance.md) |
 | 現況數字、待辦、已知限制 | [roadmap.md](roadmap.md) |
 | 某個「D 編號」決定了什麼、為什麼 | [decisions.md](decisions.md) |
-| 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |
+| 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md)，細節在 `changelog/` |
 
 ## 每個套件的 README
 

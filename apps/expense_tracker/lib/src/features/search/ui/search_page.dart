@@ -17,7 +17,7 @@ import '../model/search_finder.dart';
 import 'found_rows.dart';
 
 /// 搜尋 over the whole book and the settings at once, from the magnifier
-/// on 首頁 (G1, decisions.md 「全域搜尋」): what is typed is looked for as
+/// on 首頁 (docs/design/pages.md 「搜尋」): what is typed is looked for as
 /// it is typed, pills choose a kind with how many there are of each, and
 /// under them the records, the merchants, then the recurring items and
 /// the settings.
