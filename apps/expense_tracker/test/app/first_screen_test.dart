@@ -82,7 +82,7 @@ void main() {
     expect(did, ['folder']);
     expect(newest(), '啟動：帳本資料夾：StateError: Bad state: folder broke');
     await tester.pumpWidget(screen!);
-    expect(find.text('記帳本無法啟動'), findsOneWidget);
+    expect(find.text('Extra 記帳無法啟動'), findsOneWidget);
     // The error itself is in the diagnostics it copies, never on the
     // page (D84).
     expect(find.textContaining('StateError'), findsNothing);

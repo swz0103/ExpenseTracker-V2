@@ -350,7 +350,7 @@ class _UnlockViewState extends State<UnlockView>
       style: TextStyle(
         fontSize: TextSize.large,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.8,
+        letterSpacing: .6,
       ),
     ),
   );

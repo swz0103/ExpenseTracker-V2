@@ -69,7 +69,7 @@ void main() {
   testWidgets('the name is read once', (tester) async {
     final handle = tester.ensureSemantics();
     await show(tester, view());
-    expect(find.bySemanticsLabel('記帳本'), findsOneWidget);
+    expect(find.bySemanticsLabel('Extra 記帳'), findsOneWidget);
     handle.dispose();
   });
 

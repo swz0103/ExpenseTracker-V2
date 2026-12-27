@@ -5,7 +5,7 @@ void main() {
   test('a picture is named by the app, the month and its card', () {
     expect(
       RecapWords.pictureName('2026-09', RecapWords.saved),
-      '記帳本-2026-09-存下多少.png',
+      'Extra記帳-2026-09-存下多少.png',
     );
   });
 

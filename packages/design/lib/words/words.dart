@@ -9,11 +9,11 @@ abstract final class Words {
   /// apart, and must stay as they are whatever the app is called:
   /// `ReminderMessages.calendarMark`, `AppFiles.cloudCopy`,
   /// `BackupWords.driveFolder` and `BackupWords.phoneNameStart`.
-  static const appName = '記帳本';
+  static const appName = 'Extra 記帳';
 
   /// How the name of a file the app writes for people starts, before
-  /// what it holds: 「記帳本-2026-11.csv」.
-  static const fileNameStart = '$appName-';
+  /// what it holds: 「Extra記帳-2026-11.csv」. [appName] without its space.
+  static const fileNameStart = 'Extra記帳-';
 
   // The kinds of money.
   static const income = '收入';

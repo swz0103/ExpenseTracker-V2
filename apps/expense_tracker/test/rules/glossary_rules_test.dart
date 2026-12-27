@@ -25,7 +25,7 @@ const _variants = <String, String>{
   '保存': '儲存',
   '(?<!暫)存檔': '儲存',
   '啟用': '開啟 (a switch) or 打開 (the book, the app)',
-  '開啟(?=帳本|記帳本|\\s?App|診斷)': '打開 (the book, the app)',
+  '開啟(?=帳本|\\s?App|診斷)': '打開 (the book, the app)',
   '無法開啟(?!相機)': '無法打開',
   '點此開啟': '點此打開',
   '排定|預約': '預定 (an entry dated later)',

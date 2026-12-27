@@ -140,7 +140,7 @@
 
 ## 多工畫面看不到金額
 
-- 離開 App 時（含拉下通知欄），整個畫面連同開著的表單與對話框，都蓋上只有「記帳本」字樣的遮罩（`PrivacyCover`）。
+- 離開 App 時（含拉下通知欄），整個畫面連同開著的表單與對話框，都蓋上只有「Extra 記帳」字樣的遮罩（`PrivacyCover`）。
 - Android 13 以上 App 不提供多工畫面縮圖（`setRecentsScreenshotEnabled(false)`）。
 - Android 12 以下，離開時（按主畫面或多工鍵的 `onUserLeaveHint`，以及 `onPause`）視窗先加上 `FLAG_SECURE`，回來（`onResume`）再依「禁止截圖」的設定；縮圖一律是空白，不必等遮罩畫出來（`LockHandler.kt` 的 `WindowGuard`）。
 

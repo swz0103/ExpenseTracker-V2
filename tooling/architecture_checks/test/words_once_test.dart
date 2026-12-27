@@ -84,9 +84,6 @@ const String l = r'原樣';
 
 /// The same letters, two meanings.
 const _apart = {
-  '記帳本':
-      "the app's name, and the mark the backups already on a phone "
-      'carry in their file names (backupMark)',
   '還原備份':
       "the diagnostics' heading of an unforeseen restore failure, "
       "and the load-failed page's button",

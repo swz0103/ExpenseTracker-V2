@@ -56,7 +56,7 @@ class WidgetViewTest {
     fun withoutASnapshotItSaysAmountsAreHiddenAndATapOpensTheApp() {
         assertEquals(
             WidgetView.Shown(
-                "記帳本", "已隱藏金額", "點此打開", null,
+                "Extra 記帳", "已隱藏金額", "點此打開", null,
                 shortLabel = "已隱藏金額", shortFigure = "點此打開",
                 hidden = true,
             ),

@@ -87,7 +87,7 @@ void main() {
   testWidgets('this month, saved under its month', (tester) async {
     await open(tester);
     await tap(tester, '匯出 2 筆');
-    expect(files!.saved.single.$1, '記帳本-2026-10.csv');
+    expect(files!.saved.single.$1, 'Extra記帳-2026-10.csv');
     expect(files!.saved.single.$2.trim().split('\n'), hasLength(3));
     expect(find.text('已下載 2 筆紀錄的 CSV'), findsOneWidget);
   });
@@ -100,11 +100,11 @@ void main() {
     expect(find.text('4 筆'), findsOneWidget);
     await tap(tester, '今年');
     await tap(tester, '匯出 3 筆');
-    expect(files!.saved.last.$1, '記帳本-2026.csv');
+    expect(files!.saved.last.$1, 'Extra記帳-2026.csv');
     await tap(tester, '匯出 CSV');
     await tap(tester, '全部');
     await tap(tester, '匯出 4 筆');
-    expect(files!.saved.last.$1, '記帳本-全部.csv');
+    expect(files!.saved.last.$1, 'Extra記帳-全部.csv');
     await tap(tester, '匯出 CSV');
     await tap(tester, '自訂');
     // Left unchosen, the days stay.
@@ -120,7 +120,7 @@ void main() {
     await tap(tester, '到');
     expect(looks.log.last, 'date 到哪天');
     await tap(tester, '匯出 1 筆');
-    expect(files!.saved.last.$1, '記帳本-20260301-20260301.csv');
+    expect(files!.saved.last.$1, 'Extra記帳-20260301-20260301.csv');
   });
 
   testWidgets('without files, an export is copied', (tester) async {
