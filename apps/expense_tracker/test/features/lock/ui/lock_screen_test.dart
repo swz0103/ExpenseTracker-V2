@@ -390,7 +390,7 @@ void main() {
     expect(startup.state, isA<NeedsSetup>());
     await show(tester, startup);
     await settleIn(tester);
-    expect(find.text('記帳本'), findsOneWidget);
+    expect(find.text('Extra 記帳'), findsOneWidget);
     expect(find.text('還原備份'), findsOneWidget);
     expect(find.text('先設定密碼'), findsNothing);
 
@@ -529,7 +529,7 @@ void main() {
     await tester.tap(find.byKey(Keys.exportDiagnostics));
     await settle(tester, () => saved.isNotEmpty);
     await tester.pump();
-    expect(saved.single.$1, '記帳本-打開診斷.txt');
+    expect(saved.single.$1, 'Extra記帳-打開診斷.txt');
     expect(saved.single.$2, contains('打開帳本'));
     expect(find.text('已匯出診斷資料'), findsOneWidget);
     // A wrong password sends nowhere: nothing to export under it.
@@ -1118,9 +1118,9 @@ void main() {
       await press(tester, '手機檔案');
       await settle(
         tester,
-        () => find.text('這個檔案不是記帳本的備份').evaluate().isNotEmpty,
+        () => find.text('這個檔案不是 Extra 記帳的備份').evaluate().isNotEmpty,
       );
-      expect(find.text('這個檔案不是記帳本的備份'), findsOneWidget);
+      expect(find.text('這個檔案不是 Extra 記帳的備份'), findsOneWidget);
       expect(chosenSource(tester), '手機檔案');
       // Why it could not be read is kept for the diagnostics log.
       expect(ErrorLog.instance.entries.first.$2, contains('讀取備份檔'));
@@ -1153,7 +1153,7 @@ void main() {
       );
       await press(tester, '手機檔案');
       await tester.pumpAndSettle();
-      expect(find.text('這個檔案超過 4 GB，不是記帳本的備份'), findsOneWidget);
+      expect(find.text('這個檔案超過 4 GB，不是 Extra 記帳的備份'), findsOneWidget);
       expect(chosenSource(tester), isNull);
     });
 

@@ -66,6 +66,7 @@ clone 之後依序：
 | 2026-11-20～11-21 | 0.18.1～0.22.0 | 沒有升級：這七版距 0.18.0 的升級只有一、兩天，各模組的 `pubspec.lock` 在這段期間沒有任何外部套件的版本變動（git 歷史） | 同 0.18.0 |
 | 2026-12-16 | 0.23.0 之前 | Dependabot #208：`test` 1.33.0 → 1.34.0（連帶 `test_api` 0.7.16、`test_core` 0.6.22，不再需要 `node_preamble`），十二個純 Dart 套件一起換（`lockfile_consistency_test`）；`unorm_dart` 0.3.3 → 0.3.4（`infrastructure/vault`，經它進到 App 的 lockfile）。這次只合併 Dependabot 的 PR，沒有跑整套 `pub upgrade` 與 `pub outdated` | `sqlite3` 仍固定 3.8.0（第 5 點）；其餘在下一列清點 |
 | 2026-12-26 | 0.23.0 | 一次換掉 Dependabot #212、#214、#222 的更新，每個 lockfile 都一致：Gradle 9.9.3 → 9.9.4，`uuid` 4.7.0，`analyzer` 14.8.0，`flutter-action` 2.24.0、`setup-dart` 1.9.0、`osv-scanner-action` 2.8.1。再跑整套 `pub upgrade`：`native_toolchain_c` 0.19.7，以及只有測試用到的 `coverage`、`cli_util`、`http_parser`、`shelf_static`、`shelf_packages_handler` 小版本 | 3 個，和 0.18.0 一樣：`sqlite3` 固定 3.8.0（第 5 點）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定 |
+| 2026-12-27 | 0.24.0 | 沒有升級：距 0.23.0 的升級一天，App 跑 `pub upgrade --dry-run` 沒有可換的 | 同 0.23.0 |
 
 ## 工具
 
@@ -125,9 +126,9 @@ Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
-**測試版**：同一個 App，第一次打開就有一本假帳（以打開那天為今天，加密方式和正式版一樣，沒有密碼），拿來看畫面、試操作，不動正式版的帳本（[D219](decisions.md#d219)）。在 `apps/expense_tracker` 跑 `flutter build apk --profile --flavor sideload -t lib/main_dev.dart --target-platform android-arm64`，或拿 `Android APK` 每次建置留下 3 天的 artifact `test-app`。簽章每次不同，要換新的一份，先移除手機上的「記帳本（測試）」再裝；想重新產生假帳，清除它的資料再打開。
+**測試版**：同一個 App，第一次打開就有一本假帳（以打開那天為今天，加密方式和正式版一樣，沒有密碼），拿來看畫面、試操作，不動正式版的帳本（[D219](decisions.md#d219)）。在 `apps/expense_tracker` 跑 `flutter build apk --profile --flavor sideload -t lib/main_dev.dart --target-platform android-arm64`，或拿 `Android APK` 每次建置留下 3 天的 artifact `test-app`。簽章每次不同，要換新的一份，先移除手機上的「Extra（測試）」再裝；想重新產生假帳，清除它的資料再打開。
 
-**手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「記帳本（測試）」），和正式版並存，跑完被移除的是它（[D218](decisions.md#d218)）。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
+**手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「Extra（測試）」），和正式版並存，跑完被移除的是它（[D218](decisions.md#d218)）。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
 
 版本號（versionCode）是 `BUILD_BASE`（`android.yml`，目前 10000）加工作流程的執行次數；工作流程改名或重建會讓執行次數歸零，所以 main 的建置會先確認新版本號大於最新 release 的，否則失敗（見 [android.md](android.md#下載安裝檔)）；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
 

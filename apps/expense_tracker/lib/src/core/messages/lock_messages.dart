@@ -1,5 +1,6 @@
 import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/setting_topic.dart';
+import 'package:design/words/words.dart';
 
 import 'key_messages.dart' show KeyWords;
 import '../platform/preference_choices.dart' show AutoLock;
@@ -26,7 +27,7 @@ abstract final class LockWords {
   static const notPicked = '無法讀取選擇的檔案';
 
   /// A file chosen to restore whose header cannot be read as a backup's.
-  static const notABackup = '這個檔案不是記帳本的備份';
+  static const notABackup = '這個檔案不是 ${Words.appName}的備份';
 
   /// Over the unlock screen's dots (UX-11).
   static const typePassword = '輸入密碼';

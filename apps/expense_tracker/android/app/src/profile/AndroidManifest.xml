@@ -8,6 +8,6 @@
     <!-- It can stand beside the released app (its id ends in .dev,
          build.gradle.kts): told apart by its name. -->
     <application
-        android:label="記帳本（測試）"
+        android:label="Extra（測試）"
         tools:replace="android:label" />
 </manifest>

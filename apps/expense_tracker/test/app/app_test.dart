@@ -27,7 +27,7 @@ void main() {
 
   testWidgets('the shell starts', (tester) async {
     await tester.pumpWidget(const ExpenseApp());
-    expect(find.text('記帳本'), findsOneWidget);
+    expect(find.text('Extra 記帳'), findsOneWidget);
   });
 
   testWidgets('lists stop at their ends without stretching', (tester) async {

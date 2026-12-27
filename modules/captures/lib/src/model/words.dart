@@ -93,7 +93,7 @@ abstract final class CaptureWords {
   static const connectAgain = '重新連結';
   static const disconnect = '停止讀信';
   static const unverified = '出現「未經驗證」的畫面？';
-  static const unverifiedHow = '按「進階」，再按「前往${Words.appName}」就能繼續';
+  static const unverifiedHow = '按「進階」，再按「前往」開頭的那一行';
 
   // The card's bill, which only a password opens.
   static const bill = '信用卡帳單';

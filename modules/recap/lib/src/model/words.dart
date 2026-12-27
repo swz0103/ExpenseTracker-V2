@@ -24,9 +24,9 @@ abstract final class RecapWords {
   static String place(int at, int of) => '第 $at 張，共 $of 張';
   static const nothing = '這個月還沒有紀錄可以回顧';
 
-  /// The file a card is named as: 記帳本-2026-09-存下多少.png.
+  /// The file a card is named as: Extra記帳-2026-09-存下多少.png.
   static String pictureName(String month, String card) =>
-      '${Words.appName}-$month-$card.png';
+      '${Words.fileNameStart}$month-$card.png';
 
   // 存下多少.
   static const saved = '存下多少';

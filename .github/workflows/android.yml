@@ -613,7 +613,7 @@ jobs:
             # A draft until every file is on it, so no one, the app
             # included, finds the release without its APK.
             gh release create "$tag" --repo "$repo" --verify-tag --draft \
-              --title "記帳本 $VERSION" --notes "$notes"
+              --title "Extra 記帳 $VERSION" --notes "$notes"
           fi
           gh release upload "$tag" --repo "$repo" --clobber \
             "$RUNNER_TEMP/$apk" \

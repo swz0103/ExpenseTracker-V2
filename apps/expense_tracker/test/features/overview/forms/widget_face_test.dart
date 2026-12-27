@@ -85,7 +85,7 @@ void main() {
   testWidgets('with no figure to show, the card says amounts are hidden '
       'and that a tap opens the app (F42)', (tester) async {
     await put(tester, const WidgetFace(snapshot: null));
-    expect(find.text('記帳本'), findsOneWidget);
+    expect(find.text('Extra 記帳'), findsOneWidget);
     expect(find.text('已隱藏金額'), findsOneWidget);
     expect(find.text('點此打開'), findsOneWidget);
     expect(find.text('本週'), findsNothing, reason: 'no week kept');

@@ -152,7 +152,7 @@ void main() {
     phone.allows = false;
     await go(tester, ['去開']);
     expect(phone.asked, 1);
-    expect(find.text('請到系統設定開啟記帳本的通知'), findsOneWidget);
+    expect(find.text('請到系統設定開啟 Extra 記帳的通知'), findsOneWidget);
 
     // Allowed in the system settings, read again on coming back.
     phone.allowed = (notifications: true, exact: true, battery: true);

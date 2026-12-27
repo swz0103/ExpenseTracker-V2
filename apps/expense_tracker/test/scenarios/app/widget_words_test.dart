@@ -25,7 +25,7 @@ void main() {
   }
 
   test('the words are the ones a person reads on the home screen', () {
-    expect(WidgetWords.hiddenTitle, '記帳本');
+    expect(WidgetWords.hiddenTitle, 'Extra 記帳');
     expect(WidgetWords.hidden, '已隱藏金額');
     expect(WidgetWords.hiddenOpen, '點此打開');
   });
@@ -91,7 +91,7 @@ void main() {
 
   test('and lays them out as the app\'s pictures of it do', () {
     expect(hiddenWidgetFace, {
-      'title': '記帳本',
+      'title': 'Extra 記帳',
       'figure': '已隱藏金額',
       'detail': '點此打開',
       'shortLabel': '已隱藏金額',

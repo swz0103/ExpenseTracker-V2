@@ -172,7 +172,7 @@ class _WelcomeViewState extends State<WelcomeView>
               style: TextStyle(
                 fontSize: TextSize.figure,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.8,
+                letterSpacing: .6,
               ),
             ),
           ),

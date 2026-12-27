@@ -1,6 +1,6 @@
 # expense_tracker
 
-> 記帳本 App（Flutter）。分層與依賴規則見 [architecture.md](../../docs/architecture.md)，寫法見 [conventions.md](../../docs/conventions.md)。
+> Extra 記帳 App（Flutter）。分層與依賴規則見 [architecture.md](../../docs/architecture.md)，寫法見 [conventions.md](../../docs/conventions.md)。
 
 ## 入口
 
