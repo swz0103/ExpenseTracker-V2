@@ -185,7 +185,7 @@ abstract final class ReminderMessages {
 
   // Exception to glossary: a switch in the system settings, which is
   // turned on (開啟).
-  static const accessOff = '請到系統設定開啟記帳本的通知';
+  static const accessOff = '請到系統設定開啟 ${Words.appName}的通知';
 
   /// 試一則: sent, and when it could not be.
   static const testSent = '一分鐘後會跳出一則測試通知';

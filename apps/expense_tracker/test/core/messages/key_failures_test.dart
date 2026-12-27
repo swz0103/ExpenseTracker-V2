@@ -31,7 +31,7 @@ void main() {
   test('a file too large to be a backup says so (R12)', () {
     expect(
       say(const BackupException(BackupProblem.tooLarge)),
-      '這個檔案超過 4 GB，不是記帳本的備份',
+      '這個檔案超過 4 GB，不是 Extra 記帳的備份',
     );
   });
 

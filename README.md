@@ -1,10 +1,10 @@
-# 記帳本
+# Extra 記帳
 
 一個 Android 記帳 App：日常花費、信用卡、台股與股息、預算、定期扣款，都記在同一本帳裡。資料只存在你的手機，整本加密，不用註冊帳號。
 
 **[下載最新版](https://github.com/swz0103/ExpenseTracker-V2/releases/latest)** · [安裝說明](#安裝與更新) · [資料與隱私](#資料與隱私)
 
-<img src="docs/images/hero.png" alt="記帳本的畫面：首頁、記一筆、財務報表、投資、預算管理" width="100%">
+<img src="docs/images/hero.png" alt="Extra 記帳的畫面：首頁、記一筆、財務報表、投資、預算管理" width="100%">
 
 ## 記帳與報表
 

@@ -12,7 +12,7 @@ abstract final class NativeWords {
   /// The fingerprint or face prompt: turning the device unlock on, and
   /// unlocking with it; its button back to the password.
   static const biometricEnrol = '開啟生物辨識解鎖';
-  static const biometricUnlock = '解鎖${Words.appName}';
+  static const biometricUnlock = '解鎖 ${Words.appName}';
   static const biometricPassword = LockWords.usePassword;
 
   /// How the recovery code is labelled on the clipboard.

@@ -101,7 +101,7 @@ void main() {
     await show(tester, entries);
     await press(tester, '下一張');
     await savePicture(tester);
-    expect(frame.saved.keys, ['記帳本-2026-09-最多花在.png']);
+    expect(frame.saved.keys, ['Extra記帳-2026-09-最多花在.png']);
     // The mark every PNG starts with.
     expect(frame.saved.values.single.take(4), [0x89, 0x50, 0x4E, 0x47]);
     expect(find.text('已存成圖片'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
       expect(find.text(cards[i + 1]), findsOneWidget);
     }
     expect(frame.saved.keys, [
-      for (final card in cards) '記帳本-2026-09-$card.png',
+      for (final card in cards) 'Extra記帳-2026-09-$card.png',
     ]);
   });
 
@@ -182,6 +182,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('最多花在'), findsOneWidget);
     await savePicture(tester);
-    expect(frame.saved.keys, ['記帳本-2026-09-最多花在.png']);
+    expect(frame.saved.keys, ['Extra記帳-2026-09-最多花在.png']);
   });
 }

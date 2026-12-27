@@ -1,4 +1,4 @@
-"""Five years of made-up entries for 記帳本, as the app's own CSV.
+"""Five years of made-up entries for Extra 記帳, as the app's own CSV.
 
 As much as the app can show, so every page has something on it: salary,
 bonuses and interest; rent, bills and everyday spending at real shops

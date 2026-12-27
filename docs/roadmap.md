@@ -18,7 +18,7 @@
 
 其他現況在別處量：
 
-- 舊資料：0.17.0 到 0.23.0 的帳本與備份（`apps/expense_tracker/test/fixtures/books`，0.20 起每個次版號一份），每次變更都打開比對（[ADR-0010](adr/0010-data-that-lasts.md)）。
+- 舊資料：0.17.0 到 0.24.0 的帳本與備份（`apps/expense_tracker/test/fixtures/books`，0.20 起每個次版號一份），每次變更都打開比對（[ADR-0010](adr/0010-data-that-lasts.md)）。
 - 效能：門檻在 `apps/expense_tracker/test/perf/thresholds.json`（說明在同目錄的 `thresholds.md`）；模擬器量到的數字在 `Emulator timings` 的摘要與 artifact，電腦上的計時關卡在 CI 的 `timing` artifact。
 - 變異測試：每晚的 `Mutation score (nightly)`，分數下限 `tooling/mutation/baseline.json`；失敗會自動開 issue。
 

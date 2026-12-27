@@ -1,6 +1,7 @@
 import 'package:design/setting_topic.dart';
 
 import 'package:design/display/amount.dart';
+import 'package:design/words/words.dart';
 
 import '../platform/update_status.dart';
 import 'legal_messages.dart';
@@ -25,7 +26,7 @@ abstract final class UpdateMessages {
 
   /// Android's side found an APK that is not a newer version of this app
   /// signed with the same key.
-  static const notThisApp = '這個檔案不是「記帳本」的新版，已刪除，不會安裝';
+  static const notThisApp = '這個檔案不是「${Words.appName}」的新版，已刪除，不會安裝';
 
   /// Why a look or a download did not work, in words to act on.
   static String failure(UpdateFailure failure) => switch (failure) {
@@ -50,7 +51,7 @@ abstract final class UpdateMessages {
   static const install = '更新';
   static const later = '晚一點再說';
   static const skip = '略過這一版';
-  static const allowInstall = '請允許「記帳本」安裝應用程式，回來後再按一次更新';
+  static const allowInstall = '請允許「${Words.appName}」安裝應用程式，回來後再按一次更新';
   static const downloadFailed = '下載失敗，請稍後再試';
 
   /// A download under way, [share] of it done.
