@@ -13,7 +13,7 @@ import 'package:design/words/words.dart';
 
 import 'package:core/time/utc_days.dart';
 
-/// How many months 收支對照 shows, the one picked the last (review 51 5).
+/// How many months 收支對照 shows, the one picked the last.
 const flowMonths = 6;
 
 /// 收支對照: six months of income and spending up to the page's month,

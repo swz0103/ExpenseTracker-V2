@@ -109,8 +109,9 @@ void main() {
     expect(await answer, isTrue);
   });
 
-  testWidgets('a picture shown large says what it is, and a tap closes it '
-      '(A56, F64)', (tester) async {
+  testWidgets('a picture shown large says what it is, and a tap closes it', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(

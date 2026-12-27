@@ -30,7 +30,7 @@ object ReceiptPhoto {
      * The degrees to turn a photo clockwise by its EXIF orientation tag,
      * before it is mirrored ([mirroredFor]); as androidx's
      * `ExifInterface.getRotationDegrees` reads it, the mirrored tags
-     * (`TRANSPOSE`, `TRANSVERSE`, `FLIP_VERTICAL`) included (review 56).
+     * (`TRANSPOSE`, `TRANSVERSE`, `FLIP_VERTICAL`) included.
      */
     fun turnFor(orientation: Int): Float = when (orientation) {
         ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90f

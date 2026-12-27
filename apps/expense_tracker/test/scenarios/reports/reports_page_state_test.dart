@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/places.dart';
 import '../../support/seeded_book.dart' show emptyBook;
 
-/// 財務報表's percents, each rounded to a whole percent (review 16:
-/// percent call sites): the biggest category's share of spending, and
-/// what was kept as a share of income in the year's summary.
+/// 財務報表's percents, each rounded to a whole percent (percent call sites): the
+/// biggest category's share of spending, and what was kept as a share of income
+/// in the year's summary.
 void main() {
   // Today 2026-10-31, the report opens on the year 2026: 50,000 earned,
   // 3,000 on 飲食 and 1,000 on 交通 spent.
@@ -53,7 +53,7 @@ void main() {
   });
 
   testWidgets('the bubble gathering the smallest categories, 其他, does not '
-      'open; a category\'s does (review 16)', (tester) async {
+      'open; a category\'s does', (tester) async {
     final ledger = emptyBook();
     for (final (id, amount, category) in [
       ('food', 900000, '飲食'),
@@ -91,9 +91,7 @@ void main() {
   });
 
   testWidgets('a category its refunds took below nothing gets no bubble; it '
-      'is listed under them, whose shares add up (review 48 #1)', (
-    tester,
-  ) async {
+      'is listed under them, whose shares add up', (tester) async {
     final ledger = emptyBook();
     for (final entry in [
       Entry(

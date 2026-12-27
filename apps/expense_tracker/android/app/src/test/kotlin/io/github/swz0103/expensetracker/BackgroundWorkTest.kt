@@ -13,11 +13,11 @@ import java.net.SocketTimeoutException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeoutException
 
-/** AND-05: what the background jobs cost and when a failed run is tried again. */
+/** What the background jobs cost and when a failed run is tried again. */
 class BackgroundWorkTest {
     @Test
     fun theMarketsListsGoOnAnyNetwork() {
-        // D40: any network, not Wi-Fi only.
+        // Any network, not Wi-Fi only.
         assertEquals(NetworkType.CONNECTED, BackgroundWork.MARKET_NETWORK)
     }
 
@@ -65,7 +65,7 @@ class BackgroundWorkTest {
 
     @Test
     fun playServicesSlowOrOfflineIsTriedAgain() {
-        // Review 21 finding 3: Tasks.await throws these, not IOException.
+        // Tasks.await throws these, not IOException.
         assertTrue(BackgroundWork.retries(TimeoutException("60 s"), 0))
         assertTrue(BackgroundWork.retries(ExecutionException(IOException("offline")), 0))
         assertTrue(
@@ -99,7 +99,7 @@ class BackgroundWorkTest {
 
     @Test
     fun aSecondRunWaitsWhileTheFirstIsUnderWay() {
-        // Review 21 finding 2: a stopped run still finishing and the next.
+        // A stopped run still finishing and the next.
         val runs = BackgroundWork.OneAtATime()
         val inner = runs.run(whenBusy = "busy") { runs.run(whenBusy = "busy") { "second" } }
         assertEquals("busy", inner)

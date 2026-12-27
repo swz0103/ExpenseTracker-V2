@@ -9,7 +9,7 @@ void main() {
   tearDown(() => Shade.dark = false);
 
   for (final dark in [false, true]) {
-    testWidgets('DSN-01: the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on '
+    testWidgets('the 收入 and 轉帳 tabs of 記一筆 read at 4.5:1 on '
         'the sheet and the paper, ${dark ? 'dark' : 'light'}', (tester) async {
       Shade.dark = dark;
       await tester.pumpWidget(

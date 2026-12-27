@@ -112,7 +112,7 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   /// The session that navigator belongs to.
   var _generation = 0;
 
-  /// What the services keep for the run (review 31); notes said while open.
+  /// What the services keep for the run; notes said while open.
   late final _run = ServicesRun(
     QuietFailures(
       (note) async => widget.startup.state is Ready && await queueNote(note),
@@ -184,7 +184,7 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
       _lifecycle.changed(state);
 
   /// What a restore goes on from above: every revision a backup of
-  /// this phone's ledger is known delivered or waiting at (review 28).
+  /// this phone's ledger is known delivered or waiting at.
   int _deliveredRevision() =>
       Outbox.deliveredRevision(_files, widget.preferences.backup);
   Directory get _files => widget.startup.directory;
@@ -199,7 +199,7 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
       navigatorKey: _navigator,
       frame: (context, child) => LockCover(
         covered: _gate.covered,
-        // A lock waits for a reset of the keys under way (review 141 LOW-4).
+        // A lock waits for a reset of the keys under way.
         note: _gate.closing && startup.resettingKeys
             ? KeyWords.resettingKeys
             : null,
@@ -320,8 +320,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
 
   late Future<Ledger> _ledger = _open();
 
-  /// Holds the opening while the copy before an upgrade cannot be kept
-  /// (D19); its page shows meanwhile.
+  /// Holds the opening while the copy before an upgrade cannot be kept;
+  /// its page shows meanwhile.
   late final _hold = UpgradeHold()
     ..addListener(() {
       if (mounted) setState(() {});
@@ -332,7 +332,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       _hold.prepare(_session.prepare).then((_) => _session.open()),
     );
     await _services.start(start.ledger);
-    // Rows set aside are told (D18): newer ones once a set, others always.
+    // Rows set aside are told: newer ones once a set, others always.
     final tell = await QuarantineNotices(widget.startup.folder.quarantineTold)
         .toTell(start.quarantined);
     _afterFrame(() {
@@ -394,8 +394,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
   }
 
   /// Fires at the next local midnight, so a screen left open moves on to
-  /// the new day and what falls due on it is booked, as on coming back
-  /// (review 47 4); set again each time it fires and when the app
+  /// the new day and what falls due on it is booked, as on coming back;
+  /// set again each time it fires and when the app
   /// returns.
   Timer? _midnight;
 
@@ -412,7 +412,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
         if (mounted) then();
       });
 
-  /// What the automatic booking did and left, told once (D61).
+  /// What the automatic booking did and left, told once.
   late final _held = HeldBookings(notice: _notice);
   void _tellBooked(Ledger l, int booked, List<HeldBooking> held) => unawaited(
     _held.tell(context, l.recurringCommands, booked, held, today: l.today),
@@ -443,7 +443,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
     final code = widget.startup.takeRecoveryCode();
     final reset = widget.startup.takeKeysReset();
     // A reset of the keys the ledger locked during, that failed: the
-    // screen that asked is gone, so it is said here (review 135 LOW-1).
+    // screen that asked is gone, so it is said here.
     final undone = widget.startup.takeResetUndone();
     _afterFrame(() {
       if (undone) unawaited(_notice(KeyWords.reset, KeyWords.resetUndone));
@@ -473,8 +473,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// Whether this opening of the ledger is still the open one and not
   /// being closed: only then is anything written to it. Nor while its
   /// keys are reset: the book is being copied into the one that goes on,
-  /// which a booking now would miss, and its store refuses it (review
-  /// 147 MED-2); the new book books what fell due as it opens.
+  /// which a booking now would miss, and its store refuses it;
+  /// the new book books what fell due as it opens.
   bool get _writable =>
       mounted &&
       !widget.gate.closing &&
@@ -489,7 +489,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
   /// book is open, and only while it stays open, applies what was
   /// confirmed on a notification, books what fell due meanwhile and looks
   /// for prices and versions again; the phone's uptime read first, as it
-  /// may have slept (the trash's days, review 134 #1).
+  /// may have slept (the trash's days).
   @override
   void returned() {
     _ledger.then((ledger) async {

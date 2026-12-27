@@ -181,7 +181,7 @@ void main() {
   test(
     'a change made while the book is being read back brings another read',
     () async {
-      // DAT-02: 1 is refused, so the book is read back; 2 is made while
+      // 1 is refused, so the book is read back; 2 is made while
       // that read is still going. The read is dropped as older than 2, so
       // once 2 is kept the book must be read again: the screens still
       // show 1, which never reached the data source.

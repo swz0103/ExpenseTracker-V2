@@ -6,7 +6,7 @@ import java.io.FileOutputStream
 /**
  * Writes [bytes] as they are (the file replaced), then waits until they
  * are on the disk: a copy renamed over a kept file right after is never
- * found empty or half written after a power cut (review 117, R117-5), as
+ * found empty or half written after a power cut, as
  * the app's own `replaceFile` flushes before it renames.
  */
 internal fun File.writeBytesSynced(bytes: ByteArray) {
@@ -22,8 +22,8 @@ internal fun File.writeBytesSynced(bytes: ByteArray) {
  * ([writeBytesSynced]), then renamed over this file. True once this file
  * holds [bytes]. When the rename fails it is false, and when the writing
  * throws the error goes on; either way [beside] is deleted first, so a
- * failed replace leaves this file as it was and nothing beside it (review
- * 160, R160-5). The app's start still clears a copy a killed process left
+ * failed replace leaves this file as it was and nothing beside it.
+ * The app's start still clears a copy a killed process left
  * (`clearReplaceLeftovers`, `LedgerInbox.clearHalfWritten`).
  */
 internal fun File.replaceSynced(bytes: ByteArray, beside: File): Boolean {

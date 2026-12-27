@@ -10,7 +10,7 @@ import 'package:ledger_entries/model.dart' show Entry;
 /// decided, and the one change the page makes (moving a close). Paying a
 /// statement and booking instalments are the composer's: the page only
 /// hands it a draft. The day and whether amounts are hidden are the
-/// page's `BookView`'s (review 101, R101-7).
+/// page's `BookView`'s.
 abstract interface class CardBook {
   /// How a card bills: its days, its statements and its instalments.
   BillingPolicy get billing;

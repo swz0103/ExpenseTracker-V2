@@ -153,9 +153,9 @@ final class IsolateFault implements AppFault {
   /// first `:` when it is named as one ([_typeName]: `…Error`,
   /// `…Exception`, `…Fault`, with a `(name)` after it left out), or the
   /// SDK's own opening of an Error (`Bad state`); never the words after
-  /// it, which can quote data (review 133 LOW-5). Anything else, a word
+  /// it, which can quote data. Anything else, a word
   /// of the book among it (`TSLA`, `Costco: card declined`), is kept as
-  /// `Unknown` (review 135 LOW-3).
+  /// `Unknown`.
   factory IsolateFault.of(Object? error) {
     final text = '$error';
     final colon = text.indexOf(':');

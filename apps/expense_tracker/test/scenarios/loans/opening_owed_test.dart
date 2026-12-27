@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// What a person owed from the start (their account's opening balance)
 /// has no known day: its row is dated today, or the first dealing, only
 /// to put it last, the oldest. A person months old with no dealings once
-/// said 今天借出 (R136-2, review 136's probe).
+/// said 今天借出.
 void main() {
   LedgerDebts debts(Ledger l) => LedgerDebts(
     accounts: l.accounts,

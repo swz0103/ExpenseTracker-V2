@@ -10,7 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'encrypted_database.dart' show EncryptedDatabase, StoredRow;
 
 /// How many records a paged read ([EncryptedDatabase.readPaged]) reads
-/// at a time. 250, not 1,000 (WP12-B, review 160 R160-1): a save on the
+/// at a time. 250, not 1,000: a save on the
 /// screen's isolate waits for the page being read on the same
 /// connection, and a page a save lands in is read again; at 250 the
 /// saves' tail beside a backup's read is about half as long, the read
@@ -29,15 +29,14 @@ const pagedReadAside = 2000;
 
 /// The places of paged reads ([PagedStart.at]) made on this isolate and
 /// not yet freed (tests only: each is freed once, and only once no row
-/// says where it is; review 157 R157-1).
+/// says where it is).
 @visibleForTesting
 int get pagedPlacesHeld => _placesHeld;
 int _placesHeld = 0;
 
 /// The records in the order first kept from the place after [StoredRow.seq]
 /// given, up to the last the read started with, at most as many as given:
-/// through the primary key, never the index of `UNIQUE (shelf, id)`
-/// (review 144 R144-1).
+/// through the primary key, never the index of `UNIQUE (shelf, id)`.
 const pagedRowsQuery =
     'SELECT seq, shelf, id, body FROM rows WHERE seq > ? AND seq <= ? '
     'ORDER BY seq LIMIT ?';
@@ -76,7 +75,7 @@ final class PagedSnapshot {
   /// at, whatever is written meanwhile (records changed or dropped since
   /// are read as they were: [PagedStart]). Gone through once: a second
   /// time throws a [StateError] (the read has moved on, and the store may
-  /// be let go: review 153 R153-7).
+  /// be let go).
   Iterable<List<StoredRow>> get pages => _read();
 }
 
@@ -102,8 +101,7 @@ typedef PagedAttempt<T> = ({bool changed, T? value});
 /// of a record it is to read keeps the record as it was aside
 /// (`paged_before`, the triggers of [startPagedRead]), and a record
 /// put at a place it is to read is noted (`paged_since`), so its pages
-/// are of the state it started at although the store is never held
-/// (review 149 R149-1).
+/// are of the state it started at although the store is never held.
 typedef PagedStart = ({
   int read,
   int revision,
@@ -157,17 +155,17 @@ const _triggers = ['paged_update', 'paged_delete', 'paged_insert'];
 /// registered ([endPagedReads]): SQLite builds a table's triggers into
 /// every statement that changes it as the statement is prepared (about
 /// 70 µs where 4.5 µs does without), whether a read is under way or not,
-/// so a store with no read keeps none (review 156 R156-1). A statement
+/// so a store with no read keeps none. A statement
 /// prepared before is prepared again as the triggers come or go (SQLite
 /// expires it): never run without them while a read is registered.
 void _watchRows(Database db) {
   // A record a read is still to read, as it was when the read started:
   // kept aside the first time it is changed or dropped; one put at a
-  // place the read is still to read (an undo, D119) is noted, never
+  // place the read is still to read (an undo) is noted, never
   // read. A place the read has gone past (`reached`, its pages read,
   // brought in by the write itself: [reachPagedReads]) is no longer its
-  // concern: a change there is neither kept nor counted (review 151
-  // R151-2, review 154 R154-1). Past the most a read keeps aside,
+  // concern: a change there is neither kept nor counted.
+  // Past the most a read keeps aside,
   // nothing more is kept and the read is lost.
   for (final (name, timing, row) in [
     (_triggers[0], 'BEFORE UPDATE', 'old'),
@@ -223,7 +221,7 @@ void _unwatchRowsIdle(Database db) {
 /// the facts are read before anything is made, and should the triggers
 /// or the registration fail, the place is freed and the triggers dropped
 /// again, so a read that never started holds nothing until the store
-/// closes (review 156 R156-3).
+/// closes.
 PagedStart startPagedRead(Database db, int read, {required int? most}) {
   int? kept(String key) {
     final found = db.select('SELECT value FROM meta WHERE key = ?', [key]);
@@ -292,14 +290,14 @@ void stopPagedReads(Database db) =>
 /// Tells the triggers how far each paged read has read (its pages read
 /// whole, as its worker keeps in native memory: [PagedStart.at]): a
 /// change there is no longer kept aside, nor counted against what it
-/// keeps (review 151 R151-2). Run by a write itself, in its own
+/// keeps. Run by a write itself, in its own
 /// transaction, before it changes a record ([RowWriter]), on whichever
-/// isolate writes (a work apart too: review 154 R154-1).
+/// isolate writes (a work apart too).
 ///
 /// So nothing but a write that changes records anyway writes to note
-/// where a read is: the worker only reads (review 153 R153-1, R153-4),
+/// where a read is: the worker only reads,
 /// and nothing moves what the connection has changed while it reads with
-/// nothing written beside it (no page read twice: R154-2). A write rolled
+/// nothing written beside it (no page read twice). A write rolled
 /// back takes this back with it, and with it what the triggers kept: the
 /// next write brings the place in again. A worker only says a place once
 /// its page is read whole and found of the book as committed, and reads
@@ -329,7 +327,7 @@ const _racesMost = 1000;
 /// before the read fails: far past any the app holds (a restore, the
 /// journal posted afresh), so only one never ended (a fault) is given up
 /// on, the backup failing rather than waiting for ever with the file
-/// held (review 153 R153-3).
+/// held.
 const pagedOpenWaitMost = Duration(minutes: 10);
 
 /// Where a paged read's worker is, told to [PagedHooks.steps] (tests
@@ -341,7 +339,7 @@ const pagedOpenWaitMost = Duration(minutes: 10);
 enum PagedStep { page, rows, state }
 
 /// What a test sets a paged read going with (`readPagedWith`): never the
-/// app's, and not exported (review 153 R153-5). [steps] runs on the
+/// app's, and not exported. [steps] runs on the
 /// worker as it reaches each [PagedStep]; [openWaitMost] stands for
 /// [pagedOpenWaitMost].
 final class PagedHooks {
@@ -359,8 +357,8 @@ final class PagedHooks {
 /// [read] is told once the last page is read (`null`), so the store may
 /// close while [then] goes on with the rest (photos). The place each
 /// page reached goes into native memory ([PagedStart.at]), for the next
-/// write to bring in ([reachPagedReads]): the worker only reads (review
-/// 153 R153-1), every statement it runs checked so ([pagedSelect]).
+/// write to bring in ([reachPagedReads]): the worker only reads,
+/// every statement it runs checked so ([pagedSelect]).
 /// The store is never held: a page is three reads (the records, those
 /// kept aside, those put since), each of the book as it is committed,
 /// never of a write still open beside it ([_PagedReader._quietly]).
@@ -422,8 +420,7 @@ final class _PagedReader {
 
   /// Runs [reading] with no transaction open beside it and no write in
   /// the middle of it, then checks the read was neither lost nor stopped
-  /// meanwhile: what it found is the book as committed (review 151
-  /// R151-1).
+  /// meanwhile: what it found is the book as committed.
   ///
   /// Every statement of this one connection (the file is held
   /// EXCLUSIVE) that changes a row adds to `total_changes()` as it ends,
@@ -471,8 +468,7 @@ final class _PagedReader {
         // A rollback of a transaction that changed the schema (the
         // journal's indexes, dropped to be filled again) stops a read
         // under way (SQLITE_ABORT_ROLLBACK), the look at the read's state
-        // too: read again, as after any write in the middle of it
-        // (review 154 R154-3).
+        // too: read again, as after any write in the middle of it.
         if (_total() == before && error.resultCode != _abort) rethrow;
         _wait(races++);
         continue;
@@ -505,8 +501,7 @@ final class _PagedReader {
   /// [PagedHooks.openWaitMost] in all for one page, [waited] so far.
   /// Looked at again each millisecond, a flag read without SQL: the
   /// moment between two writes apart is enough to read a page in. Stops
-  /// as soon as the store says so (it closes), whatever is open (review
-  /// 153 R153-3).
+  /// as soon as the store says so (it closes), whatever is open.
   void _waitOpen(Stopwatch waited) {
     if (waited.elapsed > hooks.openWaitMost) {
       throw StateError('A write stayed open beside the paged read.');
@@ -648,8 +643,7 @@ final class _PagedReader {
 /// all the others use: `BEGIN` and `SAVEPOINT` (a write of another
 /// thread, or the store forgetting a read, would fall into its
 /// transaction), `ATTACH`, a `PRAGMA` that sets (`synchronous = OFF`):
-/// none of them a query (review 156 R156-2). The worker only reads
-/// (review 153 R153-1, R153-4; review 154 R154-4).
+/// none of them a query. The worker only reads.
 ResultSet pagedSelect(
   Database db,
   String sql, [

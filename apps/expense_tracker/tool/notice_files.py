@@ -245,8 +245,7 @@ def fetch(coordinate, get=None):
 def is_notice(name):
     """A NOTICE file at the root or directly under META-INF, whatever its
     suffix (NOTICE, NOTICE.txt, NOTICE.md). Not a resource that merely
-    starts so (res/raw/notice_*.xml is compiled XML, not a notice;
-    review 124 LOW-7)."""
+    starts so (res/raw/notice_*.xml is compiled XML, not a notice)."""
     folder, _, base = name.rpartition('/')
     return folder.upper() in ('', 'META-INF') and base.upper().startswith('NOTICE')
 

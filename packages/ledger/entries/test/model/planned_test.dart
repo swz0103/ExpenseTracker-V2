@@ -63,7 +63,7 @@ void main() {
   });
 
   test('a settlement before archiving may be dated beyond the limit, '
-      'through the settled account\'s last day, and nothing else (D121)', () {
+      'through the settled account\'s last day, and nothing else', () {
     final far = DateTime.utc(2027, 12, 29);
     Entry transfer(DateTime day) => Entry(
       id: 's',
@@ -97,7 +97,7 @@ void main() {
   });
 
   test('an entry that keeps the day the book holds it on is not refused for '
-      'how far ahead it is (review 38 1); a changed day is', () {
+      'how far ahead it is; a changed day is', () {
     // 2026-11-24 + 400 days = 2027-12-29, beyond 2027-11-24.
     final far = DateTime.utc(2027, 12, 29);
     List<Type> issues(Entry e, {DateTime? held}) => [

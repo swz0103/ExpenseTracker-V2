@@ -5,7 +5,7 @@ import 'package:domain/credit_cards.dart';
 import 'package:test/test.dart';
 
 /// Billing-cycle properties over every closing and due day and many seeded
-/// random dates (code audit P3).
+/// random dates.
 void main() {
   int epochDay(BusinessDate date) {
     final instant = DateTime.utc(date.year, date.month, date.day);

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// its own words (`NativeWords.kt`, read by `WidgetView` in
 /// SummaryWidget.kt: there is no snapshot to read then), and the app draws
 /// pictures of it from `core/messages/widget_messages.dart`. The two
-/// cannot share a file, so this holds them to the same words (F42). The
+/// cannot share a file, so this holds them to the same words. The
 /// words once the month is over go in the snapshot; Android keeps them
 /// too for a snapshot written before they did.
 void main() {

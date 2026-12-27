@@ -18,7 +18,7 @@ void main() {
     );
   });
 
-  test('AND-11: a channel for each kind the person may silence alone, by '
+  test('a channel for each kind the person may silence alone, by '
       'the names the phone\'s settings show', () {
     expect(
       [for (final c in ReminderChannel.values) (c.name, c.title, c.about)],

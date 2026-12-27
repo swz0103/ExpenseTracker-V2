@@ -2,7 +2,7 @@ import 'package:core/money/typed_text.dart' show halfWidth;
 
 /// The broker's discount on the fee, in basis points of the full fee:
 /// 10000 for none, 6000 for 6折 (0.6), 2800 for 2.8折 (0.28). The one
-/// range every discount is checked against (D7): more than nothing, at
+/// range every discount is checked against: more than nothing, at
 /// most the full fee.
 abstract final class BrokerDiscountRange {
   /// The smallest discount kept: one basis point of the full fee.
@@ -33,8 +33,8 @@ final class DiscountRead extends DiscountReading {
 }
 
 /// Not a discount: no number, finer than a basis point, or a share of
-/// the fee written in 折 (0.6折), which mixes the two ways of writing it
-/// (D86): 6折 and 0.6 are the same discount, 0.6折 is neither.
+/// the fee written in 折 (0.6折), which mixes the two ways of writing it:
+/// 6折 and 0.6 are the same discount, 0.6折 is neither.
 final class DiscountUnreadable extends DiscountReading {
   const DiscountUnreadable();
 }

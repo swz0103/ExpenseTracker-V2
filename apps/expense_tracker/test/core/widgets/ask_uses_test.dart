@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A merge or a delete of a name says how many it changes and waits for a
-/// yes (A56, G27); on nothing it goes ahead.
+/// yes; on nothing it goes ahead.
 void main() {
   late List<bool> answers;
   setUp(() => answers = []);

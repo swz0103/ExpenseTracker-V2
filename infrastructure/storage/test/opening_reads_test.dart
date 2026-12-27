@@ -1,4 +1,4 @@
-// Review 152 R152-1: what a book's opening reads of the records table
+// What a book's opening reads of the records table
 // before it decodes a row (`ApartStore.rowsBut`, `ApartStore.ends`), as
 // rows tested, not time: the same on any machine. Each row the planner
 // reaches is counted by a view of the table that counts as it is read,

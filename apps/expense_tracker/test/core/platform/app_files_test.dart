@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Android side needs some before the app runs and keeps them in
 /// `AppFiles.kt`, and Android's own backup and file sharing name folders
 /// in res/xml. A name changed on one side only would leave a file behind,
-/// plaintext among them, with nothing failing (review 32, 2.2), so this
+/// plaintext among them, with nothing failing, so this
 /// holds every copy to the owner.
 void main() {
   const android = 'android/app/src';
@@ -84,7 +84,7 @@ void main() {
     expect(sideload, contains('path="${AppFiles.updates}/"'));
   });
 
-  test('when a backup was taken is read from its name (A56, F91)', () {
+  test('when a backup was taken is read from its name', () {
     final at = DateTime(2026, 12, 26, 12, 4);
     for (final name in [
       '記帳本-20261226-120430123.etbk',

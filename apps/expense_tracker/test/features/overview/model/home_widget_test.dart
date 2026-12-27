@@ -55,7 +55,7 @@ void main() {
 
   const total = Budget(allSpending, 20000);
 
-  test('R138-6: the widget hears its topics and 隱藏金額, not the market', () {
+  test('the widget hears its topics and 隱藏金額, not the market', () {
     final ledger = book();
     var heard = 0;
     widgetBookOf(ledger).addListener(() => heard++);
@@ -130,7 +130,7 @@ void main() {
   });
 
   test('each later day of the month is worked out for the widget, which '
-      'does no calendar or pace maths itself (NAT-1)', () {
+      'does no calendar or pace maths itself', () {
     final ahead =
         widgetSnapshot(
               widgetBookOf(book(budgets: [total])),
@@ -176,7 +176,7 @@ void main() {
   });
 
   group('each day ahead is what the book shows that day, a 預定 entry '
-      'counted once its day comes (R113-1)', () {
+      'counted once its day comes', () {
     Entry spend(String id, DateTime date, int amount) => Entry(
       id: id,
       date: date,
@@ -336,7 +336,7 @@ void main() {
   });
 
   test('with amounts hidden in the app, the widget keeps no amount '
-      'either: nothing is written (AND-06)', () {
+      'either: nothing is written', () {
     final ledger = book(budgets: [total]);
     final widgetBook = widgetBookOf(ledger);
     expect(widgetBook.amountsHidden, isFalse);
@@ -572,7 +572,7 @@ Map<String, Object?> _calendar(Object? day) => {
     key: (day! as Map<String, Object?>)[key],
 };
 
-// Review 115 R115-7: the snapshot reads each day of the month once. What
+// The snapshot reads each day of the month once. What
 // it writes must be what it wrote when every day ahead read its own week:
 // [_before] is the snapshot as it was before that change, kept here only
 // to be compared with.
@@ -593,7 +593,7 @@ Map<String, Object?>? _withoutDay(Map<String, Object?>? snapshot) =>
                 : value,
       };
 
-/// The one-pass snapshot against [_before] (R115-7).
+/// The one-pass snapshot against [_before].
 void _onePass() {
   Entry spend(String id, DateTime date, int amount) => Entry(
     id: id,
@@ -648,7 +648,7 @@ void _onePass() {
     for (final budgets in [
       const [Budget(allSpending, 20000)],
       const [Budget(allSpending, 15000)],
-      // A carry from September (review 158, R158-7): the widget reads
+      // A carry from September: the widget reads
       // the whole budget as wholeBudget does, a carry in included.
       const [Budget(allSpending, 4000, carry: true)],
       const <Budget>[],

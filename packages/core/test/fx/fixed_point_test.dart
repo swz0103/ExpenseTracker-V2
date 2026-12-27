@@ -16,7 +16,7 @@ void main() {
     // numbers) and kept as a double: numerator / denominator. Every sum
     // first takes it back to steps of 1/1,000,000 (scaledRate), so for
     // any rate of up to six decimals (the board writes four or five)
-    // the double loses nothing a sum sees (ARC-03).
+    // the double loses nothing a sum sees.
     final random = Random(20261210);
     final rates = [
       '0.000001',

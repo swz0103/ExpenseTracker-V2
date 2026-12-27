@@ -45,7 +45,7 @@ final class FileCategories {
   }
 
   /// The category whose name is [name] but for its capitals: CoffeeT and
-  /// coffeet are one (A56, G28).
+  /// coffeet are one.
   Category? _inOtherCapitals(String name) {
     final lower = name.toLowerCase();
     for (final MapEntry(:key, :value) in _byName.entries) {

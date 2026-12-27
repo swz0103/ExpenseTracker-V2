@@ -1,5 +1,5 @@
 // The market rows of a book: the latest closes and board, and the day
-// rows of the dated table (D58), read, checked and folded.
+// rows of the dated table, read, checked and folded.
 import 'dart:convert';
 
 import 'package:core/time/calendar_day.dart';
@@ -30,7 +30,7 @@ typedef Market = ({
   DateTime? ratesOn,
 
   /// The rates of [rates] and [sellRates] an earlier board gave, kept
-  /// while a later one left their currency out (PKG-02): each with the
+  /// while a later one left their currency out: each with the
   /// day of the board it is of, not [ratesOn].
   Map<String, DateTime> rateDays,
   MarketHistory history,
@@ -46,7 +46,7 @@ typedef Market = ({
 /// A price typed by hand (`Market.typed`) and the day it is for.
 typedef TypedClose = ({double price, DateTime on});
 
-/// The shelf of the prices typed by hand (`Market.typed`, D210): apart
+/// The shelf of the prices typed by hand (`Market.typed`): apart
 /// from [marketShelf], so a version before them, which knows the market
 /// rows it reads and refuses any other there, restores a backup holding
 /// them and keeps them aside (`knownShelves`) rather than refuse it.
@@ -98,7 +98,7 @@ Market marketFrom(List<StoredRow> rows) => _marketFrom([
 
 /// Throws for the [marketShelf] row [id] that cannot be read, as
 /// [marketFrom] does, from its body already decoded, [json]: a restore's
-/// check decodes each record once (review 155 R155-1).
+/// check decodes each record once.
 void checkMarketRow(String id, Object? json) =>
     _marketFrom([(id, () => json)], {});
 
@@ -107,7 +107,7 @@ void checkMarketRow(String id, Object? json) =>
 /// board) read alone to be checked, then with the others; one that
 /// cannot be read is left out, [report] told what reading it threw (a
 /// close or rate kept that cannot be read is fetched again). Without [history], the day rows are not read at all,
-/// for a reader that needs only the latest figures (review 39: they are
+/// for a reader that needs only the latest figures (they are
 /// most of the rows).
 Market readMarket(
   List<StoredRow>? rows, {
@@ -159,9 +159,9 @@ Market _marketFrom(
   final typed = <String, TypedClose>{};
   Map<String, Object?> part(Map<String, Object?> json, String key) =>
       json[key] as Map<String, Object?>? ?? const {};
-  // What the last fetch doubted (D101), kept beside the figures, each
+  // What the last fetch doubted, kept beside the figures, each
   // with its day under [field]`On`; a row kept before has none. A doubt
-  // kept with no day (before review 25) is read as too old to weigh.
+  // kept with no day (by an older app) is read as too old to weigh.
   void doubted(
     Map<String, Object?> json,
     String field,
@@ -179,7 +179,7 @@ Market _marketFrom(
   }
 
   for (final (id, decoded) in rows) {
-    // A day's rates and closes (D58), read below.
+    // A day's rates and closes, read below.
     if (marketDayOf(id) case final day?) {
       dayRows[day] = dayFiguresFrom(decoded());
       continue;
@@ -205,19 +205,20 @@ Market _marketFrom(
         for (final MapEntry(:key, :value) in part(json, 'rates').entries) {
           rates[key] = (value! as num).toDouble();
         }
-        // The selling rates, kept since D59; a board kept before has none.
+        // The selling rates, of a board kept by a version that valued debts at
+        // them; others have none.
         for (final MapEntry(:key, :value) in part(json, 'sell').entries) {
           if (value is! num) throw const FormatException('sell');
           sellRates[key] = value.toDouble();
         }
         doubted(json, 'doubted', doubtedRates);
         doubted(json, 'doubtedSell', doubtedSellRates);
-        // A rate kept from an earlier board, with its day (PKG-02).
+        // A rate kept from an earlier board, with its day.
         for (final MapEntry(:key, :value) in part(json, 'days').entries) {
           if (value is! String) throw const FormatException('days');
           rateDays[key] = dayOf(DateTime.parse(value));
         }
-        // The board's day: what a rate doubted is weighed by (D101); a
+        // The board's day: what a rate doubted is weighed by; a
         // day that cannot be read only leaves it unknown.
         if (json['asOf'] case final String on) {
           if (DateTime.tryParse(on) case final d?) {
@@ -263,11 +264,11 @@ void _unreported(Object error, StackTrace stack) {}
 
 /// The market [rows] with the months ended more than
 /// [marketDaysKeptWhole] days before [today] folded into one day row
-/// each (`foldedDays`, review 39); the changes to keep that so; and the
+/// each (`foldedDays`); the changes to keep that so; and the
 /// day rows they were worked out from (`from`, body by id), whose month
 /// a change names, to check the changes against the rows kept when they
 /// are written ([foldStillApplies]). Only a month not yet one row on its
-/// first day is read, so once folded an opening reads none (PERF-4); a
+/// first day is read, so once folded an opening reads none; a
 /// day row that cannot be read is left as it is, [report] told why.
 ({List<StoredRow> rows, List<RowChange> changes, Map<String, String> from})
 foldedMarket(
@@ -415,7 +416,7 @@ Set<String> typedCodesOf(Market market) => {
 
 /// The rates of [kept] whose currency the board just fetched left out
 /// ([quoted] and [quotedSelling] being those on it), put into [rates] and [sell] as they were
-/// kept (PKG-02): its accounts are still valued. Each with the day of the
+/// kept: its accounts are still valued. Each with the day of the
 /// board it is of, for the stored row's `days`.
 Map<String, String> carryLeftOut(
   Market kept,
@@ -436,7 +437,7 @@ Map<String, String> carryLeftOut(
   return days;
 }
 
-/// The dated rates and closes of [market] (`datedMarket`, D58).
+/// The dated rates and closes of [market] (`datedMarket`).
 MarketHistory datedOfMarket(Market market) => datedMarket(
   history: market.history,
   rates: market.rates,

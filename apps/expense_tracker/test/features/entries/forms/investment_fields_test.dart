@@ -124,9 +124,7 @@ void main() {
     shares: 1000,
   );
 
-  testWidgets('a trade before a holiday settles after it (D24)', (
-    tester,
-  ) async {
+  testWidgets('a trade before a holiday settles after it', (tester) async {
     // Wed 2026-10-07: Thu 10-08 is day 1, Fri 10-09 is 補假, then the
     // weekend, so Mon 10-12 is day 2.
     await open(tester, draft: buyOn(DateTime.utc(2026, 10, 7)));
@@ -254,7 +252,7 @@ void main() {
   });
 
   testWidgets('a sale says how many are held and the last close; a price far '
-      'from it is asked about (A56, F28, F58)', (tester) async {
+      'from it is asked about', (tester) async {
     await open(tester, type: EntryType.sell);
     await go(tester, ['0050 台灣50']);
     expect(find.text('持有 3,000'), findsOneWidget);
@@ -279,8 +277,9 @@ void main() {
     expect(find.textContaining('3,000'), findsNothing);
   });
 
-  testWidgets('a split is worked out from 1 股變幾股, with no premium asked '
-      '(A56, F60)', (tester) async {
+  testWidgets('a split is worked out from 1 股變幾股, with no premium asked', (
+    tester,
+  ) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
     await go(tester, ['0050 台灣50', '配股、二代健保、備註']);

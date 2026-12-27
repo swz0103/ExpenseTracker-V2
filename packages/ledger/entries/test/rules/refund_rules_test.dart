@@ -37,7 +37,7 @@ Entry _refund(String id, RefundShare share, int amount) => Entry(
 );
 
 void main() {
-  group('worth at home (D62)', () {
+  group('worth at home', () {
     test('three equal refunds of a NT\$1,001 purchase sum to 1,001', () {
       final p = _purchase(amount: 300, home: 1001);
       final earlier = <Entry>[];
@@ -61,7 +61,7 @@ void main() {
     });
   });
 
-  group('split and tags (D65)', () {
+  group('split and tags', () {
     final split = _purchase(
       parts: const [('飲食', 60), ('交通', 40)],
       tags: const ['旅遊'],

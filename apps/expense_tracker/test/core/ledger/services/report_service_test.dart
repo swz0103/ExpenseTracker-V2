@@ -20,7 +20,7 @@ void main() {
     expect(book.reports.spentOn(day), 300);
   });
 
-  test('the totals of a list count what counts today (D25)', () {
+  test('the totals of a list count what counts today', () {
     final soon = DateTime.utc(2026, 10, 6);
     final book = Book(
       entries: [
@@ -65,7 +65,7 @@ void main() {
     expect(book.names.tags, ['家用', '旅行']);
   });
 
-  test('a 預定 entry joins the tags on its day, at midnight (D71)', () {
+  test('a 預定 entry joins the tags on its day, at midnight', () {
     // Today is 10/4: 1,000 on 10/1 counts; 300 on 10/6 is 預定, and so
     // is 50 tagged 露營 on 10/9.
     final book = Book(
@@ -232,7 +232,7 @@ void main() {
       expect(book.balances.balance('p'), 30);
     });
 
-    test('review 58, 1: what was owed from the start and not paid back is '
+    test('what was owed from the start and not paid back is '
         'its own last row, and the list adds up to the balance', () {
       final book = Book(
         accounts: const [
@@ -277,8 +277,8 @@ void main() {
     });
   });
 
-  group('edges review 11 found untested', () {
-    test('D20: what an account spent is spending less refunds with transfer '
+  group('edges', () {
+    test('what an account spent is spending less refunds with transfer '
         'fees, not money that only moved', () {
       Entry move(String id, String to, int amount, {int fee = 0}) => Entry(
         id: id,
@@ -495,7 +495,7 @@ void main() {
     });
   });
 
-  test('review 97, R97-2: the merchants are those spent at, then those '
+  test('the merchants are those spent at, then those '
       'only on 預定 entries; one only on income is none', () {
     final book = Book(
       entries: [
@@ -510,7 +510,7 @@ void main() {
     expect(book.names.merchantNames, ['麵店', '公司', '退貨店', '牙醫']);
   });
 
-  test('review 100, R100-5: a merchant with income and a 預定 purchase is '
+  test('a merchant with income and a 預定 purchase is '
       'listed; every name is one to merge into', () {
     final book = Book(
       entries: [

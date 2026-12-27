@@ -13,16 +13,16 @@ import '../calc/import.dart'
 import '../model/words.dart';
 
 /// The import preview's question of each name of the file that is more
-/// than one account of the book (COR-01), told by the first of its lines,
+/// than one account of the book, told by the first of its lines,
 /// each account offered by its name, currency, whether archived and its
-/// latest entry, or, of one this import adds, its first line (review 121,
-/// R121-2); and, once answered, what was chosen, with 重選 to choose
+/// latest entry, or, of one this import adds, its first line;
+/// and, once answered, what was chosen, with 重選 to choose
 /// again. [onChoose] is told the name and the account chosen
 /// ([addAccountAnswer] to add one, [joinAddedAnswer] to put the lines in
 /// the one the import adds), or null to choose again: what a choice made
-/// is said as, whatever is chosen after (review 125, R125-4); never while
+/// is said as, whatever is chosen after; never while
 /// not [enabled], as while another file is read, the questions shown
-/// being the last file's (review 118, R118-5).
+/// being the last file's.
 class ImportAccountChoices extends StatelessWidget {
   const ImportAccountChoices({
     super.key,

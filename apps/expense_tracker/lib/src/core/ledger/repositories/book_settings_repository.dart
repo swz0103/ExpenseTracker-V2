@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/auto_fix.dart';
 import '../models/broker_settings.dart';
 
-/// What the screens may ask of the book's own settings (D146).
+/// What the screens may ask of the book's own settings.
 abstract interface class BookSettingsReader {
   /// The broker's terms a trade's fee is suggested at; the standard ones
   /// until set.
@@ -13,7 +13,7 @@ abstract interface class BookSettingsReader {
   /// over once from the phone's old preference.
   bool get brokerKept;
 
-  /// What the book step of D153 put right by itself, oldest first.
+  /// What book step 9 put right by itself, oldest first.
   List<AutoFix> get autoFixes;
 
   /// The short names the person gave stocks on 投資 (改簡稱), by code.
@@ -70,10 +70,9 @@ final class BookSettingsRepository implements BookSettingsReader {
     return true;
   }
 
-  /// Marks each of [fixes] seen (D161); those it marked, none when each
+  /// Marks each of [fixes] seen; those it marked, none when each
   /// was seen already or is not kept.
-  /// Each found by its [AutoFix.key], once, however many are kept
-  /// (review 117, R117-1).
+  /// Each found by its [AutoFix.key], once, however many are kept.
   List<AutoFix> markSeen(Iterable<AutoFix> fixes) {
     final wanted = {for (final f in fixes) f.key};
     final marked = <AutoFix>[];

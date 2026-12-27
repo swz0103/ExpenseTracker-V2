@@ -1,8 +1,8 @@
 import 'old_shapes.dart';
 
 /// A record in an old shape the person should look at: its figures are
-/// kept as the app shows them today, nothing is changed for it (decision
-/// D47). One kind per [OldShape].
+/// kept as the app shows them today, nothing is changed for it.
+/// One kind per [OldShape].
 sealed class NeedsReview {
   const NeedsReview(this.record);
 

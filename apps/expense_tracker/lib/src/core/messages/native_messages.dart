@@ -4,7 +4,7 @@ import 'lock_messages.dart' show LockWords;
 
 /// The words the phone's own side (the Kotlin code) shows: the app hands
 /// them over with each call that needs them, so that side keeps none of
-/// its own (NAT-1). Where it must speak while the app cannot run (an
+/// its own. Where it must speak while the app cannot run (an
 /// update noticed in the background, a reminder kept by an earlier
 /// version), it falls back to `NativeWords.kt`, which a test holds to
 /// these (test/core/messages/native_messages_test.dart).

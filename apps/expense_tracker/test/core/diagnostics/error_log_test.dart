@@ -34,7 +34,7 @@ void main() {
       ): 'FileSystemException: Cannot open file (errno 2)',
       StateError("Entry '午餐 120' missing"):
           'StateError: Bad state: Entry … missing',
-      // An exception not the app's keeps its type alone (review 33).
+      // An exception not the app's keeps its type alone.
       const FormatException('amount 12345 for 全聯'): 'FormatException',
       PlatformException(code: 'key-invalidated', message: '/secret/path'):
           'PlatformException: key-invalidated',
@@ -50,7 +50,7 @@ void main() {
     }
   });
 
-  group('review 33: what is kept is an allow-list', () {
+  group('what is kept is an allow-list', () {
     test('an exception not the app\'s keeps its type, never its words', () {
       expect(
         ErrorLog.describe(
@@ -69,7 +69,7 @@ void main() {
     });
 
     test("SQLite's error keeps its code, never its words: those can be "
-        "another thread's on a shared connection (review 153 R153-6)", () {
+        "another thread's on a shared connection", () {
       expect(
         ErrorLog.describe(
           SqliteException(
@@ -122,7 +122,7 @@ void main() {
       expect(ErrorLog.describe('雲端硬碟：bob@example.org 403'), 'String: … #');
     });
 
-    test('R34: a socket or TLS fault keeps its errno, never its words', () {
+    test('a socket or TLS fault keeps its errno, never its words', () {
       expect(
         ErrorLog.describe(
           const SocketException(
@@ -156,7 +156,7 @@ void main() {
       );
     });
 
-    test("R34: the app's own packages' exceptions keep their fixed words", () {
+    test("the app's own packages' exceptions keep their fixed words", () {
       expect(
         ErrorLog.describe(
           const BackupException(BackupProblem.invalidFormat, 'tail'),

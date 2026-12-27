@@ -3,7 +3,7 @@ import 'package:design/display/amount.dart' show CountUnit, countOf;
 import '../ledger/review/old_shapes.dart';
 import '../ledger/ledger.dart';
 
-/// The words of 待檢查紀錄 (D153), in one place: what each old shape is,
+/// The words of 待檢查紀錄, in one place: what each old shape is,
 /// in plain words, and what the person does about it.
 abstract final class ReviewMessages {
   static const title = '待檢查紀錄';
@@ -24,17 +24,17 @@ abstract final class ReviewMessages {
   static String moreDetail(int count) =>
       '${countOf(count, CountUnit.entries)}舊紀錄需要你看一下';
 
-  /// What 更多 says of the page while nothing in it counts (D161) but
+  /// What 更多 says of the page while nothing in it counts but
   /// records put right by themselves are yet to be checked.
   static String moreToCheck(int count) =>
       '${countOf(count, CountUnit.entries)}自動補上的紀錄請確認';
 
   /// What 更多 says of the page once the person said 看過了 of all it
-  /// lists (D161): they stay listed, to open again.
+  /// lists: they stay listed, to open again.
   static const moreAllSeen = '都已看過';
 
   /// The button that marks a record, or the records put right by
-  /// themselves, looked at (D161): shown muted, and no longer counted.
+  /// themselves, looked at: shown muted, and no longer counted.
   static const seen = '看過了';
 
   /// The count beside the page's name in 更多.
@@ -68,7 +68,7 @@ abstract final class ReviewMessages {
     OldShape.instalmentsOffCard => '改到信用卡，或改成一次付清',
   };
 
-  /// A record kept in the archived 找不到的帳戶 (JRN-09).
+  /// A record kept in the archived 找不到的帳戶.
   /// The same whether or not the fix kept the account it named
   /// (`AutoFix.from`): an id means nothing to the person.
   static const movedProblem = '原本的帳戶不在了，先收進「$missingAccountName」';

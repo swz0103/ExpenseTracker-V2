@@ -4,11 +4,11 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
-/// TST-03: the nightly mutation run (mutation.yml) failed six nights in a
+/// The nightly mutation run (mutation.yml) failed six nights in a
 /// row on main and nobody knew. A failed night now opens an issue, or
 /// comments on the one still open, and the first night that passes again
-/// closes it: the workflow's `alarm` job, which runs
-/// .github/scripts/mutation-alarm.sh (run here against a fake `gh`).
+/// closes it: the workflow's `alarm` job, which runs.
+/// github/scripts/mutation-alarm.sh (run here against a fake `gh`).
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
   String read(String path) => File(p.join(root, path)).readAsStringSync();

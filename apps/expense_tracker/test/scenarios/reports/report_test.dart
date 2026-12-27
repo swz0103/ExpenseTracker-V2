@@ -61,7 +61,7 @@ void main() {
     }
   });
 
-  group('F34: the average per month', () {
+  group('the average per month', () {
     final book = ledgerOf(
       today: DateTime.utc(2026, 10, 9),
       categories: [Category('飲食', 'food', 0xFF5C9A83)],
@@ -111,7 +111,7 @@ void main() {
     });
   });
 
-  group('平均每週支出 is per seven days counted (review 48 #2)', () {
+  group('平均每週支出 is per seven days counted', () {
     Report month(int year, int month, int days, DateTime today) {
       final book = ledgerOf(
         today: today,
@@ -175,7 +175,7 @@ void main() {
     expect(total, 0);
   });
 
-  group('under a category, its subcategories included (D54)', () {
+  group('under a category, its subcategories included', () {
     Ledger family() => ledgerOf(
       today: DateTime.utc(2026, 9, 30),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
@@ -243,7 +243,7 @@ void main() {
     });
 
     test('the smallest together are a block of their own, never the '
-        'category called 其他 (D53)', () {
+        'category called 其他', () {
       final l = family();
       final r = Report.of(september, source: LedgerReports(l), today: l.today);
       final blocks = r.blocks(1);
@@ -256,7 +256,7 @@ void main() {
     });
   });
 
-  group('a refund of an earlier purchase (review 48 #1)', () {
+  group('a refund of an earlier purchase', () {
     // 飲食 5,000 on 10/20, 1,000 of it refunded on 11/3; 交通 3,000 on
     // 11/4 and 購物 1,000 on 11/5. November: 交通 3,000, 購物 1,000,
     // 飲食 −1,000; spent 3,000 net.

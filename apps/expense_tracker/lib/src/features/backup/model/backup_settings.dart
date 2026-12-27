@@ -205,7 +205,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
 
   /// Backups that carry the receipt photos go up only on Wi-Fi or another
   /// network that costs nothing per byte; off, on any network. On until
-  /// the person turns it off (AND-05). The background job is handed it
+  /// the person turns it off. The background job is handed it
   /// ([handedDrive]).
   bool get photosOnWifi => _photosOnWifi;
   var _photosOnWifi = true;

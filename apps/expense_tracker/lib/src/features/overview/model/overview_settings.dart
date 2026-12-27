@@ -109,20 +109,20 @@ final class OverviewSettings extends SavedState<OverviewTopic> {
   bool get widgetShown => _widgetShown;
   var _widgetShown = false;
 
-  /// 總覽's reminder that no backup is on was closed for good (UX-02).
+  /// 總覽's reminder that no backup is on was closed for good.
   bool get backupNudgeClosed => _backupNudgeClosed;
   var _backupNudgeClosed = false;
 
-  /// 隱藏金額 was on when last changed (SEC-03): the next start opens with
+  /// 隱藏金額 was on when last changed: the next start opens with
   /// amounts as dots, and writes none to the notifications or the widget.
   bool get amountsHidden => _amountsHidden;
   var _amountsHidden = false;
 
-  /// 總覽's first steps on a new book were closed for good (UX-12).
+  /// 總覽's first steps on a new book were closed for good.
   bool get startStepsClosed => _startStepsClosed;
   var _startStepsClosed = false;
 
-  /// The card 開始使用 at the foot of 首頁 was closed for good (N2). Only
+  /// The card 開始使用 at the foot of 首頁 was closed for good. Only
   /// that is kept: what of it is done is read off the book and the backup
   /// settings each time (`startItems`).
   bool get startCardClosed => _startCardClosed;

@@ -141,7 +141,7 @@ internal object UpdateFeed {
     }
 
     /**
-     * `update.json` at [url], opened with [open] (SEC-05): a redirect is
+     * `update.json` at [url], opened with [open]: a redirect is
      * followed only where [mayFollow] allows, at most [MAX_REDIRECTS], and
      * at most [MAX_INFO] bytes are read; anything else throws, and the job
      * looks again tomorrow.

@@ -112,7 +112,7 @@ final class LifecycleServices {
   /// being closed (`OpenedLedger`): a code put away is let go only then.
   final bool Function()? still;
 
-  /// What runs by itself and failed, told once a run (D84).
+  /// What runs by itself and failed, told once a run.
   QuietFailures get quiet => run.quiet;
 
   Directory get _directory => startup.directory;
@@ -126,7 +126,7 @@ final class LifecycleServices {
         )
       : null;
 
-  /// The modules, installed once (review 62 #9), for the screens
+  /// The modules, installed once, for the screens
   /// (PlatformServices.modules).
   final modules = ModuleRegistry();
 
@@ -142,13 +142,13 @@ final class LifecycleServices {
               decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
             ),
             // A book an earlier version kept is copied before it is brought
-            // up, and not brought up while the copy cannot be kept (D19).
+            // up, and not brought up while the copy cannot be kept.
             beforeUpgrade: () =>
                 keepUpgradeBackup(backupManager.keepBeforeUpgrade),
           )
           // Damage found in the tables of a journal an earlier version
           // kept, as it is let go, has the book made again from its
-          // records (D102).
+          // records.
           ..journalDamage.tell = startup.journalDamaged;
     return source;
   }();
@@ -266,7 +266,7 @@ final class LifecycleServices {
   /// look for a newer version go on after this returns.
   Future<void> start(Ledger ledger) async {
     _ledger = ledger;
-    // 隱藏金額 as last chosen on this phone (SEC-03), before anything
+    // 隱藏金額 as last chosen on this phone, before anything
     // writes a notification or the widget.
     final overview = preferences.overview;
     ledger.amounts.keepIn(
@@ -336,7 +336,7 @@ final class LifecycleServices {
   }
 
   /// What is running now: each piece leaves the list as it ends, so a
-  /// long run of resumes keeps nothing (review 27).
+  /// long run of resumes keeps nothing.
   final _running = <Future<void>>[];
 
   /// How many pieces of [settled] are still running.
@@ -375,7 +375,7 @@ final class LifecycleServices {
 
   /// What the market's background job fetches while the app is closed:
   /// the exchanges' lists while shares are held, the bank's rates while an
-  /// account is kept in another currency (AND-05).
+  /// account is kept in another currency.
   static ({bool stocks, bool rates}) marketWanted(Ledger ledger) => (
     stocks: ledger.holdings.all.any((h) => h.shares > 0),
     rates: ledger.accounts.all.any((a) => a.foreign),
@@ -409,9 +409,9 @@ final class LifecycleServices {
   late final _leaving = OneAtATime(_prepareOutbox);
 
   /// Done when the backups kept on leaving are ([left]): a lock while the
-  /// app is away waits for them (SEC-08). At most [leavingAtMost], so a
+  /// app is away waits for them. At most [leavingAtMost], so a
   /// step that never answers (a platform call) cannot keep the ledger open
-  /// and the app covered for good (review 133 LOW-1); a backup being
+  /// and the app covered for good; a backup being
   /// written then is still waited for, by `backupManager.lock` (it is in
   /// that queue), and one started after the lock fails on the closed
   /// store, is noted, and is left again at the next leave.
@@ -509,7 +509,7 @@ final class LifecycleServices {
     }
     // Android's own backup takes the copy, so a new phone can restore the
     // ledger from the welcome page; it is written with the outbox's
-    // backups, from one read of the book (review 144 R144-2).
+    // backups, from one read of the book.
     final failed = await keepOnLeaving(
       backupManager,
       cloud: android && settled,
@@ -571,11 +571,11 @@ final class LifecycleServices {
 /// What [LifecycleServices] remembers for the whole run of the app, not
 /// one opening of the ledger: held above every opening (VaultRoot), so a
 /// lock after a while away and the unlock that follows start none of it
-/// again (review 31). Each of these is meant per run: none is per unlock.
+/// again. Each of these is meant per run: none is per unlock.
 final class ServicesRun {
   ServicesRun(this.quiet);
 
-  /// What ran by itself and failed, told once a run (D84).
+  /// What ran by itself and failed, told once a run.
   final QuietFailures quiet;
 
   /// The phone's folder could not be backed up to, and that was said: not

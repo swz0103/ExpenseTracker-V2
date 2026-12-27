@@ -8,11 +8,11 @@ import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.
 import 'package:flutter_test/flutter_test.dart';
 
 /// A trade's save replays the stocks whose entries changed, not every
-/// stock (`HoldingRepository.replayChanged`, review 93, R93-2). Against a
+/// stock (`HoldingRepository.replayChanged`). Against a
 /// shadow repository given the same calls that always replays every
 /// entry, the holdings are exactly alike: the same stocks in the same
 /// order, lots, totals, counts on every week, trades left out, and the
-/// same trade refused as short, or none (review 102, R102-4, from its
+/// same trade refused as short, or none (from its
 /// probe). Over random runs of eight stocks, a third starting position
 /// or not, buys, sales (first lots or average), cash and stock
 /// dividends, reductions, splits and entries that name no stock:
@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// - the day moving on, with a replay or without;
 /// - the day turned, forward or back, one turn or several, the stocks of
 ///   the trades dated between the two days alone replayed
-///   (`HoldingRepository.turnDay`, review 111, R111-2), against a
+///   (`HoldingRepository.turnDay`), against a
 ///   lenient replay of every entry, the next save followed stock by
 ///   stock;
 /// - a lenient replay midway (a reload), new starting positions;
@@ -260,7 +260,7 @@ void main() {
 
   test('a short trade a buy since made whole is held short again after '
       'the day turned, as a whole replay holds it', () {
-    // Review 111, R111-2: the day's turn keeps only the short trades a
+    // The day's turn keeps only the short trades a
     // lenient replay of every entry finds, not every one kept before.
     final d = DateTime.utc(2026, 3, 2);
     final sale = Entry(

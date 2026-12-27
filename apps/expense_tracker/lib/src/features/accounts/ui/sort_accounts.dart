@@ -106,7 +106,7 @@ class SortAccountsPageState extends State<SortAccountsPage> {
       color: AppColors.muted,
     );
     // With large text the balance goes under the name: beside it and the
-    // grip, a large book's nine digits ran past the row (review 132).
+    // grip, a large book's nine digits ran past the row.
     final large = largeText(context);
     return ReorderableDelayedDragStartListener(
       key: ValueKey(a.id),

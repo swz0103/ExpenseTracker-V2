@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/services/dated_worth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D58 (replacing D105/D109's today's price and split): a past day's net
+/// A past day's net
 /// worth counts foreign money at that day's rates and shares at that
 /// day's close in that day's shares, each else the nearest earlier day's;
 /// a day before any kept, or at the latest close, as the holdings show
@@ -92,7 +92,7 @@ void main() {
     // 9/20: 9/1's close; the 2,000 held after the split are 1,000 of
     // 9/1's shares: 1,000 x 960 = 960,000. US$ at 9/14's buying rate,
     // 1,000 x 30.5 = 30,500. 8/3's selling rate is 48 days older than
-    // 9/20, more than doubtfulMoveKeptDays (30, D123): today's 32.5
+    // 9/20, more than doubtfulMoveKeptDays (30): today's 32.5
     // stands in, 100 x 32.5 = 3,250.
     expect(l.balanceService.netWorth(on(9, 20)).invested, 960000);
     expect(
@@ -122,7 +122,7 @@ void main() {
     expect(worth(on(9, 20), 2000), 960000);
     expect(worth(on(10, 30), 2000), isNull);
     // 10/2: 9/1's close is 31 days older, more than doubtfulMoveKeptDays
-    // (30, D123): not taken; today's price values the shares.
+    // (30): not taken; today's price values the shares.
     expect(worth(on(10, 1), 2000), 960000);
     expect(worth(on(10, 2), 2000), isNull);
     // A stock with no close kept at all.
@@ -138,7 +138,7 @@ void main() {
     );
   });
 
-  test('D123: a close fetched after a split is not split again', () {
+  test('a close fetched after a split is not split again', () {
     final base = fixture();
     // 9/1's close as fetched on 9/20, after the 9/15 split: 480, a price
     // of the shares since.
@@ -189,7 +189,7 @@ void main() {
     );
   });
 
-  test('review 39: today\'s net worth west of Taipei is the accounts\' '
+  test('today\'s net worth west of Taipei is the accounts\' '
       'worth at the latest board', () {
     // The phone's 11/24 is Taipei's 11/25 already: 11/25's board latest.
     final l = Ledger(

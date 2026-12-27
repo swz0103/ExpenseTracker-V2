@@ -1,4 +1,4 @@
-// A rate board had but not readable is on record, not silent (F22).
+// A rate board had but not readable is on record, not silent.
 import 'package:market/market_data.dart';
 
 import '../../diagnostics/error_log.dart';

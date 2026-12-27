@@ -77,7 +77,7 @@ void main() {
     expect(() => readCsv('"open'), throwsFormatException);
   });
 
-  group('the rows of one invoice (R12 F6)', () {
+  group('the rows of one invoice', () {
     test('a void row voids the invoice, whichever row says so', () {
       final file = readEInvoices(
         download(['x,AB1,20261001,店,開立,a,10', 'x,AB1,20261001,店,作廢,b,20']),
@@ -112,7 +112,7 @@ void main() {
       );
     });
 
-    test('an invoice dated before 1950 is left out (D93)', () {
+    test('an invoice dated before 1950 is left out', () {
       final file = readEInvoices(download(['x,AB1,19491231,店,開立,a,10']));
       expect(file.invoices, isEmpty);
       expect(file.refused, [

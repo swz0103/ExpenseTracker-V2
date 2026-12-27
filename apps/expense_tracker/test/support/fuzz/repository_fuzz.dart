@@ -96,8 +96,8 @@ void repositoryFuzz() {
             ids(fresh.ofRecurring('r$a')),
             reason: '$step recurring',
           );
-          // As the whole book read day by day gives them (review 111,
-          // R111-1: what every save grouped them by before).
+          // As the whole book read day by day gives them (what every save
+          // grouped them by before).
           expect(
             ids(repo.ofRecurring('r$a')),
             ids([

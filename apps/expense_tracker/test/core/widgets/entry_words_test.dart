@@ -46,7 +46,7 @@ void main() {
     dataSource: _Batches(),
   );
 
-  test('D9: a refund reads 退款, income still reads 收入', () {
+  test('a refund reads 退款, income still reads 收入', () {
     expect(entrySpoken(back), '退款 300 元');
     final pay = Entry(
       id: 'pay',
@@ -94,7 +94,7 @@ void main() {
     expect(entrySpoken(buy, gross: true), '買進 105,000 元');
   });
 
-  test('F06: shares are counted with thousands commas', () {
+  test('shares are counted with thousands commas', () {
     final split = Entry(
       id: 'split',
       date: day,
@@ -191,8 +191,7 @@ void main() {
     split: split,
   );
 
-  test('a split, a 配股 or a 減資 without cash says its shares, not 0 元 '
-      '(A56, F62)', () {
+  test('a split, a 配股 or a 減資 without cash says its shares, not 0 元', () {
     final ledger = book();
     final split = shares(3000, split: true);
     expect(entryAmount(split), '+3,000 股');
@@ -212,7 +211,7 @@ void main() {
   });
 
   test('a reconciliation is read as how the balance moved, neither 收入 nor '
-      '支出 (A56, F71)', () {
+      '支出', () {
     Entry of(EntryType type) => Entry(
       id: 'put-right',
       date: day,
@@ -228,8 +227,7 @@ void main() {
     expect(entryTone(of(EntryType.income)), AppColors.muted);
   });
 
-  test('a row says its first tag and how many more; 發票 is not one to say '
-      '(A56, F54)', () {
+  test('a row says its first tag and how many more; 發票 is not one to say', () {
     final ledger = book();
     Entry tagged(List<String> tags) => Entry(
       id: 'tagged',

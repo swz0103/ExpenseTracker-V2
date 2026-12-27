@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 記一筆 reaches the accounts and the categories only through what app/
-/// hands it (rule A2, review 138 R138-4).
+/// hands it (rule A2).
 void main() {
   test('the editors are the accounts\' and the categories\' own', () {
     expect(composerEditors.ensureAccount, same(ensureAccount));

@@ -16,7 +16,7 @@ import 'held_notices.dart';
 import 'restore_hold.dart';
 
 /// The trash's own changes: putting a deleted entry back from it, with
-/// what stands in the way (D78), and taking entries out of it for good.
+/// what stands in the way, and taking entries out of it for good.
 /// Reached through `EntryCommands`, which shares its bookkeeping.
 final class TrashCommands {
   TrashCommands({
@@ -42,9 +42,9 @@ final class TrashCommands {
   final ReceiptRepository _receipts;
 
   /// Everything that stands in the way of putting [trashed] back as it
-  /// is, for the person to decide (D78), all worked out before anything
+  /// is, for the person to decide, all worked out before anything
   /// is asked: for each refund that would come back, [trashed] or one of
-  /// its group (review 25), its purchase deleted (each still in the
+  /// its group, its purchase deleted (each still in the
   /// trash, then gone for good, said once); then the accounts the entries
   /// that would come back name, since closed. Empty when nothing does.
   List<RestoreHold> holdsOf(Trashed trashed) {
@@ -84,7 +84,7 @@ final class TrashCommands {
   /// trades kept since, and false with nothing changed when a hold of
   /// [holdsOf] is not agreed: [reopen] opens the closed accounts again,
   /// [withOriginal] puts the refunds' purchases in the trash back first.
-  /// A refund whose purchase is gone for good stays (D127). When
+  /// A refund whose purchase is gone for good stays. When
   /// the putting back cannot be done, an account opened for it is closed
   /// again. The screens are told once, when it is done or undone, never
   /// of a state between.
@@ -112,7 +112,7 @@ final class TrashCommands {
           if (!withOriginal) return false;
           originals.add(purchase);
         case OriginalGone():
-          // Nothing left for it to give back (D127).
+          // Nothing left for it to give back.
           return false;
       }
     }
@@ -162,7 +162,7 @@ final class TrashCommands {
   }
 
   /// [root] with the entries of its group still in the trash, and the
-  /// refunds there of any of them with their groups (D127), as they come
+  /// refunds there of any of them with their groups, as they come
   /// back from it together: what [holdsOf] weighs is what
   /// [restoreTrashed] puts back.
   List<Trashed> _withGroup(Trashed root) {
@@ -191,7 +191,7 @@ final class TrashCommands {
   }
 
   /// Puts [back] out of the trash into the entries, each in its own place
-  /// (D75) and a refund with its share ([_shared]), when the write rules
+  ///  and a refund with its share ([_shared]), when the write rules
   /// and the trades allow, and returns them as put back; null, told
   /// through [CommandContext.problem], with nothing changed when not.
   List<Entry>? _place(List<Trashed> back) {
@@ -215,9 +215,9 @@ final class TrashCommands {
 
   /// [e], a refund kept the way an earlier version kept it, with what it
   /// gives back of its purchase as every refund is written now
-  /// (`refundShare`, D62, D65): its share of the split when it has none,
+  /// (`refundShare`): its share of the split when it has none,
   /// the purchase's tags when it has none, its worth at home on an
-  /// account in another currency when it has none (review 49 1). The
+  /// account in another currency when it has none. The
   /// purchase is the book's, or one of [coming] back with it, whose
   /// refunds given back before it count. Anything else comes back as it
   /// was.
@@ -274,8 +274,8 @@ final class TrashCommands {
 
   /// Takes out of the trash, for good, the entries deleted longer ago
   /// than it keeps them ([trashRetention]) by its count of time
-  /// ([CommandContext.trashLetsGo], COR-03), with their receipt photos, as
-  /// opening the book does: also as the app is returned to (D77), so
+  /// ([CommandContext.trashLetsGo]), with their receipt photos, as
+  /// opening the book does: also as the app is returned to, so
   /// nothing past its time is shown or restored. A purchase waits for its
   /// refunds still there, as opening the book does ([dueOfTrash]). How
   /// many.
@@ -289,12 +289,12 @@ final class TrashCommands {
 
   /// Takes [trashed] out of the trash for good, with their receipt
   /// photos, as one change: such as the deleted entries still naming an
-  /// account about to be removed (D78). A purchase's refunds still in the
-  /// trash go with it (D141): left there, they could never be put back
-  /// (D127). How many, those refunds included.
+  /// account about to be removed. A purchase's refunds still in the
+  /// trash go with it: left there, they could never be put back.
+  /// How many, those refunds included.
   ///
-  /// One still live in the book (back by an undo, the trash record kept:
-  /// review 76, 7) only leaves the trash: its receipt photo and its
+  /// One still live in the book (back by an undo, the trash record kept)
+  /// only leaves the trash: its receipt photo and its
   /// refunds in the trash stay.
   int discardTrashed(Iterable<Trashed> trashed) {
     final ids = {for (final t in trashed) t.entry.id};

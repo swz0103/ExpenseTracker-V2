@@ -5,7 +5,6 @@ void main() {
   const policy = PasswordPolicy.standard;
 
   test('the standard policy: 8 characters at least, not digits alone', () {
-    // Decision D13 (docs/decisions.md#d13).
     expect(policy.minimumLength, 8);
     expect(policy.digitsOnlyAllowed, isFalse);
   });

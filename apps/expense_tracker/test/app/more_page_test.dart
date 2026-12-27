@@ -18,7 +18,7 @@ import 'package:shell/points.dart';
 import '../baseline/baseline_ledger.dart';
 
 void main() {
-  testWidgets('RPT-06: the savings rate is rounded as everywhere, not cut', (
+  testWidgets('the savings rate is rounded as everywhere, not cut', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(420, 2400);
@@ -56,7 +56,7 @@ void main() {
     expect(find.text('結餘率 1%'), findsOneWidget);
   });
 
-  testWidgets('review 40: 代墊與借貸 says what people owe in NT\$, as its '
+  testWidgets('代墊與借貸 says what people owe in NT\$, as its '
       'page does', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;

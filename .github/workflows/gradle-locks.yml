@@ -1,6 +1,6 @@
 name: Gradle locks
 
-# Writes the Android build's dependency lockfiles (CI-1; how the locks
+# Writes the Android build's dependency lockfiles (how the locks
 # work is in apps/expense_tracker/android/app/build.gradle.kts) where the
 # Flutter engine's Maven repository can be reached, keeps them as the
 # artifact `gradle-lockfiles`, and fails while they differ from the ones
@@ -20,7 +20,7 @@ name: Gradle locks
 # tooling/architecture_checks keeps them equal): the engine itself is
 # left out of the locks, but the libraries its Android embedding brings
 # (androidx.window, androidx.fragment, ...) are locked, so a Flutter bump
-# needs fresh lockfiles (R114-4).
+# needs fresh lockfiles.
 #
 # The lockfiles are committed (app/, app/buildscript-, buildscript- and
 # settings-gradle.lockfile); this run's drift check keeps them current, and
@@ -100,7 +100,7 @@ jobs:
         # Unzipped into apps/expense_tracker/android, the files land where
         # they belong (app/gradle.lockfile, settings-gradle.lockfile, ...).
         # Before the notices, which ask the network and can fail: the locks
-        # are this workflow's purpose (review 124 MED-2). v7.0.2.
+        # are this workflow's purpose. v7.0.2.
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: gradle-lockfiles
@@ -112,7 +112,7 @@ jobs:
         # (bundled_licenses_test checks both files against the lockfile):
         # the notices inside Google's own and every library's NOTICE file,
         # read again from the lockfile just written, so a change of
-        # libraries brings its notices along (review 120 LOW-6). Both read
+        # libraries brings its notices along. Both read
         # Gradle's cache first (the POMs the step above resolved, the
         # archives the cache was seeded with; each checked against its
         # SHA-1), so a Maven Central that answers 429 is not asked at all
@@ -137,7 +137,7 @@ jobs:
       - name: The committed locks are current
         # Drift: a lockfile written differently from the committed one, or
         # one that is not committed at all. Run even when the notices
-        # failed (review 124 MED-2), once the locks were written.
+        # failed, once the locks were written.
         if: ${{ !cancelled() && steps.write.outcome == 'success' }}
         run: |
           set -euo pipefail

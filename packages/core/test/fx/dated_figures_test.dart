@@ -2,7 +2,7 @@ import 'package:core/time/calendar_day.dart';
 import 'package:core/fx/dated_figures.dart';
 import 'package:test/test.dart';
 
-/// D58: a rate or close for a day is that day's, else the nearest earlier
+/// A rate or close for a day is that day's, else the nearest earlier
 /// day's, else today's.
 void main() {
   BusinessDate d(int m, int day) => BusinessDate(2026, m, day);
@@ -101,7 +101,7 @@ void main() {
     expect(DatedFigures({'X': {}}).isEmpty, isTrue);
     expect(MarketHistory().isEmpty, isTrue);
     expect(MarketHistory(closes: usd).isEmpty, isFalse);
-    // D123: the day a close was fetched on, where kept.
+    // The day a close was fetched on, where kept.
     final h = MarketHistory(
       closesFetched: {
         '2330': {d(3, 2): d(3, 9)},

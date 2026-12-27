@@ -11,7 +11,7 @@ typedef MonthSums = ({int income, int expense, int dividends});
 /// account was last used, the latest spending at each merchant) count,
 /// counted a month at a time and kept with each month's list: a save makes
 /// a new list of the months it touches only, so the reads after it count
-/// those months again and add up the rest as kept (review 32 1.2), rather
+/// those months again and add up the rest as kept, rather
 /// than going through every entry.
 ///
 /// Each read gives what one pass over the entries in the order written
@@ -35,7 +35,7 @@ final class MonthTallies {
 
   _Tally _tallyOf(List<Entry> month, DateTime today) {
     // A month is newest first: its first entry is its latest, its day
-    // read once and kept with the month's counts (review 152 R152-2). A
+    // read once and kept with the month's counts. A
     // month with none later than today counts the same on any day since.
     final kept = _kept[month];
     final newest = kept?.newest ?? month.first.date;
@@ -51,8 +51,8 @@ final class MonthTallies {
 
   /// The income, spending and dividends of [year]/[month], of its entries
   /// that count [today]: worked out in one pass and kept with the month's
-  /// list, the one source of a month's three sums the screens read
-  /// (review 148 R148-3). The same sums as the reports' tally of the month.
+  /// list, the one source of a month's three sums the screens read.
+  /// The same sums as the reports' tally of the month.
   MonthSums sumsOf(int year, int month, DateTime today) {
     // Exception to as-of-today: the tally takes its entries through
     // countsOn.
@@ -63,8 +63,7 @@ final class MonthTallies {
 
   /// The categories of [year]/[month]'s spending, or [income], with how
   /// many of its entries that count [today] are of each: kept with the
-  /// month's list, so a save counts its month again, not the month before
-  /// (review 152 R152-2).
+  /// month's list, so a save counts its month again, not the month before.
   Map<String, int> usesOf(
     int year,
     int month,
@@ -84,7 +83,7 @@ final class MonthTallies {
   /// going through the months oldest first, each in its own order. Put
   /// together from each month's groups, kept with the month's list (the
   /// month [since] falls in from [since] on, kept for that day), so a
-  /// save groups its month again, not 90 days (review 152 R152-2).
+  /// save groups its month again, not 90 days.
   Map<Object, AlikeGroup> alikeSince(
     Alike kind,
     DateTime since,
@@ -178,7 +177,7 @@ final class MonthTallies {
   /// Every tag written, on any entry, in the order first written, with
   /// the day of the latest entry that carries it: a refund's only when
   /// no other carries it, as a refund days later is no later use of a
-  /// trip (review 88, R88-4).
+  /// trip.
   Map<String, DateTime> tagsLastWritten(DateTime today) {
     final merged = _merged(today, (t) => t.known);
     return {
@@ -197,7 +196,7 @@ final class MonthTallies {
   /// The sums of [tag] as a project, of its entries that count [today]
   /// ([TagSums]); null when none carries it. Each month's kept with the
   /// month's list and put together newest month first, so a save sums its
-  /// month again, not the whole tag (review 152 R152-3).
+  /// month again, not the whole tag.
   TagSums? tagSums(String tag, DateTime today) {
     TagSums? merged;
     for (final tally in _months(today).reversed) {
@@ -393,7 +392,7 @@ final class _Tally {
   }();
 
   /// Each tag's first use and latest day, of every entry; a refund's day
-  /// kept apart (review 88, R88-4).
+  /// kept apart.
   late final Map<String, _Seen> known = () {
     final found = <String, _Seen>{};
     for (var i = 0; i < _month.length; i++) {
@@ -439,7 +438,7 @@ final class _Tally {
   }();
 
   /// The latest entry with a tag, of those counted and not a refund (a
-  /// refund carries its purchase's tags, review 88, R88-4): of the latest
+  /// refund carries its purchase's tags): of the latest
   /// day, the first written.
   late final Entry? latestTagged = () {
     Entry? latest;
@@ -448,7 +447,7 @@ final class _Tally {
     for (var i = 0; i < _month.length; i++) {
       final e = _month[i];
       if (e.tags.isEmpty || e.isRefund) continue;
-      // Its date read once (review 152 R152-3).
+      // Its date read once.
       final day = e.date;
       if (today case final on? when !countsOn(day, on)) continue;
       final later = latestDay == null ? 1 : day.compareTo(latestDay);

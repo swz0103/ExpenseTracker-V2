@@ -47,7 +47,7 @@ typedef BookStep = void Function(
 /// `bookSteps[n]` brings a book at version n to n + 1. A change across
 /// the records of a book adds a step at the end; a step is never changed
 /// once released, since books already through it will not run it again.
-/// Step 9 is the one exception (reviews 112 and 114): it was changed
+/// Step 9 is the one exception: it was changed
 /// after its first release, and again after its second, and steps 10 and
 /// 11 repair what those releases left in the books already through it.
 const List<BookStep> bookSteps = [
@@ -96,7 +96,7 @@ BookStanding standingOf(EncryptedDatabase store) {
 /// that throws leaves the book as it was. Not a change of the book: no
 /// backup is due for it, and the records' revision stays. (A journal of
 /// postings an earlier version kept, whose mark the steps once forgot
-/// here, R112-2, is let go with its mark once the book is open, D174.)
+/// here, is let go with its mark once the book is open.)
 /// Nothing is done for a book at or past the version of [steps].
 void bringUpBook(
   RowStore store, {
@@ -114,16 +114,16 @@ void bringUpBook(
   }, counts: false);
 }
 
-// Version 8 to 9 (D153) is putOldShapesRight (old_shapes_step.dart): the
+// Version 8 to 9 is putOldShapesRight (old_shapes_step.dart): the
 // old shapes the app can put right by itself put right once, what was
 // done kept to show.
 
-/// Version 9 to 10 (review 112): 找不到的帳戶 as the first release of
+/// Version 9 to 10: 找不到的帳戶 as the first release of
 /// step 9 made it put outside net worth ([keepMissingAccountOut]).
 void _missingAccountOut(RowStore store, RowWriter w, DateTime _) =>
     keepMissingAccountOut(store, w);
 
-/// Version 10 to 11 (review 114): what step 9 said arrived on a record
+/// Version 10 to 11: what step 9 said arrived on a record
 /// it had just moved taken off again ([dropReceivedOnMoved]).
 void _receivedOffMoved(RowStore store, RowWriter w, DateTime _) =>
     dropReceivedOnMoved(store, w);
@@ -196,21 +196,21 @@ void _namesToIds(RowStore store, RowWriter w, DateTime _) {
 
 /// Version 2 to 3: a refund of a split purchase kept without a split is
 /// given its share of each part, and a refund kept without tags the
-/// purchase's tags, as every refund is written since D65 (the ledger's
+/// purchase's tags, as every refund is written now (the ledger's
 /// one rule, `refundShare`): a purchase refunded in full then leaves no
 /// category and no tag total behind. The refunds of a purchase are
 /// shared in the order the book keeps them, the order the ledger's
 /// `refundsOf` gives them in; a tag the refund was given itself is left
 /// as it is. A refund on a foreign account kept without a worth at home
-/// is given its share of the purchase's (D62), as the composer and an
-/// import give it (r13 F2): a split given without one would count its
+/// is given its share of the purchase's, as the composer and an
+/// import give it: a split given without one would count its
 /// foreign parts as NT$. A refund whose purchase is not kept, or cannot
 /// be read, stays as it was.
 void _refundsMirrorPurchases(RowStore store, RowWriter w, DateTime _) =>
     _mirrorRefunds(store, w, trash: false);
 
-/// Version 4 to 5: [_refundsMirrorPurchases] for the trash too (review 49
-/// 1), which that step left as it was: a refund in the trash, and a
+/// Version 4 to 5: [_refundsMirrorPurchases] for the trash too,
+/// which that step left as it was: a refund in the trash, and a
 /// refund whose purchase is in the trash, given their share as one in the
 /// book was. Purchases are found in the book and the trash; the refunds
 /// of a purchase are shared in the book's order, those in the trash after.
@@ -311,12 +311,12 @@ void _mirrorRefunds(RowStore store, RowWriter w, {required bool trash}) {
 }
 
 /// Version 3 to 4: an entry the app identified by a tag's words is given
-/// its mark (D52), so a tag renamed changes no figure: cashback (income
+/// its mark, so a tag renamed changes no figure: cashback (income
 /// tagged 回饋), an annual fee (spending tagged 年費), an e-invoice
 /// (spending tagged 發票); in the trash too. The tags stay as they are.
 ///
-/// Only an entry of the shape the app's own page wrote is marked (r13
-/// F7), never one the person merely tagged so: cashback and an annual fee
+/// Only an entry of the shape the app's own page wrote is marked,
+/// never one the person merely tagged so: cashback and an annual fee
 /// on a card (the card page writes them there and nowhere else), an
 /// e-invoice whose note still names its number (`發票 AB12345678`, as the
 /// scanner and the import wrote it). One whose note was edited since
@@ -454,9 +454,9 @@ String budgetKeyAfter(
 }
 
 /// Version 6 to 7: each recurring item is given the month it was first
-/// due in (`Recurring.firstDue`, review 50 2), as the app read it until
+/// due in (`Recurring.firstDue`), as the app read it until
 /// then: that of its earliest booking in the book, bookings in the trash
-/// left out as the app left them out (review 66 5). An item never
+/// left out as the app left them out. An item never
 /// booked, or given one already, is left.
 void _firstDueMonths(RowStore store, RowWriter w, DateTime _) {
   final earliest = <String, String>{};
@@ -486,7 +486,7 @@ void _firstDueMonths(RowStore store, RowWriter w, DateTime _) {
   }
 }
 
-/// Version 7 to 8 (R90-1): each recurring item still without a first
+/// Version 7 to 8: each recurring item still without a first
 /// month (never booked) is given the month of its first day due from its
 /// start, so it no longer rolls forward with today: an item never booked
 /// was asked for from this month only, and lost its first period, missed,
@@ -546,7 +546,7 @@ DateTime? _dayOf(Object? text) {
 /// How a day is kept: 2026-11-05.
 final _keptDay = RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 
-/// Step 6 (D131, review 53, 2): a loan with terms keeps the day of its
+/// Step 6: a loan with terms keeps the day of its
 /// first payment, the first transfer into it, so its months gone are
 /// counted from it; one paid nothing yet is left without, and takes the
 /// day of its first payment when it comes (`BalanceService.loanStart`).

@@ -7,7 +7,7 @@ import '../repositories/entry_change_log.dart';
 import '../repositories/entry_repository.dart';
 
 /// The records in an old shape (`recordsNeedingReview`) and those on
-/// 找不到的帳戶, kept change by change (review 112, R112-4): 更多 asks
+/// 找不到的帳戶, kept change by change: 更多 asks
 /// them at every change, and reading every entry of a book of 100,000
 /// for its shapes took 52–225 ms each time.
 ///
@@ -22,7 +22,7 @@ import '../repositories/entry_repository.dart';
 /// account's kind and currency, and which side each category name is on
 /// ([OldShapes]). An account or a category changed in anything else (a
 /// name, a colour, archived) reads nothing again; one changed in those
-/// reads again only the entries that name it (review 148 R148-2: before,
+/// reads again only the entries that name it (before,
 /// any change to an account or a category read the whole book again).
 ///
 /// What [records] answers is what `recordsNeedingReview` answers over the
@@ -97,9 +97,9 @@ final class ReviewIndex implements EntryFollower {
   /// Every record of an old shape, in the order kept, each reason once,
   /// as `recordsNeedingReview` reads them off the whole book: the same
   /// list again until an entry flagged, or one the holdings leave out,
-  /// comes or goes, or the holdings leave out others (review 116,
-  /// R116-1: built and sorted again at every ask, it took 5 ms a save
-  /// with 10,000 flagged, and 29–54 ms with 30,000).
+  /// comes or goes, or the holdings leave out others (built and sorted again at
+  /// every ask, it took 5 ms a save with 10,000 flagged, and 29–54 ms with
+  /// 30,000).
   List<NeedsReview> get records {
     _settle();
     final out = _leftOut();
@@ -271,7 +271,7 @@ final class ReviewIndex implements EntryFollower {
   /// Maps every entry ahead of the first ask, [_slice] entries a step,
   /// [goOn] awaited before each (the app runs each between frames once
   /// the book is on the screen): 更多 opened then reads what is kept
-  /// (review 148 R148-2: about 380 ms on the host at 100,000 entries when
+  /// (about 380 ms on the host at 100,000 entries when
   /// first opened). Stops once [goOn] answers false, the entries change
   /// or they are asked for meanwhile: the first ask maps them then.
   Future<void> prepare(Future<bool> Function() goOn) async {

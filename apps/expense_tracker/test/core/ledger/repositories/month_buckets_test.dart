@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/core/ledger/repositories/month_buckets.dart'
 import 'package:core/time/month_arithmetic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The month index as it was worked out before review 148: grouped by
+/// The month index as it was first worked out: grouped by
 /// month and sorted newest date first, the later in [written] first
 /// within one date. The oracle the buckets are held to.
 Map<int, List<Entry>> _sortedAsBefore(List<Entry> written) {

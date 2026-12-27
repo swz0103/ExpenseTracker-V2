@@ -223,7 +223,7 @@ void main() {
   ];
 
   testWidgets('new passwords that differ are said in the panel, with what '
-      'was typed kept (F97)', (tester) async {
+      'was typed kept', (tester) async {
     final backupManager = _StubBackupManager();
     await show(tester, backupManager);
     // The password and the one for backups.
@@ -257,8 +257,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a new password against the rule is said in the panel '
-      '(SEC-02, F97)', (tester) async {
+  testWidgets('a new password against the rule is said in the panel', (
+    tester,
+  ) async {
     final backupManager = _StubBackupManager()..password = 'old secret';
     await show(tester, backupManager);
     await change(tester, ['old secret', 'abc', 'abc']);
@@ -272,9 +273,7 @@ void main() {
   });
 
   testWidgets('a wrong current password is said in the panel, which stays '
-      'open with what was typed; then it goes through (F97, SEC-13)', (
-    tester,
-  ) async {
+      'open with what was typed; then it goes through', (tester) async {
     final backupManager = _StubBackupManager()..password = 'old secret';
     await show(tester, backupManager);
     expect(find.text('現在鎖上'), findsOneWidget);
@@ -301,7 +300,7 @@ void main() {
     expect(backupManager.password, 'apple pie 1');
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('忘記密碼時要用它打開帳本'), findsOneWidget);
-    // Kept sealed until put away (review 141 MED-1).
+    // Kept sealed until put away.
     expect(backupManager.seen, 0);
     await go(tester, ['存好了']);
     expect(backupManager.seen, 1);
@@ -370,7 +369,7 @@ void main() {
     expect(backupManager.codes, 1);
     expect(find.text('新的救援碼'), findsOneWidget);
     expect(find.text('忘記密碼時，只有它能打開帳本'), findsOneWidget);
-    // Kept sealed until put away (review 141 MED-1).
+    // Kept sealed until put away.
     expect(backupManager.seen, 0);
     await go(tester, ['存好了']);
     expect(backupManager.seen, 1);
@@ -425,7 +424,7 @@ void main() {
   });
 
   testWidgets('重設金鑰 says what it does, asks for the password, and says a '
-      'wrong one in the panel (SEC-06)', (tester) async {
+      'wrong one in the panel', (tester) async {
     final backupManager = _StubBackupManager()..password = 'old secret';
     await show(tester, backupManager);
     await tester.tap(find.byKey(Keys.resetKeys));
@@ -461,7 +460,7 @@ void main() {
     final privacy = ScreenPrivacy.inMemory();
     await show(tester, null, privacy: privacy);
     expect(find.text('密碼'), findsNothing, reason: 'no keys to show');
-    // Off, the lock screen is still kept out of screenshots (SEC-08).
+    // Off, the lock screen is still kept out of screenshots.
     expect(find.text('只擋解鎖畫面'), findsOneWidget);
     await go(tester, ['禁止截圖']);
     expect(privacy.on, isTrue);
@@ -470,7 +469,7 @@ void main() {
     expect(privacy.on, isFalse);
   });
 
-  group('生物辨識解鎖 (F39, F40)', () {
+  group('生物辨識解鎖', () {
     _StubBackupManager keys({bool on = false}) => _StubBackupManager()
       ..password = 'a password'
       ..phoneHasFingerprint = true
@@ -551,7 +550,7 @@ void main() {
     });
   });
 
-  group('自動上鎖 (SEC-07)', () {
+  group('自動上鎖', () {
     testWidgets('a ledger with a password says the time in force, 5 分鐘 '
         'until chosen', (tester) async {
       final preferences = LockSettings();

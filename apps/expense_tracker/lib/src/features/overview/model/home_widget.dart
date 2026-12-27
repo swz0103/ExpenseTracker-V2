@@ -30,7 +30,7 @@ import 'package:core/time/utc_days.dart';
 /// The topics of the ledger the home-screen widget's figures rest on: the
 /// month's spending (entries, with the accounts and categories that say
 /// what counts) and the budgets. Not the market, the drafts or the
-/// receipts: none of them moves a figure (review 138 R138-6). How amounts
+/// receipts: none of them moves a figure. How amounts
 /// are shown (隱藏金額) is heard by every watcher.
 const widgetTopics = {
   Topic.entries,
@@ -41,7 +41,7 @@ const widgetTopics = {
 
 /// The parts of the ledger the home-screen widget is written from, its
 /// clock, and its changes to follow
-/// (docs/adr/0013-models-take-what-they-use.md).
+/// (docs/architecture.md).
 final class WidgetBook implements Listenable {
   WidgetBook({
     required this._changes,
@@ -101,11 +101,11 @@ final class WidgetBook implements Listenable {
 /// -1 for days still to come; `shortLabel` and `shortFigure` are what the
 /// widget shows when made small; `date` is the day it was written.
 ///
-/// The widget decides nothing (NAT-1): `ahead` holds, for each later day
+/// The widget decides nothing: `ahead` holds, for each later day
 /// of the month, what it shows that day with nothing more recorded: the
 /// month's figures and the budget's state, the week, today's place in it,
 /// the pace and the week's total, as the book shows them that day, a
-/// 預定 entry counted once its day comes (D25, review 113, R113-1). So
+/// 預定 entry counted once its day comes. So
 /// the widget moves on by itself while the app is not opened; `stale`
 /// holds the words it shows once the month is over.
 ///
@@ -145,14 +145,13 @@ Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
   final written = BusinessDate.of(today);
   // What the whole budget's status is decided on (wholeStatus), held
   // against the month's spending as it stands on the day shown; null when
-  // it allows nothing: the one reading of whether there is one (review
-  // 158, R158-7).
+  // it allows nothing: the one reading of whether there is one.
   final limits = book.budgetService.wholeBudget(today.year, today.month);
   final hasBudget = limits != null;
   final allowance = limits?.allowed ?? 0;
   final days = monthEnd(today.year, m).day;
 
-  // What each day spent once come, read once (review 115 R115-7), from
+  // What each day spent once come, read once, from
   // the Sunday of the week written to the month's end: every day a face
   // shows. A day's entries count from that day on (countsOn), so as of a
   // later day it spent the same, and as of an earlier one nothing.

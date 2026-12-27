@@ -42,7 +42,7 @@ final class CardSummary {
   /// What [unbilled] comes to, each entry as of its own day: a refund of
   /// a purchase in instalments gives back what it cancelled then, not the
   /// shrinking of an instalment billed on a later close, such as today's
-  /// on a closing day (review 96 #3).
+  /// on a closing day.
   late final int spentSince = unbilled.fold(
     0,
     (sum, e) => sum - _book.effect(e, card.id, at: e.date),
@@ -53,7 +53,7 @@ final class CardSummary {
 
   /// How many instalments of [e] have been billed by the end of today:
   /// the same moment [unbilledOf] is read at, so on a closing day 第 n 期
-  /// and 剩 agree (review 48 #3).
+  /// and 剩 agree.
   int periodsBilled(Entry e) => _book.billedPeriods(e, today);
 
   /// What the next statement bills of [e], refunds by today having
@@ -62,7 +62,7 @@ final class CardSummary {
 
   /// What is left to be billed of [e] after today, as [debt] is read at
   /// the end of today: an instalment billed today is owed, not still to
-  /// bill, so the credit taken is counted once on a closing day (D67);
+  /// bill, so the credit taken is counted once on a closing day;
   /// what refunds cancelled is billed.
   int unbilledOf(Entry e) => _book.stillToBill(e);
 
@@ -138,7 +138,7 @@ final class CardSummary {
   /// The billing days of the statement under way, as the card's schedule
   /// resolves them (its defaults when unset): a change takes effect from
   /// the next close (`until`), so the bill being counted toward is due by
-  /// the new days (review 85 #4). The statement and 帳戶 read the
+  /// the new days. The statement and 帳戶 read the
   /// same.
   int get closingDay => _days.closing;
   int get dueDay => _days.due;
@@ -147,21 +147,21 @@ final class CardSummary {
 
   BillingPolicy get _billing => _book.billing;
 
-  /// What entries on the card marked [mark] (D52: by their mark, never a
+  /// What entries on the card marked [mark] (by their mark, never a
   /// tag's words) came to this year, of those that count [today]
   /// ([countsOn]): a 預定 one joins on its day. A refund of one (an
-  /// annual fee waived) takes back what it gives back (r13 F7).
+  /// annual fee waived) takes back what it gives back.
   int markedThisYear(EntryMark mark) => _marked(mark).$1;
 
   /// What the card's entries marked [mark] came to this year and since
   /// the last close, read once from the card's own entries (its index,
-  /// `ofAccount`), not the book's (review 45 2): kept for this summary.
+  /// `ofAccount`), not the book's: kept for this summary.
   (int, int) _marked(EntryMark mark) => _markedBy[mark] ??= () {
     final year = DateTime.utc(today.year);
     var thisYear = 0;
     var sinceClose = 0;
     // From the first entry that can count: this year's, or after the
-    // close; the older ones found by a search (review 81 #7).
+    // close; the older ones found by a search.
     final from = year.isBefore(end)
         ? year.subtract(const Duration(days: 1))
         : end;

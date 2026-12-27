@@ -18,8 +18,8 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 
 /// Opening a book of 100,000 entries with five years of market history
-/// kept (PERF-4): the months long gone are folded into a row each
-/// (review 39) on the book's worker, and the fold is kept after the
+/// kept: the months long gone are folded into a row each
+///  on the book's worker, and the fold is kept after the
 /// opening, never on its way. Kept on its way, it waited for the worker
 /// to let go of the store: 2.9 s against 1.5 s for the same book with
 /// nothing to fold (a share of 1.9; host, two cores, while the worker
@@ -141,5 +141,5 @@ void main() {
 }
 
 /// The largest share of an opening with nothing to fold that one with a
-/// fold may take (thresholds.md, "PERF-4").
+/// fold may take.
 const _most = 1.4;

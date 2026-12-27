@@ -7,11 +7,11 @@ import 'layout_checks.dart';
 import 'places.dart';
 
 /// The layout check's own rules, tried on words made to break them:
-/// words cut short (A11Y-01), as 「飲…」 for 飲食日常 was and passed,
+/// words cut short, as 「飲…」 for 飲食日常 was and passed,
 /// and clipped without an ellipsis, as 12,500 cut to 12,5 in a narrow
-/// share (review 128, MED-1); a figure broken across lines, as 7,660 on
+/// share; a figure broken across lines, as 7,660 on
 /// four lines was and passed, its glyph boxes overlapping from line to
-/// line in the app's fonts (review 128, HIGH-2).
+/// line in the app's fonts.
 void main() {
   setUpAll(loadFonts);
 

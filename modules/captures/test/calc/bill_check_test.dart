@@ -184,7 +184,7 @@ void main() {
     expect(asked(FakeBook(), const [], off: null), isEmpty);
   });
 
-  test('how many were new and how many the book has is told (A56, G38)', () {
+  test('how many were new and how many the book has is told', () {
     BillFound? told;
     newOn(
       (lines: [line(), line(amount: 60, day: 21)], off: 0),

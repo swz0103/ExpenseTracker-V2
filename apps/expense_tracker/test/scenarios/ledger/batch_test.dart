@@ -55,7 +55,7 @@ void main() {
     expect(ledger.balanceService.balance('cash'), cash - total);
   });
 
-  test('R159-2: a batch counts the picked spending moved, not the shares '
+  test('a batch counts the picked spending moved, not the shares '
       'paid in it for others that move with it', () {
     final ledger = demoLedger();
     final person = ledger.accounts.open.firstWhere(

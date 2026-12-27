@@ -9,7 +9,7 @@ const longCategory = '家庭醫療保健與保險費用';
 
 /// A note with a figure at the end of a web address: only 12345 is kept
 /// on one line, not the whole address, which shrank the title to a fifth
-/// with large text (review 140, R140-1).
+/// with large text.
 const orderNote = '訂單 https://shop.example.com/orders/12345';
 
 /// The demo ledger with amounts as large as the app takes ([withLarge]),
@@ -32,13 +32,13 @@ Ledger largeLedger() => withLarge(demoLedger());
 /// - a spending under a category with a long name ([longCategory]);
 /// - a spending whose note is a web address that ends in an order
 ///   number ([orderNote]), as a card statement's import has, so a
-///   record's title is laid out with a figure inside a long token
-///   (review 140, R140-1); and the same note again today, so 總覽's
+///   record's title is laid out with a figure inside a long token;
+/// and the same note again today, so 總覽's
 ///   card of today's records lays out a title on many lines with large
-///   text (review 140);
+///   text;
 /// - holdings of tens of millions, their day's moves of six and seven
 ///   digits up and down ([_largeMoves]), so 總覽's 投資行情 lays out
-///   ▼ 1,235,000 in its column (review 143 MED-2).
+///   ▼ 1,235,000 in its column.
 ///
 /// Each entry stays within the most one entry can be (999,999,999), and
 /// this month's spending stays low enough for its forecast to the month's

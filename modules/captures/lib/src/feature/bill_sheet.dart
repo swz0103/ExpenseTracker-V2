@@ -45,7 +45,7 @@ class _BillSheetState extends State<BillSheet> {
     if (_typed.text.trim().isEmpty) return;
     await _mail.openBills(_typed.text);
     if (!mounted || _mail.bill != BillLock.open) return;
-    // What of it is new, and what was passed over (A56, G38).
+    // What of it is new, and what was passed over.
     if (_mail.billFound case (:final fresh, :final known)) {
       showNote(context, CaptureWords.billFound(fresh, known));
     }

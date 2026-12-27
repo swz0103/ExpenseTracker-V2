@@ -4,7 +4,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// EmptyState's one-line form and LoadingState (review 55 #9).
+/// EmptyState's one-line form and LoadingState.
 void main() {
   Future<void> show(WidgetTester tester, Widget child) => tester.pumpWidget(
     MaterialApp(

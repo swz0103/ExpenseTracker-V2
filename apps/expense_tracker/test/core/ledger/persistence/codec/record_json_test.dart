@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Every record the data source keeps reads back as it was written.
 void main() {
-  test('R138-3: a budget kept without its warning share reads the stored '
+  test('a budget kept without its warning share reads the stored '
       'default, today the same as a new budget\'s', () {
     expect(storedBudgetWarning, 80);
     expect(storedBudgetWarning, Budget.defaultWarning);
@@ -69,7 +69,7 @@ void main() {
       expect(a.account, b.account);
     });
 
-    test('review 88, R88-6: a tag kept twice reads once', () {
+    test('a tag kept twice reads once', () {
       final e = entryFromJson({
         ...row('a'),
         'tags': ['旅行', '家用', '旅行'],
@@ -150,7 +150,7 @@ void main() {
     expect(accountToJson(usd).containsKey('repay'), isFalse);
   });
 
-  group('D6: a day-trade sale', () {
+  group('a day-trade sale', () {
     Map<String, Object?> row(String type) => {
       'id': 's',
       'date': '2026-10-04',
@@ -213,7 +213,7 @@ void main() {
     );
   });
 
-  group('D7: an account keeps its own broker discount', () {
+  group('an account keeps its own broker discount', () {
     test('read back as written', () {
       const broker = Account(
         'b',
@@ -249,7 +249,7 @@ void main() {
     });
   });
 
-  test('D128: a budget\'s earlier limits read back whole; a row kept '
+  test('a budget\'s earlier limits read back whole; a row kept '
       'before them has its one limit in every month', () {
     final budget = Budget(
       '飲食',
@@ -343,7 +343,7 @@ void main() {
     expect(again.datesIn(2026, 3), rent.datesIn(2026, 3));
   });
 
-  test('D80: a transfer kept with no category reads under 轉帳; a '
+  test('a transfer kept with no category reads under 轉帳; a '
       'recurring item reads back with the day 恢復 brought back', () {
     final kept = <String, Object?>{
       'id': 't',
@@ -432,7 +432,7 @@ void main() {
     );
   });
 
-  group('D52: an entry\'s mark', () {
+  group('an entry\'s mark', () {
     Map<String, Object?> row(Object? mark) => {
       'id': 'r',
       'date': '2026-10-04',
@@ -457,7 +457,7 @@ void main() {
   });
 
   test('a payback keeps the sums it was ticked against; one kept before '
-      'it had none (review 53, 3)', () {
+      'it had none', () {
     final back = Entry(
       id: 'b',
       date: DateTime.utc(2026, 10, 3),
@@ -484,7 +484,7 @@ void main() {
   });
 
   test('a loan keeps the day of its first payment, and one kept before had '
-      'none (D131)', () {
+      'none', () {
     final loan = Account('car', '車貸', AccountKind.loan, -120000);
     final json = accountToJson(
       loan,
@@ -498,7 +498,7 @@ void main() {
   });
 
   test('a loan keeps the day its terms last changed, and one kept before '
-      'had none (review 76, 2)', () {
+      'had none', () {
     final loan = Account('car', '車貸', AccountKind.loan, -120000);
     final json = accountToJson(
       loan,

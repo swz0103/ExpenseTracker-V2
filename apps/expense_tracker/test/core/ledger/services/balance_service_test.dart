@@ -25,7 +25,7 @@ void main() {
   });
 
   test('the final balance counts every entry dated ahead, also beyond the '
-      'year ahead an entry may now be dated on (review 36)', () {
+      'year ahead an entry may now be dated on', () {
     final book = Book(
       entries: [
         entry('a', amount: 300),
@@ -58,7 +58,7 @@ void main() {
   });
 
   test("an account's entries are copied once per change of the entries, "
-      'not on every build that asks (review 93, R93-6)', () {
+      'not on every build that asks', () {
     final ledger = demoLedger();
     final before = ledger.balanceService.entriesOf('cash');
     expect(ledger.balanceService.entriesOf('cash'), same(before));
@@ -149,7 +149,7 @@ void main() {
     expect(book.balances.heldOn(book.today), 1000);
   });
 
-  test('review 51 5: an archived foreign account holding nothing is not '
+  test('an archived foreign account holding nothing is not '
       'named for want of a rate; one still holding money is', () {
     final book = Book(
       accounts: const [
@@ -174,7 +174,7 @@ void main() {
     expect(book.balances.unrated.map((a) => a.id), ['kept']);
   });
 
-  test('ARC-06: an account is worth today what the net worth counts it '
+  test('an account is worth today what the net worth counts it '
       'at, a rate only the dated table keeps included', () {
     // GBP is on no board today; a board of 40 days ago kept it at 40.
     final book = Book(
@@ -305,7 +305,7 @@ void main() {
     });
   });
 
-  group('one net worth (D63)', () {
+  group('one net worth', () {
     test('a card paid past what it owed is held, not dropped', () {
       final book = Book(
         accounts: const [
@@ -376,7 +376,7 @@ void main() {
     });
   });
 
-  group('foreign balances by side (D59)', () {
+  group('foreign balances by side', () {
     test('a US\$ card debt is valued at the selling rate, a deposit at '
         'the buying rate', () {
       final book = Book(
@@ -533,7 +533,7 @@ void main() {
     });
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     test('a transfer takes its fee from where it left and brings what '
         'arrived where it went', () {
       final book = Book(
@@ -665,7 +665,7 @@ void main() {
     expect(ledger.balanceService.netWorth(day).invested, 1000);
   });
 
-  test('review 51 2: what each account holds or owes is the one side rule '
+  test('what each account holds or owes is the one side rule '
       'of the net worth', () {
     final book = Book(
       accounts: const [
@@ -700,7 +700,7 @@ void main() {
   });
 
   test('a stock whose only close is a later day has no price on a day '
-      'before it (A56, G09)', () {
+      'before it', () {
     final close = DateTime.utc(2026, 12, 24);
     final ledger = Ledger(
       today: DateTime.utc(2026, 12, 25),

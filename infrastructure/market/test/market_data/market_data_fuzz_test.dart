@@ -14,7 +14,7 @@ final class _Body implements MarketTransport {
   Future<MarketResponse> get(Uri uri) async => MarketResponse(200, body);
 }
 
-/// R12 F7 (D95): the exchanges' pages and the rates' mutated at random
+/// The exchanges' pages and the rates' mutated at random
 /// (seeded). Reading them never throws, and nothing read is dated after
 /// today. A few hundred cases here; `FUZZ_CASES=30000` for a nightly run.
 void main() {

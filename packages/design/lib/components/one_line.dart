@@ -8,7 +8,7 @@ import '../type.dart';
 /// Words of a row, such as a name or the line of details under it: on
 /// `lines` lines, cut short with an ellipsis past them, at the standard
 /// sizes; whole, on as many lines as they take, with [largeText], where a
-/// name cut to 「飲…」 is a guess (A11Y-01). A figure or a date among
+/// name cut to 「飲…」 is a guess. A figure or a date among
 /// them, such as 177,641, −NT$1,250 or 2025/3/12, is never broken: it
 /// goes onto a line of its own, and the words shrink until it fits there
 /// ([Unbroken]).
@@ -109,7 +109,7 @@ Alignment _start(TextAlign? align, TextDirection direction) {
 /// and currency, such as −1,250, +52,000, 52.5%, NT$1,250 or
 /// USD 1,250.00, and a date or a time, such as 2025/3/12 or 3/15. Half of
 /// 52,000 on each line reads as two numbers, and 20 above 25/3/12 as a
-/// year of 25 (A11Y-01). Found only with [largeText]: at the standard
+/// year of 25. Found only with [largeText]: at the standard
 /// sizes words stay on their one line and nothing is measured.
 ///
 /// A run is as wide as the line breaker's own unit around the figure:
@@ -117,9 +117,9 @@ Alignment _start(TextAlign? align, TextDirection direction) {
 /// currency sign or a letter before it, (−1,250,000）, 「1,250」, ¥1,250,
 /// £1,250, #12 or x3, and a closing bracket or a letter after it, is part
 /// of the run. Measured narrower than that unit, the figure's room is too
-/// small, and the line breaker breaks it inside its digits (review 132).
+/// small, and the line breaker breaks it inside its digits.
 /// Measured wider, as a whole web address before its 12345 once was, the
-/// words around it shrink for nothing (review 140, R140-1): a run stops
+/// words around it shrink for nothing: a run stops
 /// where the line breaker may break.
 abstract final class Unbroken {
   static final _run = RegExp(
@@ -139,7 +139,7 @@ abstract final class Unbroken {
   /// https://shop.example.com/orders/12345, nor after a - before a letter,
   /// as in Costco-Taichung-Store2, where the line breaker may break; nor
   /// after a space, a Chinese character or Chinese punctuation that ends
-  /// a phrase, such as ：or ，(review 140, R140-1).
+  /// a phrase, such as ：or ，.
   static bool _glued(int c, int next) {
     final before = _kind(c);
     if (before == _Kind.space) return false;
@@ -183,7 +183,7 @@ abstract final class Unbroken {
   /// around (ID); any other it treats as a letter (AL), as it does ▲, ·,
   /// •, →, № or é before a figure: 「▲2,717,000」 and 「飲食·1,250,000」
   /// broke inside the figure when the mark was taken for a Chinese
-  /// character, as did 「午餐＄1,250,000」 when ＄ was (review 143 LOW-1).
+  /// character, as did 「午餐＄1,250,000」 when ＄ was.
   static _Kind _kind(int c) {
     if (c >= 0x30 && c <= 0x39) return _Kind.digit;
     if (c <= 0x20 || c == 0x3000) return _Kind.space;
@@ -241,7 +241,7 @@ abstract final class Unbroken {
     for (final match in _run.allMatches(words)) {
       // Back no further than the run before: reaching it, this one runs
       // on from it (below), so a long token such as A1B2… is walked once,
-      // not back to its start for each figure in it (review 143 LOW-7.5).
+      // not back to its start for each figure in it.
       var start = match.start;
       while (start > last &&
           _glued(words.codeUnitAt(start - 1), words.codeUnitAt(start))) {
@@ -276,7 +276,7 @@ abstract final class Unbroken {
   /// selected (test/rules/design_rules_test.dart). A test that finds such
   /// a figure by its drawn text with large text writes the U+00A0, as
   /// `find.text('USD 1,250.00')`, or finds it by what is read out,
-  /// `find.bySemanticsLabel('USD 1,250.00')` (review 132, LOW-4).
+  /// `find.bySemanticsLabel('USD 1,250.00')`.
   static String joined(String words, List<TextRange> runs) {
     if (!runs.any((r) => r.textInside(words).contains(' '))) return words;
     final out = StringBuffer();
@@ -302,7 +302,7 @@ abstract final class Unbroken {
 /// their room down to [least] of their size, and past that cut short with
 /// an ellipsis, so they are never too small to read. With [largeText],
 /// past [least] they go onto more lines instead: a name cut to 「飲…」
-/// is a guess (A11Y-01). A figure or a date among them is never broken
+/// is a guess. A figure or a date among them is never broken
 /// ([Unbroken]): it goes onto a line of its own, and shrinks until it
 /// fits there; a bare figure, such as −1,390 or 52.5%, stays on its line.
 class OneLine extends StatelessWidget {
@@ -494,9 +494,9 @@ class _RenderFit extends RenderProxyBox {
     if (room / natural >= _least) return (room / natural, double.infinity);
     final widest = _widestRun();
     if (widest <= room) return (1, room);
-    // Never below [_floor], too small to read (review 132, MED-1): past
+    // Never below [_floor], too small to read: past
     // it, a run wider than the room is broken where the line breaker
-    // breaks it, as a word wider than its line is (review 140, R140-4).
+    // breaks it, as a word wider than its line is.
     final scale = math.max(room / widest, _floor);
     return (scale, room / scale);
   }

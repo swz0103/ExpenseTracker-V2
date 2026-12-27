@@ -9,7 +9,7 @@ import 'package:storage/storage.dart';
 
 import 'book_opening_fuzz.dart';
 
-/// R12 F1–F3: every row a book can hold is read or set aside with why;
+/// Every row a book can hold is read or set aside with why;
 /// reading the book never throws, and never keeps a record the restore of
 /// a backup would refuse.
 void main() {
@@ -79,8 +79,8 @@ void main() {
     final onlyTail = decodeBook(shelves, today: today, entryTail: tail);
     expect(onlyTail.entries.map((e) => e.id), ['a', 'b', 'c']);
     expect(onlyTail.aside.map((r) => r.key), order);
-    // The entries' rows handed over as they are read, a page at a time
-    // (PERF-3): each gone through once, read as the others.
+    // The entries' rows handed over as they are read, a page at a time:
+    // each gone through once, read as the others.
     var read = 0;
     final streamed = decodeBook(
       shelvesOf(rows.where((r) => r.shelf != 'entry')),
@@ -96,7 +96,7 @@ void main() {
     expect(streamed.aside.map((r) => r.key), order);
   });
 
-  test('a _v that is no version sets its row aside (F1)', () {
+  test('a _v that is no version sets its row aside', () {
     final book = decode([
       for (final (i, v) in [
         '1e999',
@@ -155,7 +155,7 @@ void main() {
     }
   });
 
-  test('a record no app would write is set aside by its shape (F2, F3)', () {
+  test('a record no app would write is set aside by its shape', () {
     final book = decode([
       (
         'entry',
@@ -224,7 +224,7 @@ void main() {
           'rate': -215,
         }),
       ),
-      // D118: 120% (12000 hundredths) is taken for a typo.
+      // 120% (12000 hundredths) is taken for a typo.
       (
         'account',
         'rateHigh',
@@ -314,7 +314,7 @@ void main() {
     expect(book.holdings!.portfolio.holdings.single.shares, 10);
   });
 
-  test('a sale of more than is held still opens, held short (D47)', () {
+  test('a sale of more than is held still opens, held short', () {
     final book = decode([
       (
         'entry',

@@ -62,7 +62,7 @@ void main() {
 
   test('a download is capped at the size Drive gives for the file, and '
       'one past it or of no size is refused, not offline, and leaves no '
-      'file (review 27 findings 2 and 4)', () async {
+      'file', () async {
     final client = drive();
     await client.upload(backup('記帳本-1.etbk', 'one'), ledger: 'L1');
     final id = (await client.list()).single.id;
@@ -103,7 +103,7 @@ void main() {
   });
 
   test('a size already known from the listing bounds the download without '
-      'asking Drive; 0 asks as before (review 29)', () async {
+      'asking Drive; 0 asks as before', () async {
     final client = drive();
     await client.upload(backup('記帳本-1.etbk', 'one'), ledger: 'L1');
     final listed = (await client.list()).single;
@@ -142,7 +142,7 @@ void main() {
     );
   });
 
-  test('a backup goes only to Google\'s own upload address (SEC-13)', () async {
+  test('a backup goes only to Google\'s own upload address', () async {
     final client = drive();
     http.uploadAt = 'https://uploads.example.org';
     await expectLater(
@@ -179,7 +179,7 @@ void main() {
     }
   });
 
-  test('linking learns which Google account it is (F90)', () async {
+  test('linking learns which Google account it is', () async {
     final preferences = BackupSettings();
     final sync = DriveSync(
       drive(),
@@ -217,7 +217,7 @@ void main() {
   });
 
   test('a backup sent through DriveSync is marked with the key epoch now, '
-      'listed and moved to the trash by it (D15)', () async {
+      'listed and moved to the trash by it', () async {
     var epoch = 1;
     final sync = DriveSync(
       drive(),
@@ -229,7 +229,7 @@ void main() {
       epoch: () => epoch,
     );
     addTearDown(sync.dispose);
-    // A day apart: both kept (COR-06).
+    // A day apart: both kept.
     http.step = const Duration(days: 1);
     await sync.backUpNow();
     epoch = 2;
@@ -240,7 +240,7 @@ void main() {
     expect([for (final f in await sync.backups()) f.epoch], ['2']);
   });
 
-  test("COR-06: the newest of the last 7 days, 4 weeks and 6 months of this "
+  test("the newest of the last 7 days, 4 weeks and 6 months of this "
       "ledger's backups are kept, by Drive's own clock", () async {
     final client = drive();
     // Another ledger's backups, and ones from before backups were marked,
@@ -277,7 +277,7 @@ void main() {
     final oldest = int.parse(RegExp(r'\d+').firstMatch(mine.last)![0]!);
     expect(oldest, lessThan(122 - 60));
     expect(http.kept.where((f) => f.ledger == 'L2'), hasLength(6));
-    // Review 130 #6: one from before backups carried a lineage stays.
+    // One from before backups carried a lineage stays.
     expect(http.kept.where((f) => f.ledger == null), hasLength(1));
     // The others wait in the Drive trash.
     expect(
@@ -395,7 +395,7 @@ void main() {
     revision = 3;
     now = now.add(const Duration(hours: 12));
     expect(await sync.backUpIfDue(), isFalse);
-    // COR-02: noted while the clock was a year on, then put right: due
+    // Noted while the clock was a year on, then put right: due
     // at once, and noted at the right time again.
     final right = now;
     now = DateTime.utc(2027, 10, 1);

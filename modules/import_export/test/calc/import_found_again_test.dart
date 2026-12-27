@@ -6,7 +6,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 125: an account of the file booked before in the book's own of
+// An account of the file booked before in the book's own of
 // its name, renamed since, is asked about, it first; what lines of one
 // name of an id teach is never another name's; an account taken for one
 // of the file is never offered for another; of an id of two names, the
@@ -38,7 +38,7 @@ Map<String, String> _accountOf(Import found) => {
 };
 
 void main() {
-  group('R125-1: booked in the book\'s own 現金, renamed since', () {
+  group('booked in the book\'s own 現金, renamed since', () {
     for (final id in ['w1', 'a:1']) {
       test('the file\'s account $id: asked, it first, by what it is now', () {
         // A new book's 現金, of an id of its own, took the file's 現金.
@@ -76,7 +76,7 @@ void main() {
     }
   });
 
-  test('R125-2: what lines of one name of an id teach is never another '
+  test('what lines of one name of an id teach is never another '
       'name\'s', () {
     final book = _book(const []);
     const lines =
@@ -94,7 +94,7 @@ void main() {
     expect(_accountOf(found), {'f3': byName['國泰']});
   });
 
-  test('R125-3: an account of the book taken for one account of the file is '
+  test('an account of the book taken for one account of the file is '
       'never offered for another', () {
     final book = _book(const [
       Account('w1', '老公現金', AccountKind.cash, 0),
@@ -111,7 +111,7 @@ void main() {
     expect(_accountOf(read), {'f1': 'w1', 'f2': 'mine'});
   });
 
-  test('R125-5: of an id of two names, the one of the book\'s account\'s '
+  test('of an id of two names, the one of the book\'s account\'s '
       'name is it, whatever the order written', () {
     final book = _book(const []);
     _add(book, _import(book, '${_head}2026-10-01,支出,10,零用金,飲食日常,f1,cash\n'));
@@ -127,7 +127,7 @@ void main() {
     expect(_accountOf(found), {'f2': made.id, 'f3': 'cash'});
   });
 
-  group('R125-4: to add one adds one, whatever is answered after', () {
+  group('to add one adds one, whatever is answered after', () {
     test('two lines by hand of the name: one account added, said so', () {
       final book = _book(const [
         Account('a', '現金', AccountKind.cash, 0),
@@ -195,7 +195,7 @@ void main() {
     });
   });
 
-  test('R125-6: a file writing codes, a transfer by hand into a foreign '
+  test('a file writing codes, a transfer by hand into a foreign '
       'account of what it got in no currency: refused, said why', () {
     final book = _book(const [
       Account('cash', '現金', AccountKind.cash, 0),

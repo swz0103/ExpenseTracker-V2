@@ -6,7 +6,7 @@ import '../support/layout.dart';
 
 import '../support/rule_exceptions.dart';
 
-/// D81's glossary: one word for one thing in everything the person reads,
+/// The glossary: one word for one thing in everything the person reads,
 /// the message catalogues (core/messages), the words still written in
 /// place and the ledger packages' names. Each variant below has the word to use instead. Words whose
 /// choice depends on what is meant — 恢復 (archived), 復原 (just deleted,
@@ -17,8 +17,8 @@ import '../support/rule_exceptions.dart';
 /// `// Exception to glossary: <why>` on its line or just above it
 /// (rule_exceptions.dart).
 const _variants = <String, String>{
-  '移除': '刪除 (D81)',
-  '指紋': '生物辨識 (D56)',
+  '移除': '刪除',
+  '指紋': '生物辨識',
   '(?<!新)台幣': '新台幣',
   '臺幣': '新台幣',
   '股利': '股息',
@@ -33,12 +33,12 @@ const _variants = <String, String>{
   '繳費日': '繳款日',
   '記錄': '紀錄 (the noun; 記 to write one)',
   // What accepts a panel or a pick is 完成 (Words.done), never a word of
-  // its own (WP-E); 確定 still opens a question.
+  // its own; 確定 still opens a question.
   "^['\"]確定['\"]\$": '完成 (Words.done)',
   "^['\"]好了": '完成 (Words.done)',
-  // A number and its unit have a space between (D81).
+  // A number and its unit have a space between.
   '\\d折': 'a space between the number and 折, as 6 折',
-  // Records deleted wait in 最近刪除, one name for the place (DOC-09).
+  // Records deleted wait in 最近刪除, one name for the place.
   // Google Drive's own 垃圾桶 is Google's word for its folder and stays,
   // written as the Drive's (雲端硬碟的垃圾桶, Drive 的垃圾桶).
   '回收區|資源回收筒|回收筒': '最近刪除 (the records deleted)',
@@ -73,7 +73,7 @@ List<String> variantsIn(List<String> lines) {
 /// them into one string.
 final _joined = RegExp("(?:(?:${_literal.pattern})\\s*)+");
 
-/// D81: a sentence of its own carries no 。, and several in one string end
+/// A sentence of its own carries no 。, and several in one string end
 /// each with it (a question ends with its ？). The strings of [source]
 /// that break this, each as `line: string`, from 1; a string continued on
 /// the next line is read as one.
@@ -101,12 +101,12 @@ List<String> sentenceEndsIn(String source) {
   return found;
 }
 
-/// Files the rule leaves to another work package for now, with why.
+/// Files the rule leaves for now, with why.
 const _elsewhere = <String>{};
 
 void main() {
   test('the finder sees variants in strings, not in comments', () {
-    expect(variantsIn(["  label: '移除收據',"]), ['1: 移除 → 刪除 (D81)']);
+    expect(variantsIn(["  label: '移除收據',"]), ['1: 移除 → 刪除']);
     expect(variantsIn(["  // 移除 in a comment"]), isEmpty);
     expect(variantsIn(["  label: '折合新台幣',"]), isEmpty);
     expect(variantsIn(["  label: '折合台幣',"]), ['1: 台幣 → 新台幣']);
@@ -158,7 +158,7 @@ void main() {
     );
   });
 
-  test("review 159 R159-11: the glossary reads the ledger packages' names "
+  test("the glossary reads the ledger packages' names "
       'too, shown to the person as they are', () {
     final paths = [for (final f in _readFiles()) f.path.replaceAll(r'\\', '/')];
     expect(
@@ -169,7 +169,7 @@ void main() {
   });
 
   test('what the person reads ends sentences by one rule: the message '
-      'catalogues and the words still in place (D81, reviews 31 and 32)', () {
+      'catalogues and the words still in place', () {
     final found = <String>[];
     for (final f in _readFiles()) {
       for (final hit in sentenceEndsIn(f.readAsStringSync())) {
@@ -179,12 +179,12 @@ void main() {
     if (found.isNotEmpty) {
       fail(
         'A sentence of its own ends without 。, several each with it '
-        '(D81):\n${found.join('\n')}',
+        '(docs/conventions.md):\n${found.join('\n')}',
       );
     }
   });
 
-  test('what the person reads uses one word for one thing (D81)', () {
+  test('what the person reads uses one word for one thing', () {
     final found = <String>[];
     for (final f in _readFiles()) {
       if (_elsewhere.contains(f.path)) continue;
@@ -194,7 +194,7 @@ void main() {
     }
     if (found.isNotEmpty) {
       fail(
-        'Use the glossary word (D81), or mark a rightful use with '
+        'Use the glossary word, or mark a rightful use with '
         '`// Exception to glossary: <why>`:\n${found.join('\n')}',
       );
     }
@@ -203,7 +203,7 @@ void main() {
 
 /// Every file whose words the person reads: the screens' ([Layout]) and
 /// the ledger packages', whose names (categories such as 其他支出, the
-/// kinds of entry) are shown as they are (review 159, R159-11).
+/// kinds of entry) are shown as they are.
 List<File> _readFiles() => [
   ...Layout.screenFiles(),
   for (final package in Directory(

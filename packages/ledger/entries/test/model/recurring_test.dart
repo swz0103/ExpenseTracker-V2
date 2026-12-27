@@ -19,14 +19,14 @@ Recurring _item({
 );
 
 void main() {
-  test('R1: an item from before items had a start falls on its day every '
+  test('an item from before items had a start falls on its day every '
       'month, with no first day made up', () {
     final old = _item(day: 31);
     expect(old.datesIn(2024, 2), [DateTime.utc(2024, 2, 29)]);
     expect(old.datesIn(1999, 12), [DateTime.utc(1999, 12, 31)]);
   });
 
-  test('F82: a monthly item falls on its day, counted from its start', () {
+  test('a monthly item falls on its day, counted from its start', () {
     final item = _item(day: 10, every: 2, start: DateTime.utc(2026, 11, 1));
     expect(item.datesIn(2026, 11), [DateTime.utc(2026, 11, 10)]);
     expect(item.datesIn(2026, 12), isEmpty);
@@ -35,7 +35,7 @@ void main() {
     expect(item.fallsOn(DateTime.utc(2027, 1, 1)), isFalse);
   });
 
-  test('R3: how far apart its dates may lie', () {
+  test('how far apart its dates may lie', () {
     expect(_item(unit: RepeatUnit.day, every: 9).monthsApart, 1);
     expect(_item(unit: RepeatUnit.week, every: 2).monthsApart, 1);
     expect(_item(every: 3).monthsApart, 3);
@@ -43,7 +43,7 @@ void main() {
     expect(_item(unit: RepeatUnit.year, every: 3).monthsApart, 36);
   });
 
-  test('R3: the next dates are found however far apart', () {
+  test('the next dates are found however far apart', () {
     final rare = _item(
       unit: RepeatUnit.year,
       every: 3,
@@ -68,7 +68,7 @@ void main() {
     ]);
   });
 
-  test('R90-1: the month of its first day from a day, and from its start', () {
+  test('the month of its first day from a day, and from its start', () {
     final yearly = Recurring(
       id: 'y',
       name: 'y',

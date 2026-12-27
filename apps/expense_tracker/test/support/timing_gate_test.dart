@@ -4,8 +4,8 @@ import 'held.dart';
 import 'timing_gate.dart';
 
 /// A timing gate measures again when over its limit, and fails only when
-/// over it twice in a row (TST-01); what it checks is right is never
-/// given a second chance (R136-3).
+/// over it twice in a row; what it checks is right is never
+/// given a second chance.
 void main() {
   Bounded over(bool over) => Bounded({'ratio': Bound.under(over ? 2 : 1, 1.5)});
 
@@ -28,7 +28,7 @@ void main() {
       return over(measured == 1);
     }, said: said.add);
     expect(measured, 2);
-    expect(said.last, 'gate: OVER ITS LIMIT ONCE, measured again (TST-01)');
+    expect(said.last, 'gate: OVER ITS LIMIT ONCE, measured again');
     expect(said.first, 'gate: FAIL; ratio 2 under 1.500 OVER');
   });
 

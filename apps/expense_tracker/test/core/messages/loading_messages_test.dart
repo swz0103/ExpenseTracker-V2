@@ -60,8 +60,7 @@ void main() {
     expect(quarantineDetail(StateError('x')), 'StateError');
   });
 
-  test('the held upgrade says its cause as one sentence, closed once '
-      '(review 31, 7)', () {
+  test('the held upgrade says its cause as one sentence, closed once', () {
     // An error the person can act on: its sentence, then this page's.
     expect(
       upgradeHeldBody(

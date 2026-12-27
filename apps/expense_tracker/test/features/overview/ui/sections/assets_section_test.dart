@@ -5,7 +5,7 @@ import '../../../../support/places.dart';
 import '../../../../support/seeded_book.dart' show emptyBook;
 
 /// 總覽's 財務分布: a part picked on the map is named with its whole
-/// percent of the assets (review 16: percent call sites).
+/// percent of the assets (percent call sites).
 void main() {
   testWidgets('a part picked says its share of the assets', (tester) async {
     await show(

@@ -99,39 +99,30 @@ void main() {
     expect(() => monthReportCloses('<html>'), throwsFormatException);
   });
 
-  test(
-    'a busy or error reply is no month, not an empty one (review 52 #3)',
-    () {
-      for (final stat in ['很抱歉，目前線上人數過多，請您稍候再試', '查詢日期小於81年1月4日，請重新查詢!', '']) {
-        expect(
-          () => monthReportCloses({'stat': stat}),
-          throwsFormatException,
-          reason: stat,
-        );
-      }
+  test('a busy or error reply is no month, not an empty one', () {
+    for (final stat in ['很抱歉，目前線上人數過多，請您稍候再試', '查詢日期小於81年1月4日，請重新查詢!', '']) {
       expect(
-        () => monthReportCloses(<String, Object?>{}),
+        () => monthReportCloses({'stat': stat}),
         throwsFormatException,
+        reason: stat,
       );
-    },
-  );
+    }
+    expect(() => monthReportCloses(<String, Object?>{}), throwsFormatException);
+  });
 
-  test(
-    'a hung reply fails at its deadline and frees the host (review 63, 4)',
-    () async {
-      final hung = _Hung();
-      final gateway = MarketDataGateway(
-        transport: hung,
-        monthReportGap: Duration.zero,
-        requestDeadline: const Duration(milliseconds: 50),
-      );
-      final first = await gateway.monthCloses('2330', 2026, 9);
-      expect(first.state, MarketState.failed);
-      // The next month on the same host is asked, not left waiting.
-      await gateway.monthCloses('2330', 2026, 8);
-      expect(hung.asked, 2);
-    },
-  );
+  test('a hung reply fails at its deadline and frees the host', () async {
+    final hung = _Hung();
+    final gateway = MarketDataGateway(
+      transport: hung,
+      monthReportGap: Duration.zero,
+      requestDeadline: const Duration(milliseconds: 50),
+    );
+    final first = await gateway.monthCloses('2330', 2026, 9);
+    expect(first.state, MarketState.failed);
+    // The next month on the same host is asked, not left waiting.
+    await gateway.monthCloses('2330', 2026, 8);
+    expect(hung.asked, 2);
+  });
 }
 
 /// Never answers.

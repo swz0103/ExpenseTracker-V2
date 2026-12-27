@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 88, R88-4: a refund carries its purchase's tags (D65), days
+/// A refund carries its purchase's tags, days
 /// later. It is summed in the trip, but does not stretch the trip, take
 /// 標籤與商家's cover, or move the tag to a later year.
 void main() {
@@ -80,7 +80,7 @@ void main() {
     ]);
   });
 
-  test('review 88, R88-7: of a day\'s tags, the first written first, past '
+  test('of a day\'s tags, the first written first, past '
       '32 of them', () {
     final day = DateTime.utc(2026, 1, 10);
     final ledger = book([

@@ -50,8 +50,8 @@ class BackupHero extends StatelessWidget {
     final at = this.at;
     final now = AppClock.now();
     final days = at == null ? null : now.difference(at.toLocal()).inDays;
-    // Noted after the phone's clock (COR-02): stale, but how long ago is
-    // not known, so no count of days (review 159, R159-10).
+    // Noted after the phone's clock: stale, but how long ago is
+    // not known, so no count of days.
     final ahead = at != null && at.isAfter(now);
     final small = !on
         ? (at == null ? BackupWords.none : BackupWords.lastAt(backedUpWhen(at)))

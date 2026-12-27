@@ -221,7 +221,7 @@ void main() {
       await tap(tester, '匯出一份');
       expect(find.text('新的救援碼'), findsOneWidget);
       expect(find.textContaining('在新手機還原這份備份時要輸入它'), findsOneWidget);
-      // Kept sealed until put away (review 141 MED-1).
+      // Kept sealed until put away.
       expect(keys.seen, 0);
       await tap(tester, '存好了');
       expect(keys.seen, 1);
@@ -233,7 +233,7 @@ void main() {
       expect(find.text('已匯出備份檔，還原時輸入你抄下的救援碼'), findsOneWidget);
     });
 
-    testWidgets('review 147 LOW-1: tapped twice while the code is made, '
+    testWidgets('tapped twice while the code is made, '
         'one code, one panel', (tester) async {
       final hold = keys.holdCode = Completer<void>();
       await open(tester);
@@ -260,7 +260,7 @@ void main() {
       expect(find.textContaining('之前的救援碼不再適用'), findsOneWidget);
     });
 
-    testWidgets('review 134 #5: says how many backups the app keeps on the '
+    testWidgets('says how many backups the app keeps on the '
         'phone', (tester) async {
       await open(tester);
       expect(find.textContaining('手機裡還自動留著'), findsNothing);
@@ -270,7 +270,7 @@ void main() {
       expect(find.textContaining('手機裡還自動留著 20 份（1.5 MB）'), findsOneWidget);
     });
 
-    testWidgets('review 137 #5: the count is made away from the build, '
+    testWidgets('the count is made away from the build, '
         'counted again once a backup is made, and none shown when it '
         'cannot be counted', (tester) async {
       keys
@@ -287,7 +287,7 @@ void main() {
       expect(find.textContaining('手機裡還自動留著'), findsNothing);
     });
 
-    testWidgets('review 139 LOW-5, 142 LOW-7: counted again once the '
+    testWidgets('counted again once the '
         'manager tells its backups changed, even after the app came back '
         'to the front; not each time the section is drawn anew, nor on '
         'coming back alone', (tester) async {
@@ -320,7 +320,7 @@ void main() {
       expect(find.text('已匯出備份檔'), findsOneWidget);
     });
 
-    testWidgets('after an export the page no longer says 還沒有備份 (F46)', (
+    testWidgets('after an export the page no longer says 還沒有備份', (
       tester,
     ) async {
       keys.hasPassword = true;
@@ -366,7 +366,7 @@ void main() {
 
   group('Google 雲端硬碟', () {
     testWidgets('linking a ledger without a password shows the code made '
-        'for it, put away only by 存好了 (review 141 MED-1)', (tester) async {
+        'for it, put away only by 存好了', (tester) async {
       final sync = drive();
       addTearDown(sync.dispose);
       await open(tester, drive: sync);
@@ -378,7 +378,7 @@ void main() {
       expect(keys.seen, 1);
     });
 
-    testWidgets('review 147 LOW-1: the tick tapped twice while the code is '
+    testWidgets('the tick tapped twice while the code is '
         'made makes one', (tester) async {
       final hold = keys.holdCode = Completer<void>();
       final sync = drive();
@@ -406,12 +406,12 @@ void main() {
       expect(find.text('上次備份'), findsWidgets);
       expect(find.textContaining('今天'), findsWidgets);
       expect(find.text('沒有自動備份'), findsNothing);
-      // Which Google account it goes to (F90).
+      // Which Google account it goes to.
       expect(find.text('帳號'), findsOneWidget);
       expect(find.text('me@example.com'), findsOneWidget);
 
-      // One more at once, and when they go by themselves (A56, G05): one
-      // button to a screen reader, without its › (G26).
+      // One more at once, and when they go by themselves: one
+      // button to a screen reader, without its ›.
       expect(find.textContaining('· 每天自動一次'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^現在備份，.*每天自動一次$')), findsOneWidget);
       expect(find.bySemanticsLabel('收據照片'), findsOneWidget);
@@ -430,7 +430,7 @@ void main() {
     });
 
     testWidgets('with the photos, backups wait for Wi-Fi unless the person '
-        'turns that off (AND-05)', (tester) async {
+        'turns that off', (tester) async {
       preferences.update(driveLinked: true, drivePhotos: true);
       var onWifi = false;
       var sent = 0;
@@ -492,7 +492,7 @@ void main() {
       expect(find.text('已備份到「備份」，之後每週自動備份'), findsOneWidget);
       expect(folder.files, hasLength(1));
       expect(backup.daily, isFalse);
-      // A choice, not a change at once (A56, F94).
+      // A choice, not a change at once.
       await tap(tester, '多久一次');
       expect(backup.daily, isFalse);
       await tap(tester, '每天');
@@ -523,7 +523,7 @@ void main() {
       expect(find.textContaining('已備份到「備份」'), findsOneWidget);
     });
 
-    testWidgets('R37: a folder that refuses is said on its card with '
+    testWidgets('a folder that refuses is said on its card with '
         '重新選擇; choosing a folder takes it away', (tester) async {
       final folder = FakeFolder();
       final backup = phone(folder);
@@ -577,8 +577,8 @@ void main() {
       (const Duration(hours: 3), 'hours'),
       (const Duration(days: 2), 'days'),
     ]) {
-      testWidgets('review 159 R159-10: a backup noted $name after the '
-          "phone's clock (COR-02) asks to check the time, with no count of "
+      testWidgets('a backup noted $name after the '
+          "phone's clock asks to check the time, with no count of "
           'days', (tester) async {
         await hero(tester, now.add(ahead));
         expect(find.textContaining('沒備份'), findsNothing);

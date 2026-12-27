@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/core/messages/key_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D15: what is said of the backups sealed with keys a reset replaced.
+/// What is said of the backups sealed with keys a reset replaced.
 void main() {
   test('each place with how many and their dates, and what becomes of '
       'them', () {
@@ -19,7 +19,7 @@ void main() {
         (label: '這支手機', value: '1 份', detail: '2026/11/22'),
       ],
     );
-    // Review 22 finding 2: the chosen folder and the kept databases too;
+    // The chosen folder and the kept databases too;
     // of more than two, the oldest and the newest.
     expect(
       KeyWords.oldBackupsFound(

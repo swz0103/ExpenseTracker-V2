@@ -119,7 +119,7 @@ final builtPlaces = <Place>[
     await tester.testTextInput.receiveAction(TextInputAction.go);
     // The key is tried in real time, a step a frame: waited for until the
     // screen says the password is wrong (3 s at most), not a fixed 3 s
-    // each time the place is opened (review 159 R159-4); then the 3 s of
+    // each time the place is opened; then the 3 s of
     // frames the words come in with, as before.
     final waited = Stopwatch()..start();
     while (find.text(_wrongPassword).evaluate().isEmpty &&
@@ -251,9 +251,8 @@ final builtPlaces = <Place>[
     ),
   ),
 
-  // The import's question of a name of two accounts, asked and answered
-  // (COR-01): shown only once a file is read, so built here (review 128,
-  // LOW-4).
+  // The import's question of a name of two accounts, asked and answered:
+  // shown only once a file is read, so built here.
   for (final answered in [false, true])
     Place(
       answered ? 'import account answered' : 'import account question',

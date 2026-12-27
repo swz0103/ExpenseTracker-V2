@@ -8,7 +8,7 @@ import '../repositories/market_data_repository.dart';
 /// worth in whole NT$: at the close [datedWorth] finds for [day], else
 /// at the holding's price today in today's shares
 /// ([HoldingReader.inTodaysShares]). The one valuation of shares held on
-/// a day (ARC-06, `balance-net-worth`): the app's net worth
+/// a day (`balance-net-worth`): the app's net worth
 /// (`BalanceService.netWorth`, the shares then counted) asks it.
 int sharesWorth({
   required HoldingReader holdings,
@@ -27,10 +27,10 @@ int sharesWorth({
     timesPrice(holdings.inTodaysShares(held.code, day, counted), held.price);
 
 /// What [counted] shares of [code], as counted at the end of [day], are
-/// worth in whole NT$ at a close older than the latest (D58, D105): the
+/// worth in whole NT$ at a close older than the latest: the
 /// close of [day], else of the nearest earlier day kept, in that day's
-/// shares, or, for a close fetched on a later day, in the shares of then
-/// (D123). Null when the close found is the latest kept, or none is kept
+/// shares, or, for a close fetched on a later day, in the shares of then.
+/// Null when the close found is the latest kept, or none is kept
 /// for [day] or before: the holding's price today then values them, in
 /// today's shares, as the holdings show them ([sharesWorth]).
 int? datedWorth({
@@ -45,7 +45,7 @@ int? datedWorth({
   final of = close.of;
   if (of == null || of == market.history.closes.latestOf(code)) return null;
   // A close fetched on a later day is a price of the shares after the
-  // splits before that day (D123).
+  // splits before that day.
   final fetchedOn = market.history.closeFetchedOn(code, of)?.asUtcMidnight;
   return timesPrice(
     holdings.inSharesOf(

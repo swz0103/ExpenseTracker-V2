@@ -11,4 +11,3 @@
 ## 不做什麼
 
 - 不宣告畫面的點（在 `packages/shell` 的 `ShellPoints`）；不認得任何模組。
-- 曾經放著的分錄（`Journal`、`BookReader`、資產負債的 `sheetClaims`、估值的 `valuers`）已於 2026-12 移除（[ADR-0014](../../docs/adr/0014-journal-beside-records.md) 的結論）。

@@ -43,7 +43,7 @@ void main() {
   test('記一筆 offers every merchant written, and 商家 lists only those '
       'spent at, whichever is asked first', () {
     // Both were kept under ('merchants', today): the 商家 tab, opened
-    // after 記一筆, listed an income's 公司 with 0 visits (R97-2), and
+    // after 記一筆, listed an income's 公司 with 0 visits, and
     // 記一筆, opened after it, lost 公司.
     final pickerFirst = book();
     expect(pickerFirst.nameService.merchantPicks, ['公司', '早餐店']);

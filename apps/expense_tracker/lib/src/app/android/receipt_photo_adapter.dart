@@ -25,7 +25,7 @@ final class AndroidReceipts implements ReceiptImages {
   final FileBox box;
 
   /// Told when the photo the camera left could not be taken back
-  /// (QuietFailures, D84).
+  /// (QuietFailures).
   final void Function(QuietStep step) failed;
 
   Directory get _folder => Directory('${directory.path}/${AppFiles.receipts}');

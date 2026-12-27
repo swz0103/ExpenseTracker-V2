@@ -11,7 +11,7 @@ import 'package:ledger_investments/src/feature/investments_page_book.dart';
 
 import '../support/fake_investments.dart';
 
-/// Review 143 MED-1: with 隱藏金額 on, the book's own direction is hidden
+/// With 隱藏金額 on, the book's own direction is hidden
 /// on 投資 and a holding's page as on 總覽 (docs/product.md): a book
 /// that gained and one that lost, their stocks moving alike, look and read
 /// the same but for the sizes of their percents. The stocks' own moves
@@ -149,7 +149,7 @@ void main() {
     });
   }
 
-  // Review 146 LOW-1: 總覽 hid each holding's way while 投資 and a
+  // 總覽 hid each holding's way while 投資 and a
   // holding's page showed it in red or green with its sign, and with one
   // holding that is the book's own. Hidden, a stock that rose today and
   // one that fell look and read the same on both pages too.
@@ -177,7 +177,7 @@ void main() {
     });
   }
 
-  // Review 146 LOW-5: 已實現 on a sold-out page was read with its sign as
+  // 已實現 on a sold-out page was read with its sign as
   // written, and dots as dots; on the dividends card, 正 for a gain.
   for (final (page, at) in [('2317', '已賣光'), ('2330', '股息')]) {
     testWidgets('$at: 已實現 is read 賺 or 賠, 金額已隱藏 while hidden', (tester) async {

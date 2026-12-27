@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:ledger_entries/rules.dart';
 import 'package:test/test.dart';
 
-/// Review 18: [namesOnLoops] and [topOf] against a brute force over
+/// [namesOnLoops] and [topOf] against a brute force over
 /// random parent maps of up to seven names: self-parents, loops of one
 /// or more, tails running into loops and parents that are not names.
 void main() {

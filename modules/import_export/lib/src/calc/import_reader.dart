@@ -33,18 +33,18 @@ final class ImportReader {
   final String fallback;
 
   /// How the file writes its 支出 amounts, found from all its lines
-  /// before the first is read (D139).
+  /// before the first is read.
   final SpendingSigns signs;
 
   /// Whether some 支出 of the file is below zero ([Import.negativeSpending]).
   final bool negativeSpending;
 
-  /// What a positive amount is, for a file with no 類型 column (D155):
+  /// What a positive amount is, for a file with no 類型 column:
   /// as spending, every line is read as a 支出 of a plain file.
   final UntypedReading? reading;
 
-  /// Whether the lines with no 類型 are mostly negative, counted as D139
-  /// counts a signed file (review 110, R110-6).
+  /// Whether the lines with no 類型 are mostly negative, counted as
+  /// counts a signed file.
   final bool mostlyNegative;
 
   /// Whether most of the file's 支出 lines are negative but too few to
@@ -53,7 +53,7 @@ final class ImportReader {
   /// then asked about, unticked, not booked as income in silence.
   final bool fewSigned;
 
-  /// The accounts the file's lines name, found or added (COR-01).
+  /// The accounts the file's lines name, found or added.
   final ImportAccounts accounts;
 
   /// How many lines were read: all held while a question waits.
@@ -81,11 +81,11 @@ final class ImportReader {
   /// The lines read, with the line each came from.
   final _found = <(int, Entry)>[];
 
-  /// The lines the person decides on (D147), by entry id.
+  /// The lines the person decides on, by entry id.
   final _doubtful = <String, DoubtfulLine>{};
 
   /// The refunds read of a purchase the book holds as this very line with
-  /// no mark and no line of the file for it (R84-9), by entry id: that
+  /// no mark and no line of the file for it, by entry id: that
   /// purchase, asked about.
   final _maybe = <String, Entry>{};
 
@@ -115,8 +115,8 @@ final class ImportReader {
 
   /// The account of the line of [cell], of the kind [named], its amount in
   /// [currency]. Null for a name of more than one account: the line is held
-  /// until the person says which (COR-01); a transfer's receiving account
-  /// asked about at once too, all asked in one go (review 118, R118-4).
+  /// until the person says which; a transfer's receiving account
+  /// asked about at once too, all asked in one go.
   String? _accountOf(LineCell cell, LineKind? named, String? currency) {
     final account = accounts.find(
       cell(ExchangeColumn.account),
@@ -150,7 +150,7 @@ final class ImportReader {
       return (null, importRepeatedIdWords(written));
     }
     // Rule 1 of the matching: a 編號 the book holds is that entry, which
-    // no other line can then be (review 105, R105-2).
+    // no other line can then be.
     if (book.entry(written) case final held?) {
       _matches.claim(held, asSpending: held.mark == EntryMark.readAsSpending);
       _refunds.byFileId[written] = held;
@@ -168,7 +168,7 @@ final class ImportReader {
 
   /// The group the entries of the 群組 [written] are kept under: the one
   /// written while neither the book nor its trash has an entry of it, so
-  /// an entry read never joins a group of the book (review 37 2); a new
+  /// an entry read never joins a group of the book; a new
   /// one otherwise, the same for every line of the file that writes it.
   String? _groupNamed(String written) {
     if (written.isEmpty) return null;
@@ -189,7 +189,7 @@ final class ImportReader {
     if (refused != null) return refused;
     final (:day, kind: written, :dayTrade, :mark) = head!;
     // A line with no 類型, the column missing or its cell blank, read as
-    // the person said (D155; review 110, R110-1): as spending, a 支出 of
+    // the person said: as spending, a 支出 of
     // a plain file, whatever the signs of the typed lines.
     final blank = written == null;
     final named =
@@ -204,7 +204,7 @@ final class ImportReader {
     if (_entries.currencyRefused(account, currency) case final why?) return why;
     final from = _entries.account(account);
     // Of a file writing codes, an amount of none is in NT\$: never read
-    // in a foreign account's own (review 123, R123-3).
+    // in a foreign account's own.
     if (currency == null && accounts.codes && from.foreign) {
       return importUncodedWords(from.name, kept: from.currency);
     }
@@ -236,7 +236,7 @@ final class ImportReader {
     final note = cell(ExchangeColumn.note);
     // The entry is made, and matched to the book, once the whole file is
     // read ([result]): one pass of rules, whatever order the lines come
-    // in (review 105).
+    // in.
     _lines.add(
       ReadLine(
         line: line,
@@ -262,7 +262,7 @@ final class ImportReader {
   /// Whether [l] is the spending a positive 支出 was booked as, one of a
   /// signed file or a line marked 改記支出 (the app's own export), and the
   /// book holds it ([BookMatches.bookedAsSpending]): claimed, the line left
-  /// out as in the book (review 80, 1).
+  /// out as in the book.
   bool _claimedAsSpending(ReadLine l) {
     final reads =
         l.kind == LineKind.refund &&
@@ -292,9 +292,9 @@ final class ImportReader {
       dayTrade: dayTrade,
     );
     final made = linked(entry);
-    // D147: the same line read as spending, for the person to choose;
-    // marked so a later import of the line finds it in the book (review
-    // 83, 2), whatever mark the file gives the line.
+    // The same line read as spending, for the person to choose;
+    // marked so a later import of the line finds it in the book,
+    // whatever mark the file gives the line.
     final spent = _entries.spent;
     final other = spent == null
         ? null
@@ -303,15 +303,15 @@ final class ImportReader {
     // The spending reading is checked as well, so what the book would
     // refuse of it (a split that does not add up, instalments) is said on
     // its line and not offered, rather than refusing the whole import
-    // once it is chosen (review 80, 6).
+    // once it is chosen.
     final otherFailure = other == null
         ? null
         : book.validate(other, holdings: false, opening: accounts.made);
     // Rule 2 of the matching: one entry of the book stands for one line
-    // of the file (review 4 F10): two lunches of 120 the same day, one
+    // of the file: two lunches of 120 the same day, one
     // kept, bring in the other. A line booked as spending from a positive
     // 支出 takes such an entry first, any other line only one not so
-    // marked, never one another line has (review 105, R105-1, R105-2).
+    // marked, never one another line has.
     if (_matches.heldAs(made) case final held?) {
       _matches.claim(held, asSpending: false);
       if (fileId.isNotEmpty) _refunds.byFileId[fileId] = held;
@@ -319,7 +319,7 @@ final class ImportReader {
     }
     // A reversal of a purchase the book holds as this very line, with no
     // mark, no refund and no line of the file for it, may be that line
-    // booked as spending by a D147 build before the mark (R84-9): still
+    // booked as spending by a version before the mark: still
     // read as the refund, ticked, and asked about, never left silent.
     final twin = _entries.askedTwin;
     _refunds.add(made);
@@ -381,13 +381,13 @@ final class ImportReader {
   final _untyped = <String, (Entry, String)>{};
 
   /// Each line with no 類型 the book holds the other way round: likely
-  /// the file read before with the other answer (D155). Asked, unticked,
-  /// not booked twice in silence (review 110, R110-2).
+  /// the file read before with the other answer. Asked, unticked,
+  /// not booked twice in silence.
   ///
-  /// Looked for once every line is built (review 113, R113-2), so no
+  /// Looked for once every line is built, so no
   /// book entry a line of the file is counts, whatever order the lines
   /// come in; the lines in the file's order, each book entry the reason
-  /// for one line at most (R113-5).
+  /// for one line at most.
   Iterable<Import?> _otherWay() sync* {
     final taken = <String>{};
     for (final l in _lines) {
@@ -406,8 +406,8 @@ final class ImportReader {
   /// a long file can be read a slice at a time, then the import, last.
   Iterable<Import?> result() sync* {
     // A name of more than one account, the person not having said which:
-    // nothing read, nor guessed at, until then (COR-01), as a file of no
-    // 類型 waits (D155).
+    // nothing read, nor guessed at, until then, as a file of no
+    // 類型 waits.
     final asking = accounts.questions;
     if (asking.isNotEmpty) {
       yield Import(
@@ -426,7 +426,7 @@ final class ImportReader {
     yield* _imported(order);
   }
 
-  /// The matching, the whole file read (review 105), a step a line.
+  /// The matching, the whole file read, a step a line.
   Iterable<Import?> _matched() sync* {
     // rule 1, a 編號 the book holds, was applied as each line was read.
     // Rule 2: the lines booked as spending from a positive 支出 claim the
@@ -466,7 +466,7 @@ final class ImportReader {
     }
     final days = byDay.keys.toList()..sort();
     // Each day's in the file's order, whatever order the lines were made
-    // in (review 105, R105-5): a day's places sorted by line, a day at a
+    // in: a day's places sorted by line, a day at a
     // time.
     for (final day in days) {
       byDay[day]!.sort((a, b) => _found[a].$1.compareTo(_found[b].$1));
@@ -506,7 +506,7 @@ final class ImportReader {
       for (final (name, _) in e.parts) {
         cats.add(name);
       }
-      // The other reading's categories, for a tick to find (D147).
+      // The other reading's categories, for a tick to find.
       if (_doubtful[e.id]?.other case final other?) {
         cats.add(other.category);
         for (final (name, _) in other.parts) {
@@ -514,8 +514,8 @@ final class ImportReader {
         }
       }
     }
-    // Asked about (R84-9): a refund of an exact twin no line of the file
-    // is (review 88, R88-2).
+    // Asked about: a refund of an exact twin no line of the file
+    // is.
     final held = {for (final e in kept) e.id: ?_maybe[e.id]};
     // Each line's note in the file's order.
     final problems = [..._problems.indexed]

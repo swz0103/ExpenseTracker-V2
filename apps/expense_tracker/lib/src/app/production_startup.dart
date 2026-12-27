@@ -14,7 +14,7 @@ import '../core/platform/unlock_attempts.dart';
 import '../core/time/app_clock.dart';
 import 'platform.dart';
 
-/// The only production composition (code audit C-01): the encrypted ledger
+/// The only production composition: the encrypted ledger
 /// in [directory], opened through [Startup]. The memory preview is not
 /// reachable from here; a test walks the imports to keep it that way.
 /// Every password set is held to the vault's one policy
@@ -55,7 +55,7 @@ Startup productionStartup(
 /// Notes that making the book again as it opened failed
 /// ([LedgerVault.salvageFailed]), under the step its damage report notes
 /// it under: else an opening that found the phone full left no word of
-/// why in the diagnostics (WP11-E).
+/// why in the diagnostics.
 void noteSalvageFailed(Object error, StackTrace stack) =>
     ErrorLog.instance.record(ErrorSteps.salvageNotMade, error, stack);
 

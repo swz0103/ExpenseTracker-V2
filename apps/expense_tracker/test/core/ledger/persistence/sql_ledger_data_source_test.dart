@@ -108,7 +108,7 @@ void main() {
     expect(workerUs, lessThanOrEqualTo(us));
   });
 
-  test('a loan\'s terms (D142, kept by account id) come back with it, '
+  test('a loan\'s terms (kept by account id) come back with it, '
       'through a rename and an undo of a removal', () async {
     final ledger = await reopen();
     const terms = LoanTerms(
@@ -292,7 +292,7 @@ void main() {
     expect(ledger.entries.all.single.category, '其他支出');
   });
 
-  test('every undo (D82) is kept: the book reads back as before', () async {
+  test('every undo is kept: the book reads back as before', () async {
     var ledger = await reopen();
     final cash = ledger.accounts.all.first;
     final spare = Account(ledger.newId(), '零用', AccountKind.cash, 0);
@@ -359,79 +359,82 @@ void main() {
     }
   });
 
-  test('a change written apart keeps the same rows as one written at once '
-      '(DAT-03)', () async {
-    // Two books on the same clock: one writes every change apart (from
-    // one record), the other every change at once.
-    final apart = EncryptedDatabase.open(file, key);
-    final other = EncryptedDatabase.open(
-      File('${directory.path}/other.db'),
-      key,
-    );
-    addTearDown(apart.close);
-    addTearDown(other.close);
-    final sources = [
-      SqlLedgerDataSource(apart, clock: clock(), writeApartFrom: 1),
-      SqlLedgerDataSource(other, clock: clock(), writeApartFrom: 1 << 30),
-    ];
-    for (final s in sources) {
-      await s.load();
-    }
-    // Ids of their own: the starting accounts and categories of each book
-    // are made with new ids, so only these rows are compared.
-    const account = Account('wallet', '零錢', AccountKind.cash, 0);
-    Entry lunch(int i) => Entry(
-      id: 'e$i',
-      date: DateTime.utc(2026, 10, 1 + i),
-      type: EntryType.expense,
-      amount: 100 + i,
-      account: account.id,
-      category: '午餐',
-      merchant: '全聯',
-    );
-    final batches = [
-      WriteBatch(
-        accounts: [account],
-        entries: [for (var i = 0; i < 3; i++) lunch(i)],
-        receipts: {'e0': 'e0.etr'},
-        drafts: {'expense': '{"amount":"12"}'},
-      ),
-      WriteBatch(
-        entries: [lunch(1).withLabels(merchant: '全聯福利中心')],
-        trash: [Trashed(lunch(2), DateTime.utc(2026, 10, 4))],
-        dropped: [(Collection.entry, 'e2')],
-        receipts: {'e0': null},
-        drafts: {'expense': null},
-      ),
-    ];
-    for (final batch in batches) {
+  test(
+    'a change written apart keeps the same rows as one written at once',
+    () async {
+      // Two books on the same clock: one writes every change apart (from
+      // one record), the other every change at once.
+      final apart = EncryptedDatabase.open(file, key);
+      final other = EncryptedDatabase.open(
+        File('${directory.path}/other.db'),
+        key,
+      );
+      addTearDown(apart.close);
+      addTearDown(other.close);
+      final sources = [
+        SqlLedgerDataSource(apart, clock: clock(), writeApartFrom: 1),
+        SqlLedgerDataSource(other, clock: clock(), writeApartFrom: 1 << 30),
+      ];
       for (final s in sources) {
-        await s.keep(batch);
+        await s.load();
       }
-    }
-    // A note of a deletion names its book's count of time, of its own.
-    String same(String shelf, String body) => shelf == 'gone'
-        ? jsonEncode((jsonDecode(body) as Map)..remove('clock'))
-        : body;
-    List<(String, String, String)> rows(EncryptedDatabase db) => [
-      for (final r in db.rows())
-        if (r.shelf != 'category' && (r.shelf != 'account' || r.id == 'wallet'))
-          (r.shelf, r.id, same(r.shelf, r.body)),
-    ];
-    expect(rows(apart), rows(other));
-    // The wallet, e0 and e1, e2 in the trash and the note of its going;
-    // the photo and the form put aside were taken away again.
-    expect(
-      [for (final (shelf, id, _) in rows(apart)) '$shelf/$id'],
-      ['account/wallet', 'entry/e0', 'entry/e1', 'trash/e2', 'gone/entry/e2'],
-    );
-    // A new book's first write, then the two changes.
-    expect((apart.revision, other.revision), (3, 3));
-    expect(apart.busyApart, isFalse);
-  });
+      // Ids of their own: the starting accounts and categories of each book
+      // are made with new ids, so only these rows are compared.
+      const account = Account('wallet', '零錢', AccountKind.cash, 0);
+      Entry lunch(int i) => Entry(
+        id: 'e$i',
+        date: DateTime.utc(2026, 10, 1 + i),
+        type: EntryType.expense,
+        amount: 100 + i,
+        account: account.id,
+        category: '午餐',
+        merchant: '全聯',
+      );
+      final batches = [
+        WriteBatch(
+          accounts: [account],
+          entries: [for (var i = 0; i < 3; i++) lunch(i)],
+          receipts: {'e0': 'e0.etr'},
+          drafts: {'expense': '{"amount":"12"}'},
+        ),
+        WriteBatch(
+          entries: [lunch(1).withLabels(merchant: '全聯福利中心')],
+          trash: [Trashed(lunch(2), DateTime.utc(2026, 10, 4))],
+          dropped: [(Collection.entry, 'e2')],
+          receipts: {'e0': null},
+          drafts: {'expense': null},
+        ),
+      ];
+      for (final batch in batches) {
+        for (final s in sources) {
+          await s.keep(batch);
+        }
+      }
+      // A note of a deletion names its book's count of time, of its own.
+      String same(String shelf, String body) => shelf == 'gone'
+          ? jsonEncode((jsonDecode(body) as Map)..remove('clock'))
+          : body;
+      List<(String, String, String)> rows(EncryptedDatabase db) => [
+        for (final r in db.rows())
+          if (r.shelf != 'category' &&
+              (r.shelf != 'account' || r.id == 'wallet'))
+            (r.shelf, r.id, same(r.shelf, r.body)),
+      ];
+      expect(rows(apart), rows(other));
+      // The wallet, e0 and e1, e2 in the trash and the note of its going;
+      // the photo and the form put aside were taken away again.
+      expect(
+        [for (final (shelf, id, _) in rows(apart)) '$shelf/$id'],
+        ['account/wallet', 'entry/e0', 'entry/e1', 'trash/e2', 'gone/entry/e2'],
+      );
+      // A new book's first write, then the two changes.
+      expect((apart.revision, other.revision), (3, 3));
+      expect(apart.busyApart, isFalse);
+    },
+  );
 
   test('a change kept while a backup reads the book waits for the read, '
-      'and is kept after it (D41)', () async {
+      'and is kept after it', () async {
     final s = EncryptedDatabase.open(file, key);
     store = s;
     final source = SqlLedgerDataSource(s, clock: clock());
@@ -460,7 +463,7 @@ void main() {
   });
 
   test('a backup starting the moment the last one ends does not come '
-      'between the wait and the write (D41)', () async {
+      'between the wait and the write', () async {
     final s = EncryptedDatabase.open(file, key);
     store = s;
     final source = SqlLedgerDataSource(s, clock: clock());
@@ -507,7 +510,7 @@ void main() {
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
     // 30 days to the minute after the deletion, by the time that passed
-    // (a test's clock is its own uptime, COR-03).
+    // (a test's clock is its own uptime).
     now = DateTime.utc(2026, 11, 3, 3, 59);
     ledger = await reopen();
     expect(ledger.trash.all, hasLength(1));
@@ -553,7 +556,7 @@ void main() {
     }
   });
 
-  test('FIX-R41: a backup row a later version wrote is let through, to be '
+  test('a backup row a later version wrote is let through, to be '
       'kept aside', () {
     // A shelf this version does not read, whatever it holds.
     expect(SqlLedgerDataSource.shelvesRead, isNot(contains('castle')));
@@ -572,7 +575,7 @@ void main() {
     );
   });
 
-  test('FIX-R41: a backup with rows a later version wrote restores; they '
+  test('a backup with rows a later version wrote restores; they '
       'are kept aside, the rest opens', () async {
     final opened = EncryptedDatabase.open(file, key);
     store = opened;
@@ -630,7 +633,7 @@ void main() {
     expect(into.row('entry', 'later'), isNotNull);
   });
 
-  test('a malformed backup row is a FormatException naming it (DAT-13)', () {
+  test('a malformed backup row is a FormatException naming it', () {
     final cases = {
       // A version that is no number, or no finite one.
       'entry': [

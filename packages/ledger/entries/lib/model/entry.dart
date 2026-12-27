@@ -15,7 +15,7 @@ const transferCategory = '轉帳';
 
 /// The category an entry of [type] is kept under, given [category]: a
 /// transfer with none carries [transferCategory]. The one rule for it,
-/// as the book is read and as a form saves (D80), so opening a transfer
+/// as the book is read and as a form saves, so opening a transfer
 /// and saving it unchanged changes nothing.
 String keptCategory(EntryType type, String category) =>
     type == EntryType.transfer && category.trim().isEmpty
@@ -33,7 +33,7 @@ const dividendCategory = '股息收入';
 /// transfer's.
 const feeCategory = '其他支出';
 
-/// The category a loan repayment's interest is spending under (D131): the
+/// The category a loan repayment's interest is spending under: the
 /// fee of a transfer into a loan ([Entry.feeAs]). A starter category.
 const interestCategory = '利息';
 
@@ -41,15 +41,15 @@ const interestCategory = '利息';
 /// cashback or money a reconcile found: [feeCategory]'s twin.
 const otherIncomeCategory = '其他收入';
 
-/// The note of a reconciliation adjustment (對帳調整, D130), written when
+/// The note of a reconciliation adjustment (對帳調整), written when
 /// the balance the person counts differs from the book's.
 const reconcileNote = '對帳調整';
 
 /// What an entry does. Buys, sells and dividends are investment entries.
 enum EntryType { expense, income, transfer, buy, sell, dividend }
 
-/// What an entry is besides its type, for the figures that count it
-/// (D52): known by this, never by a tag's words, so renaming a tag
+/// What an entry is besides its type, for the figures that count it:
+/// known by this, never by a tag's words, so renaming a tag
 /// changes no figure.
 enum EntryMark {
   /// A card's cashback, credited as income on the card.
@@ -63,12 +63,12 @@ enum EntryMark {
   invoice,
 
   /// A positive 支出 of a signed file the person booked as spending
-  /// (D147, 改記成支出): what tells a later import of that line that it is
-  /// in the book already, not a refund of it (review 83, 2). Spending
+  /// (改記成支出): what tells a later import of that line that it is
+  /// in the book already, not a refund of it. Spending
   /// typed in or imported otherwise never has it.
   readAsSpending,
 
-  /// A reconciliation adjustment (對帳調整, D154), written by 對帳 and a
+  /// A reconciliation adjustment (對帳調整), written by 對帳 and a
   /// balance typed into an account's form: it counts as neither spending
   /// nor income whatever its note ([Entry.isReconciliation]). An older
   /// app reads it as no mark and keeps it.
@@ -77,8 +77,8 @@ enum EntryMark {
 
 /// One line of the book, in the smallest unit of its account's currency
 /// (whole NT$ for most). What most entries leave as it is (a stock, a fee,
-/// a group, ...) is kept beside it in [_More], made only when one is set
-/// (WP4-M1); its date and amount are counted as read ([EntryReads]).
+/// a group, ...) is kept beside it in [_More], made only when one is set;
+/// its date and amount are counted as read ([EntryReads]).
 final class Entry {
   Entry({
     required this.id,
@@ -194,7 +194,7 @@ final class Entry {
   /// A sale closing a position opened the same day (當日沖銷), whose
   /// securities transaction tax is the day-trade rate of the dated table
   /// (`TaiwanRates.dayTradeTax`) while that rate lasts. Only a sale may
-  /// be one (D6); kept by the model and commands, with no field on screen
+  /// be one; kept by the model and commands, with no field on screen
   /// yet.
   bool get dayTrade => _more?.dayTrade ?? false;
 
@@ -217,22 +217,21 @@ final class Entry {
 
   /// For a transfer: the category its [fee] is spending under; null for
   /// [feeCategory]. A loan repayment books its interest this way, the
-  /// transfer itself being the principal (D131: [interestCategory]).
+  /// transfer itself being the principal ([interestCategory]).
   String? get feeAs => _more?.feeAs;
 
   /// For a repayment into a loan: the period it pays, counted from 1, as
-  /// the person said it (D144); null when not said.
+  /// the person said it; null when not said.
   int? get loanPeriod => _more?.loanPeriod;
   bool get isRefund => refundOf != null;
 
-  /// A reconciliation adjustment (D154, replacing D130's provisional
-  /// spending or income): it moves the balance, and so net worth, to what
-  /// the person counted, and is neither spending nor income, so the
+  /// A reconciliation adjustment: it moves the balance, and so net worth, to
+  /// what the person counted, and is neither spending nor income, so the
   /// reports, budgets and tags leave it out.
   ///
   /// One marked [EntryMark.reconciliation] is one, an expense or an income,
   /// whatever its note or category: renaming it changes nothing. One with
-  /// no mark is told by D130's shape, which books kept before the mark
+  /// no mark is told by its shape, which books kept before the mark
   /// hold: an expense under [feeCategory] or an income under
   /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
   /// instalments. Those are not rewritten (no book step, nothing an older
@@ -245,7 +244,7 @@ final class Entry {
     _ => false,
   };
 
-  /// Whether this entry has D130's shape of a reconciliation adjustment,
+  /// Whether this entry has the shape of a reconciliation adjustment,
   /// as books kept before [EntryMark.reconciliation] hold it.
   bool get isReconciliationByShape =>
       note == reconcileNote &&
@@ -313,7 +312,7 @@ final class Entry {
   };
 
   /// [spending] by category: the parts of a split, a transfer's fee under
-  /// [feeCategory]; a refund's parts give back (D65).
+  /// [feeCategory]; a refund's parts give back.
   List<(String, int)> get spendingParts {
     if (spending == 0) return const [];
     if (type == EntryType.transfer) return [(feeAs ?? feeCategory, fee)];
@@ -385,7 +384,7 @@ final class Entry {
   /// This entry as one of those written together as [group] (none when
   /// null), under [id] and for [amount] when given: a part of the whole,
   /// whose worth at home ([home]) is then the same part of the whole's,
-  /// rounded half away from zero (review 43 #6).
+  /// rounded half away from zero.
   Entry inGroup(String? group, {String? id, int? amount}) => _with(
     id: id,
     amount: amount,
@@ -416,7 +415,7 @@ final class Entry {
       _with(group: group, recurring: recurring, mark: mark, dayTrade: dayTrade);
 
   /// This refund with what it gives back of its spending as that
-  /// spending now stands (D126): the [account] it went back to, its
+  /// spending now stands: the [account] it went back to, its
   /// [category], [parts], [tags] and worth at [home].
   Entry withShare({
     required String account,
@@ -495,7 +494,7 @@ T _kept<T>(Object? given, T kept) =>
     identical(given, _keep) ? kept : given as T;
 
 /// The fields of an [Entry] most entries leave as they are, kept apart
-/// so a plain one carries one reference for them all (WP4-M1).
+/// so a plain one carries one reference for them all.
 final class _More {
   const _More({
     required this.holding,

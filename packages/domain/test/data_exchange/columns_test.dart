@@ -33,7 +33,7 @@ void main() {
       '退款對象',
       '群組',
       '定期',
-      // COR-01: what tells two accounts of one name apart.
+      // What tells two accounts of one name apart.
       '帳戶編號',
       '轉入帳戶編號',
     ]);
@@ -62,8 +62,7 @@ void main() {
       expect(header.cell(['120'], ExchangeColumn.date), '');
     });
 
-    test('takes another app\'s name for the kind when it has no 類型 '
-        '(A56, G23)', () {
+    test('takes another app\'s name for the kind when it has no 類型', () {
       for (final name in ['收支', '收/支', '收／支', '收支類型']) {
         final header = ExchangeHeader(['日期', '金額', name]);
         final row = ['2026-10-01', '120', '支出'];

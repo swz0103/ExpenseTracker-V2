@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// F66: what the phone answers a scan with becomes an outcome the form
+/// What the phone answers a scan with becomes an outcome the form
 /// words, and a failure is kept in the error log with the phone's reason
 /// instead of being thrown away.
 void main() {

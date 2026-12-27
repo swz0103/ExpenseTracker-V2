@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/layout.dart';
 
-/// D83: every edit form has 取消, and leaving it with changes asks
+/// Every edit form has 取消, and leaving it with changes asks
 /// 要捨棄修改嗎？ first, through the one guard (the design
 /// system's edit_guard.dart). The forms are listed here; any other file that
 /// holds typed or chosen values in a State (under a `forms/` folder, or

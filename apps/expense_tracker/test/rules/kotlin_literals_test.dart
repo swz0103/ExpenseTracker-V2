@@ -4,8 +4,8 @@ import 'package:expense_tracker/src/core/platform/app_files.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The Kotlin side decides nothing and says nothing of its own (NAT-1,
-/// review 32): words, file names and the backups' rules are the app's,
+/// The Kotlin side decides nothing and says nothing of its own:
+/// words, file names and the backups' rules are the app's,
 /// handed over or mirrored in one file each with a test holding them to
 /// the app (NativeWords.kt: native_messages_test, widget_words_test;
 /// AppFiles.kt: app_files_test). Rule B9 reads only Dart, so this reads
@@ -127,7 +127,7 @@ val f = "old.etbk"
     // UpdateWorker.kt looks for a newer build with no Flutter engine, so
     // it keeps the address of update.json itself: the very one AppUpdate
     // fetches, the one place the repository is named in the Kotlin code
-    // (ARC-07: a repository renamed in one would leave the other looking
+    // (a repository renamed in one would leave the other looking
     // where no update ever comes).
     final found = <String>{};
     for (final flavor in flavors) {

@@ -1,4 +1,4 @@
-/// D83: leaving an edit form with changes asks 要捨棄修改嗎？ first,
+/// Leaving an edit form with changes asks 要捨棄修改嗎？ first,
 /// however it is left; an unchanged form, or one saved, leaves at once.
 library;
 

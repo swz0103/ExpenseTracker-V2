@@ -23,7 +23,7 @@ export 'entry_reader.dart';
 /// added at once, the whole list cleared, an entry put in two places)
 /// throws the indexes away to be worked out again.
 ///
-/// Each entry has its place in the order written ([orderOf], D75): the
+/// Each entry has its place in the order written ([orderOf]): the
 /// list is kept in that order, an entry put back from the trash or by an
 /// undo going back to its own place, and where an entry stands among
 /// those of its day follows it. The places are held beside the list, one
@@ -109,7 +109,7 @@ final class EntryRepository implements EntryReader {
     if (id != null) _kept.putIfAbsent(id, () => place);
   }
 
-  /// Puts [entry] back in its place [place] in the order written (D75):
+  /// Puts [entry] back in its place [place] in the order written:
   /// after every entry before it, before every entry after; last when
   /// [place] is null.
   void restoreAt(Entry entry, int? place) {
@@ -724,7 +724,7 @@ final class EntryRepository implements EntryReader {
   }
 
   /// The earliest of each month's oldest: read from the month index the
-  /// first screen works out anyway, not every entry (review 148).
+  /// first screen works out anyway, not every entry.
   @override
   DateTime? get firstDate {
     if (!_firstKnown) {

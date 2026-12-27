@@ -6,7 +6,7 @@ import 'encrypted_database.dart';
 /// pages, so the app draws the screen between them. Read at once, a book
 /// of 100,000 entries held the screen still for a third of a second on a
 /// computer, longer on a phone. [page] is the caller's (the app's
-/// `readPage`), never one kept here (review 152 R152-5).
+/// `readPage`), never one kept here.
 Future<Map<String, List<StoredRow>>> rowsByShelf(
   EncryptedDatabase store, {
   required int page,

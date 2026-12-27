@@ -1,4 +1,4 @@
-# WP4-B4: backup_keeping_property_test.dart writes these; BackupPlanTest.kt keeps them alike.
+# backup_keeping_property_test.dart writes these; BackupPlanTest.kt keeps them alike.
 case s0p4 2
 b 0 29460180 L0
 b 0 29460180 L0

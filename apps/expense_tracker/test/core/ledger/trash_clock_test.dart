@@ -14,7 +14,7 @@ import 'package:storage/storage.dart';
 const _minute = Duration(minutes: 1);
 const _day = Duration(days: 1);
 
-/// COR-03, review 137: the trash counts the time that passed, never what
+/// The trash counts the time that passed, never what
 /// the phone's clock says.
 void main() {
   final oct20 = DateTime.utc(2026, 10, 20, 9);
@@ -67,7 +67,7 @@ void main() {
       );
     });
 
-    test('review 139 MED-1: the phone started again since the last look, '
+    test('the phone started again since the last look, '
         'both told: the uptime now, or a day where that is less', () {
       // A month between looks, the phone started again a week ago.
       final last = look(Duration.zero, boot: 4, up: _day * 20);
@@ -92,7 +92,7 @@ void main() {
       );
     });
 
-    test('review 139 MED-1: another start, by its name only, the uptime '
+    test('another start, by its name only, the uptime '
         'grown (the count of starts changed, the phone not started again): '
         'as far as the uptime grew, or a day', () {
       final last = look(Duration.zero, boot: 4, up: _day * 99);
@@ -106,7 +106,7 @@ void main() {
       );
     });
 
-    test("review 139 LOW-3: a look of the app's run and one of the phone "
+    test("a look of the app's run and one of the phone "
         'are never one start, whatever their numbers', () {
       final run = bootNumber('run-1');
       final last = look(Duration.zero, boot: run, up: _minute, told: false);
@@ -122,7 +122,7 @@ void main() {
   });
 
   group('stamps', () {
-    test('review 140 R140-8: a stamp is not kept on its own (the entry\'s '
+    test('a stamp is not kept on its own (the entry\'s '
         'write keeps the count); a look is', () {
       var now = look(_day);
       final kept = <Duration>[];
@@ -157,7 +157,7 @@ void main() {
       expect(clock.daysLeft(stamp), 0);
     });
 
-    test('review 139 LOW-4: one of another count, or none, is never let '
+    test('one of another count, or none, is never let '
         'go by this one (stamped anew as the book opens)', () {
       var now = look(Duration.zero);
       final clock = TrashClock(id: 7, look: () => now)..observe();
@@ -180,8 +180,8 @@ void main() {
   });
 
   group('kept as meta', () {
-    test('review 139 LOW-3: whether the phone told the last look is kept, '
-        'in the start\'s own key (review 142 LOW-1)', () {
+    test('whether the phone told the last look is kept, '
+        'in the start\'s own key', () {
       for (final told in [true, false]) {
         final now = look(_day, boot: 3, told: told);
         final clock = TrashClock(id: 42, look: () => now)..observe();
@@ -194,7 +194,7 @@ void main() {
       }
     });
 
-    test('review 142 LOW-1: a told key left by another version is never '
+    test('a told key left by another version is never '
         'read; a start kept as a number alone is not told', () {
       final t0 = DateTime.utc(2026, 12);
       final meta = {
@@ -247,7 +247,7 @@ void main() {
 
   group('kept with the book', _keptWithTheBook);
 
-  test('review 142: the phone\'s clock looks at the uptime through one hook, '
+  test('the phone\'s clock looks at the uptime through one hook, '
       'still until the app gives the phone\'s', () async {
     final look = trashLookOf(const SystemClock());
     expect((look().boot, look().up, look().told), (0, Duration.zero, false));
@@ -330,7 +330,7 @@ void _keptWithTheBook() {
       final id = await deleteOne(ledger);
       final row = jsonDecode(store.row('trash', id)!.body) as Map;
       expect(row['clock'], store.meta(trashClockKey));
-      // Kept in the entry's own write, as stamped (COR-03, R140-8).
+      // Kept in the entry's own write, as stamped.
       expect(store.meta(trashElapsedKey), row['at']);
       expect(ledger.trashDaysLeft(ledger.trash.all.single), 30);
     },
@@ -351,7 +351,7 @@ void _keptWithTheBook() {
     expect(store.busyApart, isFalse);
   });
 
-  test('review 137 D, E: the clock a year on, unlocked again and again '
+  test('the clock a year on, unlocked again and again '
       'within minutes, and across a start of the phone: kept; gone '
       'once 30 days passed', () async {
     final data = source();
@@ -381,7 +381,7 @@ void _keptWithTheBook() {
     expect((await source().load()).trash.all, isEmpty);
   });
 
-  test('review 134 #4: read again (unlocked, or after a refused write), '
+  test('read again (unlocked, or after a refused write), '
       'the book counts on with the count it had, never from what was kept '
       'before', () async {
     final data = source();
@@ -432,7 +432,7 @@ void _keptWithTheBook() {
     },
   );
 
-  test('review 139 LOW-4: an entry with no stamp written into a book '
+  test('an entry with no stamp written into a book '
       'counted past 30 days is kept 30 days from the opening', () async {
     var ledger = await source().load();
     final id = await deleteOne(ledger);
@@ -472,7 +472,7 @@ void _keptWithTheBook() {
     expect(ledger.trash.all, isEmpty);
   });
 
-  test('review 139 LOW-2: the note of a deletion is kept 30 days by the '
+  test('the note of a deletion is kept 30 days by the '
       "count, the phone's clock a year on or not", () async {
     var ledger = await source().load();
     final id = await deleteOne(ledger);

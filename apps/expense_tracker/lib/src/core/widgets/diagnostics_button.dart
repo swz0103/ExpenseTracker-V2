@@ -12,7 +12,7 @@ import '../messages/problem_messages.dart';
 /// Offers the failure lines under it a way to save the diagnostics
 /// ([DiagnosticsButton]): [export] does it, as `exportDiagnostics` from
 /// [BuildContext] it is pressed in. The lock screen, where no settings can
-/// be reached, puts one over its views (review 31).
+/// be reached, puts one over its views.
 class DiagnosticsExport extends InheritedWidget {
   const DiagnosticsExport({
     super.key,

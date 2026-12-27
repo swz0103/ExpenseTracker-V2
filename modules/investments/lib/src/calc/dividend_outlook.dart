@@ -4,7 +4,7 @@ import 'package:core/percent/percent.dart' show divideRounded;
 import 'package:core/time/utc_days.dart';
 
 /// The dividends expected within a year from today, as 股息 shows them:
-/// this month and the twelve after it ([monthsShown], D156; this month's
+/// this month and the twelve after it ([monthsShown]; this month's
 /// guesses are those not yet paid), each month's sum by holding, the
 /// holdings by how much they pay in all, and each month's total.
 final class DividendOutlook {
@@ -36,8 +36,8 @@ final class DividendOutlook {
     );
   }
 
-  /// How many months it shows: this one and the twelve after it (D156,
-  /// known defect INV-02: a guess due later this month was in no bar).
+  /// How many months it shows: this one and the twelve after it (a guess due
+  /// later this month needs a bar too).
   static const monthsShown = 13;
 
   /// The months shown, each as its first day.
@@ -61,7 +61,7 @@ final class DividendOutlook {
   late final int total = sums.fold(0, (a, b) => a + b);
 
   /// The [total] by month: a year's dividends, for each guess is a year on
-  /// from when it was paid (D156), though thirteen months are shown.
+  /// from when it was paid, though thirteen months are shown.
   late final int monthly = divideRounded(total, DateTime.monthsPerYear);
 
   /// The places in [months] of those with any, the soonest first.

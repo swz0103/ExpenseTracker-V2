@@ -67,7 +67,7 @@ class UpdateFeedTest {
 
     @Test
     fun aLargeAnswerIsNotReadWhole() {
-        // SEC-05: an error page or a proxy's answer of any size was read
+        // An error page or a proxy's answer of any size was read
         // whole in the WorkManager process.
         val big = ByteArray(UpdateFeed.MAX_INFO + 1) { 'x'.code.toByte() }
         try {

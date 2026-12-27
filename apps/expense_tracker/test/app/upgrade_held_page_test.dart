@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/upgrade_backup.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D19: a book whose copy before the upgrade could not be kept is held
+/// A book whose copy before the upgrade could not be kept is held
 /// back, and the page says why and offers each way on; going on without
 /// the copy asks a second time.
 void main() {
@@ -45,9 +45,7 @@ void main() {
     expect(find.text('清出一些空間，再按「再試一次」'), findsOneWidget);
   });
 
-  testWidgets('another failure is said without its own words (D84)', (
-    tester,
-  ) async {
+  testWidgets('another failure is said without its own words', (tester) async {
     await open(
       tester,
       UpgradeBackupFailed.of(const FileSystemException('denied', 'backups')),

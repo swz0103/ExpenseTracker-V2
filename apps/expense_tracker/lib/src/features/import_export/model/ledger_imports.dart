@@ -17,7 +17,7 @@ import '../../../core/messages/validation_messages.dart';
 
 /// What an import reads of a book ([ImportBook]), from the ledger's own
 /// readers, services and rules: one source for each answer. Given the
-/// parts it reads (docs/adr/0013-models-take-what-they-use.md); the
+/// parts it reads (docs/architecture.md); the
 /// entries lately deleted (`trashed`) are walked once, as it is made.
 final class LedgerImports implements ImportBook {
   LedgerImports({
@@ -191,7 +191,7 @@ class LedgerImportWrites implements ImportWrites {
 
 /// Adds what [found] holds with [commands] (the module's `addImport`), its
 /// new accounts and categories with its entries, as one change; the
-/// [Undo] takes it back (D82).
+/// [Undo] takes it back.
 Undo addImport(EntryCommands commands, Import found) =>
     reads.addImport(LedgerImportWrites(commands), found);
 
@@ -205,7 +205,7 @@ Future<EInvoiceFile?> readInvoicesApart(InvoiceText read) =>
     compute(readInvoiceText, read);
 
 /// Whether a slice of reading is spent, for `importCsvApart`'s `due`, on
-/// a stopwatch started now (`sliceDueOn`, review 79 #1). [elapsed] stands
+/// a stopwatch started now (`sliceDueOn`). [elapsed] stands
 /// in for the stopwatch in a test: the real one keeps running while a
 /// loaded host leaves the test's thread waiting, so a slice could be
 /// spent between two calls a test made at once.
@@ -216,7 +216,7 @@ bool Function() sliceDue({Duration Function()? elapsed}) {
 }
 
 /// [writeExport] on a worker isolate, as an export writes its file
-/// (`ImportLooks.writeApart`, review 86 R86-1): the worker is given the
+/// (`ImportLooks.writeApart`): the worker is given the
 /// accounts and then the entries, [exportChunk] at a time, the screen
 /// drawn whenever a slice is spent ([sliceDue]), never the ledger; it
 /// writes the file once it has them all, and hands it back whole
@@ -271,7 +271,7 @@ const exportChunk = 1000;
 /// written in about 10 ms on the host, less than starting a worker. Its
 /// own measure of an export's rows, not the ledger's `writeApartFrom`
 /// (records written to the database on a worker), though the two are
-/// the same number today (review 93, R93-7).
+/// the same number today.
 const exportApartFrom = 500;
 
 /// The worker of [writeApart]: its inbox sent back first, then the

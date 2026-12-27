@@ -149,8 +149,8 @@ void main() {
           bad.add('seed $s CANCEL ${describe(e)}: $cancelled');
         }
         final members = e.group == null ? [e] : l.entryQueryService.groupOf(e);
-        // A transfer's category is what the book keeps, by one rule
-        // (D80): compared as it is.
+        // A transfer's category is what the book keeps, by one rule:
+        // compared as it is.
         String norm(Entry x) => enc(jsonOf(x));
 
         final same =

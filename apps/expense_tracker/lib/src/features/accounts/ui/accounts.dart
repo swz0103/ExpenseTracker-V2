@@ -59,7 +59,7 @@ class AccountsPage extends StatelessWidget {
         ];
         return HeadedList(
           padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
-          // Named as its tab is (UX-08).
+          // Named as its tab is.
           header: PageHeader(
             Words.account,
             trailing: Row(
@@ -94,7 +94,7 @@ class AccountsPage extends StatelessWidget {
                   style: mutedSmall,
                 ),
               ),
-            // Rates kept from long ago, said lightly (FIX-R51).
+            // Rates kept from long ago, said lightly.
             if (staleRatesNote(
                   staleRates(accounts, ledger.marketData, ledger.today),
                 )

@@ -29,7 +29,7 @@ final class EntryValidator {
   final EntryQueryService _entryQueries;
   final BalanceService _balances;
 
-  /// Today, for how far ahead an entry may be dated (D25); null leaves
+  /// Today, for how far ahead an entry may be dated; null leaves
   /// its day unchecked.
   final DateTime Function()? _today;
 
@@ -40,12 +40,12 @@ final class EntryValidator {
   /// [opening] are accounts an import brings, not in the book yet;
   /// [refunding] the spending a refund it reads gives back, the book's or
   /// one of the same file, with what is left of it once the refunds read
-  /// before are given (review 37 1). [settling] names the account [e]
+  /// before are given. [settling] names the account [e]
   /// settles before it is archived, which lets it be dated through that
-  /// account's last entry (D121). [back] says [e] comes back from the
+  /// account's last entry. [back] says [e] comes back from the
   /// trash or an undo, on the day the book held it on; like an edit that
   /// keeps the day of [replacing], it is not refused for how far ahead
-  /// that day is (review 38 1).
+  /// that day is.
   RecordIssue? validate(
     Entry e, {
     Entry? replacing,
@@ -108,7 +108,7 @@ final class EntryValidator {
         // A refund kept on the day it had is not refused for it (an
         // older book's refund dated before its spending still edits), nor
         // one coming back from the trash or an undo that was already dated
-        // before it when deleted ([backDated], review 65 #1 and 68 #1):
+        // before it when deleted ([backDated]):
         // the rule is for new refunds only.
         spentOn:
             backDated ||
@@ -145,7 +145,7 @@ final class EntryValidator {
 
   /// The balance of [e]'s account today once [e] is kept in place of
   /// [replacing]: that one taken out only if it counts today, as one
-  /// dated ahead is not in today's balance (review 109, R109-5).
+  /// dated ahead is not in today's balance.
   int _balanceAfter(Entry e, Entry? replacing) {
     final today = _today?.call();
     final takenOut =
@@ -173,7 +173,7 @@ final class EntryValidator {
   /// does): only the stocks [extra] and [replacing] trade are replayed
   /// with the change; every other one as the book has it, answered once
   /// until a trade of it changes ([HoldingReader.holdsWithKept]), so a
-  /// save does not replay the whole book (FIX-R34).
+  /// save does not replay the whole book.
   bool holdsWith(List<Entry> extra, {Entry? replacing}) {
     final changed = <String, List<Entry>>{};
     if (replacing != null) {
@@ -207,7 +207,7 @@ final class EntryValidator {
   /// a time, [goOn] awaited before each step (the app runs each between
   /// frames, once the book is on the screen), and no more steps once it
   /// answers false. Made at the first save, these held it about 50 ms at
-  /// 100,000 entries (FIX-R34). A book changed meanwhile only makes a
+  /// 100,000 entries. A book changed meanwhile only makes a
   /// step answer the stock as it stands.
   Future<void> prepare(Future<bool> Function() goOn) async {
     if (!await goOn()) return;
@@ -225,7 +225,7 @@ final class EntryValidator {
 }
 
 /// Trades checked one after another against the book, oldest first, as an
-/// import reads them (review 32 1.6): [holds] answers as
+/// import reads them: [holds] answers as
 /// [EntryValidator.holdsWith] given every trade [add]ed so far and the one
 /// asked about, without replaying the whole book for each. A stock's
 /// holdings are worked out from its own trades alone, so only the asked

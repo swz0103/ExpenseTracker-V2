@@ -8,8 +8,8 @@ import 'package:expense_tracker/src/features/reminders/model/reminder_alerts.dar
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart' show NoticeWords;
 
-/// The phone's own side shows no words and keeps no mark of its own
-/// (NAT-1): the app hands them over with each call, and the side keeps
+/// The phone's own side shows no words and keeps no mark of its own:
+/// the app hands them over with each call, and the side keeps
 /// only fallbacks, in `NativeWords.kt`, for where the app cannot run.
 /// This holds the fallbacks to the app's words, and each handover to the
 /// fields the Kotlin side reads.

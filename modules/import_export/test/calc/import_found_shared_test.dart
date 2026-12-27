@@ -7,7 +7,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 129: an account of the book found for two accounts of the file,
+// An account of the book found for two accounts of the file,
 // by its id or by the lines the book holds, is asked about for each,
 // never passed over for a namesake, nor given to a third by its name;
 // an answer the read no longer follows is said so; a question offers
@@ -50,7 +50,7 @@ Map<String, String> _accountOf(Import found) => {
 List<String> _ids(AccountQuestion q) => [for (final a in q.among) a.id];
 
 void main() {
-  test('R129-1: an account learned, found by its id for another account of '
+  test('an account learned, found by its id for another account of '
       'the file, is asked about, never passed over for a namesake', () {
     // w1 read in by its id; a month's export of w2 alone put in w1.
     final book = _book(
@@ -96,7 +96,7 @@ void main() {
     expect(alone.accounts, isEmpty);
   });
 
-  test('R129-1: of an id of two names, the book holding one\'s lines in '
+  test('of an id of two names, the book holding one\'s lines in '
       'the account now of the other\'s name: each asked', () {
     // The book's u0 held 零用金's lines, then was renamed 國泰, the
     // file's other name of the id.
@@ -125,7 +125,7 @@ void main() {
     expect(_accountOf(read), {'f2': read.accounts.single.id, 'f3': 'u0'});
   });
 
-  test('R129-1: of an id of two names, the book holding neither\'s lines, '
+  test('of an id of two names, the book holding neither\'s lines, '
       'the account renamed: each asked', () {
     // A month's export: the file's two names of u0, the book's renamed.
     final book = _book(const [Account('u0', '國泰改', AccountKind.bank, 0)]);
@@ -142,7 +142,7 @@ void main() {
     expect(found.accounts, isEmpty);
   });
 
-  test('R129-1: of an id of two names, the one of the account\'s name whose '
+  test('of an id of two names, the one of the account\'s name whose '
       'lines the book holds elsewhere is where they are', () {
     // u0 holds 國泰's lines; 現金's are in n1, u0 since renamed 現金.
     final book = _book(
@@ -168,7 +168,7 @@ void main() {
     });
   });
 
-  test('R129-2: an account two accounts of the file learned is asked about '
+  test('an account two accounts of the file learned is asked about '
       'for each, never given to a third by its name', () {
     final book = _book(
       const [Account('X', '老公現金', AccountKind.cash, 0)],
@@ -195,7 +195,7 @@ void main() {
     expect(_accountOf(read), {'f3': 'X', 'f4': 'X', 'f5': 'w3'});
   });
 
-  test('R129-2: two accounts of the file learned one of their name: each '
+  test('two accounts of the file learned one of their name: each '
       'asked, not merged by the name unasked', () {
     final book = _book(
       const [Account('X', '現金', AccountKind.cash, 0)],
@@ -213,7 +213,7 @@ void main() {
     expect([for (final q in found.asking) q.renamed], [null, '現金']);
   });
 
-  group('R129-3: an answer the read no longer follows', () {
+  group('an answer the read no longer follows', () {
     final book = _book(const [
       Account('w1', '老公現金', AccountKind.cash, 0),
       Account('a', '現金', AccountKind.cash, 0),
@@ -253,7 +253,7 @@ void main() {
     });
   });
 
-  test('R129-4: the lines the book holds of an account in another than its '
+  test('the lines the book holds of an account in another than its '
       'id\'s: that one asked about first, the id\'s offered next', () {
     // u1 renamed; its earlier lines put in n9 (as an answer to add one).
     final book = _book(
@@ -273,7 +273,7 @@ void main() {
     expect(_accountOf(_import(book, text, {q.key: 'n9'})), {'f2': 'n9'});
   });
 
-  test('review 129: the lines the book holds of an account in two: asked, '
+  test('the lines the book holds of an account in two: asked, '
       'both offered', () {
     // w1's lines put in n0, then, as answered, in n3.
     final book = _book(
@@ -308,7 +308,7 @@ void main() {
     expect(_accountOf(_import(book, text, {q.key: 'n3'})), {'f3': 'n3'});
   });
 
-  test('R129-5: read before, its lines booked in another currency, renamed '
+  test('read before, its lines booked in another currency, renamed '
       'since: asked, never one added unasked', () {
     // a:b0 is no account's id; its US\$ line booked by an earlier version
     // in the NT\$ 國泰; the US\$ account read in for it renamed since.
@@ -343,7 +343,7 @@ void main() {
     expect(_accountOf(_import(book, text, {q.key: 'n0'})), {'f2': 'n0'});
   });
 
-  test('review 129: a name of the book with a space after is the file\'s', () {
+  test('a name of the book with a space after is the file\'s', () {
     final book = _book(const [Account('w1', '現金 ', AccountKind.cash, 0)]);
     const text = '${_head}2026-10-01,支出,1,現金,飲食日常,f1,w1\n';
     final found = _import(book, text);

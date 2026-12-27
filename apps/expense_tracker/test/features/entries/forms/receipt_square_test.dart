@@ -87,7 +87,7 @@ void main() {
     expect(said, isEmpty);
   });
 
-  testWidgets('a receipt opened large is named to a screen reader (A56, F64)', (
+  testWidgets('a receipt opened large is named to a screen reader', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();

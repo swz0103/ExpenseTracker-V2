@@ -5,7 +5,7 @@ import 'package:expense_tracker/src/features/backup/ui/old_key_backups_offer.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D15: after a reset, the backups of the old keys are listed with their
+/// After a reset, the backups of the old keys are listed with their
 /// dates and taken away only once confirmed.
 void main() {
   late List<String> trashed;

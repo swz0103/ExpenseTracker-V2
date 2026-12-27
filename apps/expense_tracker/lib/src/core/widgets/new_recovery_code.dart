@@ -6,9 +6,9 @@ import 'package:flutter/widgets.dart';
 /// when null). The old code no longer opens the ledger, so the new one is
 /// kept sealed until the person has put the panel away (存好了), told by
 /// [seen] with the code, which lets it go only while the ledger stays
-/// open, and only that code, not one made since (review 143 LOW-2); a
+/// open, and only that code, not one made since; a
 /// lock that takes the panel away, or a screen gone before it was shown,
-/// leaves it for the next unlock to show (review 141 MED-1).
+/// leaves it for the next unlock to show.
 Future<void> showNewRecoveryCode(
   BuildContext context,
   String code, {

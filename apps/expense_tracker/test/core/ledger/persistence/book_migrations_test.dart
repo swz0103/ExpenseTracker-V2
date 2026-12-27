@@ -297,7 +297,7 @@ void main() {
     expect(store!.meta(EncryptedDatabase.bookVersionKey), bookVersion + 1);
   });
 
-  group('a copy that cannot be kept holds the upgrade back (D19)', () {
+  group('a copy that cannot be kept holds the upgrade back', () {
     const full = FileSystemException(
       'write failed',
       'backups/before-upgrade.etbk',
@@ -386,7 +386,7 @@ void main() {
   });
 
   test('a record naming a category by name is named by id once it is '
-      'brought up (DAT-05)', () async {
+      'brought up', () async {
     // As 0.22.0 kept it: categories by id, but an entry written before its
     // category was made still names it by name.
     final s = open();
@@ -600,7 +600,7 @@ void main() {
   });
 
   test('a refund kept without its purchase\'s split and tags is given '
-      'them (D65)', () async {
+      'them', () async {
     // As 0.22.0 kept them: a split purchase 飲食 60 + 交通 40 tagged 旅遊,
     // refunded in two halves the way the composer wrote a refund then
     // (the purchase's category, no split, no tags); and a refund that
@@ -690,7 +690,7 @@ void main() {
   });
 
   test('a refund on a foreign account kept without a worth at home is '
-      'given its share of the purchase\'s (r13 F2)', () async {
+      'given its share of the purchase\'s', () async {
     final s = open();
     String row(Map<String, Object?> json) =>
         jsonEncode({...json, 'date': '2026-10-01', '_v': 2});
@@ -757,7 +757,7 @@ void main() {
   });
 
   test('step 3 shares the refunds of a purchase in the order the ledger\'s '
-      'refundsOf gives them in (r13 F7)', () async {
+      'refundsOf gives them in', () async {
     final s = open();
     String row(Map<String, Object?> json) =>
         jsonEncode({...json, 'account': 'a1', '_v': 2});
@@ -825,84 +825,86 @@ void main() {
     expect(ledger.entries.byId('r3')!.parts, [('甲', 26), ('乙', 27), ('丙', 27)]);
   });
 
-  test('an entry known by a tag\'s words is given its mark; the tags stay '
-      '(D52)', () async {
-    final s = open();
-    Map<String, Object?> entry(
-      String id,
-      String type,
-      List<String> tags, {
-      String account = 'a1',
-      String? note,
-    }) => {
-      'id': id,
-      'date': '2026-10-01',
-      'type': type,
-      'amount': 100,
-      'account': account,
-      'tags': tags,
-      'note': ?note,
-      '_v': 2,
-    };
-    // As the scanner and the import wrote an invoice's note.
-    const scanned = '拿鐵 發票 AB12345678';
-    s.write((w) {
-      w.put(
-        'account',
-        'a1',
-        jsonEncode({'id': 'a1', 'name': '卡', 'kind': 'card', 'opening': 0}),
-      );
-      w.put('entry', 'r', jsonEncode(entry('r', 'income', ['回饋'])));
-      w.put('entry', 'f', jsonEncode(entry('f', 'expense', ['年費'])));
-      w.put(
-        'account',
-        'b1',
-        jsonEncode({'id': 'b1', 'name': '銀行', 'kind': 'bank', 'opening': 0}),
-      );
-      w.put(
-        'entry',
-        'i',
-        jsonEncode(entry('i', 'expense', ['發票', '家用'], note: scanned)),
-      );
-      w.put('entry', 'n', jsonEncode(entry('n', 'expense', ['回饋'])));
-      // Tagged by hand (r13 F7): not of the shape the app's pages wrote.
-      w.put(
-        'entry',
-        'hf',
-        jsonEncode(entry('hf', 'expense', ['年費'], account: 'b1')),
-      );
-      w.put(
-        'entry',
-        'hi',
-        jsonEncode(entry('hi', 'expense', ['發票'], note: '統一發票對獎')),
-      );
-      w.put(
-        'trash',
-        't',
-        jsonEncode({
-          'on': '2026-10-03',
-          'entry': entry('t', 'expense', ['發票'], note: scanned),
-          '_v': 2,
-        }),
-      );
-    });
-    final ledger = await load();
-    expect(ledger.entries.byId('r')!.mark, EntryMark.reward);
-    expect(ledger.entries.byId('f')!.mark, EntryMark.annualFee);
-    expect(ledger.entries.byId('i')!.mark, EntryMark.invoice);
-    expect(ledger.entries.byId('i')!.tags, ['發票', '家用']);
-    // Spending tagged 回饋 was never cashback.
-    expect(ledger.entries.byId('n')!.mark, isNull);
-    // A fee off a card, an invoice tag on a note naming no number: the
-    // person's own tags, left unmarked.
-    expect(ledger.entries.byId('hf')!.mark, isNull);
-    expect(ledger.entries.byId('hi')!.mark, isNull);
-    final trashed = rowsOf(store!, 'trash')['t']!['entry']! as Map;
-    expect(trashed['mark'], 'invoice');
-  });
+  test(
+    'an entry known by a tag\'s words is given its mark; the tags stay',
+    () async {
+      final s = open();
+      Map<String, Object?> entry(
+        String id,
+        String type,
+        List<String> tags, {
+        String account = 'a1',
+        String? note,
+      }) => {
+        'id': id,
+        'date': '2026-10-01',
+        'type': type,
+        'amount': 100,
+        'account': account,
+        'tags': tags,
+        'note': ?note,
+        '_v': 2,
+      };
+      // As the scanner and the import wrote an invoice's note.
+      const scanned = '拿鐵 發票 AB12345678';
+      s.write((w) {
+        w.put(
+          'account',
+          'a1',
+          jsonEncode({'id': 'a1', 'name': '卡', 'kind': 'card', 'opening': 0}),
+        );
+        w.put('entry', 'r', jsonEncode(entry('r', 'income', ['回饋'])));
+        w.put('entry', 'f', jsonEncode(entry('f', 'expense', ['年費'])));
+        w.put(
+          'account',
+          'b1',
+          jsonEncode({'id': 'b1', 'name': '銀行', 'kind': 'bank', 'opening': 0}),
+        );
+        w.put(
+          'entry',
+          'i',
+          jsonEncode(entry('i', 'expense', ['發票', '家用'], note: scanned)),
+        );
+        w.put('entry', 'n', jsonEncode(entry('n', 'expense', ['回饋'])));
+        // Tagged by hand: not of the shape the app's pages wrote.
+        w.put(
+          'entry',
+          'hf',
+          jsonEncode(entry('hf', 'expense', ['年費'], account: 'b1')),
+        );
+        w.put(
+          'entry',
+          'hi',
+          jsonEncode(entry('hi', 'expense', ['發票'], note: '統一發票對獎')),
+        );
+        w.put(
+          'trash',
+          't',
+          jsonEncode({
+            'on': '2026-10-03',
+            'entry': entry('t', 'expense', ['發票'], note: scanned),
+            '_v': 2,
+          }),
+        );
+      });
+      final ledger = await load();
+      expect(ledger.entries.byId('r')!.mark, EntryMark.reward);
+      expect(ledger.entries.byId('f')!.mark, EntryMark.annualFee);
+      expect(ledger.entries.byId('i')!.mark, EntryMark.invoice);
+      expect(ledger.entries.byId('i')!.tags, ['發票', '家用']);
+      // Spending tagged 回饋 was never cashback.
+      expect(ledger.entries.byId('n')!.mark, isNull);
+      // A fee off a card, an invoice tag on a note naming no number: the
+      // person's own tags, left unmarked.
+      expect(ledger.entries.byId('hf')!.mark, isNull);
+      expect(ledger.entries.byId('hi')!.mark, isNull);
+      final trashed = rowsOf(store!, 'trash')['t']!['entry']! as Map;
+      expect(trashed['mark'], 'invoice');
+    },
+  );
 
-  test('review 50 2: each recurring item is given the month of its '
-      'earliest booking in the book, not the trash (review 66 5); one '
+  test('each recurring item is given the month of its '
+      'earliest booking in the book, not the trash; one '
       'never booked is left', () async {
     final s = open();
     Map<String, Object?> item(String id) => {
@@ -953,7 +955,7 @@ void main() {
     expect(ledger.recurring.byId('new')!.firstDue, isNull);
   });
 
-  test('step 8 (R90-1): an item never booked is given the month of its '
+  test('step 8: an item never booked is given the month of its '
       'first day due from its start; one booked, or with no start, is '
       'left', () async {
     final s = open();
@@ -1004,8 +1006,8 @@ void main() {
     expect(rowsOf(store!, 'recurring')['bad']!['firstDue'], isNull);
   });
 
-  test('step 6: a loan keeps the day of its first payment (D131, review '
-      '53, 2); one paid nothing yet is left without', () async {
+  test('step 6: a loan keeps the day of its first payment; '
+      'one paid nothing yet is left without', () async {
     final s = open();
     Map<String, Object?> loan(String id) => {
       'id': id,
@@ -1044,7 +1046,7 @@ void main() {
     expect(ledger.loanOf('new')?.start, isNull);
   });
 
-  // Review 49 1: a book at version 2 (or 4) whose purchase is split 飲食
+  // A book at version 2 (or 4) whose purchase is split 飲食
   // 60 / 交通 40, refunded 50 the old way, under 飲食 with no split, one
   // of them in the trash.
   group('step 5: refunds in the trash are given their share too', () {

@@ -12,7 +12,7 @@ final class CsvFormatException extends FormatException {
 typedef CsvRecord = ({int line, List<String> cells});
 
 /// The cells of each record of [input] ([readCsvRecords]). Kept for the
-/// tests only (review 54 4: the baseline reads files through it, and
+/// tests only (the baseline reads files through it, and
 /// may not change); the app reads with [readCsvRecords].
 List<List<String>> readCsv(String input) => [
   for (final record in readCsvRecords(input)) record.cells,

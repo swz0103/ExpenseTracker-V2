@@ -15,10 +15,10 @@ import 'package:storage/src/paged_read.dart'
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
-/// What a write costs beside the paged reads (review 156 R156-1): the
+/// What a write costs beside the paged reads: the
 /// triggers that keep records aside are on the connection only while a
 /// read is registered, and a write prepares each of its statements once.
-/// And a read that fails to start holds nothing (R156-3).
+/// And a read that fails to start holds nothing.
 void main() {
   late Directory dir;
   var n = 0;
@@ -39,8 +39,7 @@ void main() {
   const triggers = ['paged_delete', 'paged_insert', 'paged_update'];
 
   test('a store opened keeps no triggers on its records, a read keeps them '
-      'while it is registered, and the last read ended drops them '
-      '(review 156 R156-1)', () async {
+      'while it is registered, and the last read ended drops them', () async {
     final store = withRows(30);
     expect(triggersOf(store), isEmpty);
     final signs = Directory('${dir.path}/signs')..createSync();
@@ -81,7 +80,7 @@ void main() {
   });
 
   test('a write prepares each statement it runs once, however many records '
-      'it changes (review 156 R156-1)', () {
+      'it changes', () {
     final store = withRows(10);
     int write() {
       var prepared = 0;
@@ -126,8 +125,7 @@ void main() {
   });
 
   test('a read whose facts cannot be read registers nothing and keeps no '
-      'triggers: no record kept aside until the store closes (review 156 '
-      'R156-3)', () {
+      'triggers: no record kept aside until the store closes', () {
     final db = _ledger()..execute('DROP TABLE meta');
     expect(
       () => startPagedRead(db, 1, most: null),
@@ -141,7 +139,7 @@ void main() {
   });
 
   test('a read whose registration fails frees its place and drops the '
-      'triggers when no other read is registered (review 156 R156-3)', () {
+      'triggers when no other read is registered', () {
     final db = _ledger()
       ..execute(
         'CREATE TEMP TRIGGER refuse BEFORE INSERT ON paged_read '

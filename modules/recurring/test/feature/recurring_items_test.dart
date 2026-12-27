@@ -40,7 +40,7 @@ void main() {
     });
 
     testWidgets('what each costs a year, a month where it is not the amount '
-        'already, and its share (R83-1: 每月 one rule)', (tester) async {
+        'already, and its share (每月 one rule)', (tester) async {
       big(tester);
       final insurance = Recurring(
         id: 'ins',
@@ -72,7 +72,7 @@ void main() {
       expect(find.textContaining('一年 '), findsNWidgets(2));
     });
 
-    testWidgets('R87-2: follows the book: an item edited from its row, a '
+    testWidgets('follows the book: an item edited from its row, a '
         'rate that arrives, 隱藏金額', (tester) async {
       big(tester);
       final gym = Recurring(
@@ -120,7 +120,7 @@ void main() {
     });
 
     testWidgets('only an item waiting for a rate: it is listed, and said '
-        'not to count (R83-4)', (tester) async {
+        'not to count', (tester) async {
       big(tester);
       await showMain(
         tester,

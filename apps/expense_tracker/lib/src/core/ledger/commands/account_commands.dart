@@ -62,7 +62,7 @@ final class AccountCommands {
 
   /// Puts [account] in place of the one with the same id. A person who
   /// still owes money, or is owed it, is not archived ([ArchivedOwing]);
-  /// an account anything names keeps its kind ([KindChangeInUse], D125).
+  /// an account anything names keeps its kind ([KindChangeInUse]).
   ///
   /// With [loan], the account's loan terms become `loan.to` (none when
   /// null); without it, the terms kept stay as they are, as for a rename.
@@ -148,8 +148,7 @@ final class AccountCommands {
       ],
     );
     // The change replaced never came: what it joined goes with it, and
-    // the statement under way is joined again for the newest days
-    // (review 104 #1).
+    // the statement under way is joined again for the newest days.
     if (pending) {
       changed = changed.copyWith(
         closes: changed.closesWithout(kept.last.until.asUtcMidnight),
@@ -157,9 +156,9 @@ final class AccountCommands {
     }
     // The old days' close of the cycle under way falling just before the
     // first close on the new days would make a statement of a few days:
-    // it closes on the new one instead, one statement across the change
-    // (R59 #2), from its scheduled close however it was moved (review 104
-    // #2). Only a cycle still open moves; those closed keep theirs.
+    // it closes on the new one instead, one statement across the change,
+    // from its scheduled close however it was moved.
+    // Only a cycle still open moves; those closed keep theirs.
     final joined = changed.closesJoinedInto(
       _context.today,
       from,
@@ -170,7 +169,7 @@ final class AccountCommands {
 
   /// The longest gap between the old days' last close and the first on
   /// the new days that is joined into one statement rather than leaving a
-  /// statement of so few days (R59 #2): a moved close can be a week late.
+  /// statement of so few days: a moved close can be a week late.
   static const mergedCloseGap = Duration(days: 7);
 
   /// Puts the accounts of [ids] in that order on 帳戶; the others
@@ -197,7 +196,7 @@ final class AccountCommands {
 
   /// Moves the close of [cardId]'s statement scheduled on [scheduled] to
   /// [closesOn], up to a week either way, as a bank does around a holiday,
-  /// and strictly between the closes before and after it (review 96 #2).
+  /// and strictly between the closes before and after it.
   void moveClose(String cardId, DateTime scheduled, DateTime closesOn) {
     final card = _accounts.byId(cardId);
     if (card == null) return;
@@ -239,8 +238,7 @@ final class AccountCommands {
       _recurring.mentionsAccount(id);
 
   /// Whether an entry in the book names [id], not one in the trash nor a
-  /// recurring item: whether the account has a past to keep (D130,
-  /// review 61 3).
+  /// recurring item: whether the account has a past to keep.
   bool inBook(String id) => _entries.any((e) => e.account == id || e.to == id);
 
   /// Whether an entry in the book or a recurring item names [id]: what
@@ -249,18 +247,18 @@ final class AccountCommands {
       inBook(id) || _recurring.mentionsAccount(id);
 
   /// The deleted entries, still in the trash, that name [id]: they keep
-  /// it from being removed until they are emptied (D78).
+  /// it from being removed until they are emptied.
   List<Trashed> trashedNaming(String id) => _trash.mentioning(id);
 
   /// Takes away the account [id] when nothing names it ([isUsed]); the
-  /// [Undo] puts it back where it stood (D82). Null when it is not taken.
+  /// [Undo] puts it back where it stood. Null when it is not taken.
   Undo? removeAccount(String id) {
     if (isUsed(id)) return null;
     final found = _accounts.removeAt(id);
     if (found == null) return null;
     final (index, removed) = found;
     // A reload in between drops the terms of an account no longer kept:
-    // the undo brings them back from here (review 77, 1).
+    // the undo brings them back from here.
     final terms = _accounts.loanOf(id);
     _context.changed(Topic.all);
     _context.keep(WriteBatch(dropped: [(Collection.account, removed.id)]));
@@ -274,7 +272,7 @@ final class AccountCommands {
   }
 
   /// Archives the account [id], or brings it back when [archived] is
-  /// false; the [Undo] sets it as it was (D82). Null when there is none
+  /// false; the [Undo] sets it as it was. Null when there is none
   /// or it already is so.
   Undo? setArchived(String id, {required bool archived}) {
     final before = _accounts.byId(id);

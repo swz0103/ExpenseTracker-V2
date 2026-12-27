@@ -238,7 +238,7 @@ void main() {
     DateTime settles(DateTime traded) =>
         settlementDay(traded).value.asUtcMidnight;
     test('a Wednesday trade before a holiday settles on Monday', () {
-      // Decision D24: public holidays are skipped. 2026-10-07 is a
+      // Public holidays are skipped. 2026-10-07 is a
       // Wednesday; Thu 10-08 is day 1, Fri 10-09 is 補假 and then the
       // weekend, so Mon 10-12 is day 2.
       expect(settles(day(2026, 10, 7)), day(2026, 10, 12));

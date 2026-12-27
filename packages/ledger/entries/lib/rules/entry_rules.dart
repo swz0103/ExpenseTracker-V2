@@ -68,13 +68,13 @@ final class EntryFacts {
   /// when not worked out.
   final int? balanceAfter;
 
-  /// The day the entry is written on, for how far ahead it may be dated
-  /// (D25); null leaves its day unchecked, as for a record read back.
+  /// The day the entry is written on, for how far ahead it may be dated;
+  /// null leaves its day unchecked, as for a record read back.
   final DateTime? today;
 
   /// For the transfer that settles an account before it is archived: the
-  /// day of that account's last entry, however far ahead (D120). The one
-  /// exemption from how far ahead an entry may be dated (D121): a
+  /// day of that account's last entry, however far ahead. The one
+  /// exemption from how far ahead an entry may be dated: a
   /// settlement may be dated through this day, beyond [latestEntryDay],
   /// so that an account with an entry dated beyond it can still be
   /// settled and archived. Null for every other entry.
@@ -84,7 +84,7 @@ final class EntryFacts {
   /// it replaces, or its own when it comes back from the trash or an
   /// undo. An entry that keeps that day is not refused for how far ahead
   /// it is dated, as the settlement [settlesThrough] lets in, edited or
-  /// restored later (review 38 1); a changed day is judged as new. Null
+  /// restored later; a changed day is judged as new. Null
   /// for a new entry.
   final DateTime? heldOn;
 }
@@ -113,7 +113,7 @@ final class RefundFacts {
   final int own;
 
   /// The day of the spending, which a refund may not come before
-  /// ([RefundBeforeSpending], review 63 #1). Null when the refund keeps
+  /// ([RefundBeforeSpending]). Null when the refund keeps
   /// the day it already had, so an older one dated earlier still edits.
   final DateTime? spentOn;
 }

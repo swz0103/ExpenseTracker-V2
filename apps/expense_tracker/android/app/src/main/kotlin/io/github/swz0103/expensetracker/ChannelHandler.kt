@@ -37,7 +37,7 @@ internal inline fun launchOr(
 }
 
 /**
- * The one way a handler works off the main thread (AND-07): [run] does the
+ * The one way a handler works off the main thread: [run] does the
  * work on a thread of the app's few ([POOL]) and answers on the main thread, once, with
  * its value, or, whatever it throws (an `OutOfMemoryError` on a huge photo
  * included), with the failure named as [ScanFault.kind] names it, which the
@@ -77,7 +77,7 @@ internal class OffMain(
         /**
          * The threads the handlers' work off the main thread shares: at
          * most [MOST_THREADS], each going when idle, rather than a new
-         * thread for every call (review 32). The receivers have their own
+         * thread for every call. The receivers have their own
          * ([ReceiverWork.POOL]).
          */
         val POOL: ThreadPoolExecutor = bounded(MOST_THREADS)

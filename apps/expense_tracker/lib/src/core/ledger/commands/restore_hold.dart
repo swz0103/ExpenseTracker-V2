@@ -1,7 +1,7 @@
 import '../models/models.dart';
 
 /// What stands in the way of putting an entry back from the trash as it
-/// is (D78), for the person to decide.
+/// is, for the person to decide.
 sealed class RestoreHold {
   const RestoreHold();
 }

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kernel/kernel.dart';
 import 'package:shell/points.dart';
 
-/// The modules as the app installs them (review 46: 4, 7, 10).
+/// The modules as the app installs them.
 void main() {
   test('each module installs once per registry', () {
     final c = Contributions();
@@ -21,8 +21,7 @@ void main() {
     );
   });
 
-  test("every module page core names by its key is a page a module adds "
-      '(review 101, R101-5)', () {
+  test('every module page core names by its key is a page a module adds', () {
     // Core spells each key alone, so it needs no module: a key renamed in
     // its module would leave 總覽 and 設定 opening nothing.
     final pages = ModulePages.installed();

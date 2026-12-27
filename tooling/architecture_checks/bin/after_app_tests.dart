@@ -8,8 +8,8 @@ import 'status.dart' as status;
 /// process: the 現況 figures ([status]), coverage by class and function
 /// ([declaration_coverage]), then the line coverage floor of each package
 /// named ([check_coverage]). Each of the three alone compiles
-/// package:analyzer again (about 15 s each with `dart run`, review 158
-/// R158-4); here it is compiled once. Run from the app:
+/// package:analyzer again (about 15 s each with `dart run`);
+/// here it is compiled once. Run from the app:
 ///
 ///     dart run ../../tooling/architecture_checks/bin/after_app_tests.dart \
 ///       apps/expense_tracker

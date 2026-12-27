@@ -17,7 +17,7 @@ const _sqliteFull = 13;
 /// Whether [error] is a write refused for want of room on the device: a
 /// failure that goes away once space is freed, not one in the file: a
 /// file written ([FileSystemException]) or the database ([SqliteException]
-/// SQLITE_FULL, review 30).
+/// SQLITE_FULL).
 bool isNoSpace(Object error) => switch (error) {
   // Exception to error data: a pattern, which builds nothing.
   FileSystemException(osError: OSError(errorCode: _enospc || _diskFull)) =>

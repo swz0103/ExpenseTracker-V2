@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/core/ledger/models/models.dart';
 /// reason once: read off each record ([OldShapes]), and off the
 /// trades the holdings leave out ([leftOut], `HoldingRepository`). The
 /// whole-book reading `ReviewIndex` keeps change by change, and the
-/// oracle it is held to (review 116, R116-5: no library reads it now).
+/// oracle it is held to (no library reads it now).
 List<NeedsReview> recordsNeedingReview({
   required List<Entry> entries,
   required Iterable<Account> accounts,

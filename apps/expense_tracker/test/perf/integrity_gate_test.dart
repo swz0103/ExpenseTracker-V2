@@ -10,8 +10,8 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 
 /// The integrity check the book runs as it opens, on the screen's
-/// isolate, makes nothing for an entry that names nothing missing (review
-/// 32 1.4). Before, it made a set of the entry's accounts and a generator
+/// isolate, makes nothing for an entry that names nothing missing.
+/// Before, it made a set of the entry's accounts and a generator
 /// for each of them: 20–22 ms warm at 100,000 entries, 65 ms cold.
 ///
 /// On a book of 100,000 entries (transfers and refunds among them, and a
@@ -91,7 +91,7 @@ void main() {
 /// largest measured (thresholds.md).
 const _most = 0.6;
 
-/// The check as it was before review 32 1.4: a set and a generator per
+/// The check as it was: a set and a generator per
 /// entry.
 final class _OldCheck {
   _OldCheck(this._ledger);

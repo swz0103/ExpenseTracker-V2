@@ -17,7 +17,7 @@ import '../core/messages/loading_messages.dart';
 import '../core/messages/diagnostics_messages.dart';
 
 /// A book kept by an earlier version, held back from its upgrade because
-/// the copy kept first could not be written (D19): why, in words, how to
+/// the copy kept first could not be written: why, in words, how to
 /// make room, and the ways on: try again, export the diagnostics, or go
 /// on without the copy, which asks a second time.
 class UpgradeHeldPage extends StatelessWidget {
@@ -110,7 +110,7 @@ class UpgradeHeldPage extends StatelessWidget {
 }
 
 /// Holds a ledger's opening while the copy kept before its upgrade cannot
-/// be written (D19): [held] says why, for [UpgradeHeldPage], until the
+/// be written: [held] says why, for [UpgradeHeldPage], until the
 /// person tries again or chooses, twice, to go on without it ([choose]).
 final class UpgradeHold extends ChangeNotifier {
   /// The copy that could not be kept, while the opening is held.

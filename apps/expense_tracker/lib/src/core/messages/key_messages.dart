@@ -36,7 +36,7 @@ abstract final class KeyWords {
   static const notReplaced = '沒有換成';
 
   /// A key step that failed for a reason not foreseen, recorded in the
-  /// ErrorLog by the caller: with where its details are (D84).
+  /// ErrorLog by the caller: with where its details are.
   static final notDone = failureNote(notDoneTryAgain);
 
   /// A change of the keys, or of the fingerprint, that did not finish
@@ -63,7 +63,7 @@ abstract final class KeyWords {
   static const resetDone = '金鑰已重設，請抄下新的救援碼';
 
   /// Under the lock cover while a lock waits for a reset of the keys:
-  /// the ledger stays open until the reset is done (review 141 LOW-4).
+  /// the ledger stays open until the reset is done.
   static const resettingKeys = '正在重設金鑰，完成後才會鎖上';
 
   /// A reset of the keys failed while the ledger locked during it: told
@@ -73,7 +73,7 @@ abstract final class KeyWords {
   /// Why a ledger without a password shows its recovery code.
   static const codeForNewPhone = '從備份還原或換手機時要輸入它';
 
-  /// After a reset (D15): the backups still sealed with the old keys.
+  /// After a reset: the backups still sealed with the old keys.
   static const oldBackupsTitle = '刪除舊金鑰的備份？';
 
   /// Why they are asked about at all.

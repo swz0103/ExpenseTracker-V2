@@ -16,7 +16,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 import '../support/fake_book.dart';
 import '../support/fake_reads.dart';
 
-// COR-01: a file of names alone naming two accounts of one name asks
+// A file of names alone naming two accounts of one name asks
 // which, and imports nothing till then.
 
 /// The clipboard holding what [text] says when pasted.
@@ -127,9 +127,7 @@ void main() {
     expect([for (final e in book.entries) e.account], ['w2', 'w2']);
   });
 
-  testWidgets('review 118, R118-5: questions not enabled take no answer', (
-    tester,
-  ) async {
+  testWidgets('questions not enabled take no answer', (tester) async {
     const key = (name: '現金', currency: null, fileId: null);
     final accounts = [
       Account('w1', '現金', AccountKind.cash, 0),
@@ -182,7 +180,7 @@ void main() {
     expect(told, [(key, 'w1'), (key, addAccountAnswer)]);
   });
 
-  testWidgets('review 121, R121-8: no other file is read while a file\'s '
+  testWidgets('no other file is read while a file\'s '
       'questions are shown, so none of its answers meets another file', (
     tester,
   ) async {
@@ -206,7 +204,7 @@ void main() {
     );
     expect(find.text(first), findsOneWidget);
     // 貼上 and 選檔案 are of the page before a file is read: with the
-    // questions shown, the file they are of is the only one (R118-5).
+    // questions shown, the file they are of is the only one.
     expect(find.text(ImportPageWords.paste), findsNothing);
     // Only the step's name.
     expect(find.byType(AcrossCard), findsNothing);
@@ -214,9 +212,7 @@ void main() {
     expect(find.text('匯入 2 筆'), findsOneWidget);
   });
 
-  testWidgets('review 118, R118-2: an account of the name may be added', (
-    tester,
-  ) async {
+  testWidgets('an account of the name may be added', (tester) async {
     _clipboard(
       tester,
       () =>
@@ -242,7 +238,7 @@ void main() {
     expect(book.entries.single.account, isNot(anyOf('w1', 'w2')));
   });
 
-  testWidgets('review 121, R121-2: two of one name told apart by their '
+  testWidgets('two of one name told apart by their '
       'lines, each account by its latest entry', (tester) async {
     final source = FakeBook(
       accounts: [
@@ -306,7 +302,7 @@ void main() {
     );
   });
 
-  testWidgets('review 121, R121-5: a line of an account the import adds '
+  testWidgets('a line of an account the import adds '
       'shows in its currency, and a transfer into it by its name', (
     tester,
   ) async {
@@ -348,7 +344,7 @@ void main() {
     expect(find.text(ImportPageWords.transferTo('trip')), findsNothing);
   });
 
-  testWidgets('review 123, R123-1: an account renamed in the book is asked '
+  testWidgets('an account renamed in the book is asked '
       'about by what the book calls it now, it first', (tester) async {
     const text =
         '日期,類型,金額,帳戶,分類,帳戶編號\n'
@@ -383,7 +379,7 @@ void main() {
     expect(book.entries.single.account, 'w1');
   });
 
-  testWidgets('review 123, R123-6: to add one that joins the one this import '
+  testWidgets('to add one that joins the one this import '
       'adds says so, asked and answered', (tester) async {
     // The file's id is of no id's shape: the account added for it is
     // made anew each read; a line by hand of its name joins it.

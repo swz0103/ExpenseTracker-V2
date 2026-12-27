@@ -5,8 +5,8 @@ import 'dart:isolate';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
-/// A paged read (`EncryptedDatabase.readPaged`, WP4-L10, review 144
-/// R144-3): the book read a page at a time on a worker, the store not
+/// A paged read (`EncryptedDatabase.readPaged`):
+/// the book read a page at a time on a worker, the store not
 /// held, one state of the book all the same.
 void main() {
   late Directory dir;
@@ -83,7 +83,7 @@ void main() {
 
   test('every kind of write while it reads leaves the read the book as it '
       'started: a record changed, dropped, moved or put in a free place, '
-      'a price, a write rolled back (review 149 R149-1)', () async {
+      'a price, a write rolled back', () async {
     final store = withRows(5);
     final seqOf = {for (final r in store.rows()) r.id: r.seq};
     final told = ReceivePort();
@@ -93,7 +93,7 @@ void main() {
         ..write((w) => w.put('entry', 'e1', '{"read":"already"}'))
         ..write((w) => w.move('entry', 'trash', 'e2', '{"trashed":true}'))
         ..write((w) => w.drop('entry', 'e4'))
-        // Put back where e4 stood: an undo's place (D119).
+        // Put back where e4 stood: an undo's place.
         ..write((w) => w.putAt('entry', 'u', '{}', seqOf['e4']!))
         ..write((w) => w.put('price', 'p', '{}'), counts: false);
       expect(
@@ -220,44 +220,41 @@ void main() {
     expect(() => store.rows(), throwsStateError);
   });
 
-  test(
-    'closed while a read-only work apart runs beside it: the read stops '
-    'once the work is done, the file let go of then (review 149 R149-2)',
-    () async {
-      final key = StorageKey.random();
-      final file = File('${dir.path}/beside.db');
-      final store = EncryptedDatabase.open(file, key)
-        ..write((w) {
-          for (var i = 0; i < 40; i++) {
-            w.put('entry', 'e$i', '{}');
-          }
-        });
-      final told = ReceivePort();
-      final ports = StreamIterator(told);
-      final reading = store.readPaged(_pagesTold(told.sendPort), page: 5);
-      expect(await ports.moveNext(), isTrue);
-      final first = ports.current as SendPort;
-      final work = store.workApart(_countsEntries);
-      store.close();
-      expect(await work, 40);
-      expect(store.isOpen, isFalse);
-      // Each page after the close hands a port: none should come.
-      var after = 0;
-      final pages = () async {
-        while (await ports.moveNext()) {
-          after++;
-          (ports.current as SendPort).send(null);
+  test('closed while a read-only work apart runs beside it: the read stops '
+      'once the work is done, the file let go of then', () async {
+    final key = StorageKey.random();
+    final file = File('${dir.path}/beside.db');
+    final store = EncryptedDatabase.open(file, key)
+      ..write((w) {
+        for (var i = 0; i < 40; i++) {
+          w.put('entry', 'e$i', '{}');
         }
-      }();
-      first.send(null);
-      await expectLater(reading, throwsStateError);
-      expect(after, 0, reason: 'stopped at its next page');
-      // Let go: the next unlock opens it.
-      EncryptedDatabase.open(file, key).close();
-      told.close();
-      await pages;
-    },
-  );
+      });
+    final told = ReceivePort();
+    final ports = StreamIterator(told);
+    final reading = store.readPaged(_pagesTold(told.sendPort), page: 5);
+    expect(await ports.moveNext(), isTrue);
+    final first = ports.current as SendPort;
+    final work = store.workApart(_countsEntries);
+    store.close();
+    expect(await work, 40);
+    expect(store.isOpen, isFalse);
+    // Each page after the close hands a port: none should come.
+    var after = 0;
+    final pages = () async {
+      while (await ports.moveNext()) {
+        after++;
+        (ports.current as SendPort).send(null);
+      }
+    }();
+    first.send(null);
+    await expectLater(reading, throwsStateError);
+    expect(after, 0, reason: 'stopped at its next page');
+    // Let go: the next unlock opens it.
+    EncryptedDatabase.open(file, key).close();
+    told.close();
+    await pages;
+  });
 
   test('closed while the work goes on after the last page (photos): the '
       'file is let go of then, not once the work is done', () async {
@@ -368,8 +365,8 @@ Future<int> Function(PagedSnapshot) _pausingAfterLast(SendPort to) =>
       return rows;
     };
 
-/// What a book's opening reads a page at a time (`ApartStore.pagedOn`,
-/// WP4-L10, PRF-04), on the worker that opens it.
+/// What a book's opening reads a page at a time (`ApartStore.pagedOn`),
+/// on the worker that opens it.
 Future<String> _opening(ApartStore store) async {
   final few = store.rowsBut('entry').map((r) => r.id).join(' ');
   final count = store.countOn('entry');

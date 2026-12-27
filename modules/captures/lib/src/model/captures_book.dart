@@ -78,7 +78,7 @@ abstract interface class CapturesBook {
   bool repeats(int amount, String card);
 
   /// Books [entries], each of a capture (`Capture.entryId`), all or none;
-  /// what takes them out again (D82).
+  /// what takes them out again.
   // Exception to undo rule: a declaration; the pages tell it with 復原.
   void Function() book(List<Entry> entries);
 

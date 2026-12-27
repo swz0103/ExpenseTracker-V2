@@ -38,7 +38,7 @@ void main() {
     }
   });
 
-  testWidgets('review 47 1: 略過 beside 入帳 lets the day due go, shown '
+  testWidgets('略過 beside 入帳 lets the day due go, shown '
       'whole at 320 dp; the day can be brought back', (tester) async {
     for (final text in [1.0, 1.5]) {
       // Today 2026-10-31; only the gym, due on the 2nd, not booked.
@@ -136,7 +136,7 @@ void main() {
   });
 
   testWidgets('一年下來 opens each item\'s share of the year as a whole '
-      'percent (review 16: percent call sites)', (tester) async {
+      'percent (percent call sites)', (tester) async {
     await show(tester, 360, 1, height: 1200, book: planned());
     await go(tester, ['更多', '定期交易', '一年下來']);
     // A year: rent 12,000 × 12 = 144,000, gym 800 × 12 = 9,600, the
@@ -147,7 +147,7 @@ void main() {
     expect(find.textContaining('佔 4%'), findsOneWidget);
   });
 
-  testWidgets('R81-P3: with only an item that has no rate yet, 全部項目 opens '
+  testWidgets('with only an item that has no rate yet, 全部項目 opens '
       'without dividing by zero', (tester) async {
     final ledger = ledgerOf(
       today: day(2026, 10, 4),
@@ -171,7 +171,7 @@ void main() {
     await show(tester, 360, 1, book: ledger);
     await go(tester, ['更多', '定期交易', '全部項目']);
     expect(tester.takeException(), isNull);
-    // The item waits for a rate, and that is said (R83-4).
+    // The item waits for a rate, and that is said.
     expect(find.text('Netflix'), findsOneWidget);
     expect(find.text(RecurringWords.unrated(1)), findsOneWidget);
   });

@@ -55,7 +55,7 @@ void main() {
     expect(days.first.worth, {'EUR': 35.349, 'JPY': 0.204094});
   });
 
-  test('no day is after today in Taipei (D95)', () {
+  test('no day is after today in Taipei', () {
     final days = read(
       page({
         '2026-12-26': {'TWD': 35.3},

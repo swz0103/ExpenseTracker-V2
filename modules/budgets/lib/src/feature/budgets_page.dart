@@ -278,7 +278,7 @@ class _Main extends StatelessWidget {
     final carried = service.carriedIn(whole, year, month);
     final (passed, days) = service.daysGone(year, month);
     final next = YearMonth(year, month).addMonths(1);
-    // What the month after was given of this one's (review 158, R158-7):
+    // What the month after was given of this one's:
     // what is left of this month's own limit, not of what came over.
     final carriedOn = current
         ? 0

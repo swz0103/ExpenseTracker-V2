@@ -157,7 +157,7 @@ class AcrossCard extends StatelessWidget {
 /// A setting as an [AcrossCard], one to a row: its icon, its name over how
 /// it stands, and a [TickSwitch] when it is only on or off. A tap opens
 /// its details in a [showCenterPanel]. Search finds it by [topic],
-/// declared where the card is built (N8).
+/// declared where the card is built.
 class SettingCard extends StatelessWidget {
   const SettingCard({
     super.key,

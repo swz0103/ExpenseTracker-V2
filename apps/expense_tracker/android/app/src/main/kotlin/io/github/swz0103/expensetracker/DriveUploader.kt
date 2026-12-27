@@ -123,7 +123,7 @@ internal class DriveUploader(
                     continue
                 }
                 // Drive's own sentence can name the account or a file: the
-                // status alone goes on (review 33).
+                // status alone goes on.
                 if (status !in 200..299 && status !in also) throw Refused(status, "HTTP $status")
                 return Response(
                     status,
@@ -161,11 +161,11 @@ internal class DriveUploader(
 
     /**
      * Uploads [file] into the folder marked as a backup of [ledger] and of
-     * the book's history [lineage] (WP4-B3), then moves that ledger's
+     * the book's history [lineage], then moves that ledger's
      * backups beyond those the plan keeps ([BackupPlan.beyond]) to the
      * Drive trash; pruning is best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
-     * time the same file is uploaded, rather than from the start (AND-05).
+     * time the same file is uploaded, rather than from the start.
      */
     fun upload(file: File, ledger: String, lineage: String?, sessions: UploadSession.Store) {
         val parent = folder()
@@ -257,7 +257,7 @@ internal class DriveUploader(
     private fun prune(parent: String, ledger: String) {
         val query = "'${quote(parent)}' in parents and trashed=false and " +
             "appProperties has { key='ledger' and value='${quote(ledger)}' }"
-        // Every page, as the app reads them (review 119).
+        // Every page, as the app reads them.
         val all = BackupPlan.allPages(MOST_PAGES) { token ->
             val listed = send(
                 "GET",
@@ -270,8 +270,8 @@ internal class DriveUploader(
             (0 until files.length()).map { files.getJSONObject(it) } to
                 answer.optString("nextPageToken")
         }
-        // Told apart by Drive's own clock, never the phone's (COR-02); each
-        // lineage on its own (WP4-B3).
+        // Told apart by Drive's own clock, never the phone's; each
+        // lineage on its own.
         val ours = all
             .filter { it.optString("name").endsWith(plan.suffix) }
             .map {
@@ -305,7 +305,7 @@ internal class DriveUploader(
 
         /**
          * The most of an answer read: Drive's answers here are a folder's
-         * id, a page of backups' names or an error's few lines (SEC-05).
+         * id, a page of backups' names or an error's few lines.
          */
         const val MAX_ANSWER = 1024 * 1024
 

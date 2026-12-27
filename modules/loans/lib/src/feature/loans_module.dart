@@ -86,7 +86,7 @@ abstract final class LoansModule {
                 color: ToolColors.loans,
                 label: LoansWords.title,
                 // One fits: what is to be collected, else what is owed,
-                // never 沒有欠款 beside a loan (A56, G19).
+                // never 沒有欠款 beside a loan.
                 detail: lent > 0
                     ? LoansWords.owesAmount(shown.money(lent))
                     : owing > 0

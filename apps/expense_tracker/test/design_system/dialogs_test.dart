@@ -83,7 +83,7 @@ void main() {
 
   testWidgets('askText is the confirm block: its title, a field, 取消 and '
       '完成; the line comes back trimmed, none when cancelled or blank '
-      '(WP-E)', (tester) async {
+      '', (tester) async {
     final answers = <String?>[];
     await tester.pumpWidget(
       asking((context) async => answers.add(await askText(context, '改名'))),
@@ -120,7 +120,7 @@ void main() {
   });
 
   testWidgets('a choice that cannot be taken back is red, a plain yes the '
-      'accent; the same frame for both (WP-E)', (tester) async {
+      'accent; the same frame for both', (tester) async {
     for (final (danger, colour) in [
       (true, AppColors.danger),
       (false, AppColors.accent),
@@ -216,9 +216,7 @@ void main() {
   );
 
   testWidgets('chooseOne is a design-system panel: the items with their '
-      'details, the one tapped chosen, 取消 for none (review 39 #5)', (
-    tester,
-  ) async {
+      'details, the one tapped chosen, 取消 for none', (tester) async {
     final answers = <String?>[];
     await tester.pumpWidget(chooser(answers));
     await tester.tap(find.byKey(const ValueKey('ask')));

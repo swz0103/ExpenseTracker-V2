@@ -10,14 +10,14 @@ import '../support/period.dart';
 
 /// How many times an entry's date or amount is read ([EntryReads]) for
 /// what a person does first on a large book: counted, not timed, so the
-/// same on every machine and every run (review 148). On the demo book
+/// same on every machine and every run. On the demo book
 /// with 100,000 entries more, over three years. With `BENCH=1` the
 /// counts are printed.
 void main() {
   final bench = Platform.environment['BENCH'] != null;
 
   /// The demo book with [size] entries more, written in date order up to
-  /// today, as review 148's probe had it.
+  /// today, as when it was first measured.
   Ledger large() {
     final ledger = demoLedger();
     final r = Random(3);
@@ -72,7 +72,7 @@ void main() {
       'first 總覽 ($n entries)',
       () => show(tester, 360, 1, height: 800, book: ledger),
     );
-    // Before review 148: 2,116,562 (21 an entry), most of them the month
+    // Before: 2,116,562 (21 an entry), most of them the month
     // index's sort and a look at every entry for the first day.
     expect(first, lessThanOrEqualTo(n * _firstOverview));
   });
@@ -86,7 +86,7 @@ void main() {
     final back = await reads('上個月 ($month entries)', () async {
       await turnPeriod(tester, -1);
     });
-    // Before review 148: 25,192, the month's sums worked out again by each
+    // Before: 25,192, the month's sums worked out again by each
     // section that shows one (nine passes over the month).
     expect(back, lessThanOrEqualTo(month * _lastMonth));
   });
@@ -96,7 +96,7 @@ void main() {
     await show(tester, 360, 1, height: 800, book: ledger);
     await go(tester, ['更多', '預算管理']);
     final picked = await reads('預算 選月份', () => go(tester, ['2026 年 10 月']));
-    // Before review 148: 101,724, the spending of each month worked out
+    // Before: 101,724, the spending of each month worked out
     // again by the whole budget and by each month's budget.
     expect(picked, lessThanOrEqualTo(_monthPicker));
   });
@@ -112,7 +112,7 @@ void main() {
     });
     expect(shown, greaterThan(n), reason: 'the book mapped between frames');
     final more = await reads('更多 opened', () => go(tester, ['更多']));
-    // Before review 148: every entry mapped as 更多 opened (200,896 of
+    // Before: every entry mapped as 更多 opened (200,896 of
     // the reads).
     expect(more, lessThanOrEqualTo(_moreOpened));
     await go(tester, ['首頁']);
@@ -123,7 +123,7 @@ void main() {
       '更多 after a category added and an account renamed',
       () => go(tester, ['更多']),
     );
-    // Before review 148: the whole book mapped again (200,898 reads).
+    // Before: the whole book mapped again (200,898 reads).
     expect(again, lessThanOrEqualTo(_moreAgain));
   });
 
@@ -166,7 +166,7 @@ void main() {
         '記一筆 ${tab.join()} after a save ($month entries this month)',
         () => go(tester, ['~記一筆', ...tab]),
       );
-      // Before review 152 (R152-2): 35,987, 56,790 and 53,678, what was
+      // Before: 35,987, 56,790 and 53,678, what was
       // usual worked out again over 90 days, a pass for each tab.
       expect(after, lessThanOrEqualTo(month * _composeAfterSave));
     }
@@ -188,7 +188,7 @@ void main() {
       'month)',
       () => go(tester, ['更多', '標籤與商家']),
     );
-    // Before review 152 (R152-3): 58,352, the latest tag's every entry
+    // Before: 58,352, the latest tag's every entry
     // summed again for its card. The page's merchant card sums this
     // month's spending again too, a read an entry: the month's entries
     // are in the limit, so it holds late in a month as well.

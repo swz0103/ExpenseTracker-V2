@@ -14,8 +14,8 @@ final class LedgerReports implements ReportReads {
 
   final Ledger ledger;
 
-  /// What a report sums of the days from [from] to [to], both counted
-  /// (review 45 3): each whole month's tally kept with the month's list
+  /// What a report sums of the days from [from] to [to], both counted:
+  /// each whole month's tally kept with the month's list
   /// of entries (a save makes a new list of the months it touches only,
   /// so only those are worked out again), a month cut by [from] or [to]
   /// kept with it too, for those days. The sum is kept while every part
@@ -23,8 +23,7 @@ final class LedgerReports implements ReportReads {
   /// (the same days a year before, a month not the saved one) is not
   /// added up again, and a year costs about what a month does
   /// (`year_report_gate`). Worked out here, where the app hands the
-  /// module its reads, so the ledger core needs no type of the module
-  /// (review 86, R86-4).
+  /// module its reads, so the ledger core needs no type of the module.
   @override
   PeriodTally tallyBetween(DateTime from, DateTime to) {
     final today = ledger.today;
@@ -144,11 +143,11 @@ final class LedgerReports implements ReportReads {
   }
 
   /// The same reads as another of the same ledger, so a page's report
-  /// kept for it is kept across rebuilds (review 71, 1).
+  /// kept for it is kept across rebuilds.
   ///
   /// It compares the ledger only: a later read that is filtered or taken
   /// as of a day must add its own field here too, or two different reads
-  /// would count as one (review 75).
+  /// would count as one.
   @override
   bool operator ==(Object other) =>
       other is LedgerReports && identical(other.ledger, ledger);

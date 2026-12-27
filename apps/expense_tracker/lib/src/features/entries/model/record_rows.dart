@@ -16,14 +16,14 @@ final class RecordRows {
 
   /// Every entry the filters let through, each member of a group included
   /// whether its group shows as one row or not, so the sums above the
-  /// list are those of what it lists (R159-1).
+  /// list are those of what it lists.
   final List<Entry> counted;
 
   /// The sums above the list: what [counted] earned and spent, or, when
   /// the list is narrowed to one [account], the money that came into and
   /// left it, in its currency. A person paid for is listed by what was
   /// lent and paid back, neither earning nor spending: their sums are
-  /// how what they owe moved, as 代墊與借貸 counts it (R159-1).
+  /// how what they owe moved, as 代墊與借貸 counts it.
   ({int income, int expense}) sums(ReportService reports, String? account) {
     if (account == null) return reports.totalsOf(counted);
     final flow = reports.flowOfEntries(counted, account);
@@ -75,7 +75,7 @@ Iterable<Entry> recordSource(
 
 /// The rows of 紀錄 for [source] (newest first), of the entries [shows]
 /// lets through. Every entry is asked on its own, the members of a group
-/// too (R159-1: asked of the lead alone, a filter by a person paid for or
+/// too (asked of the lead alone, a filter by a person paid for or
 /// by 轉帳 hid the transfer that matched, behind a lead that did not):
 /// a group whose lead is let through shows as one row, by the lead, as
 /// the unfiltered list shows it; one whose lead is not (or is not in

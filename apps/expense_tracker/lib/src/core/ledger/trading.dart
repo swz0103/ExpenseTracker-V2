@@ -10,7 +10,7 @@ import 'package:ledger_trade_costs/rules/taiwan_market_days.dart';
 
 /// The broker's discount on the fee before it is set, in basis points of
 /// the full fee: 6折. The preference 券商手續費折扣 changes it for the
-/// phone, and an account's own discount for that account (D7); this is
+/// phone, and an account's own discount for that account; this is
 /// the preference's default.
 const defaultBrokerDiscount = 6000;
 
@@ -33,7 +33,7 @@ BusinessDate _day(DateTime date) =>
 
 /// The broker's fee on a trade of [amount] for [shares]: 0.1425% at the
 /// [discount] (basis points of the full fee, 6折 unless set), at least
-/// the broker's [minimums] (D136: NT$20 a board lot, NT$1 an odd lot
+/// the broker's [minimums] (NT$20 a board lot, NT$1 an odd lot
 /// unless set).
 int brokerFee(
   int amount,
@@ -50,7 +50,7 @@ int brokerFee(
 /// The securities transaction tax on selling [shares] of [code] for
 /// [amount] on [tradedOn], at that day's rate; codes starting with 00 are
 /// ETFs, and those ending in B bond ETFs. A [dayTrade] of a stock pays
-/// the day-trade rate of the dated table while it lasts (D6).
+/// the day-trade rate of the dated table while it lasts.
 int saleTax(
   String code,
   int amount,

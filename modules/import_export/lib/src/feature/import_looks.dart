@@ -72,7 +72,7 @@ final class ImportLooks {
   final String Function(String what, Object error) problemNote;
 
   /// Keeps the error of a step in the error log, with where it was thrown
-  /// when known (review 113, R113-6).
+  /// when known.
   final void Function(String what, Object error, [StackTrace? stack]) record;
 
   /// The icon and colour an entry is known by in a list of `book`: its
@@ -108,7 +108,7 @@ final class ImportLooks {
   final bool Function() Function() sliceDue;
 
   /// Writes an export's CSV off the screen's isolate (`writeExport` on a
-  /// worker, review 86 R86-1), given only its plain values.
+  /// worker), given only its plain values.
   final Future<String> Function(CsvExport export) writeApart;
 }
 

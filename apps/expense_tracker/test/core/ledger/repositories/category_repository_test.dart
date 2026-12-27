@@ -73,7 +73,7 @@ void main() {
     expect(categories.isNameFree('交通'), isTrue);
   });
 
-  test('a name taken is taken in any capitals (A56, G28)', () {
+  test('a name taken is taken in any capitals', () {
     final categories = CategoryRepository([_c('CoffeeT'), _c('飲食')]);
     expect(categories.isNameFree('coffeet'), isFalse);
     expect(categories.isNameFree('COFFEET', except: '飲食'), isFalse);

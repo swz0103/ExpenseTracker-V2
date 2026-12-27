@@ -20,8 +20,7 @@ import 'package:design/spacing.dart';
 /// The holdings as one row of pills that slides sideways, [picked]
 /// ringed, one picked that is not held yet first; the square at the
 /// right end, kept still, opens them all and 新增 ([onAll]). The one picked
-/// is brought into sight, as a sale opened from its own page starts on it
-/// (A56, G33).
+/// is brought into sight, as a sale opened from its own page starts on it.
 class HoldingCodeRow extends StatefulWidget {
   const HoldingCodeRow({
     super.key,

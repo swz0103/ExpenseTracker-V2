@@ -74,7 +74,7 @@ class RemindersDeviceTest {
 
     @Test
     fun anotherNoticeOfTheAppStaysWhenThePlanIsHandedOver() {
-        // Review 56 finding 2: as the sideload build posts 「新版本」.
+        // As the sideload build posts 「新版本」.
         Reminders.show(context, 900, "新版本", "", "", tag = "updates", channel = CHANNEL)
         Reminders.show(context, 4246, "繳卡費", "", "", tag = "due:test-gone", channel = CHANNEL)
         Reminders.replace(context, emptyList(), wanted = emptySet())
@@ -85,7 +85,7 @@ class RemindersDeviceTest {
 
     @Test
     fun aDueItemIsConfirmedAndShownLockedInTheAppsWords() {
-        // NAT-1: the app hands its words over with the plan; they are kept
+        // The app hands its words over with the plan; they are kept
         // for the alarms going off while it is closed.
         Reminders.keepWords(
             context,
@@ -121,7 +121,7 @@ class RemindersDeviceTest {
 
     @Test
     fun anAlertThatCouldNotBePostedIsPostedWhenHandedOverAgain() {
-        // Review 21 finding 1. Before Android 8 every alert has a channel.
+        // Before Android 8 every alert has a channel.
         if (Build.VERSION.SDK_INT < 26) return
         fun alert(channel: String) = mapOf(
             "at" to System.currentTimeMillis() - 60_000L,
@@ -175,7 +175,7 @@ class RemindersDeviceTest {
 
     @Test
     fun twoAlertsThatSwapSlotsKeepTheirOwnButtons() {
-        // Review 56 finding 1: A posted in slot 1; the plan moves on and B
+        // A posted in slot 1; the plan moves on and B
         // takes slot 1 while A still shows. B must not rewrite A's
         // 「確認入帳」 or tap, which Android tells apart by request code
         // and intent data, not by extras.

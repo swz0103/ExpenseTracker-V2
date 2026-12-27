@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Every wait before the first screen is guarded (ARC-06): each step is
+/// Every wait before the first screen is guarded: each step is
 /// made to fail on its own, and the app either starts without it or says
 /// what happened with a way out; never a blank app.
 void main() {
@@ -84,7 +84,7 @@ void main() {
     await tester.pumpWidget(screen!);
     expect(find.text('Extra 記帳無法啟動'), findsOneWidget);
     // The error itself is in the diagnostics it copies, never on the
-    // page (D84).
+    // page.
     expect(find.textContaining('StateError'), findsNothing);
     expect(find.textContaining('資料沒有被改動'), findsOneWidget);
     expect(
@@ -143,7 +143,7 @@ void main() {
     expect(did, isNot(contains(startsWith('started'))));
   });
 
-  group('the steps after the folder (R148-4)', () {
+  group('the steps after the folder', () {
     StartSteps held(_Held h) => StartSteps(
       folder: () async => folder,
       device: (_) => h.step<DeviceUnlock>('device'),

@@ -7,7 +7,7 @@ import 'package:ledger_import_export/src/calc/import_file.dart';
 import 'fake_book.dart';
 
 /// What the import of a CSV's accounts must hold to, whatever is
-/// answered (reviews 125, 129), checked against what the file was
+/// answered (129), checked against what the file was
 /// written from, never against how the import works:
 /// - every line of the file the book does not hold is imported, or said
 ///   why, a transfer's two ends only when the person made them one;
@@ -18,8 +18,7 @@ import 'fake_book.dart';
 /// - an account of the file one account; two in one only when each chose
 ///   it, but for one of them whose own it is (its id, or where the book
 ///   holds its lines); and across imports, never put unasked in an
-///   account the file tells holds another of its accounts' lines (review
-///   131, R131-3);
+///   account the file tells holds another of its accounts' lines;
 /// - an answer to add one adds one, to put the lines in one added puts
 ///   them there, and any answer not said to be dropped ([Import.stale])
 ///   is what is done.
@@ -313,7 +312,7 @@ Map<String, String> checkImport(
       );
     }
   }
-  // Across imports (review 131, R131-3): an account of the file is never
+  // Across imports: an account of the file is never
   // put unasked in an account the file itself tells holds the lines of
   // another of its accounts (a line of it the book holds), unless that
   // account is its own as well (its id, or where the book holds its

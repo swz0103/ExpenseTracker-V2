@@ -56,7 +56,7 @@ void main() {
   });
 
   test('a confirmation the ledger refuses is listed, not booked', () {
-    // US\$5.00 monthly on the 5th, no rate known: no NT\$ amount (LOG-02).
+    // US\$5.00 monthly on the 5th, no rate known: no NT\$ amount.
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 12),
       accounts: const [

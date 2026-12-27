@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:expense_tracker/src/core/platform/one_at_a_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The backups kept on leaving never run twice at once (ARC-05), and a
+/// The backups kept on leaving never run twice at once, and a
 /// leave while they run is not lost.
 void main() {
   test('asked for while it runs: never beside it, once more after it, '
@@ -57,7 +57,7 @@ void main() {
     expect(started, 2);
   });
 
-  test('done waits for the runs asked for, failed or not (SEC-08)', () async {
+  test('done waits for the runs asked for, failed or not', () async {
     final gate = Completer<void>();
     final work = OneAtATime(() async {
       await gate.future;
@@ -76,8 +76,9 @@ void main() {
   });
 
   // On the test's own clock: the minute passes when the test says so.
-  testWidgets('doneWithin gives up on a run that never ends, and says so '
-      '(review 133 LOW-1)', (tester) async {
+  testWidgets('doneWithin gives up on a run that never ends, and says so', (
+    tester,
+  ) async {
     final never = Completer<void>();
     final stuck = OneAtATime(() => never.future);
     unawaited(stuck.run());

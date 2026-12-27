@@ -91,9 +91,7 @@ void main() {
     expect(done, 1);
   });
 
-  testWidgets('D85: 略過 is in sight at every stop and ends the tour', (
-    tester,
-  ) async {
+  testWidgets('略過 is in sight at every stop and ends the tour', (tester) async {
     await show(tester);
     expect(find.text('略過'), findsOneWidget);
     await tester.tap(find.byTooltip('下一步'));

@@ -8,22 +8,22 @@ import 'package:core/time/utc_days.dart' as days_of show dayOf;
 /// one written before backups carried it, or unread.
 typedef KeptBackup<T> = ({T item, int? revision, DateTime at, String? lineage});
 
-/// Which of a place's backups stay (COR-06): the newest, then the newest
+/// Which of a place's backups stay: the newest, then the newest
 /// of each of the last [days] days, [weeks] weeks (Monday to Sunday) and
 /// [months] calendar months that have one, as the background job keeps
 /// them too (BackupPlan.kt, handed these numbers): a mistake found weeks
 /// later still has a backup from before it.
 ///
-/// The backups are kept by the history (lineage) of the book each holds
-/// (WP4-B3). A book starts a new one when it is made, and each time a
+/// The backups are kept by the history (lineage) of the book each holds.
+/// A book starts a new one when it is made, and each time a
 /// backup is restored (on this phone or another): two backups of one
 /// lineage are of one book changed on one phone, so the higher revision
-/// is the newer whatever the phone's clock said (COR-02); the revisions
-/// of two lineages say nothing of each other (review 122 #1, #4), and
-/// neither do their times, each from its own phone's clock (review 130
-/// #3). So each lineage is kept on its own, alike whichever phone prunes
+/// is the newer whatever the phone's clock said; the revisions
+/// of two lineages say nothing of each other, and
+/// neither do their times, each from its own phone's clock.
+/// So each lineage is kept on its own, alike whichever phone prunes
 /// the place (two phones writing into one folder keep each other's
-/// alike, review 130 #3):
+/// alike):
 ///
 /// - its newest, by revision: the state its book last stood at, which a
 ///   restore made by mistake, or the other phone of two writing into one
@@ -31,8 +31,8 @@ typedef KeptBackup<T> = ({T item, int? revision, DateTime at, String? lineage});
 ///   many there are or however old;
 /// - and the newest of each of its own last days, weeks and months.
 ///
-/// Those that cannot be told apart by lineage are never let go here
-/// (review 130 #4, #6): those written by a version before backups carried
+/// Those that cannot be told apart by lineage are never let go here:
+/// those written by a version before backups carried
 /// one (that version kept them by its own rules, and no more come once
 /// it is brought up), and those whose header cannot be read (a file not
 /// yet synced down, a folder offline): a backup unread this time is

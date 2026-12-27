@@ -1,12 +1,12 @@
 import 'package:design/words/words.dart' show Words;
 
-/// What the pages say where a way on or out is offered (D85): a list with
+/// What the pages say where a way on or out is offered: a list with
 /// nothing on it, the tour.
 abstract final class FlowWords {
-  /// Under the name on the first screen: what the app is (UX-12).
+  /// Under the name on the first screen: what the app is.
   static const welcomeValue = '資料只存在這支手機，整本加密，不用註冊帳號';
 
-  /// 首頁's first steps on a new book (UX-12), each gone once done; the
+  /// 首頁's first steps on a new book, each gone once done; the
   /// third, a backup, is the backup reminder under them.
   static const startBalances = '設定帳戶的目前餘額';
   static const startBalancesDetail = '現金、銀行的餘額設好，首頁與淨資產才準';
@@ -21,7 +21,7 @@ abstract final class FlowWords {
   static const noEntriesYet = Words.noRecords;
 
   /// 紀錄 on a month with nothing written, in a book that has entries
-  /// in other months (D117).
+  /// in other months.
   static const noEntriesThisMonth = '這個月還沒有紀錄';
 
   /// 紀錄 where the search or the filters leave nothing.
@@ -45,7 +45,7 @@ abstract final class FlowWords {
   static const clearFilters = '清除篩選';
 
   /// 紀錄 narrowed to one account: its sums are the money that came into
-  /// and left that account, not income and spending (R159-1).
+  /// and left that account, not income and spending.
   static const inflow = '流入';
   static const outflow = '流出';
 
@@ -59,7 +59,7 @@ abstract final class FlowWords {
   static const addAccount = '新增帳戶';
 
   /// The question before a reconciling entry, [note] (對帳調整): it moves
-  /// the balance only, neither spending nor income (D154).
+  /// the balance only, neither spending nor income.
   static String reconcileAsk(String note) => '記一筆「$note」？只調整餘額，不算收支';
 
   /// Under the question of a reconciling entry: the balance kept, the
@@ -68,7 +68,7 @@ abstract final class FlowWords {
       '帳上 $book，實際 $counted，差 $gap';
 
   /// Under the balance typed for an account with records, when saving
-  /// writes the gap as a [note] dated today (D130): [signed] is the gap
+  /// writes the gap as a [note] dated today: [signed] is the gap
   /// with its sign.
   static String reconcileAhead(String note, String signed) =>
       '會在今天新增一筆$note $signed';
@@ -82,7 +82,7 @@ abstract final class FlowWords {
 
 /// What settling an account or a person before archiving says: where the
 /// money left goes, or what pays the debt; with no account of its
-/// currency, the offer to add one or keep it (review 35).
+/// currency, the offer to add one or keep it.
 abstract final class SettleWords {
   /// The picker's title: money left goes to an account.
   static const moveTo = '餘額轉到哪個帳戶';

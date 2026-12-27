@@ -1,8 +1,8 @@
 /// Money of one currency in another at a board's rates, in whole numbers:
-/// the one conversion arithmetic of the books (ARC-06, `currency-fx`).
-/// Which rate a day takes is the dated table's (`dated_figures.dart`,
-/// D58) and which side of the board a balance is valued at is
-/// [valuationSide]'s (D59); what is done with the rate found is here.
+/// the one conversion arithmetic of the books (`currency-fx`).
+/// Which rate a day takes is the dated table's (`dated_figures.dart`)
+/// and which side of the board a balance is valued at is
+/// [valuationSide]'s; what is done with the rate found is here.
 /// A rate is NT$ for one unit of a currency, a double taken to steps of
 /// 1/1,000,000 ([scaledRate]) before any sum, and every sum rounds half
 /// away from zero once ([roundedBigQuotient]).
@@ -26,7 +26,7 @@ int? atHome(int minor, String currency, double? rate) {
   );
 }
 
-/// The rate a [balance] of a foreign currency is valued at (D59): held
+/// The rate a [balance] of a foreign currency is valued at: held
 /// at the bank's [buying] rate, owed at its [selling] rate, the buying
 /// rate standing in for a selling rate not known; null without either.
 double? valuationRate(
@@ -83,6 +83,6 @@ int? convertThroughHome(
 }
 
 /// The smallest units in one of [currency]: 10 to the power of its
-/// scale ([Currency.scaleOf], review 50 6).
+/// scale ([Currency.scaleOf]).
 int unitOf(String currency) =>
     BigInt.from(10).pow(Currency.scaleOf(currency)).toInt();

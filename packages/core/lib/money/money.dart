@@ -34,7 +34,7 @@ final class Currency {
 
   /// New Taiwan dollars: the currency Taiwan's exchanges trade and charge
   /// in, and the one the books are kept in (`homeCode`). The one place
-  /// its code is written for code that names it (review 52 #7).
+  /// its code is written for code that names it.
   static const ntd = 'TWD';
 
   /// The currencies the app offers, most used first.

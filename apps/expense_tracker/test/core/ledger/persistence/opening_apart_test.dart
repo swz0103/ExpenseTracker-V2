@@ -28,7 +28,7 @@ DecodeApart _tellingTo(SendPort to) => (store, from) async {
   return tail;
 };
 
-/// Review 24: the split opening of a large book (`openingWork`), its
+/// The split opening of a large book (`openingWork`), its
 /// threshold lowered so ten entries are split, reads the book exactly as
 /// it is read in one piece ([decodeBook]).
 void main() {
@@ -170,8 +170,7 @@ void main() {
     expect(unsplit.worked.split, isFalse);
   });
 
-  group('the place a split opening starts its last half (review 152 '
-      'R152-1)', () {
+  group('the place a split opening starts its last half', () {
     test('splitPlace is past the first place and at most the last', () {
       expect(splitPlace((first: 1, last: 13)), 7);
       expect(splitPlace((first: 1, last: 2)), 2);

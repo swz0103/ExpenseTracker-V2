@@ -1,7 +1,7 @@
 import '../time/calendar_day.dart';
 import '../time/month_arithmetic.dart' show monthIndex;
 
-/// Which day a figure asked for on a day was found on (D58): the one
+/// Which day a figure asked for on a day was found on: the one
 /// rule for a day's exchange rate or close.
 enum FoundOn {
   /// A figure kept for that very day.
@@ -17,7 +17,7 @@ enum FoundOn {
   today,
 
   /// None kept for the day, and the nearest earlier day's more days older
-  /// than the caller takes (D123): today's stands in, as for [today].
+  /// than the caller takes: today's stands in, as for [today].
   todayEarlierTooOld;
 
   /// Whether today's figure stands in for the day's ([today],
@@ -31,8 +31,8 @@ enum FoundOn {
 typedef FigureOn = ({double figure, BusinessDate? of, FoundOn found});
 
 /// Figures kept by key and day: exchange rates by currency, closes by
-/// code (D58). Each day's figure is the one taken from that day's fetch
-/// (D95, D101: a doubted one is never kept for its day). Unchanged once
+/// code. Each day's figure is the one taken from that day's fetch
+/// (a doubted one is never kept for its day). Unchanged once
 /// made.
 final class DatedFigures {
   DatedFigures([Map<String, Map<BusinessDate, double>> figures = const {}])
@@ -75,8 +75,8 @@ final class DatedFigures {
   /// The figure of [key] for [day], by the one rule ([FoundOn]): the
   /// day's own, else the nearest earlier day's, else [today] (of the day
   /// [todayOf], when known), else the latest kept. An earlier day's more
-  /// than [earlierWithinDays] older than [day], when given, is not taken
-  /// (D123): today's stands in, found as [FoundOn.todayEarlierTooOld].
+  /// than [earlierWithinDays] older than [day], when given, is not taken:
+  /// today's stands in, found as [FoundOn.todayEarlierTooOld].
   /// Null when there is none of any.
   FigureOn? on(
     String key,
@@ -147,11 +147,11 @@ final class _Series {
   }
 }
 
-/// The dated rates and closes (D58): the rate of each currency for what is
+/// The dated rates and closes: the rate of each currency for what is
 /// held ([buying]) and what is owed ([selling]), a bank's two of the days
-/// kept from its board (D59), and each stock's [closes], each
+/// kept from its board, and each stock's [closes], each
 /// by the day the board or close is for; and, for a close fetched on a
-/// later day than it is for, that day ([closeFetchedOn], D123).
+/// later day than it is for, that day ([closeFetchedOn]).
 final class MarketHistory {
   MarketHistory({
     DatedFigures? buying,
@@ -174,7 +174,7 @@ final class MarketHistory {
 
   /// The first days of the months kept as one figure each, the month's
   /// last, on its first day: what is found on such a day is the month's
-  /// end, not that day's (review 45 4).
+  /// end, not that day's.
   final Set<BusinessDate> foldedMonths;
 
   /// The day each close was fetched on, by code and the day it is for,
@@ -184,7 +184,7 @@ final class MarketHistory {
 
   /// The day [code]'s close for [day] was fetched on, when kept; null
   /// when fetched on that day or the next, or not known. A close fetched
-  /// after a split is a price of the shares since (D123).
+  /// after a split is a price of the shares since.
   BusinessDate? closeFetchedOn(String code, BusinessDate day) =>
       closesFetched[code]?[day];
 

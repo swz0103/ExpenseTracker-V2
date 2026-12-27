@@ -1,4 +1,4 @@
-// Review 127 LOW-1: a sealed settings part whose Keystore key reads as
+// A sealed settings part whose Keystore key reads as
 // gone for good (`key-invalidated`) is never lost on one reading: it is
 // kept aside, read again at the next start, and comes back when the key
 // works; only a second start with the key gone gives it up, and only a

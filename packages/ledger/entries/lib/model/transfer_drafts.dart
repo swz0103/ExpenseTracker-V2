@@ -52,10 +52,10 @@ final class TransferDrafts {
       between(date: today, from: person, to: main, amount: owed < 0 ? 0 : owed);
 
   /// What [person] owed from the start and has not paid back, [amount]
-  /// of it, as a row of what they owe (review 58, 1): no account it came
+  /// of it, as a row of what they owe: no account it came
   /// from, dated [date], the day the book's first record of them was
   /// written, or today without one. That date only puts it in order, the
-  /// oldest sum: no day is known for it, and [lentOn] gives none (R136-2).
+  /// oldest sum: no day is known for it, and [lentOn] gives none.
   static Entry openingOwed(
     String person, {
     required DateTime date,
@@ -78,14 +78,14 @@ final class TransferDrafts {
 
   /// The day the sum [owed] was lent: its date, or null for what was owed
   /// from the start ([openingOwed]), whose day is not known. A person's
-  /// account opened months ago once said 今天借出 (R136-2).
+  /// account opened months ago once said 今天借出.
   static DateTime? lentOn(Entry owed) => isOpeningOwed(owed) ? null : owed.date;
 
   /// The id of [person]'s [openingOwed] row: made up, never kept.
   static String openingOwedId(String person) => '$_openingPrefix$person';
 
   /// What a payback keeps in [Entry.settles] when it is ticked against
-  /// what the person owed from the start (review 62, 5): one word for
+  /// what the person owed from the start: one word for
   /// every person, rather than the made-up id of their row.
   static const openingSettled = 'opening';
 
@@ -94,8 +94,8 @@ final class TransferDrafts {
       isOpeningOwed(owed) ? openingSettled : owed.id;
 
   /// Whether [id], kept in a payback's [Entry.settles], names what was
-  /// owed from the start: [openingSettled], or the row's id as books
-  /// before review 62 kept it.
+  /// owed from the start: [openingSettled], or the row's id as older
+  /// books kept it.
   static bool namesOpening(String id) =>
       id == openingSettled || id.startsWith(_openingPrefix);
 
@@ -104,9 +104,9 @@ final class TransferDrafts {
   Entry payInto(String account, {int amount = 0, String note = ''}) =>
       between(date: today, from: main, to: account, amount: amount, note: note);
 
-  /// A loan repayment into [loan] (D131): [principal] off what is owed,
+  /// A loan repayment into [loan]: [principal] off what is owed,
   /// and [interest] as the transfer's fee, spending under
-  /// [interestCategory], paying the loan's [period] (D144).
+  /// [interestCategory], paying the loan's [period].
   Entry repay(
     String loan, {
     required int principal,

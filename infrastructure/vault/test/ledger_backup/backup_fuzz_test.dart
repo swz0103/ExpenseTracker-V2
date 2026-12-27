@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 
-/// R12: a real backup and keyring damaged at random (seeded). A backup
+/// A real backup and keyring damaged at random (seeded). A backup
 /// restores whole or is refused with a BackupException, never anything
 /// else, and a damaged one never restores as if whole; a keyring is read
 /// or refused with a KeyringException. A few dozen cases here;

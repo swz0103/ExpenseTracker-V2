@@ -22,7 +22,7 @@ final class OpenVault {
   /// Stores a changed keyring, such as a new password or device, and uses
   /// it from now on. Refused with a [StateError] once this opening is
   /// closed: the ledger may have been opened again and its keyring changed
-  /// since, which keys made from this one's would undo (review 147 MED-1).
+  /// since, which keys made from this one's would undo.
   Future<void> updateKeys(UnlockedKeyring keys) async {
     if (!store.isOpen) {
       throw StateError('The ledger was closed: its keys are not changed.');
@@ -60,7 +60,7 @@ final class LedgerVault {
   /// The keys of what the app keeps beside the records (its meta) that
   /// go on with the book when it is made again from its records
   /// ([salvage]) or sealed with new keys ([resetKeys]), as its history
-  /// ([BookLineage]) does: the trash's clock (review 130 #7). Not carried
+  /// ([BookLineage]) does: the trash's clock. Not carried
   /// by a backup.
   final List<String> bookMeta;
 
@@ -91,8 +91,7 @@ final class LedgerVault {
   /// could not be written as a write was kept (the write stands, and the
   /// note is tried again at the next write and the next opening); or the
   /// one that the journal was found damaged could not be let go of once
-  /// the book was made again on opening (the next opening makes it again,
-  /// review 29).
+  /// the book was made again on opening (the next opening makes it again).
   final void Function(KeptNote note, Object error, StackTrace stack)?
   noteFailed;
 
@@ -100,12 +99,12 @@ final class LedgerVault {
   /// before the copy was put in place ([SalvageNotMade]), with why: the
   /// opening fails with that error, which says nothing of the book being
   /// made again, so the app notes it as it notes the same failure from
-  /// its damage report (review 29, WP11-E).
+  /// its damage report.
   final void Function(Object error, StackTrace stack)? salvageFailed;
 
   /// The most pages a staging database ([_replace]) may grow to: a write
   /// past it is refused as on a full device (SQLITE_FULL). Tests use it to
-  /// fill the staging database; the app leaves it null (review 30).
+  /// fill the staging database; the app leaves it null.
   final int? stagingPageLimit;
 
   File get keyringFile => File('${directory.path}/keyring.json');
@@ -114,7 +113,7 @@ final class LedgerVault {
 
   /// Kept once records were first written to the database here: without
   /// it, a database of no bytes was cut short before it held anything (a
-  /// first launch interrupted), and opens as a new book (D102).
+  /// first launch interrupted), and opens as a new book.
   File get _recordsKept => File('${directory.path}/ledger.db.kept');
 
   /// Kept when the tables of the journal an earlier version kept were
@@ -354,13 +353,13 @@ final class LedgerVault {
   /// of the revision [fill] leaves (the backup's) and [revisionBefore],
   /// the most this phone's ledger is known to have stood at: the restore
   /// counts as a change, so no backup or delivery made before it passes
-  /// for one of the book restored, and a new one is due (D115).
+  /// for one of the book restored, and a new one is due.
   ///
   /// [current] are the keys of the ledger replaced, when known: a backup
   /// taken before a reset of the keys ([resetKeys]) brings back the older
   /// keys, so the photos here that it does not carry, sealed under
   /// [current], are sealed again under [keys] with the rest of the
-  /// restore, staged and crash-safe the same way (review 49 2).
+  /// restore, staged and crash-safe the same way.
   Future<OpenVault> restore(
     UnlockedKeyring keys,
     Future<void> Function(EncryptedDatabase staging) fill, {
@@ -370,14 +369,13 @@ final class LedgerVault {
   }) async {
     if (!replacing) _requireAbsent();
     // The ledger replaced, where the backup's keys open it (a backup of
-    // the same book): the restore goes on from above it too (review 28).
+    // the same book): the restore goes on from above it too.
     final replaced = replacing ? _revisionOrZero(keys) : 0;
     await _replace(keys, (staging) async {
       await fill(staging);
       final from = max(staging.revision, max(revisionBefore, replaced));
       // A new history: the backups of the book restored over, and of the
-      // book on another phone, are never taken for older ones of this
-      // (WP4-B3).
+      // book on another phone, are never taken for older ones of this.
       staging.write((w) {
         w.continueRevision(from);
         w.setMeta(BookLineage.key, BookLineage.fresh());
@@ -387,7 +385,7 @@ final class LedgerVault {
       }
     });
     // The backup is in place: copies set aside as damaged before it are
-    // let go of but the newest few (D102), and a journal found damaged
+    // let go of but the newest few, and a journal found damaged
     // went with the database it was in.
     await pruneDamagedCopies();
     if (await _journalDamaged.exists()) await _journalDamaged.delete();
@@ -452,18 +450,18 @@ final class LedgerVault {
     EncryptedDatabase staging,
   ) async {
     // A write of the ledger's own running on a worker is waited for:
-    // the store is not read under it (review 143). A read apart (a
+    // the store is not read under it. A read apart (a
     // backup) lets it be read, and is not waited for. What the copy
     // takes is read and the store frozen in one step ([rowsToCopy]), and
     // from then on the store takes no write until the swap closes it:
     // one after the read would not reach the copy, and is refused rather
-    // than lost (review 147 MED-2, review 160 R160-4).
+    // than lost.
     final rows = await rowsToCopy(open.store);
     final revision = open.store.revision;
     final book = open.store.meta(EncryptedDatabase.bookVersionKey);
     final goingOn = _goingOn(open.store);
     // Written on a worker isolate, so a large book does not hold the
-    // screen still while it is copied (DAT-03).
+    // screen still while it is copied.
     await staging.writeApart([
       for (final row in rows) RowChange.put(row.shelf, row.id, row.body),
     ]);
@@ -482,7 +480,7 @@ final class LedgerVault {
     // The revision goes on from the ledger's, one further: the book is
     // the same, but under new keys, so every backup and delivery of it
     // as it stood (sealed with the old keys) is behind it and a new one
-    // is due by the rhythm (review 26).
+    // is due by the rhythm.
     staging.write((w) => w.continueRevision(revision));
     await _sealAgain(old, next);
   }
@@ -611,7 +609,7 @@ final class LedgerVault {
 
   /// Opens the ledger kept here, which must still have its database. One
   /// set aside as damaged, and not yet replaced by a backup, is still
-  /// damaged (D94): opening never starts an empty book in its place.
+  /// damaged: opening never starts an empty book in its place.
   ///
   /// A database of no bytes that never held a record ([_recordsKept]) is
   /// a first launch cut short: it opens as the new book it was to be. One
@@ -634,10 +632,10 @@ final class LedgerVault {
       // put in place fails this opening, the file as it was: the next
       // opening makes it again.
       // Once this launch has failed to make it [salvageTries] times, it
-      // is set aside as damaged instead (review 28): a failure that does
+      // is set aside as damaged instead: a failure that does
       // not go away would otherwise bring the lock screen back forever.
       // A note that could not be let go of is kept in the error log, as
-      // the damage report's path keeps it (review 29): else every launch
+      // the damage report's path keeps it: else every launch
       // makes the book again without a word of why.
       switch (await salvage(keys)) {
         case SalvageNotMade(:final error, :final stack, :final gaveUp):
@@ -665,7 +663,7 @@ final class LedgerVault {
     await _journalDamaged.writeAsString('', flush: true);
   }
 
-  /// Makes the database here again from its records alone, closed (D102):
+  /// Makes the database here again from its records alone, closed:
   /// a page found damaged in the tables of the journal an earlier
   /// version kept, derived from the records and kept no more, costs
   /// nothing kept.
@@ -693,7 +691,7 @@ final class LedgerVault {
         final old = _openStore(databaseFile, keys);
         try {
           // Best effort: meta that cannot be read starts afresh, as a
-          // book restored does (review 130 #7).
+          // book restored does.
           try {
             goingOn = _goingOn(old);
           } on Object {
@@ -723,7 +721,7 @@ final class LedgerVault {
           // The same book: the same history, the same trash clock.
           _keepGoingOn(staging, goingOn);
           // The same book under the same keys: it stands at the revision it
-          // had, so its backups and deliveries still match it (review 26).
+          // had, so its backups and deliveries still match it.
           staging.write((w) => w.continueRevision(revision), counts: false);
         },
         beforeSwap: () => placing = true,
@@ -732,7 +730,7 @@ final class LedgerVault {
     } on Object catch (error, stack) {
       if (placing) rethrow;
       // A disk full goes away once room is made: it is never what sets
-      // a healthy book aside (review 29).
+      // a healthy book aside.
       if (!isNoSpace(error)) _salvagesNotMade++;
       return SalvageNotMade(
         error,
@@ -753,8 +751,8 @@ final class LedgerVault {
 
   /// How many times one launch tries to make the book again and fails
   /// before the copy is put in place ([SalvageNotMade]) before it gives
-  /// up and has the book set aside as damaged (review 28). A failure
-  /// for want of room ([isNoSpace]) is not counted (review 29).
+  /// up and has the book set aside as damaged. A failure
+  /// for want of room ([isNoSpace]) is not counted.
   static const salvageTries = 3;
 
   /// The [SalvageNotMade]s of this launch.
@@ -864,7 +862,7 @@ final class LedgerVault {
 
   /// A copy's number, after [_damagedPrefix]: one more than any copy
   /// here, so the order copies were set aside in never hangs on the
-  /// phone's clock, which can be set back (review 25).
+  /// phone's clock, which can be set back.
   static final _numbered = RegExp(r'^ledger-damaged-n(\d+)-');
 
   /// How many digits a copy's number is written with, so names sort as
@@ -877,7 +875,7 @@ final class LedgerVault {
 
   /// The copies set aside since the book here last opened: never let go
   /// of, the newest damage being the one to send for a look whatever
-  /// the clock said (review 25). Held in memory: a restart before the
+  /// the clock said. Held in memory: a restart before the
   /// next opening leaves the next prune to keep the newest few only.
   final _asideSinceOpen = <String>{};
 
@@ -894,7 +892,7 @@ final class LedgerVault {
     }
   }
 
-  /// Sets the database here aside as damaged (D94), with its log, under
+  /// Sets the database here aside as damaged, with its log, under
   /// a name of the next number and the time it was ([damagedCopies]):
   /// never erased, so it can still be sent for a look; the ledger then
   /// has no database until a backup is restored. Its path; null when

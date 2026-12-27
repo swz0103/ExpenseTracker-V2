@@ -18,7 +18,7 @@ void main() {
     expect({for (final d in offered) discountName(d)}, hasLength(6));
   });
 
-  test('the hint and refusals give the two ways of writing one (D86)', () {
+  test('the hint and refusals give the two ways of writing one', () {
     for (final words in [
       BrokerDiscountText.accountHint,
       BrokerDiscountText.outOfRange,

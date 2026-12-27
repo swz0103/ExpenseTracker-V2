@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keeps the newest KEEP releases (android.yml, `publish`, TST-06): each
+# Keeps the newest KEEP releases (android.yml, `publish`): each
 # stays with its APK, so a version gone wrong can be rolled back to one
 # before; older releases are deleted, their tags kept (the code behind
 # each version: gh is not asked to clean them up). Newest by version number; the release

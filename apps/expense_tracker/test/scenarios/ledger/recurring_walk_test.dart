@@ -1,4 +1,4 @@
-// Review 66: a random walk over one recurring item's life (confirm, 略過,
+// A random walk over one recurring item's life (confirm, 略過,
 // pause + 恢復, delete a booking, move a booking a few days, a hand entry
 // and its amount corrected later), checking that no booking settles
 // nothing (a second booking of a day) and that bookDue never books a day
@@ -13,7 +13,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('review 66: a recurring item\'s random walk books no day twice', () {
+  test('a recurring item\'s random walk books no day twice', () {
     final failures = <String>[];
     for (var seed = 0; seed < 300; seed++) {
       final rnd = Random(seed);
@@ -116,13 +116,13 @@ void main() {
                 log.add('$now hand $p');
               }
             case 9:
-              // A hand entry corrected later (review 66 3): its amount.
+              // A hand entry corrected later: its amount.
               final hand = [
                 for (final e in ledger.entries.all)
                   if (e.id.startsWith('hand')) e,
               ];
               if (hand.isNotEmpty) {
-                // The latest, so the walk's random steps stay as review 66 ran them.
+                // The latest, so the walk's random steps stay the same.
                 final e = hand.last;
                 ledger.entryCommands.save(
                   [
@@ -163,7 +163,7 @@ void main() {
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
 
-  test('R80-P3: a booking moved before the first month and back, then a '
+  test('a booking moved before the first month and back, then a '
       'walk of bookDue, books no month twice', () {
     final failures = <String>[];
     for (var seed = 0; seed < 100; seed++) {
@@ -223,7 +223,7 @@ void main() {
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
 
-  test('R83-6: moved before the first month, then a hand booking for the '
+  test('moved before the first month, then a hand booking for the '
       'month written after its day: every booking settles its own month', () {
     final failures = <String>[];
     for (var seed = 0; seed < 100; seed++) {
@@ -285,7 +285,7 @@ void main() {
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
 
-  test('R85-1: a payment of the month before the first, in its last week, '
+  test('a payment of the month before the first, in its last week, '
       'whose first day is already paid, opens its own month', () {
     final failures = <String>[];
     for (var seed = 0; seed < 60; seed++) {
@@ -348,7 +348,7 @@ void main() {
     expect(failures.take(3), isEmpty, reason: '${failures.length} seeds');
   });
 
-  test('R90-1: a never-booked item, saved now or kept from before, keeps '
+  test('a never-booked item, saved now or kept from before, keeps '
       'every day it was asked for across the turns of the month', () {
     final failures = <String>[];
     for (var seed = 0; seed < 200; seed++) {

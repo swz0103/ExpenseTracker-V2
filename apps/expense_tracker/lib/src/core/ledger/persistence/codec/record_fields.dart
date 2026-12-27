@@ -141,13 +141,13 @@ const recordFields = <String, Set<String>>{
     'movedBack',
   },
   'trash': {'on', 'entry', 'letGo', 'spentOn'},
-  // The book's settings (D146), book_settings_json.dart.
+  // The book's settings, book_settings_json.dart.
   'setting': {'discount', 'minimumFee', 'oddLotMinimumFee'},
 };
 
 /// Fields this version reads, but not every value of, by the record: one
-/// it cannot read is kept as a later version wrote it (review 82, 7), and
-/// with an unread `loanPrepay` the seal it was kept for (review 84, 10).
+/// it cannot read is kept as a later version wrote it, and
+/// with an unread `loanPrepay` the seal it was kept for.
 final _unread = <String, bool Function(Map<String, Object?>)>{
   'loanPrepay': (json) => prepayUnread(json['loanPrepay']),
   'loanTermsSeal': (json) => prepayUnread(json['loanPrepay']),

@@ -89,11 +89,11 @@ void main() {
     startup.lock();
   });
 
-  group('a damaged ledger file (D94)', () {
+  group('a damaged ledger file', () {
     Future<void> damage() async {
       final first = Startup(vault);
       await first.setUp(password);
-      // As the book's first opening writes its first records (D102).
+      // As the book's first opening writes its first records.
       (first.state as Ready).vault.store.write((w) => w.put('a', 'b', '{}'));
       first.lock();
       vault.databaseFile.writeAsBytesSync(const []);
@@ -199,7 +199,7 @@ void main() {
     });
 
     test('found where the records read whole (the journal\'s tables), the '
-        'book is made again from them and opens at once (D102)', () async {
+        'book is made again from them and opens at once', () async {
       final startup = Startup(vault);
       await startup.setUp(password);
       final open = (startup.state as Ready).vault;
@@ -217,13 +217,13 @@ void main() {
       expect(open.store.isOpen, isFalse);
       expect(identical(again.vault, open), isFalse);
       expect(again.vault.store.rows().single.id, 'cash');
-      // The old file kept aside to send for a look (review 18).
+      // The old file kept aside to send for a look.
       expect(vault.damagedCopies(), hasLength(1));
       startup.lock();
     });
 
     test('two reports of damage at once make the book again once; it '
-        'opens with nothing left over (review 18)', () async {
+        'opens with nothing left over', () async {
       final startup = Startup(vault);
       await startup.setUp(password);
       (startup.state as Ready).vault.store.write(
@@ -288,7 +288,7 @@ void main() {
     }
 
     test('a book made again that does not open just then is kept, never '
-        'set aside, and the lock screen opens it (review 25)', () async {
+        'set aside, and the lock screen opens it', () async {
       var spoilKeys = false;
       vaultWithClock(() {
         // The keys about to be named in place, spoiled: the opening
@@ -315,7 +315,7 @@ void main() {
 
     test('making the book again that fails before the copy is in place '
         'keeps the file, goes back to the lock screen, and does not spend '
-        'the launch\'s one (D113)', () async {
+        'the launch\'s one', () async {
       final startup = await withRecord();
       // The new keys cannot be written, as on a full disk: a folder in
       // their place.
@@ -342,7 +342,7 @@ void main() {
 
     test('making the book again that keeps failing before the copy is in '
         'place is set aside as damaged after salvageTries, not tried on the '
-        'lock screen forever (review 28)', () async {
+        'lock screen forever', () async {
       final startup = await withRecord();
       Directory('${directory.path}/keyring.json.new').createSync();
       // The first of three: from the damage report, back to the lock
@@ -368,7 +368,7 @@ void main() {
     });
 
     test('damage reports that keep failing to make the book again are set '
-        'aside on the third (review 28)', () async {
+        'aside on the third', () async {
       final startup = await withRecord();
       final full = Directory('${directory.path}/keyring.json.new')
         ..createSync();
@@ -386,8 +386,7 @@ void main() {
     });
 
     test('a full phone as the book is made again is never counted: the '
-        'lock screen says so, and a fourth try with room opens it '
-        '(review 29)', () async {
+        'lock screen says so, and a fourth try with room opens it', () async {
       final startup = await withRecord();
       Future<T> full<T>(Future<T> Function() run) =>
           IOOverrides.runWithIOOverrides(run, NoRoom());
@@ -429,8 +428,7 @@ void main() {
     });
 
     test('a staging database the phone fills (SQLITE_FULL) is a full '
-        'phone too: never counted, and the lock screen says so '
-        '(review 30)', () async {
+        'phone too: never counted, and the lock screen says so', () async {
       // At most 16 pages of 4096 bytes for the book made again; it holds
       // 200 records of 1000 characters, about 50.
       vault = LedgerVault(
@@ -472,7 +470,7 @@ void main() {
     });
 
     test('a book made again whose note cannot be let go of opens, never set '
-        'aside, the failure noted (review 28)', () async {
+        'aside, the failure noted', () async {
       final startup = await withRecord();
       await IOOverrides.runWithIOOverrides(
         () async => expect(await startup.journalDamaged(damagedError), isTrue),
@@ -490,7 +488,7 @@ void main() {
     });
 
     test('a book made again found damaged as it opens is Damaged, its old '
-        'file still kept (review 25)', () async {
+        'file still kept', () async {
       var spoilBook = false;
       vaultWithClock(() {
         // The book made again, checked, cut to no bytes before it is put
@@ -509,7 +507,7 @@ void main() {
     });
 
     test('damage found again in the same launch is set aside, not made '
-        'again, the first old file kept (review 25)', () async {
+        'again, the first old file kept', () async {
       final startup = await withRecord();
       expect(await startup.journalDamaged(damagedError), isTrue);
       expect(startup.state, isA<Ready>());
@@ -524,7 +522,7 @@ void main() {
     });
 
     test('a set-aside that fails still shows Damaged, is not handled '
-        'again, and reading passes on the damage (review 25)', () async {
+        'again, and reading passes on the damage', () async {
       var readOnly = false;
       vaultWithClock(() {
         if (readOnly) throw const FileSystemException('read-only');
@@ -633,7 +631,7 @@ void main() {
     final code = again.takeRecoveryCode();
     expect(code, isNotNull);
     again.lock();
-    // Not put away (存好了) before the lock: shown again (review 135 MED-1).
+    // Not put away (存好了) before the lock: shown again.
     final third = Startup(vault);
     await third.openQuietly();
     expect(third.takeRecoveryCode(), code);

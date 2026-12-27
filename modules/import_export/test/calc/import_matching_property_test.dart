@@ -7,7 +7,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-/// The import's matching (review 105), against random books and files,
+/// The import's matching, against random books and files,
 /// signed and plain: whatever the lines and their order,
 /// - no entry of the book is any two lines: lines left out as in the
 ///   book are never more than the book's entries the same as them;

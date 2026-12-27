@@ -5,10 +5,10 @@ import 'package:expense_tracker/src/core/ledger/services/running_balance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The running balances `BalanceService` keeps are brought up to date
-/// with each change of an account's entries ([RunningBalance], review 93,
-/// R93-1), not built again. Over random runs, every balance, flow, week's
+/// with each change of an account's entries ([RunningBalance]),
+/// not built again. Over random runs, every balance, flow, week's
 /// change and net worth the book reads is the same as a book built afresh
-/// from the same entries (review 102, R102-4, from its probe):
+/// from the same entries (from its probe):
 /// - entries added, edited, deleted, restored, added together and undone;
 ///   purchases in instalments and their refunds, transfers, a foreign
 ///   account, loan repayments with and without a period and interest

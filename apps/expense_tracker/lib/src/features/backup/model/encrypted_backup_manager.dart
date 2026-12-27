@@ -149,7 +149,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   }
 
   /// Writes a backup into each folder of [places], with the receipt
-  /// photos where asked, from one read of the book (review 144 R144-2),
+  /// photos where asked, from one read of the book,
   /// and leaves them there: for the background job to deliver
   /// (outbox.dart), the copy for Android's own backup among them.
   @override
@@ -195,7 +195,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   static const _backupName = BackupWords.backupMark;
 
   /// The backups being written, one after another: two at once could take
-  /// the same name in the same millisecond (F65).
+  /// the same name in the same millisecond.
   var _writing = Future<void>.value();
 
   /// Runs [work] once every backup asked for before it is written.
@@ -228,8 +228,8 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
       now,
     );
     // A large change being kept on a worker is waited for: the backup
-    // reads the book a page at a time on a worker (readPaged, PRF-05),
-    // as one state (DAT-03), and would read it again after.
+    // reads the book a page at a time on a worker (readPaged),
+    // as one state, and would read it again after.
     final store = _vault.store;
     while (store.busyApart) {
       await store.idle;
@@ -306,8 +306,8 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
 
   /// Writes a backup when one is due ([BackupRules.due]): none was taken
   /// yet, the last is older than [every] and the ledger changed since, or
-  /// the last was taken by a clock set wrong, after now (COR-02). The new
-  /// one is read through before any is let go (PRF-07); then only those
+  /// the last was taken by a clock set wrong, after now. The new
+  /// one is read through before any is let go; then only those
   /// [BackupKeeping] keeps stay, of [BackupKeeping.ownLineages] lineages
   /// at most. Returns the new backup's path, or null
   /// when none was due.
@@ -382,7 +382,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   /// photos (they go to Drive or a folder). Written again only when the
   /// ledger changed since. True when it was written. Asked for twice at
   /// once, the second waits for the first and finds the copy current
-  /// (F65: the two had raced over one file).
+  /// (the two had raced over one file).
   @override
   Future<bool> keepCloudCopy() => _oneAtATime(() async {
     if (!await cloudCopyDue()) return false;
@@ -531,10 +531,10 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
 
   /// Locks once queued changes are kept and the backups being written
   /// have read what they need, so nothing writes to or reads from a
-  /// closed store (ARC-04: the weekly backup did). Neither wait has a
+  /// closed store (the weekly backup did). Neither wait has a
   /// bound, unlike the leaving work before it (`LifecycleServices.leaving`):
   /// both are the app's own writes to its files, which end, and cutting
-  /// one would close the store under it (review 135 LOW-4). A reset of
+  /// one would close the store under it. A reset of
   /// the keys under way is waited for by `Startup.lock`.
   @override
   Future<void> lock() async {

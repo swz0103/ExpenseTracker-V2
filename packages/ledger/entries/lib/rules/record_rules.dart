@@ -5,8 +5,8 @@ import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf;
 import 'issues.dart';
 
 /// The highest yearly rate a loan is kept at, in hundredths of a
-/// percent: 100%. A rate above it is taken for a typo and refused
-/// (D118), not kept as no rate; the loans module's `rateOf` reads a
+/// percent: 100%. A rate above it is taken for a typo and refused,
+/// not kept as no rate; the loans module's `rateOf` reads a
 /// typed rate up to it.
 const maxLoanRate = 10000;
 
@@ -74,7 +74,7 @@ List<RecordIssue> accountIssues({
 /// elsewhere must be. Its [opening] balance, when given, may be below
 /// nothing (a debt), but no further from it than the most kept. A loan's
 /// [loanRate] (hundredths of a percent a year) is never below nothing
-/// (D116) nor above [maxLoanRate], which is taken for a typo (D118).
+///  nor above [maxLoanRate], which is taken for a typo.
 /// The most is that of the account's [currency] when given (as it is
 /// written), else any currency's (a record read back).
 List<RecordIssue> accountShapeIssues({
@@ -103,7 +103,7 @@ int _mostIn(String? currency) =>
     currency == null ? maxAmountAnyCurrency : maxAmountOf(currency);
 
 /// Why an account of [kind] whose [balance] is that today cannot be
-/// archived: a person who still owes money, or is owed it (DEB-01).
+/// archived: a person who still owes money, or is owed it.
 List<RecordIssue> archiveIssues({
   required AccountKind kind,
   required int balance,

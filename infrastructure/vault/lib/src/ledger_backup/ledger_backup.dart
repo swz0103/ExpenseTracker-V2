@@ -43,7 +43,7 @@ final class BackupHeader {
   static const current = 5;
 
   /// The versions this app reads: every one it has written since backups
-  /// were kept for good (docs/adr/0010-data-that-lasts.md). A version is
+  /// were kept for good (docs/architecture/storage.md). A version is
   /// added when the format changes and never taken out; reading an older
   /// one brings it up to [current].
   static const readable = {3, 4, 5};
@@ -213,20 +213,20 @@ abstract final class LedgerBackup {
   )).single;
 
   /// Writes a backup of [store] to each of [targets] from one read of
-  /// it (review 144 R144-2): the records are read, made into chunks and
+  /// it: the records are read, made into chunks and
   /// compressed once; each file is sealed under a header of its own
   /// (its own id, the chunks bound to it), and carries its own photos.
   /// The headers, in the order of [targets].
   ///
   /// The records are read a page at a time, each page made into chunks,
   /// compressed, sealed and written before the next is read, so only a
-  /// page of them is alive at once (review 144 R144-3, PRF-05), all of
+  /// page of them is alive at once, all of
   /// it on a worker isolate ([EncryptedDatabase.readPaged]): the screen
   /// keeps moving and the records never come back to the caller's
-  /// isolate (D41). The store is never held: a save goes in at once,
+  /// isolate. The store is never held: a save goes in at once,
   /// and the backup is still one state of the book, the one the read
-  /// began at (a record changed meanwhile is read as it was; review 149
-  /// R149-1). Only a large change made meanwhile has it written again
+  /// began at (a record changed meanwhile is read as it was).
+  /// Only a large change made meanwhile has it written again
   /// from the start. The format is the one this version always wrote:
   /// the header first, its count of records the book's as the read
   /// began, and a reader of any version since 5 reads it as before.
@@ -360,7 +360,7 @@ abstract final class LedgerBackup {
       gzip.encode(utf8.encode(jsonEncode(chunk)));
 
   /// Waits until [file] is on the disk, not only handed to the phone's
-  /// system (PRF-07): a backup is renamed into place right after it is
+  /// system: a backup is renamed into place right after it is
   /// written, and a power cut could otherwise keep the new name over
   /// bytes never written. A file's sink only hands its bytes over; the
   /// flush of a file opened on it asks the disk (fsync). The folder is
@@ -376,7 +376,7 @@ abstract final class LedgerBackup {
   }
 
   /// Reads [file] through to its end and opens its last chunk with
-  /// [keys] (PRF-07): the backup just written is whole, every frame there
+  /// [keys]: the backup just written is whole, every frame there
   /// and the totals its end states those of the frames, before an older
   /// one is let go for it. Its header; throws [BackupException] when it is
   /// not a whole backup sealed with [keys].
@@ -438,7 +438,7 @@ abstract final class LedgerBackup {
   /// header's other fields are a few hundred. Android's background job
   /// reads headers up to this too (`BackupPlan.MOST_HEADER`, held to it
   /// by kotlin_mirrors_test), so neither side leaves a valid backup
-  /// unread (review 138 R138-2).
+  /// unread.
   static const mostHeader = 1024 * 1024;
 
   /// How many leading bytes of a backup always hold its header: the
@@ -455,7 +455,7 @@ abstract final class LedgerBackup {
   /// [first], its first [headerStart] bytes (or more): the magic, the
   /// length and the header, at most [headerReach]. A header is then read
   /// in two steps, these bytes and exactly that many, rather than the
-  /// whole reach (review 145 R145-1); Android's job reads them so too
+  /// whole reach; Android's job reads them so too
   /// (`BackupWorker.markOf`). Throws [BackupException] when [first] is
   /// not a backup's start or names a header longer than [mostHeader].
   static int headerExtent(List<int> first) {
@@ -504,12 +504,12 @@ abstract final class LedgerBackup {
   /// chunk. Only the frame read from the file comes from this isolate,
   /// and only a chunk's count of records, a file's piece or the totals
   /// come back, so a large backup restores without holding the screen
-  /// still (DAT-03, review 155 R155-1), one chunk alive at a time.
+  /// still, one chunk alive at a time.
   /// [accept] is sent to that worker, so it must be sendable: a static
   /// function, or a closure over plain values (what it holds is copied to
   /// each chunk's worker). One that is not (a closure over a port, say)
   /// fails the restore as [BackupProblem.invalidContent] before anything
-  /// is read (review 157 R157-2).
+  /// is read.
   static Future<BackupHeader> restore({
     required File file,
     required UnlockedKeyring keys,
@@ -591,7 +591,7 @@ abstract final class LedgerBackup {
       }
       // The book's version goes with its records (version 5 on), so the
       // book restored opens as it was kept: not brought up again, and no
-      // copy is kept before an upgrade that does nothing (D26). A backup
+      // copy is kept before an upgrade that does nothing. A backup
       // without it leaves none, and the app brings the book up.
       if (header.book case final book?) {
         into.write(
@@ -600,7 +600,7 @@ abstract final class LedgerBackup {
         );
       }
       // The store stands at the revision the backup was taken at, not at
-      // the count of the chunks written here (review 27, D115).
+      // the count of the chunks written here.
       into.write((w) => w.continueRevision(header.revision), counts: false);
       return header;
     } finally {
@@ -631,7 +631,7 @@ abstract final class LedgerBackup {
   /// backup key of its epoch as bytes, the AAD and [accept]), so the
   /// closure sent to the worker carries no store and never the keyring:
   /// only that one key, as [writeAll]'s worker is sent it, copied to the
-  /// worker and let go of there unwiped (review 157 R157-2).
+  /// worker and let go of there unwiped.
   static Future<_Opened> Function(ApartStore store) _restoring(
     List<int> frame,
     Uint8List keyBytes,

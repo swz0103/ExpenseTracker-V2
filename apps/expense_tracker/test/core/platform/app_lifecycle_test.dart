@@ -29,7 +29,7 @@ final class _Session implements LifecycleSession {
       heard.add(gate.closing ? 'returned while closing' : 'returned');
 }
 
-/// The one owner of leaving and coming back (ARC-04, ARC-05), on a real
+/// The one owner of leaving and coming back, on a real
 /// lock gate and encrypted ledger, with the phone's events played as the
 /// phone sends them and a clock the test moves.
 void main() {
@@ -90,7 +90,7 @@ void main() {
   ];
 
   test('hidden and paused of one leave are one leave: the backup runs '
-      'once (ARC-05)', () {
+      'once', () {
     play(leaving);
     expect(heard, ['leave']);
     expect(lifecycle.phase, LifecyclePhase.away);
@@ -107,16 +107,18 @@ void main() {
     expect(startup.state, isA<Ready>());
   });
 
-  test('back after the limit: the ledger locks and nothing is booked '
-      '(ARC-04)', () async {
-    play(leaving);
-    running += const Duration(minutes: 5);
-    play(coming);
-    expect(heard, ['leave', 'lock']);
-    expect(lifecycle.phase, LifecyclePhase.present);
-    await pumpEventQueue();
-    expect(startup.state, isA<Locked>());
-  });
+  test(
+    'back after the limit: the ledger locks and nothing is booked',
+    () async {
+      play(leaving);
+      running += const Duration(minutes: 5);
+      play(coming);
+      expect(heard, ['leave', 'lock']);
+      expect(lifecycle.phase, LifecyclePhase.present);
+      await pumpEventQueue();
+      expect(startup.state, isA<Locked>());
+    },
+  );
 
   test('a lock that starts as the app comes back keeps the session from '
       'writing', () {

@@ -5,13 +5,13 @@ import '../models/models.dart';
 abstract interface class EntryReader {
   /// Every entry in the order written; the list cannot be changed. An
   /// entry brought back from the trash or by an undo is back in its own
-  /// place (D75), so this order is the entries' history, whatever was
+  /// place, so this order is the entries' history, whatever was
   /// done since.
   List<Entry> get all;
 
   /// Where the entry [id] stands in the order written: its place, kept
   /// while it is in the trash. Every tie between entries of a day is
-  /// broken by it (D76), never by where an entry happens to be held.
+  /// broken by it, never by where an entry happens to be held.
   int orderOf(String id);
 
   int get length;
@@ -100,7 +100,7 @@ abstract interface class EntryReader {
 typedef EntryChange = ({Entry entry, bool added});
 
 /// The order every list of entries is shown in, newest first: by day,
-/// then the later written first (D76), as [EntryReader.orderOf] keeps it.
+/// then the later written first, as [EntryReader.orderOf] keeps it.
 /// The one tie-break, whatever the entries' place in memory.
 Comparator<Entry> newestFirst(EntryReader book) => (a, b) {
   final byDay = b.date.compareTo(a.date);

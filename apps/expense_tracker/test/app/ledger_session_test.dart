@@ -65,7 +65,7 @@ void main() {
     return [for (final (_, text) in all.take(all.length - before)) text];
   }
 
-  group('bringing the book up first (D19)', () {
+  group('bringing the book up first', () {
     final full = UpgradeBackupFailed.of(
       const FileSystemException('', '', OSError('No space left', 28)),
     );
@@ -145,7 +145,7 @@ void main() {
       failed: told.add,
     ).open();
     expect(start.inbox, isNull);
-    expect(told, [QuietStep.autoBooking], reason: 'D84: told, not quiet');
+    expect(told, [QuietStep.autoBooking], reason: 'told, not quiet');
     expect(start.booked, 1);
     expect(ErrorLog.instance.entries.length, before + 1);
     expect(ErrorLog.instance.entries.first.$2, contains('收件匣'));
@@ -175,7 +175,7 @@ void main() {
     final session = LedgerSession(load: () async => ledger, failed: told.add);
     final notes = logged(() => session.checkIntegrity(ledger));
     expect(notes.where((n) => n.contains('帳本健檢')), hasLength(1));
-    // Review 31: and the person hears of it (D84).
+    // And the person hears of it.
     expect(told, [QuietStep.integrityCheck]);
     told.clear();
     session.checkIntegrity(book());
@@ -287,7 +287,7 @@ void main() {
       expect(removed, ['notice-n1.json']);
     });
 
-    test('REM-01: coming back books what was confirmed on a notification '
+    test('coming back books what was confirmed on a notification '
         'meanwhile', () async {
       final ledger = kept();
       final (open, removed) = logged([confirm('rent', '2026-10-05')]);
@@ -300,20 +300,14 @@ void main() {
       expect(removed, ['rent-2026-10-05.json']);
     });
 
-    test(
-      'REM-02: an item is taken out only once its booking is kept',
-      () async {
-        final ledger = kept();
-        final (open, _) = logged([confirm('rent', '2026-10-05')]);
-        await LedgerSession(
-          load: () async => ledger,
-          inbox: open,
-        ).resume(ledger);
-        expect(steps, ['kept rent', 'removed rent-2026-10-05.json']);
-      },
-    );
+    test('an item is taken out only once its booking is kept', () async {
+      final ledger = kept();
+      final (open, _) = logged([confirm('rent', '2026-10-05')]);
+      await LedgerSession(load: () async => ledger, inbox: open).resume(ledger);
+      expect(steps, ['kept rent', 'removed rent-2026-10-05.json']);
+    });
 
-    test('REM-02: a booking the book refuses leaves the item, booked once '
+    test('a booking the book refuses leaves the item, booked once '
         'when next read', () async {
       final ledger = kept();
       final (open, removed) = logged([confirm('rent', '2026-10-05')]);
@@ -331,7 +325,7 @@ void main() {
       expect([for (final e in ledger.entries.all) e.recurring], ['rent']);
     });
 
-    test('REM-02: stopped after the booking was kept and before the item '
+    test('stopped after the booking was kept and before the item '
         'was taken out, the next read books nothing twice', () async {
       final ledger = kept();
       final items = [confirm('rent', '2026-10-05')];

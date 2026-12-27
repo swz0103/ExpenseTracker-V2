@@ -94,7 +94,7 @@ class ImportTiles extends StatelessWidget {
   );
 }
 
-/// The question of a file with no 類型 column (D155): what its positive
+/// The question of a file with no 類型 column: what its positive
 /// amounts are, 支出 or 收入, each a card in its colour with an example.
 class UntypedQuestion extends StatelessWidget {
   const UntypedQuestion({super.key, required this.onAnswer});

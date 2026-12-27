@@ -6,10 +6,10 @@ import 'package:ledger_reports/src/feature/report_blocks.dart' show ReportHero;
 import '../support/fake_reads.dart';
 
 void main() {
-  // Review 132, MED-2: the main card's 結餘 of a large book, nine digits
+  // The main card's 結餘 of a large book, nine digits
   // with its sign, was a plain Text in a Wrap, and was broken in two on
   // a small phone with large text. Now one line, shrunk to fit, never
-  // below six tenths (review 140, R140-4). The test's square glyphs are
+  // below six tenths. The test's square glyphs are
   // half as wide again as the app's: at 200% the figure needs 0.55 of
   // 480, so it is given 560 there (0.64); the app's own font is checked
   // at 320 dp and 200% (layout_large_amounts_small_test).

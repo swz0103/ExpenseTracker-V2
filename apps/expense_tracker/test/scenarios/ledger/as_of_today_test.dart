@@ -7,10 +7,10 @@ import '../../support/book.dart';
 import '../../support/book_cards.dart';
 import '../../support/worth_today.dart';
 
-// As of today (D25): an entry dated tomorrow is 預定 and changes no figure
+// As of today: an entry dated tomorrow is 預定 and changes no figure
 // any read method shows today. Each kind of entry below is added, dated
 // tomorrow, to the same book, and every read method is asked again: the
-// answer must be the one it gave without it. Review 11 found the filter
+// answer must be the one it gave without it. The filter once
 // could be taken out of several of these with no test failing.
 //
 // Left out on purpose, as their own documented exceptions: the account's

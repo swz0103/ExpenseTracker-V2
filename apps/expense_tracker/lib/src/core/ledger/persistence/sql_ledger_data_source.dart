@@ -3,7 +3,7 @@
 // The rows of a change are made by batch_rows.dart, the records naming
 // a category by name noted by category_names.dart, a backup's rows checked
 // by restore_check.dart; the market's rows are fetched and kept by
-// market_sync.dart (ARC-03, ADR-0015).
+// market_sync.dart.
 
 import 'dart:async' show FutureOr;
 
@@ -73,12 +73,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Told of damage found in the tables of a journal of postings an
   /// earlier version kept, as it is let go ([journalLetGo]): the book is
-  /// made again from its records (D102).
+  /// made again from its records.
   final journalDamage = DamageReport();
 
   final EncryptedDatabase _store;
 
-  /// The app's one clock, and the trash's count that goes by it (COR-03).
+  /// The app's one clock, and the trash's count that goes by it.
   final Clock _clock;
   late final _trash = BookTrashCount(_store, _whenQuiet, _clock);
 
@@ -101,7 +101,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Keeps a copy of the book as it is, before a book kept by an earlier
   /// version is brought up; none in tests. A copy that cannot be kept
-  /// keeps the book from being brought up (D19): [bringUp] says why, and
+  /// keeps the book from being brought up: [bringUp] says why, and
   /// [load] refuses the book until the person decides.
   final Future<UpgradeBackup> Function()? beforeUpgrade;
 
@@ -202,8 +202,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     book.namesOf.forEach(_names.found);
     _refs.fill(book.categoryNames);
     // The book's market already has the months long gone as one day row
-    // each (review 39), folded on its worker; the fold is kept later,
-    // never waited on here (PERF-4).
+    // each, folded on its worker; the fold is kept later,
+    // never waited on here.
     final market = readMarketRows(book.market);
     _keepFold(book.marketFolds);
     final ledger = Ledger(
@@ -255,7 +255,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Keeps [fold], the months long gone of the market folded into a row
   /// each (`foldedMarket`), once no other isolate uses the store: after
-  /// the opening, never on its way (PERF-4), as letting go of an old
+  /// the opening, never on its way, as letting go of an old
   /// journal can hold the store for seconds. The rows changed since
   /// it was worked out, it is left to the next opening
   /// (`foldStillApplies`). Done when it is kept or left ([folding]).
@@ -273,10 +273,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Lets go of a journal of postings an earlier version kept, and gives
   /// its room back, on a worker once the store is free, after the opening,
-  /// never on its way (D174; the app keeps none, ADR-0014):
+  /// never on its way (the app keeps none):
   /// `EncryptedDatabase.letGoJournalApart`. A failure is logged and tried
   /// again at the next opening; a page found damaged is told
-  /// ([journalDamage], D102). Done when it is let go or left
+  /// ([journalDamage]). Done when it is let go or left
   /// ([journalLetGo]).
   void _letJournalGo() {
     journalLetGo =
@@ -341,7 +341,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         await _writeApart(batch);
       } else {
         // A backup reading the book on a worker holds the store for that
-        // read (D41): the change is written once it is done, never into
+        // read: the change is written once it is done, never into
         // the middle of it, and before another can start.
         await _whenQuiet(() => _write(batch));
       }
@@ -365,7 +365,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Runs [then] once no other isolate uses the store (a write apart, or
   /// a backup's read), in the same turn as the last look at it: nothing,
-  /// a backup starting included, comes between the look and [then] (D41).
+  /// a backup starting included, comes between the look and [then].
   /// The one way a change of the open book reaches the store.
   Future<T> _whenQuiet<T>(FutureOr<T> Function() then) async {
     while (_store.busyApart) {
@@ -396,7 +396,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     }
   }
 
-  /// Writes [batch] on a worker isolate (DAT-03): its rows are made here a
+  /// Writes [batch] on a worker isolate: its rows are made here a
   /// slice at a time, the screen drawn between slices ([workSlice]), then
   /// kept in one transaction apart; what this notes of them follows once
   /// they are kept, a slice at a time too.
@@ -446,7 +446,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   }
 
   /// Throws a [FormatException] for a book restored into [staging] whose
-  /// categories are on a loop of parents (D103) ([checkRestoredBook]).
+  /// categories are on a loop of parents ([checkRestoredBook]).
   static void checkRestored(EncryptedDatabase staging) =>
       checkRestoredBook(staging);
 
@@ -459,7 +459,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   static void check(String collection, String id, String body) =>
       checkRow(collection, id, body);
 
-  // Market data: fetched and kept by [MarketSync] (ARC-03).
+  // Market data: fetched and kept by [MarketSync].
 
   /// The closes and board last fetched, for `HoldingCommands.setMarket`.
   ({

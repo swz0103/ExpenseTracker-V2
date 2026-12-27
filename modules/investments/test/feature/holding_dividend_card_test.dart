@@ -6,7 +6,7 @@ import 'package:ledger_investments/src/feature/investments_page_book.dart';
 import '../support/fake_investments.dart';
 
 /// A holding's 股息 card: what it paid in all, and the gain or loss made
-/// on the shares sold, read 賺 or 賠, never as dots (review 146 LOW-5).
+/// on the shares sold, read 賺 or 賠, never as dots.
 void main() {
   Future<void> open(
     WidgetTester tester, {

@@ -1,5 +1,5 @@
-/// A merchant renamed on 20,000 entries does not hold the screen still
-/// (DAT-03): the rows are made a slice at a time and kept on a worker
+/// A merchant renamed on 20,000 entries does not hold the screen still:
+/// the rows are made a slice at a time and kept on a worker
 /// isolate. Measured as the longest the isolate is held, against the
 /// same rename written at once, so it holds on any machine; judged on
 /// interleaved pairs the host did not stall (held.dart, `shareOf`); the

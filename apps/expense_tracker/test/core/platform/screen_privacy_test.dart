@@ -25,7 +25,7 @@ void main() {
   });
 
   test('with the choice off, an open ledger is shown and the lock screen '
-      'hidden again (SEC-08)', () async {
+      'hidden again', () async {
     final privacy = ScreenPrivacy(directory, secure);
     await privacy.showing(locked: false);
     expect(privacy.hiding, isFalse);

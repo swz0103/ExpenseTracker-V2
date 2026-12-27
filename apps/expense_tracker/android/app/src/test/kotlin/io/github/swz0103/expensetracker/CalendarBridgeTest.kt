@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** REM-04: the app's events are found again by the key on their last line. */
+/** The app's events are found again by the key on their last line. */
 class CalendarBridgeTest {
     // As the app hands it over (CalendarSync.mark).
     private val mark = "記帳本#"

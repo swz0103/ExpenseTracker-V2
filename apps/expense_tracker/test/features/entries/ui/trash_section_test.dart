@@ -57,7 +57,7 @@ void main() {
     expect(find.text('沒有刪除的紀錄'), findsOneWidget);
   });
 
-  testWidgets('D78: 放回 onto an account closed since asks first, and '
+  testWidgets('放回 onto an account closed since asks first, and '
       'opens it again when told to', (tester) async {
     final ledger = demoLedger();
     final entry = anExpense(ledger);
@@ -74,7 +74,7 @@ void main() {
     expect(ledger.account(entry.account).archived, isFalse);
   });
 
-  test('D78: what is asked before putting back what stands in the way', () {
+  test('what is asked before putting back what stands in the way', () {
     final spend = Trashed(
       Entry(
         id: 'o',
@@ -87,7 +87,7 @@ void main() {
       DateTime.utc(2026, 10, 2),
     );
     expect(restoreQuestion(OriginalInTrash(spend))!.$3, contains('「鞋子」'));
-    // D127: not asked, refused.
+    // Not asked, refused.
     expect(restoreQuestion(const OriginalGone()), isNull);
   });
 
@@ -131,7 +131,7 @@ void main() {
     expect(find.textContaining('還剩 0 天'), findsOneWidget);
   });
 
-  testWidgets('COR-03: the days left are the time counted since the '
+  testWidgets('the days left are the time counted since the '
       'deletion, rounded up; one restored counts from the opening', (
     tester,
   ) async {
@@ -147,8 +147,9 @@ void main() {
     expect(find.textContaining('還剩 1 天'), findsOneWidget);
   });
 
-  testWidgets('a deleted US\$ entry reads as US\$, never as NT\$ cents '
-      '(review 41 #2)', (tester) async {
+  testWidgets('a deleted US\$ entry reads as US\$, never as NT\$ cents', (
+    tester,
+  ) async {
     final ledger = demoLedger();
     ledger.accountCommands.addAccount(
       const Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),

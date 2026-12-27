@@ -33,10 +33,10 @@ class CheckDocsTest(unittest.TestCase):
             'README.md': '# R\n\n[docs](docs/README.md) [web](https://x.y/z) '
                          '[mail](mailto:a@b.c) ![shot](docs/images/a.png)\n',
             'docs/README.md': '# 文件導覽\n\n> 要找什麼。\n\n'
-                              '[0001](adr/0001-a.md) [架構](a.md#app-內部分層)\n',
+                              '[頁](design/p.md) [架構](a.md#app-內部分層)\n',
             'docs/a.md': '# 架構\n\n> 摘要。\n\n## App 內部分層\n\n'
                          '[same](#app-內部分層) [up](../README.md#r)\n',
-            'docs/adr/0001-a.md': '# ADR 1\n\nno summary needed\n',
+            'docs/design/p.md': '# P\n\n> s\n',
             'docs/images/a.png': 'png',
         }), [])
 
@@ -65,24 +65,16 @@ class CheckDocsTest(unittest.TestCase):
             'README.md:4: ../../etc/passwd leads out of the repository',
         ])
 
-    def test_a_document_needs_its_title_and_summary_but_not_an_adr(self):
+    def test_a_document_needs_its_title_and_summary(self):
         got = self.problems({
             'docs/a.md': 'no title\n',
             'docs/b.md': '# B\n\nno summary\n',
-            'docs/adr/0002-b.md': '# B\n\nno summary\n',
-            'docs/README.md': '# I\n\n> s\n\n[2](adr/0002-b.md)\n',
+            'docs/README.md': '# I\n\n> s\n',
         })
         self.assertEqual(got, [
             'docs/a.md:1: a document opens with its `# ` title',
             'docs/b.md:1: the title is followed by a `> ` summary line',
         ])
-
-    def test_an_adr_left_out_of_the_index(self):
-        got = self.problems({
-            'docs/README.md': '# I\n\n> s\n',
-            'docs/adr/0009-c.md': '# C\n',
-        })
-        self.assertEqual(got, ['docs/adr/0009-c.md:1: not in the ADR table of docs/README.md'])
 
     def test_repeated_headings_and_punctuation_as_github_makes_anchors(self):
         text = '# T\n\n## 四、文件\n\n## Same\n\n## Same\n\n## `code` and (more)!\n'
@@ -134,9 +126,9 @@ class CheckDocsTest(unittest.TestCase):
 
     def test_a_path_from_the_document_folder_is_found(self):
         self.assertEqual(self.problems({
-            'docs/README.md': '# I\n\n> s\n\n`adr/0001-a.md` `docs/adr/`\n\n'
-                              '[1](adr/0001-a.md)\n',
-            'docs/adr/0001-a.md': '# ADR\n',
+            'docs/README.md': '# I\n\n> s\n\n`design/p.md` `docs/design/`\n\n'
+                              '[1](design/p.md)\n',
+            'docs/design/p.md': '# P\n\n> s\n',
         }), [])
 
     def test_a_paragraph_a_list_item_or_a_cell_too_long(self):
@@ -151,7 +143,6 @@ class CheckDocsTest(unittest.TestCase):
                          f'[{just}](https://x.y/{"z" * 50})\n\n'
                          f'```\n{long}\n```\n',
             'docs/CHANGELOG.md': f'# C\n\n> s\n\n{long}\n',
-            'docs/changelog/0.1.0.md': f'# C\n\n> s\n\n{long}\n',
             'tooling/x/README.md': f'# X\n\n{long}\n',
             'apps/x/test/STATUS.md': f'# S\n\n{long}\n',
         })
@@ -162,21 +153,23 @@ class CheckDocsTest(unittest.TestCase):
             'tooling/x/README.md:3: a paragraph of 401 characters (at most 400): split it into a list',
         ])
 
-    def test_a_review_named_by_its_number(self):
+    def test_a_decision_or_review_named_by_its_number(self):
         got = self.problems({
             'docs/a.md': '# A\n\n> s\n\n- 見評審 160 的理由\n- 修好了（R160-2）\n'
                          '- per review 54\n- R 幾、評審幾都不寫；`R12-3` 寫成程式碼也算\n',
             'docs/CHANGELOG.md': '# C\n\n> s\n\n- R160-2\n',
-            'docs/changelog/0.1.0.md': '# C\n\n> s\n\n- R160-2\n',
-            'docs/decisions.md': '# D\n\n> s\n\n- R159-1\n',
+            'docs/b.md': '# B\n\n> s\n\n- 照 D142 與 ADR-0011\n- 見[D7x](a.md)、`D3-function-length`、#D12\n',
             'apps/x/test/STATUS.md': '# S\n\nreview 37\n',
         })
         self.assertEqual(got, [
-            'docs/a.md:5: names a review (評審 160): write the reason itself (docs/conventions.md)',
-            'docs/a.md:6: names a review (R160-2): write the reason itself (docs/conventions.md)',
-            'docs/a.md:7: names a review (review 54): write the reason itself (docs/conventions.md)',
-            'docs/a.md:8: names a review (R12-3): write the reason itself (docs/conventions.md)',
-            'docs/decisions.md:5: names a review (R159-1): write the reason itself (docs/conventions.md)',
+            'docs/a.md:5: names a decision or review (評審 160): write the reason itself (docs/conventions.md)',
+            'docs/a.md:6: names a decision or review (R160-2): write the reason itself (docs/conventions.md)',
+            'docs/a.md:7: names a decision or review (review 54): write the reason itself (docs/conventions.md)',
+            'docs/a.md:8: names a decision or review (R12-3): write the reason itself (docs/conventions.md)',
+            'docs/CHANGELOG.md:5: names a decision or review (R160-2): write the reason itself (docs/conventions.md)',
+            'docs/b.md:5: names a decision or review (D142): write the reason itself (docs/conventions.md)',
+            'docs/b.md:5: names a decision or review (ADR-0011): write the reason itself (docs/conventions.md)',
+            'apps/x/test/STATUS.md:3: names a decision or review (review 37): write the reason itself (docs/conventions.md)',
         ])
 
     def git(self, root, *args, date=None):

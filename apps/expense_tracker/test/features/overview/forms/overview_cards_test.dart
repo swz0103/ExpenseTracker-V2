@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/places.dart';
 
 /// 總覽's two cards of 外觀與操作, which 總覽 draws and app/ hands to the
-/// settings (rule A2, review 138 R138-4).
+/// settings (rule A2).
 void main() {
   late OverviewSettings overview;
   setUp(() => overview = OverviewSettings());

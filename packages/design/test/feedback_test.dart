@@ -119,9 +119,7 @@ void main() {
   });
 
   testWidgets('a sheet ends over the phone\'s bar at the bottom, and the '
-      'shade beside it is read as what a tap does (A56, G02, G32)', (
-    tester,
-  ) async {
+      'shade beside it is read as what a tap does', (tester) async {
     tester.view.physicalSize = const Size(360, 700);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(bottom: 24);

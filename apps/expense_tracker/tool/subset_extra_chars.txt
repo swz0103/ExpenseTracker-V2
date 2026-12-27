@@ -1,6 +1,6 @@
 # The ideographs of Big5's second level (次常用字) most used in text
 # written in Taiwan, kept in the app's Noto Sans TC beside the first
-# level (tool/subset_fonts.py; review 142 MED-1): the first 1,000 of the
+# level (tool/subset_fonts.py): the first 1,000 of the
 # second level by frequency in Huang and Tsai's Big5 count of Usenet
 # text (Chih-Hao Tsai, "Frequency and Stroke Counts of Chinese
 # Characters", technology.chtsai.org/charfreq), most often names of

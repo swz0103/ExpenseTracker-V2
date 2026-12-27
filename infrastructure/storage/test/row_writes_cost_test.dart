@@ -1,4 +1,4 @@
-// Review 156 R156-1: what a large write of records costs, as a ratio to
+// What a large write of records costs, as a ratio to
 // the same records written through a bare connection in the same process
 // (each statement prepared afresh, no triggers): the same on a fast or a
 // slow machine, unlike a time. The figures and how they were measured are
@@ -19,7 +19,7 @@ const _records = 20000;
 
 /// The most a write of the store may cost, as a share of the bare one:
 /// measured 0.18–0.36 with no read and after one, 1.25–1.44 beside one;
-/// 4.5–12 before review 156 (every statement prepared afresh, the
+/// 4.5–12 before (every statement prepared afresh, the
 /// triggers built into each). Whether the triggers are there with no
 /// read is checked as a fact, not a time (`paged_read_triggers_test`).
 const _limit = 3.0;
@@ -32,7 +32,7 @@ void main() {
 
   test(
     'a large write costs about what a bare connection does: with no read, '
-    'after one, and beside one (review 156 R156-1)',
+    'after one, and beside one',
     timeout: const Timeout(Duration(minutes: 4)),
     () async {
       final store = EncryptedDatabase.open(
@@ -99,7 +99,7 @@ void main() {
       print('row writes, share of a bare connection: $figures');
       if (figures.values.any((f) => f >= _limit)) {
         // ignore: avoid_print
-        print('row writes: OVER ITS LIMIT ONCE, measured again (TST-01)');
+        print('row writes: OVER ITS LIMIT ONCE, measured again');
         figures = await measure();
         // ignore: avoid_print
         print('row writes, share of a bare connection: $figures');

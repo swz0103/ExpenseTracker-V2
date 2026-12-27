@@ -4,7 +4,7 @@ import 'package:design/display/amount.dart';
 
 /// The instalment counts the entry form offers, 0 for 不分期: up to the
 /// write rules' [maxInstallments], so the form never offers a count the
-/// ledger would refuse, nor stops short of one it keeps (D11).
+/// ledger would refuse, nor stops short of one it keeps.
 const installmentChoices = [0, 3, 6, 12, 24, 30, 36, 48, maxInstallments];
 
 /// How [total] paid in [count] instalments is written, each amount as

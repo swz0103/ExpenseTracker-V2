@@ -39,7 +39,7 @@ void main() {
   });
 
   test('a tie in the difference goes by name, whatever order the sums '
-      'met the categories in (R93-3)', () {
+      'met the categories in', () {
     const a = PeriodSums(0, 300, {'餐飲': 100, '交通': 200});
     const b = PeriodSums(0, 300, {'交通': 300, '餐飲': 0});
     const c = PeriodSums(0, 300, {'交通': 200, '餐飲': 100});

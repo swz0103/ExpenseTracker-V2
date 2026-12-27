@@ -1,4 +1,4 @@
-/// A budget as the book keeps it (review 86, R86-4): shared by the
+/// A budget as the book keeps it: shared by the
 /// app's ledger, which keeps and writes it, and the budgets module, which
 /// works out its figures. Whether one may be kept is `budgetIssues`.
 library;
@@ -30,7 +30,7 @@ final class Budget {
 
   /// The shares the form shows for a budget that warns at [warning]:
   /// [warningChoices], with [warning] in its place among them when it is
-  /// none of them, as a budget restored or imported may be (review 81 #5).
+  /// none of them, as a budget restored or imported may be.
   static List<int> warningChoicesWith(int warning) =>
       warningChoices.contains(warning)
       ? warningChoices
@@ -53,8 +53,8 @@ final class Budget {
   final bool carry;
 
   /// The first days of the months from which [carry] was turned on or off,
-  /// the oldest first, so the months before keep what they allowed (A56,
-  /// G13). None for one never turned, or kept before this was: [carry]
+  /// the oldest first, so the months before keep what they allowed.
+  /// None for one never turned, or kept before this was: [carry]
   /// then holds for every month.
   final List<DateTime> carryTurns;
 
@@ -62,7 +62,7 @@ final class Budget {
   /// known.
   final DateTime? since;
 
-  /// The limits it had before [limit] (D128), the oldest first: each
+  /// The limits it had before [limit], the oldest first: each
   /// counts for the months before its [BudgetStep.until], from the end of
   /// the one before it; [limit] counts from the last one's on. None for a
   /// budget whose limit never changed, or a book kept before the history
@@ -71,8 +71,8 @@ final class Budget {
 
   /// Whether the budget counts in [year]/[month]: from the month of
   /// [since] on, and every month when that is not known. Before it the
-  /// budget did not exist: it allows nothing and is not shown (review 81
-  /// #2). The one place that reads [since].
+  /// budget did not exist: it allows nothing and is not shown.
+  /// The one place that reads [since].
   bool countsIn(int year, int month) {
     final first = since;
     return first == null ||
@@ -82,7 +82,7 @@ final class Budget {
         ).isBefore(DateTime.utc(first.year, first.month));
   }
 
-  /// The limit of [year]/[month]: the one it had then (D128).
+  /// The limit of [year]/[month]: the one it had then.
   int limitIn(int year, int month) {
     final at = DateTime.utc(year, month);
     for (final step in earlier) {
@@ -100,11 +100,10 @@ final class Budget {
 
   /// This budget and [other] as one, kept under this one's name, its
   /// warning share and carry, as when [other]'s category is merged into
-  /// this one's (D60). [within] (the merged category was under this one,
+  /// this one's. [within] (the merged category was under this one,
   /// whose spending it already counted) keeps this one as it was, its
-  /// start and its limits (review 85 #3); else it counts from the earlier
-  /// start, each month's limit the two limits of then (review 66 4,
-  /// [_summedSteps]).
+  /// start and its limits; else it counts from the earlier
+  /// start, each month's limit the two limits of then ([_summedSteps]).
   Budget mergedWith(Budget other, {required bool within}) => Budget(
     category,
     within ? limit : limit + other.limit,
@@ -143,7 +142,7 @@ final class BudgetStep {
   int get hashCode => Object.hash(until, limit);
 }
 
-/// The earlier limits (D128) of [a] and [b] merged into one budget:
+/// The earlier limits of [a] and [b] merged into one budget:
 /// at each month either changed or began counting, the sum of the two
 /// limits in force the month before it, a budget not yet counting then
 /// ([Budget.countsIn]) adding nothing, as `BudgetService.allowance` reads

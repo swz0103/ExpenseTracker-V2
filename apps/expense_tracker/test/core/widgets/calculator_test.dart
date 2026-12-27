@@ -1,4 +1,4 @@
-// ENT-04: what the calculator shows is what it keeps. A sum that is not
+// What the calculator shows is what it keeps. A sum that is not
 // an amount says why, and 完成 waits instead of keeping another amount.
 import 'package:design/keys.dart';
 import 'package:design/theme.dart' show PressColors, appTheme;
@@ -64,7 +64,7 @@ void main() {
   }
 
   /// Whether 完成 is greyed out: drawn in the plain key's colours and
-  /// read as not enabled (review 16).
+  /// read as not enabled.
   bool doneGreyed(WidgetTester tester) {
     final key = find.byKey(Keys.calc(Words.done));
     final material = tester.widget<Material>(
@@ -167,7 +167,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('UX-07: NT\$ is written NT\$ as 記一筆 writes it, never TWD', (
+  testWidgets('NT\$ is written NT\$ as 記一筆 writes it, never TWD', (
     tester,
   ) async {
     Future<void> open(String unit) async {
@@ -203,7 +203,7 @@ void main() {
 
   testWidgets('AmountTap fits a nine-digit figure beside its mark on a '
       'small phone at 200%: it takes the unit and figure, not a widget '
-      'that could overflow it (review 140, R140-9)', (tester) async {
+      'that could overflow it', (tester) async {
     await loadFonts();
     tester.view
       ..physicalSize = const Size(320, 640)
@@ -247,8 +247,9 @@ void main() {
   });
 
   testWidgets('AmountTap reads its amount in words from its minor units '
-      'and currency: 金額 美元 15.00 for 1500 US cents, never 1500 '
-      '(review 146 MED-3)', (tester) async {
+      'and currency: 金額 美元 15.00 for 1500 US cents, never 1500', (
+    tester,
+  ) async {
     Widget tap(int minor, String currency) => MaterialApp(
       theme: appTheme(),
       home: Scaffold(

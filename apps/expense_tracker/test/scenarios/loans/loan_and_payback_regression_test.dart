@@ -52,11 +52,11 @@ void saveForm(Ledger l, ComposeForm form) {
 }
 
 void main() {
-  // Review 62, #1 (HIGH): months left counts the payment day of this month as
+  // months left counts the payment day of this month as
   // still to come once it is paid, and when paying a few days early.
   // 120,000 at 0% over 12 months, 本金平均攤還: 10,000 a month, first paid
   // on 1/5.
-  group('R62 #1 months left', () {
+  group('months left', () {
     LoanPeriod? at(int owed, DateTime today) => LoanProgress(
       owed: owed,
       rate: 0,
@@ -86,9 +86,9 @@ void main() {
     });
   });
 
-  // Review 62, #2 (MEDIUM): an edited payback loses the sums it was ticked
+  // an edited payback loses the sums it was ticked
   // against, because they are paid off and no longer in owedSums.
-  test('R62 #2 editing a ticked payback keeps its settles', () {
+  test('editing a ticked payback keeps its settles', () {
     final l = Ledger(
       today: DateTime.utc(2026, 10, 20),
       accounts: const [
@@ -124,9 +124,9 @@ void main() {
     expect(owed(), [('lunch', 300)]);
   });
 
-  // Review 62, #3 (MEDIUM): a book that already keeps bank interest under an
+  // a book that already keeps bank interest under an
   // income category 利息 gets the loan interest as spending under it.
-  test('R62 #3 an income category named 利息', () async {
+  test('an income category named 利息', () async {
     final l = loanBook(
       cats: [
         ...starterCategories(),
@@ -150,7 +150,7 @@ void main() {
     expect(spendCats, contains('貸款利息'));
   });
 
-  test('R62 #3b a repayment saved beside the income 利息 needs no review', () {
+  test('a repayment saved beside the income 利息 needs no review', () {
     final l = loanBook(
       cats: [
         ...starterCategories(),
@@ -169,9 +169,9 @@ void main() {
     expect(l.recordsNeedingReview(), isEmpty);
   });
 
-  // Review 62, #4 (LOW-MEDIUM): 利息 renamed; the next repayment brings a second
+  // 利息 renamed; the next repayment brings a second
   // 利息 back.
-  test('R62 #4 a renamed 利息 is not found again', () {
+  test('a renamed 利息 is not found again', () {
     final l = loanBook();
     saveForm(
       l,
@@ -199,9 +199,9 @@ void main() {
     expect(l.entries.all.last.feeAs, '房貸利息');
   });
 
-  // Review 62, #5 (LOW): an old payment into the loan with a bank 手續費, opened
+  // an old payment into the loan with a bank 手續費, opened
   // and saved again for its note, moves the fee to 利息.
-  test('R62 #5 re-saving an old fee into a loan', () {
+  test('re-saving an old fee into a loan', () {
     final old = Entry(
       id: 'old',
       date: DateTime.utc(2026, 9, 4),
@@ -219,9 +219,9 @@ void main() {
     expect(l.entries.byId('old')!.feeAs, isNull);
   });
 
-  // Review 62, #6 (MEDIUM): 期初欠款 unticked, the lunch ticked; owedBy still pays
+  // 期初欠款 unticked, the lunch ticked; owedBy still pays
   // what was owed from the start first, so the lunch stays owed.
-  test('R62 #6 an unticked 期初欠款 is paid first anyway', () {
+  test('an unticked 期初欠款 is paid first anyway', () {
     final l = Ledger(
       today: DateTime.utc(2026, 10, 20),
       accounts: const [
@@ -251,7 +251,7 @@ void main() {
     expect(owed(), [('opening:ann', 500)]);
   });
 
-  test('R62 #6b payAll keeps the made-up id of 期初欠款 in settles', () {
+  test('payAll keeps the made-up id of 期初欠款 in settles', () {
     final l = Ledger(
       today: DateTime.utc(2026, 10, 20),
       accounts: const [

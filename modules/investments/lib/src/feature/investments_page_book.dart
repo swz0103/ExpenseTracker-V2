@@ -22,8 +22,7 @@ import '../model/words.dart';
 /// The book as 投資, a holding's page and the button on 更多 draw
 /// it: [reads], what they read of the book, and [view], the page's book
 /// (what it follows, its day and whether amounts are hidden). Each is
-/// read from the one that answers it: nothing is forwarded (review 101,
-/// R101-7).
+/// read from the one that answers it: nothing is forwarded.
 final class InvestmentsPageBook {
   const InvestmentsPageBook(this.reads, this.view);
 
@@ -80,14 +79,14 @@ final class InvestmentsPageBook {
       _shown.spoken(value, sense: sense);
 
   /// The colour of the book's own gain or move [value]: red up, green
-  /// down (D165); ink while amounts are hidden, for the book's own
-  /// direction is hidden with them (docs/product.md, review 143 MED-1).
+  /// down; ink while amounts are hidden, for the book's own
+  /// direction is hidden with them (docs/product.md).
   Shade tone(num value) =>
       view.amountsHidden ? AppColors.ink : AppColors.ofMarket(value);
 
   /// ▲ or ▼ for a holding's move today [change]; none while amounts are
   /// hidden: each holding's way is the book's own then, with one holding or
-  /// all moving alike (docs/product.md, review 146 LOW-1).
+  /// all moving alike (docs/product.md).
   String arrow(num change) => view.amountsHidden
       ? ''
       : change >= 0

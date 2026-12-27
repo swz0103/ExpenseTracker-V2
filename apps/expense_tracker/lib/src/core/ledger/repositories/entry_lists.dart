@@ -192,7 +192,7 @@ final class PendingChanges {
 /// Where an entry put back with its [kept] place goes among [orders],
 /// the places of the entries in order: at [index] when the place lies
 /// between those of its neighbours there, as an undo's does; else where
-/// it fits (review 102, R102-5). So the places stay in order along the
+/// it fits. So the places stay in order along the
 /// list, and a stock's trades by place (`HoldingRepository`, per stock)
 /// stand in the same order as along the list (`Portfolio.replay`, every
 /// trade): a day's sale never comes before its purchase in one and after

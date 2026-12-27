@@ -7,7 +7,7 @@ import '../../../support/fuzz/search_fuzz.dart';
 void main() {
   searchFuzz();
 
-  test('P3 (review 50 4): a search reads the entries and what is typed '
+  test('P3: a search reads the entries and what is typed '
       'alike: 臺 as 台, full-width as ASCII, no spaces', () {
     final book = Book(
       entries: [
@@ -57,7 +57,7 @@ void main() {
     );
     expect(book.queries.refunded(bought), 120);
     expect(book.queries.refundable(bought), 380);
-    // D79: the purchase a refund (or its draft) gives back.
+    // The purchase a refund (or its draft) gives back.
     final back = book.entries.byId('back');
     expect(book.queries.originalOf(back), same(bought));
     expect(book.queries.originalOf(bought), isNull);
@@ -172,7 +172,7 @@ void main() {
     expect(book.names.categoryAt('沒去過'), isNull);
   });
 
-  group('a 預定 entry is not recent nor the latest (D71)', () {
+  group('a 預定 entry is not recent nor the latest', () {
     // Today is 10/4; 10/6 and 10/8 are 預定.
     final soon = DateTime.utc(2026, 10, 6);
     final later = DateTime.utc(2026, 10, 8);
@@ -286,7 +286,7 @@ void main() {
     expect(book.queries.tradesInBookOrder('2330'), same(kept));
     expect(book.queries.tradesInBookOrder('0050').map((e) => e.id), ['x']);
   });
-  test('PRF-03: the search text worked out ahead, between frames, finds '
+  test('the search text worked out ahead, between frames, finds '
       'what a search finds; a change made meanwhile is searched afresh; '
       'told to stop, it stops', () async {
     final ledger = Ledger(
@@ -340,7 +340,7 @@ void main() {
     expect(stops, 1);
   });
 
-  test('R138-6: whether an account has trades, a planned one too', () {
+  test('whether an account has trades, a planned one too', () {
     Entry trade(String id, String account, DateTime date) => Entry(
       id: id,
       date: date,
@@ -377,10 +377,10 @@ void main() {
     expect(queries.tradesOn('bank'), isFalse);
   });
 
-  // Review 146 LOW-6: read from the stocks' index, a trade with no stock
+  // Read from the stocks' index, a trade with no stock
   // code, as an old file or an import may hold, was missed, and the
   // account's editor let its kind change under it.
-  test('review 146 LOW-6: a trade with no stock code still says the '
+  test('a trade with no stock code still says the '
       'account trades', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),

@@ -8,7 +8,7 @@ import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
 /// A paged read (`EncryptedDatabase.readPaged`) beside writes rolled back,
-/// and beside changes to what it has read already (review 151).
+/// and beside changes to what it has read already.
 void main() {
   late Directory dir;
   var n = 0;
@@ -26,30 +26,32 @@ void main() {
         }
       });
 
-  test('a write apart rolled back between the records of a page and those '
-      'kept aside is never read: the backup is the book as committed '
-      '(review 151 R151-1)', () async {
-    final store = withRows(10);
-    final signs = Directory('${dir.path}/signs')..createSync();
-    // The write apart changes e3 and waits; the read takes its page then
-    // (its count of changes already holding that change), reads e3 as
-    // written, and waits while the write rolls back.
-    final reading = readPagedWith(
-      store,
-      _bodies,
-      page: 10,
-      tries: 1,
-      hooks: PagedHooks(steps: _readsBetween(signs.path)),
-    );
-    await store.workApart(_rolledBackAfterRead(signs.path));
-    expect(
-      await reading,
-      '1 10: ${[for (var i = 0; i < 10; i++) 'e$i {"n":$i}'].join(', ')}',
-    );
-    expect(store.revision, 1);
-    expect(store.row('entry', 'e3')!.body, '{"n":3}');
-    store.close();
-  });
+  test(
+    'a write apart rolled back between the records of a page and those '
+    'kept aside is never read: the backup is the book as committed',
+    () async {
+      final store = withRows(10);
+      final signs = Directory('${dir.path}/signs')..createSync();
+      // The write apart changes e3 and waits; the read takes its page then
+      // (its count of changes already holding that change), reads e3 as
+      // written, and waits while the write rolls back.
+      final reading = readPagedWith(
+        store,
+        _bodies,
+        page: 10,
+        tries: 1,
+        hooks: PagedHooks(steps: _readsBetween(signs.path)),
+      );
+      await store.workApart(_rolledBackAfterRead(signs.path));
+      expect(
+        await reading,
+        '1 10: ${[for (var i = 0; i < 10; i++) 'e$i {"n":$i}'].join(', ')}',
+      );
+      expect(store.revision, 1);
+      expect(store.row('entry', 'e3')!.body, '{"n":3}');
+      store.close();
+    },
+  );
 
   test(
     'writes apart rolled back again and again while backups read, some '
@@ -101,8 +103,7 @@ void main() {
   );
 
   test('records changed in pages already read are neither kept aside nor '
-      'counted against what it keeps: the read is not made again '
-      '(review 151 R151-2)', () async {
+      'counted against what it keeps: the read is not made again', () async {
     final store = withRows(6);
     final told = ReceivePort();
     var paused = 0;

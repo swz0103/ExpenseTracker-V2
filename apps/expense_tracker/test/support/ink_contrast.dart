@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Words on their grounds, measured from the widget tree rather than the
-/// pixels (review 68 #4): each piece of text's own colour against the
+/// pixels: each piece of text's own colour against the
 /// nearest opaque colour painted behind it. Android's
 /// textContrastGuideline samples the semantics node's whole rect, so a
 /// tile's coloured icon, a clipped glyph or a short dash can read as low
@@ -29,7 +29,7 @@ typedef Ink = ({String words, Color ink, Color ground, double size, bool bold});
 
 /// The colour painted behind [element]: the nearest opaque colour with
 /// every see-through tint between it and the text laid over it, as they
-/// are painted (review 76, 8); null when no opaque colour is found up to
+/// are painted; null when no opaque colour is found up to
 /// the root. A [Container] is not counted: it paints nothing itself, and
 /// the box it builds is, or its tint would be laid on twice.
 Color? groundOf(Element element) {
@@ -123,7 +123,7 @@ double needed(Ink ink) =>
 /// explained by the tree: no words are found drawn inside the node's
 /// rect on screen, or some drawn there are skipped (see-through, or over
 /// no opaque ground) or fall short of [needed] against their own ground
-/// (review 76, 8: by place, not by words, so another node's words never
+/// (by place, not by words, so another node's words never
 /// stand in). A node whose words all read well failed only for what else
 /// its rect holds.
 List<String> pixelOnly(WidgetTester tester, String reason) {

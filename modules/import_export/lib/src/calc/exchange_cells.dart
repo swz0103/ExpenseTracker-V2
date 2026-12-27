@@ -19,7 +19,7 @@ LineKind lineKindOf(Entry e) => switch (e) {
   Entry(type: EntryType.dividend) => LineKind.cash,
 };
 
-/// How the file writes an entry's [mark] (D52).
+/// How the file writes an entry's [mark].
 LineMark? lineMarkOf(EntryMark? mark) => switch (mark) {
   null => null,
   EntryMark.reward => LineMark.reward,

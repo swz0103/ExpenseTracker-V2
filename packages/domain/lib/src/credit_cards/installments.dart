@@ -17,13 +17,13 @@ List<int> installmentShares(int total, int count) {
 /// is billed: the close of the statement it falls in, then the close of
 /// each statement after it, one instalment a statement. Moved closes,
 /// statements joined across a change of billing days and the days in
-/// effect after a change are all the schedule's own (review 104 #3: never
+/// effect after a change are all the schedule's own (never
 /// a day of the month carried over from before a change). The one
 /// schedule the balances and the card's statements bill instalments by.
 ///
 /// A plan that would run past the last month a date may be in (an import
 /// near the year 9999) bills the rest on the last close there rather than
-/// failing, so the balances of the whole book still read (review 106 #3).
+/// failing, so the balances of the whole book still read.
 List<BusinessDate> installmentBillingDays(
   CardSchedule schedule,
   BusinessDate postedOn,

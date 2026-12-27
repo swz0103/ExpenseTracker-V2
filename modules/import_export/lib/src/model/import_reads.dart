@@ -8,7 +8,7 @@ import 'import_book.dart';
 /// What 匯入與匯出 reads of a book besides what an import reads
 /// ([ImportBook]), and the one change it makes ([ImportWrites]). The app
 /// implements it over its ledger, as it does the reports module's reads;
-/// a test, over a few lists (docs/adr/0013-models-take-what-they-use.md).
+/// a test, over a few lists (docs/architecture.md).
 abstract interface class ImportReads implements ImportWrites {
   /// What an import reads of the book as it stands now: made anew for
   /// each read, as the entries lately deleted are walked once.
@@ -27,9 +27,9 @@ abstract interface class ImportReads implements ImportWrites {
 abstract interface class ImportWrites {
   /// Adds [entries], with the [accounts] and [categories] they bring, and
   /// puts each of [marking] in place of the entry of its id (an import's
-  /// answer, review 88, R88-1), as one change; the call returned takes
-  /// all of it back (D82). [marked] is told how many of [marking] were
-  /// marked: one gone or marked meanwhile is not (review 97, R97-5).
+  /// answer), as one change; the call returned takes
+  /// all of it back. [marked] is told how many of [marking] were
+  /// marked: one gone or marked meanwhile is not.
   void Function() addAll(
     List<Entry> entries, {
     List<Account> accounts,
@@ -54,8 +54,8 @@ abstract interface class ImportFiles {
 typedef ImportUndo = void Function();
 
 /// Adds what [found] holds to [book], its new accounts and categories
-/// with its entries, as one change; the call returned takes it back (D82).
-/// [marked] is told how many purchases it marked (review 97, R97-5).
+/// with its entries, as one change; the call returned takes it back.
+/// [marked] is told how many purchases it marked.
 ImportUndo addImport(
   ImportWrites book,
   Import found, {

@@ -96,7 +96,7 @@ Widget? overviewStart(
   );
 }
 
-/// 總覽's first steps on a new book (UX-12): the accounts' balances, then
+/// 總覽's first steps on a new book: the accounts' balances, then
 /// a password, each gone once done; the backup, the third, is the backup
 /// reminder under them (`BackupNudge`). Only on a book still new (nothing
 /// recorded, or its first entry under [newBookFor] ago), and closed for good
@@ -125,7 +125,7 @@ class StartSteps extends StatelessWidget {
   final bool Function()? passwordSet;
 
   /// Told when the keys change, a password set among them: the step goes
-  /// at once, not when 總覽 is next built (R136-5).
+  /// at once, not when 總覽 is next built.
   final Listenable? passwordChanges;
   final VoidCallback? onPassword;
 
@@ -134,7 +134,7 @@ class StartSteps extends StatelessWidget {
   static bool isNew(Ledger ledger) => isNewBook(ledger.entries, ledger.today);
 
   /// No account of money held has had its balance set ([balanceSet]). The
-  /// step once went with the first entry (R136-5).
+  /// step once went with the first entry.
   static bool balancesDue(Ledger ledger) =>
       !balanceSet(ledger.accounts, ledger.entries);
 

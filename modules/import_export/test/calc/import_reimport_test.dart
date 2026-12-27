@@ -6,7 +6,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 121: an export read again, a later export of the same book, and
+// An export read again, a later export of the same book, and
 // a file of the app's lines and lines written by hand: each account's
 // money stays in its own account, found by the id the file gives it, and
 // every question asked can be answered.
@@ -63,7 +63,7 @@ String _byHand(String text, {String day = '2026-10-05'}) =>
     '$text$day,支出,999,現金,飲食日常${',' * 15}\r\n';
 
 void main() {
-  group('R121-1: a later export read again', () {
+  group('a later export read again', () {
     test('an account added keeps the id the file gives it', () {
       final book = _book(const []);
       final first = _import(book, _export([_line('f1', 300, 'w1')]));
@@ -101,7 +101,7 @@ void main() {
     });
   });
 
-  test('R121-2: two read before by other ids are each found, unasked', () {
+  test('two read before by other ids are each found, unasked', () {
     final book = _book(
       [
         Account('n0', '現金', AccountKind.cash, 0),
@@ -125,7 +125,7 @@ void main() {
     expect(found.entries.last.to, 'n0');
   });
 
-  test('R121-2: what is asked shows lines, and each account its latest', () {
+  test('what is asked shows lines, and each account its latest', () {
     final book = _book(
       [
         Account('v1', '現金', AccountKind.cash, 0),
@@ -165,7 +165,7 @@ void main() {
     expect(importAccountLatestWords(first.latest['v2']), '還沒有紀錄');
   });
 
-  group('R121-3: a file of the app\'s lines and one by hand', () {
+  group('a file of the app\'s lines and one by hand', () {
     final text = _byHand(
       _export([
         _line('f1', 300, 'w1'),
@@ -215,7 +215,7 @@ void main() {
     });
   });
 
-  test('R121-4: the line by hand first or last reads the same', () {
+  test('the line by hand first or last reads the same', () {
     final app = _export([_line('f1', 300, 'w1'), _line('f2', 500, 'w2')]);
     final [head, ...rest] = app.split('\r\n');
     final last = _byHand(app);
@@ -237,7 +237,7 @@ void main() {
     expect(byAmount(a), byAmount(b));
   });
 
-  test('R121-6: a line left out for its day asks nothing', () {
+  test('a line left out for its day asks nothing', () {
     final book = _book([Account('v1', '現金', AccountKind.cash, 0)]);
     final text = _export([
       _line('f1', 300, 'w1'),
@@ -257,7 +257,7 @@ void main() {
     expect(found.problems.single, startsWith('第 3 行'));
   });
 
-  group('R121-7: the book has only an archived account of the name', () {
+  group('the book has only an archived account of the name', () {
     final archived = Account('v1', '現金', AccountKind.cash, 0, archived: true);
 
     test('of the app\'s file: asked, it or one added', () {

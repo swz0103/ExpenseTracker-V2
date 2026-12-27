@@ -146,8 +146,7 @@ class _UnlockViewState extends State<UnlockView>
   }
 
   /// Brings the keyboard up for the password: also when the field has the
-  /// focus still, as after the phone's back put the keyboard away (A56,
-  /// G20).
+  /// focus still, as after the phone's back put the keyboard away.
   void _type() {
     if (!mounted || widget.busy || widget.waiting != null) return;
     if (_focus.hasFocus) {
@@ -355,7 +354,7 @@ class _UnlockViewState extends State<UnlockView>
     ),
   );
 
-  /// The box: what to do here (UX-11), then the password as dots, and the
+  /// The box: what to do here, then the password as dots, and the
   /// arrow that opens; a tap anywhere else on it brings the keyboard back.
   Widget _passwordBox() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: Space.s6),
@@ -388,7 +387,7 @@ class _UnlockViewState extends State<UnlockView>
                   const SizedBox(width: Space.s3),
                   // The password itself, typed into but not shown, over
                   // the whole of what shows it: a screen reader finds it
-                  // where the box is (A56, G21).
+                  // where the box is.
                   Expanded(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: _box),

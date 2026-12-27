@@ -10,12 +10,12 @@ import 'write_batch.dart';
 
 /// The records kept naming a category by name, noted as the book is read
 /// and written, so a category made or renamed later reaches them: each is
-/// to name it by id from then on (DAT-05). Few or none: a record names a
+/// to name it by id from then on. Few or none: a record names a
 /// category by name only while no category has it.
 ///
 /// Part of `SqlLedgerDataSource`'s reading and writing of the rows, kept
-/// here so that file stays the one that reads and writes (ARC-03,
-/// ADR-0015); every note is made by it, on the screen's isolate.
+/// here so that file stays the one that reads and writes;
+/// every note is made by it, on the screen's isolate.
 final class NamedByName {
   NamedByName(this._store, this._aside, this._refs);
 
@@ -84,7 +84,7 @@ final class NamedByName {
   }
 
   /// Each record kept naming [name] by name names it by [id] instead, so
-  /// a later rename reaches it (DAT-05); what to note once the write is
+  /// a later rename reaches it; what to note once the write is
   /// kept is added to [after].
   void claim(RowWriter w, String name, String id, List<void Function()> after) {
     for (final key in List.of(_named[name] ?? const <String>{})) {

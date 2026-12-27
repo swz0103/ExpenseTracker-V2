@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/held.dart';
 import '../support/timing_gate.dart';
 
-/// Review 45 3: the year's report after a save costs about what a
+/// The year's report after a save costs about what a
 /// month's does, on a book of 30,000 entries more than the demo book over
 /// three years (about 10,000 in the year): it adds up the month tallies
 /// the report service keeps, working out again only the month the save

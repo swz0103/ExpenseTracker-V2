@@ -22,8 +22,8 @@ void main() {
     );
   });
 
-  test('review 78, 6: a prepayment kept for other terms is unknown; the '
-      'change day is not sealed (review 82, 5)', () {
+  test('a prepayment kept for other terms is unknown; the '
+      'change day is not sealed', () {
     final day = DateTime.utc(2026, 3, 1);
     final terms = LoanTerms(
       rate: 215,

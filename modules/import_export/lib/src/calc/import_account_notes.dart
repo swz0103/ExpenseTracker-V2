@@ -11,11 +11,11 @@ import 'import_lines.dart' show LineCell, accountKindNamed;
 
 /// What an account of the book is called, as a file's account is
 /// compared with it: its plain text, of no space before or after, as a
-/// file's cells are read (review 129).
+/// file's cells are read.
 String accountNameOf(Account account) => plainText(account.name).trim();
 
 /// An account of [id] named [name] an import adds: kept in [code], the
-/// currency the line's amount names (IMP-02), else in NT\$. A card or a
+/// currency the line's amount names, else in NT\$. A card or a
 /// loan is kept in NT\$ only, so one named in another currency is made a
 /// bank account.
 Account addedAccount(String id, String name, String? code) {
@@ -34,14 +34,13 @@ Account addedAccount(String id, String name, String? code) {
   );
 }
 
-/// [currency] as a question is kept by: null for NT\$, written or not
-/// (review 118, R118-6).
+/// [currency] as a question is kept by: null for NT\$, written or not.
 String? keyedCurrency(String? currency) =>
     currency == homeCode ? null : currency;
 
 /// The book's account an account of the file is found to be that is
 /// asked about, whether found by the lines the book holds, and whether
-/// found for another account of the file too (review 129, R129-1).
+/// found for another account of the file too.
 typedef FoundAccount = ({Account account, bool learned, bool shared});
 
 /// [accounts] by what each is called ([accountNameOf]).
@@ -56,7 +55,7 @@ Map<String, List<Account>> accountsByName(List<Account> accounts) {
 /// Whether [id], an id a file gives an account or an entry, may be the
 /// id of one added: of letters, digits, `-` and `_`, 64 at most (the
 /// app's own are UUIDs), so never one an id made of another's could be
-/// read as, as `X:instalments` once was (review 123, R123-7), nor a path
+/// read as, as `X:instalments` once was, nor a path
 /// or a few thousand characters kept in every index.
 bool keepableFileId(String id) => _idShape.hasMatch(id);
 final _idShape = RegExp(r'^[0-9A-Za-z_-]{1,64}$');
@@ -98,10 +97,9 @@ List<AccountQuestion> accountQuestionsOf(
 }
 
 /// What a file's account is known by as the lines the book holds are
-/// learnt from (review 121, R121-1): the id the file gives it, its name,
+/// learnt from: the id the file gives it, its name,
 /// and the currency the line writes ([keyedCurrency]), as what NT\$ lines
-/// say is not what a US\$ account of the same id and name has (review
-/// 131, R131-1).
+/// say is not what a US\$ account of the same id and name has.
 typedef LearnedKey = (String fileId, String name, String? code);
 
 /// The [LearnedKey] of the account the line of [cell] names, its 轉入
@@ -132,8 +130,8 @@ final class FileAccount {
 /// account found by its id, or by the lines the book holds when
 /// [learned], what the book calls it now when [renamed], whether
 /// [archived], and whether another account of the file is found to be
-/// it too ([shared]; review 129, R129-1, R129-2); [lost] when the lines
-/// the book holds of it are in no account it may be (R129-5); the
+/// it too ([shared]); [lost] when the lines
+/// the book holds of it are in no account it may be; the
 /// account an import adds that the lines may be put in ([joins]).
 final class AskedAccount {
   AskedAccount(

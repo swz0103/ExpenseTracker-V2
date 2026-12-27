@@ -20,7 +20,7 @@ import 'package:core/time/utc_days.dart';
 /// ledger; the module never sees the ledger.
 abstract interface class ReportSource {
   /// What the days from [from] to [to], both counted, came to: those
-  /// that count today summed, the 預定 ones listed apart (D25).
+  /// that count today summed, the 預定 ones listed apart.
   PeriodTally tallyBetween(DateTime from, DateTime to);
 
   /// Net worth at the end of [day].
@@ -87,8 +87,8 @@ final class Report {
     final to = period.to;
     final until = to.isAfter(today) ? today : to;
     final stretches = period.stretches;
-    // Only what counts today: a 預定 entry is shown apart (D25). Each
-    // sum from the month tallies the report service keeps (review 45 3):
+    // Only what counts today: a 預定 entry is shown apart. Each
+    // sum from the month tallies the report service keeps:
     // a year after a save works out again the month it touched only.
     final tally = source.tallyBetween(from, to);
     final expense = tally.expense;
@@ -115,19 +115,19 @@ final class Report {
     // A longer period's average counts whole months only: the month still
     // running would pull it down as if it were a whole one. A month's is
     // per seven days of the days counted, as a month's weeks are not all
-    // seven days long (review 48 #2).
+    // seven days long.
     final whole = [
       for (final (i, (_, _, end)) in stretches.indexed)
         if (end.isBefore(today)) buckets[i].expense,
     ];
     // The ledger's own sum keeps the categories in the order it always
     // has, so equal amounts keep their places. Each category counts with
-    // its subcategories (D54), as the budgets and the filter count it,
+    // its subcategories, as the budgets and the filter count it,
     // so a block opens on the entries it sums.
     final spending = byTopCategory(tally.spending, parentOf);
     final lastSpending = byTopCategory(before.spending, parentOf);
     // A category the period's refunds of earlier purchases took below
-    // nothing (D65) gets no block: it is listed apart, and the blocks'
+    // nothing gets no block: it is listed apart, and the blocks'
     // shares are of what the blocks themselves spent.
     final names = [
       for (final MapEntry(:key, :value) in spending.entries)
@@ -203,7 +203,7 @@ final class Report {
   final int? peak;
 
   /// For a month, spending per seven days over the days counted: every
-  /// day of a past month, those up to today of this one (review 48 #2).
+  /// day of a past month, those up to today of this one.
   /// For a longer period, spending per month over the months already
   /// over; while none is over, what the one under way has spent so far.
   /// Rounded half away from zero.
@@ -256,7 +256,7 @@ final class Report {
   final List<String> names;
 
   /// The categories whose refunds of earlier purchases came to more than
-  /// the period spent on them (D65), most refunded first: no block, but
+  /// the period spent on them, most refunded first: no block, but
   /// listed under the blocks.
   final List<String> refunded;
 
@@ -280,7 +280,7 @@ final class Report {
   final List<int> weekdays;
 
   /// The period's 預定 entries, dated after today: in none of the sums
-  /// above until their day comes, shown apart (D25).
+  /// above until their day comes, shown apart.
   final List<Entry> planned;
 
   /// What the [planned] entries will spend, as the sums count it.
@@ -288,7 +288,7 @@ final class Report {
 
   /// The [count] largest categories, each with what it spent a year
   /// before, and the rest together in one [RestShare]: a block with its
-  /// own identity, never one of the categories (D53).
+  /// own identity, never one of the categories.
   List<ReportShare> blocks(int count) {
     final rest = names.skip(count).toList();
     final restAmount = rest.fold(0, (sum, n) => sum + (spending[n] ?? 0));
@@ -320,7 +320,7 @@ final class Report {
   ];
 
   /// The entries of [period] spent (in whole or in part) under the
-  /// category [name], its subcategories included (D54), latest first,
+  /// category [name], its subcategories included, latest first,
   /// and how much of them was.
   static (List<Entry>, int) spentUnder(
     String name,
@@ -345,7 +345,7 @@ final class Report {
 
   /// The index of the stretch of [buckets] that spent the most, of those
   /// [passed]; null when none has begun, or none spent anything: a
-  /// stretch at 0 is no 支出最高 (UX-04).
+  /// stretch at 0 is no 支出最高.
   static int? _peakOf(List<StretchSum> buckets, List<int> passed) {
     if (passed.isEmpty) return null;
     final most = passed.reduce(

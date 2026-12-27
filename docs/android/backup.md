@@ -13,6 +13,7 @@
 **寫在哪、留幾份**：
 
 - 備份先寫在 `exports/`，上傳完就刪；雲端資料夾是「記帳本備份」。
+- 這個資料夾名、備份檔名開頭「記帳本-」、`記帳本.etbk` 與日曆事件的「記帳本#」是 App 改名前就寫出去的記號，刻意不改：改了就找不到以前的備份和日曆事件。
 - 每份標上帳本 id（Drive `appProperties.ledger`，即 keyring id），只整理同一本帳本的備份；另標上帳本的歷史（`appProperties.lineage`）。
 - 依歷史分組，組內依 Drive 自己的修改時間，照 [保留規則](../architecture/storage.md#保留哪幾份) 留下，其餘移到雲端硬碟的垃圾桶（30 天內可救回）。別本帳本的、或沒有標記的舊備份不動。
 
@@ -23,7 +24,7 @@
 
 ### Gmail 唯讀（自己用）
 
-「從 Gmail 帶入」用同一個 `GoogleHandler.kt`（`mailToken`，權限 `gmail.readonly`），和雲端硬碟分開要授權（[D213](../decisions.md#d213)）。用上面同一個 Google Cloud 專案，不要另開：`drive.file` 只看得到同一個專案存的檔。Play 版沒有這個功能。
+「從 Gmail 帶入」用同一個 `GoogleHandler.kt`（`mailToken`，權限 `gmail.readonly`），和雲端硬碟分開要授權。用上面同一個 Google Cloud 專案，不要另開：`drive.file` 只看得到同一個專案存的檔。Play 版沒有這個功能。
 
 第一次要在 [Google Cloud Console](https://console.cloud.google.com/) 做三件事，做完在 App 按「連結 Gmail」：
 
@@ -31,7 +32,7 @@
 2. 「Google Auth Platform › 目標對象」要是「外部」，而且發布狀態是「實際運作中」（已發布）。停在「測試」時，每 7 天要重新同意一次。
 3. 不用送審。第一次同意時 Google 會說這個應用程式未經驗證，按「進階」，再按「前往」開頭的那一行繼續（後面接的是「Google Auth Platform › 品牌」裡填的應用程式名稱）；下一頁如果有「查看電子郵件」的勾選框，要勾起來。同一個專案一輩子最多 100 個人能這樣同意。
 
-撤銷授權是整個 App 一起撤的（`oauth2.googleapis.com/revoke`），所以停用其中一個時，另一個還開著就不呼叫，只丟掉手上的權杖（[D214](../decisions.md#d214)）。兩個用不同 Google 帳號的情況還沒在真機上試過。
+撤銷授權是整個 App 一起撤的（`oauth2.googleapis.com/revoke`），所以停用其中一個時，另一個還開著就不呼叫，只丟掉手上的權杖。兩個用不同 Google 帳號的情況還沒在真機上試過。
 
 ## 備份到手機資料夾
 
@@ -91,7 +92,7 @@
 - `allowBackup="true"`，備份規則（Android 12 以上 `res/xml/data_extraction_rules.xml`，11 以前 `res/xml/backup_rules.xml`）只包含 `files/cloud/`：裡面是帳本的加密備份（`記帳本.etbk`，不含照片，`LedgerFolder.cloudCopy`）。
 - 每次離開 App 且帳本有變，`EncryptedBackupManager.keepCloudCopy` 重寫一份；Android 約每天一次、在充電且連上 Wi-Fi 時把它送到使用者的 Google 帳戶，換手機的裝置轉移也只帶這個檔。
 - 帳本本身、無密碼帳本的金鑰（`quick-open.key`）、設定都不在備份裡。
-- `LedgerBackupAgent.kt` 只交給 Android 的完整備份，不另外記錄什麼。它以前會在副本送到 Google 帳戶時記下時間（`files/google-backup-taken`）；設定頁的 Google 備份卡在 0.13.0 移除後沒有畫面讀它，已不再寫入，舊手機上留下的這個檔不會被讀，也從來不在備份裡（[ADR-0005](../adr/0005-backup-choices.md)）。
+- `LedgerBackupAgent.kt` 只交給 Android 的完整備份，不另外記錄什麼。
 
 **換手機或重裝**：
 
@@ -99,4 +100,6 @@
 - 選「建立新帳本」時，這份移到 `before-restore/`，不會被新帳本的備份蓋掉。
 - 無密碼帳本建立時就顯示一次救援碼，因為這份備份要用它打開。
 
-`test/rules/backup_rules_test.dart` 檢查 manifest 與兩份規則都只包含 `files/cloud/`；為什麼畫面上不顯示這份備份見 [ADR-0005](../adr/0005-backup-choices.md)。
+`test/rules/backup_rules_test.dart` 檢查 manifest 與兩份規則都只包含 `files/cloud/`。
+
+畫面上不列這份備份，也沒有開關：使用者看不到檔案、也無法要它馬上送出，列出來只會誤解；換手機時歡迎頁靠它還原。

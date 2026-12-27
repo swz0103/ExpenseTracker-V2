@@ -29,7 +29,7 @@ void main() {
     final plain = ComposeDraft.read(ComposeDraft(entry, null).toJson())!;
     expect((plain.receipt, plain.lent), (null, null));
     expect(plain.picked, isEmpty);
-    // What the person picked comes back picked (review 109, R109-4); a
+    // What the person picked comes back picked; a
     // name this version does not know is left out.
     final picked = ComposeDraft(entry, null, null, null, {
       DraftPick.account,
@@ -44,7 +44,7 @@ void main() {
     expect(ComposeDraft.read(jsonEncode(later))!.picked, {DraftPick.account});
   });
 
-  test('a draft left on 今天 follows today when reopened (ENT-16)', () {
+  test('a draft left on 今天 follows today when reopened', () {
     // Put aside on 10/4 with the date it opened on, 10/4.
     final left = ComposeDraft.read(
       ComposeDraft(entry, null, null, DateTime.utc(2026, 10, 4)).toJson(),
@@ -123,7 +123,7 @@ void main() {
       return form;
     }
 
-    test('R43 9: a worth at home not typed is worked out on the day it is '
+    test('a worth at home not typed is worked out on the day it is '
         'taken back', () {
       final oct4 = DateTime.utc(2026, 10, 4);
       final l = book(oct4, {BusinessDate(2026, 10, 4): 32.0});
@@ -150,7 +150,7 @@ void main() {
       expect(back.build().home, 3300);
     });
 
-    test('R43 9: a worth at home typed is kept as typed', () {
+    test('a worth at home typed is kept as typed', () {
       final oct4 = DateTime.utc(2026, 10, 4);
       final l = book(oct4, {BusinessDate(2026, 10, 4): 32.0});
       final form = ComposeForm(l, type: EntryType.expense)
@@ -160,7 +160,7 @@ void main() {
       expect(ComposeDraft.of(form, oct4).entry.home, 3150);
     });
 
-    test('R44 3: a category renamed since is found under its new name', () {
+    test('a category renamed since is found under its new name', () {
       final l = book(DateTime.utc(2026, 10, 4), {
         BusinessDate(2026, 10, 4): 32.0,
       });
@@ -177,7 +177,7 @@ void main() {
       expect(back.problem, isNull);
     });
 
-    test('R44 3: a category merged away is said, not saved under', () {
+    test('a category merged away is said, not saved under', () {
       final l = book(DateTime.utc(2026, 10, 4), {
         BusinessDate(2026, 10, 4): 32.0,
       });
@@ -195,7 +195,7 @@ void main() {
       expect(back.problem, isNull);
     });
 
-    test('R44 3: a person archived since is said, not paid for', () {
+    test('a person archived since is said, not paid for', () {
       final l = book(DateTime.utc(2026, 10, 4), {
         BusinessDate(2026, 10, 4): 32.0,
       });

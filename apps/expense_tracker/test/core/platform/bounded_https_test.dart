@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:expense_tracker/src/core/platform/bounded_https.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 22 finding 5: the update feed and Drive follow a redirect only
+/// The update feed and Drive follow a redirect only
 /// to https and read a body only up to a limit.
 void main() {
   late HttpServer server;
@@ -136,8 +136,7 @@ void main() {
   });
 
   test('to another origin only what to answer with goes on: Authorization, '
-      'Cookie, Proxy-Authorization and any other stay (review 27 '
-      'finding 3)', () {
+      'Cookie, Proxy-Authorization and any other stay', () {
     const headers = {
       'Authorization': 'Bearer t',
       'cookie': 'a=1',
@@ -159,7 +158,7 @@ void main() {
   });
 
   test('Drive and the update share one client: one wait to connect and '
-      'when idle (R115-6)', () {
+      'when idle', () {
     final plain = BoundedHttps.client();
     final named = BoundedHttps.client(userAgent: 'ExpenseTracker');
     addTearDown(plain.close);

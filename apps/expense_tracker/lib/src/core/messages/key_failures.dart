@@ -93,8 +93,8 @@ String? describeUnlockFailure(Object error, {required bool recovery}) =>
       },
       // Not tried at all: too many wrong ones came before it.
       UnlockDelayed(:final wait) => LockWords.waitFor(wait),
-      // Making the book again on opening, for want of room (review 29),
-      // a file refused or the database (review 30).
+      // Making the book again on opening, for want of room,
+      // a file refused or the database.
       _ when isNoSpace(error) => LockWords.noSpace,
       FileSystemException() => '找不到這個備份檔',
       StorageUnavailable(problem: StorageProblem.damaged) => '帳本檔案已損毀，請從備份還原',
@@ -125,7 +125,7 @@ String? describeUnlockFailure(Object error, {required bool recovery}) =>
 /// What to tell the person when a try on the lock screen failed with
 /// [error], as [describeUnlockFailure] says; but a backup being restored
 /// ([restore]) for want of room is said as not restored, the book here
-/// as it was (review 30).
+/// as it was.
 String? describeTry(
   Object error, {
   required bool recovery,
@@ -138,7 +138,7 @@ String? describeTry(
 /// [error], and whether it is kept as a fault of the fingerprint. A
 /// phone not yet enrolled is expected; a phone found full as the book is
 /// made again is the opening's, said as such and noted where the book is
-/// made (review 30); any other failure is the fingerprint's.
+/// made; any other failure is the fingerprint's.
 ({String words, bool kept}) describeDeviceFailure(Object error) =>
     switch (error) {
       KeyringException(error: KeyringError.unknownDevice) => (
@@ -156,7 +156,7 @@ String? describeNoSpace(Object error) =>
     isNoSpace(error) ? LockWords.noSpace : null;
 
 /// What the lock screen says as it opens in [state]: that the phone was
-/// found full as the book was being made again (review 29), or nothing.
+/// found full as the book was being made again, or nothing.
 String? describeLocked(StartupState state) => switch (state) {
   Locked(noSpace: true) => LockWords.noSpace,
   _ => null,
@@ -214,7 +214,7 @@ bool backupIsOlder(BackupHeader backup, BackupHeader current) =>
 const _gib = 1024 * 1024 * 1024;
 
 /// Why [secret] cannot be the recovery code of [backup], by how it is
-/// written, said before anything is asked (A56, G06); null when it may
+/// written, said before anything is asked; null when it may
 /// be. Nothing is tried with it, so no wrong try is counted.
 Future<String?> codeProblem(BackupFacts? backup, String secret) async {
   final passphrase = backup?.keyring.hasPassphrase ?? false;

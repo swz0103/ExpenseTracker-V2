@@ -79,7 +79,7 @@ void main() {
     );
   });
 
-  // R136-2: the row's date is for its order only; no day is known.
+  // The row's date is for its order only; no day is known.
   test('what was owed from the start has no known day; a sum lent has '
       'its own', () {
     final row = TransferDrafts.openingOwed(

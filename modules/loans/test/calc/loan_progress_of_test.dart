@@ -1,4 +1,4 @@
-// Review 86, R86-4: the app's ledger hands over what the book says of a
+// The app's ledger hands over what the book says of a
 // loan (LoanStanding); LoanProgress.of counts from it exactly as from the
 // same facts given one by one.
 import 'package:flutter_test/flutter_test.dart';

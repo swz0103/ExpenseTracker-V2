@@ -11,7 +11,7 @@ const _alike = {
   Glyph.more: Glyph.other,
 };
 
-/// TST-02: every glyph the app shows is drawn, inside its square, and
+/// Every glyph the app shows is drawn, inside its square, and
 /// none is drawn like another (a case copied and left unchanged) but
 /// those of [_alike].
 void main() {

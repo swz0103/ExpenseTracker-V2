@@ -26,7 +26,7 @@ import '../support/fake_folder.dart';
 import '../support/places.dart';
 import '../support/review_book.dart';
 
-/// N8: every setting declares the words search finds it by, beside the
+/// Every setting declares the words search finds it by, beside the
 /// card that shows it, and search lists every setting so declared. A card,
 /// switch, row or button on a settings page outside a [Findable] is a
 /// setting search cannot find; a [Findable] whose topic its page does not
@@ -114,7 +114,7 @@ void main() {
         reason: '${topic.name} is not in ${page.label}\'s topics',
       );
     }
-    // Review 39 #4: search offers what the page then shows, no more.
+    // Search offers what the page then shows, no more.
     expect(
       [
         for (final topic in offered)
@@ -258,7 +258,7 @@ void main() {
         ])
           (
             '${page.label}, with no password and no calendar: search '
-                'offers only the settings shown (review 39 #4)',
+                'offers only the settings shown',
             page,
             (tester) async {
               await show(tester, 400, 1);

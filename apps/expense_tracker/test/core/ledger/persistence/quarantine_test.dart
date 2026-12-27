@@ -13,10 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart';
 
 /// Opening a book: a row that cannot be read is set aside and never
-/// written over (DAT-01); a field a later version added is kept when the
-/// record is written again (DAT-09); opening writes no starting records
-/// into a book opened before (DAT-12); notes of old deletions are let go
-/// (DAT-08).
+/// written over; a field a later version added is kept when the
+/// record is written again; opening writes no starting records
+/// into a book opened before; notes of old deletions are let go.
 void main() {
   late Directory directory;
   late File file;
@@ -100,7 +99,7 @@ void main() {
       expect(store!.row('category', 'c9')!.body, '{"id":"c9","name":');
     });
 
-    test('categories each other\'s parents are set aside (D103), and a '
+    test('categories each other\'s parents are set aside, and a '
         'backup holding them is refused', () async {
       await load();
       String category(String id, String name, String? parent) => jsonEncode({
@@ -293,8 +292,7 @@ void main() {
     );
   });
 
-  test('a category made later takes over what named it by name '
-      '(DAT-05)', () async {
+  test('a category made later takes over what named it by name', () async {
     var ledger = await load();
     final cash = ledger.accounts.all.first.id;
     // Named before any category had the name: kept by the name.
@@ -374,10 +372,10 @@ void main() {
     });
   });
 
-  group('R12: a row no app would write still lets the book open', () {
-    // The minimal rows of review 12, each beside a sound entry: F1 (a _v
-    // that is no version), F2 (a sale of fewer than no shares), F3 (what
-    // restore's shape rules refuse).
+  group('a row no app would write still lets the book open', () {
+    // The least such rows, each beside a sound entry: a _v
+    // that is no version, a sale of fewer than no shares, what
+    // restore's shape rules refuse.
     final rows = <String, String>{
       'vInf':
           '{"_v":1e999,"id":"vInf","date":"2026-09-04",'
@@ -453,7 +451,7 @@ void main() {
   });
 
   test('notes of deletions are let go once the trash would be: by its '
-      'count of time, never the phone\'s clock (review 139 LOW-2)', () async {
+      'count of time, never the phone\'s clock', () async {
     await load();
     final count = store!.meta('trashClock')!;
     const day = Duration.millisecondsPerDay;
@@ -471,8 +469,7 @@ void main() {
         jsonEncode({'at': 0, 'clock': count, 'counted': 20 * day}),
       );
       // Of no count (a version before the count wrote it): stamped with
-      // the count as the book opens, kept 30 days from then (review 142
-      // LOW-2).
+      // the count as the book opens, kept 30 days from then.
       w.put('gone', 'entry/before', jsonEncode({'at': at}));
       w.put('gone', 'entry/odd', 'not a note');
     });

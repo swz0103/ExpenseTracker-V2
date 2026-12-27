@@ -11,8 +11,8 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
-/// An import checks each sale it reads against its own stock's trades
-/// (review 32 1.6). Before, each sale replayed every trade of the book
+/// An import checks each sale it reads against its own stock's trades.
+/// Before, each sale replayed every trade of the book
 /// and those read before it (`holdsWith`, 5–8 ms at 100,000 entries): an
 /// import of 3,000 sales into such a book ran for about 20 s on the host.
 ///

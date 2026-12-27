@@ -95,7 +95,7 @@ void main() {
     expect(ledger.category('交通通勤').archived, isTrue);
     expect(tops(), isNot(contains('交通通勤')));
     expect(find.text('已封存'), findsOneWidget);
-    // Told, with 復原 (D82).
+    // Told, with 復原.
     expect(find.text('已封存「交通通勤」'), findsOneWidget);
     expect(find.byKey(Keys.snack('復原')), findsOneWidget);
 
@@ -120,7 +120,7 @@ void main() {
     await go(tester, ['交通通勤', '合併']);
     expect(find.text('把「交通通勤」合併到'), findsOneWidget);
     await go(tester, ['^購物休閒']);
-    // Asked first, with how many it moves (A56, G27).
+    // Asked first, with how many it moves.
     expect(find.text('${moved.length} 筆'), findsOneWidget);
     expect(tops(), contains('交通通勤'));
     await tester.tap(find.byKey(Keys.confirm));
@@ -129,7 +129,7 @@ void main() {
     for (final id in moved) {
       expect(ledger.entries.all.firstWhere((e) => e.id == id).category, '購物休閒');
     }
-    // Told with 復原, which puts it all back (D82).
+    // Told with 復原, which puts it all back.
     expect(find.text('已把「交通通勤」合併到「購物休閒」'), findsOneWidget);
     await tester.tap(find.byKey(Keys.snack('復原')));
     await tester.pumpAndSettle();

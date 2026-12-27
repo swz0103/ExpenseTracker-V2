@@ -34,12 +34,12 @@ enum BookTopic {
 /// given: the yearly [rate] in hundredths of a percent, the [months] it
 /// runs and how it is paid back ([repay], the name the loans module
 /// gives the way), the day of its first payment ([start]), the day its
-/// terms last changed ([changedOn], review 76, 2) and the payments into
-/// it booked by today: [paid] with their interest apart (review 69, 1),
-/// [paidWhole] with none (review 76, 4); the periods the person said
-/// were paid ([paidPeriods] on [paidAsOf], D144), the repayments that
+/// terms last changed ([changedOn]) and the payments into
+/// it booked by today: [paid] with their interest apart,
+/// [paidWhole] with none; the periods the person said
+/// were paid ([paidPeriods] on [paidAsOf]), the repayments that
 /// say which period they paid ([marks]), and what the last prepayment
-/// chose ([prepay], D145: the name the loans module gives the way, from
+/// chose ([prepay]: the name the loans module gives the way, from
 /// its day, with the payment kept).
 final class BookAccount {
   const BookAccount({
@@ -79,7 +79,7 @@ final class BookAccount {
   final DateTime? paidAsOf;
   final List<({DateTime day, int period})> marks;
 
-  /// The repayments that say no period (review 82, 1): each its day and
+  /// The repayments that say no period: each its day and
   /// the principal it paid back.
   final List<({DateTime day, int amount, bool whole})> unmarked;
   final ({String kind, DateTime on, int? keep})? prepay;
@@ -140,7 +140,7 @@ abstract interface class BookEdits {
   /// Whether entries or recurring items outside the trash name [id].
   bool usedOutsideTrash(String id);
 
-  /// How many deleted entries in the trash still name [id] (D78).
+  /// How many deleted entries in the trash still name [id].
   int trashedNaming(String id);
 
   /// Empties from the trash the deleted entries that name [id].

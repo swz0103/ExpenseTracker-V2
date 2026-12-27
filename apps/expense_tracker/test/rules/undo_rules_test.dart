@@ -6,7 +6,7 @@ import '../support/layout.dart';
 
 import '../support/rule_exceptions.dart';
 
-/// D82, one rule: a change that can be undone is not asked first, it is
+/// One rule: a change that can be undone is not asked first, it is
 /// told with 復原 (`showUndo`, design_system/feedback.dart); one that
 /// cannot be undone is asked first (`confirm`). Every deletion, archive,
 /// merge, import and budget taken away is one of the two.
@@ -30,7 +30,7 @@ const _actions = <String, Safety>{
   // Entries, from the form, a swipe or many picked: `deleteEntries`.
   'removeAll': Safety.undo,
   'remove': Safety.undo,
-  // Deleted entries emptied for good with the account they name (D78).
+  // Deleted entries emptied for good with the account they name.
   'discardTrashed': Safety.confirm,
   // Tags and merchants: renamed, merged into another or taken off.
   'renameTag': Safety.undo,
@@ -165,7 +165,7 @@ void main() {
     );
   });
 
-  test('every destructive action is undone or asked first (D82)', () {
+  test('every destructive action is undone or asked first', () {
     final found = <String>[];
     for (final f in Layout.screenFiles()) {
       // The ledger's own commands call one another.
@@ -177,7 +177,7 @@ void main() {
     if (found.isNotEmpty) {
       fail(
         'Tell a change that can be undone with showUndo, and ask before '
-        'one that cannot (D82), or mark a rightful case with '
+        'one that cannot, or mark a rightful case with '
         '`// Exception to undo rule: <why>`:\n${found.join('\n')}',
       );
     }
@@ -197,11 +197,7 @@ void main() {
         if (!_actions.containsKey(name)) unlisted.add('$path: $name');
       }
     }
-    expect(
-      unlisted,
-      isEmpty,
-      reason: 'List each in _actions with its Safety (D82)',
-    );
+    expect(unlisted, isEmpty, reason: 'List each in _actions with its Safety');
   });
 
   test('archiving goes through the commands that give back an undo', () {

@@ -32,7 +32,7 @@ Entry settle(Ledger ledger, Account account, String into) =>
     settlementOf(ledger.balanceService, account, into, id: ledger.newId());
 
 void main() {
-  group('review 61 3: D130 asks the book, not the recurring items', () {
+  group('對帳 asks the book, not the recurring items', () {
     Ledger fresh({List<Entry> entries = const [], LedgerDataSource? kept}) =>
         Ledger(
           today: DateTime.utc(2026, 12, 1),
@@ -110,13 +110,13 @@ void main() {
     dataSource: _Nowhere(),
   );
 
-  test('a blank name is said, in the words of the rule (F68)', () {
+  test('a blank name is said, in the words of the rule', () {
     final form = AccountForm(book())..name = '   ';
     expect(form.problem, '請輸入帳戶名稱');
     expect(form.save(), isFalse);
   });
 
-  group('ACC-05: a credit limit is read with the one parser', () {
+  group('a credit limit is read with the one parser', () {
     AccountForm card(String limit) => AccountForm(book())
       ..kind = AccountKind.card
       ..name = '卡'
@@ -195,7 +195,7 @@ void main() {
     });
   });
 
-  group('R43 3: a balance that is not an amount is said, not kept as none', () {
+  group('a balance that is not an amount is said, not kept as none', () {
     test('a new NT\$ account: each slip is said and nothing is saved', () {
       for (final (typed, said) in const [
         ('1000.5', '小數位數比這個幣別多'),
@@ -236,7 +236,7 @@ void main() {
     });
   });
 
-  group('D125: an account keeps its kind once it has records', () {
+  group('an account keeps its kind once it has records', () {
     Ledger used() => Ledger(
       today: DateTime.utc(2026, 10, 4),
       accounts: const [
@@ -401,7 +401,7 @@ void main() {
   });
 
   test('settling counts what is dated ahead, and is dated on the last '
-      'entry dated ahead (D120)', () {
+      'entry dated ahead', () {
     final ledger = book();
     ledger.entryCommands.add(
       Entry(
@@ -425,9 +425,9 @@ void main() {
     expect(ledger.balanceService.finalBalance('bank'), 0);
   });
 
-  test('review 36: an entry dated beyond the year ahead is counted, and the '
+  test('an entry dated beyond the year ahead is counted, and the '
       'settlement is dated on its day, which the write rules let it be as a '
-      'settlement only (D121)', () {
+      'settlement only', () {
     var today = DateTime.utc(2026, 10, 4);
     final ledger = Ledger(
       today: today,
@@ -516,7 +516,7 @@ void main() {
     },
   );
 
-  group('D116: a loan rate below nothing is refused', () {
+  group('a loan rate below nothing is refused', () {
     AccountForm loan(Ledger ledger, String rate, {Account? old}) =>
         AccountForm(ledger, old: old)
           ..kind = AccountKind.loan
@@ -548,7 +548,7 @@ void main() {
     });
   });
 
-  group('D118: a loan rate that is no number, or above 100%, is refused', () {
+  group('a loan rate that is no number, or above 100%, is refused', () {
     AccountForm loan(Ledger ledger, String rate, {Account? old}) =>
         AccountForm(ledger, old: old)
           ..kind = AccountKind.loan
@@ -584,7 +584,7 @@ void main() {
       expect(ledger.loanOf(ledger.accounts.all.last.id)?.rate, 200);
     });
 
-    test('review 33: a rate too small to keep is said, not kept as no '
+    test('a rate too small to keep is said, not kept as no '
         'interest; one below nothing by however little is below nothing', () {
       final ledger = book();
       final small = loan(ledger, '0.004');
@@ -597,7 +597,7 @@ void main() {
       expect(ledger.accounts.all.map((a) => a.id), ['bank', 'card']);
     });
 
-    test('review 33: a percent sign and full-width digits are read', () {
+    test('a percent sign and full-width digits are read', () {
       final ledger = book();
       for (final typed in ['2.15%', '2.15 %', '２.１５', '２．１５％']) {
         final form = loan(ledger, typed);
@@ -668,7 +668,7 @@ void main() {
     expect(ledger.accounts.all.last.color, isNull);
   });
 
-  group('D7: an account keeps its own broker discount', () {
+  group('an account keeps its own broker discount', () {
     AccountForm bank(String discount) =>
         AccountForm(book(), old: book().account('bank'))..discount = discount;
 
@@ -687,7 +687,7 @@ void main() {
       expect(bank('六折').problem, '看不懂這個折扣，請寫成 6 折或 0.6');
       expect(bank('6').save(), isFalse);
     });
-    test('0.6 折 is refused with the two ways; ６折 is 6 折 (D86)', () {
+    test('0.6 折 is refused with the two ways; ６折 is 6 折', () {
       expect(bank('0.6折').problem, '看不懂這個折扣，請寫成 6 折或 0.6');
       expect(bank('0.6折').save(), isFalse);
       expect(bank('６折').build().brokerDiscount, 6000);
@@ -710,7 +710,7 @@ void main() {
     });
   });
 
-  test('review 53, 2: a loan being changed is worked out on what it still '
+  test('a loan being changed is worked out on what it still '
       'owes over the months left, a new rate applying to that', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),
@@ -749,7 +749,7 @@ void main() {
     expect(form.plan?.first, 10781);
   });
 
-  test('review 76, 2: a loan keeps the day its terms last changed, and the '
+  test('a loan keeps the day its terms last changed, and the '
       'form counts from it as the loan\'s page does', () {
     Ledger book(DateTime? changedOn) => Ledger(
       today: DateTime.utc(2026, 10, 4),
@@ -806,7 +806,7 @@ void main() {
     expect(AccountForm(book(null)).loanTerms?.changedOn, isNull);
   });
 
-  group('D135: a loan\'s 開始日', () {
+  group('a loan\'s 開始日', () {
     // 120,000 at 0% over 12 months, 本金平均攤還; one payment booked on
     // 1/5, which starts it while no day is kept.
     Ledger loanBook() => Ledger(
@@ -870,7 +870,7 @@ void main() {
     });
   });
 
-  group('D134: 期初餘額 apart from 目前餘額', () {
+  group('期初餘額 apart from 目前餘額', () {
     // A bank with 10,000 at the start and a card owing 1,000 at the
     // start, each with one spending on 11/10; the book's first record is
     // older, on 11/1.
@@ -951,7 +951,7 @@ void main() {
       );
     });
 
-    test('目前餘額 still writes the 對帳調整 (D130), the opening kept', () {
+    test('目前餘額 still writes the 對帳調整, the opening kept', () {
       final l = book();
       final form = AccountForm(l, old: l.account('bank'))..balance = '9000';
       expect(form.adjustmentAhead, '會在今天新增一筆對帳調整 −500');
@@ -960,7 +960,7 @@ void main() {
       expect(l.balanceService.balance('bank'), 9000);
     });
 
-    test('review 63, 2: a card\'s hint is signed as its field changes', () {
+    test('a card\'s hint is signed as its field changes', () {
       final l = book();
       // Owes 1,500; typed 2,000: +500, though the entry is spending.
       final form = AccountForm(l, old: l.account('card'))..balance = '2000';

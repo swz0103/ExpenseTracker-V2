@@ -230,7 +230,7 @@ void main() {
         DateTime(2026, 1, 31, 8),
         DateTime(2026, 2, 1, 8),
       ]);
-      // F48: today's 8:00 went by before the plan was written; within a
+      // Today's 8:00 went by before the plan was written; within a
       // due date's grace it is still handed over, to be posted at once.
       expect([for (final a in at10) a.at].take(2), [
         DateTime(2026, 1, 31, 8),

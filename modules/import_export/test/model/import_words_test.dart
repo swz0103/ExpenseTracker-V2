@@ -2,7 +2,7 @@ import 'package:domain/data_exchange.dart';
 import 'package:ledger_import_export/src/model/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D93 and R12 F6: why a day or an invoice of a file is not taken.
+/// Why a day or an invoice of a file is not taken.
 void main() {
   test('each reason a day is refused has its words', () {
     expect(dayProblemWords(DayProblem.unreadable), '日期看不懂');
@@ -14,7 +14,7 @@ void main() {
   });
 
   test('a day beyond the limit names the last day; a transfer, that it is '
-      'not brought back so (review 38 1)', () {
+      'not brought back so', () {
     expect(
       importTooLateWords(DateTime.utc(2027, 10, 4), transfer: false),
       '日期晚於 2027/10/4，最多只能排到 365 天後',
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('a file whose quote cannot be read, and how duplicates are told '
-      '(review 48 #7: out of the model)', () {
+      '(out of the model)', () {
     expect(unreadableFileWords(12), '第 12 行的引號看不懂，整個檔案沒有匯入');
     expect(duplicateRules, contains('標了「發票」標籤的紀錄'));
   });

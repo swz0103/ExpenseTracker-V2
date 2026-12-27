@@ -32,12 +32,12 @@ void showNote(
 );
 
 /// [showNote] on [messenger], taken before its panel closed: for a
-/// note told after the panel that asked for it is gone (review 55 #10).
+/// note told after the panel that asked for it is gone.
 void showNoteOn(ScaffoldMessengerState messenger, String message) =>
     _note(messenger, message);
 
 /// Tells [done], a change just made that can be taken back, with
-/// 復原 to run [undo] (D82): the one way such a change is told. A change
+/// 復原 to run [undo]: the one way such a change is told. A change
 /// told this way is not asked about first; one that cannot be undone is
 /// asked first (`confirm`) and then told with [showNote].
 ///
@@ -176,7 +176,7 @@ bool showNoteAnywhere(String message) {
 }
 
 /// A note that waits its turn behind the one showing instead of taking
-/// its place (review 31), said over whatever screen is open. True once it
+/// its place, said over whatever screen is open. True once it
 /// was on screen to be read: it went by itself or was swiped away; false
 /// when another note took its place first, or the app has nowhere to say
 /// it yet.
@@ -260,7 +260,7 @@ Future<T?> showSheet<T>(
         to: navigator.context,
       ),
       isScrollControlled: true,
-      // 關閉, not Flutter's name of the shade, 紗罩 (A56, G02).
+      // 關閉, not Flutter's name of the shade, 紗罩.
       barrierLabel: words.modalBarrierDismissLabel,
       barrierOnTapHint: words.scrimOnTapHint(words.bottomSheetLabel),
       modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
@@ -275,7 +275,7 @@ Future<T?> showSheet<T>(
         final share = height;
         final screen = MediaQuery.sizeOf(context).height;
         // Over the keyboard, and without one over the phone's own bar at
-        // the bottom, which covered a long form's last button (A56, G32).
+        // the bottom, which covered a long form's last button.
         final inset =
             MediaQuery.viewInsetsOf(context).bottom +
             MediaQuery.paddingOf(context).bottom;

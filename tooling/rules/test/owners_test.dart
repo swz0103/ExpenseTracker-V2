@@ -22,10 +22,10 @@ void main() {
     }
   });
 
-  test('the scattered items only become fewer (ARC-06)', () {
+  test('the scattered items only become fewer', () {
     // As the baseline: an item made owned lowers this, and a new
     // scattered one is a decision written here. The plan of each says
-    // how it becomes owned; docs/roadmap.md says which go first.
+    // how it becomes owned.
     const scatteredNow = 3;
     final scattered = [
       for (final i in items)
@@ -41,7 +41,7 @@ void main() {
   });
 
   test("the rules' README names no count that goes stale", () {
-    // It once said 59 items when there were 101 (ARC-06): the counts are
+    // It once said 59 items when there were 101: the counts are
     // measured (architecture_checks/bin/status.dart), not copied.
     final readme = File(p.join(root, 'tooling', 'rules', 'README.md'))
         .readAsStringSync();
@@ -144,9 +144,7 @@ void main() {
   });
 
   test('every target is a place in the repository', () {
-    // R138-4: forty targets named packages and app/ folders the plan of
-    // 3.1 drew and ADR-0012 decided against; an owned item pointed where
-    // it would never live.
+    // A target that is not there names where the item will never live.
     final missing = <String>[];
     for (final i in items) {
       for (final path in (i['target'] as String).split(' + ')) {

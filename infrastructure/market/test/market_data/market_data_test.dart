@@ -160,7 +160,7 @@ void main() {
     expect(transport.requests, hasLength(3));
   });
 
-  test('a close dated after today is refused (D95)', () async {
+  test('a close dated after today is refused', () async {
     // Taipei's today is 2026-09-30; 9991231 is ROC 999, the year 2910.
     for (final date in ['1151001', '9991231']) {
       final market = gateway(
@@ -358,7 +358,7 @@ void main() {
       ]);
     });
 
-    test('a day after today in the report is passed over (D95)', () async {
+    test('a day after today in the report is passed over', () async {
       final transport = FakeTransport(
         (_) async => MarketResponse(
           200,
@@ -388,21 +388,26 @@ void main() {
     });
   });
 
-  test('a day list out of reach is told apart from a stock not on it '
-      '(review 52 #5)', () async {
-    final down = gateway(
-      FakeTransport((_) async => throw const FormatException('offline')),
-    );
-    final unreached = await down.stockClose(instrument('2330'));
-    expect((unreached.state, unreached.unreached), (MarketState.failed, true));
-    final up = gateway(
-      FakeTransport((_) async => const MarketResponse(200, '[]')),
-    );
-    final missing = await up.stockClose(instrument('2330'));
-    expect((missing.state, missing.unreached), (MarketState.missing, false));
-  });
+  test(
+    'a day list out of reach is told apart from a stock not on it',
+    () async {
+      final down = gateway(
+        FakeTransport((_) async => throw const FormatException('offline')),
+      );
+      final unreached = await down.stockClose(instrument('2330'));
+      expect(
+        (unreached.state, unreached.unreached),
+        (MarketState.failed, true),
+      );
+      final up = gateway(
+        FakeTransport((_) async => const MarketResponse(200, '[]')),
+      );
+      final missing = await up.stockClose(instrument('2330'));
+      expect((missing.state, missing.unreached), (MarketState.missing, false));
+    },
+  );
 
-  group('month reports (review 52)', () {
+  group('month reports', () {
     const busy = '{"stat":"很抱歉，目前線上人數過多，請您稍候再試"}';
 
     test('a busy reply fails; it is not a month with no trade', () async {
@@ -474,7 +479,7 @@ void main() {
     });
 
     test('a slow reply holds the next request to that exchange until it '
-        'is in (review 61 5)', () async {
+        'is in', () async {
       final events = <String>[];
       final first = Completer<void>();
       final transport = FakeTransport((uri) async {

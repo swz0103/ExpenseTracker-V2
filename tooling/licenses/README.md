@@ -38,4 +38,4 @@ App 本身以 GPL-3.0 授權（附加許可見 `apps/expense_tracker/assets/lice
 }
 ```
 
-版本升級後鍵就不符，要重讀一次。要放寬允許清單本身（例如加入 LGPL），先在 `docs/decisions.md` 記錄決定。
+版本升級後鍵就不符，要重讀一次。要放寬允許清單本身（例如加入 LGPL），在這裡寫下理由。

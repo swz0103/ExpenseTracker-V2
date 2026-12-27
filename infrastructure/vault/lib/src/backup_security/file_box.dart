@@ -11,7 +11,7 @@ import 'keyring.dart';
 /// (`LedgerVault.resetKeys`), which seals the files again under the new
 /// one; a restored backup brings back the key it was taken under, and a
 /// restore that knows the keys it replaces seals the files it does not
-/// carry again under the backup's (`LedgerVault.restore`, review 49 2).
+/// carry again under the backup's (`LedgerVault.restore`).
 ///
 /// A sealed file: the 6-byte magic, the 12-byte nonce, the ciphertext and
 /// the 16-byte tag; the magic and the file's [name] are bound in as
@@ -38,8 +38,8 @@ final class FileBox {
   static const prices = 'prices';
 
   /// The purpose a new recovery code is sealed under until the person
-  /// has seen it: a lock before it is shown keeps it for the next unlock
-  /// (review 135 MED-1). Sealed under the keys it opens, so it is of use
+  /// has seen it: a lock before it is shown keeps it for the next unlock.
+  /// Sealed under the keys it opens, so it is of use
   /// only to one who holds them already.
   static const recovery = 'recovery';
 

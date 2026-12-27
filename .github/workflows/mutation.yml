@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 # The nightly run and a run by hand each have their own group, so one
-# started by hand never cancels the nightly run in flight (review 56); a
+# started by hand never cancels the nightly run in flight; a
 # second run by hand still replaces the first.
 concurrency:
   group: mutation-${{ github.event_name }}-${{ github.ref }}
@@ -94,7 +94,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # TST-03: the nightly run failed six nights in a row on main and nobody
+  # The nightly run failed six nights in a row on main and nobody
   # knew. A failed night opens an issue (or comments on the one still
   # open); the first night that passes again closes it. Nightly only: a
   # run by hand is watched by whoever started it. GITHUB_TOKEN alone.

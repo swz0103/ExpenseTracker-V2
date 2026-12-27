@@ -1,9 +1,7 @@
-// The old shapes the journal of postings made visible (work package
-// 2.0, JRN-01–10; the journal itself is gone, ADR-0014). Decision D47
-// kept their figures as the app shows them;
-// D153 lists every one on 待檢查紀錄 for the person to put right, the
-// figures unchanged until they do, and book step 9 puts JRN-01, 02, 05
-// (at a rate of the record's own day) and 09 right by itself
+// The old shapes a record may have. Their figures stay as the app shows
+// them; 待檢查紀錄 lists every one for the person to put right, and book
+// step 9 puts right by itself those it can (at a rate of the record's
+// own day)
 // (test/core/ledger/persistence/old_shapes_step_test.dart). Each test
 // states what is true now: the kept book of awkward shapes, opened at
 // this version, lists its record of that shape, with the plain words of
@@ -19,26 +17,26 @@ import '../scenarios/ledger/review/awkward_book.dart' show openKept;
 
 void main() {
   late Directory scratch;
-  setUp(() => scratch = Directory.systemTemp.createTempSync('jrn-'));
+  setUp(() => scratch = Directory.systemTemp.createTempSync('old-shapes-'));
   tearDown(() => scratch.deleteSync(recursive: true));
 
   /// The kept book's record of each shape (awkward_book.dart, oldShapes).
   const shapes = [
-    ('JRN-01', OldShape.foreignWithoutHome, 'usd-bare'),
-    ('JRN-02', OldShape.crossCurrencyWithoutReceived, 'jpy-bare'),
-    ('JRN-03', OldShape.incomeUnderSpendingCategory, 'under-food'),
-    ('JRN-04', OldShape.spendingUnderIncomeCategory, 'under-pay'),
-    ('JRN-05', OldShape.foreignTransferFee, 'usd-fee'),
-    ('JRN-06', OldShape.oversoldTrade, 'oversold'),
-    ('JRN-07', OldShape.tradeWithoutStock, 'no-stock'),
-    ('JRN-08', OldShape.foreignTrade, 'usd-div'),
-    ('JRN-09', OldShape.missingAccount, 'gone'),
-    ('JRN-10', OldShape.instalmentsOffCard, 'bank-instal'),
+    (OldShape.foreignWithoutHome, 'usd-bare'),
+    (OldShape.crossCurrencyWithoutReceived, 'jpy-bare'),
+    (OldShape.incomeUnderSpendingCategory, 'under-food'),
+    (OldShape.spendingUnderIncomeCategory, 'under-pay'),
+    (OldShape.foreignTransferFee, 'usd-fee'),
+    (OldShape.oversoldTrade, 'oversold'),
+    (OldShape.tradeWithoutStock, 'no-stock'),
+    (OldShape.foreignTrade, 'usd-div'),
+    (OldShape.missingAccount, 'gone'),
+    (OldShape.instalmentsOffCard, 'bank-instal'),
   ];
 
-  for (final (id, shape, record) in shapes) {
+  for (final (shape, record) in shapes) {
     test(
-      '$id: its record is listed for review, its figures as they were',
+      '${shape.name}: its record is listed for review, its figures as they were',
       () async {
         final ledger = await openKept(scratch);
         final listed = [

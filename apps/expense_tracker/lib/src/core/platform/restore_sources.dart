@@ -25,6 +25,6 @@ final class RestoreSources {
   /// The most a backup of this phone's ledger is known to have been
   /// delivered or to wait at (`Outbox.deliveredRevision`), read as a
   /// backup is restored: the book restored goes on from above it, so it
-  /// passes every delivery (review 28). Absent, nothing is known.
+  /// passes every delivery. Absent, nothing is known.
   final int Function()? deliveredRevision;
 }

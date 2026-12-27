@@ -8,10 +8,10 @@
 # the latest release's update.json and of every other version release
 # kept that is not a draft, since a phone may already have installed any
 # of them: one rolled back to by marking an older release the latest is
-# below a newer one kept (review 127 MED-1). A latest release with no
-# update.json, or one that names no build (made by hand), adds nothing
-# (review 124 MED-1). A build is a base-10 number (leading zeros allowed,
-# never octal: review 124 LOW-1).
+# below a newer one kept. A latest release with no
+# update.json, or one that names no build (made by hand), adds nothing.
+# A build is a base-10 number (leading zeros allowed,
+# never octal).
 #
 # Returns 0 when known; 1 when GitHub's answer could not be read (stderr
 # says why: re-running may mend it); 2 when no release kept names a
@@ -19,7 +19,7 @@
 # newer is then not known, and a person has to look.
 #
 # Whatever is read from GitHub is printed only through safe_text, so a
-# tag or a build cannot carry a workflow command (review 124 LOW-8).
+# tag or a build cannot carry a workflow command.
 
 # safe_text TEXT: TEXT with only the characters a tag or a number has, at
 # most 64 of them (no newline, no `%0A`, no `::`).
@@ -90,8 +90,7 @@ latest_build() {
   fi
   # Every other version release kept too, even when the latest names a
   # build: one rolled back to (an older release marked the latest by
-  # hand) is below a newer one kept, which phones may have installed
-  # (review 127 MED-1).
+  # hand) is below a newer one kept, which phones may have installed.
   if ! gh api --paginate "repos/$repo/releases" \
       --jq '.[] | select(.draft | not) | select(any(.assets[]?; .name == "update.json")) | .tag_name' \
       > "$dir/releases.txt" 2> "$dir/error"; then

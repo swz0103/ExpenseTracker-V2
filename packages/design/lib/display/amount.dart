@@ -193,7 +193,7 @@ String countOf(int count, CountUnit unit) =>
 String stockPrice(double price) => _shown(trimmedDecimals(price, 2));
 
 /// A file's size in MiB to one decimal, as 1.5 MB; in KiB when that would
-/// say 0.0 MB (A56, G26).
+/// say 0.0 MB.
 String fileSize(int bytes) => bytes >= 1024 * 1024 / 10
     ? '${fixedDecimals(bytes / (1024 * 1024), 1)} MB'
     : '${(bytes / 1024).ceil()} KB';
@@ -210,7 +210,7 @@ String countTick(int count) => count >= 1000
 
 /// An exchange rate as quoted, to the steps a rate is kept in
 /// ([rateScale]), trailing zeros trimmed and not grouped: `32` for 32.0,
-/// `32.155`, `0.2105` (D118). Every rate shown is written by it.
+/// `32.155`, `0.2105`. Every rate shown is written by it.
 String exchangeRate(double rate) =>
     trimmedDecimals(rate, _rateDecimals, grouped: false);
 
@@ -236,8 +236,8 @@ String percentOf(int part, int whole) =>
 
 /// [part] of [whole] as a percentage with one decimal and no sign, its
 /// size alone: `0.8%` for a fall of 800 in 100,000 as for a rise, for a
-/// line whose words say the direction (R136-1); `0.0%` when [whole] is
-/// 0, as for no change, with the one decimal of every other (R140-6).
+/// line whose words say the direction; `0.0%` when [whole] is
+/// 0, as for no change, with the one decimal of every other.
 String percentSize(int part, int whole) =>
     tenthsPercent(whole == 0 ? 0 : percentTenths(part.abs(), whole).abs());
 
@@ -271,7 +271,7 @@ enum AmountSense {
   income,
 
   /// Spending given back, written `+200` as income is: read 退款, as it
-  /// gives back what was spent rather than bringing income (D9).
+  /// gives back what was spent rather than bringing income.
   refund,
 
   /// A rise or a fall, written `+200` or `−200`: read 正 or 負.
@@ -279,11 +279,10 @@ enum AmountSense {
 
   /// A market's move, written `▲ 漲 200` or `▼ 跌 200`: read 漲 or 跌.
   /// Red for a rise as on Taiwan's exchanges, so the arrow and the word
-  /// tell it from spending's red (D165, UX-09).
+  /// tell it from spending's red.
   market,
 
-  /// A gain or a loss on stocks, written `+200` or `−200`: read 賺 or 賠
-  /// (UX-06).
+  /// A gain or a loss on stocks, written `+200` or `−200`: read 賺 or 賠.
   gain,
 
   /// An amount with no direction, such as a balance or a transfer: read
@@ -374,9 +373,9 @@ String readOut(
 }
 
 /// A market's move where there is no room for its word: `▲ 800`,
-/// `▼ 130`, `0`; read it as [AmountSense.market] (D165, UX-09). The
+/// `▼ 130`, `0`; read it as [AmountSense.market]. The
 /// space after the arrow does not break (U+00A0): an arrow alone at the
-/// end of a line, its figure on the next, read as two (review 143 MED-2).
+/// end of a line, its figure on the next, read as two.
 String marketMove(int minor, {String currency = _home}) {
   final size = amountIn(minor.abs(), currency);
   return minor > 0

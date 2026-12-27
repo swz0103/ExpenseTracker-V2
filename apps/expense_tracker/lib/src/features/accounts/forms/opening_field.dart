@@ -9,9 +9,9 @@ import 'package:design/spacing.dart';
 import 'account_editor_state.dart';
 import 'account_editor_edit_card.dart';
 
-/// The 期初餘額 field of the account form (D134).
+/// The 期初餘額 field of the account form.
 extension OpeningField on AccountEditorState {
-  /// 期初餘額 (D134): the opening, apart from 目前餘額, with what changing
+  /// 期初餘額: the opening, apart from 目前餘額, with what changing
   /// it does, and why it may need to when older records are in the book.
   Widget openingGroup() => FormGroup(
     title: accountForm.kind.isDebt

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/layout.dart';
 
-/// No page listens to the whole ledger (review 1, #13): each listens to
+/// No page listens to the whole ledger: each listens to
 /// `ledger.watch(topics)`, the topics it reads, so a budget changed does
 /// not build 帳戶 again, nor an entry 分類. A change of the day, a reload
 /// or a reset tells every topic, and 隱藏金額 every watcher, so nothing a
@@ -18,7 +18,7 @@ import '../support/layout.dart';
 /// `ReminderBook`, a `WidgetBook`, followed with `book.addListener`) is
 /// judged where it is made: `reminderBookOf` gives it
 /// `ledger.watch(reminderTopics)`, `widgetBookOf`
-/// `ledger.watch(widgetTopics)` (review 138 R138-6).
+/// `ledger.watch(widgetTopics)`.
 void main() {
   test('the scanner finds each way of following the whole ledger', () {
     expect(wholeLedger('      listenable: ledger,'), [1]);
@@ -41,7 +41,7 @@ void main() {
     expect(wholeLedger('// listenable: ledger,'), []);
   });
 
-  test('R20: other ways of writing the same are found too', () {
+  test('other ways of writing the same are found too', () {
     for (final code in [
       'listenable: Listenable.merge(<Listenable>[ledger, p]),',
       'Listenable.merge({ledger, p})',
@@ -76,7 +76,7 @@ void main() {
     expect(wholeLedger('Listenable.merge([ledger // all\n])'), [1]);
   });
 
-  test('R20: what is not the ledger followed is not found', () {
+  test('what is not the ledger followed is not found', () {
     for (final code in [
       '/* listenable: ledger, */',
       "'listenable: ledger,'",

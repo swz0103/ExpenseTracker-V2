@@ -77,7 +77,7 @@ void main() {
     );
     expect(find.text('CSV 檔案'), findsOneWidget);
     expect(find.text('電子發票'), findsOneWidget);
-    // It reads files and pasted lines; it scans nothing (UX-05).
+    // It reads files and pasted lines; it scans nothing.
     expect(find.text('貼上載具或財政部 CSV'), findsOneWidget);
     expect(find.textContaining('掃'), findsNothing);
     await tap(tester, '匯出 CSV');
@@ -147,7 +147,7 @@ void main() {
     expect(find.text('已複製 2 筆紀錄的 CSV'), findsOneWidget);
   });
 
-  testWidgets('review 100, R100-4: without files, the copy is made in the '
+  testWidgets('without files, the copy is made in the '
       'tap itself, as a browser asks; one refused says so', (tester) async {
     files = null;
     // A clipboard that, as a browser's, refuses a copy made once the
@@ -200,7 +200,7 @@ void main() {
     expect(looks.log, contains('record 下載匯出檔'));
   });
 
-  testWidgets('review 91, R91-1: a write apart that fails, the sheet '
+  testWidgets('a write apart that fails, the sheet '
       'closed, says so and is recorded', (tester) async {
     looks.writeError = StateError('匯出檔沒有寫成');
     await open(tester);

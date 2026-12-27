@@ -27,9 +27,8 @@ final class PasswordPolicy {
 
   /// The rule every password the person sets is held to.
   ///
-  /// 8 characters at least, and not digits alone: decision
-  /// D13 (`docs/decisions.md#d13`), which keeps out the easiest to guess.
-  /// A change to these numbers is a change of that decision.
+  /// 8 characters at least, and not digits alone: it keeps out
+  /// the easiest to guess.
   static const standard = PasswordPolicy();
 
   /// The rule a backup passphrase is held to: 12 characters at least, and

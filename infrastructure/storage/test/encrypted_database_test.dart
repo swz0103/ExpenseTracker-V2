@@ -19,8 +19,8 @@ import 'package:test/test.dart';
 ///
 /// The build must run on the SDK's `dart`, never on whatever runs this test.
 /// Under `flutter test`, [Platform.resolvedExecutable] is `flutter_tester`,
-/// which cannot load `build cli ...` as a script and then waits for ever
-/// (WP-ac). So `dart` is looked up, and the build gets no stdin, its own
+/// which cannot load `build cli ...` as a script and then waits for
+/// ever. So `dart` is looked up, and the build gets no stdin, its own
 /// output directory and a time limit. Two runs in one checkout take turns
 /// through a lock file, and the worker is built once and kept until its
 /// sources change.
@@ -205,7 +205,7 @@ void main() {
   });
 
   test('frozen for a copy, a store refuses writes of records and is read '
-      'as before; thawed, it takes them again (review 147 MED-2)', () async {
+      'as before; thawed, it takes them again', () async {
     final store = open();
     store.write((w) => w.put('entry', 'a', '{}'));
     store.freeze();
@@ -228,7 +228,7 @@ void main() {
 
   test('records written by any work apart are refused while frozen and '
       'tell the first write kept; work that writes none tells nothing '
-      '(review 160 R160-3: the opening drops what expired that way)', () async {
+      '(the opening drops what expired that way)', () async {
     open()
       ..write((w) {
         w.put('entry', 'e1', '{}');
@@ -260,7 +260,7 @@ void main() {
   });
 
   test('a work apart that writes records tells the first write kept, as a '
-      'write here does (review 160 R160-3)', () async {
+      'write here does', () async {
     open()
       ..write((w) => w.put('entry', 'e1', '{}'))
       ..close();
@@ -272,7 +272,7 @@ void main() {
     expect(told, 1);
   });
 
-  test('the first write kept is told once (D102)', () async {
+  test('the first write kept is told once', () async {
     var told = 0;
     final store = EncryptedDatabase.open(file, key, written: () => told++);
     opened.add(store);
@@ -292,7 +292,7 @@ void main() {
   });
 
   test('a write is kept, never thrown, when what it tells of it throws; '
-      'told again at the next write (review 18)', () async {
+      'told again at the next write', () async {
     var tries = 0;
     final failed = <Object>[];
     final store = EncryptedDatabase.open(
@@ -330,38 +330,32 @@ void main() {
     expect(store.count, 1);
   });
 
-  test(
-    'a worker reads and writes the records as a RowStore, as here, in '
-    'one transaction, and the first write is told (review 112, R112-5)',
-    () async {
-      open()
-        ..write((w) {
-          w.put('entry', 'a', 'A');
-          w.put('account', 'b', 'B');
-          w.setMeta('book', 3);
-        })
-        ..close();
-      var told = 0;
-      final store = EncryptedDatabase.open(file, key, written: () => told++);
-      opened.add(store);
-      final RowStore here = store;
-      final seen = await store.writingApart(_readsAndWrites);
-      expect(seen, 'a,b; b; B; 3');
-      expect(told, 1);
-      expect(here.meta('book'), 4);
-      expect(here.row('entry', 'c')?.body, 'C');
-      expect([for (final r in here.rows()) r.id], ['a', 'b', 'c']);
-      // A write there that throws leaves the records as they were.
-      await expectLater(
-        store.writingApart(_writesThenThrows),
-        throwsStateError,
-      );
-      expect(here.row('entry', 'd'), isNull);
-      expect(here.meta('book'), 4);
-      here.writeWith((w) => w.put('entry', 'e', 'E'), counts: false);
-      expect(here.row('entry', 'e')?.body, 'E');
-    },
-  );
+  test('a worker reads and writes the records as a RowStore, as here, in '
+      'one transaction, and the first write is told', () async {
+    open()
+      ..write((w) {
+        w.put('entry', 'a', 'A');
+        w.put('account', 'b', 'B');
+        w.setMeta('book', 3);
+      })
+      ..close();
+    var told = 0;
+    final store = EncryptedDatabase.open(file, key, written: () => told++);
+    opened.add(store);
+    final RowStore here = store;
+    final seen = await store.writingApart(_readsAndWrites);
+    expect(seen, 'a,b; b; B; 3');
+    expect(told, 1);
+    expect(here.meta('book'), 4);
+    expect(here.row('entry', 'c')?.body, 'C');
+    expect([for (final r in here.rows()) r.id], ['a', 'b', 'c']);
+    // A write there that throws leaves the records as they were.
+    await expectLater(store.writingApart(_writesThenThrows), throwsStateError);
+    expect(here.row('entry', 'd'), isNull);
+    expect(here.meta('book'), 4);
+    here.writeWith((w) => w.put('entry', 'e', 'E'), counts: false);
+    expect(here.row('entry', 'e')?.body, 'E');
+  });
 
   test('the integrity check runs on a worker as here', () async {
     final store = open()..write((w) => w.put('entry', 'a', '{}'));
@@ -399,7 +393,7 @@ void main() {
     expect(EncryptedDatabase.damageIn(StateError('closed')), isFalse);
   });
 
-  test('the library is built with threads, for work apart (D41)', () {
+  test('the library is built with threads, for work apart', () {
     // SQLCipher as the app ships it: one connection, two isolates.
     expect(EncryptedDatabase.serialized, isTrue);
     expect(EncryptedDatabase.threadSafe(['THREADSAFE=1']), isTrue);
@@ -426,7 +420,7 @@ void main() {
     );
   });
 
-  group('a damaged file (D94)', () {
+  group('a damaged file', () {
     const damaged = StorageUnavailable(StorageProblem.damaged);
 
     /// A book of 3,000 rows, its log folded into the file as it closes.
@@ -578,8 +572,7 @@ void main() {
     );
   });
 
-  test('a copy made again continues the revision of the ledger it copies '
-      '(review 26)', () {
+  test('a copy made again continues the revision of the ledger it copies', () {
     final store = open();
     store.write((w) => w.put('entry', 'e1', '{}'));
     expect(store.revision, 1);
@@ -665,7 +658,7 @@ void main() {
     expect(again.count, 2);
   });
 
-  test('a record moved to another shelf and back keeps its place (D75)', () {
+  test('a record moved to another shelf and back keeps its place', () {
     final store = open();
     store.write((w) {
       w.put('entry', 'a', '1');
@@ -694,8 +687,7 @@ void main() {
     expect(store.rows().last.id, 'e');
   });
 
-  test('a record taken away and put back at its place stands there again '
-      '(D119)', () {
+  test('a record taken away and put back at its place stands there again', () {
     final store = open();
     store.write((w) {
       w.put('budget', 'a', '1');
@@ -721,7 +713,7 @@ void main() {
     expect(store.rows().first.id, 'a');
   });
 
-  test('a change put at a place, sent apart, stands there (D119)', () async {
+  test('a change put at a place, sent apart, stands there', () async {
     final store = open();
     store.write((w) {
       w.put('recurring', 'a', '1');
@@ -793,7 +785,7 @@ void main() {
     }
   });
 
-  group('a write apart (DAT-03)', () {
+  group('a write apart', () {
     test('the library may be used from another thread', () {
       // The connection is handed to a worker isolate, which runs on
       // another thread; SQLite then keeps the connection's own lock.
@@ -891,7 +883,7 @@ void main() {
 
   // What a read apart runs on its worker is sent there: top-level
   // functions, so no closure carries the store along.
-  group('a read apart (D41)', () {
+  group('a read apart', () {
     test('reads every record and the revision on a worker', () async {
       final store = open();
       store.write(

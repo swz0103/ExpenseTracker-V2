@@ -5,15 +5,15 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-/// The import's matching of file lines to the book (D139, D140, D147,
-/// D148, D150), held to one corpus: every probe of reviews 80 to 105, a
+/// The import's matching of file lines to the book,
+/// held to one corpus: every case that once came out wrong, a
 /// row each, with what each line of the file comes to. A line is
 /// - `new`: an entry to add, ticked;
 /// - `skip`: left out as in the book (帳本裡已經有這一筆);
 /// - `refund:X`: a refund of the book's X, or of the file's line N
 ///   (`refund:line N`), ticked;
-/// - `+ask` after it: asked about, ticked (R84-9);
-/// - `+doubt` after it: asked about, unticked (D147);
+/// - `+ask` after it: asked about, ticked;
+/// - `+doubt` after it: asked about, unticked;
 /// - `note:words`: left out, said why (the words a part of it).
 void main() {
   for (final c in _corpus) {
@@ -22,14 +22,14 @@ void main() {
     });
   }
 
-  // D155: a file with no 類型 column is read only once the person says
+  // A file with no 類型 column is read only once the person says
   // what its positive amounts are.
   for (final (reading, expected) in [
     (null, <String>[]),
     (UntypedReading.spending, ['new expense', 'refund:b', 'new income']),
     (UntypedReading.income, ['new income', 'new expense', 'new expense']),
   ]) {
-    test('D155 no 類型 column, read as $reading', () {
+    test('no 類型 column, read as $reading', () {
       FakeBook book() => FakeBook(entries: [_spent('b', 80, shop: '別家')]);
       final found = importCsv(
         book(),
@@ -49,9 +49,9 @@ void main() {
       if (reading == null) expect(found.skipped, 0);
     });
   }
-  // R110-1: a 類型 column blank on some lines, or on all of them, asks
+  // A 類型 column blank on some lines, or on all of them, asks
   // too; the answer reads the blank lines only, a typed line as typed. As
-  // spending, the -40 at the shop takes back its 120 (D139).
+  // spending, the -40 at the shop takes back its 120.
   for (final (name, rows, reading, expected) in [
     (
       'partly blank, not answered',
@@ -84,7 +84,7 @@ void main() {
       ['new income', 'new expense'],
     ),
   ]) {
-    test('R110-1 a blank 類型, $name', () {
+    test('a blank 類型, $name', () {
       final found = importCsv(
         FakeBook(),
         '日期,類型,金額,帳戶,分類,商家\n'
@@ -102,13 +102,13 @@ void main() {
     });
   }
 
-  // R110-2: the same file with no 類型, read again with the other answer:
+  // The same file with no 類型, read again with the other answer:
   // each line the book holds the other way round is asked, unticked.
   for (final (first, then) in [
     (UntypedReading.income, UntypedReading.spending),
     (UntypedReading.spending, UntypedReading.income),
   ]) {
-    test('R110-2 read as $first, then as $then', () {
+    test('read as $first, then as $then', () {
       const text =
           '日期,金額,帳戶,分類,商家\n'
           '2026-10-04,120,現金,飲食日常,麵店\n'
@@ -120,9 +120,9 @@ void main() {
       final again = importCsv(book, text, fallback: 'cash', reading: then);
       expect(again.entries, hasLength(3));
       for (final e in again.entries) {
-        // As spending, the -30 at 麵店 takes back the book's 30 there
-        // (D139): a refund of the book's purchase is that reading, never
-        // asked as the file read before (review 113, R113-2).
+        // As spending, the -30 at 麵店 takes back the book's 30 there:
+        // a refund of the book's purchase is that reading, never
+        // asked as the file read before.
         if (book.entry(e.refundOf ?? '') != null) {
           expect(then, UntypedReading.spending);
           expect(again.doubtful, isNot(contains(e.id)));
@@ -138,7 +138,7 @@ void main() {
     });
   }
 
-  // R113-2, R113-5: the R110-2 doubt is looked for once every line is
+  // That doubt is looked for once every line is
   // built: never for a book entry a line of the file is, whatever order
   // the lines come in; only at the same shop; never for a refund of the
   // book's purchase; and each book entry the reason for one line at most,
@@ -220,7 +220,7 @@ void main() {
     }
   }
 
-  // R110-6: the lines with no 類型 counted as D139 counts a signed file;
+  // The lines with no 類型 counted as a signed file is;
   // a typed 支出 is not one of them.
   for (final (text, mostly) in [
     (
@@ -235,7 +235,7 @@ void main() {
     ),
     ('日期,金額\n2026-10-01,-1\n2026-10-02,2\n2026-10-03,3\n', false),
   ]) {
-    test('R110-6 mostly negative: $mostly for ${text.split('\n')[1]}', () {
+    test('mostly negative: $mostly for ${text.split('\n')[1]}', () {
       for (final reading in UntypedReading.values) {
         final found = importCsv(
           FakeBook(),
@@ -251,7 +251,7 @@ void main() {
     });
   }
 
-  test('D155 a file with a 類型 column is never asked', () {
+  test('a file with a 類型 column is never asked', () {
     final found = importCsv(
       FakeBook(),
       '$_head\n${_line(80)}\n',
@@ -261,7 +261,7 @@ void main() {
     expect(found.entries, hasLength(1));
   });
 
-  test('R105-5 C: a day\'s entries in the file\'s order, whatever order they '
+  test('a day\'s entries in the file\'s order, whatever order they '
       'were matched in', () {
     final found = importCsv(
       FakeBook(entries: [_spent('m', 80, marked: true)]),
@@ -384,10 +384,10 @@ FakeBook Function() _of(
 const _signed = SpendingSigns.signed;
 
 final List<_Case> _corpus = [
-  // Review 80, 1 (R80-P2): spending booked from a positive 支出, marked,
+  // Spending booked from a positive 支出, marked,
   // and the file read again.
   (
-    name: 'R80-1 marked spending, file again',
+    name: 'marked spending, file again',
     book: _of([
       _spent('p1', 120, shop: '全聯'),
       _spent('p2', 30, day: 4),
@@ -402,9 +402,9 @@ final List<_Case> _corpus = [
     signs: _signed,
     expected: ['skip', 'skip', 'skip'],
   ),
-  // Review 80, 1: a purchase and its refund kept, read again, either order.
+  // A purchase and its refund kept, read again, either order.
   (
-    name: 'R80-1 purchase and refund kept',
+    name: 'purchase and refund kept',
     book: _of([_spent('b', 80), _back('r', 80, 'b')]),
     head: _head,
     file: [_line(-80), _line(80)],
@@ -412,25 +412,25 @@ final List<_Case> _corpus = [
     expected: ['skip', 'skip'],
   ),
   (
-    name: 'R80-1 purchase and refund kept, refund first',
+    name: 'purchase and refund kept, refund first',
     book: _of([_spent('b', 80), _back('r', 80, 'b')]),
     head: _head,
     file: [_line(80), _line(-80)],
     signs: _signed,
     expected: ['skip', 'skip'],
   ),
-  // Review 83, 2: a same-day reversal of a purchase typed in by hand.
+  // A same-day reversal of a purchase typed in by hand.
   (
-    name: 'R83-2 reversal of a typed purchase',
+    name: 'reversal of a typed purchase',
     book: _of([_spent('b', 80)]),
     head: _head,
     file: [_line(80)],
     signs: _signed,
     expected: ['refund:b+ask'],
   ),
-  // Review 83, 2 / 88, 2: the purchase and its refund, the refund first.
+  // The purchase and its refund, the refund first.
   (
-    name: 'R83-2 refund first, purchase in the file',
+    name: 'refund first, purchase in the file',
     book: _of([_spent('b', 80)]),
     head: _head,
     file: [_line(80), _line(-80)],
@@ -438,7 +438,7 @@ final List<_Case> _corpus = [
     expected: ['refund:b', 'skip'],
   ),
   (
-    name: 'R88-2 purchase first',
+    name: 'purchase first',
     book: _of([_spent('b', 80)]),
     head: _head,
     file: [_line(-80), _line(80)],
@@ -446,16 +446,16 @@ final List<_Case> _corpus = [
     expected: ['skip', 'refund:b'],
   ),
   (
-    name: 'R88-2 two held, one in the file',
+    name: 'two held, one in the file',
     book: _of([_spent('a', 80), _spent('b', 80)]),
     head: _head,
     file: [_line(-80), _line(80)],
     signs: _signed,
     expected: ['skip', 'refund:b+ask'],
   ),
-  // D147: a positive 支出 no purchase of its shop takes back.
+  // A positive 支出 no purchase of its shop takes back.
   (
-    name: 'D147 asked, unticked',
+    name: 'asked, unticked',
     book: _of([_spent('old', 300, shop: '全聯')]),
     head: _head,
     file: [
@@ -467,9 +467,9 @@ final List<_Case> _corpus = [
     signs: null,
     expected: ['new', 'new', 'new', 'new+doubt'],
   ),
-  // R84-9: spending a D147 build booked with no mark.
+  // Spending an older version booked with no mark.
   (
-    name: 'R84-9 unmarked flip asked, ticked',
+    name: 'unmarked flip asked, ticked',
     book: _of([_spent('f', 80, note: '退貨')]),
     head: _head,
     file: [
@@ -479,18 +479,18 @@ final List<_Case> _corpus = [
     signs: _signed,
     expected: ['new', 'refund:f+ask'],
   ),
-  // R88-3: only the purchase the line refunds is asked about.
+  // Only the purchase the line refunds is asked about.
   (
-    name: 'R88-3 other shop is no twin',
+    name: 'other shop is no twin',
     book: _of([_spent('b', 80, day: 1), _spent('q', 80, shop: '全聯')]),
     head: _head,
     file: [_line(80)],
     signs: _signed,
     expected: ['refund:b'],
   ),
-  // R94-1: the exact twin, whatever was written before it.
+  // The exact twin, whatever was written before it.
   (
-    name: 'R94-1 twin after a bigger purchase',
+    name: 'twin after a bigger purchase',
     book: _of([_spent('big', 200, note: '飲料'), _spent('twin', 80, note: '午餐')]),
     head: _head,
     file: [
@@ -501,7 +501,7 @@ final List<_Case> _corpus = [
     expected: ['new', 'refund:twin+ask'],
   ),
   (
-    name: 'R94-1 twin before a bigger purchase',
+    name: 'twin before a bigger purchase',
     book: _of([_spent('twin', 80, note: '午餐'), _spent('big', 200, note: '飲料')]),
     head: _head,
     file: [
@@ -512,7 +512,7 @@ final List<_Case> _corpus = [
     expected: ['new', 'refund:twin+ask'],
   ),
   (
-    name: 'R94-1 a marked one of the key, then the twin',
+    name: 'a marked one of the key, then the twin',
     book: _of([
       _spent('q', 80, note: '午餐', marked: true),
       _spent('twin', 80, note: '午餐'),
@@ -526,9 +526,9 @@ final List<_Case> _corpus = [
     signs: _signed,
     expected: ['new', 'skip', 'refund:twin+ask'],
   ),
-  // R97-1: answered once, the file again, either order.
+  // Answered once, the file again, either order.
   (
-    name: 'R97-1 purchase then positive',
+    name: 'purchase then positive',
     book: _of([_spent('p', 80), _spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(-80), _line(80)],
@@ -536,16 +536,16 @@ final List<_Case> _corpus = [
     expected: ['skip', 'skip'],
   ),
   (
-    name: 'R97-1 positive then purchase',
+    name: 'positive then purchase',
     book: _of([_spent('p', 80), _spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(80), _line(-80)],
     signs: _signed,
     expected: ['skip', 'skip'],
   ),
-  // R100-1 P4: only the marked entry, the purchase deleted.
+  // only the marked entry, the purchase deleted.
   (
-    name: 'R100-1 P4 bank order',
+    name: 'bank order',
     book: _of([_spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(-80), _line(80)],
@@ -553,16 +553,16 @@ final List<_Case> _corpus = [
     expected: ['new', 'skip'],
   ),
   (
-    name: 'R100-1 P4 other order',
+    name: 'other order',
     book: _of([_spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(80), _line(-80)],
     signs: _signed,
     expected: ['skip', 'new'],
   ),
-  // R100-3 P5: a 退款對象 written and not found.
+  // a 退款對象 written and not found.
   (
-    name: 'R100-3 P5 target missing',
+    name: 'target missing',
     book: _of([_spent('x', 900, shop: '鼎泰豐')]),
     head: _headIds,
     file: ['2026-10-04,退款,200,現金,飲食日常,,,r1,gone123,'],
@@ -570,35 +570,35 @@ final List<_Case> _corpus = [
     expected: ['note:「退款對象」gone123：帳本和檔案裡都沒有這筆原支出'],
   ),
   (
-    name: 'R100-3 P5 target in the trash',
+    name: 'target in the trash',
     book: _of([_spent('x', 900, shop: '鼎泰豐')], trashed: {'gone123'}),
     head: _headIds,
     file: ['2026-10-04,退款,200,現金,飲食日常,,,r1,gone123,'],
     signs: null,
     expected: ['note:「退款對象」gone123：原支出在「最近刪除」，請先放回再匯入'],
   ),
-  // R105-1 D: a positive line is never a refund of the marked entry
+  // a positive line is never a refund of the marked entry
   // another line of the file is.
   (
-    name: 'R105-1 D marked claimed, a second positive',
+    name: 'marked claimed, a second positive',
     book: _of([_spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(-80), _line(80), _line(80)],
     signs: _signed,
     expected: ['new', 'skip', 'refund:line 2'],
   ),
-  // R105-1 G: a partial refund, the marked entry not its purchase.
+  // a partial refund, the marked entry not its purchase.
   (
-    name: 'R105-1 G partial refund',
+    name: 'partial refund',
     book: _of([_spent('m', 80, marked: true)]),
     head: _head,
     file: [_line(-80), _line(30)],
     signs: _signed,
     expected: ['new', 'refund:line 2'],
   ),
-  // R105-2 A: the app's export of P and M, P deleted since.
+  // the app's export of P and M, P deleted since.
   (
-    name: 'R105-2 A own export, purchase deleted',
+    name: 'own export, purchase deleted',
     book: _of([_spent('m1', 80, marked: true)], trashed: {'p1'}),
     head: _headIds,
     file: [
@@ -608,9 +608,9 @@ final List<_Case> _corpus = [
     signs: null,
     expected: ['new', 'skip'],
   ),
-  // R105-2 B: two identical lunches, one deleted since.
+  // two identical lunches, one deleted since.
   (
-    name: 'R105-2 B two lunches, one deleted',
+    name: 'two lunches, one deleted',
     book: _of([_spent('l1', 120, shop: '麵店')], trashed: {'l2'}),
     head: _headIds,
     file: [
@@ -620,9 +620,9 @@ final List<_Case> _corpus = [
     signs: null,
     expected: ['skip', 'new'],
   ),
-  // R105-3 E: a refund naming a file line in the book under another id.
+  // a refund naming a file line in the book under another id.
   (
-    name: 'R105-3 E refund of a line in the book, kept',
+    name: 'refund of a line in the book, kept',
     book: _of([_spent('x', 80), _back('rx', 30, 'x', day: 4)]),
     head: _headIds,
     file: [
@@ -633,7 +633,7 @@ final List<_Case> _corpus = [
     expected: ['skip', 'skip'],
   ),
   (
-    name: 'R105-3 E refund of a line in the book, new',
+    name: 'refund of a line in the book, new',
     book: _of([_spent('x', 80)]),
     head: _headIds,
     file: [

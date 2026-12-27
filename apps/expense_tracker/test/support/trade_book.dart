@@ -13,12 +13,12 @@ final tradeBookToday = DateTime.utc(2026, 10, 4);
 /// entries. With [recurring], that many monthly items, each booked every
 /// month of the three years up to the last (this month's still to book),
 /// those bookings among the [size]. With [ahead], a buy dated on each of
-/// that many days after today, as an old book could date them (D70),
+/// that many days after today, as an old book could date them,
 /// among the [size] too. With [clock], the ledger's day is
 /// read from it, so a test can turn it. With [budgets], the book keeps
 /// them. With [foreign], that many of the spending entries are paid from
 /// a US\$ account with no worth at home given: each a record 待檢查紀錄
-/// lists (JRN-01), as an old foreign book keeps thousands.
+/// lists, as an old foreign book keeps thousands.
 Ledger tradeBook({
   int size = 100000,
   int lots = 100,
@@ -131,7 +131,7 @@ Ledger tradeBook({
 }
 
 /// Whether [extra] can join [ledger]'s entries in place of [replacing],
-/// worked out as `EntryValidator.holdsWith` did before FIX-R34: the whole
+/// worked out as `EntryValidator.holdsWith` once did: the whole
 /// book replayed with the change. What the trade gates measure against.
 bool wholeBookHolds(Ledger ledger, List<Entry> extra, {Entry? replacing}) =>
     ledger.holdings.holdsWith([

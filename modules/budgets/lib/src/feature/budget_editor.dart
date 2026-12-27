@@ -51,7 +51,7 @@ class _BudgetEditor extends StatefulWidget {
   final Budget budget;
 
   /// The month its page shows: whose use the bar holds, so the form does
-  /// not say another month's beside it (A56, G14).
+  /// not say another month's beside it.
   final YearMonth month;
 
   @override
@@ -90,8 +90,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     final current = month == YearMonth.of(today);
     final used = budgetMonthOf(book, month).spentOn(widget.budget);
     // What the budget allows this month as set here, a carry in included:
-    // what 預算管理's square holds the month against (review 158, R158-7).
-    // A month gone by keeps what it allowed, whatever is set here (D128).
+    // what 預算管理's square holds the month against.
+    // A month gone by keeps what it allowed, whatever is set here.
     final service = book.reads.service;
     final allowed = current
         ? service.allowanceAsSet(
@@ -220,7 +220,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             glyph: Glyph.trash,
             label: BudgetWords.deleteLimit,
             color: AppColors.danger,
-            // Told with 復原, not asked first (D82).
+            // Told with 復原, not asked first.
             onPressed: () {
               final undo = widget.book.reads.removeBudget(name);
               if (undo != null) {

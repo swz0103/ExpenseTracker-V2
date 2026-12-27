@@ -14,12 +14,12 @@ import 'record_version.dart';
 import 'write_batch.dart';
 
 // The checks of a backup's rows before it is restored: what
-// `SqlLedgerDataSource.check`, `checkRestored` and `shelvesRead` are
-// (ARC-03, ADR-0015). Static, so a restore's worker runs them with no
+// `SqlLedgerDataSource.check`, `checkRestored` and `shelvesRead` are.
+// Static, so a restore's worker runs them with no
 // book open.
 
 /// Throws a [FormatException] for a book restored into [staging] whose
-/// categories are on a loop of parents (D103): records that each read
+/// categories are on a loop of parents: records that each read
 /// alone ([checkRow]) but no book could be made of.
 void checkRestoredBook(EncryptedDatabase staging) {
   final rows = staging.rows(shelf: Collection.category.name);
@@ -65,7 +65,7 @@ final knownShelves = {
 /// sets it aside as it opens, and keeps it.
 ///
 /// Each body is decoded once ([decodeChecked]): a restore checks every
-/// record of the backup, on its worker (review 155 R155-1).
+/// record of the backup, on its worker.
 void checkRow(String collection, String id, String body) {
   if (!knownShelves.contains(collection)) return;
   // Not JSON (null here) has no version to weigh: [_check] tells why.
@@ -113,7 +113,7 @@ void _check(String collection, String id, String body, Object? json) {
     return;
   }
   if (collection == marketShelf) {
-    // The latest closes, the latest board, or a day's of both (D58).
+    // The latest closes, the latest board, or a day's of both.
     if (id != 'quotes' && id != 'rates' && marketDayOf(id) == null) {
       throw FormatException(id);
     }

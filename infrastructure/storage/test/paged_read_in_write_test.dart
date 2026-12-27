@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 /// write's callback): a rollback would take the registration and the
 /// triggers back with it, the read going on with nothing kept aside and
 /// its place never freed, or bring back a row that names a place already
-/// freed (review 157 R157-1). Both wait for the transaction to end.
+/// freed. Both wait for the transaction to end.
 void main() {
   late Directory dir;
   var n = 0;
@@ -40,7 +40,7 @@ void main() {
 
   test('a paged read asked for inside a write that rolls back starts once '
       'the write is done: of the book as kept then, under its revision, '
-      'its place freed (review 157 R157-1, probe p22b)', () async {
+      'its place freed (probe p22b)', () async {
     final store = withRows(50);
     final held = pagedPlacesHeld;
     late Future<String> read;
@@ -71,33 +71,30 @@ void main() {
     store.close();
   });
 
-  test(
-    'a paged read asked for inside a write that commits starts once the '
-    'write is done, of the book with it (review 157 R157-1, probe p22a)',
-    () async {
-      final store = withRows(50);
-      final held = pagedPlacesHeld;
-      late Future<String> read;
-      store.write((w) {
-        w.put('entry', 'e1', 'v1');
-        read = store.readPaged(_revisionAndBodies, page: 5, tries: 1);
-        expect(triggersOf(store), isEmpty, reason: 'nothing made inside it');
-        w.put('entry', 'e2', 'v1');
-      });
-      final kept = [
-        for (var i = 0; i < 50; i++) 'e$i=${i == 1 || i == 2 ? 'v1' : 'v0'}',
-      ].join(',');
-      expect(await read, '${store.revision}: $kept');
-      expect(triggersOf(store), isEmpty);
-      expect(registered(store), 0);
-      expect(pagedPlacesHeld, held);
-      store.close();
-    },
-  );
+  test('a paged read asked for inside a write that commits starts once the '
+      'write is done, of the book with it (probe p22a)', () async {
+    final store = withRows(50);
+    final held = pagedPlacesHeld;
+    late Future<String> read;
+    store.write((w) {
+      w.put('entry', 'e1', 'v1');
+      read = store.readPaged(_revisionAndBodies, page: 5, tries: 1);
+      expect(triggersOf(store), isEmpty, reason: 'nothing made inside it');
+      w.put('entry', 'e2', 'v1');
+    });
+    final kept = [
+      for (var i = 0; i < 50; i++) 'e$i=${i == 1 || i == 2 ? 'v1' : 'v0'}',
+    ].join(',');
+    expect(await read, '${store.revision}: $kept');
+    expect(triggersOf(store), isEmpty);
+    expect(registered(store), 0);
+    expect(pagedPlacesHeld, held);
+    store.close();
+  });
 
   test('a paged read done whose settling is asked for inside a write is '
       'put off until the write is done, rolled back or not, and its place '
-      'freed exactly once (review 157 R157-1)', () async {
+      'freed exactly once', () async {
     final store = withRows(30);
     final held = pagedPlacesHeld;
     final db = connectionOf(store);
@@ -166,36 +163,33 @@ void main() {
     store.close();
   });
 
-  test(
-    'a store closed inside a write that rolls back still stops the '
-    'paged read under way, once the write is done (review 157 R157-1)',
-    () async {
-      final store = withRows(30);
-      final signs = Directory('${dir.path}/signs')..createSync();
-      final at = ReceivePort();
-      final reached = at.first;
-      final read = readPagedWith(
-        store,
-        _bodies,
-        page: 10,
-        tries: 1,
-        hooks: PagedHooks(steps: _waitsAtSecondPage(signs.path, at.sendPort)),
-      );
-      await reached;
-      expect(
-        () => store.write((w) {
-          w.put('entry', 'e1', 'x');
-          store.close();
-          throw StateError('roll back');
-        }),
-        throwsStateError,
-      );
-      File('${signs.path}/go').createSync();
-      // Stopped at its next page, the store closed: not read to the end.
-      await expectLater(read, throwsStateError);
-      expect(store.isOpen, isFalse);
-    },
-  );
+  test('a store closed inside a write that rolls back still stops the '
+      'paged read under way, once the write is done', () async {
+    final store = withRows(30);
+    final signs = Directory('${dir.path}/signs')..createSync();
+    final at = ReceivePort();
+    final reached = at.first;
+    final read = readPagedWith(
+      store,
+      _bodies,
+      page: 10,
+      tries: 1,
+      hooks: PagedHooks(steps: _waitsAtSecondPage(signs.path, at.sendPort)),
+    );
+    await reached;
+    expect(
+      () => store.write((w) {
+        w.put('entry', 'e1', 'x');
+        store.close();
+        throw StateError('roll back');
+      }),
+      throwsStateError,
+    );
+    File('${signs.path}/go').createSync();
+    // Stopped at its next page, the store closed: not read to the end.
+    await expectLater(read, throwsStateError);
+    expect(store.isOpen, isFalse);
+  });
 }
 
 /// The revision the read is of, and its records.

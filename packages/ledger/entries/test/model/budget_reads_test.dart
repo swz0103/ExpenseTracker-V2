@@ -39,7 +39,7 @@ final class _OneBudget implements BudgetSpending {
 
 void main() {
   test('the port the budgets read the book through is shared with the '
-      'records it reads (review 86, R86-4)', () {
+      'records it reads', () {
     final BudgetSpending book = _OneBudget();
     expect(book.budgetFor(allSpending).limit, 3000);
     expect(book.budgetFor('飲食').limit, 0);

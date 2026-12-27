@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
 
-/// R12: CSV files made at random and mutated from the demo book's export
+/// CSV files made at random and mutated from the demo book's export
 /// (seeded), imported. Importing never throws; every line is imported or
 /// left out with why; what is imported is of a shape the book keeps, from
 /// 1950 on, with no control characters or invisible marks in its words;
@@ -75,7 +75,7 @@ void main() {
       };
       final ledger = demoLedger();
       var found = importCsv(importBookOf(ledger), text, fallback: 'bank');
-      // Lines with no 類型 wait for the person's answer (D155): nothing
+      // Lines with no 類型 wait for the person's answer: nothing
       // read; then read as one of the two answers.
       UntypedReading? reading;
       if (found.untyped) {
@@ -131,7 +131,7 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
 
-  test('control characters and invisible marks are taken out (R12)', () {
+  test('control characters and invisible marks are taken out', () {
     final ledger = demoLedger();
     final before = ledger.accounts.all.length;
     final cash = ledger.accounts.all.firstWhere((a) => a.name == '隨身現金');
@@ -152,8 +152,7 @@ void main() {
   });
 
   test('a transfer with its 編號 dated beyond the limit, as the settlement '
-      'before archiving, is refused saying it is not brought back so '
-      '(review 38 1)', () {
+      'before archiving, is refused saying it is not brought back so', () {
     final found = importCsv(
       importBookOf(demoLedger()),
       // Exception to glossary: the file format's columns.
@@ -172,7 +171,7 @@ void main() {
     expect(found.entries, isEmpty);
   });
 
-  group('a refund on a foreign account (r13 F2)', () {
+  group('a refund on a foreign account', () {
     // Exception to glossary: the file format's column, kept so files written before read back.
     const head = '日期,類型,金額,帳戶,商家,台幣金額\n';
     const bought = '2026-09-01,支出,100,美元戶,Shop,3210\n';
@@ -193,7 +192,7 @@ void main() {
       expect(refund.home, 3210);
     });
 
-    test('without one, its share of the purchase\'s worth (D62)', () {
+    test('without one, its share of the purchase\'s worth', () {
       final found = read('${bought}2026-09-02,退款,40,美元戶,Shop,\n');
       expect(found.problems, isEmpty);
       // 3,210 x 40 / 100 = 1,284.
@@ -214,7 +213,7 @@ void main() {
       ]);
     });
 
-    test('a day later than an entry may be dated is refused (r13 F6)', () {
+    test('a day later than an entry may be dated is refused', () {
       // ROC 999/1/1 is the year 2910.
       final found = read('999/1/1,支出,100,美元戶,Shop,3210\n');
       // The demo book's today 2026-10-04 + 365 days = 2027-10-04.
@@ -227,7 +226,7 @@ void main() {
     });
   });
 
-  test('D58: a foreign row without 台幣金額 takes the rate of its day', () {
+  test('a foreign row without 台幣金額 takes the rate of its day', () {
     final ledger = demoLedger();
     ledger.accountCommands.addAccount(
       const Account('usd', '美元戶', AccountKind.bank, 0, currency: 'USD'),
@@ -258,7 +257,7 @@ void main() {
     );
   });
 
-  group('a refund naming its spending (review 37 1)', () {
+  group('a refund naming its spending', () {
     Ledger book([List<Entry> entries = const []]) => ledgerOf(
       today: day(2026, 10, 20),
       accounts: const [
@@ -362,7 +361,7 @@ void main() {
     });
   });
 
-  group('a 群組 of the file (review 37 2)', () {
+  group('a 群組 of the file', () {
     Entry old(String id, String group) => entryOf(
       id,
       day(2026, 9, 1),
@@ -413,7 +412,7 @@ void main() {
     });
   });
 
-  // Review 101, R101-3: the import leaves the book's rules of a transfer
+  // The import leaves the book's rules of a transfer
   // to the book, and a line it refuses is told in the book's words, as
   // the composer tells it.
   test('a card transfer, a card payment with a fee and a foreign transfer '

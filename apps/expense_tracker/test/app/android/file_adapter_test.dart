@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/ledger_backup.dart';
 
 /// The file chooser (`FilesHandler.kt`): each caller asks for its own
-/// cap, and a file over it is refused in the caller's terms (review 60).
+/// cap, and a file over it is refused in the caller's terms.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =

@@ -131,12 +131,12 @@ void main() {
     });
   });
 
-  test('nothing in instalments is nothing each month (mutation review 11)', () {
+  test('nothing in instalments is nothing each month', () {
     expect(installmentShares(0, 3), [0, 0, 0]);
   });
 
   test('instalments bill on the days in effect at each close, one a '
-      'statement, across a change of billing days (review 104 #3)', () {
+      'statement, across a change of billing days', () {
     // Closing on the 25th until the close of 2028-06-10, on the 10th
     // since: a purchase of 2028-03-05 starts on the close of 03-25, keeps
     // the 25th while it holds, then bills on the 10th.
@@ -179,8 +179,7 @@ void main() {
     ]);
   });
 
-  test('the statements are walked as cycleFor walks them, close by close '
-      '(review 106 #2)', () {
+  test('the statements are walked as cycleFor walks them, close by close', () {
     // Each statement's close, as cycleFor gives the day after the last.
     List<BusinessDate> walked(CardSchedule schedule, BusinessDate from, int n) {
       final days = <BusinessDate>[];
@@ -244,7 +243,7 @@ void main() {
   });
 
   test('a plan running past the last month a date may be in bills the rest '
-      'on the last close, rather than failing (review 106 #3)', () {
+      'on the last close, rather than failing', () {
     final schedule = CardSchedule(closingDay: 5, dueDay: 25);
     expect(installmentBillingDays(schedule, BusinessDate(9999, 10, 10), 3), [
       BusinessDate(9999, 11, 5),

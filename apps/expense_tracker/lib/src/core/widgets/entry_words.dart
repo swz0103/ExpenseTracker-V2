@@ -25,7 +25,7 @@ Color entryTone(Entry e) => e.isRefund || e.isReconciliation || _onlyShares(e)
     : entryColor(e.type);
 
 /// Whether [e] changes only how many shares are held, as a split does: no
-/// money came with it, so a row says the shares and not 0 元 (A56, F62).
+/// money came with it, so a row says the shares and not 0 元.
 bool _onlyShares(Entry e) =>
     e.type == EntryType.dividend && e.shares != 0 && e.settlement == 0;
 
@@ -73,7 +73,7 @@ String entrySpoken(
   bool gross = false,
 }) {
   if (e.isReconciliation) {
-    // Neither spending nor income (D154): how the balance moved.
+    // Neither spending nor income: how the balance moved.
     return spokenAmount(
       e.type == EntryType.expense ? -e.amount : e.amount,
       currency: currency,
@@ -145,7 +145,7 @@ String _shopOf(Entry e) => shopName(e.merchant);
 /// row; empty when nothing is left.
 String entryDetail(Ledger ledger, Entry e, {String? on}) {
   final detail = _detailOf(ledger, e, on: on);
-  // A 預定 entry says so first: it counts nowhere until its day (D25).
+  // A 預定 entry says so first: it counts nowhere until its day.
   if (!isPlanned(e, ledger.today)) return detail;
   return [StatusWords.planned, if (detail.isNotEmpty) detail].join(' · ');
 }
@@ -203,7 +203,7 @@ String _detailOf(Ledger ledger, Entry e, {String? on, bool spoken = false}) {
 /// [parts], the account last, with the tags of [e]: all of them to a
 /// screen reader; on the screen two things a line, so a tag stands beside
 /// the last alone, what came before being told by the name, the icon and
-/// its colour (A56, F54). A [planned] one has 預定 for its second.
+/// its colour. A [planned] one has 預定 for its second.
 String _paidWith(
   Entry e,
   List<String> parts, {
@@ -216,7 +216,7 @@ String _paidWith(
 }
 
 /// The tags of [e] as its row says them, the first and how many more:
-/// 「#東京」, 「#東京 +1」 (A56, F54). 發票 is left out: every scanned one
+/// 「#東京」, 「#東京 +1」. 發票 is left out: every scanned one
 /// has it. Null when there are none.
 String? _tagsOf(Entry e) {
   final tags = [

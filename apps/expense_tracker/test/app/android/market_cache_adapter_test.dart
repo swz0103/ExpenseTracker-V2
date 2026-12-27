@@ -81,26 +81,22 @@ void main() {
     expect(old.existsSync(), isFalse);
   });
 
-  test(
-    'the background job fetches only what the ledger needs (AND-05)',
-    () async {
-      final cache = CachedMarketTransport(_Network(), dir);
-      final list = File('${dir.path}/urls.txt');
-      List<String> names() => [
-        for (final line in list.readAsLinesSync()) line.split('\t').first,
-      ];
-      expect(await cache.writeList(stocks: true, rates: false), isTrue);
-      expect(names(), ['twse', 'tpex']);
-      expect(await cache.writeList(stocks: false, rates: true), isTrue);
-      expect(names(), ['fx']);
-      // No holdings and no foreign account: nothing, and the job is stopped.
-      expect(await cache.writeList(stocks: false, rates: false), isFalse);
-      expect(list.readAsStringSync(), isEmpty);
-    },
-  );
+  test('the background job fetches only what the ledger needs', () async {
+    final cache = CachedMarketTransport(_Network(), dir);
+    final list = File('${dir.path}/urls.txt');
+    List<String> names() => [
+      for (final line in list.readAsLinesSync()) line.split('\t').first,
+    ];
+    expect(await cache.writeList(stocks: true, rates: false), isTrue);
+    expect(names(), ['twse', 'tpex']);
+    expect(await cache.writeList(stocks: false, rates: true), isTrue);
+    expect(names(), ['fx']);
+    // No holdings and no foreign account: nothing, and the job is stopped.
+    expect(await cache.writeList(stocks: false, rates: false), isFalse);
+    expect(list.readAsStringSync(), isEmpty);
+  });
 
-  test('each line tells the background job when its copy goes stale '
-      '(review 21 finding 6)', () async {
+  test('each line tells the background job when its copy goes stale', () async {
     // 16:00 in Taipei, after the day's close.
     final now = DateTime.utc(2026, 11, 16, 8);
     final cache = CachedMarketTransport(_Network(), dir, clock: () => now);

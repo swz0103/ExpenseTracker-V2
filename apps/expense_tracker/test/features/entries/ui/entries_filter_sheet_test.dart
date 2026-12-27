@@ -83,7 +83,7 @@ void main() {
     expect(filter.amountLabel, '金額 100–5,000');
   });
 
-  testWidgets('ENT-09: bounds are read as typed, and one that is not an '
+  testWidgets('bounds are read as typed, and one that is not an '
       'amount is said so, not dropped', (tester) async {
     final got = await open(tester);
     await tester.enterText(find.byType(TextField).first, '1,000');
@@ -316,7 +316,7 @@ void main() {
       expect(const EntryFilter().amountLabel, '');
     });
 
-    test('ENT-09: a foreign entry is compared by its worth in NT\$', () {
+    test('a foreign entry is compared by its worth in NT\$', () {
       final ledger = demoLedger();
       const filter = EntryFilter(most: 5000);
       // US$80.00 is 8,000 cents but NT$2,560 at 32: under NT$5,000.
@@ -393,7 +393,7 @@ void main() {
     });
   });
 
-  test('a split part in a subcategory of the one filtered to (D54)', () {
+  test('a split part in a subcategory of the one filtered to', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],

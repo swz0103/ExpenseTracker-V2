@@ -51,17 +51,17 @@ const loadFailedBody = '資料沒有被改動。請再試一次，或從備份�
 const loadFailedRetry = Words.retry;
 const loadFailedRestore = '從備份還原';
 
-/// The ledger's file is damaged (D94): told apart from a wrong password,
+/// The ledger's file is damaged: told apart from a wrong password,
 /// with what was done to it and what is safe to do.
 const damagedTitle = '帳本檔案損毀';
 const damagedBody = '檔案已另外留著，請從備份還原';
 
 /// A book kept by an earlier version is not brought up to this one while
-/// the copy kept first cannot be written (D19).
+/// the copy kept first cannot be written.
 const upgradeHeldTitle = '升級前的備份沒有完成';
 
 /// Why the copy before the upgrade was not kept: no room, or another
-/// failure, its error ([error]) never said as it is (D84).
+/// failure, its error ([error]) never said as it is.
 String upgradeHeldBody(UpgradeBackupProblem problem, Object error) {
   final cause = switch (problem) {
     UpgradeBackupProblem.noSpace => '手機空間不足',
@@ -84,7 +84,7 @@ const upgradeHeldConfirmAction = '仍要升級';
 const upgradeHeldConfirmWord = '升級';
 
 /// The app could not start at all; what failed is in the diagnostics it
-/// copies, never said on the page (D84).
+/// copies, never said on the page.
 const startFailedTitle = '${Words.appName}無法啟動';
 const startFailedBody = '資料沒有被改動。請再試，或複製診斷回報。';
 const startFailedCopy = '複製診斷資料';

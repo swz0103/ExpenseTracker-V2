@@ -92,7 +92,7 @@ void main() {
   });
 
   test('a subcategory is counted under its top category, as the report\'s '
-      'blocks count it (review 48 #4)', () {
+      'blocks count it', () {
     final family = Ledger(
       today: DateTime.utc(2026, 11, 25),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],

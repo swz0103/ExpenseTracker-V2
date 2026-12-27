@@ -31,7 +31,7 @@ final class PeriodBucket {
 /// Each label is laid out once and kept ([_Labels]), not on every frame
 /// of the bars growing or of a drag; where the bars are narrower than
 /// their labels, as ten years of months are, only every k-th is named, so
-/// none runs into another, and the one picked always (review 155 R155-3).
+/// none runs into another, and the one picked always.
 /// Every stretch still reads out when tapped or dragged over.
 ///
 /// With [spoken], a screen reader reaches each stretch not ahead on its
@@ -89,7 +89,7 @@ class _PeriodBarsState extends State<PeriodBars> {
 
   /// Chooses the stretch under [x], one begun, while dragging.
   void _follow(double x, double width) {
-    // None to choose: nothing to clamp to (review 92, R92-8).
+    // None to choose: nothing to clamp to.
     if (buckets.isEmpty) return;
     final i = (x / width * buckets.length).floor().clamp(0, buckets.length - 1);
     if (buckets[i].ahead || i == selected) return;
@@ -355,7 +355,6 @@ class _BarsPainter extends CustomPainter {
 
 /// The height of a bar of [value] in a plot of [plot] whose tallest bar
 /// is [largest]: none below nothing, so a stretch whose refunds of earlier
-/// purchases outweigh its spending (D65) draws no bar below the baseline
-/// (review 92, R92-8).
+/// purchases outweigh its spending draws no bar below the baseline.
 double barHeight(int value, int largest, double plot) =>
     largest <= 0 ? 0 : plot * max(0, value) / largest;

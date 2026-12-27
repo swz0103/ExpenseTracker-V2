@@ -77,7 +77,7 @@ void main() {
   });
 
   test('kept by day, week and month: the newest 7, and the newest of each '
-      'of the 6 newest months (COR-06)', () async {
+      'of the 6 newest months', () async {
     for (var week = 0; week < 30; week++) {
       await change();
       clock.advance(const Duration(days: 8));

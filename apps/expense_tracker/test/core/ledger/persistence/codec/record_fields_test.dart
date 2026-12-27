@@ -197,7 +197,7 @@ void main() {
     });
   });
 
-  test('an app from before review 76 keeps the day a loan\'s terms '
+  test('an older app keeps the day a loan\'s terms '
       'changed when it writes the account again', () {
     final json = accountToJson(
       Account('car', '車貸', AccountKind.loan, -120000),
@@ -218,7 +218,7 @@ void main() {
     expect(loanTermsFromJson(json)?.changedOn, day);
   });
 
-  test('D144/D145: an older app keeps a loan\'s count, its prepayment '
+  test('an older app keeps a loan\'s count, its prepayment '
       'choice and a repayment\'s period as a later version\'s, and '
       'changing the terms there leaves the choice unknown here', () {
     final terms = LoanTerms(
@@ -256,7 +256,7 @@ void main() {
       (changed.anchor, changed.prepay, changed.changedOn),
       (terms.anchor, null, day),
     );
-    // Review 82, 5: an app that knows the change day but not the seal
+    // An app that knows the change day but not the seal
     // changed the rate on 10/20; the day it wrote is kept.
     final later = DateTime.utc(2026, 10, 20);
     expect(
@@ -272,7 +272,7 @@ void main() {
       ).containsKey('loanTermsSeal'),
       isFalse,
     );
-    // A book from before D144: no count, no choice, nothing to step up.
+    // An older book: no count, no choice, nothing to step up.
     final before = {...json}
       ..remove('loanAnchor')
       ..remove('loanPrepay')
@@ -282,20 +282,20 @@ void main() {
       (null, null),
     );
     // A way of prepaying a later version knows reads as none, and is
-    // kept as that version wrote it (review 82, 7).
+    // kept as that version wrote it.
     final later82 = {
       ...json,
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
     };
     expect(loanTermsFromJson(later82)!.prepay, isNull);
-    // With the seal it was kept for (review 84, 10).
+    // With the seal it was kept for.
     expect(unknownFields('account', later82), {
       'loanPrepay': {'kind': 'later', 'on': '2026-10-04', 'keep': 5},
       'loanTermsSeal': '200/120/',
     });
     expect(unknownFields('account', json), isNull);
     // A payment kept of nothing, or a shortened term without one, is
-    // damaged: no choice (review 82, 7).
+    // damaged: no choice.
     for (final prepay in [
       {'kind': 'shorten', 'on': '2026-10-04', 'keep': 0},
       {'kind': 'shorten', 'on': '2026-10-04', 'keep': -10},
@@ -362,7 +362,7 @@ void main() {
     expect(unknownFields('market', {'odd': 1}), isNull);
   });
 
-  test('R84-9: a mark a later version knows reads as none and is kept as '
+  test('a mark a later version knows reads as none and is kept as '
       'written; one this version knows is read', () {
     final json = entryToJson(
       Entry(

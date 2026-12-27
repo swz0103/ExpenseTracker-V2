@@ -3,7 +3,7 @@
 library;
 
 // readPagedWith, triggersOf, settlePagedOf, connectionOf, keepOldJournal:
-// tests only (review 153 R153-5; old_journal.dart).
+// tests only (old_journal.dart).
 export 'src/encrypted_database.dart'
     hide readPagedWith, triggersOf, settlePagedOf, connectionOf, keepOldJournal;
 export 'src/no_space.dart';

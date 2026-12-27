@@ -7,7 +7,7 @@ import 'package:core/time/month_arithmetic.dart';
 /// the order of `EntryReader.inMonth`.
 ///
 /// Put in a bucket by day as they come and read out from the last day to
-/// the first, each day's bucket backwards (review 148 R148-1): one read of
+/// the first, each day's bucket backwards: one read of
 /// each entry's date, no comparisons. A sort by date and then by place in
 /// [written] read each date about twenty times on a large book. A day holds
 /// one date when every date is midnight UTC, as the book keeps them; a

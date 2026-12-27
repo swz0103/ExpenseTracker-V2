@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fuzz.dart';
 
-/// A month's income, spending and dividends have one source (review 148
-/// R148-3): the month tallies of the report service, kept with each
+/// A month's income, spending and dividends have one source:
+/// the month tallies of the report service, kept with each
 /// month's list. They must equal what the reports' tally of the same
 /// month sums (`LedgerReports.tallyBetween`, `PeriodTally`), and what
 /// every entry of the month that counts today adds up to, on random books

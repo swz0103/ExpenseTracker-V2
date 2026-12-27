@@ -18,9 +18,9 @@ import 'write_batch.dart' show WriteBatch;
 /// look (the phone's clock in milliseconds since 1970, the start of the
 /// phone, and the uptime in milliseconds). The start is kept as
 /// [bootNumber] names it where the app's run stood in for the phone, and
-/// as `-1 - number` where the phone told the start and the uptime (review
-/// 139, LOW-3): one key, written at once, so a look is never read as told
-/// by a key another version left beside it (review 142, LOW-1). The key a
+/// as `-1 - number` where the phone told the start and the uptime:
+/// one key, written at once, so a look is never read as told
+/// by a key another version left beside it. The key a
 /// version before kept that in ([trashLookToldKey]) is written 0, so a
 /// version that still reads it takes every look as not told. Not
 /// carried by a backup: a book restored starts a count of its own, from
@@ -114,7 +114,7 @@ int bootNumber(String boot) {
   return n;
 }
 
-/// The phone's uptime as the trash reads it (review 134 #1): how long
+/// The phone's uptime as the trash reads it: how long
 /// since the start of the phone named `boot`, sleep included, and whether
 /// the phone told it (`told`) or the app's run stood in.
 abstract interface class PhoneUptime {
@@ -139,8 +139,8 @@ final class _Still implements PhoneUptime {
       (boot: '', up: Duration.zero, told: false);
 }
 
-/// Where [keptTrashClock] reads the phone's uptime: one hook ([phone],
-/// review 142), the phone's (`AppUptime`) given at the composition root,
+/// Where [keptTrashClock] reads the phone's uptime: one hook ([phone]),
+/// the phone's (`AppUptime`) given at the composition root,
 /// [PhoneUptime.refresh]ed as a book opens. Until then (a test of
 /// something else), [PhoneUptime.still]: no time passes by it, and
 /// nothing is let go.
@@ -210,8 +210,8 @@ Future<TrashClock> keptTrashClock(
 }
 
 /// The trash's count of one book as its data source keeps it: read as
-/// the book opens ([read]), the same one again for as long as it is open
-/// (review 134 #4), and kept with any entry it stamped ([keepWith]).
+/// the book opens ([read]), the same one again for as long as it is open,
+/// and kept with any entry it stamped ([keepWith]).
 final class BookTrashCount {
   BookTrashCount(this._store, this._whenQuiet, this._time);
 
@@ -240,8 +240,8 @@ final class BookTrashCount {
   /// The note of a deletion at [at] (the phone's clock, in milliseconds
   /// since 1970), with the count as it stands: its name, and the time it
   /// had counted, for the note to be forgotten [trashRetention] after by
-  /// the count, never by the phone's clock (`noteGoneAt`, review 139
-  /// LOW-2); none before it is [read]. Ahead of the count kept, the note
+  /// the count, never by the phone's clock (`noteGoneAt`);
+  /// none before it is [read]. Ahead of the count kept, the note
   /// is only kept longer.
   String note(int at) => jsonEncode({
     'at': at,
@@ -253,7 +253,7 @@ final class BookTrashCount {
 
   /// Writes the count as it stands through [w] with [batch], when it puts
   /// entries in the trash: in the same write, or the one before, so a
-  /// stamp is never kept ahead of the count kept (COR-03).
+  /// stamp is never kept ahead of the count kept.
   void keepWith(WriteBatch batch, RowWriter w) =>
       metaFor(batch).forEach(w.setMeta);
 

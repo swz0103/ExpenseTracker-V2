@@ -33,7 +33,7 @@ void main() {
       // The outbox: the app's and the background job's.
       'outbox/ready.json.33.new',
       'outbox/delivered.json.1733700000000000.new',
-      // UploadSession.kt's upload under way (review 117, R117-5).
+      // UploadSession.kt's upload under way.
       'outbox/upload.txt.new',
       // The inbox: the vault's and InboxWriter.kt's.
       'inbox.pub.44.new',
@@ -78,7 +78,7 @@ void main() {
   });
 
   test('an upload under way is kept while it may still be written, '
-      '5 minutes (R117-5)', () async {
+      '5 minutes', () async {
     touch('outbox/upload.txt.new', now.subtract(const Duration(minutes: 4)));
     await clearHalfWritten(directory, now: now);
     expect(left(), ['outbox/upload.txt.new']);

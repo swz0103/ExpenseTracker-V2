@@ -37,12 +37,12 @@ final class Outbox {
     this._schedule,
     this._facts,
     DateTime Function()? clock,
-  }) : assert(_readable.isNotEmpty, 'no version handed over (R145-3)'),
+  }) : assert(_readable.isNotEmpty, 'no version handed over'),
        _clock = clock ?? AppClock.now;
 
   /// How the backup written tells the revision it holds: handed over as
   /// that, a change kept while it was written is never taken for a copy
-  /// that does not read back (review 119). None: the revision asked
+  /// that does not read back. None: the revision asked
   /// before it was written.
   final BackupFacts? _facts;
 
@@ -73,7 +73,7 @@ final class Outbox {
   /// that the app has not read back yet, and the backup waiting in
   /// `ready.json`; 0 when none says. Read without the ledger's keys, of
   /// any ledger: a restore goes on from above it, so no delivery passes
-  /// for the book restored (review 28).
+  /// for the book restored.
   static int deliveredRevision(
     Directory directory,
     BackupSettings preferences,
@@ -102,11 +102,11 @@ final class Outbox {
       _preferences.phoneFolder != null || _preferences.driveLinked;
 
   /// The [prepare] under way or waiting its turn: asked for again
-  /// meanwhile, it is the answer, so two never write at once (ARC-05).
+  /// meanwhile, it is the answer, so two never write at once.
   Future<bool>? _preparing;
 
   /// [prepare] and [empty] take turns: [empty] never takes away a backup
-  /// [prepare] has just named in `ready.json` (review 143 LOW-5).
+  /// [prepare] has just named in `ready.json`.
   final _inTurn = TakeTurns();
 
   /// Writes the backup for the job to deliver when the ledger changed
@@ -115,7 +115,7 @@ final class Outbox {
   /// Asked for while one is under way, it answers with that one. [write]
   /// writes them in place of the one it was made with: leaving the app,
   /// the copy for Android's own backup is written with them, from the
-  /// same read of the book (review 144 R144-2).
+  /// same read of the book.
   Future<bool> prepare({WriteBackups? write}) =>
       _preparing ??= _inTurn(() => _prepare(write ?? _write))
           .whenComplete(() => _preparing = null);
@@ -145,7 +145,7 @@ final class Outbox {
     final phone = _preferences.phoneFolder != null;
     final drive = _preferences.driveLinked;
     final photos = _preferences.drivePhotos;
-    // Both from one read of the book (review 144 R144-2).
+    // Both from one read of the book.
     final written = await write([
       (folder: _folder, withPhotos: phone || photos),
       if (phone && drive && !photos) (folder: _folder, withPhotos: false),
@@ -160,7 +160,7 @@ final class Outbox {
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
       'revision': mark?.revision ?? revision,
-      // The history of the book it holds (WP4-B3): the job marks it so on
+      // The history of the book it holds: the job marks it so on
       // Drive, and keeps each lineage's newest there.
       'lineage': ?mark?.lineage,
       'ledger': _ledger,
@@ -188,9 +188,9 @@ final class Outbox {
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
-  /// (COR-06) in place of a count; from 4 on, how many lineages keep
-  /// theirs, and the lineage of the backup waiting (WP4-B3); from 5 on,
-  /// the header versions the app reads (review 138 R138-2).
+  ///  in place of a count; from 4 on, how many lineages keep
+  /// theirs, and the lineage of the backup waiting; from 5 on,
+  /// the header versions the app reads.
   static const _version = 5;
 
   /// Writes [ready] again with this version's plan, taken for the time
@@ -216,8 +216,8 @@ final class Outbox {
   /// ready: after a reset of the keys it is sealed with the old ones. The
   /// next [prepare] writes one with the new keys when one is wanted. One
   /// whose files [current] finds sealed with the keys of now stays, with
-  /// them: written since the reset, while its code was not yet seen
-  /// (review 141 LOW-5). In turn with [prepare].
+  /// them: written since the reset, while its code was not yet seen.
+  /// In turn with [prepare].
   Future<void> empty({Future<bool> Function(File file)? current}) =>
       _inTurn(() => _empty(current));
 
@@ -306,7 +306,7 @@ final class Outbox {
   }
 
   /// Whether a delivery noted at [at] is newer than the one noted
-  /// [than]. One noted after now was noted by a clock set wrong (COR-02):
+  /// [than]. One noted after now was noted by a clock set wrong:
   /// taken, it would hold the next backups until that time, so the
   /// app's own note stands and the next backup puts it right.
   bool _newer(DateTime at, DateTime? than) =>
@@ -330,8 +330,7 @@ final class Outbox {
   }
 
   /// The files the app and the job write here, whose copies a stop part
-  /// way leaves beside them: the job's upload under way among them
-  /// (review 117, R117-5).
+  /// way leaves beside them: the job's upload under way among them.
   static const replaced = {
     AppFiles.outboxReady,
     AppFiles.outboxDelivered,

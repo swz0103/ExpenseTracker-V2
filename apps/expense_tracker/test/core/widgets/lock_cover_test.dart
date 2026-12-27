@@ -79,8 +79,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a note, when there is one, is said under the mark (review '
-      '141 LOW-4)', (tester) async {
+  testWidgets('a note, when there is one, is said under the mark', (
+    tester,
+  ) async {
     Future<void> showWith(String? note) => tester.pumpWidget(
       MaterialApp(
         builder: (context, child) =>

@@ -28,7 +28,7 @@ class OwedCardRow extends StatelessWidget {
 
   final List<(Entry, int)> sums;
 
-  /// An amount as shown: dots while amounts are hidden (review 64, 4).
+  /// An amount as shown: dots while amounts are hidden.
   final String Function(String amount) shown;
 
   /// The person's currency, what each sum left is kept in.
@@ -51,8 +51,8 @@ class OwedCardRow extends StatelessWidget {
               if (i > 0) const SizedBox(width: Space.s2),
               OwedCard(
                 title: titleOf(e),
-                // What was owed from the start has no known day (R136-2),
-                // and its title says it was owed from the start (R140-6).
+                // What was owed from the start has no known day,
+                // and its title says it was owed from the start.
                 when: switch (TransferDrafts.lentOn(e)) {
                   null => null,
                   final day when e.group == null => formatMd(day),
@@ -87,7 +87,7 @@ class OwedCard extends StatelessWidget {
   final String title;
 
   /// When it was lent; null for what was owed from the start, whose
-  /// title already says so (期初欠款) and whose day is not known (R140-6).
+  /// title already says so (期初欠款) and whose day is not known.
   final String? when;
   final String amount;
   final bool picked;

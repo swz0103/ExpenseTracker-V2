@@ -47,7 +47,7 @@ void main() {
     expect(r.worthBefore, -2700);
     expect(r.worthNow, 50000 - 2700 - 1890);
     expect(r.worth.last, isNull);
-    // 早餐 counts under 餐飲 (D54).
+    // 早餐 counts under 餐飲.
     expect(r.spending['餐飲'], 1500);
     expect(r.lastSpending['餐飲'], 700);
     expect(r.names, ['餐飲', '交通', '其他']);
@@ -71,7 +71,7 @@ void main() {
     expect(r.blocks(5), hasLength(3));
   });
 
-  test('a period that spent nothing has no dearest stretch (UX-04)', () {
+  test('a period that spent nothing has no dearest stretch', () {
     // June 2026: no entry at all, so no month is 支出最高 at 0.
     final quiet = of(ReportPeriod.of(ReportSpan.month, d(6, 10)));
     expect(

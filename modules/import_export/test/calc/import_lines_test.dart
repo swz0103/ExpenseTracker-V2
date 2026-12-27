@@ -14,7 +14,7 @@ Entry spent(String id, int day, {int amount = 100, String note = ''}) => Entry(
 );
 
 void main() {
-  test('an account named in a file is told by its words (review 53 7)', () {
+  test('an account named in a file is told by its words', () {
     expect(accountKindNamed('零錢包'), AccountKind.cash);
     expect(accountKindNamed('台新金融卡'), AccountKind.bank);
     expect(accountKindNamed('玉山信用卡'), AccountKind.card);
@@ -27,7 +27,7 @@ void main() {
   });
 
   test('a negative amount turns a named kind round; in a signed file a '
-      'positive 支出 is spending taken back (D139)', () {
+      'positive 支出 is spending taken back', () {
     expect(lineKindRead(LineKind.expense, 100), LineKind.expense);
     expect(lineKindRead(LineKind.expense, -100), LineKind.refund);
     expect(lineKindRead(LineKind.income, -100), LineKind.expense);
@@ -45,7 +45,7 @@ void main() {
   });
 
   test('a file is signed only on evidence: at least 3 negative 支出 and '
-      'more than half (D140); a tie is plain; the flip swaps', () {
+      'more than half; a tie is plain; the flip swaps', () {
     expect(signedSpendingAtLeast, 3);
     expect(SpendingSigns.of(0, 0), SpendingSigns.none);
     expect(SpendingSigns.of(2, 2), SpendingSigns.plain);

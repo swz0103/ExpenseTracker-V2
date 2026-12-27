@@ -129,8 +129,8 @@ void main() {
     expect(near.text, '還剩 150，這個月還有 12 天');
     expect(near.quick, QuickAction.budgets);
     expect([for (final a in near.actions) a.label], ['看預算']);
-    // The budget by an id, never its name (review 34), under this
-    // install's salt (R37): another install's tag for 飲食 is another.
+    // The budget by an id, never its name, under this
+    // install's salt: another install's tag for 飲食 is another.
     final tag = near.tag;
     expect(tag, matches(RegExp(r'^budget:[0-9a-f-]{36}$')));
     expect(
@@ -190,7 +190,7 @@ void main() {
   });
 
   test('a budget whose category is renamed is the same budget: its notice '
-      'is not posted again (review 41 #5)', () async {
+      'is not posted again', () async {
     final ledger = book();
     final (notifier, port) = await following(ledger, chosen());
     // 900 of 1,000: 90%, past the warning at 80%.
@@ -209,7 +209,7 @@ void main() {
     expect(port.posted, hasLength(1));
   });
 
-  test('a notice written down by the budget\'s name, as before review 41, '
+  test('a notice written down by the budget\'s name, as older versions did, '
       'is not posted again', () async {
     final ledger = book(entries: [spend('a', 900)]);
     final preferences = chosen()..budgetsTold({'2026-10|飲食|80'}, const {});
