@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_recurring/ledger_recurring.dart';
 import 'package:ledger_recurring/testing.dart';
 
-/// Review 90: the first month an item is asked for from does not roll
-/// forward with today (R90-1), nor jump ahead with a first booking written
-/// ahead (R90-3).
+/// The first month an item is asked for from does not roll
+/// forward with today, nor jump ahead with a first booking written
+/// ahead.
 void main() {
   late DateTime now;
   Ledger book({List<Recurring> recurring = const []}) => Ledger(
@@ -28,7 +28,7 @@ void main() {
     today: l.today,
   ).toCome(monthPlan(LedgerRecurring(l), year, month));
 
-  group('R90-1: an item never booked keeps its first period', () {
+  group('an item never booked keeps its first period', () {
     final gym = Recurring(
       id: 'gym',
       name: '健身房',
@@ -73,7 +73,7 @@ void main() {
     });
 
     test('a start set back before the day it is saved asks for nothing '
-        'before that month (R87-1)', () {
+        'before that month', () {
       now = day(2026, 10, 31);
       final l = book();
       l.recurringCommands.saveRecurring(gym.withStart(day(2026, 1, 15)));
@@ -91,7 +91,7 @@ void main() {
     });
   });
 
-  group('R90-3: a first booking written ahead', () {
+  group('a first booking written ahead', () {
     final rent = Recurring(
       id: 'rent',
       name: '房租',
@@ -150,7 +150,7 @@ void main() {
     });
   });
 
-  group('R95-1: an item never booked, its day or start changed', () {
+  group('an item never booked, its day or start changed', () {
     final rent = Recurring(
       id: 'rent',
       name: '房租',
@@ -245,7 +245,7 @@ void main() {
     });
   });
 
-  group('R95-2: an item still without a first month', () {
+  group('an item still without a first month', () {
     const old = Recurring(
       id: 'old',
       name: '管理費',
@@ -290,7 +290,7 @@ void main() {
     });
   });
 
-  group('R95-6: resuming an item never booked', () {
+  group('resuming an item never booked', () {
     test('asks for it from this month; the days before stay 不用記, not '
         'written into skipped', () {
       now = day(2026, 12, 2);

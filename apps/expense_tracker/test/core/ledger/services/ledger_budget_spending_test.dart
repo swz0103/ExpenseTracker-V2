@@ -29,8 +29,7 @@ void main() {
     expect(book.budgets.spentAgainst(Budget('交通', 1000), 2026, 10), 40);
   });
 
-  group('which budgets a saved entry touches, and whether it went over '
-      '(review 32, finding 8)', () {
+  group('which budgets a saved entry touches, and whether it went over', () {
     Book book(List<Budget> budgets) => Book(
       categories: [
         Category('飲食', 'food', 0xFF111111),
@@ -43,7 +42,7 @@ void main() {
       ],
     );
 
-    test('a parent budget counts its subcategory (D54)', () {
+    test('a parent budget counts its subcategory', () {
       final b = book(const [Budget('飲食', 800)]);
       final breakfast = b.entries.byId('a')!;
       expect(b.budgets.touches(const Budget('飲食', 800), breakfast), isTrue);
@@ -77,7 +76,7 @@ void main() {
     });
 
     test("a transfer's fee that puts the total over is over, as the "
-        'reports count it (review 158, R158-5)', () {
+        'reports count it', () {
       final b = Book(
         budgets: const [Budget(allSpending, 1000)],
         entries: [
@@ -121,7 +120,7 @@ void main() {
     expect(book.budgets.allowance(fresh, 2026, 10), 1000);
   });
 
-  group('the month-end forecast (D64)', () {
+  group('the month-end forecast', () {
     test('bought last month, refunded this month: never below nothing', () {
       final book = Book(
         entries: [
@@ -215,7 +214,7 @@ void main() {
   });
 
   test('a parent category\'s budget counts its subcategories and their '
-      'split parts (D54)', () {
+      'split parts', () {
     final book = Book(
       categories: [
         Category('飲食', 'food', 0xFF111111),
@@ -240,7 +239,7 @@ void main() {
     expect(book.budgets.spentAgainst(Budget('早餐', 1000), 2026, 10), 70);
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     test('a forecast rounds half away from zero', () {
       // 10 spent in 4 of 31 days: 10 x 31 / 4 = 77.5 -> 78.
       expect(Book().budgets.forecast(10, 2026, 10), 78);
@@ -249,8 +248,8 @@ void main() {
     test('on the month\'s last day the forecast is what was spent', () {
       final book = Book()..today = DateTime.utc(2026, 10, 31);
       expect(book.budgets.forecast(400, 2026, 10), 400);
-      // Refunds past the spending: nothing, as on every other day (D64,
-      // TST-03; this read -100 here and 0 the day before).
+      // Refunds past the spending: nothing, as on every other day (this read
+      // -100 here and 0 the day before).
       expect(book.budgets.forecast(-100, 2026, 10), 0);
       book.today = DateTime.utc(2026, 10, 30);
       expect(book.budgets.forecast(-100, 2026, 10), 0);
@@ -280,8 +279,7 @@ void main() {
       expect(book.budgets.allowance(Budget('交通', 0, carry: true), 2026, 10), 0);
     });
 
-    test('a month of refunds only carries no more than the limit '
-        '(review 48 #5)', () {
+    test('a month of refunds only carries no more than the limit', () {
       // 飲食 3,000 on 8/20, 2,000 of it refunded on 9/3, nothing else:
       // September spent −2,000.
       final book = Book(
@@ -302,8 +300,7 @@ void main() {
       expect(book.budgets.allowance(food, 2026, 10), 10000);
     });
 
-    test('the whole budget\'s status, the one every screen reads '
-        '(review 48 #6)', () {
+    test('the whole budget\'s status, the one every screen reads', () {
       final none = Book(entries: [entry('a', amount: 900)]);
       expect(none.budgets.wholeStatus(2026, 10), isNull);
       final book = Book(
@@ -378,7 +375,7 @@ void main() {
   });
 
   test('the forecast shows from day 7; heading for exactly the budget is '
-      'not over it (mutation review 11)', () {
+      'not over it', () {
     final book = Book()..today = DateTime.utc(2026, 10, 7);
     // 700 in 7 of 31 days: 700 x 31 / 7 = 3,100, the whole budget.
     final pace = book.budgets.pace(700, 3100, 2026, 10) as CurrentPace;
@@ -386,7 +383,7 @@ void main() {
     expect(pace.overBudget, isFalse);
   });
 
-  group('a budget counts from its since on (review 81 #2)', () {
+  group('a budget counts from its since on', () {
     // 交通 1,000 and 全部支出 3,000, both set in October; September had
     // 4,000 on 交通 and August 500.
     final october = DateTime.utc(2026, 10);

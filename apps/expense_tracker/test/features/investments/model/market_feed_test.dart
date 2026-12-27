@@ -98,7 +98,7 @@ final class _Exchanges implements MarketTransport {
   }
 }
 
-/// TWSE for a chart back five years (D137): every month of 2330 has a
+/// TWSE for a chart back five years: every month of 2330 has a
 /// close on its 10th, and each year report a figure for every month.
 final class _FiveYears implements MarketTransport {
   final asked = <Uri>[];
@@ -283,7 +283,7 @@ void main() {
   /// bought [held], and the feed for it keeping months in [kept]. The
   /// gateway's pause between month reports is over at once unless
   /// [pause] is given: the real two seconds (`defaultMonthReportGap`)
-  /// only made each test wait (review 159 R159-5); a test of the pacing
+  /// only made each test wait; a test of the pacing
   /// passes its own and counts the gaps asked for.
   Future<(Ledger, MarketFeed)> open(
     MarketTransport exchanges, {
@@ -374,7 +374,7 @@ void main() {
     expect(ledger.holding('2330')!.price, 1234.5);
   });
 
-  group('HIGH-1 (review 120): the exchange rates', () {
+  group('the exchange rates', () {
     bool askedRates(_Exchanges exchanges) =>
         exchanges.asked.contains(MarketDataGateway.ratesUri);
 
@@ -419,7 +419,7 @@ void main() {
       expect(askedRates(exchanges), isFalse);
     });
 
-    test('LOW-3 (review 124): are asked once a fetch under way when the '
+    test('are asked once a fetch under way when the '
         'first such account is kept ends', () async {
       final exchanges = _Held(_Exchanges());
       final (ledger, feed) = await open(exchanges, held: ['2330']);
@@ -442,7 +442,7 @@ void main() {
       expect(exchanges.inner.asked, isEmpty);
     });
 
-    test('LOW-3 (review 124): a rate doubted is no longer told once no '
+    test('a rate doubted is no longer told once no '
         'account is in another currency', () async {
       late SqlLedgerDataSource source;
       final exchanges = _Exchanges();
@@ -483,7 +483,7 @@ void main() {
       ]);
     });
 
-    test('N3: fill the past days the dated table lacks, once a close is '
+    test('fill the past days the dated table lacks, once a close is '
         'kept', () async {
       final (ledger, feed) = await open(_Exchanges(), held: ['2330']);
       // Nothing kept yet: the month's closes fill no day.
@@ -496,7 +496,7 @@ void main() {
       );
       await feed.history('2330', DateTime.utc(2026, 8));
       final market = ledger.marketData;
-      // 8/28 and 8/31 now kept, as fetched on 9/30 (D123); 9/29 is the
+      // 8/28 and 8/31 now kept, as fetched on 9/30; 9/29 is the
       // daily fetch's, left as it was.
       expect(
         market.history.closes.exactly('2330', BusinessDate(2026, 8, 28)),
@@ -527,8 +527,8 @@ void main() {
       expect(months.keys, ['2330']);
       expect(months['2330']!.otc, isFalse);
       expect(months['2330']!.months.keys, ['2026-08']);
-      // Neither the code nor the months are in the clear (review 22
-      // finding 3): one sealed file, no file named by the code.
+      // Neither the code nor the months are in the clear:
+      // one sealed file, no file named by the code.
       final names = [
         for (final f in ledgerDir().listSync()) f.uri.pathSegments.last,
       ];
@@ -591,7 +591,7 @@ void main() {
     });
 
     test('a busy reply is not kept as an empty month; the month is asked '
-        'again and kept once read (review 52 #3)', () async {
+        'again and kept once read', () async {
       final exchanges = _Exchanges()..busyAugust = true;
       final (_, feed) = await open(exchanges, kept: true);
       final first = await feed.history('2330', DateTime.utc(2026, 8));
@@ -623,7 +623,7 @@ void main() {
     );
 
     test('a chart back five years asks one month at a time, paced, newest '
-        'first, and stops at the first refusal (review 52 #4)', () async {
+        'first, and stops at the first refusal', () async {
       final exchanges = _Exchanges(failing: {'2330'});
       final gaps = <Duration>[];
       final (_, feed) = await open(
@@ -652,7 +652,7 @@ void main() {
       expect(gaps, isNotEmpty);
     });
 
-    test('D137: a chart back five years is drawn whole within twenty '
+    test('a chart back five years is drawn whole within twenty '
         'seconds: kept first, three months by day, then a year report a '
         'year; the older days follow', () async {
       final exchanges = _FiveYears();
@@ -718,7 +718,7 @@ void main() {
       expect(again.asked, hasLength(1));
     });
 
-    test('R72-1: a refused year report stops the run (review 52 #4)', () async {
+    test('a refused year report stops the run', () async {
       final exchanges = _FiveYears();
       final refusing = _YearRefused(exchanges);
       final (_, chart) = await open(refusing, kept: true);
@@ -728,7 +728,7 @@ void main() {
       expect(exchanges.asked, hasLength(3 + 1));
     });
 
-    test('R72-3: a year with no trade is not asked again next run', () async {
+    test('a year with no trade is not asked again next run', () async {
       // Listed in 2024: 2021 to 2023 have no year report and no month's.
       final exchanges = _Listed2024();
       List<String?> years() => [
@@ -749,7 +749,7 @@ void main() {
       );
     });
 
-    test('R98-5: a month found with no trade is asked once, by both '
+    test('a month found with no trade is asked once, by both '
         'exchanges, and never again', () async {
       // Listed in 2024: the year reports find 2021-10 to 2023-12 with no
       // trade.
@@ -767,7 +767,7 @@ void main() {
         (await keptMonths())['2330']!.noTrade,
         containsAll(['2021-10', '2022-06', '2023-12']),
       );
-      // Each of the 27 months asked once of each exchange (R108-1).
+      // Each of the 27 months asked once of each exchange.
       final first = monthsAsked().where(beforeListing).toList();
       expect(first.toSet(), hasLength(27));
       expect(first, hasLength(27 * 2));
@@ -777,7 +777,7 @@ void main() {
       expect(monthsAsked().where(beforeListing), isEmpty);
     });
 
-    test('R108-1: a stock moved from 上櫃 to 上市 keeps its TPEx closes, '
+    test('a stock moved from 上櫃 to 上市 keeps its TPEx closes, '
         'this run and the next', () async {
       final exchanges = _MovedIn2024();
       int before2024(List<(DateTime, double)> closes) =>
@@ -793,10 +793,10 @@ void main() {
       expect(before2024(second), 27);
     });
 
-    test("R108-1: marks an earlier build wrote without the month's fetch are "
+    test("marks an earlier build wrote without the month's fetch are "
         'mended', () async {
       // TPEx down: the year reports mark 2021-10 to 2023-12, and no month
-      // of them is kept, the state the FIX-R67 build left.
+      // of them is kept, the state one build left.
       final exchanges = _MovedIn2024()..tpexDown = true;
       final (_, chart) = await open(exchanges, kept: true);
       await chart.history('2330', DateTime.utc(2021, 10));
@@ -809,7 +809,7 @@ void main() {
       expect(closes.where((c) => c.$1.year < 2024), hasLength(27));
     });
 
-    test('D137: a month\'s figure is drawn, never a close: kept when the '
+    test('a month\'s figure is drawn, never a close: kept when the '
         'days are refused, and none reaches net worth', () async {
       // Three months by day and three year reports, then refusals.
       final refusing = _Refusing(_FiveYears(), 3 + 3);
@@ -823,12 +823,12 @@ void main() {
       ];
       expect(figures, hasLength(30));
       expect(figures.first, (DateTime.utc(2024, 1), 1.5));
-      // Each named as a month's average, so the chart reads it as 均價
-      // (review 72 #1); no day is.
+      // Each named as a month's average, so the chart reads it as 均價;
+      // no day is.
       expect(closes.averages, {for (final f in figures) f.$1});
       // Kept: every finished month the three year reports gave, 2024-01
       // to 2026-08, but for July and August, whose days are kept and
-      // replace their figures (review 72 #5).
+      // replace their figures.
       final kept = (await keptMonths())['2330']!;
       expect(kept.figures, hasLength(30));
       expect(kept.figures.keys, isNot(contains('2026-07')));

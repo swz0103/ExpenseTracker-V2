@@ -47,8 +47,8 @@ abstract final class BoundedHttps {
   static const connectionWait = Duration(seconds: 20);
 
   /// A client for [open]: the one place the app's own requests (Drive's,
-  /// the update's) set how long a connection may take (review 115
-  /// R115-6). A [userAgent] names the app where the server wants one.
+  /// the update's) set how long a connection may take.
+  /// A [userAgent] names the app where the server wants one.
   static HttpClient client({String? userAgent}) {
     final client = HttpClient()
       ..connectionTimeout = connectionWait

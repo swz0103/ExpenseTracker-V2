@@ -74,7 +74,7 @@ final class _Filling extends SyncJob implements PriceHistory {
   }
 }
 
-/// What the feed draws while the older days are not yet read (D137): a
+/// What the feed draws while the older days are not yet read: a
 /// month's average (500) at each older month's start, then the last three
 /// months day by day, 600 up.
 final class _Mixed extends SyncJob implements PriceHistory {
@@ -112,8 +112,8 @@ final class _Mixed extends SyncJob implements PriceHistory {
   }
 }
 
-/// Month averages from [first]'s month at first (D137), then every day
-/// from [first] once [more] completes (review 77, 3).
+/// Month averages from [first]'s month at first, then every day
+/// from [first] once [more] completes.
 final class _AveragesThenDays extends SyncJob implements PriceHistory {
   _AveragesThenDays(this.first, this.today) : super('收盤價');
 
@@ -271,7 +271,7 @@ void main() {
     expect(find.text('連上證交所、櫃買中心後才有走勢'), findsOneWidget);
   });
 
-  testWidgets('R72-2: month averages are placed by date, read as 均價, keep '
+  testWidgets('month averages are placed by date, read as 均價, keep '
       'the buys in them and the month the span starts in', (tester) async {
     final prices = _Mixed(ledger.today);
     await open(tester, market: prices);
@@ -280,7 +280,7 @@ void main() {
     // The first buy's month keeps its average, the line's first point.
     expect(line.first.$1, DateTime.utc(buy.date.year, buy.date.month));
     // So the change since the first buy starts from it, and says so: a
-    // rough change from that month's average (review 74 #1).
+    // rough change from that month's average.
     final moved = ((line.last.$2 - 500) * 100 / 500).toStringAsFixed(1);
     expect(find.text('≈+$moved%'), findsOneWidget);
     expect(
@@ -322,7 +322,7 @@ void main() {
     expect(find.text('買進 ${buy.shares} 股'), findsOneWidget);
   });
 
-  testWidgets('review 72 #4: the line filling in keeps the close under the '
+  testWidgets('the line filling in keeps the close under the '
       'finger', (tester) async {
     final prices = _Filling(ledger.today);
     await open(tester, market: prices);
@@ -338,7 +338,7 @@ void main() {
     expect(read(before!), findsOneWidget);
   });
 
-  group('R26: a span picked on a day later months lack starts on their '
+  group('a span picked on a day later months lack starts on their '
       'last day', () {
     for (final (today, span, from) in [
       // 31 Mar 2027, a month back: February 2027 has 28 days.
@@ -358,7 +358,7 @@ void main() {
     }
   });
 
-  testWidgets('review 77, 3 and 4: a buy picked on a month\'s average is '
+  testWidgets('a buy picked on a month\'s average is '
       'grouped again on its own day once the days are read', (tester) async {
     final buy = firstBuy();
     final prices = _AveragesThenDays(buy.date, ledger.today);

@@ -6,7 +6,7 @@ import '../ledger/services/name_uses.dart';
 import '../messages/name_messages.dart';
 
 /// Asks before the category, merchant or tag shown as [from] goes into
-/// [into], saying how many it moves (A56, G27: one tap moved 43 with
+/// [into], saying how many it moves (one tap moved 43 with
 /// nothing said first); not when it is on nothing.
 Future<bool> askMerge(
   BuildContext context,

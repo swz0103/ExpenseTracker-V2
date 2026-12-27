@@ -6,7 +6,7 @@ import 'package:ledger_entries/model/recurring.dart';
 /// bookings that settle their days and what each is worth in NT$. The
 /// app implements it over its ledger (the recurring service matches the
 /// bookings and converts at today's rate, one number one source); a
-/// test, over a few lists (docs/adr/0013-models-take-what-they-use.md).
+/// test, over a few lists (docs/architecture.md).
 abstract interface class RecurringReads {
   /// Every item, in the order the book keeps them.
   List<Recurring> get items;
@@ -24,7 +24,7 @@ abstract interface class RecurringReads {
 
   /// The first day of the first month the book asks for [item]'s days
   /// in: its first month booked, else this month, or earlier when 恢復
-  /// brought a day back. A day before it is not asked for (R87-1).
+  /// brought a day back. A day before it is not asked for.
   DateTime firstOpen(Recurring item);
 
   /// Whether [item] can be counted in NT$: kept in NT$, or in a currency

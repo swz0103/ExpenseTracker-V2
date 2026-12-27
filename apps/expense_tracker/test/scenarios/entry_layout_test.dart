@@ -6,14 +6,14 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WP4-M1: an entry keeps the fields most entries leave as they are in
+/// An entry keeps the fields most entries leave as they are in
 /// one object beside it, made only when one of them is set. What an entry
 /// answers is the same as before: every field, every figure worked out of
 /// it, its JSON, what each `with` gives and how it compares. Each batch's
 /// digest was taken from the entry as it was before (`GOLDEN=1` prints
 /// them), over every field alone and thousands of entries mixing them.
 /// Retaken once since, on purpose: a dividend's fee now comes off what it
-/// brings in (decisions D180), which changes the batches holding one.
+/// brings in, which changes the batches holding one.
 void main() {
   test('every entry answers as the entry kept whole did', () {
     final entries = _generated();

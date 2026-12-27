@@ -33,8 +33,8 @@ class DayChoices extends StatefulWidget {
   final ValueChanged<DateTime> onPick;
   final Set<DateTime> marked;
 
-  /// The days of a month to dot, asked again for each month paged to
-  /// (review 50 7); [marked] when not given.
+  /// The days of a month to dot, asked again for each month paged to;
+  /// [marked] when not given.
   final Set<DateTime> Function(int year, int month)? marksOf;
 
   /// Given, 今天, 昨天 and 前天 are cards above the calendar, each with

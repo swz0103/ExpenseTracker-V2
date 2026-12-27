@@ -31,7 +31,7 @@ void main() {
   // screen reader reads it as typed, but text copied from a SelectionArea
   // holds the U+00A0, which a spreadsheet does not read as a space. No
   // screen lets words be selected but the privacy policy's address; one
-  // that does must copy the figures as typed first (review 132, LOW-4).
+  // that does must copy the figures as typed first.
   test('no words are selectable but the privacy policy\'s address', () {
     final selectable = RegExp(r'\bSelectionArea\(|\bSelectableText(\.rich)?\(');
     for (final file in Layout.screenFiles()) {

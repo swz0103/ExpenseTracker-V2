@@ -42,7 +42,7 @@ void main() {
   }
 
   testWidgets('a passphrase is hidden until the eye shows it, and 打開 opens '
-      'with it (review 22 finding 4)', (tester) async {
+      'with it', (tester) async {
     await show(tester, passphrase: true);
     expect(find.text('輸入救援碼或備份密碼'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'correct horse');

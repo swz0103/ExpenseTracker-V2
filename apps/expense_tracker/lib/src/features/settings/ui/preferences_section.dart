@@ -24,10 +24,10 @@ class AppearanceSection extends StatelessWidget {
   final Preferences preferences;
 
   /// 總覽's cards: what the home-screen widget shows and the blocks,
-  /// drawn by 總覽 and handed in by `app/` (rule A2, review 138 R138-4).
+  /// drawn by 總覽 and handed in by `app/` (rule A2).
   final List<Widget> overviewCards;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     AppearanceTopics.look,
     AppearanceTopics.vibration,

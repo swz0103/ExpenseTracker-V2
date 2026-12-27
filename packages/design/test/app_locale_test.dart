@@ -3,7 +3,7 @@ import 'package:design/theme.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 142 MED-1: a character the bundled fonts leave out is drawn by
+/// A character the bundled fonts leave out is drawn by
 /// the phone's font, which picks its glyph by the text's language; text
 /// painted on a canvas, or measured by the theme's style, has no widget
 /// to give it one.

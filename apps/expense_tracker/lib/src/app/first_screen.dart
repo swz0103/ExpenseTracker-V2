@@ -17,7 +17,7 @@ import '../core/platform/screen_privacy.dart';
 import '../core/platform/sensitive_clipboard.dart';
 
 /// What `main()` waits for before the first screen, each a step of its
-/// own, so a test can make each one fail (ARC-06).
+/// own, so a test can make each one fail.
 final class StartSteps {
   const StartSteps({
     required this.folder,
@@ -83,7 +83,7 @@ Future<Widget> firstScreen(
     return _failed(error, retry);
   }
   steps.keepLog?.call(folder);
-  // Each needs only the folder, none another (R148-4): asked together, so
+  // Each needs only the folder, none another: asked together, so
   // their platform calls and file reads overlap while the phone's own
   // start screen is up. Each failure is kept, in the steps' order, however
   // they end; one failing takes nothing from the others.

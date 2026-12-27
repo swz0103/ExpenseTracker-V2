@@ -29,7 +29,7 @@ abstract final class LockWords {
   /// A file chosen to restore whose header cannot be read as a backup's.
   static const notABackup = '這個檔案不是 ${Words.appName}的備份';
 
-  /// Over the unlock screen's dots (UX-11).
+  /// Over the unlock screen's dots.
   static const typePassword = '輸入密碼';
 
   /// The unlock screen's button that opens with what was typed, where the
@@ -63,12 +63,12 @@ abstract final class LockWords {
     ].join(' ');
   }
 
-  /// Making the book again on opening found the phone full (review 29):
+  /// Making the book again on opening found the phone full:
   /// the book is as it was, and opens once there is room.
   static const noSpace = '手機空間不足，請清出一些空間再打開帳本';
 
   /// A backup not restored for want of room on the phone: the book here is
-  /// as it was (review 30).
+  /// as it was.
   static const restoreNoSpace = '手機空間不足，沒有還原，帳本沒變。請清出空間再試';
 
   /// The fingerprint could not open the ledger (not the person's own
@@ -120,7 +120,7 @@ abstract final class LockWords {
   static const lockHeading = '上鎖';
 }
 
-/// What search finds in SecuritySection (N8): each setting's name and the other
+/// What search finds in SecuritySection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class SecurityTopics {
   static const password = SettingTopic(
@@ -154,5 +154,5 @@ abstract final class SecurityTopics {
 }
 
 /// What a backup holds, counted: every row of its book, prices and settings
-/// among them, so never called 紀錄, which 紀錄 counts fewer of (A56, G25).
+/// among them, so never called 紀錄, which 紀錄 counts fewer of.
 String heldIn(int rows) => '${countOf(rows, CountUnit.entries)}資料';

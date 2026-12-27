@@ -62,9 +62,9 @@ class PlanSection extends StatelessWidget {
         // One under the other when a figure would be shrunk by more than
         // a tenth beside the other, as a large book's nine digits on a
         // small phone, at 100% too, rather than shrunk towards six tenths
-        // of its size (review 132). Asked at every text size, as every
+        // of its size. Asked at every text size, as every
         // [FigureFit] is: 首頁, built again on every change, measures each
-        // figure once ([wordsWidth] keeps it; review 140, R140-7).
+        // figure once ([wordsWidth] keeps it).
         final two = CardRow(
           [budget, due],
           fit: FigureFit([budgetSum, dueFigure], _figureStyle, across: _across),
@@ -160,7 +160,7 @@ class PlanSection extends StatelessWidget {
     final (year, m) = month;
     final budgets = ledger.budgetSpending.budgetService;
     // What is spent, allowed and warned at, read once from the service
-    // as 更多, the home widget and 預算管理 read it (review 159, R159-9);
+    // as 更多, the home widget and 預算管理 read it;
     // the month's spending alone when no whole budget is set.
     final whole = budgets.wholeBudget(year, m);
     final spent = whole?.spent ?? ledger.reportService.expense(year, m);
@@ -273,8 +273,8 @@ class PlanSection extends StatelessWidget {
   /// 投資今日: how the holdings moved on the last close, in the market's
   /// colours with ▲▼, and under it the share and the day of the close; that
   /// there are none yet before the first trade, as the three stay three
-  /// (2026-12-25). Hidden amounts hide the way it moved too, as on 投資行情
-  /// (R136-4). With its figure.
+  /// (2026-12-25). Hidden amounts hide the way it moved too, as on 投資行情.
+  /// With its figure.
   (String, List<_Words>, Widget) _marketTile(BuildContext context) {
     final change = ledger.holdings.dayChange;
     final before = worthBefore(ledger.holdings.all);
@@ -303,7 +303,7 @@ class PlanSection extends StatelessWidget {
         glyph: Glyph.investment,
         title: Words.marketToday,
         figure: figure,
-        // The dots hide which way the book moved (R136-4).
+        // The dots hide which way the book moved.
         tone: hidden || quoted == null
             ? AppColors.ink
             : AppColors.ofMarket(change),

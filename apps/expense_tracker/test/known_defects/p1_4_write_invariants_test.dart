@@ -39,7 +39,7 @@ void main() {
   };
 
   for (final MapEntry(:key, :value) in invalid.entries) {
-    test('LOG-02: the ledger does not store $key, whoever writes it', () {
+    test('the ledger does not store $key, whoever writes it', () {
       final ledger = book();
       // The validator refuses it ...
       expect(ledger.entryValidator.validate(value), isNotNull);
@@ -52,7 +52,7 @@ void main() {
     });
   }
 
-  test('LOG-12: renaming a merchant renames it on the recurring items too', () {
+  test('renaming a merchant renames it on the recurring items too', () {
     const rent = Recurring(
       id: 'rent',
       name: '房租',

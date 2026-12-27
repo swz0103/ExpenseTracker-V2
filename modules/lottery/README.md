@@ -8,11 +8,11 @@
 - `model/`：`LotteryBook` 是讀帳本與號碼的窄介面，由 App 實作；`LotteryWords` 是模組的全部用詞。
 - `feature/`：頁面 `LotteryPage`、自己輸入號碼的表單 `typeNumbers` 與更多頁的按鈕；`LotteryModule.install` 把它們加到 `ShellPoints`。
 
-獎別、金額、開獎日、領獎期間與扣稅的門檻是財政部的規定（2026-12-22 查過）。規定改了要改 `Prize` 與 `DrawPeriod`；代發獎金的單位約三年換一次，寫在 `LotteryWords`。
+獎別、金額、開獎日、領獎期間與扣稅的門檻是財政部的規定。規定改了要改 `Prize` 與 `DrawPeriod`；代發獎金的單位約三年換一次，寫在 `LotteryWords`。
 
 ## 對外入口
 
-程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔，由 `package_dependencies_test` 守住。
 
 | 入口 | 給誰 | 匯出（`lib/src/` 下） |
 | --- | --- | --- |

@@ -12,12 +12,12 @@ import 'lifecycle_services.dart';
 /// ([Startup.takeRecoveryCode]): one just made, or one not seen before the
 /// ledger last locked. Its sealed copy goes only once the person has put
 /// the panel away (存好了) while this opening is [still] open; a lock that
-/// takes the panel away leaves it for the next unlock (review 135 MED-1).
+/// takes the panel away leaves it for the next unlock.
 ///
 /// After a reset of the keys ([reset]): the backup waiting for the
 /// background job goes first (the app's own queue), and after the code
 /// the backups and kept databases still sealed with the old keys are
-/// offered to be taken away (D15).
+/// offered to be taken away.
 Future<void> giveRecoveryCode(
   BuildContext context, {
   required String code,

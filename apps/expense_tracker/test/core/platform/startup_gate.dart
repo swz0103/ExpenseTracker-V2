@@ -53,7 +53,7 @@ final class PromptedKey implements DeviceKeyWrapper {
   }
 }
 
-/// The lock gate's part of [Startup] (work package 3.1): wrong passwords
+/// The lock gate's part of [Startup]: wrong passwords
 /// and recovery codes slowed down, the fingerprint turned on and off and
 /// turned down without a fault, and a restore from settings given up.
 void startupGateTests() {
@@ -98,7 +98,7 @@ void startupGateTests() {
   Matcher delayedBy(Duration wait) =>
       throwsA(isA<UnlockDelayed>().having((e) => e.wait, 'wait', wait));
 
-  group('wrong passwords (SEC-03)', () {
+  group('wrong passwords', () {
     test('four are refused at once; after the fifth the right password is '
         'not tried for 30 seconds, then opens', () async {
       final startup = await locked();
@@ -234,7 +234,7 @@ void startupGateTests() {
     );
   });
 
-  group('the fingerprint (F39, F40, F52)', () {
+  group('the fingerprint', () {
     late PromptedKey key;
     late DeviceUnlock device;
 
@@ -367,7 +367,7 @@ void startupGateTests() {
     });
   });
 
-  group('a restore from settings given up (F92)', () {
+  group('a restore from settings given up', () {
     test('the ledger opens again without the password, once', () async {
       final startup = Startup(vault);
       await startup.setUp(_password);

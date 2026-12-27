@@ -4,7 +4,7 @@ library;
 /// [numerator] / [denominator] as a whole number, rounded half away from
 /// zero: 7/2 is 4, -7/2 is -4, 10/3 is 3, -10/3 is -3. Throws on a zero
 /// [denominator]. Every amount, quantity and share count that is divided
-/// is rounded by this one rule (review 138 R138-3); the int twin for
+/// is rounded by this one rule; the int twin for
 /// ratios is `divideRounded` in `percent/percent.dart`.
 BigInt roundedDivide(BigInt numerator, BigInt denominator) {
   if (denominator == BigInt.zero) {

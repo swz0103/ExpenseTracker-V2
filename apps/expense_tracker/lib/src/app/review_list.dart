@@ -3,7 +3,7 @@ import '../core/messages/review_messages.dart';
 
 /// One record 待檢查紀錄 lists: the record, what is wrong in plain words
 /// and what the person does about it; and the book step's [fixes] behind
-/// it, which 看過了 marks (D161).
+/// it, which 看過了 marks.
 final class ReviewItem {
   const ReviewItem(
     this.entry,
@@ -21,7 +21,7 @@ final class ReviewItem {
   /// only once put right, so cannot be marked seen.
   final List<AutoFix> fixes;
 
-  /// Whether the person said 看過了 of it (D161): of each of its [fixes].
+  /// Whether the person said 看過了 of it: of each of its [fixes].
   /// Shown muted, and not counted in 更多. A fix made later, unseen, makes
   /// it count again.
   bool get seen => fixes.isNotEmpty && fixes.every((f) => f.seen);
@@ -30,18 +30,18 @@ final class ReviewItem {
   bool get canBeSeen => fixes.isNotEmpty && !seen;
 }
 
-/// What 待檢查紀錄 lists (D153), read off the whole book, so put
+/// What 待檢查紀錄 lists, read off the whole book, so put
 /// together here with the ledger: the records in an old shape for the
 /// person to put right ([toFix]), each shape it has once, and those the
 /// book step put right by itself in the last [autoFixShownDays] days, to
 /// check ([autoFixed]). A record put right leaves [toFix] (its shape is
 /// no longer found); one moved to 找不到的帳戶 stays in it until it
-/// is moved elsewhere, though the person may say 看過了 of it (D161).
+/// is moved elsewhere, though the person may say 看過了 of it.
 /// Worked out once per change of the records it
 /// rests on, as 更多 asks it at every change: from the records the ledger
-/// keeps change by change (`ReviewIndex`, review 112, R112-4), so a save
+/// keeps change by change (`ReviewIndex`), so a save
 /// costs the records listed, not the whole book; and a save of a record
-/// not listed costs not even those (review 116, R116-1).
+/// not listed costs not even those.
 final class ReviewList {
   ReviewList._(this.toFix, this.autoFixed, this.count, this.toCheck);
 
@@ -66,7 +66,7 @@ final class ReviewList {
   /// The records put right by themselves lately, the latest first.
   final List<ReviewItem> autoFixed;
 
-  /// The red count of 更多 (D161): the records the person puts right, but
+  /// The red count of 更多: the records the person puts right, but
   /// those moved to 找不到的帳戶 they said 看過了 of. What the step put
   /// right by itself is not counted, seen or not.
   final int count;
@@ -116,8 +116,7 @@ final class _FixesRead {
 /// [ReviewList.toFix] and its count, worked out once for each answer of
 /// the records the ledger keeps (`ReviewIndex` gives the same lists
 /// again until a record listed comes or goes) and each list of fixes: a
-/// save of another record costs nothing of the records listed (review
-/// 116, R116-1).
+/// save of another record costs nothing of the records listed.
 final class _ToFix {
   _ToFix._(this.moved, this.fixes, this.items, this.listed, this.count);
 
@@ -178,7 +177,7 @@ final class _ToFix {
 /// days by record, which just after the upgrade are every fix step 9
 /// made, tens of thousands in a long book. At each ask only each record
 /// is looked up again, its item made again only when one of them changed
-/// or went, so a save of another record makes none (review 117, R117-3).
+/// or went, so a save of another record makes none.
 final class _AutoFixed {
   _AutoFixed._(this.listed, this.today, this.ids, this.first, this.shown);
 
@@ -198,7 +197,7 @@ final class _AutoFixed {
     for (final fix in fixes.reversed) {
       if (fix.on.isBefore(since)) {
         // Kept in the order made, the latest last: every fix before it is
-        // older still (review 116, R116-6).
+        // older still.
         if (read.ordered) break;
         continue;
       }

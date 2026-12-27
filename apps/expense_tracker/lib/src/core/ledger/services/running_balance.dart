@@ -81,7 +81,7 @@ final class RunningBalance {
 
   /// The change of the entries that count on [day] ([countsOn]): those
   /// on or before it, so a balance as of today leaves 預定 entries out
-  /// until their day (D25).
+  /// until their day.
   int until(DateTime day) {
     var low = 0;
     var high = days.length;

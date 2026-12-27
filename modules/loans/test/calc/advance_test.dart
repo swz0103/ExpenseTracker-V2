@@ -27,7 +27,7 @@ void main() {
     expect(daysSince(today, today), 0);
   });
 
-  // R136-6: a day ahead once came out 0, and its sum said 今天借出. It
+  // A day ahead once came out 0, and its sum said 今天借出. It
   // has not waited at all: no age, as a sum with no known day.
   test('days waited: none for a sum dated ahead, not 0', () {
     final today = DateTime.utc(2026, 10, 4);

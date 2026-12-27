@@ -13,7 +13,7 @@ extension ComposerLayout on ComposerState {
   /// The form: the [top], the amount pinned under it, the fields under
   /// that, which scroll, cut off at the amount's foot, and what is wrong
   /// or doubtful under them, which stays: at the end of the fields it was
-  /// out of sight, and 記下 seemed to do nothing (A56, G17).
+  /// out of sight, and 記下 seemed to do nothing.
   List<Widget> formOf(Widget top, List<Widget> all) {
     final hero = switch (all) {
       [final AmountHero first, ...] => first,

@@ -54,7 +54,7 @@ bool _endless(Object? json) => switch (json) {
 
 /// How many bodies [decodeChecked] decoded on this isolate since the last
 /// [reset], counted while asserts run: a restore's gate holds the
-/// caller's isolate to none, and each record to one (review 155 R155-1).
+/// caller's isolate to none, and each record to one.
 abstract final class CheckDecodes {
   static var _count = 0;
 

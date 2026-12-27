@@ -16,15 +16,15 @@ void main() {
       // Netflix 480; the yen item counts nothing, the salary is income.
       expect(totals.toCome(plan), 480);
       expect(totals.countToCome(plan), 1);
-      // R87-4: a day's spending and its income apart, never added.
+      // A day's spending and its income apart, never added.
       expect(totals.onDay(plan[25]!, income: false), 480);
       expect(totals.onDay(plan[25]!, income: true), 50000);
-      // A day not asked for adds nothing (R90-4).
+      // A day not asked for adds nothing.
       final notAsked = [
         for (final x in plan[25]!) Due(x.item, x.day, null, asked: false),
       ];
       expect(totals.onDay(notAsked, income: false), 0);
-      // Nor a day let go (R95-5).
+      // Nor a day let go.
       final letGo = [
         for (final x in plan[25]!) Due(x.item, x.day, null, skipped: true),
       ];
@@ -42,7 +42,7 @@ void main() {
     });
 
     test('本月合計 leaves out a day the book does not ask for: the month '
-        'is the sum of its days (review 158, R158-6)', () {
+        'is the sum of its days', () {
       // Rent on the 1st, first open in November: October asks nothing.
       final october = DateTime.utc(2026, 10, 20);
       final rent = Recurring(

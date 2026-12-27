@@ -80,7 +80,7 @@ android {
         create("sideload") { dimension = "distribution" }
         create("play") {
             dimension = "distribution"
-            // Reserved for Google Play (SEC-09, docs/android.md "上架
+            // Reserved for Google Play (docs/android.md "上架
             // Google Play 前"): an id of its own, so the Play build and
             // the sideloaded one (signed with different keys) install side
             // by side instead of refusing each other. Off unless asked
@@ -124,7 +124,7 @@ android {
 
     buildTypes {
         // What is run from a computer has an id of its own, and stands
-        // beside the app a person keeps their books in (D218): `flutter
+        // beside the app a person keeps their books in: `flutter
         // run`, `flutter drive` and connectedAndroidTest uninstall the app
         // of the same id, and its books go with it.
         listOf("debug", "profile").forEach { type ->
@@ -224,7 +224,7 @@ flutter {
     source = "../.."
 }
 
-// Dependency locking (CI-1): the versions every Android library resolves
+// Dependency locking: the versions every Android library resolves
 // to, direct and transitive, are kept in app/gradle.lockfile for what
 // ships (the release builds) and what the Kotlin tests run on (the debug
 // builds), and the plugins' in the buildscript lockfiles (here, android/
@@ -235,8 +235,8 @@ flutter {
 // Gradle checks a lockfile only once it exists (the default lock mode):
 // a build that resolves a version other than the locked one, or a library
 // the lockfile does not list, fails. The lockfiles are written where the
-// Flutter engine's own Maven repository can be reached, by
-// .github/workflows/gradle-locks.yml (on a pull request that changes the
+// Flutter engine's own Maven repository can be reached, by.
+// github/workflows/gradle-locks.yml (on a pull request that changes the
 // Android build, a Dependabot one too, or any workflow, or by hand), which
 // keeps them
 // as an artifact to commit and fails while they differ from the committed
@@ -251,7 +251,7 @@ flutter {
 //   (androidx.window, androidx.fragment, androidx.tracing, relinker, ...)
 //   are locked like any other, so a Flutter SDK bump needs fresh
 //   lockfiles: gradle-locks.yml runs on any workflow change, which is
-//   where the SDK is pinned (R114-4).
+//   where the SDK is pinned.
 // - -PlenientDependencyLocks=true: the emulator workflow adds
 //   integration_test to the debug build on purpose (emulator.yml), which
 //   brings test libraries no lockfile lists; it only warns there.

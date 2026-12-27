@@ -201,7 +201,7 @@ void main() {
   });
 
   testWidgets("the picker works a year's months out once, not on each "
-      'build; again when the book or the year moves (R101-10)', (tester) async {
+      'build; again when the book or the year moves', (tester) async {
     final book = _book();
     late StateSetter rebuild;
     await tester.pumpWidget(
@@ -235,7 +235,7 @@ void main() {
   });
 
   testWidgets('the picker works the months out again for another book at '
-      'the same revision and day (R117-4)', (tester) async {
+      'the same revision and day', (tester) async {
     var shown = _book();
     late StateSetter rebuild;
     await tester.pumpWidget(
@@ -310,7 +310,7 @@ void main() {
   });
 
   testWidgets("the form's bar holds this month against what the page does, "
-      'a carry in included (review 158, R158-7)', (tester) async {
+      'a carry in included', (tester) async {
     // September left 500 of 飲食's 1,000; October spent 1,200 of 1,500.
     final book = FakeBook(
       today: DateTime.utc(2026, 10, 10),
@@ -339,7 +339,7 @@ void main() {
   });
 
   testWidgets('a month gone by says what it carried on: what was left of '
-      'its own limit (review 158, R158-7)', (tester) async {
+      'its own limit', (tester) async {
     // August spent 100 of 3,000: September allowed 5,900 and spent 2,000;
     // what it carries to October is 3,000 - 2,000, not 5,900 - 2,000.
     final book = _book();

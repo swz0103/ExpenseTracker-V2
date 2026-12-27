@@ -54,12 +54,12 @@ final class Locked extends StartupState {
   /// code is asked for.
   final bool passphrase;
 
-  /// Back here because making the book again found the phone full
-  /// (review 29): the screen says so before anything is tried.
+  /// Back here because making the book again found the phone full:
+  /// the screen says so before anything is tried.
   final bool noSpace;
 }
 
-/// The ledger's database is damaged (D94): empty, cut short or a page of
+/// The ledger's database is damaged: empty, cut short or a page of
 /// it unreadable. It is set aside as it is, never written over, and no
 /// empty book is started in its place; a backup restores the ledger.
 final class Damaged extends StartupState {

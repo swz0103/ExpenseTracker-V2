@@ -116,7 +116,7 @@ void main() {
       );
     });
 
-    test('an answer past the limit is refused (review 22 finding 5)', () async {
+    test('an answer past the limit is refused', () async {
       server.reply = (status: 200, body: 'x' * 100, headers: const {});
       // 100 bytes against a 64-byte limit.
       await expectLater(
@@ -210,7 +210,7 @@ void main() {
     });
 
     test('an answer past its cap or a redirect refused is Drive refusing, '
-        'not the phone offline (review 27 finding 4)', () async {
+        'not the phone offline', () async {
       for (final error in [
         AnswerTooLarge(64, Uri.parse('https://www.googleapis.com/x')),
         RedirectRefused(Uri.parse('https://elsewhere.example/x')),

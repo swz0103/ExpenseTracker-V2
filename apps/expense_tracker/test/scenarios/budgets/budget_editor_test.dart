@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart';
 
-/// D82: a budget taken away from its editor is not asked about first; the
+/// A budget taken away from its editor is not asked about first; the
 /// note says so, and its 復原 puts the budget back as it was.
 void main() {
   testWidgets('刪除額度 takes the budget away at once, with 復原', (tester) async {
@@ -27,7 +27,7 @@ void main() {
   });
 
   testWidgets('a stored warning not among the choices is one of them, '
-      'chosen (review 81 #5)', (tester) async {
+      'chosen', (tester) async {
     final ledger = demoLedger();
     ledger.budgetCommands.setBudget('居家生活', 5000, warning: 75);
     await show(tester, 360, 1, book: ledger);

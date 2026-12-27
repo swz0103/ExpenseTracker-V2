@@ -47,13 +47,13 @@ typedef BackupHead = ({
 
 /// Whether a backup marked with the key epoch [sealed] was sealed with
 /// keys before those of [now]: the one rule for the outbox, the folder
-/// and Drive (review 143 LOW-7). One not marked (null) is: it was
+/// and Drive. One not marked (null) is: it was
 /// written by a version from before the marks, so before the reset.
 bool sealedBefore(int? sealed, int now) => sealed == null || sealed < now;
 
 /// What a backup's header says of the book it holds: the ledger's
 /// revision, and the history (lineage) of the book, null for one written
-/// before backups carried it (`BackupHeader.lineage`, WP4-B3).
+/// before backups carried it (`BackupHeader.lineage`).
 typedef BackupMark = ({int revision, String? lineage});
 
 /// How a backup's [BackupMark] is read from its first bytes, as a
@@ -67,8 +67,8 @@ typedef BackupFacts = ({
 
 /// The leading bytes of a backup that hold its header, read by [read]
 /// (a file's first that many bytes) in two steps: [start] of them, then
-/// as many as [extent] finds they say, when that is more (review 145
-/// R145-1). A header is a few KB; its most is 1 MiB, never read whole
+/// as many as [extent] finds they say, when that is more.
+/// A header is a few KB; its most is 1 MiB, never read whole
 /// for one that is not.
 Future<List<int>> headerBytes(
   int start,
@@ -119,7 +119,7 @@ Future<BackupMark?> markOfFile(
 /// [step]) is not. Not [sealedBefore]'s converse: an epoch is how many
 /// backup keys a keyring holds, so one later than the book's own was
 /// sealed by another keyring (a book replaced by a restore of an older
-/// one), not with the keys of now (review 147 LOW-4).
+/// one), not with the keys of now.
 Future<bool> sealedWith(
   BackupHead head,
   int epoch,
@@ -136,8 +136,8 @@ Future<bool> sealedWith(
 }
 
 /// The backup just written into the phone's folder could not be read
-/// back as the one written (PRF-07): nothing older is let go for it, the
-/// copy is taken away (review 119), and it is written again at the next
+/// back as the one written: nothing older is let go for it, the
+/// copy is taken away, and it is written again at the next
 /// backup.
 final class FolderCopyUnread implements AppFault {
   const FolderCopyUnread();
@@ -307,7 +307,7 @@ final class PhoneBackup extends ChangeNotifier {
       String? id;
       await _withBackup((file) async {
         // The revision the backup holds: a change kept since it was asked
-        // is in it (review 119).
+        // is in it.
         mark =
             await markOfFile(_facts, file, step: ErrorSteps.phoneBackup) ??
             mark;
@@ -315,10 +315,10 @@ final class PhoneBackup extends ChangeNotifier {
       });
       final ours = await _ours(uri);
       // Found by the id the folder gave it, not by its name: a second
-      // backup in one minute is named apart (review 119). A folder that
+      // backup in one minute is named apart. A folder that
       // gives no id (none on Android) has it found by its name, and a
       // copy found so that does not read back is not taken away: it may
-      // be an older backup of that name (review 122 #6).
+      // be an older backup of that name.
       final written = ours
           .where((f) => id == null ? f.name == name : f.id == id)
           .firstOrNull;
@@ -390,8 +390,8 @@ final class PhoneBackup extends ChangeNotifier {
         file,
   ]..sort((a, b) => b.name.compareTo(a.name));
 
-  /// Whether the backup just [written] reads back as the one of [mark]
-  /// (PRF-07): its revision, of its lineage; without [_facts], it is taken
+  /// Whether the backup just [written] reads back as the one of [mark]:
+  /// its revision, of its lineage; without [_facts], it is taken
   /// as written.
   Future<bool> _readsBack(
     String uri,

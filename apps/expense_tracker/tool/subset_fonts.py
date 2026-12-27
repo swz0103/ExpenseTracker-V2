@@ -1,4 +1,4 @@
-"""Subsets Noto Sans TC to what the app draws (PRF-09, SEC-10).
+"""Subsets Noto Sans TC to what the app draws.
 
 The full Noto Sans TC (Google Fonts' static Medium and ExtraBold, about
 6 MB each: the app's body text is a step heavier than Regular, and its
@@ -11,8 +11,7 @@ holds about 16,000 ideographs; the app keeps:
   documented count, and a few more of names and food
   (tool/subset_extra_chars.txt, which says where they come from): the
   characters of names of people and shops (瑋 鑫 翊 鈺 婕) and of food
-  (粿 粄 焗 鱈) an account, a category or a note often holds (review 142
-  MED-1);
+  (粿 粄 焗 鱈) an account, a category or a note often holds;
 - every character the app's own code holds (app, packages, modules,
   infrastructure), so no word of a screen is drawn in another font
   (test/rules/font_coverage_test.dart checks it);

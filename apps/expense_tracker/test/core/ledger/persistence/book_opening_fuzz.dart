@@ -29,7 +29,7 @@ const _captures = [
       '"sources":[{"id":"c2","from":"cathay"}]}',
 ];
 
-/// R12, run by book_opening_test.dart: the books kept by every released
+/// Run by book_opening_test.dart: the books kept by every released
 /// version, their rows mutated at random (seeded), opened. Reading never throws, every row is read or
 /// set aside, and nothing read breaks restore's shape rules. A few
 /// hundred cases here; `FUZZ_CASES=3000` for a nightly run.

@@ -43,7 +43,7 @@ void withHeader(File file, Map<String, Object?> header) {
 Map<String, Object?> headerOf(File file) =>
     jsonDecode(utf8.decode(frames(file)[1])) as Map<String, Object?>;
 
-/// D26 and D41: version 5 carries the book's version and the store's
+/// Version 5 carries the book's version and the store's
 /// layout, and the records are read in one read on a worker.
 void main() {
   late Directory directory;
@@ -202,7 +202,7 @@ void main() {
   });
 
   test('saves made while the backup reads go in at once: the backup is '
-      'still the book at one revision (WP4-L10)', () async {
+      'still the book at one revision', () async {
     source.write((w) {
       for (var i = 0; i < 20000; i++) {
         w.put('entry', 'n$i', '{"amount":$i}');

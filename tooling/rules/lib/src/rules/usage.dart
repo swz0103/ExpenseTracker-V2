@@ -323,8 +323,7 @@ final class TextLiterals extends FileRule {
 /// the design system's and the modules'), through
 /// `ShownAmounts` (`money`, `moneyIn`, `shares`), which knows whether
 /// amounts are hidden and in what currency; a `groupDigits(` call
-/// anywhere else writes a figure by hand and says no currency (review 54
-/// #1, the shape of review 41 #2).
+/// anywhere else writes a figure by hand and says no currency.
 final class GroupDigitsByHand extends FileRule {
   const GroupDigitsByHand();
 

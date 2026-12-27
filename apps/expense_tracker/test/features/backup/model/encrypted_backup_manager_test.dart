@@ -51,12 +51,12 @@ void main() {
   };
 
   test('the copy for Android\'s backup is written again after a reset of '
-      'the keys, the ledger unchanged (review 22 finding 2)', () async {
+      'the keys, the ledger unchanged', () async {
     final startup = startupIn('cloud-reset');
     await startup.setUp(password);
     final before = EncryptedBackupManager(startup, vaultOf(startup));
     // One counted write: revision 1. The re-keyed copy goes on from it,
-    // the reset counted as a change: revision 2 (review 26).
+    // the reset counted as a change: revision 2.
     vaultOf(startup).store.write((w) => w.setMeta('note', 1));
     expect(before.revision, 1);
     expect(await before.keepCloudCopy(), isTrue);
@@ -78,7 +78,7 @@ void main() {
   });
 
   test('a backup taken before a reset is older than the ledger after it, '
-      'however few changes came before (review 26)', () async {
+      'however few changes came before', () async {
     final startup = startupIn('older-after-reset');
     await startup.setUp(password);
     for (var i = 0; i < 5; i++) {
@@ -102,7 +102,7 @@ void main() {
   });
 
   test('a restored book stands one past the higher of the ledger it '
-      'replaces and the backup, so a new backup is due (D115)', () async {
+      'replaces and the backup, so a new backup is due', () async {
     final startup = startupIn('restore-revision');
     final code = await startup.setUp(password);
     final before = EncryptedBackupManager(startup, vaultOf(startup));
@@ -155,9 +155,9 @@ void main() {
     vaultOf(startup).close();
   });
 
-  test('COR-02: the app\'s own weekly backup taken while the clock was a '
-      'year on does not stop the next ones once the clock is put right; '
-      'COR-06: those kept are the newest of days, weeks and months', () async {
+  test('the app\'s own weekly backup taken while the clock was a '
+      'year on does not stop the next ones once the clock is put right: '
+      'those kept are the newest of days, weeks and months', () async {
     final startup = startupIn('own-clock');
     await startup.setUp(password);
     final store = vaultOf(startup).store;
@@ -173,7 +173,7 @@ void main() {
     // Put right: due at once, though the ledger did not change.
     final right = DateTime.utc(2026, 10, 3, 4);
     at(right);
-    // Review 142 LOW-7: what shows the count is told once one is written
+    // What shows the count is told once one is written
     // (and those let go are gone), never when none was due.
     var told = 0;
     manager.ownBackupsChanged.addListener(() => told++);
@@ -199,14 +199,14 @@ void main() {
     expect(kept.length, lessThanOrEqualTo(7 + 4 + 6 + 1));
     expect(kept, contains(written[12]));
     expect(kept, isNot(contains(written[22])));
-    // Review 134 #5: the settings say how many, and how big.
+    // The settings say how many, and how big.
     final own = (await manager.ownBackups())!;
     expect(own.count, kept.length);
     expect(own.bytes, kept.fold<int>(0, (n, p) => n + File(p).lengthSync()));
     vaultOf(startup).close();
   });
 
-  test('PRF-07: a backup that does not read through to its end lets none '
+  test('a backup that does not read through to its end lets none '
       'go and is taken away', () async {
     final startup = startupIn('own-verify');
     await startup.setUp(password);
@@ -275,7 +275,7 @@ void main() {
       ),
     );
     await ledger.settled;
-    // The same day: the newest of the day stays (COR-06).
+    // The same day: the newest of the day stays.
     final weekly = await backupManager.backUpIfDue(every: Duration.zero);
     expect(weekly, isNotNull);
     expect(
@@ -429,7 +429,7 @@ void main() {
     phone.lock();
   });
 
-  group('two backups asked for at once (F65)', () {
+  group('two backups asked for at once', () {
     // Every backup is taken at the same millisecond, as two asked for in
     // one tick are.
     setUp(() => AppClock.use(clock));
@@ -488,7 +488,7 @@ void main() {
     });
   });
 
-  group('the fingerprint switch (F39)', () {
+  group('the fingerprint switch', () {
     /// A ledger with a password on a phone that has a fingerprint key.
     Future<(Startup, EncryptedBackupManager)> onPhone(String name) async {
       final plain = startupIn(name);

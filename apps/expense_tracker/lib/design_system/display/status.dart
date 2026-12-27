@@ -29,7 +29,7 @@ export 'package:design/words/status_words.dart';
 /// 今天繳款 or 已逾期 2 天, short enough for an account card's line; read
 /// out with the due day and the days left or late. The days count to the
 /// day it can be paid without being late (`payBy`), as the rule does. The
-/// same words on the card's page, the account list and 總覽 (D22).
+/// same words on the card's page, the account list and 總覽.
 StatusLook cardBillLook(CardBillStatus status) => switch (status) {
   BillNotYetBilled() => const StatusLook(
     id: 'notBilled',

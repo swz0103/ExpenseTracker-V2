@@ -1,6 +1,6 @@
 import 'package:design/display/amount.dart';
 
-/// The words of the quick menu a long press on a record opens (H2), and
+/// The words of the quick menu a long press on a record opens, and
 /// of the bar over records picked.
 abstract final class RecordMenuWords {
   static const changeCategory = '改分類';

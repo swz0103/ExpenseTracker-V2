@@ -37,7 +37,7 @@ void main() {
     expect(typed(['1', '2', 'C']).expression, '');
   });
 
-  group('ENT-04: amount says what is kept, or why nothing is', () {
+  group('amount says what is kept, or why nothing is', () {
     test('an amount in minor units', () {
       // 120 + 35 = 155.
       expect(typed(['1', '2', '0', '+', '3', '5']).amount, const AmountOk(155));
@@ -75,7 +75,7 @@ void main() {
     });
   });
 
-  test('review 50 6: no digit past the scale is taken, so nothing typed is '
+  test('no digit past the scale is taken, so nothing typed is '
       'rounded away; the scale is the currency\'s', () {
     final usd = AmountKeys('', scale: 2);
     for (final k in ['1', '.', '0', '0', '5', '+', '2', '.', '5', '0', '0']) {

@@ -7,7 +7,7 @@ import '../../../baseline/baseline_ledger.dart';
 import '../../../support/seeded_book.dart' as seeded;
 
 /// Every entry before the one being written, every stock's: what the sale
-/// form replayed before it read one stock's trades alone (review 19 4.1).
+/// form replayed before it read one stock's trades alone.
 List<Entry> _everyTradeBefore(ComposeForm form) {
   final ledger = form.ledger;
   final changed = form.editing;
@@ -155,7 +155,7 @@ void main() {
     expect(form.saleCost, 121020);
   });
 
-  group('what a trade is held against (A56, F28, F58, F60)', () {
+  group('what a trade is held against', () {
     late Ledger book;
     late ComposeForm form;
     setUp(() {

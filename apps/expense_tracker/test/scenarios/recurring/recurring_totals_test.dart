@@ -4,7 +4,7 @@ import 'package:ledger_recurring/ledger_recurring.dart';
 import 'package:ledger_recurring/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 54 7: the recurring screens' sums, in NT$ at today's rate.
+/// The recurring screens' sums, in NT$ at today's rate.
 void main() {
   const rent = Recurring(
     id: 'rent',
@@ -74,13 +74,13 @@ void main() {
       5: [Due(netflix, day5, null)],
     };
     expect(totalsOf(l).toCome(settled), 480);
-    // A day's spending, its income apart (R87-4): 480, and 50,000.
+    // A day's spending, its income apart: 480, and 50,000.
     expect(totalsOf(l).onDay(plan[5]!, income: false), 480);
     expect(totalsOf(l).onDay(plan[5]!, income: true), 50000);
   });
 
   test('a year of each spending item; one with no rate is left out of the '
-      'rows (review 81 #1) and named', () {
+      'rows and named', () {
     final totals = totalsOf(book());
     // Rent 12,000 x 12 = 144,000; Netflix 480 x 12 = 5,760.
     expect(totals.yearlyRows, [(rent, 144000), (netflix, 5760)]);
@@ -88,7 +88,7 @@ void main() {
     expect(totals.unrated, [yen]);
   });
 
-  group('review 67', () {
+  group('totals by period', () {
     Ledger book(List<Recurring> r, {Map<String, double> rates = const {}}) =>
         Ledger(
           today: DateTime.utc(2026, 12, 1),
@@ -106,7 +106,7 @@ void main() {
     RecurringTotals totalsOf(Ledger l) =>
         RecurringTotals(LedgerRecurring(l), today: l.today);
 
-    test('1 (R67-3): 一年下來 and 本月合計 leave out the days let go', () {
+    test('1: 一年下來 and 本月合計 leave out the days let go', () {
       final nf = Recurring(
         id: 'nf',
         name: 'Netflix',

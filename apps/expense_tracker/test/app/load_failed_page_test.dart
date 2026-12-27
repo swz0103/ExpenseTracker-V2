@@ -28,7 +28,7 @@ void main() {
   });
 
   testWidgets('a damaged file says so, offers a restore and copies the '
-      'diagnostics (D94)', (tester) async {
+      'diagnostics', (tester) async {
     final pressed = <String>[];
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

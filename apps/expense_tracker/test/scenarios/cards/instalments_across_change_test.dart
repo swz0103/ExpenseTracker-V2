@@ -3,7 +3,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_cards/testing.dart';
 
-/// Review 104 #3: a plan running when the card's billing days change
+/// A plan running when the card's billing days change
 /// bills one instalment on every statement after, on the new days.
 void main() {
   DateTime d(int month, int day) => DateTime.utc(2026, month, day);
@@ -163,7 +163,7 @@ void main() {
   });
 
   test('a plan imported near the year 9999 reads, its last periods billed '
-      'on the last close there (review 106 #3)', () {
+      'on the last close there', () {
     final ledger = Ledger(
       today: DateTime.utc(9999, 12, 20),
       accounts: const [

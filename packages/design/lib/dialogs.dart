@@ -10,7 +10,7 @@ import 'shape.dart';
 import 'spacing.dart';
 import 'words/words.dart';
 
-// The panels in the middle of the screen that ask or tell (WP-E): one
+// The panels in the middle of the screen that ask or tell: one
 // frame, one block of a short title with what it means under it, and one
 // kind of choice along the bottom. No screen opens a dialog of its own (a
 // rule in app_design_syntax_test): it asks through [confirm], [askText] or
@@ -579,7 +579,7 @@ Future<void> showImage(
   builder: (context) => Dialog(
     insetPadding: const EdgeInsets.all(Space.s3),
     clipBehavior: Clip.antiAlias,
-    // Said as it opens, and what a tap does (A56, F64).
+    // Said as it opens, and what a tap does.
     child: Semantics(
       scopesRoute: true,
       namesRoute: true,

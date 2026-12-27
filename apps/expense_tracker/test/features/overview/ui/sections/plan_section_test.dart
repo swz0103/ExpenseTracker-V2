@@ -13,8 +13,8 @@ import '../../../../support/large_book.dart';
 
 import '../../../../support/places.dart';
 
-/// 總覽's budget card (review 16: 本月超支 with the amount over), and
-/// how it stands beside 下一筆扣款 (review 140, R140-7; 首頁, 2026-12-20).
+/// 總覽's budget card (本月超支 with the amount over), and
+/// how it stands beside 下一筆扣款 (首頁, 2026-12-20).
 void main() {
   setUpAll(loadFonts);
 
@@ -51,8 +51,8 @@ void main() {
     expect(find.textContaining(RegExp(r'\d{4,}%')), findsNothing);
   });
 
-  // Asked at every text size, as every row of figure cards is (review
-  // 140, R140-7). 下一筆扣款 shows one item's amount since 首頁 (2026-12-20),
+  // Asked at every text size, as every row of figure cards is.
+  // 下一筆扣款 shows one item's amount since 首頁 (2026-12-20),
   // not the sum due, so a large book's figures stay side by side on a
   // small phone too, neither shrunk by more than a tenth.
   for (final (name, book) in [
@@ -72,7 +72,7 @@ void main() {
 
   // 總覽's budget card reads the whole budget as the service gives it
   // (wholeBudget): what is spent, what it allows and the share used, the
-  // numbers 更多, the home widget and 預算管理 read (review 159, R159-9).
+  // numbers 更多, the home widget and 預算管理 read.
   for (final quarters in [1, 3, 5]) {
     testWidgets('spent at $quarters quarters of the whole budget: the card '
         "shows the service's share and what is left or over", (tester) async {

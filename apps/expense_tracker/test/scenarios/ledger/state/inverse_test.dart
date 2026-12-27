@@ -137,7 +137,7 @@ void main() {
   test('D2 delete -> trash restore restores', () {
     final r = inverse('D2 delete->trash restore', (l, t) {
       final s0 = state(l);
-      // A purchase goes with its refunds, and comes back with them (D127).
+      // A purchase goes with its refunds, and comes back with them.
       final going = 1 + l.entries.refundsOf(t.id).length;
       if (l.entryCommands.remove(t.id) == null) return null;
       if (l.trash.all.length != going) {
@@ -299,7 +299,7 @@ void main() {
         recurring: l.recurring.all,
         rates: const {'USD': 32.0},
       );
-      // More than one day waiting is confirmed first (D61): confirmed.
+      // More than one day waiting is confirmed first: confirmed.
       final due = lx.recurringCommands.bookDue();
       var n = due.booked;
       for (final h in due.held) {
@@ -374,7 +374,7 @@ void main() {
     l.entryCommands.removeAll(ids);
     for (final id in newAccounts) {
       // Only the trash names it: said, and emptied with it, as the
-      // account form does (D78).
+      // account form does.
       expect(l.accountCommands.usedOutsideTrash(id), isFalse);
       final trashed = l.accountCommands.trashedNaming(id);
       expect(trashed, isNotEmpty);

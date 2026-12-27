@@ -36,7 +36,7 @@ void main() {
   });
 
   test('only the test app has the made-up book in the encrypted ledger, and '
-      'no release of it makes one (D219)', () {
+      'no release of it makes one', () {
     bool madeUp(String library) => library.contains('/demo/');
     expect(reachable('lib/main.dart').where(madeUp), isEmpty);
     final libraries = reachable('lib/main_dev.dart');

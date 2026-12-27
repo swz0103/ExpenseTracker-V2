@@ -86,7 +86,7 @@ void main() {
   });
 
   testWidgets('from a month gone by, that month\'s use against what it '
-      'allowed (A56, G14)', (tester) async {
+      'allowed', (tester) async {
     final book = FakeBook(
       today: DateTime.utc(2026, 10, 10),
       entries: [spend('a', 1200), spend('b', 300, month: 9)],

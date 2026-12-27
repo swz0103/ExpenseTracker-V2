@@ -47,7 +47,7 @@ void main() {
     );
   });
 
-  test('R145-6: a lot of cost or units below zero is a mistake of the '
+  test('a lot of cost or units below zero is a mistake of the '
       'caller, caught where it is made (rounded half away from zero, it '
       'would round otherwise than before)', () {
     expect(
@@ -99,7 +99,7 @@ void main() {
     expect(after.basisLowered, BigInt.from(100));
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     test('a whole share is 10^12 units', () {
       expect(unitsPerShare, BigInt.parse('1000000000000'));
     });
@@ -224,7 +224,7 @@ void main() {
     });
   });
 
-  test('review 54 6: reratioUnits gives whole units, else null', () {
+  test('reratioUnits gives whole units, else null', () {
     // 3 units at 2 for 1: 6; 4 at 3 for 2: 4 x 3 / 2 = 6.
     expect(reratioUnits(BigInt.from(3), 2, 1), BigInt.from(6));
     expect(reratioUnits(BigInt.from(4), 3, 2), BigInt.from(6));

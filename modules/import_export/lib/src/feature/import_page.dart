@@ -71,49 +71,47 @@ class _ImportPageState extends State<ImportPage> {
   Import? _found;
 
   /// The days read, by whether their lines are shown: the latest day and
-  /// any with a line to decide on (D147) at first, then as the person
+  /// any with a line to decide on at first, then as the person
   /// leaves them, a reading of the file another way too.
   final _opened = <DateTime, bool>{};
 
-  /// How the person chose to read the file's 支出 in the preview (review
-  /// 70, 2); null for the way found from its lines.
+  /// How the person chose to read the file's 支出 in the preview;
+  /// null for the way found from its lines.
   SpendingSigns? _signs;
 
   /// What the positive amounts of a file with no 類型 column are, as the
-  /// person said for this file (D155): asked again for each file read,
+  /// person said for this file: asked again for each file read,
   /// never kept beyond it.
   UntypedReading? _untyped;
 
   /// The account the person chose for each name of the file that is more
-  /// than one of the book's ([Import.asking], COR-01), by id: for this
+  /// than one of the book's ([Import.asking]), by id: for this
   /// file only, asked again for each file read.
   var _chosenAccounts = <AccountKey, String>{};
 
   /// The first lines of each question asked of this file, by its key:
-  /// what a choice made is told by once its question is gone (review
-  /// 121, R121-2).
+  /// what a choice made is told by once its question is gone.
   var _askedLines = <AccountKey, List<LineExample>>{};
 
   /// The lines of the file unticked, left out of the import, by their
   /// line in the file ([Import.lineOf]): a reading the other way may make
   /// more or fewer entries of the file, so a place would name another
-  /// line (review 83, 3). The lines the person decides on (D147) start
+  /// line. The lines the person decides on start
   /// here.
   final _left = <int>{};
 
-  /// The lines of [_left] D147 unticked on the latest read, the person
+  /// The lines of [_left] unticked as doubtful on the latest read, the person
   /// not having touched them since: a flip of the reading drops them, as
-  /// its lines are flagged anew (review 80, 5).
+  /// its lines are flagged anew.
   final _leftAsDoubtful = <int>{};
 
-  /// The lines decided on (D147), by their line in the file, booked the
-  /// other way: by line, as [_left], so a read again keeps them (review
-  /// 110, R110-7).
+  /// The lines decided on, by their line in the file, booked the
+  /// other way: by line, as [_left], so a read again keeps them.
   final _otherWay = <int>{};
 
   /// The lines the person ticked, unticked or read the other way
   /// themselves: kept as decided when the file is read again for another
-  /// 沒填帳戶時 account (review 110, R110-7).
+  /// 沒填帳戶時 account.
   final _decided = <int>{};
 
   /// The ids of [found]'s entries on the lines read the other way.
@@ -143,7 +141,7 @@ class _ImportPageState extends State<ImportPage> {
 
   /// What the read shown ([_found]) was read with: put back when a later
   /// read fails, so the card never names an account, or a reading, other
-  /// than the one its lines are booked with (review 113, R113-3).
+  /// than the one its lines are booked with.
   ({
     String text,
     String account,
@@ -154,7 +152,7 @@ class _ImportPageState extends State<ImportPage> {
   _shownWith;
 
   /// What was read of a file with no 類型, focused once answered, so a
-  /// screen reader lands on it (review 110, R110-5).
+  /// screen reader lands on it.
   final _readFocus = FocusNode(debugLabel: 'importUntypedRead');
 
   @override
@@ -164,11 +162,11 @@ class _ImportPageState extends State<ImportPage> {
   }
 
   /// Reads [_text] again; [keepLeft] keeps the lines the person unticked,
-  /// as a flip of the reading does (the same lines, read the other way:
-  /// review 73 #5, by line: review 83, 3); [keepDecided] keeps every line
-  /// the person decided on, a D147 one read the other way included, as
-  /// another 沒填帳戶時 account reads the same lines (review 110, R110-7).
-  /// A file that cannot be read is said so and recorded (R110-8), and
+  /// as a flip of the reading does (the same lines, read the other way,
+  /// by line); [keepDecided] keeps every line
+  /// the person decided on, a doubtful one read the other way included, as
+  /// another 沒填帳戶時 account reads the same lines.
+  /// A file that cannot be read is said so and recorded, and
   /// what the read shown was read with is put back ([_shownWith]).
   Future<void> _read({bool keepLeft = false, bool keepDecided = false}) async {
     final book = widget.book.importBook();
@@ -196,8 +194,8 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     if (!mounted || reading != _reading) return;
-    // An answer the read did not follow is never shown as chosen (review
-    // 129, R129-3): asked again if its question still is.
+    // An answer the read did not follow is never shown as chosen:
+    // asked again if its question still is.
     if (found.stale.isNotEmpty) {
       _chosenAccounts = {
         for (final MapEntry(:key, :value) in _chosenAccounts.entries)
@@ -313,7 +311,7 @@ class _ImportPageState extends State<ImportPage> {
       if (mounted) {
         showNote(
           context,
-          // Over the import's cap: not copied in, so not read (review 60).
+          // Over the import's cap: not copied in, so not read.
           switch (looks.fileTooLarge(error)) {
             final maxBytes? => importFileTooLargeWords(maxBytes),
             null => importUnreadableFileWords,
@@ -346,13 +344,13 @@ class _ImportPageState extends State<ImportPage> {
     );
     if (picked == null || !mounted) return;
     _account = picked;
-    // The same lines, on another account: every decision kept (R110-7).
+    // The same lines, on another account: every decision kept.
     await _read(keepDecided: true);
   }
 
   /// The account [id]: one the import adds first, as the book has it not
-  /// yet, so a line of it shows in its currency and by its name (review
-  /// 121, R121-5); else the book's.
+  /// yet, so a line of it shows in its currency and by its name;
+  /// else the book's.
   Account _accountOf(String id) {
     for (final a in _found?.accounts ?? const <Account>[]) {
       if (a.id == id) return a;
@@ -362,7 +360,7 @@ class _ImportPageState extends State<ImportPage> {
 
   /// What is ticked of what was read.
   Import? get _chosen {
-    // Each line the person decides on read the way chosen (D147).
+    // Each line the person decides on read the way chosen.
     final found = _found?.readOtherWay(_otherWayIn(_found!));
     if (found == null) return null;
     return found.only({
@@ -378,7 +376,7 @@ class _ImportPageState extends State<ImportPage> {
     }
     // Asked first only when it adds so many accounts and categories that
     // a file read wrong is likelier, each of them to remove one by one
-    // after; any other import is told with 復原 (D82).
+    // after; any other import is told with 復原.
     if (chosen.addsMany &&
         !await confirm(
           context,
@@ -391,8 +389,7 @@ class _ImportPageState extends State<ImportPage> {
     // What the ledger refuses, such as a sale of shares not held by then,
     // is said here and nothing is added.
     late final void Function() undo;
-    // The marks the book took: one gone or marked meanwhile is not
-    // (review 97, R97-5).
+    // The marks the book took: one gone or marked meanwhile is not.
     var marked = 0;
     if (!widget.book.looks.refusalShown(
       context,
@@ -404,10 +401,9 @@ class _ImportPageState extends State<ImportPage> {
     )) {
       return;
     }
-    // Told with 復原, which takes the import back, not asked first (D82).
+    // Told with 復原, which takes the import back, not asked first.
     if (chosen.entries.isEmpty && marked == 0) {
-      // Nothing changed: said so, with no 復原 that would do nothing
-      // (review 100, R100-7).
+      // Nothing changed: said so, with no 復原 that would do nothing.
       showNote(context, importNothingMarkedWords);
     } else {
       showUndo(context, importDoneWords(chosen.entries.length, marked), undo);
@@ -418,7 +414,7 @@ class _ImportPageState extends State<ImportPage> {
   /// Whether the entry at [index] is booked by 匯入: shown as what
   /// [_chosen] keeps, so a refund whose purchase of the file is left out
   /// never shows ticked, after a re-read or a flip of the file's signs
-  /// too (review 100, R100-2).
+  /// too.
   bool _ticked(int index) {
     final ids = _tickedIds ??= {
       for (final e in _chosen?.entries ?? const <Entry>[]) e.id,
@@ -438,8 +434,7 @@ class _ImportPageState extends State<ImportPage> {
 
   /// Ticks the entry at [index], or unticks it, as shown. A purchase of
   /// the file unticked unticks its refunds in the file; a refund ticked
-  /// ticks its purchase: one is not booked without the other (review 91,
-  /// R91-4).
+  /// ticks its purchase: one is not booked without the other.
   void _toggle(int index) {
     final ticked = _ticked(index);
     setState(() {
@@ -461,7 +456,7 @@ class _ImportPageState extends State<ImportPage> {
     });
   }
 
-  /// Books the line of [id] the other way, and ticks it (D147).
+  /// Books the line of [id] the other way, and ticks it.
   void _flipLine(String id, int index) => setState(() {
     final line = _found!.lineOf(index);
     if (!_otherWay.remove(line)) _otherWay.add(line);
@@ -471,8 +466,8 @@ class _ImportPageState extends State<ImportPage> {
   });
 
   /// Whether [found] waits for the person, nothing read yet: a file with
-  /// no 類型 not yet told what its positive amounts are (D155), or a name
-  /// of more than one account not yet told which (COR-01).
+  /// no 類型 not yet told what its positive amounts are, or a name
+  /// of more than one account not yet told which.
   static bool _waiting(Import found) =>
       found.untyped && found.reading == null || found.asking.isNotEmpty;
 
@@ -514,8 +509,8 @@ class _ImportPageState extends State<ImportPage> {
                     ]),
             ),
             // Nothing is imported before a file with no 類型 says what its
-            // positive amounts are (D155), nor before each name of more
-            // than one account is said (COR-01).
+            // positive amounts are, nor before each name of more
+            // than one account is said.
             if (found != null && !_waiting(found) && !_empty(found)) _bottom(),
           ],
         ),
@@ -536,8 +531,7 @@ class _ImportPageState extends State<ImportPage> {
       found.entries.isEmpty && found.marking.isEmpty;
 
   /// What the person says before the file is read: what its positive
-  /// amounts are (D155), and which account a name of more than one is
-  /// (COR-01).
+  /// amounts are, and which account a name of more than one is.
   List<Widget> _asked(Import found) => [
     const ImportSteps(2),
     Text(importUntypedWaitingWords(found.waiting), style: mutedSmall),
@@ -551,7 +545,7 @@ class _ImportPageState extends State<ImportPage> {
 
   /// Nothing read that can be added: why, what a file looks like when it
   /// has not the columns it must, and another go. Another account is
-  /// offered only where this one is why (A56, F37).
+  /// offered only where this one is why.
   List<Widget> _nothing(Import found) {
     final problems = found.problems;
     final why = problems.length == 1 ? problems.single : null;
@@ -612,12 +606,12 @@ class _ImportPageState extends State<ImportPage> {
         if (chosen.accounts.length + chosen.categories.length > 0)
           _addedTile(chosen),
         if (found.reading case final reading?) _untypedTile(reading),
-        // The way the file's 支出 below zero are read (D139).
+        // The way the file's 支出 below zero are read.
         if (found.negativeSpending && found.signs != SpendingSigns.none)
           _signsTile(found),
       ]),
       // Read as spending, a file mostly of negative amounts: likely the
-      // other way round (review 110, R110-6).
+      // other way round.
       if (caution) _caution(importUntypedCautionWords),
       if (chosen.addsMany)
         _caution(
@@ -724,8 +718,8 @@ class _ImportPageState extends State<ImportPage> {
     );
   }
 
-  /// What the positive amounts of a file with no 類型 were said to be
-  /// (D155), said as it changes (review 110, R110-5); a tap reads them
+  /// What the positive amounts of a file with no 類型 were said to be,
+  /// said as it changes; a tap reads them
   /// the other way.
   Widget _untypedTile(UntypedReading reading) => Focus(
     focusNode: _readFocus,
@@ -751,14 +745,14 @@ class _ImportPageState extends State<ImportPage> {
   );
 
   /// Reads the file with its positive amounts [as], the unticked lines
-  /// kept: the same lines read the other way (review 110, R110-3).
+  /// kept: the same lines read the other way.
   Future<void> _readUntyped(UntypedReading as) async {
     _untyped = as;
     await _read(keepLeft: true);
     if (mounted) _readFocus.requestFocus();
   }
 
-  /// What the file's 支出 below zero are read as (D139); a tap reads the
+  /// What the file's 支出 below zero are read as; a tap reads the
   /// file again the other way.
   Widget _signsTile(Import found) => ImportTile(
     key: Keys.importFlipSigns,
@@ -785,7 +779,7 @@ class _ImportPageState extends State<ImportPage> {
     ),
   );
 
-  /// A name of more than one account: which, asked first (COR-01); once
+  /// A name of more than one account: which, asked first; once
   /// said, what was chosen, to choose again.
   Widget _accountChoices(Import found) => ImportAccountChoices(
     asking: found.asking,
@@ -794,7 +788,7 @@ class _ImportPageState extends State<ImportPage> {
     added: [...found.accounts, for (final q in found.asking) ...q.among],
     examples: _askedLines,
     // The questions shown are of the file last read: none taken while
-    // another is read (review 118, R118-5).
+    // another is read.
     enabled: _shownWith?.text == _text,
     onChoose: (key, id) {
       if (_shownWith?.text != _text) return;
@@ -808,7 +802,7 @@ class _ImportPageState extends State<ImportPage> {
     },
   );
 
-  /// The line of [e], at [i]. One the person decides on (D147) says why,
+  /// The line of [e], at [i]. One the person decides on says why,
   /// and a tick books it as shown: income at first, spending once changed
   /// below it; one the book would refuse as spending offers no change.
   Widget _row(Entry e, int i) {
@@ -838,7 +832,7 @@ class _ImportPageState extends State<ImportPage> {
       onTap: () => _toggle(i),
       notes: [
         ?doubt?.reason,
-        // Whether its worth at home is an estimate (D123).
+        // Whether its worth at home is an estimate.
         if (found.estimated[e.id] case final how?)
           importEstimatedWords(how, oldBoard: looks.boardTooOld),
       ],
@@ -871,7 +865,7 @@ class _ImportPageState extends State<ImportPage> {
             ? importMarkOnlyWords(marked)
             : ImportPageWords.noneTicked,
         color: none ? null : AppColors.accent,
-        // A line left out may still be an answer to keep (R88-1, R94-2).
+        // A line left out may still be an answer to keep.
         onTap: none ? null : _add,
       ),
     );

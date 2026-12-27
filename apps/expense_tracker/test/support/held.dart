@@ -33,7 +33,7 @@ final class Held<T> {
 /// windows of [window] beside the sample, this isolate idle, not across
 /// the sample: the work measured runs its own workers and collector
 /// threads, which make tasks wait for a core even on an idle host (17–37%
-/// PSI while a book of 100,000 opens on four cores, FIX-R24), while what
+/// PSI while a book of 100,000 opens on four cores), while what
 /// another program does goes on across the windows too. The PSI across
 /// the sample is printed, not judged. Steal, which the work itself
 /// cannot cause, is judged across the whole span.

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'held.dart';
 
-/// How a timing gate is judged (audit TST-01, R136-3): [measure] takes
+/// How a timing gate is judged: [measure] takes
 /// the gate's samples and gives its verdict; over its limit, the samples
 /// are taken once more and the gate fails only when over it twice in a
 /// row, so a shared runner's one slow moment does not fail a pull request
@@ -25,7 +25,7 @@ Future<void> timingGate(
   var result = await measure();
   if (result.verdict == ShareVerdict.fail) {
     say(result.describe(name));
-    say('$name: OVER ITS LIMIT ONCE, measured again (TST-01)');
+    say('$name: OVER ITS LIMIT ONCE, measured again');
     result = await measure();
   }
   expectShare(result, name, environment: environment);

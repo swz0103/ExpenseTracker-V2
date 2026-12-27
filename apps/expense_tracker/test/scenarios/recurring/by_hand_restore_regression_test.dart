@@ -1,4 +1,4 @@
-/// Review 73 #3a-c, as regression tests: Recurring.byHand when a linked
+/// As regression tests: Recurring.byHand when a linked
 /// hand entry is deleted, put back, unlinked or its day booked again.
 library;
 
@@ -50,7 +50,7 @@ void main() {
       if (e.date == d && e.recurring == 'netflix') e,
   ].length;
 
-  test('R73-3a: a linked hand entry deleted, its day booked again, then '
+  test('a linked hand entry deleted, its day booked again, then '
       'put back from the trash: one booking of the day', () {
     final l = book(monthly, [
       hand('b10', oct5, recurring: 'netflix'),
@@ -66,7 +66,7 @@ void main() {
     expect(on(l, nov5), 1);
   });
 
-  test('R73-3b: a weekly item: deleting and putting back the linked hand '
+  test('a weekly item: deleting and putting back the linked hand '
       'entry does not unskip another day of the month', () {
     final weekly = Recurring(
       id: 'netflix',
@@ -96,7 +96,7 @@ void main() {
     expect(on(l, nov12), 0);
   });
 
-  test('R73-3c: a byHand day left behind after the link is dropped makes a '
+  test('a byHand day left behind after the link is dropped makes a '
       'later deletion of the auto booking come back', () {
     final l = book(monthly, [
       hand('b10', oct5, recurring: 'netflix'),

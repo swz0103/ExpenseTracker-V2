@@ -8,7 +8,7 @@ class FileTooLarge(val maxBytes: Long) : Exception("The chosen file is over $max
 
 /**
  * Copies a chosen file into the cache, but never more than the app would
- * take (review 56): a multi-GB video picked by mistake must not fill the
+ * take: a multi-GB video picked by mistake must not fill the
  * phone before the app can refuse it. The size a provider reports is
  * checked first, and the copy itself stops past the limit, since a
  * provider may not know the size or may report it wrongly.
@@ -30,7 +30,7 @@ object CappedCopy {
     const val PIECE = 64 * 1024
 
     /**
-     * The one capped read of the app's native side (review 155, R155-8):
+     * The one capped read of the app's native side:
      * [input] to [output] a piece ([PIECE]) at a time, counted in bytes,
      * as the app counts its own caps; what [tooLarge] makes is thrown,
      * before writing it, once a piece would take it past [maxBytes].
@@ -50,7 +50,7 @@ object CappedCopy {
 
     /**
      * All of a server's answer [input], or [AnswerTooLarge] once it is past
-     * [maxBytes] (SEC-05): read a piece at a time, so an error page or a
+     * [maxBytes]: read a piece at a time, so an error page or a
      * proxy's answer of any size is never held whole by a background job.
      */
     fun answer(input: InputStream, maxBytes: Int): ByteArray {

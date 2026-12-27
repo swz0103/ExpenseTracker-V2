@@ -17,7 +17,7 @@ typedef SaveText = Future<bool> Function(String name, String text);
 /// set aside, what kept the book shut, and the error log), saved with
 /// [save], and says how it went. The one way of it for every page that
 /// cannot reach 設定 › 關於 › 診斷: the held upgrade, the rows set aside,
-/// and the lock and welcome views' failure lines (review 31).
+/// and the lock and welcome views' failure lines.
 Future<void> exportDiagnostics(
   BuildContext context,
   SaveText save, {

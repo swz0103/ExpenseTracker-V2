@@ -4,7 +4,7 @@ import '../../../core/messages/flow_messages.dart';
 /// The transfer [id] that settles [account] before it is archived: what
 /// is left in [balances] once what is dated ahead has come moves to
 /// [into], or a debt is paid from it, on the day of the last entry dated
-/// ahead or today when none is (D120).
+/// ahead or today when none is.
 Entry settlementOf(
   BalanceService balances,
   Account account,

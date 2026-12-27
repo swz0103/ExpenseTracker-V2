@@ -2,7 +2,7 @@ import 'package:ledger_trade_costs/calc/charges.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('the minimums default to NT\$20 and NT\$1 (D136)', () {
+  test('the minimums default to NT\$20 and NT\$1', () {
     expect(BrokerMinimums.standard.boardLot, defaultMinimumFee);
     expect(BrokerMinimums.standard.oddLot, defaultOddLotMinimumFee);
     expect(const BrokerMinimums(), BrokerMinimums.standard);

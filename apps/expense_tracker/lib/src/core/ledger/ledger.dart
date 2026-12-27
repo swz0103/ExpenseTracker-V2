@@ -66,7 +66,7 @@ export 'services/integrity_service.dart'
 export 'models/models.dart';
 
 // The narrow parts a model takes in place of the whole ledger
-// (docs/adr/0013-models-take-what-they-use.md).
+// (docs/architecture.md).
 export 'commands/category_commands.dart'
     show CategoryMerge, Merged, MergeRefused, MergeRefusal;
 export 'commands/undo.dart' show Undo;
@@ -204,7 +204,7 @@ final class Ledger extends ChangeNotifier {
   DateTime _day;
 
   /// The trash's count of time, kept with the book: one for as long as
-  /// the book is open, read again or not (review 134 #4).
+  /// the book is open, read again or not.
   TrashClock _trashClock;
 
   /// How many days more the trash keeps [trashed] (`TrashClock.daysLeft`).
@@ -212,7 +212,7 @@ final class Ledger extends ChangeNotifier {
 
   /// Tells the screens when the day has changed since they last looked,
   /// as when the app comes back the next morning; first, the trash looks
-  /// at the time and lets go of what it no longer keeps (D77, COR-03).
+  /// at the time and lets go of what it no longer keeps.
   void checkDay() {
     final now = today;
     _trashClock.observe();
@@ -220,7 +220,7 @@ final class Ledger extends ChangeNotifier {
     if (now == _day) return;
     _day = now;
     // A trade an old book dated later joins the holdings on its day: the
-    // stocks of those dated into the new day replayed (review 111, R111-2).
+    // stocks of those dated into the new day replayed.
     _holdings.turnDay(_entries, today: now);
     // What was worked out for yesterday, such as the last statement,
     // is worked out again.
@@ -253,7 +253,7 @@ final class Ledger extends ChangeNotifier {
   /// The forms put aside in the composer, kept across a restart.
   final DraftRepository _drafts;
 
-  /// The settings kept in the book, so its backups carry them (D146).
+  /// The settings kept in the book, so its backups carry them.
   final BookSettingsRepository _settings;
 
   /// The 隱藏金額 switch: amounts written as dots. Its changes reach the
@@ -285,7 +285,7 @@ final class Ledger extends ChangeNotifier {
   /// none, as for an entry whose account was never kept.
   Account account(String id) => _accounts.resolve(id);
 
-  /// The terms kept for loan [id]; null when none are kept (D142).
+  /// The terms kept for loan [id]; null when none are kept.
   LoanTerms? loanOf(String id) => _accounts.loanOf(id);
 
   Category category(String name) => _categories.byName(name);
@@ -369,7 +369,7 @@ final class Ledger extends ChangeNotifier {
   }
 
   /// Queues [batch], each account in it with the terms its loan keeps
-  /// now, so an account is never written without them (D142).
+  /// now, so an account is never written without them.
   void _keep(WriteBatch batch) =>
       _writes?.enqueue(batch.withLoans(_accounts.loanOf));
 
@@ -537,7 +537,7 @@ final class Ledger extends ChangeNotifier {
   );
 
   /// The records in an old shape, and those on 找不到的帳戶, kept as the
-  /// entries change (review 112, R112-4).
+  /// entries change.
   late final _review = ReviewIndex(
     entries: _entries,
     accounts: _accounts,
@@ -545,8 +545,8 @@ final class Ledger extends ChangeNotifier {
     leftOut: () => _holdings.leftOut,
   );
 
-  /// The records in an old shape the person should look at (decision
-  /// D47): each kept with today's figures, none changed; for a screen to
+  /// The records in an old shape the person should look at:
+  /// each kept with today's figures, none changed; for a screen to
   /// list, so they can be put right by hand. Whatever their day, as
   /// reading them off the whole book gives them (the tests' oracle,
   /// test/support/whole_book_review.dart); kept change by change, not
@@ -554,12 +554,11 @@ final class Ledger extends ChangeNotifier {
   List<review.NeedsReview> recordsNeedingReview() => _review.records;
 
   /// Works out what [recordsNeedingReview] reads ahead of its first ask,
-  /// a slice of the entries a step, [goOn] awaited before each (review
-  /// 148 R148-2).
+  /// a slice of the entries a step, [goOn] awaited before each.
   Future<void> prepareReview(Future<bool> Function() goOn) =>
       _review.prepare(goOn);
 
-  /// The records the book step moved to 找不到的帳戶 (D153) still on it,
+  /// The records the book step moved to 找不到的帳戶 still on it,
   /// whatever their day, in the order written.
   List<Entry> recordsMovedAside() => _review.moved;
 

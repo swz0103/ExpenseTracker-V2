@@ -12,7 +12,7 @@ const fullFeePerMillion = 1425;
 const _million = 1000000;
 
 /// The least fee a broker charges on a board lot, in NT$: the one source
-/// of NT$20 (review 52 #7).
+/// of NT$20.
 const defaultMinimumFee = 20;
 
 /// The shares in a board lot on Taiwan's exchanges: fewer is an odd lot.
@@ -26,7 +26,7 @@ const defaultOddLotMinimumFee = 1;
 /// figure typed is taken for a mistake.
 const highestMinimumFee = 1000;
 
-/// The least fees a broker charges (D136): on a board lot ([boardLot])
+/// The least fees a broker charges: on a board lot ([boardLot])
 /// and on an odd lot ([oddLot]), in whole NT$; NT$20 and NT$1 unless
 /// set. The one value the fee is worked out from and the settings keep.
 final class BrokerMinimums {

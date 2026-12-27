@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-/// ARC-06: `balance-net-worth` and `currency-fx` (tooling/rules/owners.yaml)
+/// `balance-net-worth` and `currency-fx` (tooling/rules/owners.yaml)
 /// are each worked out in one place. What would write a second copy is
 /// asked for by name, and only the owner, or a reader that only passes
 /// the question on, names it.
@@ -59,7 +59,7 @@ void main() {
       }),
       isEmpty,
     );
-    // Which side of the board a balance is valued at (D59).
+    // Which side of the board a balance is valued at.
     expect(
       using(RegExp(r'\bvaluationSide\('), {
         'packages/core/lib/src/foundation_values/fx.dart',
@@ -84,10 +84,10 @@ void main() {
     );
   });
 
-  test('the market data converts at a day\'s rate only (D58)', () {
+  test('the market data converts at a day\'s rate only', () {
     // An undated toHome / valueAtHome / convert read the rates map alone:
     // a currency only the dated table still kept was valued apart from
-    // net worth (recurring's worth, WP9-E2). Every conversion it answers
+    // net worth (recurring's worth). Every conversion it answers
     // takes a day, and the rate of that day by rateOn.
     final market = code['${app}repositories/market_data_repository.dart']!;
     expect(
@@ -118,8 +118,8 @@ void main() {
   });
 
   test('what is held and owed is summed by the one net worth alone', () {
-    // BalanceService.assets, cardDebt and loanDebt summed it again
-    // (review 32, 4.1): netWorth(day).held and owedBy say it.
+    // BalanceService.assets, cardDebt and loanDebt summed it again:
+    // netWorth(day).held and owedBy say it.
     final service = code['${app}services/balance_service.dart']!;
     expect(
       RegExp(r'\bget (assets|cardDebt|loanDebt)\b').hasMatch(service),

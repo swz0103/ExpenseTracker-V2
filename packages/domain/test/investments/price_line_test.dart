@@ -13,7 +13,7 @@ void main() {
     expect(() => line.add((day, 1)), throwsUnsupportedError);
   });
 
-  group('a split (A56, F61)', () {
+  group('a split', () {
     DateTime day(int d) => DateTime.utc(2025, 6, d);
     List<double> closes(PriceLine line) => [
       for (final (_, close) in line) (close * 100).round() / 100,

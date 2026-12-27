@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/places.dart';
 
-/// D82: an import is not asked about first; the note says how many came
+/// An import is not asked about first; the note says how many came
 /// in, and its 復原 takes all of it back, the accounts and categories it
 /// added with it.
 void main() {
@@ -46,9 +46,7 @@ void main() {
     expect(ledger.trash.all, isEmpty);
   });
 
-  testWidgets('R5/D123: a row worth at home at today\'s rate says so', (
-    tester,
-  ) async {
+  testWidgets('a row worth at home at today\'s rate says so', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData'
@@ -73,8 +71,8 @@ void main() {
     expect(find.text('新台幣金額以今日匯率估算'), findsOneWidget);
   });
 
-  testWidgets('D139: the preview says how the file writes its 支出, and '
-      'a tap reads it the other way (review 70, 2)', (tester) async {
+  testWidgets('the preview says how the file writes its 支出, and '
+      'a tap reads it the other way', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData'
@@ -133,8 +131,7 @@ void main() {
     expect(find.text(importSkippedDetail), findsNothing);
   });
 
-  testWidgets('a flip of the reading keeps the lines left out (review 73 '
-      '#5)', (tester) async {
+  testWidgets('a flip of the reading keeps the lines left out', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData'
@@ -165,7 +162,7 @@ void main() {
     expect(find.text('匯入 2 筆'), findsOneWidget);
   });
 
-  group('D147: a positive 支出 of a signed file with no purchase of the '
+  group('a positive 支出 of a signed file with no purchase of the '
       'same shop', () {
     Future<Ledger> pasted(WidgetTester tester) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -209,8 +206,7 @@ void main() {
     });
 
     testWidgets('read plain after a flip of the file, it is ticked as the '
-        'spending it then is, and flagged again flipped back (review 80, '
-        '5)', (tester) async {
+        'spending it then is, and flagged again flipped back', (tester) async {
       await pasted(tester);
       expect(find.text('匯入 3 筆'), findsOneWidget);
       await tester.tap(find.byKey(Keys.importFlipSigns));

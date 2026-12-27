@@ -1,7 +1,6 @@
-/// A loan's terms and what the book says of it (D142, D144, D145):
+/// A loan's terms and what the book says of it:
 /// kept by the app by the loan account's id, read by the loans module.
-/// Shared here so the app's ledger core and the module have one source
-/// (review 86, R86-4).
+/// Shared here so the app's ledger core and the module have one source.
 library;
 
 /// How a loan is paid back: the same each month (本息平均攤還), the same
@@ -12,28 +11,28 @@ enum LoanRepay { even, principal, interest }
 /// amount transferred into the loan.
 typedef LoanPayment = ({DateTime day, int amount});
 
-/// What a prepayment does to what is left (D145): the same payment over
+/// What a prepayment does to what is left: the same payment over
 /// fewer months ([shorten], 縮短年限), or the same months at a lower
 /// payment ([lower], 降低月付金).
 enum LoanPrepay { shorten, lower }
 
-/// The periods of a loan paid as the person counted them (D144, 目前已繳
+/// The periods of a loan paid as the person counted them (目前已繳
 /// 幾期): `periods` paid on `asOf`.
 typedef LoanAnchor = ({int periods, DateTime asOf});
 
-/// A repayment that says which period it pays (D144): its day, and the
+/// A repayment that says which period it pays: its day, and the
 /// period, counted from 1.
 typedef LoanMark = ({DateTime day, int period});
 
-/// A repayment that says no period (review 82, 1): its day, what it
+/// A repayment that says no period: its day, what it
 /// paid back, and whether it was booked whole, its interest inside
-/// (review 84, 6: a plain 轉帳, an import, a CSV row).
+/// (a plain 轉帳, an import, a CSV row).
 typedef LoanUnmarked = ({DateTime day, int amount, bool whole});
 
-/// What the last prepayment chose (D145): from `on`, `kind`; for
+/// What the last prepayment chose: from `on`, `kind`; for
 /// [LoanPrepay.shorten] the payment ([LoanRepay.even]) or the principal
 /// a month ([LoanRepay.principal]) the bank keeps, `keep`, always more
-/// than nothing. The months are never cut with it (review 82, 3): the
+/// than nothing. The months are never cut with it: the
 /// term ends when the balance at `keep` a month does, so deleting,
 /// reducing or undoing the prepayment's entry changes the end with it.
 typedef LoanPrepayChoice = ({LoanPrepay kind, DateTime on, int? keep});
@@ -41,14 +40,14 @@ typedef LoanPrepayChoice = ({LoanPrepay kind, DateTime on, int? keep});
 /// What a loan costs and how it is paid: its yearly interest in
 /// hundredths of a percent (215 is 2.15%), how many months it runs, how
 /// it is paid back, the account it is paid from and the day of its first
-/// payment ([start], D131: the months gone are counted from it), the day
-/// its rate, months or way of paying back last changed ([changedOn],
-/// review 76, 2: the payments before it count by the calendar, those
+/// payment ([start]: the months gone are counted from it), the day
+/// its rate, months or way of paying back last changed ([changedOn]:
+/// the payments before it count by the calendar, those
 /// after by amounts at the terms now), the periods the person said were
-/// paid ([anchor], D144) and what the last prepayment chose ([prepay],
-/// D145); each null when not given.
+/// paid ([anchor]) and what the last prepayment chose ([prepay]);
+/// each null when not given.
 ///
-/// Kept by the app, by the loan account's id (D142), and read by the
+/// Kept by the app, by the loan account's id, and read by the
 /// loans module: the account itself knows nothing of them.
 final class LoanTerms {
   const LoanTerms({
@@ -71,10 +70,10 @@ final class LoanTerms {
   final LoanAnchor? anchor;
   final LoanPrepayChoice? prepay;
 
-  /// What [prepay] was kept for (review 78, 6): the rate, months and way
+  /// What [prepay] was kept for: the rate, months and way
   /// of paying back, as one word. Read back beside terms an older app
   /// changed without knowing of it, it differs, and the choice is then
-  /// unknown. [changedOn] is not sealed (review 82, 5): an app that
+  /// unknown. [changedOn] is not sealed: an app that
   /// knows it but not the seal writes it right.
   String get seal => '${rate ?? ''}/${months ?? ''}/${repay?.name ?? ''}';
 
@@ -104,10 +103,10 @@ final class LoanTerms {
       prepay == null;
 }
 
-/// What the book and a loan's terms say of the loan today (D144): the
+/// What the book and a loan's terms say of the loan today: the
 /// facts `LoanProgress` (the loans module) counts its periods from. The
 /// app's ledger reads them (`BalanceService.loanStanding`), so its core
-/// needs no type of the module (review 86, R86-4).
+/// needs no type of the module.
 base class LoanStanding {
   const LoanStanding({
     required this.owed,
@@ -141,13 +140,13 @@ base class LoanStanding {
   final DateTime? start;
   final DateTime today;
 
-  /// The count the person gave, if any (D144).
+  /// The count the person gave, if any.
   final LoanAnchor? anchor;
 
-  /// The repayments that say which period they pay (D144).
+  /// The repayments that say which period they pay.
   final List<LoanMark> marks;
 
-  /// The repayments that say no period (review 82, 1): a plain 轉帳 into
+  /// The repayments that say no period: a plain 轉帳 into
   /// the loan, an import, a CSV row or one booked by an older app.
   final List<LoanUnmarked> unmarked;
 
@@ -158,7 +157,7 @@ base class LoanStanding {
   final DateTime? since;
   final int? borrowed;
 
-  /// What the last prepayment chose (D145); null when none did.
+  /// What the last prepayment chose; null when none did.
   final LoanPrepayChoice? prepay;
 
   /// The day of the month it is paid on, as the account keeps it.

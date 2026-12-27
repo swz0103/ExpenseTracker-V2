@@ -307,7 +307,7 @@ class _MovedChip extends StatelessWidget {
       ),
       // The change goes under the name when both do not fit on a line,
       // as a large book's nine digits with large text: beside it the name
-      // was broken onto two lines (review 132).
+      // was broken onto two lines.
       child: Wrap(
         spacing: Space.s2,
         crossAxisAlignment: WrapCrossAlignment.center,

@@ -17,7 +17,7 @@ import 'package:path/path.dart' as p;
 ///
 /// A file of the package's `lib/` that no test loaded is not in the report
 /// at all; it counts here as uncovered, with the lines it would run
-/// ([executableLines]), and is named (TST-04).
+/// ([executableLines]), and is named.
 void main(List<String> args) {
   final root = p.normalize(
     p.join(p.dirname(Platform.script.toFilePath()), '..', '..', '..'),

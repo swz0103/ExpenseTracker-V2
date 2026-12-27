@@ -25,8 +25,8 @@ typedef RefundShare = ({
 
 /// What a refund of [amount] gives back of [original], [earlier] being
 /// the refunds of it already kept (the one being changed left out): the
-/// share of what is still unrefunded, of its worth in NT$ (D62) and of
-/// each part of its split (D65), so the refund that gives back the rest
+/// share of what is still unrefunded, of its worth in NT$ and of
+/// each part of its split, so the refund that gives back the rest
 /// takes exactly the rest and a purchase refunded in full leaves nothing
 /// behind in any category, tag or month. A worth is rounded once, half
 /// away from zero (core's `Money.quantizeRatio`); the parts are shared by
@@ -95,7 +95,7 @@ List<(String, int)> _allocate(int amount, List<(String, int)> weights) {
   ];
 }
 
-/// What a change of a spending makes of the refunds kept of it (D126).
+/// What a change of a spending makes of the refunds kept of it.
 sealed class RefundCarry {
   const RefundCarry();
 }
@@ -118,7 +118,7 @@ final class RefundsRefused extends RefundCarry {
 }
 
 /// The refunds [refunds] of the spending [was] once it is changed to
-/// [now] (D126), in the order they were written. Its category and tags
+/// [now], in the order they were written. Its category and tags
 /// go with them, and its account to those that went back where it was
 /// paid, or to every one when [now] is on a card ([toCard]), where a
 /// card's refunds go. An amount less than they gave back is refused
@@ -128,7 +128,7 @@ final class RefundsRefused extends RefundCarry {
 /// shares a new refund. A worth at home, changed with the
 /// amount or on its own, is shared again the same way. A move to an
 /// account of another currency ([sameCurrency] false) is refused
-/// ([RefundedOtherCurrency], D133): the refunds' amounts are of the old
+/// ([RefundedOtherCurrency]): the refunds' amounts are of the old
 /// currency. So is a day moved later, past any refund's ([RefundedBeforeSpending]);
 /// a day left where it was is not refused, even past a refund.
 RefundCarry carryRefunds(

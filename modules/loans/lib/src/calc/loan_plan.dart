@@ -51,7 +51,7 @@ const longestKeptTerm = 600;
 /// Every month of [amount] borrowed at [rate] (hundredths of a percent a
 /// year) over [months], paid back by [repay]: the one schedule every loan
 /// figure comes from. Null while something is missing, or for a rate
-/// below nothing, which the write rules refuse (D116); a missing rate is
+/// below nothing, which the write rules refuse; a missing rate is
 /// no interest.
 ///
 /// Each month's interest is what is still owed x the monthly rate,
@@ -72,7 +72,7 @@ const longestKeptTerm = 600;
 ///   are the steps of the exact interest so far, rounded: they add up to
 ///   the exact interest of the term.
 ///
-/// With [keep] (a term shortened by a prepayment, 縮短年限, D145), the
+/// With [keep] (a term shortened by a prepayment, 縮短年限), the
 /// payment ([LoanRepay.even]) or the principal a month
 /// ([LoanRepay.principal]) is that, as the bank keeps it, and [months]
 /// is the most the schedule runs: it ends with the month that pays the
@@ -271,10 +271,10 @@ DateTime paymentDay(DateTime first, int n) => _due(dayOf(first), n - 1);
 
 /// How many of a loan's payments, the first due on [start] and one each
 /// month on its day after, are made by [today], for a loan with no count
-/// of its own (D144), from the repayments booked into it by then: [paid],
-/// each the principal it paid back (its interest booked apart, D131), and
-/// [whole], each a payment whose interest is not known (booked before
-/// D131, or with none apart); [paidPeriods] and [wholePeriods], beside
+/// of its own, from the repayments booked into it by then: [paid],
+/// each the principal it paid back (its interest booked apart), and
+/// [whole], each a payment whose interest is not known (booked by an
+/// older version, or with none apart); [paidPeriods] and [wholePeriods], beside
 /// them, the period each says it paid, if any.
 ///
 /// Where the count starts: the payment days before it are taken as made,
@@ -286,7 +286,7 @@ DateTime paymentDay(DateTime first, int n) => _due(dayOf(first), n - 1);
 /// payment day: the one that leaves the loan [borrowed] (when known)
 /// owing what it owes now plus what the repayments paid back, else the
 /// nearest payment day, a tie read as a late payment. From there the
-/// repayments settle the periods by D151 ([settledPeriods]), what was
+/// repayments settle the periods ([settledPeriods]), what was
 /// owed then being what is owed now, [terms], plus what they paid back;
 /// [keep] is the payment kept from [prepaidOn], the day 縮短年限 was
 /// answered. While anything is owed the last period is never made.
@@ -296,8 +296,7 @@ DateTime paymentDay(DateTime first, int n) => _due(dayOf(first), n - 1);
 /// payment day passed counts.
 ///
 /// What was paid ahead before [since] and held for a payment day after it
-/// is carried in on that day and measured again on the terms of now
-/// (review 99, 4).
+/// is carried in on that day and measured again on the terms of now.
 ///
 /// Its limits, as stated: payment days before where the count starts are
 /// not checked (one missed there stays hidden); a rate the bank changed
@@ -329,8 +328,8 @@ int paymentsMade(
   keep: keep,
 ).settled;
 
-/// [paymentsMade], with the periods paid ahead and held (D151); [paidOff]
-/// as the bank has it when known (review 103, 2), else by [terms]' owed.
+/// [paymentsMade], with the periods paid ahead and held; [paidOff]
+/// as the bank has it when known, else by [terms]' owed.
 LoanCount loanCount(
   DateTime start,
   DateTime today, {
@@ -377,7 +376,7 @@ LoanCount loanCount(
         ]
       : [...booked];
   // What was paid ahead before the change and held for a payment day
-  // after it (review 99, 4): carried in, to be measured again on the terms
+  // after it: carried in, to be measured again on the terms
   // of now, from the change day.
   final carried = fromChange
       ? settledPeriods(

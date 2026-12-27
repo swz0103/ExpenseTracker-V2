@@ -127,7 +127,7 @@ void main() {
     expect(second.nextBilled(second.plans.single), 3333);
   });
 
-  group('after a partial refund, and on a closing day (review 48 #3)', () {
+  group('after a partial refund, and on a closing day', () {
     // 12,000 in six from 9/10 on a card closing on the 20th: 2,000 billed
     // on each of 9/20, 10/20, 11/20, 12/20, 1/20, 2/20.
     final plan = _spend('p', 10, 12000, installments: 6);
@@ -196,7 +196,7 @@ void main() {
     expect(card.nearLimit, isTrue);
   });
 
-  group('R26: a cycle that starts on a close held to the month end', () {
+  group('a cycle that starts on a close held to the month end', () {
     // Looked at 3 days after each close [end]; the cycle runs to the
     // next close, which falls on the closing day itself again.
     for (final (closingDay, end, next, days) in [
@@ -228,7 +228,7 @@ void main() {
     }
   });
 
-  test('R28: two closes moved apart make a 42-day cycle, not a 0-day one', () {
+  test('two closes moved apart make a 42-day cycle, not a 0-day one', () {
     // Closing 15: the February close moved 7 days earlier (8 Feb), the
     // March one 7 days later (22 Mar); 8 Feb -> 22 Mar is 28 + 14 = 42
     // days, 21 of them gone on 1 Mar.
@@ -292,7 +292,7 @@ void main() {
     expect(card.markedThisYear(EntryMark.annualFee), 1800);
   });
 
-  test('a tag renamed changes no figure; a tag alone makes none (D52)', () {
+  test('a tag renamed changes no figure; a tag alone makes none', () {
     final card = _summary(
       entries: [
         _spend(
@@ -310,7 +310,7 @@ void main() {
     expect(card.markedSinceClose(EntryMark.reward), 40);
   });
 
-  test('an annual fee given back is taken off the year\'s (r13 F7)', () {
+  test('an annual fee given back is taken off the year\'s', () {
     final fee = _spend(
       'fee',
       1,
@@ -340,7 +340,7 @@ void main() {
     expect(card.extra(EntryType.expense).mark, EntryMark.annualFee);
   });
 
-  test('a 預定 cashback, fee or purchase counts on its day only (D71)', () {
+  test('a 預定 cashback, fee or purchase counts on its day only', () {
     // Looked at 10/4. 回饋 of 40 on 9/25 counts; 60 on 10/9 is 預定.
     // 年費 of 1,800 on 2/1 counts; 900 on 10/20 is 預定. A purchase of
     // 500 on 10/12 is 預定 too.
@@ -416,7 +416,7 @@ void main() {
     expect(unknown.value, BusinessDate(2028, 1, 3));
   });
 
-  group('credit taken from day to day (D67)', () {
+  group('credit taken from day to day', () {
     test('2,396 in 6 bought on the closing day: debt + still to bill is '
         '2,396 on every day, closing days included', () {
       var now = DateTime.utc(2026, 9, 5);
@@ -474,7 +474,7 @@ void main() {
     });
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     test('the share taken counts instalments and stops at the whole limit', () {
       final card = _summary(
         entries: [
@@ -591,8 +591,7 @@ void main() {
     expect(card.markedThisYear(EntryMark.reward), 0);
   });
 
-  test('a refund dated later cancels nothing still to bill yet (mutation '
-      'review 11)', () {
+  test('a refund dated later cancels nothing still to bill yet', () {
     final card = _summary(
       entries: [
         _spend('tv', 1, 3000, installments: 3),
@@ -611,11 +610,11 @@ void main() {
     expect(card.unbilledOf(card.plans.single), 2000);
   });
 
-  // Review 61: a card closing on the 20th, 12,000 in 6 instalments from
+  // A card closing on the 20th, 12,000 in 6 instalments from
   // 9/10, looked at the day before, on and after the 11/20 closing. On
-  // the closing day the period billed tonight already counts (review 48
-  // 3), so 第 n 期, 下期 and 剩 agree: next × periods left = left.
-  group('review 61: nextBilled and periodsBilled around a closing day', () {
+  // the closing day the period billed tonight already counts,
+  // so 第 n 期, 下期 and 剩 agree: next × periods left = left.
+  group('nextBilled and periodsBilled around a closing day', () {
     CardSummary on(int d, {List<Entry> more = const []}) {
       final l = Ledger(
         today: DateTime.utc(2026, 11, d),
@@ -674,7 +673,7 @@ void main() {
     });
   });
 
-  group('the billing days are read from the schedule (review 81 #6)', () {
+  group('the billing days are read from the schedule', () {
     CardSummary of(Account card) {
       final ledger = Ledger(
         today: _today,
@@ -698,7 +697,7 @@ void main() {
     });
 
     test('changed from the next close on: the days the statement under way '
-        'uses (review 85 #4)', () {
+        'uses', () {
       final card = of(
         Account(
           'card',
@@ -722,7 +721,7 @@ void main() {
   });
 
   test('marked entries are read from this year or the close on, whichever '
-      'is first (review 81 #7)', () {
+      'is first', () {
     Entry reward(String id, DateTime date, int amount) => Entry(
       id: id,
       date: date,
@@ -755,7 +754,7 @@ void main() {
   });
 
   test('a due day changed today: the page, the statement and 帳戶 say '
-      'the new day (review 85 #4)', () {
+      'the new day', () {
     var now = DateTime.utc(2026, 12, 2);
     final ledger = Ledger(
       today: now,
@@ -783,7 +782,7 @@ void main() {
   });
 
   test('本期未出帳 counts a refund of instalments as of its own day, so a '
-      'closing day does not jump (review 96 #3)', () {
+      'closing day does not jump', () {
     var now = DateTime.utc(2026, 3, 15);
     final ledger = Ledger(
       today: now,
@@ -840,18 +839,14 @@ void main() {
     expect(spentSince(), 0);
   });
 
-  group('挪結帳 on a statement a change of days joined moves it as one '
-      '(review 96 #1)', () {
+  group('挪結帳 on a statement a change of days joined moves it as one', () {
     // Closes on the 29th, due on the 12th; on 3/25 the days become 5 /
-    // 25, and R59 joins the 3/29 close into 4/5: one statement 3/1-4/5.
+    // 25, and the 3/29 close joins 4/5: one statement 3/1-4/5.
     for (final (picked, label) in [
       (DateTime.utc(2026, 4, 3), 'two days earlier'),
       (DateTime.utc(2026, 4, 1), 'four days earlier'),
-      (DateTime.utc(2026, 4, 7), 'two days later (review 104 #4)'),
-      (
-        DateTime.utc(2026, 4, 12),
-        'two weeks from the old close (review 106 #1)',
-      ),
+      (DateTime.utc(2026, 4, 7), 'two days later'),
+      (DateTime.utc(2026, 4, 12), 'two weeks from the old close'),
     ]) {
       test(label, () {
         var now = DateTime.utc(2026, 3, 25);
@@ -908,7 +903,7 @@ void main() {
           final s = summary();
           expect(
             (s.start, s.end, s.due),
-            // Due as the new days have it, as 設定 says (review 106 #1).
+            // Due as the new days have it, as 設定 says.
             (DateTime.utc(2026, 3, 1), picked, DateTime.utc(2026, 4, 25)),
           );
           expect(s.dueDay, s.due.day);

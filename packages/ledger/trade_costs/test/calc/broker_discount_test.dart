@@ -58,7 +58,7 @@ void main() {
     expect(readBrokerDiscount('2.8005折'), isA<DiscountUnreadable>());
   });
 
-  test('a share written in 折 is neither form (D86)', () {
+  test('a share written in 折 is neither form', () {
     // 0.6折 would be 600 basis points, a tenth of the 6折 meant.
     expect(readBrokerDiscount('0.6折'), isA<DiscountUnreadable>());
     expect(readBrokerDiscount('.28 折'), isA<DiscountUnreadable>());
@@ -68,7 +68,7 @@ void main() {
     expect(readBrokerDiscount('0折'), isA<DiscountOutOfRange>());
   });
 
-  test('full-width digits and point read as typed (D86)', () {
+  test('full-width digits and point read as typed', () {
     // ６折 is 6折, 6000; ０．２８ is 0.28, 2800; the ideographic space
     // is ignored.
     expect(_read('６折'), 6000);

@@ -59,7 +59,7 @@ void main() {
   }
 
   test('a reset asked for while the ledger writes on a worker waits for '
-      'it, and the copy holds what was written (review 143)', () async {
+      'it, and the copy holds what was written', () async {
     final (vault, _) = await ledger('apart');
     final open = await vault.unlockWithPassword(password);
     final reset = await open.keys.reset(password: password);
@@ -91,23 +91,20 @@ void main() {
     expect(await opened.store.readApart(_versions), versionsBefore);
   });
 
-  test(
-    'WP4-B3: a reset keeps the book\'s lineage: the same book goes on',
-    () async {
-      final (vault, _) = await ledger('lineage');
-      final open = await vault.unlockWithPassword(password);
-      BookLineage.ensure(open.store);
-      final lineage = open.store.meta(BookLineage.key);
-      expect(lineage, isNotNull);
-      final reset = await open.keys.reset(password: password);
-      final opened = await vault.resetKeys(open, reset.unlocked);
-      addTearDown(opened.close);
-      expect(opened.store.meta(BookLineage.key), lineage);
-    },
-  );
+  test('a reset keeps the book\'s lineage: the same book goes on', () async {
+    final (vault, _) = await ledger('lineage');
+    final open = await vault.unlockWithPassword(password);
+    BookLineage.ensure(open.store);
+    final lineage = open.store.meta(BookLineage.key);
+    expect(lineage, isNotNull);
+    final reset = await open.keys.reset(password: password);
+    final opened = await vault.resetKeys(open, reset.unlocked);
+    addTearDown(opened.close);
+    expect(opened.store.meta(BookLineage.key), lineage);
+  });
 
   test('a reset moves the revision on from the ledger\'s, never back to '
-      'the start (review 26)', () async {
+      'the start', () async {
     final (vault, _) = await ledger('revision');
     final open = await vault.unlockWithPassword(password);
     // One counted write in ledger(), then four more: revision 5.
@@ -133,7 +130,7 @@ void main() {
     expect(opened.store.meta(EncryptedDatabase.bookVersionKey), isNull);
   });
 
-  test('a reset re-encrypts the database and the photos (SEC-06)', () async {
+  test('a reset re-encrypts the database and the photos', () async {
     final (vault, code) = await ledger('one');
     final oldKeyring = Keyring.parse(vault.keyringFile.readAsStringSync());
     final open = await vault.unlockWithPassword(password);
@@ -152,7 +149,7 @@ void main() {
       unorderedEquals([
         'keyring.json',
         'ledger.db',
-        // Records were kept in it (D102).
+        // Records were kept in it.
         'ledger.db.kept',
         'receipts',
         'inbox.key',
@@ -212,7 +209,7 @@ void main() {
       unorderedEquals([
         'keyring.json',
         'ledger.db',
-        // Records were kept in it (D102).
+        // Records were kept in it.
         'ledger.db.kept',
         'receipts',
         'inbox.key',
@@ -348,7 +345,7 @@ void main() {
       });
     }
 
-    test('photos go into place only with the checked copy (SEC-09)', () async {
+    test('photos go into place only with the checked copy', () async {
       final (target, _) = await ledger('target');
       final r1 = File('${target.receiptsDirectory.path}/r1.etr');
       final kept = r1.readAsBytesSync();
@@ -399,7 +396,7 @@ void main() {
     });
   });
 
-  group('review 49 2: a backup from before a reset, without photos', () {
+  group('a backup from before a reset, without photos', () {
     Future<bool> opens(UnlockedKeyring keys, File sealed) async {
       try {
         final box = await FileBox.derive(keys, FileBox.receipts);

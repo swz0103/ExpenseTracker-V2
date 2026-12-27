@@ -5,12 +5,12 @@ import 'package:expense_tracker/src/core/messages/validation_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('R12: too many shares is told as such', () {
+  test('too many shares is told as such', () {
     expect(validationMessage(const SharesTooLarge(maxShares)), '股數超過可記錄的上限');
   });
 
   /// Every reason the ledger refuses or warns, with the words the person
-  /// reads (review 16: the validation message table).
+  /// reads (the validation message table).
   final table = <RecordIssue, String>{
     const MissingAmount(trade: true): '請輸入股數和成交價',
     const MissingAmount(trade: false): '請輸入金額',

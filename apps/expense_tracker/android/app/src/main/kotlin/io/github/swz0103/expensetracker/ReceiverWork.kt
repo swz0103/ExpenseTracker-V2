@@ -9,7 +9,7 @@ import java.util.concurrent.ThreadPoolExecutor
  * How a receiver does its Keystore and file work: off the main thread,
  * with [BroadcastReceiver.goAsync] keeping the broadcast open until the
  * work ends, so an alarm or a tap on 「確認入帳」 never holds the main
- * thread while a key opens or a file is written (review 32).
+ * thread while a key opens or a file is written.
  */
 internal object ReceiverWork {
     private const val TAG = "ReceiverWork"
@@ -18,8 +18,8 @@ internal object ReceiverWork {
     const val MOST_THREADS = 2
 
     /**
-     * The receivers' own threads, apart from the handlers' [OffMain.POOL]
-     * (review 34): a handler's long file or photo work never queues an
+     * The receivers' own threads, apart from the handlers' [OffMain.POOL]:
+     * a handler's long file or photo work never queues an
      * alarm's short work past what goAsync allows a broadcast.
      */
     val POOL: ThreadPoolExecutor = OffMain.bounded(MOST_THREADS)

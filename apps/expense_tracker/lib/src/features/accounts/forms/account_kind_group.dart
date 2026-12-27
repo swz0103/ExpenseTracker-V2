@@ -12,8 +12,8 @@ import '../../../core/messages/validation_messages.dart'
     show kindChangeInUseWords, kindChangeQuestion;
 import 'account_editor_state.dart';
 
-// 類型 on the account form: the kinds offered, and a kind changed only as
-// D125 lets it.
+// 類型 on the account form: the kinds offered, and a kind changed only where
+// its records allow it.
 
 extension KindGroup on AccountEditorState {
   /// The kinds the form offers: those of 帳戶, and the account's own
@@ -22,7 +22,7 @@ extension KindGroup on AccountEditorState {
     final old = oldAccount;
     return [
       for (final kind in walletKinds)
-        // No card for an account kept in another currency (D125).
+        // No card for an account kept in another currency.
         if (accountForm.kindOffered(kind)) kind,
       if (old != null && !walletKinds.contains(old.kind)) old.kind,
     ];
@@ -36,7 +36,7 @@ extension KindGroup on AccountEditorState {
   };
 
   /// 類型: the kinds of 帳戶 as pills. An account with records keeps
-  /// its kind, said under them (D125).
+  /// its kind, said under them.
   Widget kindGroup() {
     final locked = accountForm.kindLocked;
     return FormGroup(
@@ -75,7 +75,7 @@ extension KindGroup on AccountEditorState {
   );
 
   /// [kind] picked. An account already kept starts over as it, asked
-  /// first (D125); its balance and limit fields show the fresh start.
+  /// first; its balance and limit fields show the fresh start.
   Future<void> _pickKind(AccountKind kind) async {
     if (accountForm.asksBeforeKind(kind)) {
       final (title, action, body) = kindChangeQuestion(_kindLabelOf(kind));

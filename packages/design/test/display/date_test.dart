@@ -64,7 +64,7 @@ void main() {
     expect(formatDay(DateTime.utc(2025, 1, 8), today: today), '2025/1/8');
   });
 
-  test('a range carries years when it is not all in this year (F86)', () {
+  test('a range carries years when it is not all in this year', () {
     expect(
       formatDayRange(
         DateTime.utc(2026, 1, 8),
@@ -73,7 +73,7 @@ void main() {
       ),
       '1/8 – 11/22',
     );
-    // The F86 case: 1780 days cannot fit in one year.
+    // 1780 days cannot fit in one year.
     expect(
       formatDayRange(
         DateTime.utc(2021, 12, 9),
@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('本月 only for the current month (F75)', () {
+  test('本月 only for the current month', () {
     expect(monthWord(2026, 11, today: today), '本月');
     expect(monthWord(2026, 9, today: today), '9 月');
     expect(monthWord(2025, 11, today: today), '2025 年 11 月');
@@ -110,7 +110,7 @@ void main() {
     expect(formatYMdHm(DateTime(2026, 3, 4, 21, 3)), '2026/3/4 21:03');
   });
 
-  test('a due day that moves says where to (PKG-07)', () {
+  test('a due day that moves says where to', () {
     final due = DateTime.utc(2026, 10, 10);
     // Sat 10-10 → Mon 10-12 on the official calendar.
     expect(postponedTo(due, Verified(BusinessDate(2026, 10, 12))), '順延至 10/12');
@@ -124,7 +124,7 @@ void main() {
     );
   });
 
-  test('a settlement day says when holidays were not counted (D24)', () {
+  test('a settlement day says when holidays were not counted', () {
     expect(settlesOn(Verified(BusinessDate(2026, 10, 12))), '10/12');
     expect(
       settlesOn(WeekendsOnly(BusinessDate(2028, 1, 7), 2028)),
@@ -132,7 +132,7 @@ void main() {
     );
   });
 
-  test('a market change is 今日 only on its own trading day (F25)', () {
+  test('a market change is 今日 only on its own trading day', () {
     expect(tradingDayWord(DateTime.utc(2026, 11, 22), today: today), '今日');
     // Sunday 11/22: the close is Friday 11/20's.
     expect(tradingDayWord(DateTime.utc(2026, 11, 20), today: today), '11/20');

@@ -109,7 +109,7 @@ void main() {
     expect(month.spentOn(Budget('#旅行', 1)), 50);
   });
 
-  test('a month before a budget was set lists nothing (review 81 #2)', () {
+  test('a month before a budget was set lists nothing', () {
     final october = DateTime.utc(2026, 10);
     final ledger = _book(
       [_spend('s', '交通', 4000, month: 9), _spend('o', '交通', 200)],
@@ -131,7 +131,7 @@ void main() {
     expect([for (final l in lines) (l.spent, l.allowance)], [(200, 1000)]);
   });
 
-  test("a month's lines take that month's limit (review 81 #3)", () {
+  test("a month's lines take that month's limit", () {
     // 交通 had 1,000 in September and has 0 from October.
     final ledger = _book(
       [_spend('s', '交通', 400, month: 9), _spend('o', '交通', 200)],
@@ -157,7 +157,7 @@ void main() {
   });
 
   test('the app takes the one service of the ledger, and makes none of '
-      'its own (review 115, R115-3)', () {
+      'its own', () {
     final ledger = _book(const [], const []);
     expect(
       identical(
@@ -168,8 +168,8 @@ void main() {
     );
     final made = RegExp(r'\bBudgetService(?:\.of)?\(');
     final found = <String>[];
-    // The app's library and every module's, but the accessor's own file
-    // (R116-6): no module makes one of its own either.
+    // The app's library and every module's, but the accessor's own file:
+    // no module makes one of its own either.
     const owner = '../../modules/budgets/lib/src/calc/budget_service.dart';
     final libraries = [
       Directory('lib'),
@@ -192,7 +192,7 @@ void main() {
   });
 
   test('the same book over the same ledger, made anew or not; another '
-      'ledger is another book (R117-4)', () {
+      'ledger is another book', () {
     final ledger = _book(const [], const []);
     expect(LedgerBudgets(ledger), LedgerBudgets(ledger));
     expect(LedgerBudgets(ledger).hashCode, LedgerBudgets(ledger).hashCode);

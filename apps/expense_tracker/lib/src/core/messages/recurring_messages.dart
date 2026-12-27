@@ -26,9 +26,9 @@ String inboxNotRecorded(String name, String day, [RecordIssue? issue]) =>
     '「$name」$day 沒有記下：'
     '${issue == null ? '原本的帳戶已封存' : validationMessage(issue)}';
 
-/// One item an automatic booking left (D61, R5): 「Netflix」4 期
+/// One item an automatic booking left: 「Netflix」4 期
 /// （4/15–7/15）, or why it was not booked by itself. Told on [today], a
-/// day of another year is written with its year (R95-3): 「房租」12 期
+/// day of another year is written with its year: 「房租」12 期
 /// （2025/12/15–11/15）.
 String heldLine(HeldBooking held, {DateTime? today}) {
   final name = held.item.name;
@@ -48,12 +48,12 @@ String heldLine(HeldBooking held, {DateTime? today}) {
       : '「$name」$count 期（$first–${on(held.days.last)}）';
 }
 
-/// The question asked before booking what was left to confirm (D61).
+/// The question asked before booking what was left to confirm.
 const heldTitle = '有定期交易多期尚未入帳';
 
 /// What [heldTitle] asks about, one line an item; at most
 /// [RecurringCommands.bookedAtOnce] days of an item are booked at once,
-/// which it says when an item has more (R95-4).
+/// which it says when an item has more.
 String heldBody(List<HeldBooking> held, {DateTime? today}) => [
   for (final h in held) heldLine(h, today: today),
   '各期記在自己的日期，也可以到「定期交易」逐期入帳',
@@ -67,8 +67,8 @@ const heldCapWords = '每項一次最多記 ${RecurringCommands.bookedAtOnce} �
 /// The yes of [heldTitle].
 const heldConfirm = '全部入帳';
 
-/// The other answer of [heldTitle]: let every day it asks about go
-/// (R95-4), each one brought back on 定期交易 if wanted.
+/// The other answer of [heldTitle]: let every day it asks about go,
+/// each one brought back on 定期交易 if wanted.
 const heldSkipAll = '全部略過';
 
 /// What 全部略過 did: 已略過 488 期，可在「定期交易」恢復.
@@ -80,8 +80,8 @@ String autoBooked(int count) =>
 
 /// What was booked once the person confirmed: 已記下 3 筆定期交易, or
 /// that none was; the days among them that could not be booked (no rate
-/// for the day, R103-6), and how many days are left for the next time
-/// when not all were (R95-4).
+/// for the day), and how many days are left for the next time
+/// when not all were.
 String heldBooked(int count, {int left = 0, int refused = 0}) => [
   count == 0 ? '沒有記下定期交易' : '已記下 ${countOf(count, CountUnit.entries)}定期交易',
   if (refused > 0) '$refused 期無法記下',

@@ -10,7 +10,7 @@ const _minute = Duration(minutes: 1);
 const _hour = Duration(hours: 1);
 const _day = Duration(days: 1);
 
-/// COR-03, review 137: the trash's count of time under a phone whose
+/// The trash's count of time under a phone whose
 /// clock, starts and app are driven at random ([TrashWorld]), against an
 /// oracle that knows only the real time.
 ///
@@ -24,7 +24,7 @@ const _day = Duration(days: 1);
 ///   phone started again now and then): each entry goes at the first look
 ///   by which 30 days passed, less, for each start between two looks, the
 ///   time between them beyond what it counts: the time the phone's new
-///   start has run, or a day where that is more (review 139 MED-1).
+///   start has run, or a day where that is more.
 void main() {
   test('safety: thousands of made-up months of a clock set anywhere, '
       'starts, refused writes, restores', () {
@@ -104,7 +104,7 @@ void main() {
     expect(w.letGo[id]!.lived, const Duration(days: 30));
   });
 
-  test('review 139 MED-1: honest use, opened once a month, the phone '
+  test('honest use, opened once a month, the phone '
       'started again a week or more before each opening: the week counted, '
       'not a day', () {
     final w = TrashWorld()..open();
@@ -219,7 +219,7 @@ Duration _min(Duration a, Duration b) => a < b ? a : b;
 
 /// The most a start of the phone between [before] and [now] may count,
 /// used honestly (no sleep): where the phone told both, the time its
-/// start of [now] has run (review 139 MED-1), or a day where that is less;
+/// start of [now] has run, or a day where that is less;
 /// else a day.
 Duration _most(
   ({Duration real, String start, Duration up}) before,

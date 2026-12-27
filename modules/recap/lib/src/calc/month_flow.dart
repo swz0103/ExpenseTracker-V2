@@ -3,8 +3,8 @@ import 'package:ledger_entries/rules.dart' show ParentOf, byTopCategory;
 
 /// What a month came to, summed as a report sums it (`PeriodTally`): what
 /// came in, what was spent, and spending by category, subcategories
-/// counted with the one at their top (D54). Entries dated after `today`
-/// count in none of it (D25).
+/// counted with the one at their top. Entries dated after `today`
+/// count in none of it.
 final class MonthFlow {
   factory MonthFlow.of(
     Iterable<Entry> entries,
@@ -53,7 +53,7 @@ final class MonthFlow {
   int get left => income - expense;
 
   /// How much of the income was left, 0 to 1; null with no income, which
-  /// has no share (UX-04).
+  /// has no share.
   double? get kept => income > 0 ? (left / income).clamp(0.0, 1.0) : null;
 
   /// The days of the month with an entry.

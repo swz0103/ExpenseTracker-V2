@@ -9,8 +9,8 @@ sealed class RateReading {
 }
 
 /// A number, in hundredths of a percent, kept with its sign and however
-/// large it is, for the write rules to refuse one below nothing (D116) or
-/// above [maxLoanRate] (D118).
+/// large it is, for the write rules to refuse one below nothing or
+/// above [maxLoanRate].
 final class RateRead extends RateReading {
   const RateRead(this.hundredths);
 
@@ -18,14 +18,14 @@ final class RateRead extends RateReading {
 }
 
 /// Not a number: 「abc」, 「.」, 「--1」, 「2,15」, said so rather than
-/// kept as no rate (D118).
+/// kept as no rate.
 final class RateUnreadable extends RateReading {
   const RateUnreadable();
 }
 
 /// A rate above nothing that is less than the least one kept, 0.01%:
 /// 「0.004」 would be kept as no interest at all, so it is refused and
-/// said (review 33).
+/// said.
 final class RateTooSmall extends RateReading {
   const RateTooSmall();
 }
@@ -37,13 +37,13 @@ const _wholeCap = 1000000;
 /// Reads a rate as typed, such as 「2.15」 or 「-1」, in hundredths of a
 /// percent: from the digits themselves, not through a double, which holds
 /// 1.005 as 1.00499...: past two places it rounds half up, as written.
-/// Full-width digits and dot read as typed on a Chinese keyboard (D89),
+/// Full-width digits and dot read as typed on a Chinese keyboard,
 /// and one trailing 「%」, with or without a space before it, is the
 /// percent the rate is in already: 「２.１５」 and 「2 %」 read 2.15. A
 /// comma is not read: 「2,15」 may mean 2.15 or 215.
 /// Empty text is [RateUnreadable]; a field that may be left empty asks
 /// before reading it. A rate below nothing by however little is kept
-/// below nothing, for the write rules to refuse (D116); one above
+/// below nothing, for the write rules to refuse; one above
 /// nothing that rounds to 0 is [RateTooSmall].
 RateReading readRate(String typed) {
   var text = halfWidth(typed).trim();

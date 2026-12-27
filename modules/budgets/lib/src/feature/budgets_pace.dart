@@ -131,7 +131,7 @@ class _Figure extends StatelessWidget {
     fontWeight: FontWeight.w800,
   );
 
-  /// Cards showing [figures]: one to a row when they do not fit (D160).
+  /// Cards showing [figures]: one to a row when they do not fit.
   /// Across a card besides its figure: its padding, the icon and the gap.
   static FigureFit fitOf(List<String> figures) => FigureFit(
     figures,
@@ -242,7 +242,7 @@ class BudgetLimit extends StatelessWidget {
   }
 
   /// Rings over [figures] ([figureOf]): fewer to a row when they do not
-  /// fit (D160).
+  /// fit.
   static FigureFit fitOf(List<String> figures) =>
       FigureFit(figures, _style, across: 0);
 
@@ -260,7 +260,7 @@ class BudgetLimit extends StatelessWidget {
     final look = book.looks.statusLook(status);
     return LimitCell(
       onTap: onTap,
-      // The figure in words, 金額已隱藏 while 隱藏金額 is on (R116-2); the
+      // The figure in words, 金額已隱藏 while 隱藏金額 is on; the
       // gold said as 快用完.
       label: [
         budget.category,

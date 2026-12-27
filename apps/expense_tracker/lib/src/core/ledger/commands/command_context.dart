@@ -14,7 +14,7 @@ abstract interface class CommandContext {
   DateTime get today;
 
   /// The stamp of an entry deleted now, by the trash's count of time
-  /// (`TrashClock`, COR-03).
+  /// (`TrashClock`).
   TrashStamp stampTrash();
 
   /// Whether the trash lets go of an entry stamped [since]: once

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A page opened on a setting a search found says so when the setting's
 /// card never shows, as the phone's notification strip does not until
-/// the phone reports (FIX-R43); it waits [findGrace] for a card that
+/// the phone reports; it waits [findGrace] for a card that
 /// comes late.
 void main() {
   const sought = SettingTopic('手機的通知設定');

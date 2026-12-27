@@ -3,7 +3,7 @@ import 'compose_form.dart';
 // The merchant and tags at the foot of the form.
 
 /// How many of the most used merchants, and of the tags in use, are
-/// offered to tap: a row's worth, the rest found by typing (review 50 6).
+/// offered to tap: a row's worth, the rest found by typing.
 const usualChoices = 8;
 
 extension ExtraFields on ComposeForm {

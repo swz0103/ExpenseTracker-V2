@@ -3,7 +3,7 @@ import 'business_days.dart';
 
 /// How many days before the last day a holiday table covers its guard
 /// starts to fail, so the next year's rows are added before the table
-/// runs out (D33). The one number for every such table.
+/// runs out. The one number for every such table.
 const holidayTableLeadDays = 60;
 
 /// Where a holiday table stands on a day: covering it for long enough,
@@ -46,7 +46,7 @@ BusinessDate? coveredUntil(HolidayCalendar calendar, BusinessDate today) {
 /// [today]. [today] is given: the guard on CI passes the real day.
 ///
 /// A release check, not app code: its only callers are the coverage
-/// guard tests of each holiday table (D33), which fail on CI before a
+/// guard tests of each holiday table, which fail on CI before a
 /// table runs out. Keep it although nothing in lib/ calls it.
 HolidayCoverage holidayCoverage(HolidayCalendar calendar, BusinessDate today) {
   final until = coveredUntil(calendar, today);

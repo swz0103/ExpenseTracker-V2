@@ -38,8 +38,8 @@ final class FakeKeystore implements DeviceKeyWrapper {
 }
 
 /// The keys of a ledger at start: the sealed key without a password, the
-/// recovery code, restoring and resetting (SEC-01, SEC-04, SEC-06, SEC-09,
-/// F91); run by startup_test.dart.
+/// recovery code, restoring and resetting;
+/// run by startup_test.dart.
 void startupKeyTests() {
   late Directory directory;
   late LedgerVault vault;
@@ -63,7 +63,7 @@ void startupKeyTests() {
       if (f is File) latin1.decode(f.readAsBytesSync()),
   ].join('\n');
 
-  group('a ledger without a password (SEC-01)', () {
+  group('a ledger without a password', () {
     test('keeps its key sealed, never in plain form', () async {
       final first = startup();
       await first.setUpWithoutPassword();
@@ -113,7 +113,7 @@ void startupKeyTests() {
     });
   });
 
-  group('the recovery code (SEC-04)', () {
+  group('the recovery code', () {
     test('opens the ledger without dropping the password, and asks for a '
         'new one', () async {
       final first = startup();
@@ -224,7 +224,7 @@ void startupKeyTests() {
     tearDown(() => source.deleteSync(recursive: true));
 
     test('a backup opens with its recovery code or passphrase, not the app '
-        'password, then asks for a password here (SEC-02, SEC-04)', () async {
+        'password, then asks for a password here', () async {
       final phone = startup();
       await expectLater(
         phone.restore(backup.path, 'the other password'),
@@ -264,7 +264,7 @@ void startupKeyTests() {
     });
 
     test('a restore goes on from above the revision the app layer knows '
-        'delivered (review 28)', () async {
+        'delivered', () async {
       final phone = startup();
       // The backup holds a few writes, far below the 57 delivered: the
       // book restored stands at 57 + 1.
@@ -285,7 +285,7 @@ void startupKeyTests() {
     });
 
     test('a book made, restored or opened on new keys is another book; an '
-        'unlock or a restore given up opens the same (review 33)', () async {
+        'unlock or a restore given up opens the same', () async {
       final phone = startup();
       expect(phone.bookChanges, 0);
       await phone.setUp(password);
@@ -304,46 +304,48 @@ void startupKeyTests() {
       phone.lock();
     });
 
-    test('the app locking while a restore from settings works keeps its '
-        'photos opening: they are sealed again under the backup\'s keys '
-        '(review 133 MED-2)', () async {
-      final phone = startup();
-      final before = await phone.setUp(password);
-      final open = (phone.state as Ready).vault;
-      open.store.write((w) => w.put('entry', 'e1', '{"amount":1}'));
-      // A backup without photos, then the keys reset: the photo taken
-      // since is sealed under keys the backup does not know.
-      final weekly = File('${source.path}/weekly.etbk');
-      await LedgerBackup.write(
-        store: open.store,
-        keys: open.keys,
-        file: weekly,
-        backupId: 'w',
-        createdAt: DateTime.utc(2026, 11, 1),
-      );
-      await phone.resetKeys(password: password);
-      final now = (phone.state as Ready).vault;
-      final sealed = await FileBox.derive(now.keys, FileBox.receipts);
-      final r1 = File('${vault.receiptsDirectory.path}/r1.etr')
-        ..parent.createSync(recursive: true)
-        ..writeAsBytesSync(await sealed.seal('r1.etr', utf8.encode('mine')));
-      phone.lockToRestore();
-      // 「立即」: the app is left while the password is worked out, and
-      // the lock lets go of the keys held for the restore.
-      final restoring = phone.restore(weekly.path, before, recovery: true);
-      phone.lock();
-      expect(phone.canResume, isFalse);
-      await restoring;
-      final restored = (phone.state as Ready).vault;
-      final box = await FileBox.derive(restored.keys, FileBox.receipts);
-      expect(
-        utf8.decode(await box.open('r1.etr', r1.readAsBytesSync())),
-        'mine',
-      );
-      phone.lock();
-    });
+    test(
+      'the app locking while a restore from settings works keeps its '
+      'photos opening: they are sealed again under the backup\'s keys',
+      () async {
+        final phone = startup();
+        final before = await phone.setUp(password);
+        final open = (phone.state as Ready).vault;
+        open.store.write((w) => w.put('entry', 'e1', '{"amount":1}'));
+        // A backup without photos, then the keys reset: the photo taken
+        // since is sealed under keys the backup does not know.
+        final weekly = File('${source.path}/weekly.etbk');
+        await LedgerBackup.write(
+          store: open.store,
+          keys: open.keys,
+          file: weekly,
+          backupId: 'w',
+          createdAt: DateTime.utc(2026, 11, 1),
+        );
+        await phone.resetKeys(password: password);
+        final now = (phone.state as Ready).vault;
+        final sealed = await FileBox.derive(now.keys, FileBox.receipts);
+        final r1 = File('${vault.receiptsDirectory.path}/r1.etr')
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(await sealed.seal('r1.etr', utf8.encode('mine')));
+        phone.lockToRestore();
+        // 「立即」: the app is left while the password is worked out, and
+        // the lock lets go of the keys held for the restore.
+        final restoring = phone.restore(weekly.path, before, recovery: true);
+        phone.lock();
+        expect(phone.canResume, isFalse);
+        await restoring;
+        final restored = (phone.state as Ready).vault;
+        final box = await FileBox.derive(restored.keys, FileBox.receipts);
+        expect(
+          utf8.decode(await box.open('r1.etr', r1.readAsBytesSync())),
+          'mine',
+        );
+        phone.lock();
+      },
+    );
 
-    test('photos of a restore that fails stay as they were (SEC-09)', () async {
+    test('photos of a restore that fails stay as they were', () async {
       final phone = startup();
       await phone.setUp(password);
       phone.lock();
@@ -372,7 +374,7 @@ void startupKeyTests() {
           BackupProblem.invalidFormat,
         ),
       );
-      // What the restore form then says (review 16: a refused restore end
+      // What the restore form then says (a refused restore end
       // to end).
       expect(
         describeUnlockFailure(refused!, recovery: true),
@@ -386,7 +388,7 @@ void startupKeyTests() {
     });
   });
 
-  group('resetting the keys (SEC-06)', () {
+  group('resetting the keys', () {
     test(
       'a ledger with a password: new keys, the same records, a new code',
       () async {
@@ -456,7 +458,7 @@ void startupKeyTests() {
   });
 
   test('ledgers kept before a restore are named and ordered by when their '
-      'backups were taken, not the file\'s time (F91)', () async {
+      'backups were taken, not the file\'s time', () async {
     final first = startup();
     await first.setUp(password);
     final open = (first.state as Ready).vault;

@@ -65,7 +65,7 @@ class BackupCardRow extends StatelessWidget {
                 ],
               ),
             ),
-            // › only on a row that opens or does something (A56, G05).
+            // › only on a row that opens or does something.
             if (value != null || opens)
               Padding(
                 padding: const EdgeInsets.only(right: Space.s2),
@@ -82,7 +82,7 @@ class BackupCardRow extends StatelessWidget {
         ),
       ),
     );
-    // Read as one button, without its › (A56, G26).
+    // Read as one button, without its ›.
     if (!opens) return row;
     return Semantics(
       button: true,
@@ -202,7 +202,7 @@ class BackupCard extends StatelessWidget {
 }
 
 /// Asks how often [phone] writes to the folder, 每天 or 每週: a row with a
-/// › opens the choice, and does not change it at once (A56, F94).
+/// › opens the choice, and does not change it at once.
 Future<void> pickFolderRhythm(BuildContext context, PhoneBackup phone) async {
   final daily = await chooseOne<bool>(
     context,

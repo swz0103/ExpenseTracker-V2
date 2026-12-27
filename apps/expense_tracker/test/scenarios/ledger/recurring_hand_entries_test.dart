@@ -1,4 +1,4 @@
-// Review 66 2 and 3: a day of a recurring item entered by hand.
+// A day of a recurring item entered by hand.
 import 'package:expense_tracker/src/app/ledger_recurring.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
@@ -69,8 +69,8 @@ void main() {
     expect(reads.due, isEmpty);
   });
 
-  group('review 66 2: one hand entry stands for one item-day', () {
-    test('R66-2: of two items alike, the first by id takes it', () {
+  group('one hand entry stands for one item-day', () {
+    test('of two items alike, the first by id takes it', () {
       final a = item('netflix');
       final b = item('spotify');
       final s = book([a, b], [hand('h', nov5)]).recurringService;
@@ -108,8 +108,8 @@ void main() {
     });
   });
 
-  group('review 70 3: the shop compared as a search compares it', () {
-    test('R70-3: an item naming 「Netflix」 takes a hand entry 「netflix 」', () {
+  group('the shop compared as a search compares it', () {
+    test('an item naming 「Netflix」 takes a hand entry 「netflix 」', () {
       final ledger = book(
         [item('n', auto: true, merchant: 'Netflix')],
         [
@@ -185,13 +185,13 @@ void main() {
     });
   });
 
-  group('review 66 3: a day found entered by hand stays booked', () {
+  group('a day found entered by hand stays booked', () {
     List<Entry> start() => [
       hand('b10', DateTime.utc(2026, 10, 5), recurring: 'netflix'),
       hand('h', nov5),
     ];
 
-    test('R66-3: the hand entry corrected to 420 is not booked again', () {
+    test('the hand entry corrected to 420 is not booked again', () {
       final ledger = book([item('netflix', auto: true)], start());
       expect(ledger.recurringCommands.bookDue().booked, 0);
       // Linked to the item when it was found.
@@ -217,7 +217,7 @@ void main() {
       );
     });
 
-    // Review 70, 4: the link was bookDue's, not the person's choice.
+    // The link was bookDue's, not the person's choice.
     test('deleting it opens the day again, not lets it go', () {
       // Booked since October, as book step 7 keeps it.
       final ledger = book([

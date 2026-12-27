@@ -41,8 +41,9 @@ void main() {
     expect(find.bySemanticsLabel('顯示密碼'), findsNothing);
   });
 
-  testWidgets('the keyboard learns nothing typed, hidden or not '
-      '(review 22 finding 4)', (tester) async {
+  testWidgets('the keyboard learns nothing typed, hidden or not', (
+    tester,
+  ) async {
     for (final hidden in [true, false]) {
       await field(tester, hidden: hidden);
       final typed = tester.widget<TextField>(find.byType(TextField));

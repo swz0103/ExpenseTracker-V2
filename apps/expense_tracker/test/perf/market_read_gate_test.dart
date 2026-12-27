@@ -13,7 +13,7 @@ import 'package:storage/storage.dart' show StoredRow;
 import '../support/held.dart';
 import '../support/timing_gate.dart';
 
-/// A market read of a book kept five years (review 39 1): its day rows
+/// A market read of a book kept five years: its day rows
 /// read once, the months long gone folded into a row each, gated as a
 /// share of the read before, which read every day row twice (each row
 /// checked alone, then all of them). Day rows as a busy book has them:

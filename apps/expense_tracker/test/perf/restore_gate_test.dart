@@ -26,14 +26,14 @@ void countedCheck(String shelf, String id, String body) {
 
 /// A restore does its whole pipeline (open, unzip, decode, check, write)
 /// on a worker isolate, a chunk at a time, and checks each record with
-/// one decode of its body (review 155 R155-1, DAT-03). Not a timing
+/// one decode of its body. Not a timing
 /// gate: the checks and decodes on this, the screen's, isolate are
 /// counted (`CheckDecodes`, while asserts run), the same on every
 /// machine. Before: 200,100 `jsonDecode` here at 100,000 records, two a
 /// record and one a chunk; the longest the isolate was held is printed,
 /// as information (thresholds.md, "A restore on the computer").
 void main() {
-  /// The size gated: the book of review 155's probe.
+  /// The size gated: the book it was first measured on.
   const total = 100000;
 
   String entryBody(int i) => jsonEncode({

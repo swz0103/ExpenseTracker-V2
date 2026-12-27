@@ -1,5 +1,5 @@
 // This project's own classpath, locked in buildscript-gradle.lockfile
-// (CI-1; how the locks work is in app/build.gradle.kts).
+// (how the locks work is in app/build.gradle.kts).
 buildscript {
     configurations.classpath {
         resolutionStrategy.activateDependencyLocking()

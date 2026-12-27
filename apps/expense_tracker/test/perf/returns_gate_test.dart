@@ -13,7 +13,7 @@ import '../support/timing_gate.dart';
 import '../support/whole_book_returns.dart';
 
 /// The 投資 pages read the yearly return and the dividend guesses kept
-/// per change of the entries and the market (review 32 1.1). Before,
+/// per change of the entries and the market. Before,
 /// every build worked them out from the whole book, 隱藏金額 included,
 /// and a holding's next dividend guessed every holding to keep one.
 ///

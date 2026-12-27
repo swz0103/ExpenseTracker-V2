@@ -199,11 +199,10 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) unawaited(_finish());
       },
-      // A dialog to a screen reader (A11Y-04): what lies under the dim is
+      // A dialog to a screen reader: what lies under the dim is
       // neither read nor pressed, only the card is; from the moment the
       // tour is laid over the page, before its card has come in, and
-      // outside the fade, which hides what it holds while it is clear
-      // (review 128).
+      // outside the fade, which hides what it holds while it is clear.
       child: BlockSemantics(
         child: FadeTransition(
           opacity: _fade,
@@ -256,7 +255,7 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
             // One card from stop to stop, faded out and in, never left
             // out of what a screen reader reads: the node a reader is
             // on, such as 下一步, stays while the light moves, and the
-            // new stop's line is said as it comes (review 128).
+            // new stop's line is said as it comes.
             Opacity(
               opacity: opacity,
               alwaysIncludeSemantics: true,
@@ -302,8 +301,8 @@ class _TourState extends State<Tour> with TickerProviderStateMixin {
 /// A stop's card on the app's paper colour: the stop's glyph on a
 /// tinted circle beside its line and the small one under it; below them
 /// 略過 and the round button that goes on, a tick at the last stop. A way
-/// out in sight at every stop, not only a tap on the dim (D85), and on
-/// the card, not over the page's own buttons at the top right (UX-03).
+/// out in sight at every stop, not only a tap on the dim, and on
+/// the card, not over the page's own buttons at the top right.
 class _Card extends StatelessWidget {
   const _Card({
     required this.stop,
@@ -400,7 +399,7 @@ class _Card extends StatelessWidget {
     );
     // A dialog's own frame: the reader starts here, names it by the
     // stop's line, then reads the line, the small one, 略過 and 下一步 in
-    // turn (A11Y-04); a new stop is said as it comes.
+    // turn; a new stop is said as it comes.
     return Semantics(
       scopesRoute: true,
       namesRoute: true,

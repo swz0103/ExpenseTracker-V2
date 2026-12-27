@@ -78,7 +78,7 @@ class CenterPanel extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // All of it, on more lines when it is long (A56, G12).
+                      // All of it, on more lines when it is long.
                       if (detail != null)
                         OneLine(detail!, whole: true, style: mutedBody),
                     ],

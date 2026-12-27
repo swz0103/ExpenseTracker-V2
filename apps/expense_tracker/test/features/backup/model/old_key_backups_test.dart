@@ -19,7 +19,7 @@ import 'package:expense_tracker/src/features/backup/model/phone_backup.dart';
 import '../../../support/fake_drive.dart';
 import '../../../support/fake_folder.dart';
 
-/// D15: after a reset of the keys, the backups still sealed with the old
+/// After a reset of the keys, the backups still sealed with the old
 /// ones are found, on Drive and on the phone, and taken away only when
 /// asked.
 void main() {
@@ -46,7 +46,7 @@ void main() {
 
   test('a backup goes up marked with its key epoch', () async {
     final file = File('${directory.path}/記帳本-1.etbk')..writeAsStringSync('one');
-    // A day apart: both kept (COR-06).
+    // A day apart: both kept.
     http.step = const Duration(days: 1);
     await drive().upload(file, ledger: 'L1', epoch: 2);
     await drive().upload(file, ledger: 'L1');
@@ -127,7 +127,7 @@ void main() {
 
   test('after a reset: the folder\'s backups written before it and the '
       'databases kept beside the ledger are listed, and taken only when '
-      'asked (review 22 finding 2)', () async {
+      'asked', () async {
     final startup = Startup(
       LedgerVault(
         directory,
@@ -193,7 +193,7 @@ void main() {
   });
 
   test('in the folder, the key epoch in a backup\'s header decides, '
-      'whatever its name or written time says (review 27 finding 1)', () async {
+      'whatever its name or written time says', () async {
     final startup = Startup(
       LedgerVault(
         directory,
@@ -222,7 +222,7 @@ void main() {
     expect(name, '記帳本-ledger-20261124-1000.etbk');
     // The old-key backup moved aside under the day before's name, so the
     // new one can take the same minute's name, and the day keeps its own
-    // (COR-06: of one day, only the newest stays).
+    // (of one day, only the newest stays).
     const oldName = '記帳本-ledger-20261123-0959.etbk';
     folder
       ..bytes[oldName] = folder.bytes.remove(name)!
@@ -263,7 +263,7 @@ void main() {
 
   test('a backup in the folder whose header cannot be read and whose '
       'written time the folder does not give is kept, in the reset\'s '
-      'minute (review 27 finding 1)', () async {
+      'minute', () async {
     final folder = FakeFolder();
     final preferences = BackupSettings()
       ..phoneFolderSet('content://tree/backups', name: '備份');

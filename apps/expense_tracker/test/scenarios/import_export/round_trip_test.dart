@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
 
-/// N4: books made at random (seeded) and written out with [toCsv], read
+/// Books made at random (seeded) and written out with [toCsv], read
 /// back into a book of the same accounts, categories and recurring items
 /// with no entries, come back the same: every entry with its id, its
 /// group, the refund it gives and the purchase it gives back, its
@@ -41,7 +41,7 @@ void main() {
     }
   });
 
-  test('IMP-02: $books random books import into a book with none of their '
+  test('$books random books import into a book with none of their '
       'accounts, each made in its currency, every amount as it was', () {
     final r = Random(4602);
     for (var i = 0; i < books; i++) {
@@ -79,7 +79,7 @@ void main() {
   });
 
   test('$books random books import into a book already holding some of '
-      'them, some forged, without touching what it holds (review 37 3)', () {
+      'them, some forged, without touching what it holds', () {
     final r = Random(3737);
     for (var i = 0; i < books; i++) {
       final written = _RandomBook(r).entries();
@@ -376,7 +376,7 @@ final class _RandomBook {
         mark: switch (r.nextInt(6)) {
           0 when onCard => EntryMark.annualFee,
           1 when !foreign => EntryMark.invoice,
-          // D154: a reconciliation goes and comes back as itself.
+          // A reconciliation goes and comes back as itself.
           2 => EntryMark.reconciliation,
           _ => null,
         },
@@ -408,7 +408,7 @@ final class _RandomBook {
   }
 
   /// A refund of some of what is left of a spending before it, as the
-  /// composer writes it (D62, D65).
+  /// composer writes it.
   void _refund() {
     final date = _next();
     final open = [

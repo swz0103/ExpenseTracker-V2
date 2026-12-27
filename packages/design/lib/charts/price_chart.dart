@@ -17,7 +17,7 @@ typedef PriceFinger<Buy> = ({DateTime? day, List<Buy>? buys});
 /// it, of the day or the buy under it, right over the finger. A drag reads
 /// as it goes and lets go of it at its end; a tap keeps what it reads until
 /// the next on the same. Only the reading and the mark of it are painted
-/// again, never the line (review 155 R155-2).
+/// again, never the line.
 class PriceChart<Buy> extends StatelessWidget {
   const PriceChart({
     super.key,

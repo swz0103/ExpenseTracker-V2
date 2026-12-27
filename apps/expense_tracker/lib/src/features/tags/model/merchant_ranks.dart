@@ -4,7 +4,7 @@ import 'package:core/percent/percent.dart' show divideRounded;
 enum RankBy { visits, spending }
 
 /// A merchant of 常去的商家: how often it was paid and what was spent
-/// there; no visit yet when it is only on 預定 entries (R94-5).
+/// there; no visit yet when it is only on 預定 entries.
 final class MerchantRank {
   const MerchantRank(this.name, this.visits, this.spent);
 

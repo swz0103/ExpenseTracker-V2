@@ -31,7 +31,7 @@ extension Lending on ComposeForm {
       to = entry.account;
       // Kept with the person's side as the amount (in their currency)
       // and what arrived as received; the form has the box in the
-      // receiving account's currency (review 42 #2).
+      // receiving account's currency.
       if (entry.received case final arrived?) {
         received = entry.amount;
         amount = arrived;
@@ -69,7 +69,7 @@ extension Lending on ComposeForm {
     keptGroup = entry.group;
     keptOwnId = own.isEmpty ? null : own.first.id;
     // What the form does not show of one's own spending stays with it,
-    // whichever member the group was opened from (review 43 #2): its
+    // whichever member the group was opened from: its
     // receipt photo, saved on it, and the recurring item it books.
     if (own.isNotEmpty) {
       receipt = ledger.receipts.of(own.first.id);
@@ -82,8 +82,8 @@ extension Lending on ComposeForm {
     lent = [for (final m in others) (m.to!, m.amount)];
     amount = members.fold(0, (sum, m) => sum + m.amount);
     // The form holds the whole group, so its NT\$ worth is the whole's:
-    // one's own share's, which saving scales down to that share again
-    // (review 64, 1); kept as it was, each save halved it.
+    // one's own share's, which saving scales down to that share again;
+    // kept as it was, each save halved it.
     final mine = own.isEmpty ? null : own.first;
     final worth = mine?.home;
     if (mine != null && mine.amount > 0 && worth != null) {
@@ -94,7 +94,7 @@ extension Lending on ComposeForm {
     }
   }
 
-  /// Receives into [id] instead (review 64, 2): paying back, what the
+  /// Receives into [id] instead: paying back, what the
   /// person pays stays what it was in their currency, and is worked out
   /// again in the new account's.
   void receiveInto(String id) {
@@ -189,8 +189,8 @@ extension Lending on ComposeForm {
 
   /// [owed], in the person's currency, as what is paid back: the amount
   /// box is in the receiving account's currency, so a person kept in
-  /// another is worked out at the day's rate (D58) and their side kept
-  /// exactly as [received] (review 42 #2). Without a rate the box stays
+  /// another is worked out at the day's rate and their side kept
+  /// exactly as [received]. Without a rate the box stays
   /// as it was, for the amount to be typed.
   void _payBack(int owed) {
     if (!crossing) return setAmount(owed);
@@ -215,8 +215,8 @@ extension Lending on ComposeForm {
     _payBack(left);
   }
 
-  /// The sums ticked as paid back, oldest first, which a payback keeps
-  /// (review 53, 3); none for anything else.
+  /// The sums ticked as paid back, oldest first, which a payback keeps;
+  /// none for anything else.
   List<String> get settlesTicked => lendingBack
       ? [
           for (final (e, _) in owedSums.reversed)
@@ -228,8 +228,8 @@ extension Lending on ComposeForm {
   int get owedNow => to.isEmpty ? 0 : ledger.balanceService.balance(to);
 
   /// The sums the person in [to] still owes, each with what is left of
-  /// it, as the book stands without what is being changed (review 62,
-  /// 2): the sums a payback paid off are listed again when it is opened.
+  /// it, as the book stands without what is being changed:
+  /// the sums a payback paid off are listed again when it is opened.
   List<(Entry, int)> get owedSums => to.isEmpty
       ? const []
       : ledger.reportService.owedBy(to, without: openedIds);

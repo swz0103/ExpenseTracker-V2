@@ -46,7 +46,7 @@ final class EntryQueryService {
   /// (and [keep] of the key) at least [least] times, the most often
   /// first, at most [most]: each as its latest, of the latest day the
   /// last written. Put together from each month's groups, not a pass over
-  /// 90 days (review 152 R152-2); as often, in the order each was first
+  /// 90 days; as often, in the order each was first
   /// written.
   List<Entry> _alike(
     Alike kind, {
@@ -136,11 +136,11 @@ final class EntryQueryService {
       _entries.ofHolding(code);
 
   /// Whether any trade or dividend, planned ones too, is on [account]:
-  /// read from the account's own index, not the whole book (review 138
-  /// R138-6). Not from the stocks' index: a trade with no stock code, as
+  /// read from the account's own index, not the whole book.
+  /// Not from the stocks' index: a trade with no stock code, as
   /// an old file or an import may hold though `MissingHolding` turns one
   /// away now, is in none of it, and the account would read as never
-  /// traded on (review 146 LOW-6).
+  /// traded on.
   // Exception to as-of-today: a planned trade too says the account trades.
   bool tradesOn(String account) => _entries
       .ofAccount(account)
@@ -155,9 +155,8 @@ final class EntryQueryService {
 
   /// What keeping [spending] in place of the entry of its id makes of
   /// the refunds the book keeps of it, those of [except] left out (they
-  /// are being written too): carried along, or refused (D126,
-  /// [carryRefunds]). Nothing to carry for a new entry or anything but
-  /// spending.
+  /// are being written too): carried along, or refused ([carryRefunds]).
+  /// Nothing to carry for a new entry or anything but spending.
   RefundCarry refundsAfter(Entry spending, {Set<String> except = const {}}) {
     final was = _entries.byId(spending.id);
     if (was == null ||

@@ -22,7 +22,7 @@ abstract interface class LedgerKeys {
   bool get hasPassword;
 
   /// Told when the keys change: a password set, changed or the keys
-  /// reset, so what reads [hasPassword] reads it again (R136-5).
+  /// reset, so what reads [hasPassword] reads it again.
   Listenable get keysChanged;
 
   /// Whether the password last typed to open the ledger is shorter or
@@ -58,12 +58,12 @@ abstract interface class LedgerKeys {
   /// Replaces the recovery code and returns the new one, to show once.
   /// It opens the ledger and the backups from now on; backups already
   /// taken still open with the old one. It is kept sealed, and shown
-  /// again at the next unlock, until [recoverySeen] (review 141 MED-1).
+  /// again at the next unlock, until [recoverySeen].
   Future<String> newRecoveryCode();
 
   /// The person put away [code], which [newRecoveryCode] gave (存好了),
   /// while this opening of the ledger stayed open: it is not shown again.
-  /// A code made since stays until it is put away too (review 143 LOW-2).
+  /// A code made since stays until it is put away too.
   Future<void> recoverySeen(String code);
 
   /// Whether backups open with a backup passphrase as well as the

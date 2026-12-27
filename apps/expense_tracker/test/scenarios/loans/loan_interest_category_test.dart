@@ -2,7 +2,7 @@ import 'package:ledger_accounts/model/category.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 
-// Review 69, 2 (MEDIUM): the interest of a loan's payment goes under the
+// 2 (MEDIUM): the interest of a loan's payment goes under the
 // category that loan's interest last went under, not whichever loan was
 // paid last; an archived category or a 預定 payment does not decide it.
 
@@ -37,7 +37,7 @@ void main() {
     '車貸利息': Category('車貸利息', 'coins', 0),
   };
 
-  test('R69-2: paying the car loan keeps the car loan\'s interest', () {
+  test('paying the car loan keeps the car loan\'s interest', () {
     final entries = [
       _pay('c1', 'car', 3, '車貸利息'),
       _pay('h1', 'house', 5, '房貸利息'),

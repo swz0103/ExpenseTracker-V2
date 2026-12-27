@@ -108,7 +108,7 @@ class EntryTypeTabs extends StatelessWidget {
   });
 
   /// The tabs with a form put aside, marked with a dot: what was put
-  /// aside under 投資 is not seen from 支出 (A56, F59).
+  /// aside under 投資 is not seen from 支出.
   final Set<int> kept;
 
   final List<String> labels;

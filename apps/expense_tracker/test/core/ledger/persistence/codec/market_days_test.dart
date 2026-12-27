@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/market_days.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storage/storage.dart' show StoredRow;
 
-/// D58: a day's rates and closes in one market row, `day:` and the day.
+/// A day's rates and closes in one market row, `day:` and the day.
 MarketHistory datedOf(Market market) => datedMarket(
   history: market.history,
   rates: market.rates,
@@ -21,7 +21,7 @@ MarketHistory datedOf(Market market) => datedMarket(
 void main() {
   BusinessDate d(int m, int day) => BusinessDate(2026, m, day);
 
-  test('R138-5: a month is folded once it ended more than '
+  test('a month is folded once it ended more than '
       'marketDaysKeptWhole days before today, into its first day', () {
     final today = BusinessDate(2026, 3, 10);
     final folded = foldedMonthBy(today);
@@ -44,7 +44,7 @@ void main() {
     expect(() => marketDayOf('day:3/9'), throwsFormatException);
   });
 
-  test('PKG-02: a rate kept from an earlier board stands on that board\'s '
+  test('a rate kept from an earlier board stands on that board\'s '
       'day, not the latest board\'s', () {
     final market = marketFrom([
       StoredRow(
@@ -139,7 +139,7 @@ void main() {
     });
   });
 
-  group('D123: a close fetched on a later day keeps that day', () {
+  group('a close fetched on a later day keeps that day', () {
     test('written beside the close, read back', () {
       final writes = MarketDayWrites(MarketHistory());
       writes.keep(
@@ -227,7 +227,7 @@ void main() {
     });
   });
 
-  test('review 39: a row written over the one kept now keeps its other '
+  test('a row written over the one kept now keeps its other '
       'series', () {
     final writes = MarketDayWrites(MarketHistory())
       ..keep(MarketSeries.closes, '2330', d(9, 30), 1240, fetchedOn: d(10, 3));
@@ -256,7 +256,7 @@ void main() {
     }
   });
 
-  group('review 39: months long gone are one row each', () {
+  group('months long gone are one row each', () {
     // Today 2026-11-25: kept whole from 400 days before, 2025-10-21.
     final today = d(11, 25);
     BusinessDate y25(int m, int day) => BusinessDate(2025, m, day);
@@ -292,7 +292,7 @@ void main() {
         'rates': {'USD': 30.6, 'JPY': 0.2},
         'closes': {'2330': 610.0},
         'fetched': {'2330': '2025-03-21'},
-        // Marked, so the month's end is named (review 45 4).
+        // Marked, so the month's end is named.
         'folded': true,
       });
       // A month already one row on its first day is left.
@@ -303,7 +303,7 @@ void main() {
     });
 
     test('the folded row reads as the month\'s figure for each of its days, '
-        'within the 30 days (D123)', () {
+        'within the 30 days', () {
       final folded = foldedDays(
         rows({
           y25(3, 3): '{"rates":{"USD":30.1},"closes":{"2330":600}}',
@@ -317,7 +317,7 @@ void main() {
       expect(usd, (figure: 30.6, of: y25(3, 1), found: FoundOn.earlierDay));
       expect(history.foldedMonths, {y25(3, 1)});
       // A fetch on a later day, and the history the ledger reads, keep
-      // the month folded (review 115).
+      // the month folded.
       final fetched = MarketDayWrites(history)
         ..keep(MarketSeries.buying, 'USD', y25(5, 2), 31.0);
       expect(fetched.history.foldedMonths, {y25(3, 1)});
@@ -380,7 +380,7 @@ void main() {
     });
   });
 
-  group('N3: a month report fills the past days', () {
+  group('a month report fills the past days', () {
     // 2330 kept on 9/1 at 960 and 9/29 at 1,000.
     MarketDayWrites kept() => MarketDayWrites(
       historyFrom({
@@ -417,7 +417,7 @@ void main() {
 
     test('a close the doubt rules refuse is not kept', () {
       final writes = kept();
-      // 96,000 on 9/10 is 100 times 9/1's 960: doubted (D95).
+      // 96,000 on 9/10 is 100 times 9/1's 960: doubted.
       expect(
         writes.fillPastCloses(
           '2330',
@@ -461,7 +461,7 @@ void main() {
     });
   });
 
-  group('a book kept before D58', () {
+  group('a book kept before days had rows of their own', () {
     StoredRow row(String id, Object body) =>
         StoredRow(0, marketShelf, id, jsonEncode(body));
 

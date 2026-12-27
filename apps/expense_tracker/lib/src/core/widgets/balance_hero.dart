@@ -66,7 +66,7 @@ class BalanceHero extends StatelessWidget {
   final double? size;
 
   /// The names under the bar of what came in and what went out: 收入 and
-  /// 支出, or 流入 and 流出 for one account's money (R159-1).
+  /// 支出, or 流入 and 流出 for one account's money.
   final String inLabel;
   final String outLabel;
 
@@ -81,7 +81,7 @@ class BalanceHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A block of its own that reads the balance, no button: the eye in
-    // its corner is the one thing in it to press (A11Y-02).
+    // its corner is the one thing in it to press.
     return Semantics(container: true, child: _card());
   }
 
@@ -122,7 +122,7 @@ class BalanceHero extends StatelessWidget {
     final left = income - expense;
     final kept = percent(left, income);
     // 存下 goes under the figure when both do not fit on the line, as
-    // with a large book's nine digits (R111-4).
+    // with a large book's nine digits.
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -143,7 +143,7 @@ class BalanceHero extends StatelessWidget {
           ),
         ),
         // What was kept of the income, or how much more than it went
-        // out; none with no income: not 存下 0% (UX-04).
+        // out; none with no income: not 存下 0%.
         if (rate && income > 0)
           left >= 0
               ? Pill(
@@ -317,7 +317,7 @@ class _HideAmounts extends StatelessWidget {
     // Drawn small beside the label, tapped as a full 48 dp square. To a
     // screen reader a button of its own, named for what it does: without
     // its own node its press went to the whole card, and a double tap on
-    // the balance hid every amount in the app (A11Y-02).
+    // the balance hid every amount in the app.
     return SizedBox(
       width: 36,
       height: 28,

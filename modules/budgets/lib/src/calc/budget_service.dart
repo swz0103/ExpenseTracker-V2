@@ -10,9 +10,9 @@ import 'package:ledger_entries/model/budget_reads.dart';
 
 import 'budget_status.dart';
 
-/// The one [BudgetService] of a book, as every reader takes it (review
-/// 115, R115-3): the app's ledger keeps its book apart from this module
-/// (core needs no module, R86-4), so the ledger cannot hand the service
+/// The one [BudgetService] of a book, as every reader takes it:
+/// the app's ledger keeps its book apart from this module
+/// (core needs no module), so the ledger cannot hand the service
 /// out itself; `ledger.budgetSpending.budgetService` is the one way the
 /// app spells it, and no library of the app makes one of its own.
 extension KeptBudgetService on BudgetSpending {
@@ -28,8 +28,8 @@ final class BudgetService {
   /// The one service over [book], made the first time it is asked for and
   /// kept as long as [book] is: the app's ledger keeps one book for its
   /// life (`Ledger.budgetSpending`), so 預算管理, 總覽, the reminders and
-  /// the home widget all read the figures it remembers (review 86, R86-4:
-  /// the ledger itself no longer knows the module).
+  /// the home widget all read the figures it remembers (the ledger itself no
+  /// longer knows the module).
   static BudgetService of(BudgetSpending book) =>
       _kept[book] ??= BudgetService(book);
 
@@ -40,7 +40,7 @@ final class BudgetService {
   DateTime _today() => _book.today;
 
   /// What was spent against each budget's key in a month, kept while the
-  /// book and its day stay as they were (review 81 #7: 預算管理 reads each
+  /// book and its day stay as they were (預算管理 reads each
   /// one twice a build, this month's and, for a carry, last month's).
   final _spent = <(String, int, int), int>{};
   (int, DateTime)? _keptFor;
@@ -67,12 +67,12 @@ final class BudgetService {
   static const forecastFrom = 7;
 
   /// Where [spent], all spending of [year]/[month], is heading by the
-  /// month's end at the pace so far (D64): only the month's own spending
+  /// month's end at the pace so far: only the month's own spending
   /// is scaled by its days; a refund of a purchase of an earlier month
   /// counts in what was spent but is not scaled, and the forecast is
   /// never below nothing: on the month's last day, and for a month gone
-  /// by, its spending, or nothing when its refunds outweigh it (TST-03:
-  /// the last day read a negative forecast where the day before read 0).
+  /// by, its spending, or nothing when its refunds outweigh it (the last day
+  /// read a negative forecast where the day before read 0).
   int forecast(int spent, int year, int month) {
     final (passed, days) = daysGone(year, month);
     if (passed >= days || passed == 0) return max(0, spent);
@@ -135,8 +135,8 @@ final class BudgetService {
 
   /// What counts against [budget] in [year]/[month]: all spending, the
   /// spending carrying its tag, or the share of spending under its
-  /// category, its subcategories included (`spendingUnder`, D54); a 預定
-  /// entry only once its day comes ([countsOn], D25).
+  /// category, its subcategories included (`spendingUnder`); a 預定
+  /// entry only once its day comes ([countsOn]).
   int spentAgainst(Budget budget, int year, int month) {
     final at = (_book.revision, _today());
     if (at != _keptFor) {
@@ -161,11 +161,11 @@ final class BudgetService {
   }
 
   /// Whether [entry]'s spending counts against [budget]: what
-  /// [spentAgainst] adds of it is not nothing (review 158, R158-5). The
+  /// [spentAgainst] adds of it is not nothing. The
   /// same rule: any spending for the total, a transfer's fee included;
   /// spending carrying its tag for a tag budget; a part of its spending
-  /// ([Entry.spendingParts]) under its category, subcategories included
-  /// (D54), a fee under the fee's category. A reconciliation, an income
+  /// ([Entry.spendingParts]) under its category, subcategories included,
+  /// a fee under the fee's category. A reconciliation, an income
   /// or a trade spends nothing and touches none.
   bool touches(Budget budget, Entry entry) {
     if (entry.spending == 0) return false;
@@ -192,8 +192,8 @@ final class BudgetService {
 
   /// Each budget that allows something in [year]/[month] ([allowance]),
   /// the whole budget too, in the order set, with what was spent against
-  /// it: the one answer to "does this budget allow anything" (review 158,
-  /// R158-7) that 預算管理, the reminders and their list all read.
+  /// it: the one answer to "does this budget allow anything"
+  ///  that 預算管理, the reminders and their list all read.
   List<BudgetLine> lines(int year, int month) => [
     for (final b in _book.budgets)
       if (allowance(b, year, month) case final allowed when allowed > 0)
@@ -202,7 +202,7 @@ final class BudgetService {
 
   /// All spending of [year]/[month], what the whole budget allows it and
   /// its warning share; null when it allows nothing (none set): what
-  /// `wholeStatus` decides on (review 48 #6).
+  /// `wholeStatus` decides on.
   ({int spent, int allowed, int warning})? wholeBudget(int year, int month) {
     final whole = _book.budgetFor(allSpending);
     final allowed = allowance(whole, year, month);
@@ -215,7 +215,7 @@ final class BudgetService {
   }
 
   /// The whole budget's status: the one reading 更多, the overview, the
-  /// home widget and 預算管理 all show (review 48 #6). Where all spending
+  /// home widget and 預算管理 all show. Where all spending
   /// of [year]/[month] stands against what the whole budget allows it:
   /// within, near its warning share, or over; null when it allows nothing
   /// (none set).
@@ -229,13 +229,13 @@ final class BudgetService {
     );
   }
 
-  /// [budget]'s limit for [year]/[month], the one it had then (D128);
+  /// [budget]'s limit for [year]/[month], the one it had then;
   /// nothing in a month before it counted ([Budget.countsIn]):
   /// in one that carries ([Budget.carriesIn]), plus what was left of the month before's limit,
   /// when it counted then. Only the month before: a leftover does not
   /// pile up. What is left is at most that limit: a month whose refunds
-  /// of older purchases came to more than it spent (D65) leaves its whole
-  /// limit, not more (review 48 #5).
+  /// of older purchases came to more than it spent leaves its whole
+  /// limit, not more.
   int allowance(Budget budget, int year, int month) {
     if (!budget.countsIn(year, month)) return 0;
     return allowanceAsSet(
@@ -250,8 +250,7 @@ final class BudgetService {
   /// What [budget] would allow in [year]/[month] with [limit] that month
   /// and [carry] on or off: [allowance] as it reads once they are saved.
   /// The budget form's bar reads it while they are changed, so it is held
-  /// against what 預算管理 will show, a carry in included (review 158,
-  /// R158-7).
+  /// against what 預算管理 will show, a carry in included.
   int allowanceAsSet(
     Budget budget,
     int year,
@@ -335,8 +334,7 @@ DayShare dayShare({
 
 /// How much of a bar or ring [spent] fills against [allowance]: from 0
 /// (nothing allowed, or refunds above spending) to 1 (all of it or over).
-/// The one reading of 預算管理's squares and the budget form's bar
-/// (review 158, R158-7).
+/// The one reading of 預算管理's squares and the budget form's bar.
 double barShare(int spent, int allowance) =>
     allowance <= 0 ? 0.0 : (spent / allowance).clamp(0.0, 1.0);
 

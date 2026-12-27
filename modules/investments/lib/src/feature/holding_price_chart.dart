@@ -52,11 +52,11 @@ class HoldingPriceChart extends StatefulWidget {
   final double? Function(DateTime day)? reshapedBy;
 
   /// Whether amounts are dotted (隱藏金額): the book's own direction is
-  /// hidden with them. No average cost to set the close against (review
-  /// 143 MED-1), no buys on the line to set against today's close, none
-  /// to pick, and no key for either (review 146 MED-1); the line and how
-  /// far it moved in ink, without a sign, as each holding's move is
-  /// (review 146 LOW-1). The closes themselves are the market's, drawn
+  /// hidden with them. No average cost to set the close against,
+  /// no buys on the line to set against today's close, none
+  /// to pick, and no key for either; the line and how
+  /// far it moved in ink, without a sign, as each holding's move is.
+  /// The closes themselves are the market's, drawn
   /// as ever.
   final bool hidden;
 
@@ -76,7 +76,7 @@ class HoldingPriceChart extends StatefulWidget {
 }
 
 /// The spans the chart offers, shortest first, each with its words; the
-/// days each covers are [_PriceChartState._from]'s (review 86, R86-11).
+/// days each covers are [_PriceChartState._from]'s.
 enum _Span {
   month(ChartWords.month),
   quarter(ChartWords.quarter),
@@ -102,7 +102,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   /// What the finger reads: the day under it, kept by date while the
   /// line fills, or the buys picked. Only the reading and the mark on the
-  /// line hear it, so a drag builds nothing else (review 155 R155-2).
+  /// line hear it, so a drag builds nothing else.
   final _finger = ValueNotifier<PriceFinger<Entry>>(const (
     day: null,
     buys: null,
@@ -112,7 +112,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   /// Whether the last reading of the closes failed.
   var _failed = false;
 
-  /// The first buy's day, read once for each list of buys (R155-2).
+  /// The first buy's day, read once for each list of buys.
   late var _first = _firstOf(widget.buys);
 
   /// The buys by the point each is circled on.
@@ -165,7 +165,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     });
     final from = _from;
     final asked = ++_asked;
-    // The line is drawn as it fills, what is kept first (D137); a range
+    // The line is drawn as it fills, what is kept first; a range
     // picked since is not drawn over.
     void show(PriceLine all, {bool done = false}) {
       if (!mounted || asked != _asked) return;
@@ -204,8 +204,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
   var _asked = 0;
 
   /// Takes the closes of [all] since [from] as the line's. The month the
-  /// span starts in keeps its average, drawn at the month's start (review
-  /// 72 #1).
+  /// span starts in keeps its average, drawn at the month's start.
   void _keep(PriceLine all, DateTime from) {
     final month = monthStart(from);
     final closes = splitAdjusted(
@@ -222,10 +221,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
     ];
     _circled = _circles();
     // The line filling in keeps what the finger reads: the same day while
-    // it is still drawn, and the same buy (review 72 #4). A month's days
+    // it is still drawn, and the same buy. A month's days
     // read move its buys off the average onto their own days: the buy
     // picked is grouped again where it now sits, so no stale group stays
-    // picked (review 77, 3).
+    // picked.
     final (:day, :buys) = _finger.value;
     _finger.value = (
       day: closes.any((c) => c.$1 == day) ? day : null,
@@ -236,11 +235,11 @@ class _PriceChartState extends State<HoldingPriceChart> {
   }
 
   /// The buys by the point each is circled on: its day's close or, while
-  /// its month's days are not read, its average; one off the line has none
-  /// (review 74 #3), and those on one month's average share its point
-  /// (review 74 #2). None while amounts are hidden: a buy's circle sits on
+  /// its month's days are not read, its average; one off the line has none,
+  /// and those on one month's average share its point.
+  /// None while amounts are hidden: a buy's circle sits on
   /// its close, which set against today's tells whether it gained, as the
-  /// average's line would (review 146 MED-1).
+  /// average's line would.
   Map<DateTime, List<Entry>> _circles() {
     if (widget.hidden) return const {};
     final from = _from;
@@ -302,7 +301,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
     final drawn = closes.length >= 2;
     // Red when the span closed higher than it began, green when lower;
     // ink while amounts are hidden, for the span may be the holding's own
-    // since its first buy (review 146 LOW-1).
+    // since its first buy.
     final color = markOf(
       widget.hidden || !drawn
           ? AppColors.ink

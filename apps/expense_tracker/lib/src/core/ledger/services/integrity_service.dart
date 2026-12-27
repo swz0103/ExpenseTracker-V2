@@ -85,7 +85,7 @@ final class IntegrityService {
   /// Adds to [found] what [e] names that the book lacks: its account, then
   /// the one it moves money to, each once, then the entry it refunds.
   /// Read for every entry as the book opens, so nothing is made for an
-  /// entry that names nothing missing (review 32 1.4).
+  /// entry that names nothing missing.
   void _check(Entry e, RecordKind kind, List<IntegrityProblem> found) {
     final account = e.account;
     if (!_accounts.contains(account)) {

@@ -1,4 +1,4 @@
-/// 紀錄's rows and sums (R159-1): every entry is asked of the filters,
+/// 紀錄's rows and sums: every entry is asked of the filters,
 /// the members of a group too; a group shows as one row by its spending
 /// when the spending is let through, else its members that are, one by
 /// one; narrowed to a person, the sums are how what they owe moved, and
@@ -18,14 +18,14 @@ import '../../../baseline/baseline_ledger.dart';
 import '../../../support/fuzz.dart';
 
 void main() {
-  group('R159-1: a spending written with a share paid for a friend', () {
+  group('a spending written with a share paid for a friend', () {
     late Ledger ledger;
     late Account person;
     late Account bank;
     late String category;
 
     setUp(() {
-      // Review 159's probe 1: 1,000 paid from the bank, 400 of it for
+      // 1,000 paid from the bank, 400 of it for
       // 代墊朋友, written as one.
       ledger = demoLedger();
       person = ledger.accounts.open.firstWhere(
@@ -136,7 +136,7 @@ void main() {
     });
   });
 
-  group('R159-1: narrowed to a person, 紀錄 agrees with 代墊與借貸', () {
+  group('narrowed to a person, 紀錄 agrees with 代墊與借貸', () {
     for (var seed = 0; seed < fuzzSeeds; seed++) {
       test('seed $seed', () {
         final ledger = _randomBook(seed);
@@ -181,7 +181,7 @@ void main() {
           final why = '${person.id}, seed $seed';
           expect(whole.income - whole.expense, net, reason: why);
           // What the list adds up to, after what they owed from the start
-          // (代墊與借貸 lists it first, D97; the list has no entry for it).
+          // (代墊與借貸 lists it first; the list has no entry for it).
           expect(net + person.opening, balance, reason: why);
           expect(
             owedFrom(ledger.balanceService, person),

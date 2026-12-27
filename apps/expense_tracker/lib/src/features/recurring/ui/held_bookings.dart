@@ -11,7 +11,7 @@ import 'package:design/feedback.dart' show showNote;
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/recurring_messages.dart';
 
-/// What the automatic booking left (D61, R5), told as the ledger opens
+/// What the automatic booking left, told as the ledger opens
 /// and comes back: asked once before booking the items with more than
 /// one day waiting, and said once what could not be booked by itself.
 final class HeldBookings {
@@ -53,7 +53,7 @@ final class HeldBookings {
       if (answer == _Answer.book) {
         // Booked at once, at most [RecurringCommands.bookedAtOnce] a
         // time; those past it are asked again next time, and those within
-        // it refused (no rate for the day) are not (R103-6).
+        // it refused (no rate for the day) are not.
         var count = 0;
         var left = 0;
         var refused = 0;
@@ -86,7 +86,7 @@ final class HeldBookings {
 /// The answers to [heldTitle].
 enum _Answer { book, skip }
 
-/// Asks [heldTitle] over [body]: 全部入帳, 全部略過 (R95-4), or neither.
+/// Asks [heldTitle] over [body]: 全部入帳, 全部略過, or neither.
 Future<_Answer?> _ask(BuildContext context, String body) => showPanel<_Answer>(
   context,
   (context) => DialogBlock(

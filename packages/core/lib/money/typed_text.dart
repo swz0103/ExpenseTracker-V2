@@ -1,7 +1,7 @@
 /// Text as a person types it or a file brings it: the one place it is
 /// made plain. Numbers typed on a Chinese keyboard: the one normaliser
 /// of full-width forms ([halfWidth]), which a parser that takes them
-/// reads through (the broker discount, D86); an amount does not:
+/// reads through (the broker discount); an amount does not:
 /// `parseAmount` refuses full-width digits as not a number. Words read
 /// from outside the app: control characters and invisible marks taken
 /// out ([plainText]). Words a search compares: [searchKey].
@@ -37,11 +37,11 @@ String halfWidth(String text) => String.fromCharCodes([
 /// letters in lower case, 臺 written 台, and no spaces at all, so
 /// `ＧＯＯＧＬＥ`, `google` and `Goo gle` find the same, and `臺灣` finds
 /// `台灣`. Both what is typed and what is looked through are read through
-/// it (review 39 #6).
+/// it.
 ///
 /// Text with nothing to make plain (most of a book's words: letters,
 /// digits, ASCII marks and the CJK ideographs but 臺) is only lowered, in
-/// one pass over its code units (review 67 #4): the first search over a
+/// one pass over its code units: the first search over a
 /// large book keys every entry's words.
 String searchKey(String text) {
   for (var i = 0; i < text.length; i++) {
@@ -106,7 +106,7 @@ final _spaces = RegExp(r'\s+');
 /// marks U+200E and U+200F, word joiner U+2060, byte order mark
 /// U+FEFF); the controls that turn the direction text is shown in,
 /// with which a name can be made to read as another (embeddings and
-/// overrides U+202A to U+202E, isolates U+2066 to U+2069, r13 F4); the
+/// overrides U+202A to U+202E, isolates U+2066 to U+2069); the
 /// line and paragraph separators U+2028 and U+2029; the soft hyphen
 /// U+00AD and the Mongolian vowel separator U+180E; and half of a
 /// surrogate pair alone. `現金` and a zero-width space read `現金`, so a

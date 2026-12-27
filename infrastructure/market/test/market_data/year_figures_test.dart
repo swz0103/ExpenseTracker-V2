@@ -111,8 +111,7 @@ void main() {
   });
 
   test('a copy kept from before, standing in for a failed request, is '
-      'stale, so its missing months are not taken for no trade (review 74 '
-      '#4)', () async {
+      'stale, so its missing months are not taken for no trade', () async {
     final twse = _Twse()..answer = (_) => _year(112, 10);
     var now = DateTime.utc(2026, 12, 1, 4);
     final gateway = MarketDataGateway(

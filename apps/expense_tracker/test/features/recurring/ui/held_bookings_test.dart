@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/features/recurring/ui/held_bookings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D61: what the automatic booking left is asked once, then booked each
+/// What the automatic booking left is asked once, then booked each
 /// on its day.
 void main() {
   Ledger book() => Ledger(
@@ -104,7 +104,7 @@ void main() {
     expect(notices, ['定期交易未自動入帳|「房租」的帳戶已封存，11/1 起沒有自動入帳']);
   });
 
-  testWidgets('R95-4: 全部略過 lets every day asked about go', (tester) async {
+  testWidgets('全部略過 lets every day asked about go', (tester) async {
     final ledger = book();
     final due = ledger.recurringCommands.bookDue();
     final context = await host(tester);
@@ -124,7 +124,7 @@ void main() {
     expect(find.text('已略過 3 期，可在「定期交易」恢復'), findsOneWidget);
   });
 
-  testWidgets('R95-4: a daily item with 550 days waiting says it books 62 at '
+  testWidgets('a daily item with 550 days waiting says it books 62 at '
       'once, and how many are left', (tester) async {
     final ledger = Ledger(
       today: DateTime.utc(2026, 12, 2),

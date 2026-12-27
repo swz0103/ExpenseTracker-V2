@@ -55,7 +55,7 @@ class BackupSection extends StatefulWidget {
   /// Backups to a folder on the phone, on Android.
   final PhoneBackup? phone;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     BackupTopics.drive_,
     BackupTopics.folder,
@@ -63,8 +63,7 @@ class BackupSection extends StatefulWidget {
     BackupTopics.restore,
   ];
 
-  /// The [topics] whose cards the section shows with [drive] and [phone]
-  /// (review 39 #4).
+  /// The [topics] whose cards the section shows with [drive] and [phone].
   static List<SettingTopic> offered({DriveSync? drive, PhoneBackup? phone}) => [
     if (drive != null) BackupTopics.drive_,
     if (phone != null) BackupTopics.folder,
@@ -86,8 +85,7 @@ class _BackupSectionState extends State<BackupSection> {
 
   /// A save outside the app, or a link to Drive, under way: either may
   /// make a new recovery code, so a second tap meanwhile does nothing,
-  /// and two codes are never made, the one shown on top already replaced
-  /// (review 147 LOW-1).
+  /// and two codes are never made, the one shown on top already replaced.
   var _handing = false;
 
   /// Runs [work] unless a save or a link is under way ([_handing]).
@@ -196,8 +194,7 @@ class _BackupSectionState extends State<BackupSection> {
     },
   );
 
-  /// Sends a backup to Drive now, not waiting for the day's own (A56,
-  /// G05).
+  /// Sends a backup to Drive now, not waiting for the day's own.
   Future<void> _driveNow(DriveSync drive) => _sending(() async {
     await drive.backUpNow();
     return BackupWords.driveSent;
@@ -419,8 +416,8 @@ class _BackupSectionState extends State<BackupSection> {
             ),
             onTap: drive.busy ? null : () => _drivePhotos(drive, !drive.photos),
           ),
-          // Photos make a backup large: by default it waits for Wi-Fi
-          // (AND-05), the person's choice.
+          // Photos make a backup large: by default it waits for Wi-Fi,
+          // the person's choice.
           if (drive.photos)
             BackupCardRow(
               title: BackupWords.photosOnWifi,

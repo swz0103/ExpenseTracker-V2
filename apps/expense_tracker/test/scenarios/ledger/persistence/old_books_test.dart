@@ -22,7 +22,7 @@ import '../../../support/book_records.dart';
 
 /// A book and a backup kept by each version of the app, byte for byte as
 /// it wrote them, must open in this one and hold the same records
-/// (docs/adr/0010-data-that-lasts.md). One kept per minor version is
+/// (docs/architecture/storage.md). One kept per minor version is
 /// checked on every change; `MAKE_FIXTURES=1` writes the one for this
 /// version.
 const _books = 'test/fixtures/books';
@@ -53,7 +53,7 @@ void main() {
 
   test('each minor version keeps a book for later versions to open', () {
     // A release without one could change the format unnoticed. A format
-    // change raises the minor version at least (ADR-0011), so one book
+    // change raises the minor version at least, so one book
     // per minor version is enough; a fix (0.20.1) writes none.
     final current = _appVersion();
     final minor = current.substring(0, current.lastIndexOf('.'));
@@ -96,7 +96,7 @@ void main() {
       // Nor any purchase read from outside it, kept since then too.
       ..putIfAbsent('captures', () => [])
       ..putIfAbsent('order of captures', () => [])
-      // Nor a short name given to a stock (D212).
+      // Nor a short name given to a stock.
       ..putIfAbsent('stock names', () => []);
     // As the book read is compared: a trashed entry without the count of
     // time the book gives it as it opens, which a book kept since review
@@ -243,7 +243,7 @@ List<String> _marketLines(EncryptedDatabase store) {
 }
 
 /// A close fetched for one stock, as the market rows keep it, and a
-/// price typed by hand for another the sources have none of (D210).
+/// price typed by hand for another the sources have none of.
 Future<void> _fillMarket(
   EncryptedDatabase store,
   SqlLedgerDataSource source,
@@ -382,8 +382,8 @@ void _fill(Ledger live) {
     ),
   ]);
   c.remove('gone');
-  // A split purchase and its refund, the refund in the trash (review 49
-  // 1): later versions bring it back with its share.
+  // A split purchase and its refund, the refund in the trash:
+  // later versions bring it back with its share.
   c.add(
     Entry(
       id: 'shoes',

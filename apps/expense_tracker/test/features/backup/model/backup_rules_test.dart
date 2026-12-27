@@ -6,11 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/ledger_backup.dart' show BackupHeader;
 
 /// The backups' rules have one owner, and the background job
-/// (BackupWorker.kt) follows the ones it is handed (review 32, 2.1).
+/// (BackupWorker.kt) follows the ones it is handed.
 void main() {
   const kotlin = 'android/app/src/main/kotlin/io/github/swz0103/expensetracker';
 
-  test('7 days, 4 weeks and 6 months stay (COR-06); the phone daily or '
+  test('7 days, 4 weeks and 6 months stay; the phone daily or '
       'weekly, Drive daily, the app weekly', () {
     expect(BackupRules.keepDays, 7);
     expect(BackupRules.keepWeeks, 4);
@@ -50,12 +50,12 @@ void main() {
       'phonePrefix': '記帳本-abc123-',
       'suffix': '.etbk',
       'driveFolder': '記帳本備份',
-      // The versions the app reads (R138-2): a copy it wrote reads back
+      // The versions the app reads: a copy it wrote reads back
       // in the job as here, whatever versions come.
       'readable': [...BackupHeader.readable]..sort(),
     });
     // BackupWorker.kt reads each into BackupPlan.Handed, and reads no other
-    // but the count a v2 ready.json handed (review 119).
+    // but the count a v2 ready.json handed.
     final worker = File('$kotlin/BackupWorker.kt').readAsStringSync();
     final start = worker.indexOf('private fun handed(');
     final body = worker.substring(
@@ -78,7 +78,7 @@ void main() {
     }
   });
 
-  test('PRIV-1: the jobs read the settings the app hands them '
+  test('the jobs read the settings the app hands them '
       '(background.json), not the settings file, and each key they read is '
       'one handed over', () {
     final handed = BackgroundPlan.plan(
@@ -132,7 +132,7 @@ void main() {
     );
   });
 
-  group('review 54 #2: a backup is late for the rhythm chosen', () {
+  group('a backup is late for the rhythm chosen', () {
     final last = DateTime(2026, 11, 1, 21);
     DateTime after(int days) => last.add(Duration(days: days));
 
@@ -162,7 +162,7 @@ void main() {
       }
     });
 
-    test('COR-02: one noted after now, by a clock set wrong, is late', () {
+    test('one noted after now, by a clock set wrong, is late', () {
       final now = DateTime(2026, 10, 28);
       final ahead = DateTime(2027, 10, 28);
       expect(BackupRules.stale(ahead, now, every: BackupRules.weekly), isTrue);
@@ -184,7 +184,7 @@ void main() {
     });
   });
 
-  test('COR-02: a backup is due with none yet, after its rhythm once the '
+  test('a backup is due with none yet, after its rhythm once the '
       'ledger changed, and at once when the last was noted after now', () {
     final now = DateTime(2026, 10, 28, 9);
     const every = BackupRules.daily;

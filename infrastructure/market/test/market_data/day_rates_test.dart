@@ -122,7 +122,7 @@ void main() {
     }
   });
 
-  test('no rates are dated after the day they are fetched on (D95)', () {
+  test('no rates are dated after the day they are fetched on', () {
     expect(read(page({'TWD': 35}, day: '2026-12-27')).asOf, today);
     expect(readSpare(spare.replaceAll('20261224', '20270102')).asOf, today);
   });

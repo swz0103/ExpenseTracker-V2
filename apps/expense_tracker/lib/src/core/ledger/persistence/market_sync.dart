@@ -20,7 +20,7 @@ import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 
 /// The market rows' shelf: the last closes and rate board, and each
-/// day's (D58).
+/// day's.
 const _market = marketShelf;
 
 /// The rows of [rows] of the market's shelf that can be read: a close or
@@ -31,10 +31,10 @@ Market readMarketRows(List<StoredRow>? rows) => readMarket(
       ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
 );
 
-/// Keeps the market rows up to date (ARC-03): fetches the exchanges'
+/// Keeps the market rows up to date: fetches the exchanges'
 /// closes and the day's exchange rates through the gateway, weighs each figure
-/// against the one kept (D95, D101), and writes what it takes into the
-/// market rows beside the records, each day's too (D58). The data source
+/// against the one kept, and writes what it takes into the
+/// market rows beside the records, each day's too. The data source
 /// reads and writes the records; this only the market's shelf, through
 /// the same store and only when no other isolate uses it ([_whenQuiet]).
 final class MarketSync {
@@ -56,8 +56,7 @@ final class MarketSync {
   DateTime _today() => _clock.today().asUtcMidnight;
 
   /// The market's day now, Taipei's (`marketDate`), as the gateway counts
-  /// it: what a close is ahead of and fetched on, wherever the phone is
-  /// (review 52 #6).
+  /// it: what a close is ahead of and fetched on, wherever the phone is.
   BusinessDate _marketDay() => marketDate(_clock.now().value);
 
   /// The closes and board last fetched, for `HoldingCommands.setMarket`.
@@ -106,7 +105,7 @@ final class MarketSync {
   /// Fetches the day's rates, a foreign balance's worth in NT$; whether
   /// any changed. The sources give one rate for each currency, the middle
   /// one: it is kept both as what a bank pays and as what it asks, the
-  /// two a book kept from a bank's board (D59), so what is held and what
+  /// two a book kept from a bank's board, so what is held and what
   /// is owed are valued alike from now on.
   Future<bool> refreshRates() async {
     final gateway = _gateway;
@@ -120,10 +119,10 @@ final class MarketSync {
     final boardDay = board.asOf.asUtcMidnight;
     return _whenQuiet(() {
       final kept = readMarketRows(marketRowsOf(_store));
-      // A rate too far from the one kept is doubted (D95) unless there is
-      // reason to take it (D101: found again, or the one kept old): the
+      // A rate too far from the one kept is doubted unless there is
+      // reason to take it (found again, or the one kept old): the
       // one kept stays, the doubted one is kept to weigh the next fetch
-      // by, and the doubt is noted; buying and selling alike (D59).
+      // by, and the doubt is noted; buying and selling alike.
       final doubted = <String>{};
       final dated = datedOfMarket(kept);
       final days = MarketDayWrites(kept.history);
@@ -136,13 +135,12 @@ final class MarketSync {
       ) {
         final taken = <String, double>{};
         // As for closes: a doubt of a code not on this board is kept to
-        // weigh its next fetch by (review 18), until it is too old to
-        // (review 25).
+        // weigh its next fetch by, until it is too old to.
         final held = doubtsStanding(doubtedBefore, boardDay);
         for (final MapEntry(key: code, value: rate) in quotes.entries) {
           final was = before[code];
           // Weighed against the rate kept for the board's day, or the
-          // nearest day before it (D58), else the latest kept.
+          // nearest day before it, else the latest kept.
           final against = _weighedAgainst(
             series.of(dated),
             code,
@@ -161,7 +159,7 @@ final class MarketSync {
           )) {
             taken[code] = rate;
             held.remove(code);
-            // Kept for the board's day (D58); the rate it replaces is
+            // Kept for the board's day; the rate it replaces is
             // kept for its own day first.
             days.keep(
               series,
@@ -219,7 +217,7 @@ final class MarketSync {
       // Fetched, not changed by the person: no new backup is due for it.
       // The board's day moves only with a rate taken: the day the rates
       // kept are of.
-      // Each day's rates beside them (D58), in the same write.
+      // Each day's rates beside them, in the same write.
       _store.write((w) {
         w.put(
           _market,
@@ -241,12 +239,12 @@ final class MarketSync {
     });
   }
 
-  /// What a figure fetched for [day] is weighed against (D95, D101):
-  /// the one [dated] keeps for that day or the nearest day before it
-  /// (D58), with its day, else the [latest] kept, of [latestOn]; and the
+  /// What a figure fetched for [day] is weighed against:
+  /// the one [dated] keeps for that day or the nearest day before it,
+  /// with its day, else the [latest] kept, of [latestOn]; and the
   /// day after whose splits it is a price of the shares before
   /// (`sharesAfter`): its own day, or, fetched on a later day as
-  /// [fetched] names it, the day before that (D123).
+  /// [fetched] names it, the day before that.
   static ({double? figure, DateTime? on, DateTime? sharesAfter})
   _weighedAgainst(
     DatedFigures dated,
@@ -278,7 +276,7 @@ final class MarketSync {
   List<String> unquoted = const [];
 
   /// Whether the last [refreshQuotes] could not reach or read an
-  /// exchange for some code: the closes kept stand (review 52 #5).
+  /// exchange for some code: the closes kept stand.
   bool exchangesUnreachable = false;
 
   /// No splits, stock dividends or reductions after any day: shares as
@@ -302,19 +300,19 @@ final class MarketSync {
     },
   };
 
-  /// The codes whose close the last [refreshQuotes] doubted (D95): more
+  /// The codes whose close the last [refreshQuotes] doubted: more
   /// than `doubtfulMoveFactor` times away from the one kept. The one kept
   /// stays, with its day, so the holding shows its older close.
   List<String> doubtfulCloses = const [];
 
-  /// The currencies whose rate the last [refreshRates] doubted (D95); the
+  /// The currencies whose rate the last [refreshRates] doubted; the
   /// rate kept stays.
   List<String> doubtfulRates = const [];
 
   /// The latest close of [code] from [gateway], TWSE first, or null when
   /// none is found; [prices] are the closes kept from before. `failed`
   /// when an exchange's list could not be had, rather than having
-  /// no close of it (review 52 #5).
+  /// no close of it.
   Future<({StockClose? close, bool failed})> _closeOf(
     MarketDataGateway gateway,
     String code,
@@ -336,7 +334,7 @@ final class MarketSync {
       // Still no close, or only an old one: TWSE's quote board, the
       // second layer. A close it gives over an exchange's is taken only
       // when newer and near it ([boardAgrees]); the doubt rules then
-      // weigh it against the one kept like any other (D95).
+      // weigh it against the one kept like any other.
       if (result.value == null || result.state == MarketState.stale) {
         final board = await gateway.misClose(code);
         final official = result.value;
@@ -369,9 +367,9 @@ final class MarketSync {
   }
 
   /// Keeps the closes of [code] a month report gave ([closes], oldest or
-  /// not) for the past days the dated table lacks (N3, D58): only days
+  /// not) for the past days the dated table lacks: only days
   /// before the latest close kept, each taken by the doubt rules
-  /// (`MarketDayWrites.fillPastCloses`), as fetched today (D123). Nothing
+  /// (`MarketDayWrites.fillPastCloses`), as fetched today. Nothing
   /// for a code with no close kept. Whether any was kept.
   Future<bool> keepPastCloses(
     String code,
@@ -408,7 +406,7 @@ final class MarketSync {
   /// one not found on TWSE is tried on TPEx. Returns whether any price
   /// changed. [reshapedBy] tells how many times the splits, stock
   /// dividends and reductions the book holds of a stock after a day
-  /// multiplied its shares, null for none (D101).
+  /// multiplied its shares, null for none.
   Future<bool> refreshQuotes(
     Iterable<String> codes, {
     double? Function(String code, DateTime? day) reshapedBy = neverReshaped,
@@ -426,7 +424,7 @@ final class MarketSync {
     // The market's day: a close is ahead of Taipei's today, not the
     // phone's, so one fetched abroad west of Taipei is not refused.
     final marketToday = _marketDay().asUtcMidnight;
-    // A doubt too old to weigh a fetch by is let go of (review 25).
+    // A doubt too old to weigh a fetch by is let go of.
     final doubtedBefore = doubtsStanding(kept.doubtedCloses, today);
     var quotedOn = kept.quotedOn;
     var changed = doubtedBefore.length != kept.doubtedCloses.length;
@@ -446,7 +444,7 @@ final class MarketSync {
       if (close == null || price == null) {
         // The exchanges out of reach: said once for all, not per code.
         // No trade today with a close kept: the kept one stands, nothing
-        // to say. Only a code with neither is not found (review 52 #5).
+        // to say. Only a code with neither is not found.
         if (failed) {
           offline = true;
         } else if (!prices.containsKey(code)) {
@@ -456,7 +454,7 @@ final class MarketSync {
       }
       final day = close.asOf.asUtcMidnight;
       // A close dated after today is no close; one too far from the one
-      // kept is doubted (D95). Either way the one kept stays, with its
+      // kept is doubted. Either way the one kept stays, with its
       // day, and the day the holdings are quoted on does not move for it.
       if (day.isAfter(marketToday)) {
         missed.add(code);
@@ -464,7 +462,7 @@ final class MarketSync {
       }
       final keptOn = days[code];
       // Weighed against the close kept for its day, or the nearest day
-      // before it (D58), else the latest kept.
+      // before it, else the latest kept.
       final against = _weighedAgainst(
         dated,
         code,
@@ -484,7 +482,7 @@ final class MarketSync {
         reshapedBy: reshapedBy(code, against.sharesAfter),
       )) {
         doubted.add(code);
-        // Kept to weigh the next fetch by (D101), with its day.
+        // Kept to weigh the next fetch by, with its day.
         final doubt = (figure: price, day: day);
         if (doubtedBefore[code] != doubt && price.isFinite && price > 0) {
           doubtedBefore[code] = doubt;
@@ -493,7 +491,7 @@ final class MarketSync {
         continue;
       }
       if (doubtedBefore.remove(code) != null) changed = true;
-      // Kept for its day (D58); the close it replaces is kept for its own
+      // Kept for its day; the close it replaces is kept for its own
       // day first.
       closesByDay.keep(
         MarketSeries.closes,
@@ -557,7 +555,7 @@ final class MarketSync {
       await _whenQuiet(
         () => _store.write((w) {
           if (typedGone) w.put(typedShelf, typedRow, typedJson(typed));
-          // Each day's closes beside them (D58), in the same write, over
+          // Each day's closes beside them, in the same write, over
           // the rows as kept now: a board kept since this read stays.
           closesByDay
               .rowsOver((id) => _store.row(_market, id)?.body, {

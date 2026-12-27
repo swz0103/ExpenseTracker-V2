@@ -11,7 +11,7 @@ import 'glyphs.dart';
 import 'keys.dart';
 import 'theme.dart';
 
-/// D83: every edit form's way out, the one block all of them use. While
+/// Every edit form's way out, the one block all of them use. While
 /// the form holds [changed] edits, any way of leaving it (取消, back, a
 /// tap beside the sheet, a swipe down) asks 要捨棄修改嗎？ first; 捨棄
 /// leaves, 繼續編輯 stays, the sheet brought back up after a swipe. An

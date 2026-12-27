@@ -8,7 +8,7 @@ import 'package:storage/storage.dart';
 
 const _day = Duration(days: 1);
 
-/// Review 139: what the trash lets go of, alike as the book opens
+/// What the trash lets go of, alike as the book opens
 /// (`decodeBook`) and as the app is returned to (`Ledger.checkDay`).
 void main() {
   final buy = Entry(
@@ -27,7 +27,7 @@ void main() {
     refundOf: 'buy',
   );
 
-  group('LOW-1: a purchase waits for its refund still in the trash', () {
+  group('a purchase waits for its refund still in the trash', () {
     // The purchase deleted at the count's start, its refund 29 days on:
     // at 30 days the purchase is due, the refund is not.
     test('returned to the app', () {
@@ -100,7 +100,7 @@ void main() {
     });
   });
 
-  test('LOW-4: an entry with no stamp in a book counted past 30 days is '
+  test('an entry with no stamp in a book counted past 30 days is '
       'stamped as the book opens, never let go at once', () {
     final body = jsonEncode({
       'on': '2026-10-01',
@@ -128,7 +128,7 @@ void main() {
     });
   });
 
-  test('LOW-2: a note of a deletion goes by the count, not the clock', () {
+  test('a note of a deletion goes by the count, not the clock', () {
     String note(int at, [Map<String, int> count = const {}]) =>
         jsonEncode({'at': at, ...count});
     // Written under the count at 10 days; the phone's clock a year on.
@@ -148,7 +148,7 @@ void main() {
         if (c.body == null) c.id,
     ];
     expect(dropped(_day * 29), isEmpty);
-    // Of another count, or of none, stamped anew (review 142, LOW-2).
+    // Of another count, or of none, stamped anew.
     expect(dropped(_day * 30), isEmpty);
     expect(dropped(_day * 40), ['entry/a']);
   });

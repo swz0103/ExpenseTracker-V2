@@ -1,8 +1,8 @@
 import 'package:core/foundation_values.dart'
     show BusinessDate, daysInMonth, maxYear, rocYearOffset;
 
-/// The earliest year a date read from an imported file may be in
-/// (decision D93): an earlier one is a year misread, such as a
+/// The earliest year a date read from an imported file may be in:
+/// an earlier one is a year misread, such as a
 /// Republic of China year taken for a Gregorian one, never a record.
 const earliestImportYear = 1950;
 
@@ -12,14 +12,14 @@ enum DayProblem {
   unreadable,
 
   /// A year of one or two digits (`26/10/01`): it could be 2026 or the
-  /// Republic of China's 26 (1937), so it is not guessed at (D93).
+  /// Republic of China's 26 (1937), so it is not guessed at.
   shortYear,
 
-  /// Before [earliestImportYear] (D93).
+  /// Before [earliestImportYear].
   tooEarly,
 
   /// After the last day an entry may be dated (`latest` of
-  /// [readImportDay]): a year misread, such as ROC 999 for 2910 (r13 F6).
+  /// [readImportDay]): a year misread, such as ROC 999 for 2910.
   tooLate,
 }
 
@@ -40,11 +40,11 @@ final class DayRefused extends ImportDay {
   final DayProblem problem;
 }
 
-/// The day [text] writes, by decision D93: a year of four digits is
+/// The day [text] writes: a year of four digits is
 /// Gregorian (2026-03-05, 2026/3/5, 2026.3.5, 20260305), one of three is
 /// the Republic of China's (115/3/5, 1150305), 年月日 written out
 /// (2026年3月5日, 115年3月5日), a time of day after it read past
-/// (`2026/03/05 14:22`, review 53 6 and 66 6), one of one or two is
+/// (`2026/03/05 14:22`), one of one or two is
 /// refused as [DayProblem.shortYear], a day before
 /// [earliestImportYear] as [DayProblem.tooEarly], and one after [latest],
 /// the last day an entry written today may be dated, as
@@ -63,8 +63,7 @@ ImportDay readImportDay(
   var value = text.trim();
   ({int hour, int minute, int second, String zone})? time;
   if (_time.firstMatch(value) case final t?) {
-    // A time that is no time of day (25:99) is not read past (review 66
-    // 6).
+    // A time that is no time of day (25:99) is not read past.
     final (h, m, sec) = (int.parse(t[1]!), int.parse(t[2]!), t[3]);
     if (h > 23 || m > 59 || (sec != null && int.parse(sec) > 59)) {
       return const DayRefused(DayProblem.unreadable);

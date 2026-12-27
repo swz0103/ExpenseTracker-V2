@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/places.dart';
 
-/// 總覽's balance card to a screen reader (A11Y-02): the eye that hides
+/// 總覽's balance card to a screen reader: the eye that hides
 /// every amount is a button of its own, named for what it does, the size
 /// of the eye; the card around it reads the balance and is no button, so
 /// a double tap on the card does not hide the app's amounts.

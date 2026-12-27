@@ -22,8 +22,7 @@ final class ComposeDraft {
   /// [form] put aside on [today]: what was typed, not what was worked out
   /// from it. A foreign amount's worth in NT\$ and what a transfer
   /// between currencies delivers are kept only when typed, so a form
-  /// taken back on a later day works them out at that day's rate (D58,
-  /// review 43 9).
+  /// taken back on a later day works them out at that day's rate.
   ComposeDraft.of(ComposeForm form, DateTime today)
     : this(
         form.build().withWorth(home: form.home, received: form.received),
@@ -57,12 +56,12 @@ final class ComposeDraft {
   final List<(String, int)>? lent;
 
   /// What the person picked themselves, which a merchant picked after the
-  /// draft comes back leaves as it is (ENT-05; review 109, R109-4).
+  /// draft comes back leaves as it is.
   final Set<DraftPick> picked;
 
   /// The draft as text, to keep: with [categories], the book's, its
   /// category and each part's by id, so a category renamed since is
-  /// found under its new name (review 44 3).
+  /// found under its new name.
   String toJson([Iterable<Category>? categories]) => jsonEncode({
     'entry': categories == null
         ? entryToJson(entry)
@@ -142,8 +141,8 @@ final class ComposeDrafts {
   void remove(ComposeMode tab) => _commands.setDraft(tab.name, null);
 }
 
-/// What [form] holds, as text to tell whether it changed since it opened
-/// (D83): the entry without the ids each building gives anew, its photo
+/// What [form] holds, as text to tell whether it changed since it opened:
+/// the entry without the ids each building gives anew, its photo
 /// and what it paid for others.
 String formPrint(ComposeForm form) {
   final entry = entryToJson(form.build())..remove('id');

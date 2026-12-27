@@ -52,7 +52,7 @@ void main() {
   });
 
   test('a hint follows its starter category renamed, by its mark; a '
-      'category by the starter name comes first (review 86, R86-6)', () {
+      'category by the starter name comes first', () {
     final renamed = [
       Category('吃飯', 'food', 0),
       Category('通勤', 'travel', 0),
@@ -96,7 +96,7 @@ void main() {
     expect(holds(spent(day, shop: '全聯')), isFalse);
   });
 
-  test('R12: an invoice number is found as a word of its own', () {
+  test('an invoice number is found as a word of its own', () {
     expect(notesInvoice('鮮奶 發票 AB12', 'AB12'), isTrue);
     expect(notesInvoice('鮮奶 發票 AB12', 'AB1'), isFalse);
     expect(notesInvoice('發票 XAB1', 'AB1'), isFalse);
@@ -104,7 +104,7 @@ void main() {
     expect(notesInvoice('發票 AB1', ''), isFalse);
   });
 
-  test('one pair writes and reads an invoice\'s note (r13 F6)', () {
+  test('one pair writes and reads an invoice\'s note', () {
     final note = invoiceNote(['拿鐵', '可頌'], 'AB12345678');
     expect(note, '拿鐵 等 2 項 發票 AB12345678');
     expect(invoiceNumberIn(note), 'AB12345678');

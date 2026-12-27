@@ -29,9 +29,9 @@ String entryTitle(AccountReader accounts, Entry e) => switch (e.type) {
 /// Each thing written with [e], as (what it is, what was written), in the
 /// order an entry looked at shows them; what was left empty is left out,
 /// and a note that only repeats [title] too. An entry dated after
-/// [today] has its day marked 預定 (D25). Every amount and number of
+/// [today] has its day marked 預定. Every amount and number of
 /// shares is written as [shown] writes it: dots while 隱藏金額 is on, as
-/// the amount on the card above (R116-2). [heardFrom] is where it was
+/// the amount on the card above. [heardFrom] is where it was
 /// read from, for one booked from 通知匣.
 List<(String, String)> entryDetails(
   AccountReader accounts,

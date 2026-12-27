@@ -125,7 +125,7 @@ extension LoanFields on AccountEditorState {
     );
   }
 
-  /// The panel to type the periods paid in (D144), or the periods left:
+  /// The panel to type the periods paid in, or the periods left:
   /// the loan's own count, which its page's figures all read. Closed
   /// without 完成, the count is as it was.
   Future<void> _periods(Color color) async {

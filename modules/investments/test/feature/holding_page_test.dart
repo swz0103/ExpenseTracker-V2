@@ -187,7 +187,7 @@ void main() {
     expect(find.textContaining('已實現'), findsNothing);
     // No close, no day's change.
     expect(find.textContaining('10/8'), findsNothing);
-    // The trade rows' shares and price are dotted too (R108-7), and the
+    // The trade rows' shares and price are dotted too, and the
     // average cost.
     for (final clear in ['1,000 股', '100 股', '90 股', '10 股', '價 500']) {
       expect(find.textContaining(clear), findsNothing, reason: clear);

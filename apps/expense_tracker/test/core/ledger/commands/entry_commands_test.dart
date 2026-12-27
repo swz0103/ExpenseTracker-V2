@@ -1,11 +1,11 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// R17: putting a deleted entry back from the trash (D78 holds, all or
-/// nothing) and which let-go day a restored booking takes back; R20: a
+/// Putting a deleted entry back from the trash (what holds it back, all or
+/// nothing) and which let-go day a restored booking takes back; A
 /// restore told once, groups weighed whole, an undo held like the trash.
 void main() {
-  // R20: a purchase of 300 and its refund on 銀行; g1 on 銀行 and g2 on 舊
+  // A purchase of 300 and its refund on 銀行; g1 on 銀行 and g2 on 舊
   // written as one (group G); a on 銀行 alone.
   // With [refundIn], the refund is written in that group too.
   Ledger book20({
@@ -79,7 +79,7 @@ void main() {
       '${live(l)} ${trashed(l)} ${l.account('bank').archived} '
       '${l.balanceService.balance('bank')}';
 
-  group('R20: a restore is one quiet change', () {
+  group('a restore is one quiet change', () {
     test('restored with its purchase: every listener, and the problem, hear '
         'of it once, at rest', () {
       final ledger = book20();
@@ -128,7 +128,7 @@ void main() {
     });
   });
 
-  group('R20: what comes back with a group is weighed with it', () {
+  group('what comes back with a group is weighed with it', () {
     test('a group member on a closed account holds the whole group', () {
       final ledger = book20();
       ledger.entryCommands.removeAll(['g1', 'g2']);
@@ -147,7 +147,7 @@ void main() {
     });
 
     test('a refund among the group, its purchase in the trash, holds the '
-        'group until the purchase comes back with it (review 25)', () {
+        'group until the purchase comes back with it', () {
       final ledger = book20(refundIn: 'G');
       ledger.entryCommands.remove('buy');
       ledger.entryCommands.removeAll(['g1', 'g2', 'ref']);
@@ -166,7 +166,7 @@ void main() {
     });
 
     test('a refund among the group goes for good with its purchase, and '
-        'the rest of the group comes back (D141; was review 25)', () {
+        'the rest of the group comes back', () {
       final ledger = book20(refundIn: 'G');
       ledger.entryCommands.remove('buy');
       ledger.entryCommands.removeAll(['g1', 'g2', 'ref']);
@@ -182,7 +182,7 @@ void main() {
     });
   });
 
-  group('R20: an undo puts back only what nothing stands in the way of', () {
+  group('an undo puts back only what nothing stands in the way of', () {
     test('a group with a member on a closed account stays in the trash; the '
         'rest comes back, and the page is told how many stayed', () {
       final ledger = book20();
@@ -204,7 +204,7 @@ void main() {
     });
 
     test('one put back from the trash already: the undo brings back the '
-        'rest (review 63 #3)', () {
+        'rest', () {
       final ledger = book20();
       final removed = ledger.entryCommands.removeAll(['a', 'buy']);
       final a = ledger.trash.all.firstWhere((t) => t.entry.id == 'a');
@@ -229,7 +229,7 @@ void main() {
     test('a refund whose purchase is not in the book stays; with its '
         'purchase it comes back', () {
       final ledger = book20();
-      // The refund first: deleting the purchase takes it along (D127).
+      // The refund first: deleting the purchase takes it along.
       final refund = ledger.entryCommands.removeAll(['ref']);
       ledger.entryCommands.remove('buy');
       expect(ledger.entryCommands.restoreAll(refund), isFalse);
@@ -265,7 +265,7 @@ void main() {
       expect(states, ['problem']);
     });
   });
-  group('D78 restore holds', () {
+  group('restore holds', () {
     // A purchase of 300 and its refund of 100, both deleted, then the
     // account closed.
     Ledger book({bool closed = true, int refund = 100}) {
@@ -320,7 +320,7 @@ void main() {
       },
     );
 
-    test('emptying the purchase empties its refund with it (D141)', () {
+    test('emptying the purchase empties its refund with it', () {
       final ledger = book();
       ledger.entryCommands.discardTrashed(
         ledger.trash.all.where((t) => t.entry.id == 'buy').toList(),
@@ -374,15 +374,17 @@ void main() {
       expect(ledger.trash.all.length, 2);
     });
 
-    test('a purchase needs only its account reopened, and brings its refund '
-        '(D127)', () {
-      final ledger = book();
-      final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
-      expect(ledger.entryCommands.holdsOf(buy), [isA<ClosedAccounts>()]);
-      expect(ledger.entryCommands.restoreTrashed(buy, reopen: true), isTrue);
-      expect(ledger.account('bank').archived, isFalse);
-      expect([for (final e in ledger.entries.all) e.id], ['buy', 'ref']);
-    });
+    test(
+      'a purchase needs only its account reopened, and brings its refund',
+      () {
+        final ledger = book();
+        final buy = ledger.trash.all.firstWhere((t) => t.entry.id == 'buy');
+        expect(ledger.entryCommands.holdsOf(buy), [isA<ClosedAccounts>()]);
+        expect(ledger.entryCommands.restoreTrashed(buy, reopen: true), isTrue);
+        expect(ledger.account('bank').archived, isFalse);
+        expect([for (final e in ledger.entries.all) e.id], ['buy', 'ref']);
+      },
+    );
   });
 
   group('restoring a recurring booking', () {
@@ -475,7 +477,7 @@ void main() {
     });
   });
 
-  group('the undo of an import, a tag or a merchant (D82)', () {
+  group('the undo of an import, a tag or a merchant', () {
     Ledger plain() => Ledger(
       today: DateTime.utc(2026, 10, 4),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 1000)],
@@ -548,7 +550,7 @@ void main() {
       expect(l.categories.all.any((c) => c.name == '咖啡'), isTrue);
     });
 
-    test('review 88, R88-1: an import marks a purchase as booked from a '
+    test('an import marks a purchase as booked from a '
         'line, and its undo takes the mark back', () {
       final l = plain();
       final old = l.entries.byId('old')!;
@@ -581,7 +583,7 @@ void main() {
       undo();
       expect(l.entries.byId('old')!.merchant, '小七');
       expect(l.entries.byId('old')!.mark, EntryMark.readAsSpending);
-      // And the person is told (review 94, R94-3).
+      // And the person is told.
       expect(
         l.problem.value,
         isA<StayedInBook>()
@@ -590,7 +592,7 @@ void main() {
       );
     });
 
-    test('review 94, R94-3: only the mark is put on the entry as it is '
+    test('only the mark is put on the entry as it is '
         'now; one marked is left; an undo whose entries stay unmarks', () {
       final l = plain();
       Entry marked(Entry e) => e.withLinks(
@@ -620,7 +622,7 @@ void main() {
             .having((p) => p.marks, 'marks', 0),
       );
       // One with a mark of its own keeps it, and its undo leaves it; it
-      // is not told as marked (review 97, R97-5).
+      // is not told as marked.
       final invoice = l.entries.byId('old')!.withLinks(mark: EntryMark.invoice);
       l.entryCommands.replace(invoice);
       var told = -1;
@@ -635,7 +637,7 @@ void main() {
       expect(l.entries.byId('old')!.mark, EntryMark.invoice);
     });
 
-    test('review 94, R94-4: a tag renamed or merged keeps its place, and '
+    test('a tag renamed or merged keeps its place, and '
         'the cover with it', () {
       final l = plain();
       final old = l.entries.byId('old')!;
@@ -660,7 +662,7 @@ void main() {
       expect(l.entries.byId('old')!.tags, ['a', 'c']);
     });
 
-    test('review 97, R97-4: a purchase marked, then deleted, is unmarked in '
+    test('a purchase marked, then deleted, is unmarked in '
         'the trash by the undo, or the person is told', () {
       final l = plain();
       Entry marked(Entry e) => e.withLinks(
@@ -712,7 +714,7 @@ void main() {
       expect(l.problem.value, isNull);
     });
 
-    test('R34: an import undo leaves an entry edited since, and says so', () {
+    test('an import undo leaves an entry edited since, and says so', () {
       final l = plain();
       final undo = l.entryCommands.addAll([imported('i1'), imported('i2')]);
       final i2 = l.entries.byId('i2')!;
@@ -727,7 +729,7 @@ void main() {
       );
     });
 
-    test('R34: an import undo leaves an entry a later refund names', () {
+    test('an import undo leaves an entry a later refund names', () {
       final l = plain();
       final undo = l.entryCommands.addAll(
         [imported('i1', account: 'imp'), imported('i2')],
@@ -751,7 +753,7 @@ void main() {
       expect((l.problem.value! as StayedInBook).count, 1);
     });
 
-    test('R34: an import of a purchase and its refund goes back whole', () {
+    test('an import of a purchase and its refund goes back whole', () {
       final l = plain();
       final undo = l.entryCommands.addAll([
         imported('i1'),
@@ -770,7 +772,7 @@ void main() {
       expect(l.problem.value, isNull);
     });
 
-    test('R34: an import undo with every entry edited takes nothing', () {
+    test('an import undo with every entry edited takes nothing', () {
       final l = plain();
       final undo = l.entryCommands.addAll([imported('i1')]);
       l.entryCommands.replace(l.entries.byId('i1')!.withLabels(merchant: '小七'));
@@ -801,7 +803,7 @@ void main() {
       expect(l.budgets.all.single.category, '#家用');
     });
 
-    test('R34: a tag rename undo leaves a budget set since on either name', () {
+    test('a tag rename undo leaves a budget set since on either name', () {
       final l = plain();
       final undo = l.entryCommands.renameTag('家用', '日用');
       l.budgetCommands.setBudget('#日用', 777);
@@ -829,9 +831,9 @@ void main() {
     });
   });
 
-  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40, and a
+  // A card purchase of 100 split 飲食 60 / 交通 40, and a
   // refund of 80 split 48 / 32, with its own receipt photo.
-  group('D126: a purchase changed carries its refunds', () {
+  group('a purchase changed carries its refunds', () {
     Ledger refunded({String paid = 'card', bool split = true}) {
       final l = Ledger(
         today: DateTime.utc(2026, 10, 4),
@@ -954,7 +956,7 @@ void main() {
     });
 
     test('a purchase with refunds is not moved to an account of another '
-        'currency (D133)', () {
+        'currency', () {
       final l = refunded(paid: 'bank', split: false);
       final p = l.entries.byId('p')!;
       final r = l.entries.byId('r')!;
@@ -981,7 +983,7 @@ void main() {
       expect(l.entries.byId('r'), same(r));
     });
 
-    test('a purchase with refunds is not dated after them (review 61 4)', () {
+    test('a purchase with refunds is not dated after them', () {
       final l = refunded(paid: 'bank', split: false);
       final p = l.entries.byId('p')!;
       final r = l.entries.byId('r')!;
@@ -1020,31 +1022,28 @@ void main() {
       expect(l.balanceService.balance('bank'), 100000);
     });
 
-    test(
-      'an account none of the picked can go to is not offered (A56, G35)',
-      () {
-        final l = refunded(paid: 'bank', split: false);
-        final picked = [l.entries.byId('p')!];
-        expect(l.entryCommands.movesToAccount(picked, 'bank2'), isTrue);
-        // Where it is already.
-        expect(l.entryCommands.movesToAccount(picked, 'bank'), isFalse);
-        expect(l.entryCommands.movesToAccount(const [], 'bank2'), isFalse);
-        for (final a in l.accounts.open) {
-          final before = l.entries.byId('p')!.account;
-          final offered = l.entryCommands.movesToAccount([
-            l.entries.byId('p')!,
-          ], a.id);
-          final moved = l.entryCommands.moveToAccount([
-            l.entries.byId('p')!,
-          ], a.id);
-          expect(moved > 0, offered, reason: '$before to ${a.id}');
-        }
-      },
-    );
+    test('an account none of the picked can go to is not offered', () {
+      final l = refunded(paid: 'bank', split: false);
+      final picked = [l.entries.byId('p')!];
+      expect(l.entryCommands.movesToAccount(picked, 'bank2'), isTrue);
+      // Where it is already.
+      expect(l.entryCommands.movesToAccount(picked, 'bank'), isFalse);
+      expect(l.entryCommands.movesToAccount(const [], 'bank2'), isFalse);
+      for (final a in l.accounts.open) {
+        final before = l.entries.byId('p')!.account;
+        final offered = l.entryCommands.movesToAccount([
+          l.entries.byId('p')!,
+        ], a.id);
+        final moved = l.entryCommands.moveToAccount([
+          l.entries.byId('p')!,
+        ], a.id);
+        expect(moved > 0, offered, reason: '$before to ${a.id}');
+      }
+    });
   });
 
-  // R44 1 (D127): book20's purchase of 300 on 銀行 and its refund of 100.
-  group('D127: a purchase goes to the trash with its refunds', () {
+  // Book20's purchase of 300 on 銀行 and its refund of 100.
+  group('a purchase goes to the trash with its refunds', () {
     test('deleted: the refund goes too, no spending below nothing', () {
       final ledger = book20();
       final removed = ledger.entryCommands.removeAll(['buy']);
@@ -1075,8 +1074,8 @@ void main() {
       expect(trashed(ledger), isEmpty);
     });
 
-    // D141: left in the trash, it could never be put back.
-    test('a refund goes for good with its purchase (D141)', () {
+    // Left in the trash, it could never be put back.
+    test('a refund goes for good with its purchase', () {
       final ledger = book20();
       ledger.entryCommands.removeAll(['buy']);
       final emptied = ledger.entryCommands.discardTrashed(
@@ -1088,9 +1087,9 @@ void main() {
     });
   });
 
-  // Review 57, seed 57041: spend 2,468, refund 1,974, the purchase
+  // Seed 57041: spend 2,468, refund 1,974, the purchase
   // edited to 1,579, the refund deleted and its delete undone.
-  group('review 57: an undo puts back what its delete took away', () {
+  group('an undo puts back what its delete took away', () {
     Ledger twoSpent() => Ledger(
       today: DateTime.utc(2026, 12, 1),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 10000)],
@@ -1111,8 +1110,7 @@ void main() {
       ],
     );
 
-    test('a later single delete undoes only itself, not an old unit '
-        '(review 61 1)', () {
+    test('a later single delete undoes only itself, not an old unit', () {
       final l = twoSpent();
       l.entryCommands.removeAll(['a', 'b']);
       final ta = l.trash.all.firstWhere((t) => t.entry.id == 'a');
@@ -1124,8 +1122,7 @@ void main() {
       expect(l.balanceService.balance('bank'), 10000 - 100);
     });
 
-    test('a unit whose member went for good brings back only the one '
-        '(review 61 1)', () {
+    test('a unit whose member went for good brings back only the one', () {
       final l = twoSpent();
       final gone = l.entryCommands.removeAll(['a', 'b']);
       l.entryCommands.discardTrashed(

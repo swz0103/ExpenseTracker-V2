@@ -74,9 +74,7 @@ void main() {
     expect(amount.style?.color, AppColors.muted);
   });
 
-  testWidgets('D9: a screen reader says a refund as 退款, not 收入', (
-    tester,
-  ) async {
+  testWidgets('a screen reader says a refund as 退款, not 收入', (tester) async {
     final handle = tester.ensureSemantics();
     final ledger = book();
     await show(tester, ledger, back);
@@ -143,7 +141,7 @@ void main() {
     handle.dispose();
   });
 
-  group('deleteEntries: the one way an entry is deleted (D82)', () {
+  group('deleteEntries: the one way an entry is deleted', () {
     /// Runs [deleteEntries] on [picked] from a button, and returns what
     /// it deleted.
     Future<List<Entry>> run(

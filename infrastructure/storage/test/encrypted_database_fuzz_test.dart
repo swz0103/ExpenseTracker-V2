@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
 
-/// R12 F8 (D94): a ledger file damaged at random (seeded), opened with
+/// A ledger file damaged at random (seeded), opened with
 /// the key its keyring vouches for and read through. It opens and reads,
 /// or it is told as damaged: never a raw SQLite error, never "wrong key",
 /// never a new empty book. A few dozen cases here; `FUZZ_CASES=600` for a

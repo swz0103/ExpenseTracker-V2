@@ -1,4 +1,4 @@
-/// The guard that keeps the market closures table from running out (D33).
+/// The guard that keeps the market closures table from running out.
 ///
 /// It reads the REAL date on purpose (`SystemClock`): run on CI, it starts
 /// to fail 60 days (`holidayTableLeadDays`) before the last day the table

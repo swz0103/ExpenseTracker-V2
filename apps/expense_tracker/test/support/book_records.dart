@@ -78,8 +78,8 @@ String _canonical(Map<String, Object?> row) {
 
 /// [records] with each record's keys in order, as [upgradeRecords] gives
 /// them; an entry of the trash without its stamp by the book's count of
-/// time (`clock`, `at`), which the book gives it as it opens (review 139
-/// LOW-4) and names a count of its own.
+/// time (`clock`, `at`), which the book gives it as it opens
+///  and names a count of its own.
 Map<String, List<String>> canonicalRecords(Map<String, List<String>> records) =>
     {
       for (final MapEntry(key: kind, value: rows) in records.entries)
@@ -127,7 +127,7 @@ Map<String, List<String>> upgradeRecords(
       },
 };
 
-/// [records] as book step 8 leaves them (R90-1): each recurring item with
+/// [records] as book step 8 leaves them: each recurring item with
 /// no first month and a start is given the month of its first day due
 /// from its start. A book step, unlike a record's upgrade, reads the book
 /// as a whole, so [upgradeRecords] leaves it to this.

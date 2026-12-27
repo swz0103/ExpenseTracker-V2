@@ -352,7 +352,7 @@ void main() {
         ]),
       );
       expect(ledger!.captures.byId('n')!.sources, hasLength(2));
-      // The 75 had been heard of, the other three not (A56, G38).
+      // The 75 had been heard of, the other three not.
       expect(feed.billFound, (fresh: 3, known: 1));
       // The last one may have come a month ago.
       final from = gmail.billSearches.last.split('after:').last;

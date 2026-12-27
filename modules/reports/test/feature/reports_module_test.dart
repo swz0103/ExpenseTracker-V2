@@ -76,8 +76,9 @@ void main() {
     expect(opened, [ReportsPages.reports]);
   });
 
-  testWidgets('with no income this month the button names no rate '
-      '(UX-04)', (tester) async {
+  testWidgets('with no income this month the button names no rate', (
+    tester,
+  ) async {
     final quiet = FakeReads([
       spend(DateTime.utc(2026, 10, 2), 300, '飲食'),
     ], today: today);

@@ -9,7 +9,7 @@ void main() {
     expect(transferCategory, '轉帳');
   });
 
-  test('D80: a transfer with no category is kept under 轉帳; the rest as '
+  test('a transfer with no category is kept under 轉帳; the rest as '
       'they are', () {
     expect(keptCategory(EntryType.transfer, ''), '轉帳');
     expect(keptCategory(EntryType.transfer, ' '), '轉帳');

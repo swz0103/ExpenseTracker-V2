@@ -33,7 +33,7 @@ class SecuritySection extends StatefulWidget {
   /// Where the auto-lock choice is kept.
   final LockSettings? preferences;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     SecurityTopics.password,
     SecurityTopics.fingerprint,
@@ -47,7 +47,7 @@ class SecuritySection extends StatefulWidget {
 
   /// The [topics] shown with these services: the fingerprint only where
   /// the phone has one, 自動上鎖 and 現在鎖上 only with a password, 隱藏畫面
-  /// only where the screen can be hidden (review 39 #4).
+  /// only where the screen can be hidden.
   static List<SettingTopic> offered({
     LedgerKeys? keys,
     ScreenPrivacy? privacy,

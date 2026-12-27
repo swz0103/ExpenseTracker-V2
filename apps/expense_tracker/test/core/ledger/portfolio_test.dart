@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/portfolio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// R12 F2: replayed leniently, as a book just read is, a trade the
+/// Replayed leniently, as a book just read is, a trade the
 /// holdings cannot work in is left out and named, never thrown.
 void main() {
   Entry trade(String id, EntryType type, int shares, {int day = 1}) => Entry(
@@ -36,7 +36,7 @@ void main() {
     );
   });
 
-  test('a count kept on a day is scaled by the splits after it (D105)', () {
+  test('a count kept on a day is scaled by the splits after it', () {
     final p = Portfolio.replay(const [], [
       trade('buy', EntryType.buy, 1000),
       Entry(
@@ -56,7 +56,7 @@ void main() {
     // On the split's own day the count is already today's.
     expect(p.inTodaysShares('2330', DateTime.utc(2026, 9, 10), 20000), 20000);
     expect(p.sharesOn('2330', DateTime.utc(2026, 9, 5)), 20000);
-    // D101: a close kept before the split may be far from the next.
+    // A close kept before the split may be far from the next.
     // 1:20, shares 1,000 to 20,000: multiplied by 20,000 / 1,000 = 20.
     expect(p.reshapedBy('2330', DateTime.utc(2026, 9, 9)), 20);
     expect(p.reshapedBy('2330', DateTime.utc(2026, 9, 10)), isNull);
@@ -65,7 +65,7 @@ void main() {
   });
 
   test('a reshape that leaves no share counts as once; the later ones '
-      'still count (review 25)', () {
+      'still count', () {
     Entry reshape(String id, int shares, int day) => Entry(
       id: id,
       date: DateTime.utc(2026, 9, day),
@@ -89,7 +89,7 @@ void main() {
     expect(p.reshapedBy('2330', DateTime.utc(2026, 9, 9)), 2);
   });
 
-  test('D58: a day\'s count as counted then, and in an earlier day\'s '
+  test('a day\'s count as counted then, and in an earlier day\'s '
       'shares', () {
     Entry reshape(String id, int shares, int day, {bool split = false}) =>
         Entry(
@@ -144,7 +144,7 @@ void main() {
       ),
       500,
     );
-    // D123: 9/5's close fetched on 9/12, after the split: a price of the
+    // 9/5's close fetched on 9/12, after the split: a price of the
     // shares after it. Only the cut is undone: 500 x 2000 / 500 = 2,000.
     expect(
       p.inSharesOf(
@@ -193,7 +193,7 @@ void main() {
     );
   });
 
-  test('D58: a reduction to nothing is not undone', () {
+  test('a reduction to nothing is not undone', () {
     final p = Portfolio.replay(const [], [
       trade('buy', EntryType.buy, 10),
       Entry(
@@ -218,7 +218,7 @@ void main() {
       ),
       4,
     );
-    // Nor worked forward through, for a close fetched after it (D123):
+    // Nor worked forward through, for a close fetched after it:
     // the 10 held on 9/3 stay 10.
     expect(
       p.inSharesOf(
@@ -232,7 +232,7 @@ void main() {
     );
   });
 
-  test('R102-3: spliced, a code twice among the starting positions is '
+  test('spliced, a code twice among the starting positions is '
       'listed once, as the whole replay lists it', () {
     const start = [
       Holding('1101', '台泥', shares: 1000, price: 40, cost: 40000, change: 0),

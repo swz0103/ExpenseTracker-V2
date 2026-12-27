@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The folder's backups are told apart by headers read once (review 155,
- * R155-6): a run opens the copy it wrote, and any file new or changed
+ * The folder's backups are told apart by headers read once:
+ * a run opens the copy it wrote, and any file new or changed
  * since the last, not every backup kept.
  */
 class FolderMarksTest {

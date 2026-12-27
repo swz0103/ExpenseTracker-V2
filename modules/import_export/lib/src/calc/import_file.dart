@@ -24,10 +24,10 @@ export 'import_lines.dart'
 /// [entries] ([exportOrder]) as CSV with the header line of
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
 /// written with what it takes to read it back as it was: amounts in their
-/// account's currency, after its code when that is not NT$ (`USD 12.50`,
-/// IMP-02), a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
+/// account's currency, after its code when that is not NT$ (`USD 12.50`),
+/// a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
 /// the ids of what it refunds, is written with and books, and the ids of
-/// its accounts, so two of one name are told apart (COR-01).
+/// its accounts, so two of one name are told apart.
 String toCsv(Account Function(String id) accountOf, List<Entry> entries) =>
     writeCsv([
       exchangeHeader,
@@ -44,7 +44,7 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
       BusinessDate.of(e.date),
     ),
     ExchangeColumn.kind => ExchangeColumn.kind.cell.write(lineKindOf(e)),
-    // An amount in another currency than NT\$ names it (IMP-02).
+    // An amount in another currency than NT\$ names it.
     ExchangeColumn.amount => ExchangeColumn.amount.cell.write(
       e.amount,
       currency,
@@ -76,7 +76,7 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     ),
     // What reached a foreign account names its currency, and is written
     // when it is the amount sent, so the file says what the account is
-    // kept in (IMP-02).
+    // kept in.
     ExchangeColumn.received => ExchangeColumn.received.cell.write(
       switch (to) {
         null => null,
@@ -98,7 +98,7 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     ExchangeColumn.recurring => ExchangeColumn.recurring.cell.write(
       e.recurring,
     ),
-    // Two accounts of one name told apart (COR-01).
+    // Two accounts of one name told apart.
     ExchangeColumn.accountId => ExchangeColumn.accountId.cell.write(account.id),
     ExchangeColumn.intoId => ExchangeColumn.intoId.cell.write(to?.id),
   };
@@ -119,8 +119,8 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
 /// line left out is named by the line of the file it is on, blank lines
 /// and line breaks inside quoted words counted.
 ///
-/// An account is found by the id the app's own file gives it (帳戶編號,
-/// COR-01), else by its name and the currency of the line's amount; a
+/// An account is found by the id the app's own file gives it (帳戶編號),
+/// else by its name and the currency of the line's amount; a
 /// name that is still more than one account of the book is asked about
 /// ([Import.asking]), nothing read until the person says which in
 /// [accounts].
@@ -152,7 +152,7 @@ Import importCsv(
 /// spent, and its lines are read a slice of time at
 /// a time ([workSlice]), the screen drawn between slices. [signs]
 /// reads the file's 支出 the way the person chose in the preview, in
-/// place of the way found from its lines (review 70, 2); [accounts] are
+/// place of the way found from its lines; [accounts] are
 /// the person's answers to [Import.asking].
 Future<Import> importCsvApart(
   ImportBook book,
@@ -196,7 +196,7 @@ const readApartFrom = 100000;
 /// Whether a slice of reading ([workSlice]) is spent, for
 /// [importCsvApart]'s `due`: the screen is drawn then. The slice starts
 /// again on the first call after a yes, once the screen has been drawn,
-/// so a slow frame does not eat the next slice (review 79 #1). [now] is
+/// so a slow frame does not eat the next slice. [now] is
 /// the time gone by on a clock the app keeps (a stopwatch), or a test.
 bool Function() sliceDueOn(Duration Function() now) {
   var start = now();
@@ -250,9 +250,9 @@ Iterable<Import?> _importing(
     return;
   }
   // A line with an amount and no 類型, the column missing or the cell
-  // blank: what a positive amount is, the person says first (D155;
-  // review 110, R110-1); nothing is read, nor guessed, until then. A file
-  // of no line is only empty, asked nothing (R110-4).
+  // blank: what a positive amount is, the person says first;
+  // nothing is read, nor guessed, until then. A file
+  // of no line is only empty, asked nothing.
   var untyped = false;
   for (final (line: _, cells: row) in rows.skip(1)) {
     yield null;
@@ -269,15 +269,13 @@ Iterable<Import?> _importing(
     yield Import(const [], 0, untyped: true, waiting: rows.length - 1);
     return;
   }
-  // The file's way with the sign of 支出, from all its lines first (D139).
+  // The file's way with the sign of 支出, from all its lines first.
   var spending = 0;
   var negative = 0;
-  // And the way of the lines with no 類型, for a caution under 正數是支出
-  // (review 110, R110-6).
+  // And the way of the lines with no 類型, for a caution under 正數是支出.
   var blank = 0;
   var blankNegative = 0;
-  // The accounts each line names, noted before any is read (review 118,
-  // R118-1, R118-2).
+  // The accounts each line names, noted before any is read.
   final found = ImportAccounts(book, fallback, chosen: accounts);
   // A step a line, as the reading below: one pass over a long file at
   // once would hold the screen (the import gate).
@@ -314,7 +312,7 @@ Iterable<Import?> _importing(
     reading: untyped ? reading : null,
     mostlyNegative:
         SpendingSigns.of(blankNegative, blank) == SpendingSigns.signed,
-    // Most negative but too few to tell (review 70, 2): the negative ones
+    // Most negative but too few to tell: the negative ones
     // read as income are asked about.
     fewSigned:
         chosen == null &&

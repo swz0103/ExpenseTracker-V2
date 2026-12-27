@@ -52,7 +52,7 @@ class BackupPlanTest {
 
     @Test
     fun aLastBackupNotedAfterNowIsDueAtOnce() {
-        // COR-02: noted while the clock was a year on, then put right.
+        // Noted while the clock was a year on, then put right.
         val now = 1_000_000_000L
         val noted = now + 365 * day
         assertTrue(BackupPlan.due(now, noted, 3, 3, day))
@@ -83,7 +83,7 @@ class BackupPlanTest {
 
     @Test
     fun aYearOfDailyBackupsKeepsSevenDaysFourWeeksAndSixMonths() {
-        // COR-06: as backup_keeping_test.dart, one a day for a year.
+        // As backup_keeping_test.dart, one a day for a year.
         val backups = (0 until 365).map { kept(it, it, dayAt(it) + 9 * 3_600_000L) }
         val gone = BackupPlan.beyond(backups, plan).toSet()
         val kept = (0 until 365).filter { it !in gone }
@@ -94,7 +94,7 @@ class BackupPlanTest {
 
     @Test
     fun theOneJustWrittenStaysWhateverTheClockSaid() {
-        // COR-02: written while the clock was reset to 2016, of the newest
+        // Written while the clock was reset to 2016, of the newest
         // revision: never let go, and the newest of its lineage.
         val backups = (0 until 20).map { kept("d$it", it, dayAt(it)) } +
             kept("2016", 20, dayAt(-3650))
@@ -105,7 +105,7 @@ class BackupPlanTest {
 
     @Test
     fun restoredTwiceTheBookBetweenKeepsItsNewestAndItsDays() {
-        // Review 122 #1, as backup_keeping_test.dart.
+        // As backup_keeping_test.dart.
         val backups = (0 until 60).map { kept("d$it", it * 10, dayAt(it), "A") } +
             (0 until 10).map { kept("m$it", 301 + it, dayAt(60 + it), "B") } +
             kept("n", 101, dayAt(70), "C")
@@ -117,7 +117,7 @@ class BackupPlanTest {
 
     @Test
     fun twoPhonesOfOneBookKeepTheirOwn() {
-        // Review 122 #4: the higher revisions of one never push out the other.
+        // The higher revisions of one never push out the other.
         val backups = (0 until 40).flatMap {
             listOf(kept("a$it", 1000 + it, dayAt(it) + 60_000L, "A"), kept("b$it", 300 + it, dayAt(it), "B"))
         }
@@ -130,7 +130,7 @@ class BackupPlanTest {
 
     @Test
     fun unreadBackupsAndThoseWithoutALineageAreNeverLetGo() {
-        // Review 130 #4, #6: unread this time, or written before backups
+        // Unread this time, or written before backups
         // carried a lineage, as backup_keeping_test.dart.
         val backups = (0 until 30).map { kept("r$it", it, dayAt(it)) } +
             (0 until 30).map { kept("u$it", null, dayAt(it), null) } +
@@ -142,7 +142,7 @@ class BackupPlanTest {
 
     @Test
     fun anotherPhonesBackupsStayWhateverItsClockAndHowManyHistories() {
-        // Review 130 #3 (B1, B1b): phone B's clock a year behind, A
+        // Phone B's clock a year behind, A
         // restored once, and six histories of older restores: B's last
         // week, and every history's newest, stay.
         val backups = (-40..-11).map { kept("LA0@${500 + it}", 500 + it, dayAt(400 + it), "la0") } +
@@ -158,7 +158,7 @@ class BackupPlanTest {
 
     @Test
     fun theSameCasesAsTheAppKeepTheSame() {
-        // WP4-B3: the cases that
+        // The cases that
         // test/scenarios/backup/backup_keeping_property_test.dart wrote, of
         // histories with restores, clocks set wrong, unread files, backups
         // from before lineages and two phones, with what the app let go.
@@ -184,11 +184,11 @@ class BackupPlanTest {
 
     @Test
     fun aCopyThatDoesNotReadBackIsTakenAway() {
-        // Review 119: tried again and again, it never leaves copy after copy.
+        // Tried again and again, it never leaves copy after copy.
         val deleted = mutableListOf<String>()
         BackupPlan.readBack("new", 7 to "k1", { 7 to "k1" }) { deleted.add(it) }
         assertEquals(emptyList<String>(), deleted)
-        // Review 130 #9: of another lineage, as PhoneBackup reads it back.
+        // Of another lineage, as PhoneBackup reads it back.
         for (said in listOf(6 to "k1", 7 to "k2", 7 to null, null)) {
             try {
                 BackupPlan.readBack("new", 7 to "k1", { said }) { deleted.add(it) }
@@ -209,7 +209,7 @@ class BackupPlanTest {
 
     @Test
     fun aV2ReadyKeepingACountKeepsTheAppsDaysWeeksAndMonths() {
-        // Review 119: a ready.json of v2, left before the update, until
+        // A ready.json of v2, left before the update, until
         // the app hands over its plan again.
         assertEquals(Triple(7, 4, 6), BackupPlan.keeping(null, null, null, 5))
         assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, null))
@@ -220,7 +220,7 @@ class BackupPlanTest {
 
     @Test
     fun theLastDeliveryNotedAfterNowIsNotTaken() {
-        // Review 119: the app's note of a clock set a year on does not
+        // The app's note of a clock set a year on does not
         // make a backup due at every run once the job has delivered.
         val now = 1_000_000_000L
         val ahead = now + 365 * day
@@ -234,7 +234,7 @@ class BackupPlanTest {
 
     @Test
     fun everyPageIsReadUpToTheMost() {
-        // Review 119: Drive's backups past its first page are kept too,
+        // Drive's backups past its first page are kept too,
         // as the app reads them (drive_backup.dart).
         val asked = mutableListOf<String?>()
         val pages = mapOf<String?, Pair<List<Int>, String?>>(
@@ -300,7 +300,7 @@ class BackupPlanTest {
 
     @Test
     fun aHeaderTheAppDoesNotReadIsUnreadHereToo() {
-        // Review 130 #9: as LedgerBackup.headerOf, of a version it reads
+        // As LedgerBackup.headerOf, of a version it reads
         // (3, 4, 5) and of its format.
         fun header(format: String, version: Int) =
             leading("{\"format\":\"$format\",\"version\":$version,\"backupId\":\"a~k1\",\"revision\":7}")
@@ -314,7 +314,7 @@ class BackupPlanTest {
 
     @Test
     fun theVersionsReadAreTheOnesHandedOver() {
-        // R138-2: an app that reads version 6 hands it over, and the copy
+        // An app that reads version 6 hands it over, and the copy
         // it wrote reads back; a ready.json of v4 handed none, and its
         // backup, of a version that app wrote, is read as then.
         val six = leading("{\"format\":\"ExpenseTracker-backup\",\"version\":6,\"backupId\":\"a~k1\",\"revision\":7}")
@@ -325,7 +325,7 @@ class BackupPlanTest {
 
     @Test
     fun noVersionHandedOverReadsAsV4NeverAsNone() {
-        // R145-3: an empty `readable` (damaged, or handed over wrong) read
+        // An empty `readable` (damaged, or handed over wrong) read
         // as is took every backup for unreadable: the copy just written
         // deleted, the old ones kept for good.
         val five = leading("{\"format\":\"ExpenseTracker-backup\",\"version\":5,\"backupId\":\"a~k1\",\"revision\":7}")
@@ -337,7 +337,7 @@ class BackupPlanTest {
 
     @Test
     fun theLineageIsReadFromTheEndOfABackupsId() {
-        // WP4-B3: as BookLineage.inId; one quoted in the keyring is not the header's.
+        // As BookLineage.inId; one quoted in the keyring is not the header's.
         assertEquals("3k9z", BackupPlan.lineageIn(leading("{\"backupId\":\"0190-ab~3k9z\",\"revision\":1}")))
         assertNull(BackupPlan.lineageIn(leading("{\"backupId\":\"0190c1d2-aaaa-7bbb\",\"revision\":1}")))
         assertNull(BackupPlan.lineageIn(leading("{\"backupId\":\"x~AB\",\"revision\":1}")))
@@ -359,7 +359,7 @@ class BackupPlanTest {
 
     @Test
     fun aStopDuringTheSecondPlaceKeepsWhatTheFirstReceived() {
-        // Review 26 finding 2: the folder copy is noted, then the Drive
+        // The folder copy is noted, then the Drive
         // upload is stopped between two parts.
         val noted = mutableMapOf<String, Int>()
         val kept = mutableListOf<String>()
@@ -390,7 +390,7 @@ class BackupPlanTest {
 
     @Test
     fun aRunWithNothingDueWritesNothing() {
-        // Review 28 finding 4: Drive unlinked, the folder not due; the
+        // Drive unlinked, the folder not due; the
         // file already holds what is noted.
         val noted = mapOf("phone" to 3)
         val kept = mutableListOf<String>()
@@ -432,7 +432,7 @@ class BackupPlanTest {
 
     @Test
     fun aStopIsNotReplacedByAFailureToWriteDown() {
-        // Review 28 finding 4: the Drive stage is stopped, and writing
+        // The Drive stage is stopped, and writing
         // down then fails as the storage is full.
         val noted = mutableMapOf<String, Int>()
         val full = IOException("No space left on device")
@@ -484,7 +484,7 @@ class BackupPlanTest {
 
     @Test
     fun theLogIsToldTheTypeAndStatusNeverTheWords() {
-        // Review 33: a server's sentence or a file's name never goes to
+        // A server's sentence or a file's name never goes to
         // the app's error log.
         assertEquals(
             "IOException",
@@ -496,7 +496,7 @@ class BackupPlanTest {
 
     @Test
     fun aFolderRefusingIsHandedAsItsCodeNotWords() {
-        // Review 34: the app records the code; no Chinese goes through.
+        // The app records the code; no Chinese goes through.
         assertEquals("FolderDenied", BackupPlan.problemOf(BackupPlan.FolderDenied()))
         assertEquals("IllegalStateException", BackupPlan.problemOf(IllegalStateException("沒有存取權")))
     }

@@ -1,4 +1,4 @@
-// Review 160 R160-4: what a reset of the keys copies is read and the
+// What a reset of the keys copies is read and the
 // store frozen in one step. A save already queued in that turn (a write
 // queue's `.then`, a wait for the store to be free going on) runs after
 // both, never between them: it is refused, never kept where the copy no

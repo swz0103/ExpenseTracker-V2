@@ -1,4 +1,4 @@
-/// Review 68 #3, as regression tests: the 重複 sheet on a real 320 x 568
+/// As regression tests: the 重複 sheet on a real 320 x 568
 /// phone keeps the seven weekdays on one row, and 完成 in reach under
 /// the scrolling part, at 100% and 200% text.
 library;

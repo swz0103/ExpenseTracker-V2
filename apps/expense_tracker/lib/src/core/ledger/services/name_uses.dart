@@ -5,7 +5,7 @@ typedef NameUses = ({int entries, int recurring});
 
 /// What merging or deleting the [category], [merchant] or [tag] of that
 /// name changes: every one of a book's [entries] written on it, 預定 ones
-/// too, and of its [recurring] items (A56, G27).
+/// too, and of its [recurring] items.
 NameUses usesOf(
   Iterable<Entry> entries,
   Iterable<Recurring> recurring, {

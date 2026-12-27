@@ -100,7 +100,7 @@ void main() {
     expect(ledger.holding('2330')!.price, 1234.5);
     expect(ledger.holding('2330')!.value, 123450);
     expect(ledger.marketData.rates['USD'], closeTo(31.835, 1e-9));
-    // What is owed in US$ is valued at the same (D59).
+    // What is owed in US$ is valued at the same.
     expect(ledger.marketData.sellRates['USD'], closeTo(31.835, 1e-9));
     // US$100 at 31.835.
     expect(ledger.balanceService.worthOf(ledger.account(usd.id)), 3184);
@@ -140,7 +140,7 @@ void main() {
     expect(ledger.holdings.hasQuote('2317'), isTrue);
     expect(ledger.marketData.olderQuote('2317'), DateTime.utc(2026, 9, 26));
     expect(ledger.marketData.olderQuote('2330'), isNull);
-    // D123: 2317's close of 9/26, fetched on 9/30, keeps its fetch day;
+    // 2317's close of 9/26, fetched on 9/30, keeps its fetch day;
     // 2330's of 9/29, fetched the day after, needs none.
     final history = ledger.marketData.history;
     expect(
@@ -150,7 +150,7 @@ void main() {
     expect(history.closeFetchedOn('2330', BusinessDate(2026, 9, 29)), isNull);
   });
 
-  group('D95: a figure fetched that cannot be right is not taken', () {
+  group('a figure fetched that cannot be right is not taken', () {
     /// The exchanges and the bank as [daily] and [spot] say, the clock
     /// [now].
     late String daily;
@@ -226,7 +226,7 @@ void main() {
     });
 
     test('a rate doubted is remembered while its currency is off the board, '
-        'as a close is (review 18)', () async {
+        'as a close is', () async {
       Map<String, Object?> rates() =>
           jsonDecode(store.row(marketShelf, 'rates')!.body)
               as Map<String, Object?>;
@@ -239,7 +239,7 @@ void main() {
       await data.refreshRates();
       expect(data.doubtfulRates, ['USD']);
       expect(doubtedKept(), {'USD': 400.0});
-      // With the board's day (review 25).
+      // With the board's day.
       expect(rates()['doubtedOn'], {'USD': '2026-09-30T00:00:00.000Z'});
       // A board without the dollar: its doubt stays.
       spot = ratePage({'JPY': 0.21});
@@ -247,7 +247,7 @@ void main() {
       await data.refreshRates();
       expect(data.doubtfulRates, isEmpty);
       expect(doubtedKept(), {'USD': 400.0});
-      // 9/30 to 10/31 is 31 days, more than 30: let go of (review 25).
+      // 9/30 to 10/31 is 31 days, more than 30: let go of.
       now = DateTime.utc(2026, 10, 31, 4);
       await data.refreshRates();
       expect(doubtedKept(), isNull);
@@ -257,8 +257,7 @@ void main() {
     double tsmc(SqlLedgerDataSource data) =>
         data.market().holdings.firstWhere((h) => h.code == '2330').price;
 
-    group('a doubted close weighs the next fetch only while it is recent '
-        '(review 25)', () {
+    group('a doubted close weighs the next fetch only while it is recent', () {
       /// 2330 kept at 1,234.50 of 9/29, a fetch of 117.28 doubted as
       /// [doubtedOn] says (none: kept by a version before days were).
       Future<SqlLedgerDataSource> doubtedAt(String? doubtedOn) async {
@@ -308,32 +307,29 @@ void main() {
       });
     });
 
-    test(
-      'D101: a split of one for twenty the book holds is taken at once',
-      () async {
-        final data = await source();
-        await data.refreshQuotes(['2330', '0050']);
-        // 1,234.50 / 20 = 61.725: twenty times smaller, a split after 9/29.
-        daily = closes('1150930', '61.73');
-        now = now.add(const Duration(days: 1));
-        DateTime? askedAfter;
-        expect(
-          await data.refreshQuotes(
-            ['2330', '0050'],
-            reshapedBy: (code, day) {
-              askedAfter = day;
-              return code == '2330' ? 20 : null;
-            },
-          ),
-          isTrue,
-        );
-        expect(askedAfter, DateTime.utc(2026, 9, 29));
-        expect(data.doubtfulCloses, isEmpty);
-        expect(tsmc(data), 61.73);
-      },
-    );
+    test('a split of one for twenty the book holds is taken at once', () async {
+      final data = await source();
+      await data.refreshQuotes(['2330', '0050']);
+      // 1,234.50 / 20 = 61.725: twenty times smaller, a split after 9/29.
+      daily = closes('1150930', '61.73');
+      now = now.add(const Duration(days: 1));
+      DateTime? askedAfter;
+      expect(
+        await data.refreshQuotes(
+          ['2330', '0050'],
+          reshapedBy: (code, day) {
+            askedAfter = day;
+            return code == '2330' ? 20 : null;
+          },
+        ),
+        isTrue,
+      );
+      expect(askedAfter, DateTime.utc(2026, 9, 29));
+      expect(data.doubtfulCloses, isEmpty);
+      expect(tsmc(data), 61.73);
+    });
 
-    test('D123: a close kept as fetched days later is weighed in the shares '
+    test('a close kept as fetched days later is weighed in the shares '
         'of its fetch day', () async {
       final data = await source();
       // 9/29's close first fetched on 10/3: a price of the shares after
@@ -363,7 +359,7 @@ void main() {
     });
 
     test('a split of one for twenty with a close garbled a hundred times is '
-        'doubted (review 18)', () async {
+        'doubted', () async {
       final data = await source();
       await data.refreshQuotes(['2330', '0050']);
       // Expected 1,234.50 / 20 = 61.725; 6,173.00 is 100 times that,
@@ -378,7 +374,7 @@ void main() {
       expect(tsmc(data), 1234.5);
     });
 
-    test('D101: a split of one for ten then a 5% fall is taken when fetched '
+    test('a split of one for ten then a 5% fall is taken when fetched '
         'again', () async {
       final data = await source();
       await data.refreshQuotes(['2330', '0050']);
@@ -395,7 +391,7 @@ void main() {
       expect(tsmc(data), 117.28);
     });
 
-    test('D101: after a long gap the kept close gives way', () async {
+    test('after a long gap the kept close gives way', () async {
       final data = await source();
       await data.refreshQuotes(['2330', '0050']);
       // 11/08 is 40 days after 9/29 (more than 30): 1,234.50 to 20.
@@ -407,7 +403,7 @@ void main() {
       expect(tsmc(data), 20);
     });
 
-    test('D101: a garbled close is still refused, and forgotten once a '
+    test('a garbled close is still refused, and forgotten once a '
         'sound one comes', () async {
       final data = await source();
       await data.refreshQuotes(['2330', '0050']);
@@ -429,7 +425,7 @@ void main() {
       expect(tsmc(data), 1240);
     });
 
-    test('D101: a rate doubted once and found again is taken', () async {
+    test('a rate doubted once and found again is taken', () async {
       final data = await source();
       await data.refreshRates();
       // 31.835 to 3.18 (a tenth less a little): doubted.
@@ -446,7 +442,7 @@ void main() {
     });
 
     test('a stock not traded today keeps its close and is not said to have '
-        'none (review 52 #5)', () async {
+        'none', () async {
       final data = await source();
       expect(await data.refreshQuotes(['2330']), isTrue);
       // The next day's list leaves 2330 out; TPEx has no 2330 either.
@@ -459,7 +455,7 @@ void main() {
     });
 
     test('offline, the closes kept stand and it says so once, not 抓不到 '
-        'for each (review 52 #5)', () async {
+        'for each', () async {
       final first = await source();
       expect(await first.refreshQuotes(['2330', '0050']), isTrue);
       // Opened again with no connection: nothing fetched this run.
@@ -475,8 +471,7 @@ void main() {
       expect(tsmc(data), 1234.5);
     });
 
-    test('on a phone west of Taipei, today\'s Taipei close is taken '
-        '(review 52 #6)', () async {
+    test('on a phone west of Taipei, today\'s Taipei close is taken', () async {
       await source();
       // 07:00 UTC: 15:00 on 9/30 in Taipei, 23:00 on 9/29 in Los Angeles.
       now = DateTime.utc(2026, 9, 30, 7);
@@ -491,7 +486,7 @@ void main() {
       expect(abroad.market().quotedOn, DateTime.utc(2026, 9, 30));
     });
 
-    test('a close dated after today is not taken (F7)', () async {
+    test('a close dated after today is not taken', () async {
       final data = await source();
       // 9991231 is ROC 999: the year 2910.
       daily = closes('9991231', '1,234.50');
@@ -522,7 +517,7 @@ void main() {
       expect(data.market().quotedOn, DateTime.utc(2026, 9, 29));
     });
 
-    group('D58: each fetch is kept for its day', () {
+    group('each fetch is kept for its day', () {
       Map<String, Object?>? dayRow(String day) =>
           switch (store.row(marketShelf, 'day:$day')) {
             final row? => jsonDecode(row.body) as Map<String, Object?>,
@@ -545,14 +540,14 @@ void main() {
           'rates': {'USD': 32.1},
           'sell': {'USD': 32.1},
         });
-        // 10/3: 0.00001 is doubted (D95): kept for no day.
+        // 10/3: 0.00001 is doubted: kept for no day.
         now = DateTime.utc(2026, 10, 3, 4);
         spot = board(0.00001);
         await data.refreshRates();
         expect(data.doubtfulRates, ['USD']);
         expect(dayRow('2026-10-03'), isNull);
 
-        // The book read on 10/3, the boards' days gone by (review 39: a
+        // The book read on 10/3, the boards' days gone by (a
         // day not before the book's today is at the latest board).
         sourceClock.advance(const Duration(days: 3));
         final ledger = await data.load();
@@ -596,7 +591,7 @@ void main() {
           expect(dayRow('2026-09-30'), {
             'closes': {'2330': 1240.0},
           });
-          // 99,999 is doubted (D95): kept for no day.
+          // 99,999 is doubted: kept for no day.
           daily = closes('1151001', '99,999.00');
           now = DateTime.utc(2026, 10, 1, 4);
           sourceClock.advance(const Duration(days: 1));
@@ -619,7 +614,7 @@ void main() {
         },
       );
 
-      test('review 39: closes and the board fetched at once share their '
+      test('closes and the board fetched at once share their '
           'day\'s row, neither lost', () async {
         final data = await source();
         // The closes and the board both of 9/30.
@@ -635,7 +630,7 @@ void main() {
         });
       });
 
-      test('review 39: opening folds the months long gone into a row '
+      test('opening folds the months long gone into a row '
           'each', () async {
         final data = await source();
         store.write(
@@ -645,7 +640,7 @@ void main() {
           counts: false,
         );
         final m = (await data.load()).marketData;
-        // Kept after the opening, not on its way (PERF-4).
+        // Kept after the opening, not on its way.
         await data.folding;
         expect(dayRow('2025-03-01'), {
           'rates': {'USD': 30.2},
@@ -656,7 +651,7 @@ void main() {
         expect(m.rateOn('USD', DateTime.utc(2025, 3, 2))?.figure, 30.2);
       });
 
-      test('a book kept before D58 keeps its latest close for its day '
+      test('a book kept by an older version keeps its latest close for its day '
           'when a new one comes', () async {
         final data = await source();
         store.write(

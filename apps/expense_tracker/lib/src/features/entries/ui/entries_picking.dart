@@ -144,7 +144,7 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
     );
   }
 
-  /// The quick menu of [e] where it was long pressed, [at] (H2).
+  /// The quick menu of [e] where it was long pressed, [at].
   void _menu(Entry e, Offset at) {
     Haptics.medium();
     final change = nav.changeEntry;

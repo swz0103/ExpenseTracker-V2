@@ -159,8 +159,8 @@ class Treemap extends StatelessWidget {
 }
 
 /// A treemap block's fill, the same on both themes: a deep tint of
-/// [color], as an account's card, where ink reads at over 7:1 (review 55
-/// #2); a block not picked while another is fades further toward the
+/// [color], as an account's card, where ink reads at over 7:1;
+/// a block not picked while another is fades further toward the
 /// panel.
 Color treemapFill(Color color, {bool faded = false}) =>
     faded ? tintOf(color, 0.16) : tintOf(color, 0.4);
@@ -209,8 +209,8 @@ class _TreemapPainter extends CustomPainter {
         fontWeight: FontWeight.w600,
         color: treemapWords(faded: faded),
       );
-      // On a short block the label sits below the 3 dp rule, not on it
-      // (review 65 #5); on a tall one, centred.
+      // On a short block the label sits below the 3 dp rule, not on it;
+      // on a tall one, centred.
       final at = rect.height < 24
           ? rect.center + const Offset(0, 1.5)
           : rect.center;

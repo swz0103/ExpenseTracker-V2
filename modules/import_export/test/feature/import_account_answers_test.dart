@@ -10,10 +10,9 @@ import 'package:ledger_import_export/src/model/words.dart';
 import '../support/fake_book.dart';
 import '../support/fake_reads.dart';
 
-// Review 125: what a question about an account found by its id, or by
-// the lines the book holds, says (R125-1, R125-7), and an answer to add
-// one said as what it does, whatever is answered before or after
-// (R125-4).
+// What a question about an account found by its id, or by
+// the lines the book holds, says, and an answer to add
+// one said as what it does, whatever is answered before or after.
 
 /// The clipboard holding [text] when pasted.
 void _clipboard(WidgetTester tester, String text) {
@@ -126,7 +125,7 @@ void main() {
     });
   });
 
-  testWidgets('R125-1: booked before in the book\'s 現金, renamed since: '
+  testWidgets('booked before in the book\'s 現金, renamed since: '
       'asked, by where the lines were booked', (tester) async {
     final book = FakeBook(
       accounts: [Account('mine', '老公現金', AccountKind.cash, 0)],
@@ -172,7 +171,7 @@ void main() {
     expect([for (final e in book.entries) e.account], ['mine', 'mine']);
   });
 
-  group('R125-4: to add one adds one, whatever is answered after', () {
+  group('to add one adds one, whatever is answered after', () {
     // The file's id is of no id's shape: the account added for it is made
     // anew each read; a line by hand of its name.
     const text =
@@ -227,7 +226,7 @@ void main() {
     });
   });
 
-  testWidgets('R125-4: two lines by hand answered to add one: said so once '
+  testWidgets('two lines by hand answered to add one: said so once '
       'read, one added', (tester) async {
     final ledger = FakeBook(
       accounts: [
@@ -260,7 +259,7 @@ void main() {
     expect({for (final e in ledger.entries) e.account}, hasLength(1));
   });
 
-  group('R129-3: the file\'s question chosen again, the line by hand\'s '
+  group('the file\'s question chosen again, the line by hand\'s '
       'answer said as what it does', () {
     // w1 is the file's account, renamed since; a line by hand of the
     // file's name, the book's 現金 then one account of it.

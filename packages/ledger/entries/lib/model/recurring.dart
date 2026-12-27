@@ -1,4 +1,4 @@
-/// A recurring item as the book keeps it (review 86, R86-4): shared by
+/// A recurring item as the book keeps it: shared by
 /// the app's ledger, which keeps and books it, and the recurring module,
 /// which works out when it falls due. Whether one may be kept is
 /// `recurringIssues`.
@@ -45,18 +45,18 @@ final class Recurring {
   final Set<DateTime> skipped;
 
   /// Days whose booking is an entry written by hand that
-  /// `RecurringCommands.bookDue` linked to it by itself (review 70, 4):
+  /// `RecurringCommands.bookDue` linked to it by itself:
   /// not the person's choice, so deleting that entry opens the day again
   /// rather than letting it go.
   final Set<DateTime> byHand;
 
   /// The earliest day brought back by 恢復, from which its days are asked
-  /// for again even when no booking is left from before (D66); null when
+  /// for again even when no booking is left from before; null when
   /// none was.
   final DateTime? openFrom;
 
   /// The first day of the month of the first day its first booking
-  /// settled, kept when that booking was written (review 50 2): its days
+  /// settled, kept when that booking was written: its days
   /// are asked for from that month on, wherever its bookings are dated
   /// since. Null for an item never booked, or one of a book kept before
   /// (brought up by book step 7).
@@ -64,10 +64,10 @@ final class Recurring {
 
   /// The first day of a month before [firstDue] that a booking dated in
   /// it moved the first month back to, as it settled no day from
-  /// [firstDue] on (FIX-R51); null when none did. Worked out again from
+  /// [firstDue] on; null when none did. Worked out again from
   /// the item's bookings whenever one is written, so moving that booking
-  /// back to [firstDue]'s month leaves no month before it asked for
-  /// (FIX-R53, review 80 #3): [firstDue] itself never moves.
+  /// back to [firstDue]'s month leaves no month before it asked for:
+  /// [firstDue] itself never moves.
   final DateTime? movedBack;
 
   /// The first month its days are asked for from: [movedBack], else
@@ -182,7 +182,7 @@ final class Recurring {
           d = d.add(Duration(days: step));
         }
       case RepeatUnit.month:
-        // On [day], which the form keeps when only the start moves (F82).
+        // On [day], which the form keeps when only the start moves.
         final months =
             monthIndex(year, month) - monthIndex(first.year, first.month);
         if (months >= 0 && months % every == 0) {
@@ -207,14 +207,14 @@ final class Recurring {
   }
 
   /// [firstMonthFrom] its start: the first month an item kept without
-  /// one is asked for from (R90-1); null without a start.
+  /// one is asked for from; null without a start.
   DateTime? get startMonth => switch (start) {
     final day? => firstMonthFrom(day),
     null => null,
   };
 
   /// How many months apart its dates may lie: what a look ahead for its
-  /// next date must cover (R3: a yearly item every three years is found).
+  /// next date must cover (a yearly item every three years is found).
   int get monthsApart => switch (unit) {
     RepeatUnit.day || RepeatUnit.week => 1,
     RepeatUnit.month => max(every, 1),

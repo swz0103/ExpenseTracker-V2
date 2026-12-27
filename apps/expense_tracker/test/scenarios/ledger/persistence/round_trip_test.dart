@@ -151,7 +151,7 @@ void main() {
             );
           case 15:
             // The three the entries are written to stay: an entry into an
-            // account the book does not have is refused (LOG-03).
+            // account the book does not have is refused.
             final gone = pick(live.accounts.all).id;
             if (!const {'bank', 'cash', 'card'}.contains(gone)) {
               live.accountCommands.removeAccount(gone);

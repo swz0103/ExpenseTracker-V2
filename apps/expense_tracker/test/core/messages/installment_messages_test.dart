@@ -28,7 +28,7 @@ void main() {
     expect(installmentPlan(9000, 3, money: (_) => '••••'), '3 期 · 每期 ••••');
   });
 
-  test('D11: the form offers up to 60, the most the write rules keep', () {
+  test('the form offers up to 60, the most the write rules keep', () {
     expect(installmentChoices.first, 0);
     expect(installmentChoices.last, 60);
     expect(maxInstallments, 60);

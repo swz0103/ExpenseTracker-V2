@@ -77,7 +77,7 @@ final class CachedMarketTransport implements MarketTransport {
   /// job only compares (`MarketWorker.kt`). The exchanges' day lists only
   /// while [stocks] are held, the rates only while an account is
   /// kept in another currency ([rates]); nothing for a ledger that needs
-  /// neither (AND-05). True when there is anything to fetch.
+  /// neither. True when there is anything to fetch.
   Future<bool> writeList({required bool stocks, required bool rates}) async {
     final wanted = {if (stocks) ...stockLists, if (rates) rateBoard};
     final closes = [

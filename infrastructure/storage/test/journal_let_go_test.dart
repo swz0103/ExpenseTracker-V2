@@ -10,7 +10,7 @@ void _full() => throw SqliteException(
   message: 'database or disk is full',
 );
 
-/// Decision D174 (ADR-0014 option B): the app keeps no journal of
+/// The app keeps no journal of
 /// postings, and lets go of one an earlier version kept, on a worker,
 /// giving its room back; the records stay as they were.
 void main() {
@@ -38,7 +38,7 @@ void main() {
   }
 
   /// Records, and a journal of [intents] intents beside them, its mark
-  /// and a comparison kept, as a version before D174 left the file.
+  /// and a comparison kept, as an older version left the file.
   void keptByEarlierVersion({int intents = 3000}) {
     store.write((w) {
       for (var i = 0; i < 200; i++) {

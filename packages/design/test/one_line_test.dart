@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A row's words with large text (A11Y-01): [OneLine] and [WholeText]
+/// A row's words with large text: [OneLine] and [WholeText]
 /// cut a name short at the standard sizes where there is no room, and
 /// with [largeText] put it on more lines instead, never 「飲…」.
 void main() {
@@ -139,7 +139,7 @@ void main() {
     return widest;
   }
 
-  // Review 128, HIGH-1: each of these split mid-figure at large text.
+  // Each of these split mid-figure at large text.
   for (final words in [
     '\u22121,250',
     '+52,000',
@@ -152,7 +152,7 @@ void main() {
     '買進 2025/3/12',
     '每年 3/15 · 日常銀行',
     '100 股',
-    // Review 132, LOW-1: what the line breaker glues to a figure, which
+    // What the line breaker glues to a figure, which
     // the run measured without it, so the digits were broken instead.
     '¥1,250',
     '£1,250,000',
@@ -162,7 +162,7 @@ void main() {
     'x1,250,000',
     '#1,250,000',
     '2026-10-01',
-    // Review 143 LOW-1: full width signs and marks people type.
+    // Full width signs and marks people type.
     ..._typed,
   ]) {
     for (final text in [1.5, 2.0]) {
@@ -174,7 +174,7 @@ void main() {
           tester,
         ) async {
           // Narrower than its widest run, which is then shrunk to fit,
-          // not below six tenths (review 140, R140-4).
+          // not below six tenths.
           final room = widestRun(words, text) * 0.7;
           final paragraph = await layIn(
             tester,
@@ -221,8 +221,7 @@ void main() {
     },
   );
 
-  test('a run takes in what the line breaker glues to its figure '
-      '(review 132, LOW-1)', () {
+  test('a run takes in what the line breaker glues to its figure', () {
     String found(String words) =>
         Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
     // Before the figure: a bracket, a currency sign, a letter or a mark.
@@ -249,7 +248,7 @@ void main() {
 
   test('a long token of letters and figures is one run, each figure '
       'joined to the run before it, not walked back to the token\'s '
-      'start (review 143 LOW-7.5)', () {
+      'start', () {
     final token = 'A1B2' * 5000;
     expect(Unbroken.runs(token), [TextRange(start: 0, end: token.length)]);
     final words = '訂單 $token 已出貨，共 3 件';
@@ -262,7 +261,7 @@ void main() {
   });
 
   test('a run takes in a full width sign or a mark the line breaker '
-      'glues to its figure (review 143 LOW-1)', () {
+      'glues to its figure', () {
     String found(String words) =>
         Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
     expect(found('午餐＄1,250,000'), '＄1,250,000');
@@ -281,7 +280,7 @@ void main() {
   });
 
   test('a run stops where the line breaker may break: after a / or a - '
-      'before a letter (review 140, R140-1)', () {
+      'before a letter', () {
     String found(String words) =>
         Unbroken.runs(words).map((r) => r.textInside(words)).join('|');
     expect(found('訂單 https://shop.example.com/orders/12345'), '12345');
@@ -292,8 +291,7 @@ void main() {
   });
 
   test('each run is the line breaker\'s own unit: never broken inside, '
-      'and broken right before it where it does not fit (review 140, '
-      'R140-1)', () {
+      'and broken right before it where it does not fit', () {
     const ten = TextStyle(fontSize: 10);
     TextPainter laid(String words, double width) => TextPainter(
       text: TextSpan(text: words, style: ten),
@@ -316,7 +314,7 @@ void main() {
       '共 (1,250,000) 與 （−1,250,000）',
       '共 「1,250,000」 與 x1,250,000 與 #12',
       '匯入 2026-10-01 與 a%3 與 a)3 與 a!3 與 a/3',
-      // Review 143 LOW-1: what people type before a figure, full width
+      // What people type before a figure, full width
       // or not, and the market's arrow with the space it keeps.
       ..._typed,
     ]) {
@@ -339,7 +337,7 @@ void main() {
     }
   });
 
-  // Review 140, R140-1: words with a web address or an order number that
+  // Words with a web address or an order number that
   // has a figure in it, as a record's title or note, at 200 dp and 200%:
   // shrunk to a fifth when the whole token was taken for the figure's run.
   for (final words in [
@@ -378,7 +376,7 @@ void main() {
   }
 
   testWidgets('a figure wider than its room is never shrunk below six '
-      'tenths: it is broken instead (review 140, R140-4)', (tester) async {
+      'tenths: it is broken instead', (tester) async {
     const words = '1,234,567,890,123,456';
     final paragraph = await layIn(
       tester,
@@ -392,7 +390,7 @@ void main() {
     expect(paragraph.size.width * drawn, lessThanOrEqualTo(60.5));
   });
 
-  group('AmountFigure (review 132)', () {
+  group('AmountFigure', () {
     Future<(String, double)> amount(
       WidgetTester tester,
       double width,
@@ -464,7 +462,7 @@ void main() {
   });
 
   testWidgets('WholeText with large text is not cut by a one-line style '
-      'above it (review 128, LOW-2)', (tester) async {
+      'above it', (tester) async {
     final paragraph = await layIn(
       tester,
       const DefaultTextStyle(
@@ -555,7 +553,7 @@ void main() {
 }
 
 /// Words as people type them, a sign or a mark glued to a figure the
-/// line breaker never breaks from it (review 143 LOW-1).
+/// line breaker never breaks from it.
 const _typed = [
   '午餐＄1,250,000',
   'NT＄1,250,000',

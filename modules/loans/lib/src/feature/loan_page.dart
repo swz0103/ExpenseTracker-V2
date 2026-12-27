@@ -173,15 +173,15 @@ class LoanPage extends StatelessWidget {
   ]);
 
   /// Opens the composer on a payment into [loan], its interest and
-  /// principal as the schedule has them this month (D131), paying the
-  /// first period not yet paid (D144), which the person can change.
+  /// principal as the schedule has them this month, paying the
+  /// first period not yet paid, which the person can change.
   void _pay(BookAccount loan) {
     final progress = progressOf(loan, debts.owedOn(loan.id), _book.today);
     _nav.compose(
       type: EntryType.transfer,
       draft: switch (progress.thisPeriod) {
         // The month's interest and principal from the schedule, to
-        // confirm or change (D131).
+        // confirm or change.
         final period? => _book.transferDrafts.repay(
           loan.id,
           principal: period.principal,
@@ -195,7 +195,7 @@ class LoanPage extends StatelessWidget {
     );
   }
 
-  /// The day of [e], with its year when it is not this one (A56, F87).
+  /// The day of [e], with its year when it is not this one.
   String _dayOf(Entry e) => formatDay(e.date, today: _book.today);
 
   /// A payment into the loan with the account it came from, or the money

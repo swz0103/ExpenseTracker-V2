@@ -88,8 +88,8 @@ internal object LockWindow {
 
     /**
      * Whether the window is kept out of screenshots for what the app
-     * [asked], while the activity is [away] or not, on Android [sdk]
-     * (SEC-07). Below Android 13 the recent apps list keeps a picture of
+     * [asked], while the activity is [away] or not, on Android [sdk].
+     * Below Android 13 the recent apps list keeps a picture of
      * the app taken as it leaves, often before the app's own cover
      * (privacy_cover.dart) is drawn: so the window is secured while away,
      * and on coming back is as the app asked. From 13 on the activity

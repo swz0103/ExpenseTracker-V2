@@ -48,7 +48,7 @@ void main() {
     );
   });
 
-  group('counted in board days (FIX-R53, review 80 #4)', () {
+  group('counted in board days', () {
     Ledger closedFrom(
       DateTime today,
       Map<String, Map<BusinessDate, double>> kept,

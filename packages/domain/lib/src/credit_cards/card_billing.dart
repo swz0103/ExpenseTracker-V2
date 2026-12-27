@@ -30,7 +30,7 @@ final class CardScheduleChange {
 final class CardCycleOverride {
   /// [scheduledClose] closing on [closesOn] instead, a week either way at
   /// most ([maxShiftDays]); a close [joined] into the next on new billing
-  /// days (R59 #2) may move as far as that one may: [maxJoinedShiftDays].
+  /// days may move as far as that one may: [maxJoinedShiftDays].
   CardCycleOverride({
     required this.scheduledClose,
     required this.closesOn,
@@ -47,8 +47,8 @@ final class CardCycleOverride {
   /// How far a bank moves a close, around a holiday.
   static const maxShiftDays = 7;
 
-  /// How far a close joined into the next may move: the week to the next
-  /// (R59 #2), and that one's week (review 104 #4).
+  /// How far a close joined into the next may move: the week to the next,
+  /// and that one's week.
   static const maxJoinedShiftDays = 14;
 
   final BusinessDate scheduledClose;
@@ -106,7 +106,7 @@ final class CardSchedule {
 
   /// Each month's scheduled closes and the days they actually close on,
   /// by year and month, worked out once for this schedule: plans in
-  /// instalments on the same card walk the same months (review 106 #2).
+  /// instalments on the same card walk the same months.
   final _months = <(int, int), List<(BusinessDate, BusinessDate)>>{};
 
   /// The day each moved close closes on, by its scheduled day.
@@ -197,9 +197,8 @@ final class CardSchedule {
   /// The closes of [count] statements in a row, from the one [date]
   /// falls in: each the close [cycleFor] gives the day after the one
   /// before, worked out in one walk over the scheduled closes rather than
-  /// a window of seven months a statement (review 106 #2). Past the last
-  /// month a date may be in, the rest close with the last statement there
-  /// (review 106 #3).
+  /// a window of seven months a statement. Past the last
+  /// month a date may be in, the rest close with the last statement there.
   List<BusinessDate> statementCloses(BusinessDate date, int count) {
     final result = <BusinessDate>[];
     if (count < 1) return result;

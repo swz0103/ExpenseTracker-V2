@@ -213,7 +213,7 @@ void main() {
   });
 
   testWidgets('with its first payment known, the month\'s payment is on what '
-      'is still owed over the months left (review 53, 2)', (tester) async {
+      'is still owed over the months left', (tester) async {
     final b = FakeBook(
       accounts: const [
         BookAccount(
@@ -269,7 +269,7 @@ void main() {
     expect(find.text('本金平均 · 本月 11,250'), findsOneWidget);
   });
 
-  testWidgets('D131: 記一筆還款 opens on the month\'s principal, with its '
+  testWidgets('記一筆還款 opens on the month\'s principal, with its '
       'interest as spending under 利息 (probe P3)', (tester) async {
     final b = FakeBook(
       accounts: const [
@@ -393,7 +393,7 @@ void main() {
     balances: {'car': -owed},
   );
 
-  testWidgets('D144: a loan with no count of its own asks for one, and '
+  testWidgets('a loan with no count of its own asks for one, and '
       'the ask opens the form', (tester) async {
     final b = car(
       paid: [(day: DateTime.utc(2026, 9, 4), amount: 10000)],
@@ -409,7 +409,7 @@ void main() {
     expect(b.asked, contains('editLoan car'));
   });
 
-  testWidgets('D144: with a count, the page says it, asks nothing, and '
+  testWidgets('with a count, the page says it, asks nothing, and '
       'the draft pays the next period', (tester) async {
     final b = car(
       owed: 60000,
@@ -428,7 +428,7 @@ void main() {
     expect((b.drafted!.amount, b.drafted!.loanPeriod), (10000, 7));
   });
 
-  testWidgets('R103-5: a period paid ahead and a prepayment beside it are '
+  testWidgets('a period paid ahead and a prepayment beside it are '
       'both said', (tester) async {
     final day = DateTime.utc(2026, 9, 20);
     final b = car(
@@ -449,7 +449,7 @@ void main() {
     expect(find.text('本息平均 · 每月約 8,500'), findsOneWidget);
   });
 
-  testWidgets('D151: a period paid ahead is held, and the page says so', (
+  testWidgets('a period paid ahead is held, and the page says so', (
     tester,
   ) async {
     final day = DateTime.utc(2026, 9, 20);
@@ -494,7 +494,7 @@ void main() {
     expect((b.drafted!.amount, b.drafted!.loanPeriod), (0, null));
   });
 
-  testWidgets('D145: 每月約 follows the prepayment chosen and says which', (
+  testWidgets('每月約 follows the prepayment chosen and says which', (
     tester,
   ) async {
     final shorter = car(
@@ -549,7 +549,7 @@ void main() {
     expect(find.text('本息平均 · 每月約 5,000'), findsOneWidget);
   });
 
-  testWidgets('review 76, 5: a last payment a little short leaves a last '
+  testWidgets('a last payment a little short leaves a last '
       'period to pay, not an empty draft', (tester) async {
     final b = FakeBook(
       accounts: [

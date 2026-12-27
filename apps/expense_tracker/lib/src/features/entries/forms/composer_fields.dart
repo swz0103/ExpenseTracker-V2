@@ -40,7 +40,7 @@ import 'composer_ends.dart';
 extension ComposerFields on ComposerState {
   /// Two cards side by side, such as the account and the day; with
   /// large text one over the other, each across the form, so the
-  /// account's name and the day are whole (A11Y-01).
+  /// account's name and the day are whole.
   Widget pairCards(Widget left, Widget right) => Padding(
     padding: const EdgeInsets.only(top: Space.s3),
     child: largeText(context)
@@ -193,7 +193,7 @@ extension ComposerFields on ComposerState {
 
   List<Widget> kindFields() {
     // A refund, new or opened again, shows only what it keeps: no
-    // category or tags of its own, they are its purchase's (review 43 10).
+    // category or tags of its own, they are its purchase's.
     if (form.refundedPurchase != null) {
       return [amountHero(), _spaced(accountCard('退回到')), _noteFold()];
     }
@@ -263,10 +263,10 @@ extension ComposerFields on ComposerState {
     }
   }
 
-  /// A repayment into a loan: the period it pays (D144), proposed by the
+  /// A repayment into a loan: the period it pays, proposed by the
   /// draft and changed here; and, when it pays more principal than its
-  /// periods ask, whether that shortens the term or lowers the payment
-  /// (D145), asked until chosen.
+  /// periods ask, whether that shortens the term or lowers the payment,
+  /// asked until chosen.
   List<Widget> _loanRows() {
     final period = form.loanPeriod;
     return [
@@ -303,7 +303,7 @@ extension ComposerFields on ComposerState {
                 onTap: () => update(() => form.prepay = kind),
               ),
             // Neither: arrears caught up, or the bank takes it as the
-            // next period (review 82, 4).
+            // next period.
             ChoicePill(
               label: LoanFormWords.plainRepay,
               selected: form.plainRepay,

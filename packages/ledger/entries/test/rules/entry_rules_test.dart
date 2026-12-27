@@ -280,7 +280,7 @@ void main() {
         ),
       );
     });
-    test('a part of nothing is refused (F56)', () {
+    test('a part of nothing is refused', () {
       // 100 + 0 = 100: adds up, but a part is empty.
       expect(_issues(_entry(parts: [('食', 100), ('衣', 0)])), [
         SplitPartNotPositive,
@@ -323,11 +323,11 @@ void main() {
         MissingShares,
       ]);
     });
-    test('a fee beyond what any currency keeps is refused (R12 F3)', () {
+    test('a fee beyond what any currency keeps is refused', () {
       // 99,999,999,999 is the most in any currency (US cents).
       expect(_issues(_entry(fee: 100000000000)), [AmountTooLarge]);
     });
-    test('more than 999,999,999 shares is refused (R12 F3)', () {
+    test('more than 999,999,999 shares is refused', () {
       // maxShares is core's maxAmountUnits, 999,999,999.
       expect(
         _issues(
@@ -385,7 +385,7 @@ void main() {
       ]);
       expect(_issues(sale), isEmpty);
     });
-    test('D12: the rules name the sale itself short, not a later one', () {
+    test('the rules name the sale itself short, not a later one', () {
       final sale = _entry(type: EntryType.sell, holding: '2330', shares: 1);
       final found = entryIssues(
         sale,
@@ -396,7 +396,7 @@ void main() {
     });
   });
 
-  group('D6: a day trade', () {
+  group('a day trade', () {
     Entry trade(EntryType type) => Entry(
       id: 't',
       date: _day,
@@ -434,7 +434,7 @@ void main() {
   });
 
   group('refunds', () {
-    test('a refund is not dated before its spending (review 63 #1)', () {
+    test('a refund is not dated before its spending', () {
       List<Type> on(DateTime spent) => _issues(
         _entry(type: EntryType.income, refundOf: 'x'),
         EntryFacts(
@@ -555,7 +555,7 @@ void main() {
     });
   });
 
-  group('the balance after buying shares (F24)', () {
+  group('the balance after buying shares', () {
     final buy = _entry(type: EntryType.buy, holding: '2330', shares: 1);
     test('below nothing is a warning, not an error', () {
       final issue = entryIssues(
@@ -590,7 +590,7 @@ void main() {
     test('an amount of nothing still reads: older books kept some', () {
       expect(entryShapeIssues(_entry(amount: 0)), isEmpty);
     });
-    test('the most in any currency reads; one more does not (R12 F3)', () {
+    test('the most in any currency reads; one more does not', () {
       // US$ has 2 decimals: (999,999,999 + 1) * 100 - 1 = 99,999,999,999.
       expect(maxAmountAnyCurrency, 99999999999);
       expect(entryShapeIssues(_entry(amount: 99999999999)), isEmpty);
@@ -607,7 +607,7 @@ void main() {
         ], contains(AmountTooLarge));
       }
     });
-    test('a trade of fewer than no shares is refused (R12 F2)', () {
+    test('a trade of fewer than no shares is refused', () {
       for (final type in [EntryType.buy, EntryType.sell]) {
         expect(
           [
@@ -632,7 +632,7 @@ void main() {
         isEmpty,
       );
     });
-    test('more shares than kept are refused (R12 F3)', () {
+    test('more shares than kept are refused', () {
       expect(
         [
           for (final i in entryShapeIssues(
@@ -675,7 +675,7 @@ void main() {
     );
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     List<Type> shape(Entry e) => [
       for (final i in entryShapeIssues(e)) i.runtimeType,
     ];

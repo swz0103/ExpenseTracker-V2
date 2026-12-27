@@ -179,7 +179,7 @@ final class AppUpdate extends ChangeNotifier {
 
   /// The repository's releases: where its source is, named once
   /// (`LicenseWords.repository`); UpdateWorker.kt keeps [infoUrl] for
-  /// the background check, held to it by kotlin_literals_test (ARC-07).
+  /// the background check, held to it by kotlin_literals_test.
   static const _releases = '${LicenseWords.repository}/releases';
 
   /// `update.json` on the release GitHub marks the latest: each version
@@ -325,10 +325,10 @@ final class AppUpdate extends ChangeNotifier {
   /// only then, not once it is asked nor once the file is complete.
   bool get canCancel => !(_cancel?.asked ?? true);
 
-  /// Stops the download under way (D85): the transfer is told to stop,
+  /// Stops the download under way: the transfer is told to stop,
   /// and this completes once it has, what had arrived deleted, [install]
   /// returned null with no [failure] and [busy] false. Only then can the
-  /// download be started again, so two never write one file (review 31).
+  /// download be started again, so two never write one file.
   /// Once the file is complete and handed to the installer, it is too
   /// late: nothing is stopped.
   Future<void> cancelDownload() async {

@@ -24,7 +24,7 @@ typedef DamageSteps = ({
   Future<void> Function(OpenVault open) ready,
 });
 
-/// The ledger's database found damaged (D94, D102): one handling at a
+/// The ledger's database found damaged: one handling at a
 /// time, the book made again from its records once a launch where they
 /// still read whole, set aside as it is otherwise.
 final class BookDamage {
@@ -55,12 +55,12 @@ final class BookDamage {
   Future<void> _oneDamage(Future<void> Function() handle) =>
       _damage ??= handle().whenComplete(() => _damage = null);
 
-  /// The open ledger's database was found damaged as the book was read
-  /// (D94): it is closed. Where its records can still be read whole, the
+  /// The open ledger's database was found damaged as the book was read:
+  /// it is closed. Where its records can still be read whole, the
   /// damage was in the tables of a journal an earlier version kept,
   /// derived from them: the database is made again from the records and
-  /// opens again at once (D102); once a launch, so a book found damaged again
-  /// is not made again and again (review 25). Else the app shows
+  /// opens again at once; once a launch, so a book found damaged again
+  /// is not made again and again. Else the app shows
   /// [Damaged], then the file is set aside as it is, never written over;
   /// a set-aside that fails is thrown, the app already showing
   /// [Damaged]. A report while one is handled waits for that one.
@@ -77,13 +77,13 @@ final class BookDamage {
     }
     // Shown first: a set-aside that fails leaves no open book behind a
     // state that says there is one, so the next fault is not handled
-    // again (review 25).
+    // again.
     _steps.damaged(error);
     await _vault.setAsideDamaged();
   }
 
   /// The tables of a journal of postings an earlier version kept in the
-  /// open ledger were found damaged as it was let go (D102, D174):
+  /// open ledger were found damaged as it was let go:
   /// noted first, so the next opening makes the database again should
   /// this one not finish, then as [bookDamaged]. Whether the report was
   /// acted on: false when no book is open ([bookOpen] false: locked
@@ -105,16 +105,16 @@ final class BookDamage {
   /// ([LedgerVault.salvage]) and opens it. Whether it was handled here:
   /// false when its records cannot be read whole, or putting the copy in
   /// place failed, which leaves it to be set aside. Once made again, the
-  /// book is never set aside for an opening that fails (review 25): one
+  /// book is never set aside for an opening that fails: one
   /// that finds it damaged has set it aside already and shows [Damaged];
   /// any other failure goes back to the lock screen, where opening is
   /// tried again as any opening is. Making it again that fails before
   /// the copy is put in place (a disk full as it is written) leaves the
-  /// file as it was (D113): nothing is set aside, the lock screen comes
+  /// file as it was: nothing is set aside, the lock screen comes
   /// back, and the next opening, or the next damage found, makes it
   /// again; only a book made again counts as this launch's one. After
   /// [LedgerVault.salvageTries] such failures in one launch it is set
-  /// aside as any damaged book is (review 28).
+  /// aside as any damaged book is.
   Future<bool> _salvage(UnlockedKeyring keys, Object error) async {
     try {
       switch (await _vault.salvage(keys)) {
@@ -131,7 +131,7 @@ final class BookDamage {
         case SalvageNotMade(error: final failed, :final stack, :final gaveUp):
           ErrorLog.instance.record(ErrorSteps.salvageNotMade, failed, stack);
           // Failed too often this launch: set aside as damaged instead.
-          // A disk full never counts towards it (review 29).
+          // A disk full never counts towards it.
           if (gaveUp) return false;
           _steps.locked(noSpace: isNoSpace(failed));
           return true;
@@ -160,7 +160,7 @@ final class BookDamage {
   /// What [read], the open book being read, gives; a page of it found
   /// damaged ([StorageProblem.damaged]) is handled first ([bookDamaged])
   /// and thrown on as it was: a handling that fails is noted, never put
-  /// in its place (review 25).
+  /// in its place.
   Future<T> reading<T>(Future<T> read) async {
     try {
       return await read;

@@ -6,7 +6,7 @@ import 'package:ledger_recurring/src/model/words.dart';
 
 import '../support/fake_reads.dart';
 
-/// Review 47 2: a recurring row is read with its amount, spending or
+/// A recurring row is read with its amount, spending or
 /// income.
 void main() {
   final rent = Recurring(
@@ -112,9 +112,7 @@ void main() {
     expect(find.textContaining('下次'), findsNothing);
   });
 
-  testWidgets('R95-3: a next day of another year says its year', (
-    tester,
-  ) async {
+  testWidgets('a next day of another year says its year', (tester) async {
     final tax = Recurring(
       id: 'tax',
       name: '牌照稅',

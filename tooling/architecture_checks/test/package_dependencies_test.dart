@@ -17,17 +17,17 @@ const corePackages = {
   'packages/domain': {'packages/core'},
   'packages/kernel': <String>{},
   // The screens' contribution points, on the design system (its
-  // SettingTopic, ARC-02).
+  // SettingTopic).
   'packages/shell': {
     'packages/design',
     'packages/kernel',
     'packages/ledger/entries',
   },
-  // The design system knows no ledger (ARC-02): only core.
+  // The design system knows no ledger: only core.
   'packages/design': {'packages/core'},
   'packages/ledger/trade_costs': {'packages/core'},
   'packages/ledger/entries': {'packages/core', 'packages/ledger/trade_costs'},
-  // What an account is (D142): beside entries, with the card schedules of
+  // What an account is: beside entries, with the card schedules of
   // domain; shared with the modules.
   'packages/ledger/accounts': {
     'packages/core',
@@ -39,9 +39,9 @@ const corePackages = {
   'infrastructure/market': {'packages/core'},
 };
 
-/// What a module may list (D132): the core (`packages/core`, the
+/// What a module may list: the core (`packages/core`, the
 /// contribution registry `packages/kernel`) and the shared data-type packages
-/// (`packages/domain`, `packages/ledger/entries`, and since D142 the
+/// (`packages/domain`, `packages/ledger/entries`, and the
 /// account record's `packages/ledger/accounts`), with the screens'
 /// `packages/shell` and the design system `packages/design`; never
 /// another module, the ledger's trade-cost package, the data packages or
@@ -59,7 +59,7 @@ const moduleMayList = {
 /// The app: the one file that names a module's feature.
 const compositionRoot = 'lib/src/app/modules.dart';
 
-/// What the app's `lib/` imports of each module (ARC-05, ADR-0016): its
+/// What the app's `lib/` imports of each module: its
 /// entry files, the module's [mainEntry] and, at the composition root
 /// only, [featureEntry]. A module's insides are under `lib/src/`, which
 /// nothing outside the module imports; what an entry exports is the
@@ -222,7 +222,7 @@ void main() {
   test('every path dependency a package lists, it imports', () {
     // A dependency nothing imports still rebuilds and retests the package
     // when it changes, and draws an arrow in docs/architecture.md that
-    // the code does not have (review 158: the shell listed core). A
+    // the code does not have (the shell listed core). A
     // dependency is imported from lib/ or bin/; a dev dependency from
     // anywhere the package's Dart is.
     final unused = <String>[
@@ -251,7 +251,7 @@ void main() {
   test('the design system reaches no ledger, however far down', () {
     // Each path dependency, and each of theirs: what a change to the
     // ledger's records rebuilds and what the design system's tests need
-    // (ARC-02: it once listed the shell for one type, and with it the
+    // (it once listed the shell for one type, and with it the
     // kernel and the ledger's entries).
     final reached = <String>{};
     final open = ['packages/design'];
@@ -291,7 +291,7 @@ void main() {
           if (!moduleMayList.contains(dep)) '$module -> $dep',
     ];
     expect(offenders, isEmpty);
-    // Exactly D132's list, with D142's accounts: a package added to it is
+    // Exactly the list above, the accounts among them: a package added to it is
     // a decision.
     expect(moduleMayList, {
       'packages/core',
@@ -455,7 +455,7 @@ void main() {
       final path = p.relative(f.path, from: app).replaceAll(r'\', '/');
       final text = f.readAsStringSync();
       for (final name in names) {
-        // Either quote, an import or an export (review 46, 13).
+        // Either quote, an import or an export.
         if (!RegExp('[\'"]package:$name/$featureEntry').hasMatch(text)) {
           continue;
         }

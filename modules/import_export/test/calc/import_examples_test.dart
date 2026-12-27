@@ -7,7 +7,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 121, R121-2: a line of a file, or an entry of the book, as a
+// A line of a file, or an entry of the book, as a
 // question about an account shows it.
 
 void main() {

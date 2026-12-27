@@ -8,8 +8,8 @@ import '../model/words.dart';
 import 'import.dart' show LineExample;
 import 'import_lines.dart' show LineCell;
 
-/// The line of [cell] as a question about an account shows it (review
-/// 121, R121-2): of its receiving end when [into].
+/// The line of [cell] as a question about an account shows it:
+/// of its receiving end when [into].
 LineExample lineExampleOf(LineCell cell, {required bool into}) {
   final received = cell(ExchangeColumn.received);
   final to = cell(ExchangeColumn.into);
@@ -27,7 +27,7 @@ LineExample lineExampleOf(LineCell cell, {required bool into}) {
   );
 }
 
-/// What each of [accounts] offered is told by (review 121, R121-2): its
+/// What each of [accounts] offered is told by: its
 /// latest entry in [book], or, of one an import adds, its first line in
 /// the file ([firstOf]).
 Map<String, LineExample> accountExamplesOf(

@@ -261,7 +261,7 @@ void main() {
     }
   });
 
-  group('valuationSide (D59)', () {
+  group('valuationSide', () {
     test('what is held is valued at the bank\'s buying rate', () {
       expect(valuationSide(1), BoardSide.buying);
       expect(valuationSide(0), BoardSide.buying);

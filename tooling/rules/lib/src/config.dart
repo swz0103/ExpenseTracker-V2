@@ -65,13 +65,13 @@ String? ledgerPackageOf(String path) {
 }
 
 /// The modules, `<modulesDir>/<name>/` each with its entry files directly
-/// under `lib/` (exports only, ADR-0016) and its insides under
+/// under `lib/` (exports only) and its insides under
 /// [moduleInside]: `calc/` (pure, rule A4), `model/`, `feature/` (what it
 /// adds to the contribution points); and `test/`. Every file of the
 /// insides needs a test (rule C1a).
 const modulesDir = 'modules';
 
-/// Where a module's code is, under the module: its `lib/src/` (ADR-0016).
+/// Where a module's code is, under the module: its `lib/src/`.
 const moduleInside = 'lib/src/';
 
 /// Whether [path], under a module, is in its folder [folder] (`calc/`,
@@ -117,7 +117,7 @@ const dataFolders = [
 ];
 
 /// The most lines a function, method or constructor of the code has
-/// without an excuse beside it (rule D3, ARC-04).
+/// without an excuse beside it (rule D3).
 const functionGuide = 80;
 
 /// Imports forbidden in the pure packages (rule A4).
@@ -213,11 +213,10 @@ const ownedValues = <Object, List<String>>{
   'APP_BUILD': ['$appLib/src/features/settings/model/app_update.dart'],
   // The last calendar year: `maxYear`.
   9999: ['packages/core/lib/time/month_arithmetic.dart'],
-  // The home currency's code: `Currency.ntd` (review 52 #7, review 86
-  // R86-5).
+  // The home currency's code: `Currency.ntd`.
   'TWD': ['packages/core/lib/money/money.dart'],
   // Where the source and the releases are: `LicenseWords.repository`;
-  // the update's addresses are built on it (ARC-07).
+  // the update's addresses are built on it.
   'https://github.com/swz0103/ExpenseTracker-V2': [
     '$appLib/src/core/messages/legal_messages.dart',
   ],

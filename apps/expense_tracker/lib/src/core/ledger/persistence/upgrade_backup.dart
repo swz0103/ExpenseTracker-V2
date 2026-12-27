@@ -4,7 +4,7 @@ import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 
 /// How keeping a copy of the book before it is brought up to this version
-/// went (D19): kept, or not, and why. A book is brought up only once its
+/// went: kept, or not, and why. A book is brought up only once its
 /// copy is kept, or when the person chose, twice, to go on without one.
 sealed class UpgradeBackup {
   const UpgradeBackup();

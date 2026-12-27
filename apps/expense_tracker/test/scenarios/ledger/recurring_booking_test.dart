@@ -47,7 +47,7 @@ void main() {
   ]..sort();
 
   test('months missed while away are listed first, then booked each on '
-      'its day once confirmed (D61)', () {
+      'its day once confirmed', () {
     // Opened in June, July and August, then not until 11/13.
     final ledger = book(
       today: DateTime.utc(2026, 11, 13),

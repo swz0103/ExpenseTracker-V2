@@ -36,7 +36,7 @@ typedef CategoryEditor = Future<Category?> Function(
 });
 
 /// What the form opens of other features, handed in by `app/` so that
-/// entries imports neither (rule A2, review 138 R138-4): the accounts'
+/// entries imports neither (rule A2): the accounts'
 /// "add an account first" and the categories' editor.
 final class ComposerEditors {
   const ComposerEditors({
@@ -127,7 +127,7 @@ class Composer extends StatefulWidget {
   final ComposeStart? start;
 
   /// What is said below the form as it opens, where a problem is said:
-  /// why a record listed for review needs putting right (D153).
+  /// why a record listed for review needs putting right.
   final String? note;
 
   final Ledger ledger;
@@ -154,7 +154,7 @@ class Composer extends StatefulWidget {
   /// without its own.
   final int brokerDiscount;
 
-  /// The broker's least fees a trade's fee is suggested at (D136).
+  /// The broker's least fees a trade's fee is suggested at.
   final BrokerMinimums brokerMinimums;
 
   /// Opens the form of a new category picked from the form: the

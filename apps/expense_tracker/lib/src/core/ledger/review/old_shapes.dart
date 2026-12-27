@@ -1,10 +1,10 @@
 import '../models/models.dart';
 
 /// Shapes of records an older book (or today's, for a few) keeps whose
-/// meaning is open (D47): the app keeps every figure as it shows it
+/// meaning is open: the app keeps every figure as it shows it
 /// today, and lists each record for the person to look at
 /// (`recordsNeedingReview`). The journal of postings that first made them
-/// visible is gone (ADR-0014); what each shape is stays as it was told
+/// visible is gone; what each shape is stays as it was told
 /// there ([OldShapes]).
 enum OldShape {
   /// Spending or income in a foreign account with no worth at home:
@@ -99,8 +99,8 @@ final class OldShapes {
     }
 
     money(e.account);
-    // A reconciliation adjustment, of D130's shape old books hold too,
-    // moves the balance against equity, never a category (D154).
+    // A reconciliation adjustment, the shape old books hold too,
+    // moves the balance against equity, never a category.
     if (e.isReconciliation) return shapes;
     switch (e.type) {
       case EntryType.expense:
@@ -113,7 +113,7 @@ final class OldShapes {
         worth();
       case EntryType.income:
         category(e.category, income: !e.isRefund);
-        // A refund gives back by its purchase's split (D65).
+        // A refund gives back by its purchase's split.
         if (e.isRefund && e.amountParts.length > 1) {
           for (final (name, _) in e.amountParts) {
             category(name, income: false);

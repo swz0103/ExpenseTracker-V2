@@ -1,8 +1,8 @@
 import '../../../core/ledger/ledger.dart';
 
-/// The categories of a reconciliation adjustment, D130's shape, which
+/// The categories of a reconciliation adjustment, whose shape
 /// tells it (with [reconcileNote]) for neither spending nor income
-/// ([Entry.isReconciliation], D154): an expense when the book had more
+/// ([Entry.isReconciliation]): an expense when the book had more
 /// than was counted, an income when less.
 const reconcileSpending = feeCategory;
 const reconcileIncome = otherIncomeCategory;
@@ -21,9 +21,9 @@ int shownBalance(BalanceService balances, Account account) {
 }
 
 /// The entry that brings [account]'s balance to what the person
-/// [counted] (as [shownBalance] shows it), dated today, of D130's shape: an
+/// [counted] (as [shownBalance] shows it), dated today, of the shape above: an
 /// expense when the book has more than is there, an income when less,
-/// neither counted as spending or income (D154). Null when they agree.
+/// neither counted as spending or income. Null when they agree.
 /// Accounts in NT$ only: an adjustment elsewhere would need the day's rate.
 Entry? reconcile(
   BalanceService balances,
@@ -45,7 +45,7 @@ Entry? reconcile(
     account: account.id,
     category: found ? reconcileIncome : reconcileSpending,
     note: reconcileNote,
-    // Told by its mark from now on, whatever its note (D154).
+    // Told by its mark from now on, whatever its note.
     mark: EntryMark.reconciliation,
   );
 }

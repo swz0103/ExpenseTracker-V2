@@ -7,7 +7,7 @@ import '../support/rule_exceptions.dart';
 
 /// An import or export of a package's library: the package, and the path
 /// in it. Up to the closing quote, so a directive dart format wraps onto
-/// a second line counts too (review 92, R92-6).
+/// a second line counts too.
 final packageDirective = RegExp(
   r"^(?:import|export) 'package:([a-z_]+)/([^']+)'",
   multiLine: true,
@@ -26,7 +26,7 @@ Map<String, List<String>> appImports() => {
 List<String> libraryImports(String path) {
   final directive = RegExp(
     // Up to the closing quote: a directive dart format wraps onto a
-    // second line counts too (review 92, R92-6).
+    // second line counts too.
     r"^(?:import|export) '([^']+)'",
     multiLine: true,
   );
@@ -77,7 +77,7 @@ void main() {
     }
   });
 
-  test('R92-6: a directive wrapped onto two lines is read', () {
+  test('a directive wrapped onto two lines is read', () {
     const source = '''
 export 'package:ledger_loans/model/loan_terms.dart'
     show LoanAnchor, LoanTerms;
@@ -95,7 +95,7 @@ export 'package:ledger_loans/b.dart' show B;
   });
 
   test('core needs no module: a module may be removed without breaking '
-      'it (review 86, R86-4; review 101, R101-1)', () {
+      'it', () {
     // Every module package, by the name its pubspec gives it.
     final modules = {
       for (final m in Directory('../../modules').listSync())
@@ -108,7 +108,7 @@ export 'package:ledger_loans/b.dart' show B;
     expect(modules, containsAll(['ledger_loans', 'ledger_reports']));
     // Core, and every app library it reaches: an app library outside
     // lib/src (`lib/design_system/`) would not be seen by core's own
-    // imports alone (R101-1).
+    // imports alone.
     final reached = {
       for (final file in imports.keys)
         if (file.startsWith(Layout.coreDir)) file,
@@ -165,8 +165,7 @@ export 'package:ledger_loans/b.dart' show B;
     }
   });
 
-  test('a model paints nothing: of Flutter, only foundation (review 93, '
-      'R93-9)', () {
+  test('a model paints nothing: of Flutter, only foundation', () {
     final flutter = RegExp(
       r"^import '(package:flutter/[^']+|dart:ui)'",
       multiLine: true,
@@ -254,7 +253,7 @@ export 'package:ledger_loans/b.dart' show B;
 
   test('persistence puts the book together beneath the commands: it '
       'uses no command, and the batch the commands hand it needs only the '
-      'models (review 93, R93-10)', () {
+      'models', () {
     var checked = 0;
     for (final MapEntry(key: file, value: uris) in imports.entries) {
       final at = '${Layout.ledgerDir}${Layout.persistenceDir}';
@@ -423,7 +422,7 @@ export 'package:ledger_loans/b.dart' show B;
   });
 
   test('the ledger uses no more of Flutter than its notifiers', () {
-    // So it can still become a pure Dart package (ADR-0012): only
+    // So it can still become a pure Dart package: only
     // foundation.dart, never widgets, material or the platform.
     final flutter = RegExp(
       r"^import 'package:flutter/([^']+)'",
@@ -435,7 +434,7 @@ export 'package:ledger_loans/b.dart' show B;
         expect(
           m[1],
           'foundation.dart',
-          reason: '$file: the ledger stays free of Flutter (ADR-0012)',
+          reason: '$file: the ledger stays free of Flutter',
         );
       }
     }
@@ -474,10 +473,10 @@ export 'package:ledger_loans/b.dart' show B;
       'web compiles: it works bitwise in 32 bits', () {
     // On the web (dart2js) `x << 32` is 0 and `|` keeps 32 bits: a
     // version packed so lost its generation and a batch import left a
-    // balance stale (review 102, R102-1). Pack by multiplying instead
+    // balance stale. Pack by multiplying instead
     // (`EntryVersion`). The modules and packages compile to the web too,
     // and a shift by a named 32, or a mask of more than 32 bits, is the
-    // same mistake spelled otherwise (review 107, R107-4).
+    // same mistake spelled otherwise.
     final files = webLibraries();
     // The modules' and packages' libraries too, nested ones included.
     for (final part in [
@@ -501,7 +500,7 @@ export 'package:ledger_loans/b.dart' show B;
   });
 
   test('the wide-bits rule catches each way of spelling it, and passes '
-      'what is safe (R107-4)', () {
+      'what is safe', () {
     const constants = {'bits': 32, 'small': 30, 'wide': 0x100000000};
     List<String> caught(String line) => wideBits([line], constants);
     for (final line in [
@@ -552,12 +551,12 @@ export 'package:ledger_loans/b.dart' show B;
   });
 
   test('a file excused its length does not grow past its size then', () {
-    // The excuse is for the file as it was, not a licence to grow
-    // (review 54 #8): each excused file is held at its size when excused,
+    // The excuse is for the file as it was, not a licence to grow:
+    // each excused file is held at its size when excused,
     // and the number is lowered as it shrinks.
     const ceilings = {
       'lib/src/core/ledger/repositories/entry_repository.dart': 766,
-      // Review 66 1: the per-file sign of 支出. D144/D145: the loan's own
+      // The per-file sign of 支出. The loan's own
       // count and its prepayment's choice kept with the terms (the count's
       // field itself is account_form_periods.dart).
       'lib/src/features/accounts/model/account_form.dart': 628,

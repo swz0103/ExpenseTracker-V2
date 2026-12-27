@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:test/test.dart';
 
-/// D93: four digits are a Gregorian year, three a Republic of China one,
+/// Four digits are a Gregorian year, three a Republic of China one,
 /// one or two refused with why; nothing before 1950.
 void main() {
   // The book is kept in Taipei, eight hours ahead of UTC, whatever zone
@@ -26,7 +26,7 @@ void main() {
     expect(read(' 2026-03-05 '), BusinessDate(2026, 3, 5));
   });
 
-  test('review 53 6: 年月日 written out, and a time of day after the date', () {
+  test('年月日 written out, and a time of day after the date', () {
     for (final text in [
       '2026年3月5日',
       '2026年03月05日',
@@ -67,7 +67,7 @@ void main() {
     );
   });
 
-  test('review 66 6: an ISO tail is read past; a time that is no time of '
+  test('an ISO tail is read past; a time that is no time of '
       'day is refused', () {
     for (final text in [
       '2026-03-05T14:22:01Z',
@@ -98,14 +98,14 @@ void main() {
     expect(read('039/1/1'), BusinessDate(1950, 1, 1));
   });
 
-  test('a year of one or two digits is refused, never guessed (F4)', () {
+  test('a year of one or two digits is refused, never guessed', () {
     // 26/10/01 was read as 26 + 1911 = 1937.
     expect(problem('26/10/01'), DayProblem.shortYear);
     expect(problem('6/1/1'), DayProblem.shortYear);
     expect(problem('261001'), DayProblem.shortYear);
   });
 
-  test('a day before 1950 is refused (F4)', () {
+  test('a day before 1950 is refused', () {
     // The e-invoice M line 0261003: 26 + 1911 = 1937.
     expect(problem('0261003'), DayProblem.tooEarly);
     expect(problem('1949-12-31'), DayProblem.tooEarly);
@@ -130,7 +130,7 @@ void main() {
     expect(read('2028-02-29'), BusinessDate(2028, 2, 29));
   });
 
-  test('a day later than an entry may be dated is refused (r13 F6)', () {
+  test('a day later than an entry may be dated is refused', () {
     final latest = BusinessDate(2027, 10, 4);
     // ROC 999 is 999 + 1911 = 2910.
     expect(

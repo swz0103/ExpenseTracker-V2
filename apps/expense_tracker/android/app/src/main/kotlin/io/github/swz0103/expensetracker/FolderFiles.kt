@@ -54,7 +54,7 @@ internal object FolderFiles {
 
     /**
      * Copies [file] into [tree] as [name] and waits until it is on the
-     * disk where the folder lets it (PRF-07); the new file's id. A copy
+     * disk where the folder lets it; the new file's id. A copy
      * [stopped] on the way ends with [BackgroundWork.Stopped], and the
      * half copy is taken away.
      */
@@ -133,7 +133,7 @@ internal object FolderFiles {
      * Up to [bytes] bytes from the start of [input]; fewer when it ends
      * sooner. Read [HEAD_CHUNK] at a time into a buffer that grows with
      * what came, never one of [bytes] up front: a backup's header is a few
-     * KB, and [bytes] may be the 1 MiB most of one (review 145 R145-1).
+     * KB, and [bytes] may be the 1 MiB most of one.
      */
     fun readUpTo(input: InputStream, bytes: Int): ByteArray {
         var left = bytes.coerceAtLeast(0)

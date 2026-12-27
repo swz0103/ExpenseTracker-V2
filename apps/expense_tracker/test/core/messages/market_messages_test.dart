@@ -14,14 +14,14 @@ void main() {
     );
   });
 
-  test('out of reach, said once: the closes kept stand (review 52 #5)', () {
+  test('out of reach, said once: the closes kept stand', () {
     expect(
       marketProblem(missed: const [], doubted: const [], offline: true),
       '連不上交易所，先沿用前次的收盤價',
     );
   });
 
-  test('figures doubted are named, the ones before kept (D95)', () {
+  test('figures doubted are named, the ones before kept', () {
     expect(
       marketProblem(missed: const [], doubted: const ['2330', 'USD']),
       '2330、USD 的行情與前次相差太大，先沿用前次的數字',
@@ -32,7 +32,7 @@ void main() {
     );
   });
 
-  // R136-1: the word says the direction, so the share carries no sign; a
+  // The word says the direction, so the share carries no sign; a
   // fall once read 當日跌 +0.8%.
   test("the day's move: its direction in a word, the share unsigned", () {
     expect(marketDayMove(800, 100000), '當日漲 0.8%');
@@ -41,7 +41,7 @@ void main() {
     expect(marketDayMove(-800, 0), '當日跌 0.0%');
   });
 
-  // R136-4: with amounts hidden the line gives no direction.
+  // With amounts hidden the line gives no direction.
   test("the day's move with amounts hidden: the share alone", () {
     expect(marketDayMove(800, 100000, hidden: true), '當日 0.8%');
     expect(marketDayMove(-800, 100000, hidden: true), '當日 0.8%');

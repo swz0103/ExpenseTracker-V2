@@ -89,7 +89,7 @@ jobs:
       # Gradle's downloads and build cache under a key of its own: an exact
       # hit is never saved again, so with android.yml's key one workflow's
       # downloads (the profile build, androidTest's libraries; or the
-      # release build's) would never be kept (review 60). Seeded from
+      # release build's) would never be kept. Seeded from
       # android.yml's when it has none; v6.1.0.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -107,7 +107,7 @@ jobs:
       # The revisions of the system image and the emulator the runner
       # action installs (the newest), for the snapshot's key: a snapshot
       # made by another one may not load, and the emulator would then
-      # cold-boot on every run with nothing saying so (review 60).
+      # cold-boot on every run with nothing saying so.
       - name: Emulator revisions
         id: revisions
         run: |

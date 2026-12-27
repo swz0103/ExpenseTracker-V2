@@ -5,10 +5,10 @@ import '../../../core/messages/amount_messages.dart' show ratesStoppedWords;
 
 /// How many business days may pass with no newer board before the
 /// accounts page says where a kept rate stopped: a week of business days.
-/// Counted in business days (FIX-R53, review 80 #4), since the bank posts
+/// Counted in business days, since the bank posts
 /// no board on a day off, so a long closure such as the Lunar New Year
 /// (2025: no board from Friday 1/24 to Monday 2/3) is not a stale rate.
-/// Unrelated to D123's `doubtfulMoveKeptDays` (30), which is about moves
+/// Unrelated to `doubtfulMoveKeptDays` (30), which is about moves
 /// kept in doubt, not rates.
 const staleRateBusinessDays = 5;
 

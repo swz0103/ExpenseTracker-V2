@@ -54,7 +54,7 @@ final class BudgetMonth {
       : _service.spentAgainst(budget, _year, _month);
 
   /// Each category's and tag's budget that allows something this month:
-  /// the limit it had then (review 81 #3), from the month it counts on
+  /// the limit it had then, from the month it counts on
   /// ([Budget.countsIn]); overspent first, then by the share used.
   late final List<BudgetLine> lines = [
     for (final line in _service.lines(_year, _month))

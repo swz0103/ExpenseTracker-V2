@@ -74,7 +74,7 @@ const reminderTopics = {
 
 /// The parts of the ledger what falls due is read from, its clock, and
 /// its changes to follow: what the calendar and the notifications sync
-/// from (docs/adr/0013-models-take-what-they-use.md).
+/// from (docs/architecture.md).
 final class ReminderBook implements Listenable {
   ReminderBook({
     required this._changes,
@@ -116,7 +116,7 @@ final class ReminderBook implements Listenable {
   final bool Function()? _amountsHidden;
 
   /// Whether the 隱藏金額 switch is on: what goes to the phone's
-  /// notifications then names no amount (review 51 4).
+  /// notifications then names no amount.
   bool get amountsHidden => _amountsHidden?.call() ?? false;
 
   /// The ledger's today, read each time: a book followed past midnight
@@ -133,7 +133,7 @@ final class ReminderBook implements Listenable {
   Account account(String id) => accounts.resolve(id);
 
   /// The first day of the one window what falls due is read in, for the
-  /// notifications and the calendar alike (D68): as far back as a day
+  /// notifications and the calendar alike: as far back as a day
   /// still unbooked is told ([ReminderKind.due]'s grace), so an overdue
   /// day is in both, or in neither.
   DateTime get windowStart => today.subtract(ReminderKind.due.grace);
@@ -148,7 +148,7 @@ final class ReminderBook implements Listenable {
   /// What [make] works out, once per change of the ledger and per day,
   /// under [key] (which holds whatever else the answer depends on): the
   /// notifications' plan, their budget notices and the calendar all
-  /// follow the book and ask after each change (review 113, R113-4), and
+  /// follow the book and ask after each change, and
   /// share the one answer, which [make] gives unmodifiable as it is
   /// shared. [key] holds nothing [make] reads through the clock or the
   /// ledger: those move the revision or the day on.

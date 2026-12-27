@@ -13,8 +13,8 @@ void main() {
     expect(advanceLook(AdvanceStatus.partlySettled).id, 'partlySettled');
   });
 
-  test("the oldest sum's age: in days, today, from the start (R136-2) or "
-      'none for a day ahead (R136-6)', () {
+  test("the oldest sum's age: in days, today, from the start or "
+      'none for a day ahead', () {
     final today = DateTime.utc(2026, 12, 10);
     Entry lent(DateTime day) =>
         TransferDrafts.between(date: day, from: 'bank', to: 'amy');

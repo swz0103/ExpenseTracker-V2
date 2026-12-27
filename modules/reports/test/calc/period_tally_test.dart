@@ -59,7 +59,7 @@ void main() {
   });
 
   test('a tally handed out cannot be changed: the app keeps it for the '
-      'next report (R107-1)', () {
+      'next report', () {
     final month = PeriodTally.of([
       spend(DateTime.utc(2026, 9, 1), 100, '餐飲'),
       spend(DateTime.utc(2026, 9, 20), 70, '餐飲'),

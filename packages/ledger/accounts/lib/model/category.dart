@@ -35,7 +35,7 @@ List<Category> starterCategories() => [
   Category(otherIncomeCategory, 'income', 0xFF4E8A9A, income: true),
 ];
 
-/// The category a loan repayment's interest is spending under (D131),
+/// The category a loan repayment's interest is spending under,
 /// called [name], as a book that has none yet is given it the first time
 /// one is saved.
 Category interestCategoryRecord([String name = interestCategory]) =>
@@ -43,13 +43,13 @@ Category interestCategoryRecord([String name = interestCategory]) =>
 
 /// The names a loan's interest is given as spending, in turn, when the
 /// book has no spending category for it yet: 利息, or when an income
-/// category is called that (bank interest earned), these (review 62, 3).
+/// category is called that (bank interest earned), these.
 const interestCategoryNames = [interestCategory, '貸款利息', '利息支出'];
 
 /// The spending category a repayment of [loan]'s interest goes under in
 /// a book whose categories [named] finds by name (null for none), and
-/// whose entries are [newestFirst] (D131, review 62, 3 and 4; review 69,
-/// 2): the one the latest interest paid into [loan] went under, which a
+/// whose entries are [newestFirst]:
+/// the one the latest interest paid into [loan] went under, which a
 /// rename takes along; else the one the latest interest of any loan
 /// went under; else the first of [interestCategoryNames] kept as
 /// spending, or free, given back as `add`, to be made with the save.

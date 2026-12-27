@@ -4,8 +4,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
-/// Dependabot's pub updates cover every package that keeps a lockfile
-/// (CI-1): a package left out would keep its versions while the others
+/// Dependabot's pub updates cover every package that keeps a lockfile:
+/// a package left out would keep its versions while the others
 /// move, and the lockfile check (lockfile_consistency_test.dart) would
 /// then fail on the next update, or a fix would never reach it.
 void main() {
@@ -45,7 +45,7 @@ void main() {
   });
 
   test('a dependency Dependabot is told to leave alone is held from the '
-      'version every package pins, and only above it (TST-10)', () {
+      'version every package pins, and only above it', () {
     final root = p.normalize(p.join(Directory.current.path, '..', '..'));
     final config = loadYaml(
       File(p.join(root, '.github', 'dependabot.yml')).readAsStringSync(),

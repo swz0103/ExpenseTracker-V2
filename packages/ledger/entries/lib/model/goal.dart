@@ -1,4 +1,4 @@
-/// A savings goal as the book keeps it (存錢目標, D209): shared by the
+/// A savings goal as the book keeps it (存錢目標): shared by the
 /// app's ledger, which keeps and writes it, and the goals module, which
 /// works out its figures. Whether one may be kept is `goalIssues`.
 library;

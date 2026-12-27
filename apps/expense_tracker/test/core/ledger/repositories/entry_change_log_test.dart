@@ -9,8 +9,8 @@ import 'package:expense_tracker/src/core/ledger/repositories/market_data_reposit
 import 'package:expense_tracker/src/core/ledger/services/balance_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The entries' versions are exact on the web too (review 102, R102-1,
-/// R102-2): packed by multiplying, not by `<< 32`, which dart2js works
+/// The entries' versions are exact on the web too:
+/// packed by multiplying, not by `<< 32`, which dart2js works
 /// in 32 bits, so a batch import kept every version as it was and a
 /// balance stale. Run on the VM with the app's tests, and on the web
 /// with `flutter test --platform chrome` on this file.
@@ -68,7 +68,7 @@ void main() {
   });
 
   test('after untracked changes, saves are followed one by one again, '
-      'whatever the generation (R102-2: the web gave up after the first)', () {
+      'whatever the generation (the web gave up after the first)', () {
     final repo = EntryRepository([spend(0)]);
     for (var round = 0; round < 3; round++) {
       // A reload or a large import: the indexes thrown away again.

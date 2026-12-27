@@ -22,13 +22,13 @@ class BrokerSection extends StatelessWidget {
     required this.bookChanges,
   });
 
-  /// The book's settings, which keep the broker's terms (D146); [setBroker]
+  /// The book's settings, which keep the broker's terms; [setBroker]
   /// keeps new ones, and [bookChanges] tells when they changed.
   final BookSettingsReader book;
   final void Function(BrokerSettings) setBroker;
   final Listenable bookChanges;
 
-  // What search finds here (N8): each topic marks its group.
+  // What search finds here: each topic marks its group.
   static const topics = [BrokerTopics.discount, BrokerTopics.minimumFee];
 
   static const _color = SettingsColors.brokerDiscount;

@@ -19,7 +19,7 @@ final class _Nowhere implements LedgerDataSource {
 
 /// 比較's sums of a stretch of days, summed from every entry of those exact
 /// days that counts today: what `sumsBetween` worked out on every build
-/// before review 93's R93-3, the reference its month tallies must equal.
+/// once, the reference its month tallies must equal.
 PeriodSums _raw(Ledger ledger, DateTime from, DateTime to) {
   var income = 0;
   var expense = 0;

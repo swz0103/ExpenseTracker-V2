@@ -81,8 +81,7 @@ abstract final class InvestmentsModule {
                 glyph: Glyph.pie,
                 color: ToolColors.investments,
                 label: InvestWords.title,
-                // Dotted while 隱藏金額 is on, as every figure of the book
-                // (review 98, R98-4).
+                // Dotted while 隱藏金額 is on, as every figure of the book.
                 detail: book.orDots(signed(gain)),
                 spokenDetail: book.spoken(gain, sense: AmountSense.gain),
                 onTap: () => more.open(InvestmentsPages.investments),

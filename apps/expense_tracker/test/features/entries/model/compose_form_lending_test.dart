@@ -10,7 +10,7 @@ final class _Nowhere implements LedgerDataSource {
   Future<Ledger> load() => throw UnimplementedError();
 }
 
-/// 對方還錢 with sums ticked (review 53, 3; probe P1): what is ticked is
+/// 對方還錢 with sums ticked (probe P1): what is ticked is
 /// what is settled, not the oldest.
 void main() {
   Entry paidFor(String id, int day, int amount) => Entry(

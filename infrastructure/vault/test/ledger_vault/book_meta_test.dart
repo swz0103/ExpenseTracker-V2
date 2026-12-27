@@ -8,7 +8,7 @@ import 'package:vault/ledger_vault.dart';
 const password = 'correct horse battery';
 final codec = KeyringCodec(kdf: PasswordKdf.insecureForTests);
 
-/// Review 130 #7: the book made again from its records, or sealed with
+/// The book made again from its records, or sealed with
 /// new keys, keeps its history and what the app keeps beside its records
 /// ([LedgerVault.bookMeta]: the trash's clock).
 void main() {

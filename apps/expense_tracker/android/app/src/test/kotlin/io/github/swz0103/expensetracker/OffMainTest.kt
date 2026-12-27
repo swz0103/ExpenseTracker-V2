@@ -4,7 +4,7 @@ import io.flutter.plugin.common.MethodChannel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** AND-07: the one way off the main thread, and every failure answered. */
+/** The one way off the main thread, and every failure answered. */
 class OffMainTest {
     /** The threads, played in order: the work, then the answer. */
     private val steps = mutableListOf<String>()
@@ -63,7 +63,7 @@ class OffMainTest {
 
     @Test
     fun serialWorkRunsOneAtATimeInTheOrderAsked() {
-        // Review 21 finding 5: the Keystore's keys and the reminders' plan.
+        // The Keystore's keys and the reminders' plan.
         val done = java.util.concurrent.CountDownLatch(3)
         val order = java.util.Collections.synchronizedList(mutableListOf<String>())
         val running = java.util.concurrent.atomic.AtomicInteger(0)
@@ -88,7 +88,7 @@ class OffMainTest {
 
     @Test
     fun theSharedThreadsAreBoundedAndWorkPastThemWaits() {
-        // Review 32: no new thread per call; at most four work at once.
+        // No new thread per call; at most four work at once.
         assertEquals(4, OffMain.MOST_THREADS)
         assertEquals(OffMain.MOST_THREADS, OffMain.POOL.maximumPoolSize)
         assertEquals(true, OffMain.POOL.allowsCoreThreadTimeOut())

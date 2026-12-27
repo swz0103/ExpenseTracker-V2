@@ -40,7 +40,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(find.byType(EntriesSum), findsOneWidget);
-    // Every month is searched, so no one month is named (A56, F12).
+    // Every month is searched, so no one month is named.
     expect(find.byType(MonthSwitch), findsNothing);
     expect(find.byType(PeriodName), findsOneWidget);
     expect(find.text('全部月份'), findsOneWidget);
@@ -169,9 +169,7 @@ void main() {
     expect(pill.right, lessThanOrEqualTo(search.left));
   });
 
-  testWidgets('D85: a book with nothing written says so, with 記一筆', (
-    tester,
-  ) async {
+  testWidgets('a book with nothing written says so, with 記一筆', (tester) async {
     await show(tester, 360, 1, height: 800, book: emptyBook());
     await go(tester, ['紀錄']);
     expect(find.text('還沒有紀錄'), findsOneWidget);
@@ -181,7 +179,7 @@ void main() {
     expect(find.byType(Composer), findsOneWidget);
   });
 
-  testWidgets('D117: a month with nothing, in a book with entries in '
+  testWidgets('a month with nothing, in a book with entries in '
       'another, says 這個月還沒有紀錄, with 記一筆', (tester) async {
     final ledger = emptyBook();
     // The book's today is 2026-10-31; its one entry is in September.
@@ -204,7 +202,7 @@ void main() {
     expect(find.byType(Composer), findsOneWidget);
   });
 
-  testWidgets('D85: a search that finds nothing says so, and 清除篩選 '
+  testWidgets('a search that finds nothing says so, and 清除篩選 '
       'brings the list back', (tester) async {
     await show(tester, 360, 1, height: 800, book: demoLedger());
     await go(tester, ['紀錄']);
@@ -224,7 +222,7 @@ void main() {
   });
 
   /// The demo book with [count] spendings of today, each of 600 from the
-  /// bank written with 400 paid in it for 代墊朋友 (review 159's probe).
+  /// bank written with 400 paid in it for 代墊朋友.
   Ledger shared({int count = 1}) {
     final ledger = demoLedger();
     final today = ledger.today;
@@ -256,7 +254,7 @@ void main() {
     return ledger;
   }
 
-  testWidgets('R159-1: narrowed to a person, the share paid for them in a '
+  testWidgets('narrowed to a person, the share paid for them in a '
       'spending is listed and the sums are what they came to owe', (
     tester,
   ) async {
@@ -277,7 +275,7 @@ void main() {
     expect(find.textContaining('流出'), findsNothing);
   });
 
-  testWidgets('R159-2: deleting picked spendings written with shares tells '
+  testWidgets('deleting picked spendings written with shares tells '
       'how many rows went, not how many entries', (tester) async {
     final ledger = shared(count: 2);
     await show(tester, 360, 1, height: 800, book: ledger);
@@ -296,8 +294,9 @@ void main() {
     expect(find.text('已刪除 2 筆'), findsOneWidget);
   });
 
-  testWidgets('a row held down answers with a heavier tap than a choice '
-      '(F74)', (tester) async {
+  testWidgets('a row held down answers with a heavier tap than a choice', (
+    tester,
+  ) async {
     final played = Haptics.perform;
     addTearDown(() => Haptics.perform = played);
     await show(tester, 360, 1, height: 800, book: shared(count: 1));
@@ -310,7 +309,7 @@ void main() {
     expect(felt, [HapticKind.heavy]);
   });
 
-  test('a category\'s name alone finds its entries (R159-11)', () {
+  test('a category\'s name alone finds its entries', () {
     final ledger = demoLedger();
     final spending = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense && e.category.isNotEmpty,

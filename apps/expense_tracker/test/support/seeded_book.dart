@@ -168,7 +168,7 @@ Book generate(
       final o = of(pool);
       final left = l.entryQueryService.refundable(o);
       final amount = r.nextBool() ? left : pick(1, left);
-      // As the composer writes a refund: the ledger's one rule (D62, D65).
+      // As the composer writes a refund: the ledger's one rule.
       final share = refundShare(o, amount, earlier: l.entries.refundsOf(o.id));
       put(
         entryOf(

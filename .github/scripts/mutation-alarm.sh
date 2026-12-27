@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Says how the nightly mutation run went where it is seen (mutation.yml,
-# `alarm`, TST-03): six nights failed in a row on main and nobody knew.
+# `alarm`): six nights failed in a row on main and nobody knew.
 #
 #   failed  opens the issue titled $TITLE, or comments on it when it is
 #           open already, with the run and the jobs that failed;

@@ -30,7 +30,7 @@ const draftShelf = 'draft';
 /// why, and what opening it drops from the file.
 ///
 /// Plain values only, so it is made on a worker isolate and sent to the
-/// screen's (decision D51: the book is decoded once, there).
+/// screen's (the book is decoded once, there).
 final class DecodedBook {
   DecodedBook._({
     required this.accounts,
@@ -59,7 +59,7 @@ final class DecodedBook {
   final List<Account> accounts;
 
   /// The loans' terms, read from beside their accounts' fields, by
-  /// account id (D142).
+  /// account id.
   final Map<String, LoanTerms> loans;
   final List<Category> categories;
   final List<Entry> entries;
@@ -76,8 +76,8 @@ final class DecodedBook {
   final List<StoredRow> market;
 
   /// What folds the months long gone of the market into a row each
-  /// (`foldedMarket`, review 39), worked out with the book on its worker
-  /// as it opens (PERF-4): the changes to write, and the day rows they
+  /// (`foldedMarket`), worked out with the book on its worker
+  /// as it opens: the changes to write, and the day rows they
   /// were worked out from, to check against the rows kept when they are
   /// written (`foldStillApplies`). None without a day, or with nothing
   /// to fold.
@@ -87,7 +87,7 @@ final class DecodedBook {
   final Map<String, String> receipts;
   final Map<String, String> drafts;
 
-  /// The settings the book keeps (D146), as kept, by id.
+  /// The settings the book keeps, as kept, by id.
   final Map<String, String> settings;
 
   /// The rows set aside, each with why.
@@ -114,7 +114,7 @@ final class DecodedBook {
   final bool expiredCounts;
 
   /// The holdings replayed as of the day it was read for, worked out
-  /// with the book (on its worker as it opens, D51): what the ledger
+  /// with the book (on its worker as it opens): what the ledger
   /// adopts in place of replaying them itself. None without a day.
   final ReadHoldings? holdings;
 }
@@ -138,7 +138,7 @@ Map<String, List<StoredRow>> shelvesOf(Iterable<StoredRow> rows) {
 /// stamps the entries of the trash it has not stamped (`StampAnew`);
 /// none drops and stamps nothing. [entryRows], the entries' rows, are
 /// gone through once, as they are decoded, in place of the entry shelf
-/// of [shelves]: a page at a time as a book opens (WP4-L10). [entryTail],
+/// of [shelves]: a page at a time as a book opens. [entryTail],
 /// the last of the entry rows already decoded elsewhere ([decodeRows], on
 /// a second worker as a large book opens), is taken as it is, each
 /// record let go once read; with it, [entryRows] are a list, and a row
@@ -262,7 +262,7 @@ Map<String, String> _bodiesOn(
 
 /// The entries of the trash as read ([StampAnew] stamping those with no
 /// stamp of the count), each with its row's place: an entry moved to the
-/// trash keeps it (D75).
+/// trash keeps it.
 List<Trashed> _trashOf(
   Map<String, List<StoredRow>> shelves,
   _RecordReader reader,
@@ -366,7 +366,7 @@ final class _RecordReader {
     return read;
   }
 
-  /// [categories] but those each other's parents (D103): no form writes
+  /// [categories] but those each other's parents: no form writes
   /// them, and no total could say what they sit under; set aside like any
   /// record of a shape the app never writes.
   List<Category> withoutLoops(List<Category> categories) {
@@ -429,7 +429,7 @@ final class _RecordReader {
 /// rows set aside are [entryTail]'s own, told after the others').
 ///
 /// The entries' records are decoded one at a time, as each is asked
-/// for, and are let go once read (PERF-3): decoded all at once, the
+/// for, and are let go once read: decoded all at once, the
 /// JSON of 100,000 entries stayed alive until the last was read, and the
 /// worker's collections copying it (one isolate group) held the screen.
 /// Each entry row is to be asked for once, in order.
@@ -535,7 +535,7 @@ Map<String, Object?>? _record(
 }
 
 /// How a category on a loop of parents is told, set aside as the book
-/// opens and refused in a backup (D103).
+/// opens and refused in a backup.
 const parentLoopProblem = 'parent loop';
 
 /// The categories of [categories] on a loop of parents (`namesOnLoops`).

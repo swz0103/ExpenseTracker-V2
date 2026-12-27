@@ -5,7 +5,7 @@ import '../../../core/diagnostics/error_steps.dart';
 
 /// How many files of [folders] (each a folder and the end of the names
 /// of the files counted in it) there are, and their size in bytes, read
-/// without holding up the screen (review 137 #5); a folder not there
+/// without holding up the screen; a folder not there
 /// counts none. Null when a folder cannot be read, noted.
 Future<({int count, int bytes})?> countFiles(
   List<(Directory, String)> folders,

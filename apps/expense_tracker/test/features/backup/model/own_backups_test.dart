@@ -9,7 +9,7 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('own-backups-'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  test('review 137 #5: the files of each folder with their end are '
+  test('the files of each folder with their end are '
       'counted, with their size; a folder not there counts none', () async {
     final backups = Directory('${root.path}/backups')..createSync();
     final before = Directory('${root.path}/before')..createSync();

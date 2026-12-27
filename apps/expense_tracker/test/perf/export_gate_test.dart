@@ -1,4 +1,4 @@
-/// R86-1: an export of a big book does not hold the screen still: the
+/// An export of a big book does not hold the screen still: the
 /// sheet takes the entries and their accounts from the book (exportOf)
 /// and the CSV is written on a worker isolate (writeApart). Measured as
 /// the longest the isolate is held, against the same file written at

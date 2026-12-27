@@ -96,11 +96,11 @@ void main() {
   /// The work goes on a step at a time: a file read in real time, then
   /// what follows it only once the screen is drawn again. So it is drawn
   /// again after each few milliseconds, not each tenth of a second, which
-  /// made a restore of some sixty steps take six seconds (review 159
-  /// R159-6); the 5 s are counted on a clock, as they were long.
+  /// made a restore of some sixty steps take six seconds;
+  /// the 5 s are counted on a clock, as they were long.
   ///
   /// What is waited for must come: one that never does fails here, not
-  /// passes after 5 s waited for nothing (WP11-E). Work that never ends
+  /// passes after 5 s waited for nothing. Work that never ends
   /// fails too, once [_busyFor] has gone by, rather than holding the run.
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     bool busy() => find.byType(BusyMark).evaluate().isNotEmpty;
@@ -147,7 +147,7 @@ void main() {
   });
 
   testWidgets('back on the lock screen for a full phone, it says to free '
-      'space first (review 29)', (tester) async {
+      'space first', (tester) async {
     final startup = await opened(tester);
     await tester.runAsync(
       () => IOOverrides.runWithIOOverrides(
@@ -163,9 +163,7 @@ void main() {
   });
 
   testWidgets('restoring from settings opens on the backup form, and back '
-      'reopens this ledger without asking for the password (F92)', (
-    tester,
-  ) async {
+      'reopens this ledger without asking for the password', (tester) async {
     final startup = await opened(tester);
     startup.lockToRestore();
     await show(tester, startup);
@@ -205,7 +203,7 @@ void main() {
     expect(find.text('忘記密碼？'), findsOneWidget);
   });
 
-  group('too many wrong tries (SEC-03)', () {
+  group('too many wrong tries', () {
     late FixedClock clock;
 
     setUp(() {
@@ -317,7 +315,7 @@ void main() {
   });
 
   testWidgets('what was wrong is no longer said once the person types '
-      'again (F38)', (tester) async {
+      'again', (tester) async {
     final startup = await opened(tester);
     startup.lock();
     await show(tester, startup);
@@ -334,7 +332,7 @@ void main() {
   });
 
   testWidgets('a wrong recovery code is said until the code is changed, '
-      'not when the field is only touched (F38)', (tester) async {
+      'not when the field is only touched', (tester) async {
     final startup = await opened(tester);
     startup.lock();
     await show(tester, startup);
@@ -495,7 +493,7 @@ void main() {
   });
 
   testWidgets('a ledger without a password opens while the opening plays, '
-      'not after it (ARC-06)', (tester) async {
+      'not after it', (tester) async {
     final first = Startup(vault);
     await tester.runAsync(first.setUpWithoutPassword);
     first.lock();
@@ -525,7 +523,7 @@ void main() {
     expect(find.text('無法打開帳本，可在診斷匯出詳細資料'), findsOneWidget);
     expect(find.text('忘記密碼？'), findsOneWidget);
     expect(startup.state, isA<Locked>());
-    // Review 31: the diagnostics it sends to are saved right there.
+    // The diagnostics it sends to are saved right there.
     await tester.tap(find.byKey(Keys.exportDiagnostics));
     await settle(tester, () => saved.isNotEmpty);
     await tester.pump();
@@ -558,7 +556,7 @@ void main() {
   });
 
   testWidgets('忘記密碼？ asks for the recovery code, which opens the ledger '
-      'and keeps its password until a new one is set (SEC-04)', (tester) async {
+      'and keeps its password until a new one is set', (tester) async {
     final startup = Startup(vault);
     late String code;
     await tester.runAsync(() async => code = await startup.setUp(password));
@@ -635,7 +633,7 @@ void main() {
     });
 
     testWidgets('once enrolled, the fingerprint asked for as the opening '
-        'begins opens the ledger while it plays (ARC-06)', (tester) async {
+        'begins opens the ledger while it plays', (tester) async {
       final enrol = Startup(vault, device: DeviceUnlock('phone', key));
       await tester.runAsync(() => enrol.setUp(password));
       enrol.lock();
@@ -680,7 +678,7 @@ void main() {
     });
 
     testWidgets('choosing the password on the fingerprint prompt says '
-        'nothing is wrong and notes no fault (F52)', (tester) async {
+        'nothing is wrong and notes no fault', (tester) async {
       final enrol = Startup(vault, device: DeviceUnlock('phone', key));
       await tester.runAsync(() => enrol.setUp(password));
       enrol.lock();
@@ -710,7 +708,7 @@ void main() {
     });
 
     testWidgets('a fingerprint failure said is gone when the fingerprint is '
-        'tried again (F38)', (tester) async {
+        'tried again', (tester) async {
       final enrol = Startup(vault, device: DeviceUnlock('phone', key));
       await tester.runAsync(() => enrol.setUp(password));
       enrol.lock();
@@ -740,7 +738,7 @@ void main() {
 
     testWidgets('a phone found full stays said while the fingerprint is '
         'asked for, and the fingerprint finding it full says so, not noted '
-        'as its fault (review 30)', (tester) async {
+        'as its fault', (tester) async {
       final startup = Startup(vault, device: DeviceUnlock('phone', key));
       await tester.runAsync(() => startup.setUp(password));
       await tester.runAsync(
@@ -771,9 +769,8 @@ void main() {
       await show(tester, startup);
       // The fingerprint is being asked for: the opening's words stay.
       expect(find.text(LockWords.noSpace), findsOneWidget);
-      // Noted where the book is made again, as the first try was (WP11-E:
-      // an opening's try was never noted), never as the fingerprint's
-      // fault.
+      // Noted where the book is made again, as the first try was (an opening's
+      // try was never noted), never as the fingerprint's fault.
       await settle(tester, () => ErrorLog.instance.entries.first != before);
       expect(ErrorLog.instance.entries.first, isNot(before));
       await settle(
@@ -791,7 +788,7 @@ void main() {
     });
 
     testWidgets('a fingerprint turned off in settings is not offered on the '
-        'lock screen (F39)', (tester) async {
+        'lock screen', (tester) async {
       final enrol = Startup(vault, device: DeviceUnlock('phone', key));
       await tester.runAsync(() => enrol.setUp(password));
       await tester.runAsync(enrol.removeDevice);
@@ -887,9 +884,7 @@ void main() {
     }
 
     testWidgets('from settings, a backup whose path is typed is restored '
-        'with its recovery code, not the app password (SEC-02)', (
-      tester,
-    ) async {
+        'with its recovery code, not the app password', (tester) async {
       final startup = await backedUp(tester);
       startup.lockToRestore();
       await show(tester, startup);
@@ -898,7 +893,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       // A path typed, not chosen: the backup is read as it is tried, and
       // what was typed is said of its recovery code, never of this
-      // phone's keys (WP11-E).
+      // phone's keys.
       await settle(
         tester,
         () => find.text('救援碼的格式不對，請檢查是否少打或打錯字').evaluate().isNotEmpty,
@@ -916,7 +911,7 @@ void main() {
     });
 
     testWidgets('a backup not restored for want of room says so in its own '
-        'words, and the book is as it was (review 30)', (tester) async {
+        'words, and the book is as it was', (tester) async {
       final startup = await backedUp(tester);
       startup.lockToRestore();
       await show(tester, startup);
@@ -941,7 +936,7 @@ void main() {
     });
 
     testWidgets('a backup restored goes on from above the revision the app '
-        'knows delivered (review 28)', (tester) async {
+        'knows delivered', (tester) async {
       final startup = await backedUp(tester);
       startup.lockToRestore();
       var asked = 0;
@@ -972,7 +967,7 @@ void main() {
 
     testWidgets('a backup chosen says it opens with its recovery code; one '
         'older than the ledger it replaces is restored only once confirmed, '
-        'both shown (SEC-10)', (tester) async {
+        'both shown', (tester) async {
       final startup = await backedUp(tester);
       // The ledger has grown since: kept just now with two records more.
       final open = await tester.runAsync(
@@ -1011,7 +1006,7 @@ void main() {
       );
       expect(find.text('要用救援碼打開，不是 App 的密碼'), findsOneWidget);
       expect(find.text('忘記密碼？用救援碼'), findsNothing);
-      // A code mistyped is said before anything is asked (A56, G06).
+      // A code mistyped is said before anything is asked.
       for (final wrong in ['', code.substring(0, code.length - 1)]) {
         await tester.enterText(find.byType(TextField).last, wrong);
         await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -1040,9 +1035,7 @@ void main() {
     });
 
     testWidgets('a backup whose path is typed is read as it is tried: one '
-        'older than the ledger it replaces asks first (WP11-E)', (
-      tester,
-    ) async {
+        'older than the ledger it replaces asks first', (tester) async {
       final startup = await backedUp(tester);
       // The ledger has grown since: kept just now with a record more.
       final open = await tester.runAsync(
@@ -1069,7 +1062,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, backup.path);
       await tester.enterText(find.byType(TextField).last, code);
       await tester.testTextInput.receiveAction(TextInputAction.done);
-      // Asked, or (as before WP11-E) restored without a word.
+      // Asked, or (as once) restored without a word.
       await settle(
         tester,
         () =>
@@ -1140,7 +1133,7 @@ void main() {
     });
 
     testWidgets('a file over the largest backup is refused in words, '
-        'not copied (review 56)', (tester) async {
+        'not copied', (tester) async {
       final startup = await backedUp(tester);
       startup.lockToRestore();
       await showWith(
@@ -1177,7 +1170,7 @@ void main() {
     });
 
     testWidgets('the lock screen is busy until a picked backup is copied '
-        'in: a second pick is not started (review 60)', (tester) async {
+        'in: a second pick is not started', (tester) async {
       final startup = await backedUp(tester);
       startup.lockToRestore();
       final copied = Completer<String?>();
@@ -1340,7 +1333,7 @@ void main() {
       );
       expect(find.text('無法下載備份，可在診斷匯出詳細資料'), findsOneWidget);
       expect(find.textContaining('No space left'), findsNothing);
-      // Review 31: on the restore form too, the details are a tap away.
+      // On the restore form too, the details are a tap away.
       await tester.tap(find.byKey(Keys.exportDiagnostics));
       await settle(tester, () => saved.isNotEmpty);
       expect(saved.single.$2, contains('No space left'));
@@ -1364,7 +1357,7 @@ void main() {
         () => find.byKey(Keys.choice(0)).evaluate().isNotEmpty,
       );
       await tester.pump(const Duration(milliseconds: 500));
-      // Named by when its backup was taken, as its header says (F91).
+      // Named by when its backup was taken, as its header says.
       expect(find.text('2026/11/3 21:03'), findsOneWidget);
       expect(find.text('0 筆資料'), findsOneWidget);
       await tester.tap(find.byKey(Keys.choice(0)));

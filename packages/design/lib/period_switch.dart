@@ -104,7 +104,7 @@ class MonthSwitch extends StatelessWidget {
 
 /// What a page shows in place of a [MonthSwitch] while it is not one
 /// month's, such as 全部月份 for a search: as large and as tall, so
-/// nothing under it moves, and nothing to press (A56, F12).
+/// nothing under it moves, and nothing to press.
 class PeriodName extends StatelessWidget {
   const PeriodName(this.label, {super.key});
 

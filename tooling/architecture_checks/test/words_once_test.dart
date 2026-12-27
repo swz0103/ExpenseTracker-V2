@@ -6,7 +6,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-/// A word is written once (review 138 R138-7): among the app's
+/// A word is written once: among the app's
 /// core/messages, the design system's words/ and each module's
 /// lib/src/model/words.dart, no two constants hold the same plain string.
 /// One that means the same is the other (`dueChannel = due`), or a shared
@@ -34,8 +34,7 @@ void main() {
     }
   });
 
-  test("words the app's screens repeated are written once (review 159, "
-      'R159-11)', () {
+  test("words the app's screens repeated are written once", () {
     // Each was once written out in three files; one constant now, which
     // the others name.
     const once = ['新增對象', '改用密碼', '沒有完成，請再試一次'];
@@ -108,7 +107,7 @@ Iterable<File> wordFiles(String root) => [
 
 /// Each constant of [code], a top-level one or a class's, whose value is
 /// a plain string: in single or double quotes, raw or not, with a type
-/// or without, or adjacent strings joined (review 146 LOW-7). One built
+/// or without, or adjacent strings joined. One built
 /// of other constants or with `\$` in it is not.
 List<(String, String)> plainConstants(String code) {
   final found = <(String, String)>[];

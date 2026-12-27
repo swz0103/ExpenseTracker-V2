@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:storage/storage.dart';
 
-/// The history (lineage) a book's backups belong to (WP4-B3): a random
+/// The history (lineage) a book's backups belong to: a random
 /// number the book keeps beside its records, made anew when the book is
 /// made and each time a backup is restored, on this phone or another.
 /// Two backups of one lineage are of one book changed on one phone, so

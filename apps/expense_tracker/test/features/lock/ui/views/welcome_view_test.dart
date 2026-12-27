@@ -33,12 +33,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('UX-12: the first screen says what the app is', (tester) async {
+  testWidgets('the first screen says what the app is', (tester) async {
     await show(tester);
     expect(find.text('資料只存在這支手機，整本加密，不用註冊帳號'), findsOneWidget);
   });
 
-  testWidgets('UX-12: with doubled text on a small phone, it still fits', (
+  testWidgets('with doubled text on a small phone, it still fits', (
     tester,
   ) async {
     await show(tester, large: true);

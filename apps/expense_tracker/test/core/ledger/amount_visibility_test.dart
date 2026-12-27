@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-/// 隱藏金額 is remembered on the phone (SEC-03): it used to start shown at
+/// 隱藏金額 is remembered on the phone: it used to start shown at
 /// every opening, so the notifications and the home-screen widget written
 /// again at the next start carried amounts the person had hidden.
 void main() {

@@ -168,7 +168,7 @@ void main() {
     expect(await again.open('a.etr', sealed), [1, 2, 3, 4]);
   });
 
-  test('WP4-B3: a backup carries the book\'s lineage at the end of its id, '
+  test('a backup carries the book\'s lineage at the end of its id, '
       'so the header keeps its keys', () async {
     expect(source.meta(BookLineage.key), isNull);
     final first = await LedgerBackup.readHeader(await backup());
@@ -203,12 +203,12 @@ void main() {
     expect(rowsOf(target), rowsOf(source));
     expect(target.integrityCheck(), 'ok');
     // At the backup's revision (two counted writes in setUp: 2), not the
-    // count of chunks written into it (D115).
+    // count of chunks written into it.
     expect(header.revision, 2);
     expect(target.revision, 2);
   });
 
-  test('a header with a revision below 0 is refused (D115)', () async {
+  test('a header with a revision below 0 is refused', () async {
     final file = await backup();
     final original = frames(file);
     final header = String.fromCharCodes(original[1]);
@@ -251,7 +251,7 @@ void main() {
     expect((await restore(fresh, using: opened)).count, source.count);
   });
 
-  test('R138-2: the longest header a valid keyring makes is within '
+  test('the longest header a valid keyring makes is within '
       'mostHeader, and the reach is the magic, the length and that', () {
     // The longest keyring text Keyring.parse takes, all quotes: each is
     // written into the header as two bytes, the most an ASCII one takes.
@@ -290,7 +290,7 @@ void main() {
     );
   });
 
-  test('R145-1: the first 12 bytes say exactly how far the header goes, '
+  test('the first 12 bytes say exactly how far the header goes, '
       'and one longer than mostHeader is refused', () async {
     final file = await backup();
     final bytes = file.readAsBytesSync();
@@ -363,7 +363,7 @@ void main() {
     );
   });
 
-  test('a file over 4 GiB is refused before any of it is read (R12)', () async {
+  test('a file over 4 GiB is refused before any of it is read', () async {
     expect(LedgerBackup.maxBackupBytes, 4294967296);
     // Sparse: one byte past the limit, taking no room on the disk.
     final file = File('${directory.path}/huge.etbk');
@@ -418,8 +418,8 @@ void main() {
     );
   });
 
-  test('R155-1: a restore checks and writes its records on a worker, '
-      'none on the caller\'s isolate (DAT-03)', () async {
+  test('a restore checks and writes its records on a worker, '
+      'none on the caller\'s isolate', () async {
     acceptedHere = 0;
     final file = await backup();
     final target = await restore(file, accept: countingAccept);
@@ -434,7 +434,7 @@ void main() {
     expect(acceptedHere, 0);
   });
 
-  test('R157-2: an accept that cannot be sent to the worker fails the '
+  test('an accept that cannot be sent to the worker fails the '
       'restore as a BackupException before anything is read or written; '
       'one over plain values is sent and seen', () async {
     final file = await backup();
@@ -476,7 +476,7 @@ void main() {
     expect(rowsOf(target), rowsOf(source));
   });
 
-  test('PRF-07: a whole backup verifies; one cut short at a frame, or '
+  test('a whole backup verifies; one cut short at a frame, or '
       'checked with another key, does not', () async {
     final file = await backup();
     final header = await LedgerBackup.verify(file, keys.unlocked);
@@ -510,7 +510,7 @@ void main() {
     );
   });
 
-  test('PRF-07: a file is settled on the disk by a flush of a file opened '
+  test('a file is settled on the disk by a flush of a file opened '
       'on it (fsync), not by its sink alone', () async {
     final file = File('${directory.path}/settled.etb')..writeAsStringSync('x');
     final flushed = <String>[];

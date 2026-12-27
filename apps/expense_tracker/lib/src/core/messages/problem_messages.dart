@@ -16,7 +16,7 @@ import '../ledger/ledger.dart'
 import 'trash_messages.dart';
 import 'validation_messages.dart';
 
-// The one place an error becomes words on the screen (D84). An error the
+// The one place an error becomes words on the screen. An error the
 // person can act on is said as what to do; any other is never said as it
 // is (no exception, code, errno or path): one sentence of what did not
 // happen, and where its details are. The caller has recorded the error
@@ -37,7 +37,7 @@ String failureNote(String what, {bool shown = diagnosticsShown}) =>
     shown ? '$what，$detailsInDiagnostics' : what;
 
 /// [sentence] closed with 。, to have another sentence follow it: a
-/// note of one sentence carries none (D81), one of several ends each.
+/// note of one sentence carries none, one of several ends each.
 String endSentence(String sentence) =>
     // Exception to sentence ends: the one place a sentence is closed.
     sentence.endsWith('。') ? sentence : '$sentence。';
@@ -85,7 +85,7 @@ String problemNote(String what, Object error) =>
     };
 
 /// A step that runs by itself, out of sight, whose failure would go
-/// unheard without a note (D84): told once a run of the app, in the note
+/// unheard without a note: told once a run of the app, in the note
 /// at the foot of the screen, with where its details are.
 enum QuietStep {
   /// The recurring items marked to book themselves, and what was
@@ -118,7 +118,7 @@ enum QuietStep {
   final String what;
 
   /// A fact about the book open, not about the run: told again once a
-  /// restore or a key reset puts another book in its place (review 33).
+  /// restore or a key reset puts another book in its place.
   final bool perBook;
 
   /// The note the person reads.

@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../baseline/baseline_ledger.dart';
 
-/// 待檢查紀錄 (D153): every record of an old shape listed with what is
+/// 待檢查紀錄: every record of an old shape listed with what is
 /// wrong and what to do, opened in 記一筆 with that said; put right, it
 /// leaves the list; what the book step did shown to check for a while.
 void main() {
@@ -49,7 +49,7 @@ void main() {
         rates: const {'USD': 32},
         settings: BookSettingsRepository(autoFixes: fixes),
         entries: [
-          // JRN-01: US$15 of spending with no worth at home.
+          // US$15 of spending with no worth at home.
           entryOf(
             'bare',
             day(2026, 9, 14),
@@ -58,7 +58,7 @@ void main() {
             'usd',
             category: '飲食',
           ),
-          // JRN-10: three instalments on a bank account.
+          // Three instalments on a bank account.
           entryOf(
             'instal',
             day(2026, 9, 23),
@@ -68,7 +68,7 @@ void main() {
             category: '飲食',
             installments: 3,
           ),
-          // JRN-09, moved by the book step: on 找不到的帳戶.
+          // Moved by the book step: on 找不到的帳戶.
           entryOf(
             'gone',
             day(2026, 9, 22),
@@ -118,13 +118,13 @@ void main() {
         ],
       );
       expect([for (final i in list.autoFixed) i.entry.id], ['fixed']);
-      // 更多's red count is the records to put right only (D161).
+      // 更多's red count is the records to put right only.
       expect(list.count, 3);
       expect(list.toCheck, 1);
     });
 
     test('a record moved to 找不到的帳戶 says its account no longer exists, '
-        'never the id the fix kept, nor whether one was kept (R112-3); '
+        'never the id the fix kept, nor whether one was kept; '
         'the words name the account by its one name', () {
       for (final from in ['closed', null]) {
         final moved = AutoFix(
@@ -162,7 +162,7 @@ void main() {
       expect(ReviewList.of(book(fixes: [fixedOct1])).autoFixed, hasLength(1));
     });
 
-    group('看過了 (D161)', () {
+    group('看過了', () {
       final movedGone = AutoFix(
         entry: 'gone',
         kind: AutoFixKind.moved,
@@ -250,7 +250,7 @@ void main() {
       });
     });
 
-    test('R117-3: what the step did is kept across a save of another '
+    test('what the step did is kept across a save of another '
         'record, made again once its record changes or goes', () {
       final ledger = book(fixes: [fixedOct1]);
       final first = ReviewList.of(ledger);
@@ -362,7 +362,7 @@ void main() {
 
   testWidgets('看過了 on the records put right by themselves, and on a '
       'record moved to 找不到的帳戶: shown muted, kept listed, and the '
-      'red count of 更多 drops (D161)', (tester) async {
+      'red count of 更多 drops', (tester) async {
     final moved = AutoFix(
       entry: 'gone',
       kind: AutoFixKind.moved,
@@ -413,7 +413,7 @@ void main() {
   });
 
   testWidgets('更多 is not red while nothing counts: it says what is left '
-      'to check, then that all were looked at (D161)', (tester) async {
+      'to check, then that all were looked at', (tester) async {
     final gone = entryOf(
       'gone',
       day(2026, 9, 22),

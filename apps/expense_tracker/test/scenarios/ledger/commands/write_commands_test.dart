@@ -214,8 +214,7 @@ void main() {
       expect(w.book.categories.all, hasLength(1));
     });
 
-    test('a merge moves every use and the budget, and drops the category '
-        '(D60)', () {
+    test('a merge moves every use and the budget, and drops the category', () {
       final w = _Writes(
         Book(
           categories: [

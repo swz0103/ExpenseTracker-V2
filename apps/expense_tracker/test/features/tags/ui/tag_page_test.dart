@@ -12,8 +12,8 @@ import '../../../support/places.dart';
 
 /// A tag's page and a merchant's in the demo book, with a second tag
 /// #旅行 added: their entries, and 改名, 合併到… and 刪除 from the ⋯ (each
-/// told with 復原 (D82), a merge or a delete asked first with how many it
-/// changes: A56, G27),
+/// told with 復原, a merge or a delete asked first with how many it
+/// changes),
 /// each kept on the entries themselves.
 void main() {
   setUpAll(loadFonts);
@@ -111,7 +111,7 @@ void main() {
   });
 
   testWidgets('a tag\'s categories are each said as a whole percent of '
-      'what it spent (review 16: percent call sites)', (tester) async {
+      'what it spent (percent call sites)', (tester) async {
     ledger = book()
       ..entryCommands.add(
         Entry(
@@ -142,7 +142,7 @@ void main() {
     expect(find.text('#出遊'), findsWidgets, reason: 'its page now');
   });
 
-  testWidgets('改名 to a tag already used merges once asked, with 復原 (D82)', (
+  testWidgets('改名 to a tag already used merges once asked, with 復原', (
     tester,
   ) async {
     await open(tester, ['#旅行']);
@@ -256,7 +256,7 @@ void main() {
   });
 
   testWidgets('a US\$ entry reads as US\$ on its tag\'s page and its '
-      'merchant\'s, never as NT\$ cents (review 41 #2)', (tester) async {
+      'merchant\'s, never as NT\$ cents', (tester) async {
     ledger = book();
     ledger.accountCommands.addAccount(
       const Account('usd', '美元', AccountKind.bank, 100000, currency: 'USD'),
@@ -287,7 +287,7 @@ void main() {
     }
   });
 
-  testWidgets('review 88, R88-5: a tag only on 預定 entries is listed, '
+  testWidgets('a tag only on 預定 entries is listed, '
       'counted, opened and offered to merge into', (tester) async {
     ledger = book();
     for (final tag in ledger.nameService.tags) {
@@ -314,7 +314,7 @@ void main() {
     expect(find.text('紀錄 · 1 筆'), findsOneWidget);
   });
 
-  testWidgets('review 94, R94-5: a merchant only on 預定 entries is listed, '
+  testWidgets('a merchant only on 預定 entries is listed, '
       'opened and merged into', (tester) async {
     ledger = book();
     ledger.entryCommands.add(
@@ -334,7 +334,7 @@ void main() {
     await go(tester, ['更多', '標籤與商家', '看全部', '台電']);
     expect(find.text('紀錄'), findsWidgets);
     expect(find.textContaining('1,800'), findsWidgets);
-    // Not been yet: 0 visits and the day it is planned for (R97-3).
+    // Not been yet: 0 visits and the day it is planned for.
     expect(
       find.text(
         visitsLine(
@@ -356,7 +356,7 @@ void main() {
     expect(find.text('已把「星巴克」合併到「台電」'), findsOneWidget);
   });
 
-  testWidgets('review 97, R97-6: a merchant\'s leading # is its own: 完成 '
+  testWidgets('a merchant\'s leading # is its own: 完成 '
       'unchanged renames nothing', (tester) async {
     ledger = book();
     ledger.entryCommands.renameMerchant('星巴克', '#1 咖啡');
@@ -371,7 +371,7 @@ void main() {
     expect(at('1 咖啡'), isEmpty);
   });
 
-  testWidgets('review 100, R100-5: a rename into a merchant only on income '
+  testWidgets('a rename into a merchant only on income '
       'is told as the merge it is', (tester) async {
     ledger = book();
     ledger.entryCommands.add(

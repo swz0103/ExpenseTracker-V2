@@ -19,7 +19,7 @@ import '../support/many_entries_book.dart';
 /// service, which the same book gives to within a few MB on any run. RSS
 /// is not gated: the same book opened twice differs by hundreds of MB,
 /// as much as a collection has or has not run (thresholds.md, "What an
-/// open book keeps", WP4-M1, PRF-04); it is printed, as information.
+/// open book keeps"); it is printed, as information.
 ///
 /// Needs the VM service: `MEMORY_GATE=1 flutter test --enable-vmservice
 /// test/perf/heap_gate_test.dart` (the host checks run it so, this file

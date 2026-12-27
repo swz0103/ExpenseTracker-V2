@@ -1,7 +1,7 @@
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/start_messages.dart';
 
-/// What the card 開始使用 lists, in its order (N2, 2026-12-20).
+/// What the card 開始使用 lists, in its order.
 enum StartItem {
   entry(StartWords.firstEntry, StartWords.toFirstEntry),
   accounts(StartWords.usualAccounts, StartWords.toAccounts),
@@ -30,8 +30,8 @@ bool isNewBook(EntryReader entries, DateTime today) {
 /// Whether an account of money held has had its balance set: it starts at
 /// other than 0, or has a 對帳調整. 帳戶 sets what an account starts at
 /// while it has no records, and past them writes a 對帳調整 dated today
-/// instead (D130), so either is a balance set (R140-2). Entries recorded
-/// do not set one (R136-5).
+/// instead, so either is a balance set. Entries recorded
+/// do not set one.
 bool balanceSet(AccountReader accounts, EntryReader entries) => accounts.open
     .where((a) => !a.kind.isDebt && a.kind != AccountKind.receivable)
     .any(

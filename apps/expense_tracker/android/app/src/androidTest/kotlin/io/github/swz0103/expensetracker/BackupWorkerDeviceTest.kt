@@ -118,7 +118,7 @@ class BackupWorkerDeviceTest {
 
     @Test
     fun aFolderThatNoLongerOpensIsAFolderToChooseAgain() {
-        // PRIV-1: sealed by a key the phone no longer has, or damaged.
+        // Sealed by a key the phone no longer has, or damaged.
         handFolder(sealed = Base64.encodeToString(ByteArray(40), Base64.NO_WRAP))
         val backup = File(outbox, "ready.etbk").apply { writeText("sealed") }
         File(outbox, "ready.json").writeText(
@@ -157,7 +157,7 @@ class BackupWorkerDeviceTest {
 
     @Test
     fun aRunWithNothingToDeliverLeavesWhatWasNotedAsItWas() {
-        // Review 28 finding 4: no folder and Drive unlinked, the usual
+        // No folder and Drive unlinked, the usual
         // run; what was noted is not written again.
         settings.writeText(JSONObject().put("v", 1).put("drive", JSONObject.NULL).put("phone", JSONObject.NULL).toString())
         val backup = File(outbox, "ready.etbk").apply { writeText("sealed") }
@@ -181,7 +181,7 @@ class BackupWorkerDeviceTest {
 
     @Test
     fun aRunWhileAnotherIsUnderWayLeavesTheOutboxAlone() {
-        // Review 21 finding 2: a stopped run still finishing, and the next.
+        // A stopped run still finishing, and the next.
         handFolder()
         val backup = File(outbox, "ready.etbk").apply { writeText("sealed") }
         File(outbox, "ready.json").writeText(

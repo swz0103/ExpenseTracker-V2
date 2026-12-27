@@ -12,7 +12,7 @@ import '../core/navigation/nav.dart';
 import '../features/overview/model/overview_settings.dart';
 import 'ledger_recap.dart';
 
-/// 首頁's way to 月結回顧, under the month (M3): on the first three days of a
+/// 首頁's way to 月結回顧, under the month: on the first three days of a
 /// month, the month just over, when it has anything to look back on. A tap
 /// opens it; the cross puts it away until the next month's.
 class RecapRow extends StatelessWidget {

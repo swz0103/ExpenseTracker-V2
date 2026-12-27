@@ -13,7 +13,7 @@ import 'report_book.dart';
 
 /// The categories of [report] as bubbles, as large as what each spent
 /// ([BubbleChart]): the largest ones, and the rest together in one of their
-/// own, never taken for a category called 其他 (D53). A tap on a category's
+/// own, never taken for a category called 其他. A tap on a category's
 /// opens [onCategory].
 class CategoryBubbles extends StatelessWidget {
   const CategoryBubbles({
@@ -34,7 +34,7 @@ class CategoryBubbles extends StatelessWidget {
   Widget build(BuildContext context) {
     final names = report.names;
     // The shares are of what the bubbles spent, refunds below nothing
-    // left aside (review 48 #1).
+    // left aside.
     final whole = report.spentOnBlocks;
     return BubbleChart(
       bubbles: [

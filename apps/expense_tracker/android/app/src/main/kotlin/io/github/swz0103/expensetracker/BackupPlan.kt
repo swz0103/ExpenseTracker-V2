@@ -15,11 +15,11 @@ internal object BackupPlan {
      * The rules handed over with a backup (`plan` in the outbox's
      * ready.json, `BackupRules.handover`): which backups stay (the newest
      * of the last [keepDays] days, [keepWeeks] weeks and [keepMonths]
-     * months, COR-06, in each lineage, WP4-B3), the
+     * months, in each lineage), the
      * phone folder's two rhythms and Drive's (milliseconds), the name this
      * backup takes in the phone's folder and how this ledger's names start
      * and end there, the Drive folder's name, and the header versions the
-     * app reads ([readable], `BackupHeader.readable`, review 138 R138-2).
+     * app reads ([readable], `BackupHeader.readable`).
      */
     data class Handed(
         val keepDays: Int,
@@ -42,7 +42,7 @@ internal object BackupPlan {
      * Whether a backup of [revision] is due at [now]: none was made yet,
      * or the last one, at [last] of [lastRevision], is at least [every]
      * old and the ledger changed since. One noted after [now] was noted by
-     * a clock set wrong (COR-02): it is due at once, and noting it puts the
+     * a clock set wrong: it is due at once, and noting it puts the
      * time right, as `BackupRules.due` says.
      */
     fun due(now: Long, last: Long?, lastRevision: Int?, revision: Int, every: Long): Boolean =
@@ -52,13 +52,13 @@ internal object BackupPlan {
      * Delivers to [places] in turn, writing down what was noted ([noted])
      * with [write] after each and however the run ends: a run stopped (or
      * failing) at a later place still keeps that an earlier one received
-     * the backup, so it is not copied there again (review 26). It is
+     * the backup, so it is not copied there again. It is
      * written only when it changed since the last write, [written] being
      * what is there already (null for nothing): a run that delivers
-     * nothing writes nothing (review 28). A failure to write down after a
+     * nothing writes nothing. A failure to write down after a
      * place that already failed, or was stopped, never takes that one's
      * place: it is added to it as suppressed, so a stop still ends the
-     * run as a stop (review 28).
+     * run as a stop.
      */
     fun inTurn(
         places: List<() -> Unit>,
@@ -105,8 +105,8 @@ internal object BackupPlan {
      * What the app's error log is told of a failure, as a code in plain
      * ASCII: [FOLDER_DENIED] for the folder refusing, Drive's status when
      * Drive refused, and otherwise the failure's type alone. Never its
-     * message, which can quote a server or name a file or an account
-     * (review 33); the app turns none of it into words of its own.
+     * message, which can quote a server or name a file or an account;
+     * the app turns none of it into words of its own.
      */
     fun problemOf(cause: Throwable): String = when {
         cause is FolderDenied -> FOLDER_DENIED
@@ -126,9 +126,9 @@ internal object BackupPlan {
 
     /**
      * Of [backups], those to let go, as the app's `BackupKeeping.beyond`
-     * tells them (WP4-B3, review 130): each lineage on its own, whichever
+     * tells them: each lineage on its own, whichever
      * phone prunes, in which the higher revision is the newer whatever
-     * the clock said (COR-02): its newest, and the newest of each of its
+     * the clock said: its newest, and the newest of each of its
      * last [Handed.keepDays] days, [Handed.keepWeeks] weeks (Monday to
      * Sunday) and [Handed.keepMonths] months. No lineage is let go whole;
      * those written before backups carried a lineage, and those unread,
@@ -254,8 +254,7 @@ internal object BackupPlan {
 
     /**
      * How a backup's name in the phone's folder writes when it was taken,
-     * after the ledger's prefix ([takenAt]); made once, not per name
-     * (review 155, R155-6).
+     * after the ledger's prefix ([takenAt]); made once, not per name.
      */
     private val STAMP = Regex("^(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})")
 
@@ -299,7 +298,7 @@ internal object BackupPlan {
      * [leading], name in its header; null when they are not the header of
      * a backup the app reads: of its format, of a version it reads
      * ([readable], handed over: `BackupHeader.readable`), as
-     * `BackupHeader.parse` asks (review 130 #9), so both sides read alike
+     * `BackupHeader.parse` asks, so both sides read alike
      * the backups of a later version.
      */
     fun markIn(leading: ByteArray, readable: Set<Int>): Pair<Int, String?>? {
@@ -317,7 +316,7 @@ internal object BackupPlan {
     /**
      * The header versions read for a ready.json of v4 or before, which
      * handed none over: the app's when ready.json v5 came. Such a
-     * ready.json was left by that app, of a backup it wrote (R138-2).
+     * ready.json was left by that app, of a backup it wrote.
      */
     val V4_READABLE = setOf(3, 4, 5)
 
@@ -326,7 +325,7 @@ internal object BackupPlan {
      * none (a ready.json of v4 or before) or an empty set (damaged, or
      * handed over wrong) read as [V4_READABLE]. Read as nothing readable,
      * every copy just written would be taken for one that does not read
-     * back and deleted, and every old one kept for good (R145-3).
+     * back and deleted, and every old one kept for good.
      */
     fun readableOf(handed: Set<Int>?): Set<Int> = if (handed.isNullOrEmpty()) V4_READABLE else handed
 
@@ -358,15 +357,15 @@ internal object BackupPlan {
     /** How a backup starts (`LedgerBackup._magic`). */
     private const val MAGIC = "ETV2BK3\n"
 
-    /** The backup just written into the phone's folder did not read back as the one written (PRF-07). */
+    /** The backup just written into the phone's folder did not read back as the one written. */
     class CopyUnread : IllegalStateException("CopyUnread")
 
     /**
      * Keeps the copy just [written] only when it reads back, by [markOf],
-     * as the backup of [mark], its revision and lineage (PRF-07, as the
-     * app's `PhoneBackup` reads it back, review 130 #9); one that does
+     * as the backup of [mark], its revision and lineage (as the
+     * app's `PhoneBackup` reads it back); one that does
      * not is taken away with [delete] and [CopyUnread] thrown: tried
-     * again and again, it never leaves copy after copy (review 119). A
+     * again and again, it never leaves copy after copy. A
      * copy that cannot be taken away is still said unread.
      */
     fun <I> readBack(written: I, mark: Pair<Int, String?>, markOf: (I) -> Pair<Int, String?>?, delete: (I) -> Unit) {
@@ -383,8 +382,8 @@ internal object BackupPlan {
     /**
      * The days, weeks and months handed over to keep ([Handed]); from a
      * ready.json of v2, left before the app was updated, which handed a
-     * count alone ([keep]), the app's own 7, 4 and 6 (`BackupKeeping`,
-     * review 119); null when none is handed.
+     * count alone ([keep]), the app's own 7, 4 and 6 (`BackupKeeping`);
+     * null when none is handed.
      */
     fun keeping(keepDays: Int?, keepWeeks: Int?, keepMonths: Int?, keep: Int?): Triple<Int, Int, Int>? = when {
         keepDays != null && keepWeeks != null && keepMonths != null -> Triple(keepDays, keepWeeks, keepMonths)
@@ -401,8 +400,8 @@ internal object BackupPlan {
     /**
      * The last delivery to a place, time to revision: the later of the
      * app's ([handedAt]) and this job's ([hereAt]), of those not after
-     * [now]. One noted after now was noted by a clock set wrong (COR-02):
-     * taken, it would make a backup due at every run (review 119), as
+     * [now]. One noted after now was noted by a clock set wrong:
+     * taken, it would make a backup due at every run, as
      * `Outbox` does not take one either.
      */
     fun lastOf(now: Long, handedAt: Long?, handedRevision: Int?, hereAt: Long?, hereRevision: Int?): Pair<Long?, Int?> {

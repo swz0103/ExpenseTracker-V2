@@ -6,14 +6,14 @@ import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
 
 /// What a loan's form says when its rate as typed is no number, rather
-/// than keep it as no rate (D118).
+/// than keep it as no rate.
 const loanRateUnreadable = '利率要填數字，例如 2.15';
 
 /// What a loan's form says when its rate is above nothing but less than
-/// the least kept, 0.01%: it would be kept as no interest (review 33).
+/// the least kept, 0.01%: it would be kept as no interest.
 const loanRateTooSmall = '利率最小是 0.01%';
 
-/// Why an account's kind cannot change once it has records (D125): said
+/// Why an account's kind cannot change once it has records: said
 /// under its kinds, and when a change is refused.
 const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 
@@ -23,16 +23,16 @@ const kindChangeInUseWords = '已有紀錄的帳戶不能改類型';
 const lateMonthDayHint = '選 29–31 日時，沒有這一天的月份以當月最後一天計';
 
 /// What is asked before an account nothing names starts over as the
-/// kind called [label] (D125): the title, the yes and the words under it.
+/// kind called [label]: the title, the yes and the words under it.
 (String, String, String) kindChangeQuestion(String label) =>
     ('改成「$label」？', '改類型', '目前餘額、信用額度和結帳日會重設，請重新填寫');
 
 /// Why a form put aside cannot be kept under the category [name], since
-/// merged away or removed (review 44 3).
+/// merged away or removed.
 String categoryGoneWords(String name) => '分類「$name」已不在，請重新選擇';
 
 /// Why a form put aside cannot pay for a person since archived or
-/// removed (review 44 3).
+/// removed.
 const personGoneWords = '代墊的對象已封存或刪除，請重新選擇';
 
 /// Why a tag picked or typed is not put on an entry that already holds
@@ -54,13 +54,13 @@ String newCategoryTitle({required bool income}) => income ? '新增收入分類'
 /// doing nothing.
 const blankCategoryNameWords = '請輸入分類名稱';
 
-/// Why a category cannot be named [name]: the book keeps it for itself
-/// (review 43 7), a # being a tag's mark.
+/// Why a category cannot be named [name]: the book keeps it for itself,
+/// a # being a tag's mark.
 String reservedCategoryWords(String name) =>
     name.startsWith('#') ? '分類名稱不能以 # 開頭，# 是標籤的記號' : '「$name」是帳本保留的名稱，請換一個';
 
 /// Why an account's kind changed without the fresh start it needs is not
-/// saved (D125): picked again from 類型, it is asked first.
+/// saved: picked again from 類型, it is asked first.
 const kindNotAgreedWords = '改類型會重設餘額，請從「類型」重新選擇';
 
 /// What the person is told when the ledger will not keep a record, or
@@ -130,7 +130,7 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   GoalOverdrawn() => '拿出來的錢不能超過目標裡存的',
 };
 
-/// The words of a loan's 開始日 on its form (D135).
+/// The words of a loan's 開始日 on its form.
 abstract final class LoanFormWords {
   /// Its picker's title.
   static const start = '開始日';
@@ -145,7 +145,7 @@ abstract final class LoanFormWords {
   /// counted as one made early, and every period after it shifts.
   static const startAfterFirstPaid = '開始日不能晚於第一筆還款日';
 
-  /// The loan's own count of periods paid (D144), and the same typed as
+  /// The loan's own count of periods paid, and the same typed as
   /// the periods left instead: the panel's title, its two ways, and the
   /// block's label for each.
   static const periods = '目前已繳幾期';
@@ -160,21 +160,21 @@ abstract final class LoanFormWords {
   /// A count that is no whole number from nothing to the loan's months.
   static const periodsBad = '期數要是 0 到總期數之間的整數';
 
-  /// A repayment's period (D144), on the composer.
+  /// A repayment's period, on the composer.
   static const period = '第幾期';
   static String periodOf(int period) => '第 $period 期';
 
-  /// A repayment beyond the periods it pays (D145): the composer's
+  /// A repayment beyond the periods it pays: the composer's
   /// question, and what it says until it is answered.
   static const prepay = '提前還款';
   static const prepayAsk = '提前還款：請選縮短年限、降低月付金或一般還款';
 
-  /// The answer that is neither (review 82, 4): a repayment as any other,
+  /// The answer that is neither: a repayment as any other,
   /// the loan's terms untouched.
   static const plainRepay = '一般還款';
 }
 
-/// The words of an account's 期初餘額 on its form (D134).
+/// The words of an account's 期初餘額 on its form.
 abstract final class OpeningWords {
   /// The field's title on an account of money.
   static const title = '期初餘額';
@@ -195,7 +195,7 @@ abstract final class OpeningWords {
   static const bothChanged = '期初餘額和目前餘額請分開修改，一次改一個';
 }
 
-/// 代墊 chosen with no one to lend to yet (review 50 6).
+/// 代墊 chosen with no one to lend to yet.
 const lendToWhomWords = '請選擇代墊對象';
 
 /// A share lent of nothing, or less.

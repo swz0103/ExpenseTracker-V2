@@ -38,8 +38,7 @@ final class BudgetCommands {
       carry: carry ?? old.carry,
       carryTurns: kept ? _turns(old, carry ?? old.carry, month) : const [],
       // A budget kept keeps its start, none included (every month, a book
-      // kept before starts were); only a new one starts this month
-      // (review 85 #2).
+      // kept before starts were); only a new one starts this month.
       since: kept ? old.since : month,
       earlier: kept ? _earlierLimits(old, limit, month) : const [],
     );
@@ -48,10 +47,10 @@ final class BudgetCommands {
     _context.keep(WriteBatch(budgets: [budget]));
   }
 
-  /// [old]'s earlier limits once its limit is [limit] from [month] on
-  /// (D128): the months before keep the limit they had, this month and
-  /// those after take the new one, a limit of 0 like any other (review 81
-  /// #3). A limit set this month, or of a budget that did not count
+  /// [old]'s earlier limits once its limit is [limit] from [month] on:
+  /// the months before keep the limit they had, this month and
+  /// those after take the new one, a limit of 0 like any other.
+  /// A limit set this month, or of a budget that did not count
   /// before it, leaves no step of its own.
   static List<BudgetStep> _earlierLimits(
     Budget old,
@@ -71,7 +70,7 @@ final class BudgetCommands {
   }
 
   /// The months [old]'s carry was turned on or off, once it is [carry] from
-  /// [month] on (A56, G13): the months before keep theirs. Turned back in
+  /// [month] on: the months before keep theirs. Turned back in
   /// the month it was turned, or turned on a budget that did not count
   /// before it, it leaves no turn.
   static List<DateTime> _turns(Budget old, bool carry, DateTime month) {
@@ -85,7 +84,7 @@ final class BudgetCommands {
   }
 
   /// Takes away the budget on [category]; the [Undo] puts it back where
-  /// it stood, as it was (D82), unless a budget was set on it since.
+  /// it stood, as it was, unless a budget was set on it since.
   /// Null when there is none.
   Undo? removeBudget(String category) {
     final before = _budgets.all;

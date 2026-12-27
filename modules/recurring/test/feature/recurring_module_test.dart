@@ -99,7 +99,7 @@ void main() {
       '下一筆 10/25',
     );
     expect(RecurringModule.moreDetail(FakeBook([]), today: today), Words.noDue);
-    // R95-3: a day of another year says its year.
+    // A day of another year says its year.
     final yearly = Recurring(
       id: 'tax',
       name: '牌照稅',

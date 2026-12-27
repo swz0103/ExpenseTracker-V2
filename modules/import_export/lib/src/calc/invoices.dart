@@ -19,7 +19,7 @@ export 'month_entries.dart';
 /// categories, read only then) its name hints at ([merchantHints]), else
 /// 其他支出. A hint names a starter category: the one of [spending] by
 /// that starter's name, else the first with its mark, so a starter
-/// renamed still takes its hints (review 86, R86-6).
+/// renamed still takes its hints.
 String guessCategory(
   String? usedBefore,
   Iterable<Category> Function() spending,
@@ -57,7 +57,7 @@ String invoiceNote(List<String> items, String number, {String tail = ''}) {
 
 /// The shape of an e-invoice's number: two capital letters, then eight
 /// digits (`AB12345678`), as its QR code and the ministry's file carry
-/// it. The one owner of the shape (review 18); a book migration keeps its
+/// it. The one owner of the shape; a book migration keeps its
 /// own frozen copy (book_migrations.dart's `_invoiceNote`).
 const invoiceNumberShape = r'[A-Z]{2}\d{8}';
 

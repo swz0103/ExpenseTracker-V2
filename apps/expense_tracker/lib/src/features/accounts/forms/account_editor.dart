@@ -100,9 +100,9 @@ class AccountEditor extends StatefulWidget {
 
 /// Archives [account], settling it first when something is left once what
 /// is dated ahead has come: the account picked, of its currency, takes
-/// the balance or pays the debt ([settlementOf], D120). With no
+/// the balance or pays the debt ([settlementOf]). With no
 /// such account, says so and offers to add one, or to keep [account] as
-/// it is. Told with 復原, which takes the settlement back too (D82).
+/// it is. Told with 復原, which takes the settlement back too.
 /// Whether it was archived; a refusal of the ledger is said. [left] is
 /// what is left, when the caller has just worked it out.
 Future<bool> settleAndArchive(

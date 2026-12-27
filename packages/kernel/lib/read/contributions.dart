@@ -107,8 +107,8 @@ final class ContributionSlot<T> {
   }
 }
 
-/// What the app gives a module as it installs it, besides the points
-/// (review 46, 10): a [setting] by key.
+/// What the app gives a module as it installs it, besides the points:
+/// a [setting] by key.
 final class ModuleHost {
   const ModuleHost({this.setting = _none});
 

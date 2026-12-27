@@ -1,4 +1,4 @@
-// SEC-01: what the APK carries beyond the Dart packages has its license on
+// What the APK carries beyond the Dart packages has its license on
 // 關於 › 開源授權, and nothing new is packaged without one.
 import 'dart:convert';
 import 'dart:io';
@@ -131,7 +131,7 @@ void main() {
     );
   });
 
-  group('LOW-5 (review 120): the NOTICE files of the Android libraries', () {
+  group('the NOTICE files of the Android libraries', () {
     test('were read from every library the lockfile packages', () {
       final json = jsonDecode(
         File(BundledLicenses.noticeFiles).readAsStringSync(),
@@ -168,7 +168,7 @@ void main() {
     });
 
     test('the license page reads them', () async {
-      // Review 124 LOW-7: the committed file has no notice today, so a
+      // The committed file has no notice today, so a
       // bundle whose file has one shows the page reads it at all.
       final fixture = _NoticeFixture(
         jsonEncode({
@@ -215,7 +215,7 @@ void main() {
     );
   });
 
-  test('MED-2 (review 120): the additional permission covers every non-free '
+  test('the additional permission covers every non-free '
       'Google group the release packages, in both languages, and leaves '
       'the app\'s own source under GPL-3.0', () {
     final text = File('../../LICENSE-EXCEPTION.md').readAsStringSync();
@@ -246,7 +246,7 @@ void main() {
     expect(chinese, isNot(contains('依該程式庫各自的授權條款傳遞')));
     expect(chinese, contains('其中該程式庫的部分依其各自的授權條款'));
     expect(english, contains('shall include the source code of the covered'));
-    // Review 127 LOW-3: the covered work's source, as the English says,
+    // The covered work's source, as the English says,
     // not narrowed to the Program's own (a modified version's changes
     // are covered work too).
     expect(chinese, isNot(contains('也就是')));
@@ -255,7 +255,7 @@ void main() {
       File('assets/licenses/Google-terms.txt').readAsStringSync(),
       isNot(contains("the app's own")),
     );
-    // Review 124 LOW-6: the Chinese says what the English says. One
+    // The Chinese says what the English says. One
     // condition, modifying by linking or combining, of the Program or any
     // covered work; the libraries' own licensed parts; and Play services
     // not read as one of the ML Kit libraries.

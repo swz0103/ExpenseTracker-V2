@@ -5,7 +5,7 @@ import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
 import '../../../core/messages/validation_messages.dart';
 import 'account_form.dart';
 
-// A loan's own count of its periods paid on its form (D144): 目前已繳幾期,
+// A loan's own count of its periods paid on its form: 目前已繳幾期,
 // or 剩餘期數 typed instead, kept with the terms from the day it is given.
 
 /// The count's field of the loan [loan] (none for a new one): it reads
@@ -75,8 +75,8 @@ final class LoanPeriods {
 }
 
 /// The months a loan kept as [kept] runs as it stands: as kept, or for a
-/// term a 縮短年限 shortened, the shortened term ([progress]'s `term`,
-/// review 84, 1 and 2), which the form shows and counts 剩餘期數 against,
+/// term a 縮短年限 shortened, the shortened term ([progress]'s `term`),
+/// which the form shows and counts 剩餘期數 against,
 /// and which becomes the loan's months when its terms are changed.
 int? monthsAsTheyStand(LoanTerms? kept, LoanProgress Function() progress) =>
     kept?.prepay?.kind == LoanPrepay.shorten
@@ -85,7 +85,7 @@ int? monthsAsTheyStand(LoanTerms? kept, LoanProgress Function() progress) =>
 
 /// The prepayment's choice the form keeps with the terms: as kept while
 /// the terms it was made on are not [changed]; a shortened term's also
-/// across a change of the rate alone ([rateOnly], review 84, 1), the bank
+/// across a change of the rate alone ([rateOnly]), the bank
 /// keeping the payment and the term following what is owed.
 LoanPrepayChoice? choiceKept(
   LoanTerms? kept, {

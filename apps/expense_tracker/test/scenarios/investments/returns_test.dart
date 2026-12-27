@@ -54,7 +54,7 @@ void main() {
     tax: tax,
   );
 
-  test('R98-1: a zero-fee buy valued at what it cost today has no rate', () {
+  test('a zero-fee buy valued at what it cost today has no rate', () {
     // One share at 10 with no fee, no close yet: the holding is worth what
     // it cost, the flows cancel out on one day, and 年化 is not shown.
     final ledger = book([trade('b', day, EntryType.buy, 10, shares: 1)]);
@@ -117,7 +117,7 @@ void main() {
     expect(returnsOf(ledger).nextDividend('2330'), isNull);
   });
 
-  group('a split or a reduction after a dividend (review 52 #2)', () {
+  group('a split or a reduction after a dividend', () {
     final now = DateTime.utc(2026, 11, 25);
     Entry reshape(String id, int amount, int shares, {bool split = false}) =>
         Entry(
@@ -174,7 +174,7 @@ void main() {
   });
 
   test('no yearly return once a starting position is sold, as while it is '
-      'held (review 52 #1)', () {
+      'held', () {
     Ledger started(List<Entry> entries) => Ledger(
       today: DateTime.utc(2026, 11, 25),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 10000000)],
@@ -219,7 +219,7 @@ void main() {
     expect(returnsOf(sold).rate(), isNull);
   });
 
-  test('R26: on 29 February the last year and two years start after the '
+  test('on 29 February the last year and two years start after the '
       '28th, not after 1 March', () {
     final ledger = book(today: DateTime.utc(2028, 2, 29), [
       trade('b', DateTime.utc(2025, 9, 1), EntryType.buy, 36000, shares: 1000),
@@ -260,7 +260,7 @@ void main() {
     expect(returns.rate(), returns.rate());
   });
 
-  // Review 32 1.1: the answers now come from each stock's own trades,
+  // The answers now come from each stock's own trades,
   // kept; they must be those worked out from every entry, as before.
   for (var seed = 0; seed < fuzzSeeds; seed++) {
     test('the same answers as worked out from every entry ($seed)', () {
@@ -307,7 +307,7 @@ void main() {
         );
       }
       // A stock paying every one, two or three months, its pay day
-      // moving by a few days (R109-1): the pairing of a year's dividends
+      // moving by a few days: the pairing of a year's dividends
       // with the year before's.
       final every = 1 + r.nextInt(3);
       final payDay = 1 + r.nextInt(20);
@@ -343,7 +343,7 @@ void main() {
       final ledger = book(entries, today: today);
       final kept = returnsOf(ledger);
       final before = WholeBookReturns(ledger);
-      // Everything's rate is summed stock by stock now (R101-6), the
+      // Everything's rate is summed stock by stock now, the
       // whole book's in the order written: the same flows, added in
       // another order.
       final all = before.rate();

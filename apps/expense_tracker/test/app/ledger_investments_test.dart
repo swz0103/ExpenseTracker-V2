@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/seeded_book.dart' show emptyBook;
 
 /// The short names given to stocks (改簡稱) as 投資 reads them: the
-/// book's own (D212).
+/// book's own.
 void main() {
   test('投資 reads, keeps and hears the names the book keeps', () {
     final ledger = emptyBook();

@@ -77,14 +77,14 @@ final class EntryCommands {
 
   /// Adds [settlement], the transfer that settles [account] before it is
   /// archived: dated on the day of [account]'s last entry, which it may
-  /// be however far ahead (D120, D121), the one entry the write rules let
+  /// be however far ahead, the one entry the write rules let
   /// beyond the year ahead.
   void addSettlement(Entry settlement, String account) =>
       save([settlement], settling: account);
 
   /// Adds every one of [entries] at once, with the [accounts] and
   /// [categories] they bring, as an import does: all of it is kept
-  /// together, or none. The [Undo] takes it back again (D82): the
+  /// together, or none. The [Undo] takes it back again: the
   /// entries, not to the trash, and the accounts and categories added
   /// that nothing names by then; [marked] hears how many it marked.
   Undo addAll(
@@ -125,7 +125,7 @@ final class EntryCommands {
         recurring: first,
       ),
     );
-    // The marks first, whether or not the entries go (review 94, R94-3).
+    // The marks first, whether or not the entries go.
     return () => _told.quietly(() {
       if (!takeBack(entries, marksStayed: _bulk.unmark(marks))) return;
       _bulk.dropUnnamed(opened, named);
@@ -222,10 +222,10 @@ final class EntryCommands {
   /// they are part of the same change), with the receipt photo [receipt]
   /// on [receiptOn], all in one batch; with [updating] in place of the
   /// account of its id, as `AccountCommands.checked` made it, when the
-  /// entries go with a change of it (D130), its loan's terms becoming
+  /// entries go with a change of it, its loan's terms becoming
   /// `updatingLoan.to` when [updatingLoan] is given; and the categories [adding]
-  /// whose names are free, as a loan repayment's first 利息 (review 62,
-  /// 8), only once the entries are kept.
+  /// whose names are free, as a loan repayment's first 利息,
+  /// only once the entries are kept.
   void save(
     List<Entry> entries, {
     Iterable<String> replacing = const [],
@@ -238,7 +238,7 @@ final class EntryCommands {
   }) {
     final was = {...replacing};
     // An entry deleted while its form was open is not brought back as a
-    // second copy beside the one in the trash (D78).
+    // second copy beside the one in the trash.
     if (was.any((id) => _entries.byId(id) == null && _trash.holds(id))) {
       throw RecordRefused(const [EntryDeleted()]);
     }
@@ -312,7 +312,7 @@ final class EntryCommands {
   }
 
   /// Removes the entry with [id], a purchase with its refunds as
-  /// [removeAll] (D127), and returns it, for undo. Null when there is
+  /// [removeAll], and returns it, for undo. Null when there is
   /// none, or a later sale would be short of shares ([CommandContext.problem]).
   Entry? remove(String id) {
     final index = _entries.indexWhere((e) => e.id == id);
@@ -344,7 +344,7 @@ final class EntryCommands {
     return removed;
   }
 
-  /// Removes every entry of [ids], each purchase with its refunds (D127),
+  /// Removes every entry of [ids], each purchase with its refunds,
   /// as one change; returns them, for undo. None when a later sale would
   /// be short of shares, told through [CommandContext.problem].
   List<Entry> removeAll(Iterable<String> ids) {
@@ -386,7 +386,7 @@ final class EntryCommands {
   /// book) stay in the trash, to be put back there one by one, with their
   /// whole group and refund or purchase, told through
   /// [CommandContext.problem] as a [StayedInTrash]. True when every entry
-  /// is back, any put back one by one since left be (review 63 #3); false
+  /// is back, any put back one by one since left be; false
   /// when any is not, or it no longer fits the trades kept since (told).
   bool restoreAll(List<Entry> removed) {
     if (removed.isEmpty) return true;
@@ -394,7 +394,7 @@ final class EntryCommands {
   }
 
   bool _restoreAll(List<Entry> taken) {
-    // The trash's copies, and any emptied from it since, told (review 65).
+    // The trash's copies, and any emptied from it since, told.
     final (back: all, :gone) = _trash.backOf(taken, _entries.byId);
     if (gone > 0) _told.report(GoneForGood(gone));
     if (all.isEmpty) return gone == 0;
@@ -409,7 +409,7 @@ final class EntryCommands {
     }
     final ids = {for (final e in removed) e.id};
     if (!_book.tryCheck(removed)) return false;
-    // Back in its own place (D75), where the data source keeps it too.
+    // Back in its own place, where the data source keeps it too.
     for (final e in removed) {
       _entries.restoreAt(e, _entries.orderOf(e.id));
     }
@@ -435,8 +435,8 @@ final class EntryCommands {
     return held.isEmpty && gone == 0;
   }
 
-  /// Puts back what [remove] took away with [entry] (D127), all or none
-  /// (review 57), told once. False, told through [CommandContext.problem],
+  /// Puts back what [remove] took away with [entry], all or none,
+  /// told once. False, told through [CommandContext.problem],
   /// when it no longer fits the trades kept since, or something stands in
   /// its way ([_heldBack], [StayedInTrash]).
   bool restore(Entry entry) {

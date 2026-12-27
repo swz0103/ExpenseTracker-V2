@@ -121,10 +121,10 @@ final class SavedChoices {
     final choices = SavedChoices();
     // The old file is moved first (`StateFolder.open`); after that each
     // part reads and writes only its own files, the old sealed file read
-    // only, so the parts are read together (R148-4): their file reads
+    // only, so the parts are read together: their file reads
     // and their waits on the Keystore's channel overlap. The Keystore's
     // own work still goes one at a time on Android (`OffMain.serial` in
-    // KeystoreHandler.kt, AND-07), so only the round trips are saved.
+    // KeystoreHandler.kt), so only the round trips are saved.
     final again = await _keptAll(folder, choices._all);
     // While the old file is read in memory, the jobs keep what it gave
     // them.

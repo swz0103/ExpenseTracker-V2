@@ -11,7 +11,7 @@ void main() {
         amount: amount,
       );
 
-  test('this month and the twelve after it (D156), each holding summed in '
+  test('this month and the twelve after it, each holding summed in '
       'its month', () {
     final outlook = DividendOutlook.of([
       // This month's, not yet paid: in the first bar.

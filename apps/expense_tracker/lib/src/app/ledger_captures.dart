@@ -144,7 +144,7 @@ final class LedgerCaptures implements CapturesBook {
       ledger.account(card).withFours(fours),
     );
     // Added to those it is known by, never in their place: one card is
-    // named by a number of its own on each phone (A56, G30).
+    // named by a number of its own on each phone.
     set([...before, digits]);
     return () => set(before);
   }

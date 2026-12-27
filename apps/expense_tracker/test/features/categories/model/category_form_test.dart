@@ -83,7 +83,7 @@ void main() {
     expect(child.parent, '居家');
   });
 
-  test('R43 7: the names the book keeps for itself are said, as it refuses '
+  test('the names the book keeps for itself are said, as it refuses '
       'them', () {
     final l = Ledger(
       today: DateTime.utc(2026, 10, 4),

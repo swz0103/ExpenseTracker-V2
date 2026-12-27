@@ -67,7 +67,7 @@ void main() {
     },
   );
 
-  test('R92-8: a stretch whose refunds outweigh its spending has no bar '
+  test('a stretch whose refunds outweigh its spending has no bar '
       'below the baseline', () {
     expect(barHeight(-500, 1000, 100), 0);
     expect(barHeight(0, 1000, 100), 0);
@@ -75,7 +75,7 @@ void main() {
     expect(barHeight(500, 0, 100), 0);
   });
 
-  testWidgets('R92-8: dragging over no stretches chooses none and does not '
+  testWidgets('dragging over no stretches chooses none and does not '
       'throw', (tester) async {
     int? picked;
     await tester.pumpWidget(
@@ -96,7 +96,7 @@ void main() {
     expect(picked, isNull);
   });
 
-  testWidgets('R92-8: refunds outweighing a week paint without throwing', (
+  testWidgets('refunds outweighing a week paint without throwing', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -146,7 +146,7 @@ void main() {
     );
   }
 
-  testWidgets('R155-3: the labels are laid out once, not on every frame of '
+  testWidgets('the labels are laid out once, not on every frame of '
       'the bars growing or of a drag', (tester) async {
     final laidOut = debugLaidOutText = [];
     addTearDown(() => debugLaidOutText = null);
@@ -182,7 +182,7 @@ void main() {
     expect(laidOut.where((p) => !p.debugDisposed), isEmpty);
   });
 
-  testWidgets('R155-3: ten years of months label no more of them than fit '
+  testWidgets('ten years of months label no more of them than fit '
       'without running into each other, the one picked always', (tester) async {
     const n = 120;
     const picked = 57;
@@ -206,9 +206,7 @@ void main() {
     );
   });
 
-  testWidgets('R155-3: a year of months that fit keeps every label', (
-    tester,
-  ) async {
+  testWidgets('a year of months that fit keeps every label', (tester) async {
     await bars(tester, 12, width: 800);
     await tester.pumpAndSettle();
     expect(labelsDrawn(tester), hasLength(12));

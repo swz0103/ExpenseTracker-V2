@@ -53,7 +53,7 @@ class TagPage extends StatelessWidget {
   String get _shown => merchant ? shopName(name) : '#$name';
 
   /// Renames, merges ([to] another's name) or, with an empty [to],
-  /// deletes the tag or merchant, told with 復原 (D82).
+  /// deletes the tag or merchant, told with 復原.
   void _move(BuildContext context, String to, {bool merge = false}) {
     final undo = merchant
         ? ledger.entryCommands.renameMerchant(name, to)
@@ -70,7 +70,7 @@ class TagPage extends StatelessWidget {
     );
   }
 
-  /// What a merge or a delete of it changes, asked with first (A56, G27).
+  /// What a merge or a delete of it changes, asked with first.
   NameUses get _uses => usesOf(
     // Exception to as-of-today: a new name reaches every entry written.
     ledger.entries.all,
@@ -86,9 +86,9 @@ class TagPage extends StatelessWidget {
     into: merchant ? shopName(into) : '#$into',
   );
 
-  /// The others to merge into: every tag, those only on 預定 entries too
-  /// (review 88, R88-5); every merchant written, whatever it is on, so a
-  /// rename into one is told as the merge it is (review 100, R100-5).
+  /// The others to merge into: every tag, those only on 預定 entries too;
+  /// every merchant written, whatever it is on, so a
+  /// rename into one is told as the merge it is.
   List<String> _others() => [
     for (final other
         in merchant
@@ -183,7 +183,7 @@ class TagPage extends StatelessWidget {
       // The entries of the tag or merchant, their categories' icons.
       listenable: ledger.watch(const {Topic.entries, Topic.categories}),
       builder: (context, _) {
-        // Each is kept per change of the entries (review 86, R86-3).
+        // Each is kept per change of the entries.
         final project = merchant
             ? null
             : tagSummaryOf(ledger.nameService, name, ledger.today);
@@ -281,7 +281,7 @@ class TagPage extends StatelessWidget {
 }
 
 /// A merchant's card: 去過 N 次, when last and first, of the spending
-/// that counts [today], as the 商家 list counts it (review 97, R97-3); a
+/// that counts [today], as the 商家 list counts it; a
 /// 預定 visit and income at the shop are listed below, not counted. With
 /// none yet: 還沒去過, and the next 預定 day when there is one.
 class _VisitsCard extends StatelessWidget {
@@ -305,8 +305,7 @@ class _VisitsCard extends StatelessWidget {
       for (final e in visits)
         if (e.type == EntryType.expense && countsOn(e.date, today)) e,
     ];
-    // Only spending ahead is a visit to come: a 預定 income is none
-    // (review 100, R100-6).
+    // Only spending ahead is a visit to come: a 預定 income is none.
     final ahead = [
       for (final e in visits)
         if (e.type == EntryType.expense && !countsOn(e.date, today)) e,
@@ -407,7 +406,7 @@ class _RenameSheetState extends State<_RenameSheet> {
 
   void _done() {
     // A tag's # is how it is shown, not its name; a merchant's is its own
-    // (「#1 咖啡」, review 97, R97-6).
+    // (「#1 咖啡」).
     final trimmed = _text.text.trim();
     final typed = widget.merchant
         ? trimmed

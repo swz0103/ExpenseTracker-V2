@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Quiet words that say something are drawn in hint, which reads at
-/// 4.5:1, the 0 that waits to be typed too (review 41 #4, review 55 #5).
+/// 4.5:1, the 0 that waits to be typed too.
 void main() {
   Color colourOf(WidgetTester tester, String text) =>
       tester.widget<Text>(find.text(text)).style!.color!;

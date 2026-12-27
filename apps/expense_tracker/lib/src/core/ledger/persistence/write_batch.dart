@@ -14,7 +14,7 @@ enum Collection {
   receipt,
 
   /// A savings goal, by id: a shelf no version before 0.23 reads, which
-  /// keeps its rows aside and carries them in its backups (ADR-0017).
+  /// keeps its rows aside and carries them in its backups.
   goal,
 
   /// A purchase read from outside the book (自動帶入), by its id: a shelf
@@ -44,11 +44,11 @@ final class WriteBatch {
     this.captures = const [],
   });
 
-  /// The broker's terms the book keeps (D146), when changed: kept on the
+  /// The broker's terms the book keeps, when changed: kept on the
   /// settings shelf like the records, and carried by a backup.
   final BrokerSettings? broker;
 
-  /// The book step's fixes the person said 看過了 of (D161): kept seen in
+  /// The book step's fixes the person said 看過了 of: kept seen in
   /// the settings shelf's row of fixes, and carried by a backup.
   final List<AutoFix> seenFixes;
 
@@ -57,7 +57,7 @@ final class WriteBatch {
   final Map<String, String>? stockNames;
 
   /// The terms of the loans among [accounts], by account id: written with
-  /// the account they belong to (D142). The ledger fills them in as it
+  /// the account they belong to. The ledger fills them in as it
   /// queues a batch ([withLoans]).
   final Map<String, LoanTerms> loans;
 
@@ -85,9 +85,9 @@ final class WriteBatch {
         );
 
   /// Whether the change is an undo putting back what one just before took
-  /// away (D82): each record it keeps that was taken away this run goes
+  /// away: each record it keeps that was taken away this run goes
   /// back to the place it stood in the order kept, so it stands there
-  /// still once the book is opened again (D119). Anything else taken away
+  /// still once the book is opened again. Anything else taken away
   /// and kept anew comes last.
   final bool putBack;
 

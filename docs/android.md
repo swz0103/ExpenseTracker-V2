@@ -34,7 +34,7 @@
 
 - `publish` 先打標籤 `v<版號>`（打了就不移動，也不刪除），再建立這個版號的 release。
 - release 先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人（包括 App）會看到缺安裝檔的 release。說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。
-- 版號只在要發布時升（[ADR-0011](adr/0011-version-numbers.md)），所以同一個版號只發布一次。重跑時發現這個版號已經公開發布（不是草稿）而且有 APK 就不再動它；上一次在上傳之後失敗留下的草稿即使已有 APK，重跑也會把它標好、公開。
+- 版號只在要發布時升，所以同一個版號只發布一次。重跑時發現這個版號已經公開發布（不是草稿）而且有 APK 就不再動它；上一次在上傳之後失敗留下的草稿即使已有 APK，重跑也會把它標好、公開。
 - GitHub 上保留最近 5 個 release（依版號，各自連同 APK），新版出問題時可以退回前幾版；更早的 release 在發布後由 `publish` 的最後一步刪掉，標籤都保留（保留幾個是那一步的 `KEEP`）。
 - App 讀 `releases/latest`，任何舊版手機都找得到最新的那一版。各版寫出的帳本與備份樣本留在 repo 的 `apps/expense_tracker/test/fixtures/books`，不靠標籤。
 
@@ -51,9 +51,10 @@
 
 **安裝檔的內容與簽章**：
 
-- APK 只含 arm64（現行手機都是）：CI 用 `--target-platform android-arm64` 建置，`build.gradle.kts` 的 release 也只收 `arm64-v8a`（debug 與 profile 不限，模擬器才能跑 x86_64）。大小約 31 MB（2026-12 量測），`build` 每次把大小寫進工作流程的摘要。
+- APK 只含 arm64（現行手機都是）：CI 用 `--target-platform android-arm64` 建置，`build.gradle.kts` 的 release 也只收 `arm64-v8a`（debug 與 profile 不限，模擬器才能跑 x86_64）。大小約 31 MB，`build` 每次把大小寫進工作流程的摘要。
 - 除錯符號不放進安裝檔，每次建置另存成工作流程的 artifact `symbols-<commit>`（保留 90 天），用 `flutter symbolize` 還原當機堆疊。artifact 以實際建置的 commit 命名：main 是驗證過的 commit，PR 是 GitHub 測試用的合併 commit。
 - 中文字型只帶常用字（`tool/subset_fonts.py`），做法與大小見 [App 的 README](../apps/expense_tracker/README.md)。
+- 正式金鑰的原始備份已不可得，GitHub 的四個 `ANDROID_PREVIEW_*` secret 可能是唯一一份，**不可刪除**：少了它，手機上的 App 就再也無法更新。
 - main 的安裝檔一定用正式金鑰簽章：缺 Secrets 時工作流程直接失敗，不會發出無法覆蓋安裝的版本。正式金鑰只在 `sign` 工作裡寫出（簽完即刪除），建置過程（Gradle 外掛與套件的程式）碰不到它。
 - PR 與手動執行一律用 debug 金鑰；debug 簽章的安裝檔只供試用，不能覆蓋正式版。
 
@@ -87,7 +88,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 - `sideload` 是發布在 GitHub Releases 的版本，有上面的自我更新。
 - `play` 是預留給 Google Play 的版本（還沒上架，套件名目前相同；上架前要做的事見「上架 Google Play 前」）。政策不允許 App 用 Play 以外的方式更新自己，所以它沒有 `REQUEST_INSTALL_PACKAGES`、沒有 `UpdateHandler`／`UpdateWorker`（`src/play` 只有空的 `SelfUpdate`）、沒有 `updates/` 的 FileProvider 路徑，也不會連網檢查更新，「關於」看不到更新的介面。
 - Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷這件事。
-- 兩個 flavor 的 debug 與 profile 建置，套件名結尾都多 `.dev`、名稱是「Extra（測試）」：從電腦跑的測試只動得到它，動不到手機上的正式版（[D218](decisions.md#d218)）。從 `lib/main_dev.dart` 建置的測試版，第一次打開就有一本假帳可以看（[D219](decisions.md#d219)）。
+- 兩個 flavor 的 debug 與 profile 建置，套件名結尾都多 `.dev`、名稱是「Extra（測試）」：從電腦跑的測試只動得到它，動不到手機上的正式版。從 `lib/main_dev.dart` 建置的測試版，第一次打開就有一本假帳可以看。
 
 `compileSdk`（36.1，androidx.biometric 1.4.0 要求的次版本）、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不跟著 Flutter 預設浮動。沒有 `key.properties`（在 `apps/expense_tracker/android/` 下）時，release 的 APK 與 Bundle 建置會失敗並說明原因；要建 debug 簽章的 release（CI 就是，之後由 `sign` 換簽章）要明確加 `-PallowDebugSignedRelease=true`。
 
@@ -144,7 +145,7 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 
 ## 上架 Google Play 前（預留，現在不啟用）
 
-現在只發布側載版；下面是上架 Google Play 時要做的事。已預留的設定都**預設關閉**，側載版的套件名 `io.github.swz0103.expensetracker`、簽章、`update.json` 更新流程與 CI 產出都不受影響（[D167](decisions.md#d167)）。
+現在只發布側載版；下面是上架 Google Play 時要做的事。已預留的設定都**預設關閉**，側載版的套件名 `io.github.swz0103.expensetracker`、簽章、`update.json` 更新流程與 CI 產出都不受影響。
 
 1. **套件名**：Play 採用 Play App Signing，Google 用自己的金鑰簽 Play 版，和側載版的簽章不同；兩者套件名相同時，手機上互相無法覆蓋，使用者只能先解除安裝（帳本在 App 的私有資料夾，會一起刪掉）。
    - `build.gradle.kts` 的 `play` flavor 已預留 `applicationIdSuffix`，只在明確加 `-PplayApplicationIdSuffix=.play` 時生效（例如 Play 版成為 `io.github.swz0103.expensetracker.play`，可與側載版並存，使用者用備份檔搬過去）。
@@ -160,9 +161,9 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
    - 不宣告：在 `src/play/AndroidManifest.xml` 用 `tools:node="remove"` 拿掉 `SCHEDULE_EXACT_ALARM`；`Reminders.kt` 在 `canScheduleExactAlarms()` 為否時已改用 `setAndAllowWhileIdle`（不精準，Android 可能延後幾分鐘），「準時提醒」在 Play 版要隱藏或註明。
    - 不論哪一種，`REQUEST_INSTALL_PACKAGES` 都不在 Play 版裡（`play` job 已檢查）。
 4. **資料安全表單與隱私權政策**：Play Console 的資料安全表單照 [privacy.md 的「Google Play 資料安全表單」](privacy.md#google-play-資料安全表單)逐項填，那裡寫了每一項的答案與理由（股票代號、雲端硬碟、日曆同步怎麼判斷）。隱私權政策網址見同一份的[「這份政策的公開網址」](privacy.md#這份政策的公開網址)。
-5. **自動帶入要的權限**（路線圖第 6 階段，[D209](decisions.md#d209)）：
+5. **自動帶入要的權限**：
    - **通知存取權**（`BIND_NOTIFICATION_LISTENER_SERVICE`，讀刷卡通知；兩個版本的 `CardNotices` 都宣告了）：使用者在系統設定自己開。打開系統設定前，「讀刷卡通知」的面板先寫讀什麼、不留什麼、存在哪裡。Play Console 的「敏感權限」申報清單目前沒有它，但 Play 的使用者資料政策要求在要求權限前，App 內先清楚說明讀什麼、做什麼用（顯著揭露）並取得同意；上架時照 Google 當時的說明再核對一次。
-   - **Gmail 唯讀**（`gmail.readonly`，讀銀行的消費彙整信）：Google 的受限範圍。只給擁有者自己用（[D213](decisions.md#d213)），不送審，所以上架版沒有這個開關（`LifecycleServices.mail` 只在 `canSelfUpdate` 時建立）；要開放給大家，OAuth 同意畫面得先通過 Google 驗證，通常還要第三方安全評估，並遵守「有限使用」規定。設定步驟見 [backup.md](android/backup.md#gmail-唯讀自己用)。
+   - **Gmail 唯讀**（`gmail.readonly`，讀銀行的消費彙整信）：Google 的受限範圍。只供自己用，不送審，所以上架版沒有這個開關（`LifecycleServices.mail` 只在 `canSelfUpdate` 時建立）；要開放給大家，OAuth 同意畫面得先通過 Google 驗證，通常還要第三方安全評估，並遵守「有限使用」規定。設定步驟見 [backup.md](android/backup.md#gmail-唯讀自己用)。
    - **`POST_NOTIFICATIONS`** 已宣告（提醒用），Play 不需要另外申報。
 
 ## 分支保護

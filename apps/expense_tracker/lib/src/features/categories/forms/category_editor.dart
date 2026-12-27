@@ -101,7 +101,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     EditGuard.close(context, made);
   }
 
-  /// Archives the category or brings it back, told with 復原 (D82).
+  /// Archives the category or brings it back, told with 復原.
   void _archive(Ledger ledger) {
     final c = widget.initial;
     final undo = ledger.categoryCommands.setArchived(
@@ -141,7 +141,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     );
     if (!await askMerge(context, uses, from: c.name, into: into)) return;
     if (!mounted) return;
-    // Told with 復原 too (D82).
+    // Told with 復原 too.
     if (ledger.categoryCommands.mergeCategory(c.name, into) case Merged(
       :final undo,
     )) {
@@ -377,7 +377,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     ]),
   ];
 
-  /// 合併 and 封存 for a kept category, over 取消 and 儲存 (D83).
+  /// 合併 and 封存 for a kept category, over 取消 and 儲存.
   Widget _actions(Ledger? book) {
     final save = Row(
       children: [

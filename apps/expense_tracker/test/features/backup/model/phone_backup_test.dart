@@ -98,7 +98,7 @@ void main() {
     expect(await phone.backUpIfDue(), isFalse, reason: 'nothing changed');
   });
 
-  test('COR-06: the newest of the last 7 days, 4 weeks and 6 months of its '
+  test('the newest of the last 7 days, 4 weeks and 6 months of its '
       'own are kept; other files are left', () async {
     folder.files['相片.jpg'] = 'mine';
     // Another ledger's backup, such as the one before a restore.
@@ -132,7 +132,7 @@ void main() {
     expect(folder.files['記帳本-other-20260101-0900.etbk'], 'other');
   });
 
-  test('COR-02: a backup taken while the clock was a year on does not stop '
+  test('a backup taken while the clock was a year on does not stop '
       'the next ones once the clock is put right, and is not taken for '
       'the newest', () async {
     final phone = backup(reads: true);
@@ -165,7 +165,7 @@ void main() {
     expect(named.last, ahead);
   });
 
-  test('COR-02: one written while the clock was reset to 2016 is not let '
+  test('one written while the clock was reset to 2016 is not let '
       'go as it is written for its name', () async {
     final phone = backup(reads: true);
     phone.setDaily(true);
@@ -182,7 +182,7 @@ void main() {
     expect(phone.backedUp, now);
   });
 
-  test('PRF-07: a backup that does not read back as the one written lets '
+  test('a backup that does not read back as the one written lets '
       'none go, is not noted, and is said', () async {
     final phone = backup(reads: true);
     phone.setDaily(true);
@@ -200,7 +200,7 @@ void main() {
     expect(await phone.backUpIfDue(), isFalse);
     expect(phone.problem, isNotNull);
     expect(phone.backedUp, noted);
-    // Review 119: the copy that did not read back is taken away, so a
+    // The copy that did not read back is taken away, so a
     // backup tried again and again leaves none behind.
     expect(folder.files.keys.toSet(), before);
     now = now.add(const Duration(hours: 1));
@@ -208,7 +208,7 @@ void main() {
     expect(folder.files.keys.toSet(), before);
   });
 
-  test('review 119: a change kept while the backup is written is noted as '
+  test('a change kept while the backup is written is noted as '
       'the revision the backup holds, not said to be unread', () async {
     final phone = PhoneBackup(
       folder,
@@ -231,7 +231,7 @@ void main() {
     expect(preferences.phoneRevision, 2);
   });
 
-  test('review 122 #6: a folder that gives no id, the copy found by its '
+  test('a folder that gives no id, the copy found by its '
       'name not reading back: the older backup of that name is not taken '
       'away', () async {
     final phone = backup(reads: true);
@@ -248,7 +248,7 @@ void main() {
     expect(folder.files[name], 'backup 1 one', reason: 'the older backup kept');
   });
 
-  test('WP4-B3: a book restored keeps the backups of its history before '
+  test('a book restored keeps the backups of its history before '
       'the restore beside its own', () async {
     final phone = backup(reads: true);
     await phone.choose();
@@ -274,7 +274,7 @@ void main() {
     expect(kept, contains(before.reduce((a, b) => a.compareTo(b) > 0 ? a : b)));
   });
 
-  test('review 119: two backups in one minute, the folder naming the second '
+  test('two backups in one minute, the folder naming the second '
       'apart, each read back as itself', () async {
     folder.keepsBoth = true;
     final phone = backup(reads: true);
@@ -299,7 +299,7 @@ void main() {
     expect(phone.busy, isFalse);
   });
 
-  test('R37: a folder that refuses is noted as denied, by a backup or a '
+  test('a folder that refuses is noted as denied, by a backup or a '
       'check, until a folder is chosen', () async {
     final phone = backup();
     await phone.choose();
@@ -340,7 +340,7 @@ void main() {
 
   test('the backups written before a reset of the keys are found by the '
       'time in their names, in its minute by when they were written, and '
-      'deleted only when asked (review 22 finding 2)', () async {
+      'deleted only when asked', () async {
     folder.files['相片.jpg'] = 'mine';
     folder.files['記帳本-other-20260101-0900.etbk'] = 'other';
     final phone = backup();
@@ -394,7 +394,7 @@ void main() {
     );
   });
 
-  test('R145-1: a backup in the folder is read only as far as its header: '
+  test('a backup in the folder is read only as far as its header: '
       'its first 12 bytes, then exactly the header', () async {
     // A real backup's start, padded past the 1 MiB once read whole, as a
     // large book with photos makes.
@@ -440,7 +440,7 @@ void main() {
     expect(folder.headBytes, left * (12 + header));
   });
 
-  test('R145-1: a backup file on the phone is read as far as its header '
+  test('a backup file on the phone is read as far as its header '
       'too: markOfFile and sealedWith ask 12 bytes, then the header', () async {
     final real = File('test/fixtures/books/0.22.0/backup.etbk')
         .readAsBytesSync();
@@ -468,32 +468,34 @@ void main() {
     );
   });
 
-  test('a backup is sealed with the keys of now only at their own epoch: '
-      'not before it, and not after it, which another keyring sealed '
-      '(review 147 LOW-4)', () async {
-    // The epoch in a backup's first byte, as the header names it.
-    final head = (
-      start: 1,
-      extent: (List<int> _) => 1,
-      epochIn: (List<int> leading) => leading.first,
-    );
-    Future<bool> sealed(int written, int now) async {
-      final file = File('${directory.path}/epoch-$written.etbk')
-        ..writeAsBytesSync([written, 0, 0]);
-      return sealedWith(head, now, file, step: 'test');
-    }
+  test(
+    'a backup is sealed with the keys of now only at their own epoch: '
+    'not before it, and not after it, which another keyring sealed',
+    () async {
+      // The epoch in a backup's first byte, as the header names it.
+      final head = (
+        start: 1,
+        extent: (List<int> _) => 1,
+        epochIn: (List<int> leading) => leading.first,
+      );
+      Future<bool> sealed(int written, int now) async {
+        final file = File('${directory.path}/epoch-$written.etbk')
+          ..writeAsBytesSync([written, 0, 0]);
+        return sealedWith(head, now, file, step: 'test');
+      }
 
-    expect(await sealed(2, 3), isFalse, reason: 'earlier: the old keys');
-    expect(await sealed(3, 3), isTrue, reason: 'equal: the keys of now');
-    // A book restored from an older backup holds fewer backup keys than
-    // the one it replaced: a backup of that one, still in the outbox,
-    // names a later epoch and is not this book's to send.
-    expect(await sealed(4, 3), isFalse, reason: 'later: another keyring');
-    final unread = File('${directory.path}/empty.etbk')..writeAsBytesSync([]);
-    expect(await sealedWith(head, 3, unread, step: 'test'), isFalse);
-    // Which backups are old is the other side, and keeps its own rule.
-    expect(sealedBefore(2, 3), isTrue);
-    expect(sealedBefore(3, 3), isFalse);
-    expect(sealedBefore(4, 3), isFalse);
-  });
+      expect(await sealed(2, 3), isFalse, reason: 'earlier: the old keys');
+      expect(await sealed(3, 3), isTrue, reason: 'equal: the keys of now');
+      // A book restored from an older backup holds fewer backup keys than
+      // the one it replaced: a backup of that one, still in the outbox,
+      // names a later epoch and is not this book's to send.
+      expect(await sealed(4, 3), isFalse, reason: 'later: another keyring');
+      final unread = File('${directory.path}/empty.etbk')..writeAsBytesSync([]);
+      expect(await sealedWith(head, 3, unread, step: 'test'), isFalse);
+      // Which backups are old is the other side, and keeps its own rule.
+      expect(sealedBefore(2, 3), isTrue);
+      expect(sealedBefore(3, 3), isFalse);
+      expect(sealedBefore(4, 3), isFalse);
+    },
+  );
 }

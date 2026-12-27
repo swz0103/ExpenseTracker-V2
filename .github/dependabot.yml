@@ -61,7 +61,7 @@ updates:
   # The Android side: androidx, Play services, Tink, WorkManager (declared
   # in android/app/build.gradle.kts) and the Gradle plugins. One pull
   # request a week; the unit tests and both flavor builds (android.yml)
-  # must pass. Once Gradle lockfiles are committed (CI-1), an update whose
+  # must pass. Once Gradle lockfiles are committed, an update whose
   # lockfiles were not rewritten with it fails those builds: the Gradle
   # locks workflow (gradle-locks.yml) runs on the update's pull request;
   # commit its artifact on that branch. The same holds for a Flutter SDK

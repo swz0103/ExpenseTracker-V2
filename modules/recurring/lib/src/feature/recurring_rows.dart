@@ -182,7 +182,7 @@ class RecurringLineRow extends StatelessWidget {
 /// [item]'s name with its amount at the end of the line, so what is under
 /// them has the whole width. With large text the name alone: the amount
 /// goes under the rest ([_RecurringAmount]), where a figure such as 3/15
-/// beside it would have no room on a small phone (review 128).
+/// beside it would have no room on a small phone.
 class _NameAndAmount extends StatelessWidget {
   const _NameAndAmount(this.scope, this.item, {required this.grey});
 

@@ -45,7 +45,7 @@ abstract interface class HoldingReader {
 
   /// Whether [code] was held from before the book began (a starting
   /// position with shares), sold since or not: what was paid for those
-  /// shares, and when, is not known (review 52 #1).
+  /// shares, and when, is not known.
   bool startedWith(String code);
 
   /// The lots of [code] still held, oldest first.
@@ -66,9 +66,9 @@ abstract interface class HoldingReader {
   int sharesCountedOn(String code, DateTime day);
 
   /// [shares] of [code] as counted at the end of [day], in the shares of
-  /// the earlier day [of], whose close values them (D58): the splits and
+  /// the earlier day [of], whose close values them: the splits and
   /// reductions after [of] up to [day] undone; those before the later
-  /// day the close was [fetchedOn], when it was, counted as in it (D123).
+  /// day the close was [fetchedOn], when it was, counted as in it.
   int inSharesOf(
     String code,
     DateTime day,
@@ -79,11 +79,11 @@ abstract interface class HoldingReader {
 
   /// How many times the shares of [code] were multiplied by the splits,
   /// stock dividends and capital reductions the book holds after [day]
-  /// (all, with no day); null when it holds none (D101).
+  /// (all, with no day); null when it holds none.
   double? reshapedBy(String code, DateTime? day);
 
   /// The stock [code] as the trades leave it, sold out or not: what a
-  /// day it was held is valued by (D105); null when never held.
+  /// day it was held is valued by; null when never held.
   Holding? everByCode(String code);
 
   /// What selling [shares] of [code] would cost after the trades of
@@ -166,7 +166,7 @@ final class HoldingRepository implements HoldingReader {
   /// [h] with what its close's [move] did to the shares held at the end of
   /// that trading day: those bought later did not move with it. The move is
   /// of a share as counted that day, so a split booked since leaves the
-  /// change as it was and spreads the move over the new shares (A56, F61).
+  /// change as it was and spreads the move over the new shares.
   Holding _moved(Holding h, double move) {
     final day = _quoteDayOf(h.code);
     if (day == null) return h.withChange(timesPrice(h.shares, move));
@@ -192,7 +192,7 @@ final class HoldingRepository implements HoldingReader {
   int get marketValue => all.fold(0, (sum, h) => sum + h.value);
 
   // Over [every], so a stock sold out with nothing realised still counts
-  // its dividends (review 42); a reduction to nothing leaves no cost (R59).
+  // its dividends; a reduction to nothing leaves no cost.
   @override
   int get costBasis => every.fold(0, (sum, h) => sum + h.cost);
 
@@ -282,7 +282,7 @@ final class HoldingRepository implements HoldingReader {
 
   /// The trades an old book let take more shares than were held, left out
   /// as it was read ([replay] with `lenient`): kept as they are, never
-  /// held against a later change (D47). Any other short trade is.
+  /// held against a later change. Any other short trade is.
   final _tolerated = <String>{};
 
   /// The first trade of [entries], in date order, short of shares that
@@ -299,7 +299,7 @@ final class HoldingRepository implements HoldingReader {
 
   /// Works the holdings out again from the starting positions and the
   /// trades of [entries] that count on [today] ([countsOn]): a trade an
-  /// old book dated later, written before such trades were refused (D70),
+  /// old book dated later, written before such trades were refused,
   /// joins on its day, when the ledger's day check replays again. An oversold
   /// trade throws a [StateError] and leaves the holdings as they were,
   /// one dated later included, so no change leaves a later sale short;
@@ -329,7 +329,7 @@ final class HoldingRepository implements HoldingReader {
 
   /// [replay] of every entry of [entries] (not leniently), working out
   /// again only the stocks whose entries changed since the last call when
-  /// it can (review 93, R93-2: a trade's save replayed every stock's
+  /// it can (a trade's save replayed every stock's
   /// trades, twice, 40 ms at 100,000 entries): their trades alone are
   /// replayed, checked for a trade newly short, and spliced in
   /// ([Portfolio.spliced]). The same holdings, and the same [OversoldTrade]
@@ -355,13 +355,12 @@ final class HoldingRepository implements HoldingReader {
   }
 
   /// The holdings as a [replay] with `lenient` of every entry of
-  /// [entries] leaves them on [today], as the ledger's day turns (review
-  /// 111, R111-2: every holding was replayed from every entry, and the
-  /// first trade saved after it replayed them all again). A new day
-  /// changes only whether the trades dated between the two days count:
-  /// when the holdings are those of every entry on an earlier or later
-  /// day ([replayChanged] or this followed them since), only those
-  /// trades' stocks are replayed, and the stocks of the short trades
+  /// [entries] leaves them on [today], as the ledger's day turns (every holding
+  /// was replayed from every entry, and the first trade saved after it replayed
+  /// them all again). A new day changes only whether the trades dated between
+  /// the two days count: when the holdings are those of every entry on an
+  /// earlier or later day ([replayChanged] or this followed them since), only
+  /// those trades' stocks are replayed, and the stocks of the short trades
   /// kept ([_tolerated]), which a lenient replay finds again: every short
   /// trade is among them, since none other was let in. Else every entry
   /// is replayed. Either way the next change is followed stock by stock.
@@ -432,7 +431,7 @@ final class HoldingRepository implements HoldingReader {
   }
 
   /// Takes [read] as the holdings: a book read elsewhere ([readHoldings],
-  /// on the book's worker as it opens, D51), as [replay] with `lenient`.
+  /// on the book's worker as it opens), as [replay] with `lenient`.
   void adopt(ReadHoldings read) {
     _followed = null;
     _tolerated
@@ -467,7 +466,7 @@ typedef ReadHoldings = ({
 /// The holdings of a book just read: replayed from [start] and the trades
 /// of [entries] that count on [today], every short trade left out; and
 /// those, kept as they are from then on ([HoldingRepository.adopt]). Pure
-/// values, so the book's worker works them out as it opens (D51).
+/// values, so the book's worker works them out as it opens.
 ReadHoldings readHoldings(
   List<Holding> start,
   List<Entry> entries,
@@ -484,7 +483,7 @@ ReadHoldings readHoldings(
   );
 }
 
-/// [start] with each stock once (review 102, R102-3): where an older or
+/// [start] with each stock once: where an older or
 /// damaged book names a code twice, the last position kept, in the place
 /// of the first, as a replay of every trade has always read it (its map
 /// by code). A stock listed twice would otherwise count twice once its

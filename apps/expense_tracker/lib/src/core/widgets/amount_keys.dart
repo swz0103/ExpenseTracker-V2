@@ -33,7 +33,7 @@ final class AmountKeys {
   double? get value => evaluate(expression);
 
   /// The decimals the amount is kept to: the currency's
-  /// (`Currency.scaleOf`, review 50 6), else two with [decimal]. A digit
+  /// (`Currency.scaleOf`), else two with [decimal]. A digit
   /// past them is not taken, so nothing typed is rounded away unseen.
   final int scale;
 
@@ -81,7 +81,7 @@ final class AmountKeys {
         if (scale == 0 || number.contains('.')) return;
         expression += number.isEmpty ? '0.' : '.';
       default:
-        // No more decimals than the amount is kept to (review 50 6).
+        // No more decimals than the amount is kept to.
         final number = expression.split(_operators).last;
         final point = number.indexOf('.');
         if (point >= 0 && number.length - point - 1 + key.length > scale) {

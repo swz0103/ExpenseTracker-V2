@@ -1,6 +1,6 @@
-/// D84: a step running by itself that fails is told, once a run; review
-/// 31: a note counts as told only once it was on screen to be read, and
-/// two at once wait their turn instead of hiding each other.
+/// A step running by itself that fails is told, once a run; A note counts as
+/// told only once it was on screen to be read, and two at once wait their turn
+/// instead of hiding each other.
 library;
 
 import 'dart:async';
@@ -77,8 +77,7 @@ void main() {
 
   test('another book in place (a restore, a key reset) is told again of '
       'what is about the book; what is about the run stays told; a note '
-      'read about the book before tells nothing of the new one '
-      '(review 33)', () async {
+      'read about the book before tells nothing of the new one', () async {
     final said = <QuietStep>[];
     final shown = <Completer<bool>>[];
     var book = 1;

@@ -140,7 +140,7 @@ void main() {
   });
 
   testWidgets('the day picked goes no later than 365 days ahead, the '
-      'write rules\' limit (review 16: the 365-day message)', (tester) async {
+      'write rules\' limit (the 365-day message)', (tester) async {
     await open(tester);
     await go(tester, ['日期']);
     // The demo's today is 2026-10-04; 365 days on is 2027-10-04.
@@ -261,7 +261,7 @@ void main() {
   });
 
   for (final viaTab in [false, true]) {
-    testWidgets('review 109, R109-4: an account and category picked stay '
+    testWidgets('an account and category picked stay '
         'picked when the form put aside comes back'
         '${viaTab ? ', a tab switched to and back' : ''}', (tester) async {
       final count = ledger.entries.length;
@@ -310,7 +310,7 @@ void main() {
     expect(find.text('發票 AB12345678 已經記過了'), findsOneWidget);
   });
 
-  testWidgets('D30: when the right code fails, the left one fills the form '
+  testWidgets('when the right code fails, the left one fills the form '
       'and the items are said to be missing', (tester) async {
     final count = ledger.entries.length;
     final codes = <ScanOutcome>[
@@ -333,7 +333,7 @@ void main() {
     expect(made.note, '乾電池 發票 AB12345678 · 統編 12345678 · 品項未讀到');
   });
 
-  testWidgets('D30: a scan of the right code given up fills from the left', (
+  testWidgets('a scan of the right code given up fills from the left', (
     tester,
   ) async {
     final codes = <ScanOutcome>[
@@ -354,7 +354,7 @@ void main() {
     expect(find.text('這不是電子發票左邊的 QR Code，請掃左邊那個'), findsOneWidget);
   });
 
-  // F66: a scanner that cannot be fetched used to say one vague line and
+  // A scanner that cannot be fetched used to say one vague line and
   // leave nothing behind; each way of failing now says what to do next.
   testWidgets('a scanner that cannot be fetched says so, with what to do', (
     tester,

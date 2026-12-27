@@ -55,9 +55,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the keyboard learns nothing typed (review 22 finding 4)', (
-    tester,
-  ) async {
+  testWidgets('the keyboard learns nothing typed', (tester) async {
     await show(tester, view());
     final typed = tester.widget<TextField>(find.byType(TextField));
     expect(typed.enableIMEPersonalizedLearning, isFalse);
@@ -157,7 +155,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('UX-11: the screen says to type the password, and a tap on '
+  testWidgets('the screen says to type the password, and a tap on '
       'the words brings the keyboard', (tester) async {
     await show(tester, view());
     expect(find.text('輸入密碼'), findsOneWidget);
@@ -223,7 +221,7 @@ void main() {
   });
 
   testWidgets('the keyboard put away comes back at a tap on the box or on '
-      'the arrow (A56, G20)', (tester) async {
+      'the arrow', (tester) async {
     password.clear();
     await show(tester, view());
     expect(tester.testTextInput.isVisible, isTrue);
@@ -239,7 +237,7 @@ void main() {
   });
 
   testWidgets('a screen reader finds the field where the box is, as large '
-      'as a finger (A56, G21)', (tester) async {
+      'as a finger', (tester) async {
     final handle = tester.ensureSemantics();
     await show(tester, view());
     final field = tester.getSemantics(find.bySemanticsLabel('帳本密碼'));

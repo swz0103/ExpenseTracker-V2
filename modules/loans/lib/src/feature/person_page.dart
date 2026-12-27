@@ -82,13 +82,13 @@ class PersonPage extends StatelessWidget {
   }
 
   /// Deletes [person]: one with dealings kept is archived instead, so
-  /// what was written stays. Either is told with 復原 and not asked first
-  /// (D82), unless deleted entries in the trash still name them: those go
-  /// for good with them, which cannot be undone, so it is asked (D78).
+  /// what was written stays. Either is told with 復原 and not asked first,
+  /// unless deleted entries in the trash still name them: those go
+  /// for good with them, which cannot be undone, so it is asked.
   /// One who still owes money, or is owed it, once what is dated ahead
-  /// has come, is not archived as they are (DEB-01): asked whether to
+  /// has come, is not archived as they are: asked whether to
   /// settle first, as the account form does
-  /// ([BookEdits.settleAndArchive], review 35); kept, the page stays.
+  /// ([BookEdits.settleAndArchive]); kept, the page stays.
   Future<void> _delete(BuildContext context, BookAccount person) async {
     final edits = page.edits;
     if (edits.usedOutsideTrash(person.id)) {
@@ -208,7 +208,7 @@ class PersonPage extends StatelessWidget {
       label: balance < 0
           ? LoansWords.youOweThem(person.name)
           : LoansWords.owesYou,
-      // In the person's own currency (review 41).
+      // In the person's own currency.
       value: _shown.moneyIn(balance.abs(), person.currency),
       spoken: _shown.spoken(
         balance.abs(),
@@ -253,7 +253,7 @@ class PersonPage extends StatelessWidget {
   ]);
 
   /// What [e] put on [person]'s account, in the person's currency: for a
-  /// sum paid over from another currency, what arrived (review 41), the
+  /// sum paid over from another currency, what arrived, the
   /// scale what is left of it is in.
   int _lent(Entry e, BookAccount person) => _book.effect(e, person.id);
 
@@ -269,7 +269,7 @@ class PersonPage extends StatelessWidget {
     final status = advanceStatus(amount: lent, left: left);
     final look = advanceLook(status);
     // What they owed from the start has no known day, so no day and no
-    // days waited (R136-2); nor has a sum dated ahead waited (R136-6).
+    // days waited; nor has a sum dated ahead waited.
     final on = TransferDrafts.lentOn(e);
     final day = on == null
         ? LoansWords.sinceStart
@@ -301,7 +301,7 @@ class PersonPage extends StatelessWidget {
 
   /// One movement with the person: paid back in green with a minus, paid
   /// for with a ＋; each in the currency of the account it was paid from
-  /// (review 41: a sum paid in NT\$ for a person kept in US\$ says NT\$).
+  /// (a sum paid in NT\$ for a person kept in US\$ says NT\$).
   Widget _movementRow(
     Entry e,
     BookAccount person,

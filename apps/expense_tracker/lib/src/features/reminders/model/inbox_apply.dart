@@ -26,7 +26,7 @@ typedef InboxOutcome = ({
 });
 
 /// The parts of the ledger the inbox is applied to
-/// (docs/adr/0013-models-take-what-they-use.md).
+/// (docs/architecture.md).
 typedef InboxBook = ({
   RecurringReader recurring,
   RecurringService service,
@@ -84,7 +84,7 @@ InboxOutcome applyInbox(List<InboxItem> items, InboxBook book) {
       review.add('「${found.name}」${StatusWords.paused}，$label 的確認沒有入帳');
       continue;
     }
-    // The day confirmed is booked on that day (D66), if it is still open.
+    // The day confirmed is booked on that day, if it is still open.
     final open = service.unpostedDates(found, from: day, to: day).isNotEmpty;
     final refusal = open ? commands.refusalOf(found, day: day) : null;
     if (refusal != null) {

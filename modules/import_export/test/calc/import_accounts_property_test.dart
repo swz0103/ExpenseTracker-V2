@@ -9,7 +9,7 @@ import 'package:ledger_import_export/src/calc/import_file.dart';
 import '../support/fake_book.dart';
 import '../support/import_accounts_oracle.dart';
 
-/// The accounts a CSV's lines are booked in (reviews 125, 129), against
+/// The accounts a CSV's lines are booked in (129), against
 /// random books and files of the app's own export: accounts of two names
 /// and currencies, ids of an account's shape or not, one id of two
 /// names, the book's accounts of the id renamed, archived, of another

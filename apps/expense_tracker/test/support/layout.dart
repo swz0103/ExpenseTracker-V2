@@ -1,7 +1,7 @@
 import 'dart:io';
 
 /// The app's folders as data: the one place the rule tests learn them, so
-/// a folder that is renamed (docs/adr/0009) is changed here and nowhere
+/// a folder that is renamed is changed here and nowhere
 /// else. Paths are from the app folder.
 abstract final class Layout {
   static const src = 'lib/src';
@@ -108,7 +108,7 @@ abstract final class Layout {
   /// and ledger.dart put the book together and may use them all but the
   /// commands ([persistenceDir]); of persistence, the commands use only
   /// the batch they hand over ([commandsMayUse]), which needs the models
-  /// alone (review 93, R93-10).
+  /// alone.
   static const ledgerLayers = [
     'models/',
     'cache/',

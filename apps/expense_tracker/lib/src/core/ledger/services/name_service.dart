@@ -33,7 +33,7 @@ final class NameService {
 
   /// Every tag with how many entries carry it and their spending, most
   /// used first: of the entries that count today ([countsOn]), so a 預定
-  /// entry joins on its day (D71), as the budgets by tag count it.
+  /// entry joins on its day, as the budgets by tag count it.
   List<(String, int, int)> get tagStats =>
       _cache.remember(('tagStats', _today()), _tagStats);
 
@@ -42,16 +42,16 @@ final class NameService {
 
   /// The tag first on the latest entry that has one and counts today
   /// ([countsOn]): 標籤與商家's cover. A 預定 entry is not the latest, nor
-  /// a refund, which carries its purchase's tags (review 88, R88-4); of a
+  /// a refund, which carries its purchase's tags; of a
   /// day's, the first written. Read from the month counts, as
-  /// [tagStats] (review 86, R86-3).
+  /// [tagStats].
   String? get latestTag => _cache.remember((
     'latestTag',
     _today(),
   ), () => _tallies.latestTag(_today()));
 
   /// Each tag in use under the year of its latest entry (a refund's only
-  /// for a tag on refunds alone, review 88, R88-4), latest years
+  /// for a tag on refunds alone), latest years
   /// first and, in a year, latest tags first; of a day's, the first
   /// written first. Exception to as-of-today: an index of every tag, to
   /// open each; a tag only on 預定 entries sits under their year.
@@ -59,7 +59,7 @@ final class NameService {
       _cache.remember(('tagsByYear', _today()), () {
         final last = _tallies.tagsLastWritten(_today());
         // In the order first written, which breaks a tie of days: a sort
-        // of more than 32 is not stable (review 88, R88-7).
+        // of more than 32 is not stable.
         final written = {for (final (i, tag) in last.keys.indexed) tag: i};
         final tags = last.keys.toList()
           ..sort((a, b) {
@@ -79,7 +79,7 @@ final class NameService {
   /// Every entry carrying [tag], newest first, 預定 ones too (each list
   /// marks them): read from the month counts, already in [newestFirst]
   /// order, the newest month first and each month as the book keeps it,
-  /// so nothing to sort (review 93, R93-4).
+  /// so nothing to sort.
   List<Entry> tagged(String tag) => _cache.remember((
     'tagged',
     tag,
@@ -92,7 +92,7 @@ final class NameService {
   /// and earned, and spending by category in the order first met in
   /// [tagged]. Null when no entry carries it. Put together from sums kept
   /// a month at a time, so a save sums its month again, not every entry
-  /// of the tag (review 152 R152-3).
+  /// of the tag.
   ({
     DateTime from,
     DateTime to,
@@ -104,7 +104,7 @@ final class NameService {
     final sums = _tallies.tagSums(tag, today);
     if (sums == null) return null;
     // A refund carries its purchase's tags, days later: it is summed, but
-    // does not stretch the trip (review 88, R88-4).
+    // does not stretch the trip.
     final (first, last) = switch (sums) {
       TagSums(firstBought: final f?, lastBought: final l?) => (f, l),
       TagSums(firstCounted: final f?, lastCounted: final l?) => (f, l),
@@ -123,7 +123,7 @@ final class NameService {
   }
 
   /// The visits to [merchant], a name, newest first, 預定 ones too: read
-  /// from the month counts, already in [newestFirst] order (R93-4).
+  /// from the month counts, already in [newestFirst] order.
   List<Entry> visitsTo(String merchant) => _cache.remember((
     'visitsTo',
     merchant,
@@ -148,10 +148,10 @@ final class NameService {
 
   /// Every merchant spent at, most used first ([merchantStats]), then
   /// those with no spending yet and some on 預定 entries, in the order
-  /// first written: the names 標籤與商家 lists and opens (review 94,
-  /// R94-5), as [tags] for tags. A name with no spending, 預定 or not (an
-  /// imported salary's 公司), is not shown as 0 visits (review 97,
-  /// R97-2); one with income and a 預定 purchase is (review 100, R100-5).
+  /// first written: the names 標籤與商家 lists and opens,
+  /// as [tags] for tags. A name with no spending, 預定 or not (an
+  /// imported salary's 公司), is not shown as 0 visits;
+  /// one with income and a 預定 purchase is.
   List<String> get merchants => _cache.remember(('merchants', _today()), () {
     final used = [for (final (name, _, _) in merchantStats) name];
     final counted = used.toSet();
@@ -164,7 +164,7 @@ final class NameService {
   });
 
   /// Every merchant written on any entry, the order first written: the
-  /// names a rename merges into and 合併到 offers (review 100, R100-5).
+  /// names a rename merges into and 合併到 offers.
   List<String> get merchantNames => _cache.remember((
     'merchantNames',
     _today(),
@@ -211,7 +211,7 @@ final class NameService {
   List<String> categoriesByUse({required bool income}) =>
       _cache.remember(('categoriesByUse', income, _today()), () {
         // Each month's counts kept with its list: a save counts its
-        // month again, not the month before (review 152 R152-2).
+        // month again, not the month before.
         final counts = <String, int>{};
         for (final back in const [0, 1]) {
           final month = monthStart(_today(), -back);

@@ -2,8 +2,8 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 65 #1-#3, as regression tests: the RefundBeforeSpending mirror rule against an older book
-/// whose refund (9/18) is dated before its purchase (9/20).
+/// As regression tests: the RefundBeforeSpending mirror rule against an older
+/// book whose refund (9/18) is dated before its purchase (9/20).
 void main() {
   Ledger older() => Ledger(
     today: DateTime.utc(2026, 10, 1),
@@ -48,7 +48,7 @@ void main() {
   List<String> trashed(Ledger l) =>
       [for (final t in l.trash.all) t.entry.id]..sort();
 
-  test('R65-1a: undo of deleting the old refund alone puts it back', () {
+  test('undo of deleting the old refund alone puts it back', () {
     final l = older();
     final removed = l.entryCommands.removeAll(['ref']);
     final ok = l.entryCommands.restoreAll(removed);
@@ -57,7 +57,7 @@ void main() {
     expect(live(l), contains('ref'));
   });
 
-  test('R65-1b: undo of a multi-delete that took the old pair along '
+  test('undo of a multi-delete that took the old pair along '
       'brings back the unrelated entries too', () {
     final l = older();
     final removed = l.entryCommands.removeAll(['a', 'b', 'buy']);
@@ -66,7 +66,7 @@ void main() {
     expect(live(l), containsAll(['a', 'b', 'buy', 'ref']));
   });
 
-  test('R65-1c: from 最近刪除, 復原 of an unrelated member (a) works', () {
+  test('from 最近刪除, 復原 of an unrelated member (a) works', () {
     final l = older();
     l.entryCommands.removeAll(['a', 'b', 'buy']);
     final a = l.trash.all.firstWhere((t) => t.entry.id == 'a');
@@ -75,7 +75,7 @@ void main() {
     expect(live(l), contains('a'));
   });
 
-  test('R65-1d: 復原 of the old refund on its own from 最近刪除', () {
+  test('復原 of the old refund on its own from 最近刪除', () {
     final l = older();
     l.entryCommands.removeAll(['ref']);
     final r = l.trash.all.single;
@@ -84,7 +84,7 @@ void main() {
     expect(live(l), contains('ref'));
   });
 
-  test('R65-1e control: editing the old refund note still saves', () {
+  test('control: editing the old refund note still saves', () {
     final l = older();
     final ref = l.entries.byId('ref')!;
     final issue = l.entryValidator.validate(
@@ -94,7 +94,7 @@ void main() {
     expect(issue, isNull);
   });
 
-  test('R65-3: purge one member, then undo: the loss is told', () {
+  test('purge one member, then undo: the loss is told', () {
     final l = older();
     final removed = l.entryCommands.removeAll(['a', 'b']);
     final b = l.trash.all.firstWhere((t) => t.entry.id == 'b');
@@ -109,7 +109,7 @@ void main() {
     expect(live(l), contains('a'));
   });
 
-  test('R65-1f: the pair from 最近刪除, by its purchase or by its refund '
+  test('the pair from 最近刪除, by its purchase or by its refund '
       'withOriginal', () {
     for (final byRefund in [false, true]) {
       final l = older();
@@ -125,7 +125,7 @@ void main() {
     }
   });
 
-  test('R65-2: restored, edited, deleted again, then the old undo', () {
+  test('restored, edited, deleted again, then the old undo', () {
     final l = older();
     final removed = l.entryCommands.removeAll(['a', 'b']);
     final a = l.trash.all.firstWhere((t) => t.entry.id == 'a');
@@ -138,10 +138,10 @@ void main() {
     expect(back?.merchant, 'NEW', reason: 'the stale snapshot came back');
   });
 
-  // Review 68 #1: only a refund already dated before its purchase when it
+  // Only a refund already dated before its purchase when it
   // was deleted comes back so; one the purchase moved past while it sat
   // in the trash is refused.
-  group('R68-1: a refund the purchase moved past while in the trash', () {
+  group('a refund the purchase moved past while in the trash', () {
     Entry buy(DateTime d) => Entry(
       id: 'buy',
       date: d,

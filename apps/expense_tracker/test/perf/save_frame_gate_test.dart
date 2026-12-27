@@ -13,17 +13,16 @@ import '../support/places.dart';
 /// again, the render objects laid out again and painted again, the words
 /// measured again, and the frame's timeline blocks. A change that makes
 /// this frame do more, such as a row's words that measure themselves or
-/// read the text size in a way that lays them out again (A11Y-01's
-/// `WholeText` and `OneLine` must cost a plain Text's at 100%), fails
+/// read the text size in a way that lays them out again
+/// (`WholeText` and `OneLine` must cost a plain Text's at 100%), fails
 /// here, on the host, before a phone's noisy figure does; one that makes
 /// it do less lowers the number. Every count is checked before the test
 /// fails, so a change that moves two says both at once.
 ///
 /// The book is the demo's (`demoLedger`), not the bench's 3,600 entries:
-/// test/perf/thresholds.md's 775 widgets built is the bench's book, and
-/// 783 here is the demo's, whose 紀錄 shows other rows (review 132).
+/// the counts here are the demo's, whose 紀錄 shows other rows.
 void main() {
-  /// The most of each, as measured. One [Semantics] more since A11Y-02:
+  /// The most of each, as measured. One [Semantics] more since
   /// the balance card at the top of 紀錄 is a block of its own (so 20
   /// laid out, not 19, and 783 built either way). 687 since 紀錄 folds
   /// the weeks before this one (2026-12-20): fewer rows on screen; one

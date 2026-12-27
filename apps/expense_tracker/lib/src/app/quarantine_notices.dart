@@ -12,7 +12,7 @@ import '../core/ledger/persistence/quarantine.dart';
 import '../core/messages/loading_messages.dart';
 import '../core/messages/diagnostics_messages.dart';
 
-/// Which rows set aside as the book opened the person is told of (D18):
+/// Which rows set aside as the book opened the person is told of:
 /// those that cannot be read, every opening; those a newer version wrote,
 /// once per distinct set. The fingerprint of the set last told is kept in
 /// [file], beside the keyring: where rows are kept and which version

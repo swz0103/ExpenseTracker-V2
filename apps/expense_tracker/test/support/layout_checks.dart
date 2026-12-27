@@ -26,7 +26,7 @@ import 'places.dart';
 ///
 /// At 100%, the place opened for its layout is checked by
 /// accessibility_test.dart's rules as well, so the same look is not
-/// opened again for them (review 159 R159-3): with [tapTargets], in
+/// opened again for them: with [tapTargets], in
 /// light, its tap targets ([tapTargetFaults]); with [contrast], in each
 /// theme, its words on their grounds ([contrastFaults]). Each fault
 /// names the place and the rule.
@@ -88,7 +88,7 @@ void layoutTests(
         }
         // With large text a name, a date or a button's word read as
         // 「飲…」 is a guess: the person who needs the text large reads
-        // by the words (A11Y-01).
+        // by the words.
         if (large) {
           for (final words in cutShort(tester)) {
             faults.add('$name: 「$words」 cut short with an ellipsis');
@@ -150,8 +150,7 @@ List<String> wrapped(
       }
     }
     // A market's arrow and its figure, as 「▲ 22,500」: the arrow alone on
-    // a line reads as nothing, whatever space is between (review 143
-    // MED-2).
+    // a line reads as nothing, whatever space is between.
     for (final move in _arrowed.allMatches(plain)) {
       final range = TextRange(start: move.start, end: move.end);
       if (linesOf(box, range) > 1) {
@@ -174,7 +173,7 @@ final _arrowed = RegExp(r'[▲▼]\s?[\d,.]+');
 /// The lines [range] of [box] is drawn on, told apart by where each
 /// character's middle sits: with the app's fonts the glyph box of a line
 /// is taller than the line, so each overlaps the next and their tops
-/// alone cannot tell the lines apart (review 128); runs in two fonts on
+/// alone cannot tell the lines apart; runs in two fonts on
 /// one line sit a few pixels apart, less than half a line.
 int linesOf(RenderParagraph box, TextRange range) {
   final middles = <double>[];
@@ -310,7 +309,7 @@ List<(String, String)> overlapping(
 /// Words cut short on screen, with an ellipsis, at their line limit, or
 /// clipped or faded on a line that does not wrap: with large text a
 /// name, a date, a figure, a button's word or a page's title read as
-/// 「飲…」 or 12,5 is a guess (A11Y-01).
+/// 「飲…」 or 12,5 is a guess.
 List<String> cutShort(WidgetTester tester) {
   final found = <String>[];
   for (final element in find.byType(RichText).evaluate()) {

@@ -142,7 +142,7 @@ foreach ($check in $selected) {
             # Shown as it runs, and kept to look for INCONCLUSIVE after;
             # written to build/timing.txt, passed or not, so the figures
             # of a gate over its limit, or passed on its second run
-            # (dart_test.yaml), are kept with the CI run (audit TST-01).
+            # (dart_test.yaml), are kept with the CI run.
             $timingOutput = @(& $driver @timingArguments | ForEach-Object { Write-Host $_; "$_" })
             $timingExit = $LASTEXITCODE
             New-Item -ItemType Directory -Force 'build' | Out-Null
@@ -158,13 +158,13 @@ foreach ($check in $selected) {
         if ($check.ContainsKey('Memory')) {
             # The memory gates, read through the VM service, which only
             # this run turns on; asked for by MEMORY_GATE, without which
-            # they are skipped: the heap a large book keeps once open
-            # (WP4-M1), then the most opening and a backup take while they
-            # run (memory_peak_gate_test.dart, WP4-L10; review 149 R149-3).
+            # they are skipped: the heap a large book keeps once open,
+            # then the most opening and a backup take while they
+            # run (memory_peak_gate_test.dart).
             # One after the other, each by its one file in a run of its
             # own, so neither's book nor garbage is in the other's figures:
             # `--tags memory` alone would load and compile every test file
-            # to find them (about 19 minutes, review 147 MED-3). Written
+            # to find them (about 19 minutes). Written
             # to build/memory.txt, passed or not, so the HEAP and PEAK
             # lines are kept with the CI run beside the timing gates'.
             $memoryGates = @('test/perf/heap_gate_test.dart', 'test/perf/memory_peak_gate_test.dart')

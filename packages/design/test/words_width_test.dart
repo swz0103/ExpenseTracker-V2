@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// [wordsWidth] lays each figure out once and keeps its width, so a row
 /// of figure cards built again with the same figures measures nothing,
-/// at 100% as at any text size (review 140, R140-7).
+/// at 100% as at any text size.
 void main() {
   Widget cards(List<String> figures, {double text = 1}) => MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(text)),
@@ -73,7 +73,7 @@ void main() {
     painter.dispose();
   });
 
-  testWidgets('review 155 R155-9: unscaled where asked, as words drawn '
+  testWidgets('unscaled where asked, as words drawn '
       'at their own size are, and kept apart from the scaled', (tester) async {
     late double unscaled;
     late double scaled;
@@ -114,7 +114,7 @@ void main() {
     expect(scaled, greaterThan(unscaled * 1.5));
   });
 
-  testWidgets('review 146 LOW-2: measured in bold where the phone draws '
+  testWidgets('measured in bold where the phone draws '
       'text bold, as Text is; kept apart from its colour', (tester) async {
     final widths = <double>[];
     Widget measure(TextStyle style, {bool bold = false}) => MediaQuery(

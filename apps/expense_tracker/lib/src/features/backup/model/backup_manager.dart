@@ -35,14 +35,13 @@ abstract interface class BackupManager implements LedgerKeys {
 
   /// How many backups the app keeps on the phone, and their size in
   /// bytes: each lineage's latest is never let go, so they grow with
-  /// each restore (review 134 #5); null where there are none to count,
-  /// or they cannot be (review 137 #5).
+  /// each restore; null where there are none to count,
+  /// or they cannot be.
   Future<({int count, int bytes})?> ownBackups();
 
   /// Told once a backup the app keeps on the phone was written and those
   /// it no longer keeps let go (the weekly one, made as a book is opened
-  /// or unlocked again), so what shows [ownBackups] counts again (review
-  /// 142 LOW-7).
+  /// or unlocked again), so what shows [ownBackups] counts again.
   Listenable get ownBackupsChanged;
 
   /// Keeps a backup of this ledger with its photos in the app's backup
@@ -57,7 +56,7 @@ abstract interface class KeepsNoFiles implements BackupManager {}
 
 /// Where 匯入與匯出 reads and saves files with [manager]: none for one
 /// that keeps no file, so an export is copied and an import pasted,
-/// rather than an export that silently does nothing (review 105, R105-4).
+/// rather than an export that silently does nothing.
 BackupManager? filesOf(BackupManager? manager) =>
     manager is KeepsNoFiles ? null : manager;
 

@@ -115,7 +115,7 @@ void main() {
     expect(details, contains(('折合新台幣', '1,000')));
   });
 
-  // R116-2: with 隱藏金額 on, the tiles under the hidden amount hide theirs
+  // With 隱藏金額 on, the tiles under the hidden amount hide theirs
   // too: the parts, the instalments, the shares, the fee and tax, the
   // worth in NT$ and what a transfer brought in.
   test('with amounts hidden, no tile writes an amount', () {

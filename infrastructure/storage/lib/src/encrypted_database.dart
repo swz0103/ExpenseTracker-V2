@@ -119,8 +119,8 @@ final class RowChange {
 ///
 /// Each statement it runs is prepared once a write, the first time it is
 /// asked for, and kept until the write ends ([_finish]): a write of a
-/// hundred thousand records prepares a handful, not one a record (review
-/// 156 R156-1). Its statements are its own: made, run and let go on the
+/// hundred thousand records prepares a handful, not one a record.
+/// Its statements are its own: made, run and let go on the
 /// one isolate that writes, within the one transaction.
 final class RowWriter {
   RowWriter._(this._db);
@@ -150,7 +150,7 @@ final class RowWriter {
 
   /// Whether the places the paged reads under way have read up to were
   /// brought in ([reachPagedReads]): once, before the first record this
-  /// write changes, within its transaction (review 154 R154-1).
+  /// write changes, within its transaction.
   bool _reached = false;
 
   /// Readies a change of records: [_requireOpen], then [_reached].
@@ -172,7 +172,7 @@ final class RowWriter {
 
   /// Keeps [body] as the record [id] on [shelf] at the place [seq] in the
   /// order kept ([StoredRow.seq]): where a record taken away stood, put
-  /// back there, as an undo does (D119). A record [id] already on [shelf]
+  /// back there, as an undo does. A record [id] already on [shelf]
   /// keeps its own place, as [put] keeps it; with [seq] held by another
   /// record, it is put in place as new, last.
   void putAt(String shelf, String id, String body, int seq) {
@@ -194,7 +194,7 @@ final class RowWriter {
   /// count of rows the statement before changed (`sqlite3_changes()`):
   /// that is one for the whole connection, and another thread using it
   /// (a paged read, a worker) may have run a statement in between, so
-  /// the record was kept on neither shelf (review 153 R153-1).
+  /// the record was kept on neither shelf.
   void move(String from, String to, String id, String body) {
     _changing();
     _sql(_dropRow).execute([to, id]);
@@ -298,8 +298,8 @@ final class EncryptedDatabase implements RowStore {
   /// debug build and in tests; a release build goes on, and the app
   /// keeps a note of it.
   ///
-  /// A file that is not a whole ledger is [StorageProblem.damaged]
-  /// (D94), never opened as a new, empty one: one of no bytes with no
+  /// A file that is not a whole ledger is [StorageProblem.damaged],
+  /// never opened as a new, empty one: one of no bytes with no
   /// write-ahead log beside it, or one whose length is not whole pages
   /// (cut short), or one SQLite finds corrupt as it is read. SQLCipher
   /// refuses the first page alike for a wrong key and for a damaged one
@@ -313,7 +313,7 @@ final class EncryptedDatabase implements RowStore {
   ///
   /// [written] is told once, after the first write of records through
   /// this connection is kept ([write], [writeApart]): what notes outside
-  /// the file that records were ever kept in it (D102). The write is kept
+  /// the file that records were ever kept in it. The write is kept
   /// whatever [written] does: should it throw (a disk full), the write
   /// still stands, the error goes to [writtenFailed], and [written] is
   /// told again after the next write.
@@ -340,7 +340,7 @@ final class EncryptedDatabase implements RowStore {
       // Here, with nothing else using the connection: every write brings
       // in where the paged reads are ([RowWriter]), so the tables are
       // there before the first. Their triggers come with the first read
-      // and go with the last (review 156 R156-1).
+      // and go with the last.
       _guarded(() => preparePagedReads(db));
       // Never below what the file already holds (SQLite's own rule).
       if (pageLimit != null) {
@@ -550,8 +550,7 @@ final class EncryptedDatabase implements RowStore {
   /// order first kept: a large book read a page at a time, so the app can
   /// draw between pages rather than wait for the whole book at once. Pass
   /// the last page's last [StoredRow.seq] for the next. [limit] is the
-  /// caller's page (the app's `readPage`), never a second one kept here
-  /// (review 152 R152-5).
+  /// caller's page (the app's `readPage`), never a second one kept here.
   List<StoredRow> rowsAfter(int after, {required int limit}) {
     _requireReadable();
     return [
@@ -574,8 +573,8 @@ final class EncryptedDatabase implements RowStore {
     try {
       _guarded(() => _transaction(_db, changes, counts: counts));
     } finally {
-      // What was put off while its transaction was open (review 157
-      // R157-1): never inside it, where a rollback would undo it.
+      // What was put off while its transaction was open:
+      // never inside it, where a rollback would undo it.
       _settlePaged();
       if (_closeAfter) _stopPaging();
     }
@@ -645,7 +644,7 @@ final class EncryptedDatabase implements RowStore {
   /// write of records ([write], [writeApart], [writingApart], or one in
   /// any [workApart]) throws a
   /// [StateError] here rather than land where the copy no longer looks,
-  /// and be lost without a word (review 147 MED-2). Reads go on.
+  /// and be lost without a word. Reads go on.
   void freeze() => _frozen = true;
 
   /// The copy [freeze] was for did not go in: writes are taken again.
@@ -701,11 +700,10 @@ final class EncryptedDatabase implements RowStore {
   /// store.
   ///
   /// Records it writes there ([ApartStore.writeWith], [ApartStore.write])
-  /// keep the rules of a [write] here, whatever work it is (review 160
-  /// R160-3: the opening drops what expired this way): refused with a
-  /// [StateError] while the store is [frozen], and `written`
-  /// ([EncryptedDatabase.open]) told once one is kept, even when the work
-  /// fails after it. A work that writes none tells nothing.
+  /// keep the rules of a [write] here, whatever work it is (the opening drops
+  /// what expired this way): refused with a [StateError] while the store is
+  /// [frozen], and `written` ([EncryptedDatabase.open]) told once one is kept,
+  /// even when the work fails after it. A work that writes none tells nothing.
   Future<T> workApart<T>(Future<T> Function(ApartStore store) work) async {
     _requireOpen();
     _revisionBefore = revision;
@@ -859,12 +857,12 @@ final class EncryptedDatabase implements RowStore {
   /// Reads the book a page at a time on a worker isolate, through this
   /// same connection, and runs [then] on that worker with it
   /// ([PagedSnapshot]): a backup of a large book keeps only a page of
-  /// its records alive at once, never the whole book (review 144
-  /// R144-3, PRF-05), and the records never come back to the caller's
+  /// its records alive at once, never the whole book,
+  /// and the records never come back to the caller's
   /// isolate.
   ///
   /// The store is never held: a save goes in at once, while it reads and
-  /// after (review 149 R149-1). What [then] sees is still one state of
+  /// after. What [then] sees is still one state of
   /// the book, the one the read started at: a record changed or dropped
   /// meanwhile, by any write of this connection, is kept aside as it was
   /// first and read so ([PagedStart]); a record put since is not read. A
@@ -881,18 +879,17 @@ final class EncryptedDatabase implements RowStore {
   /// Nothing it reads is of a write still open: a page waits while a
   /// transaction is open beside it, and is read again when one starts
   /// and changes anything in the middle of it, so a write rolled back
-  /// (a restore that fails on a full disk) is never sealed (review 151
-  /// R151-1). A record changed in a page already read is neither kept
-  /// aside nor counted against [aside] (R151-2), whichever isolate writes
-  /// it (review 154 R154-1). The worker only reads (review 153 R153-1):
+  /// (a restore that fails on a full disk) is never sealed.
+  /// A record changed in a page already read is neither kept
+  /// aside nor counted against [aside], whichever isolate writes
+  /// it. The worker only reads:
   /// where it has read up to it keeps in native memory, and each write
   /// brings it in ([reachPagedReads]), so with nothing written beside it
-  /// no page is read twice (R154-2).
+  /// no page is read twice.
   ///
   /// A statement that drops a table or an index is refused while a page
   /// is being read (SQLITE_LOCKED): an old journal's tables are dropped
-  /// only with no paged read under way ([letGoJournalApart], review 153
-  /// R153-2).
+  /// only with no paged read under way ([letGoJournalApart]).
   Future<T> readPaged<T>(
     Future<T> Function(PagedSnapshot snapshot) then, {
     int page = pagedReadPage,
@@ -967,7 +964,7 @@ final class EncryptedDatabase implements RowStore {
   /// into that transaction: what it changed before read new, the rest
   /// as it was, under the revision before it; and a rollback would take
   /// them back with it, the read going on with nothing kept aside and
-  /// its place never freed (review 157 R157-1). As a page waits for one
+  /// its place never freed. As a page waits for one
   /// open beside it, at most [most] ([pagedOpenWaitMost]): one never
   /// ended fails the read.
   Future<R> _untilQuiet<R>(Duration most, R Function() start) async {
@@ -991,7 +988,7 @@ final class EncryptedDatabase implements RowStore {
   /// may be looking at where a read is: [endPagedReads]), and no
   /// transaction is open on this isolate (a write's callback): a place
   /// freed there and its row brought back by a rollback would be read,
-  /// and freed again (review 157 R157-1); [write] settles once it is
+  /// and freed again; [write] settles once it is
   /// done. Tried again next time should it fail: never in the way of
   /// the work it follows.
   void _settlePaged() {
@@ -1070,11 +1067,11 @@ final class EncryptedDatabase implements RowStore {
   /// page and gives up the attempt. Only with no work apart using the
   /// connection (a statement here might otherwise fall into its
   /// transaction and be rolled back with it); work apart done asks again
-  /// through [close] (review 149 R149-2). With a transaction open here
+  /// through [close]. With a transaction open here
   /// (a write closing the store from its callback) the workers see the
   /// mark at once, through the one
   /// connection, but a rollback would take it back: asked again once a
-  /// write is done ([write]), or when a read ends (review 157 R157-1).
+  /// write is done ([write]), or when a read ends.
   void _stopPaging() {
     if (_pagingStopped || _paging == 0 || _apart != null) return;
     _guarded(() => stopPagedReads(_db));
@@ -1195,8 +1192,8 @@ final class EncryptedDatabase implements RowStore {
 }
 
 /// [EncryptedDatabase.readPaged] with [hooks] ([PagedHooks]): tests only,
-/// never exported (`storage.dart` hides it; review 153 R153-5), and
-/// flagged by the analyzer anywhere but a test (review 154 R154-4).
+/// never exported (`storage.dart` hides it), and
+/// flagged by the analyzer anywhere but a test.
 @visibleForTesting
 Future<T> readPagedWith<T>(
   EncryptedDatabase store,
@@ -1215,7 +1212,7 @@ Future<T> readPagedWith<T>(
 
 /// Settles [store]'s paged reads done, as it does after each ([readPaged]),
 /// and says how many are still to be forgotten (tests only: one is put
-/// off while a transaction is open; review 157 R157-1).
+/// off while a transaction is open).
 @visibleForTesting
 int settlePagedOf(EncryptedDatabase store) {
   store._settlePaged();
@@ -1226,7 +1223,7 @@ int settlePagedOf(EncryptedDatabase store) {
 @visibleForTesting
 Database connectionOf(EncryptedDatabase store) => store._db;
 
-/// Makes in [store] the journal of postings a version before D174 left
+/// Makes in [store] the journal of postings an older version left
 /// ([keepOldJournalIn]) (tests only): [intents] intents in its tables,
 /// and its meta when [marked].
 @visibleForTesting
@@ -1242,7 +1239,7 @@ void keepOldJournal(
 );
 
 /// The triggers on the records of [store]'s connection (tests only): none
-/// while no paged read is registered (review 156 R156-1).
+/// while no paged read is registered.
 @visibleForTesting
 List<String> triggersOf(EncryptedDatabase store) => [
   for (final row in store._db.select(
@@ -1258,7 +1255,7 @@ const keptPage = 1000;
 /// ranges of the index of `UNIQUE (shelf, id)` on either side of it,
 /// only the records it finds sorted into the order kept. `shelf <> ?`
 /// read every row of the table, the entries' bodies with them, to find
-/// the few hundred others (review 152 R152-1: 100,197 rows tested and
+/// the few hundred others (100,197 rows tested and
 /// 88 ms on SQLCipher at 100,000 entries; about 200 and 0.8 ms so).
 /// `+seq` keeps the order from choosing the plan: ordered by `seq`
 /// itself, the planner reads the table in that order, whole, again.
@@ -1268,7 +1265,7 @@ const rowsButQuery =
 /// How [ApartStore.ends] finds the first place in the order kept: at the
 /// start of the primary key, one row read. Where the last of a shelf's
 /// records begin was found by walking back over them from the end, half
-/// of a large book's entries (review 152 R152-1: 50,010 rows and 38 ms).
+/// of a large book's entries (010 rows and 38 ms).
 const firstPlaceQuery = 'SELECT min(seq) AS seq FROM rows';
 
 /// How [ApartStore.ends] finds the last place in the order kept, as
@@ -1347,7 +1344,7 @@ final class ApartStore implements RowStore {
   /// The records of [shelf] at places from [from] and before [before],
   /// in the order kept, read [page] at a time as they are gone through
   /// (through the primary key): what lets each go once read
-  /// keeps only a page of them alive (WP4-L10, PRF-04).
+  /// keeps only a page of them alive.
   Iterable<StoredRow> pagedOn(
     String shelf, {
     int from = 0,

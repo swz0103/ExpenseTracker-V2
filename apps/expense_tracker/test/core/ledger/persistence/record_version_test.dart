@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// R12 F1: a `_v` that is no version any app wrote is unreadable, never
+/// A `_v` that is no version any app wrote is unreadable, never
 /// thrown.
 void main() {
   int? versionIn(String v) =>

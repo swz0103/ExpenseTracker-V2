@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fuzz.dart';
 
-/// Review 93, R93-4: a tag's entries and a merchant's visits are read from
+/// A tag's entries and a merchant's visits are read from
 /// the month counts as they stand, the newest month first and each month
 /// as the book keeps it, with no sort. They must still come in
 /// [newestFirst] order: by day, the later written first on a day. A few

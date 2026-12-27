@@ -73,7 +73,7 @@ final class InvestmentFields {
             label: '股數',
             value: groupDigits(_f.shares),
             current: _boxed(PadField.shares, _f.shares == 0),
-            // What there is to sell (A56, F58).
+            // What there is to sell.
             under: switch (_f.heldShares) {
               final held? when sell => TradeWords.held(_f.ledger.shares(held)),
               _ => null,

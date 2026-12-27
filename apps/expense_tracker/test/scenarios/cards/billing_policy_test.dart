@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The cards the policy is asked about: the defaults, plain days, days
-/// changed from the next close on (review 85 #4) and a moved close.
+/// changed from the next close on and a moved close.
 final _cards = [
   const Account('plain', '預設', AccountKind.card, 0, dueDay: 15),
   const Account('days', '日常卡', AccountKind.card, 0, closingDay: 25, dueDay: 10),

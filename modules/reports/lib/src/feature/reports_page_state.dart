@@ -31,7 +31,7 @@ class ReportsPageState extends State<ReportsPage> {
   late var _period = ReportPeriod.of(ReportSpan.year, widget.book.view.today);
 
   /// The stretch picked on the chart: heard by the chart and its reading
-  /// alone, so a pick builds nothing else of the page (review 155 R155-4).
+  /// alone, so a pick builds nothing else of the page.
   final _stretch = ValueNotifier<int?>(null);
 
   @override
@@ -290,7 +290,7 @@ class ReportsPageState extends State<ReportsPage> {
         ?reportPlannedRow(book, report),
         for (final w in _flow(report, buckets, report.peak, byMonth))
           if (w is! SizedBox) w,
-        // Not only a page of zeros (UX-04).
+        // Not only a page of zeros.
         if (report.count == 0) _nothing,
       ]),
       1 => Sections([
@@ -431,7 +431,7 @@ class ReportsPageState extends State<ReportsPage> {
   );
 
   /// The period's net worth at its start and end and the change, and
-  /// what past stock values are priced at (D58).
+  /// what past stock values are priced at.
   List<Widget> _worthChange(Report report) {
     final book = widget.book;
     final change = report.worthNow - report.worthBefore;
@@ -455,7 +455,7 @@ class ReportsPageState extends State<ReportsPage> {
     return [
       // With large text the change goes under the sentence, so the
       // sentence's figures have the card's width and are not shrunk
-      // below six tenths beside it (review 132).
+      // below six tenths beside it.
       if (largeText(context))
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,7 +517,7 @@ class ReportsPageState extends State<ReportsPage> {
         ),
       ],
       // Refunds of earlier purchases that took a category below nothing:
-      // no block, so the blocks add up to what they say (review 48 #1).
+      // no block, so the blocks add up to what they say.
       for (final name in report.refunded)
         Padding(
           padding: const EdgeInsets.only(top: Space.s2, left: Space.s1),

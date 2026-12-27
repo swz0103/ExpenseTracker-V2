@@ -44,12 +44,12 @@ class ManualBackup extends StatelessWidget {
   );
 }
 
-/// How many backups the app keeps on the phone, and how big (review 134
-/// #5): counted away from the build, and not shown while counting, when
-/// there are none, or they cannot be counted (review 137 #5). Counted
-/// again only when it may have changed (review 139, LOW-5): once the
+/// How many backups the app keeps on the phone, and how big:
+/// counted away from the build, and not shown while counting, when
+/// there are none, or they cannot be counted. Counted
+/// again only when it may have changed: once the
 /// manager tells its own backups changed (the weekly one written as a
-/// book is opened or unlocked, review 142 LOW-7: on coming back to the
+/// book is opened or unlocked: on coming back to the
 /// app it may still be writing); a backup handed over by hand; another
 /// ledger's backups. Never each time the section is drawn anew.
 class OwnBackupsNote extends StatefulWidget {
