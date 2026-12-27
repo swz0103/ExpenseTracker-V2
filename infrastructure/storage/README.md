@@ -24,7 +24,7 @@
 
 **舊版留下的分錄**（`journal_let_go.dart`）：
 
-- 0.22.0 以前的 App 在同一個檔案裡記一份由紀錄算出的分錄（`account`、`account_key`、`intent_index`、`intent_stream`、`posting`、`month_sum`、`journal_owed` 七個表與 `journal.*` meta）；現在不建這些表，打開舊帳本時清掉。
+- 0.23.0 發布前的開發版曾在同一個檔案裡記一份由紀錄算出的分錄（`account`、`account_key`、`intent_index`、`intent_stream`、`posting`、`month_sum`、`journal_owed` 七個表與 `journal.*` meta）；現在不建這些表，打開舊帳本時清掉。
 - `holdsJournal`：看一眼還有沒有這些表或 meta（每表一列，任何大小都很快）。
 - `letGoJournalApart`（在 worker 上的 `letGoJournal`）：有內容時一個交易刪掉各表內容與 `journal.*` meta，記下 `journal.dropped`；沒有逐頁讀取、帳本也沒凍結時，再用一個交易拿掉各表（`DROP TABLE`），`VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功才拿掉記號；否則記號留著，下次再試。回傳 `JournalLetGo`（`cleared`、`compacted`）。冪等。
 - 測試用 `package:storage/old_journal.dart` 的 `keepOldJournal` 做出舊版留下的表與資料；它不從 `storage.dart` 匯出。

@@ -60,14 +60,13 @@ flowchart LR
 
 ## 舊版留下的分錄
 
-0.22.0 以前的版本在紀錄旁記一份由紀錄算出的分錄（`posting`、`month_sum`…）。現在紀錄是唯一的一份；打開這種帳本時，開帳回傳後才清掉它（`_letJournalGo`），不在開帳的路上。
+0.23.0 發布前的開發版曾在紀錄旁記一份由紀錄算出的分錄（`posting`、`month_sum`…）。現在紀錄是唯一的一份；打開這種帳本時，開帳回傳後才清掉它（`_letJournalGo`），不在開帳的路上。
 
 - 先在畫面 isolate 看一眼有沒有分錄表或 `journal.*` meta（`EncryptedDatabase.holdsJournal`）；有就在 worker 上清掉（`letGoJournalApart` → `letGoJournal`）。
 - 表裡有東西時，一個交易刪掉各表內容與 `journal.*` meta 並記下 `journal.dropped`；接著另一個交易 `DROP` 掉各表，再 `VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功才拿掉記號。
 - 失敗不擋開帳也不動紀錄：交易整個退回；`VACUUM` 失敗（手機空間不足）記號留著，下次開帳再試；有備份正在逐頁讀、或帳本正被複製時先只刪內容。錯誤寫診斷紀錄「分錄清除」；讀到損毀頁由紀錄重建帳本。
 - 清理進行中存檔會等它做完（同一條連線一次一個 worker），只發生在升級後第一次開帳。
 - 測試：`infrastructure/storage/test/journal_let_go_test.dart`、App 的 `test/scenarios/ledger/journal/journal_let_go_test.dart`。
-- 降回仍記分錄的舊版 App：它在開帳時建表並整本重放一次。
 
 ## 開帳時怎麼讀
 
