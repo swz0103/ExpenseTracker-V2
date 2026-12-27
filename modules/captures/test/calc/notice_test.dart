@@ -15,7 +15,7 @@ void main() {
     ),
   );
 
-  /// The sample a person gave (docs/ui-redesign/auto-import-samples.md).
+  /// The sample a person gave (modules/captures/SAMPLES.md).
   String told({
     String amount = r'NT$75元',
     String card = '1234',

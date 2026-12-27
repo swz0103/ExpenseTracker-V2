@@ -25,7 +25,7 @@ final class Notice {
 }
 
 /// The apps whose notices are read, each with how: a bank is added once
-/// there is a sample of its notices (docs/ui-redesign/auto-import-samples.md).
+/// there is a sample of its notices (modules/captures/SAMPLES.md).
 enum NoticeReader {
   cathay(
     'com.cathaybk.mymobibank.android',
