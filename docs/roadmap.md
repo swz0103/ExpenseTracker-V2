@@ -36,7 +36,7 @@
 | 6 | 從未執行的程式 | `uncovered.txt` 從 35 降到 5；剩下的是程式進入點與 Android 轉接（由 #5 覆蓋）與只在網頁預覽的部分 | ◐ |
 | 7 | 畫面中文字串（規則 B9） | 不另開工作：動到一個檔就把它的中文字搬進 words／messages 檔，目標 0.25.0 前降到 500 以下（[D170](decisions.md#d170)） | ◐ |
 | 8 | 模組邊界與 App 瘦身（ARC-05、ARC-03） | 各模組的公開入口與 `lib/src` 已定（[ADR-0016](adr/0016-module-entry-files.md)）。決定（[ADR-0017](adr/0017-new-data-for-the-redesign.md)）：ADR-0015 第二步的條件沒發生，資料層留在 App；改版的新資料各放一個新架。剩：條件成立時照 ADR-0015 搬 | ◐ 等條件 |
-| 9 | 畫面改版與新功能（[D209](decisions.md#d209)） | 每一頁、四個新功能、通知與桌面小工具、自動帶入都在 0.23.0 發布，規則寫在 [design/pages.md](design/pages.md)。剩：其他銀行的刷卡通知與帳單（要先有[樣本](../modules/captures/SAMPLES.md)）；首頁「今天」旁的「這個月記了 N / M 天」定案過但還沒做，要不要做等作者決定 | ◐ 等樣本與決定 |
+| 9 | 畫面改版與新功能（[D209](decisions.md#d209)） | 每一頁、四個新功能、通知與桌面小工具、自動帶入都在 0.23.0 發布，規則寫在 [design/pages.md](design/pages.md)。剩：其他銀行的刷卡通知與帳單（要先有[樣本](../modules/captures/SAMPLES.md)）；首頁的記帳天數不做（[D225](decisions.md#d225)） | ◐ 等樣本 |
 
 ## 需要作者
 
