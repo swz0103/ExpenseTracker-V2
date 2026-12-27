@@ -15,7 +15,7 @@ import 'package:vault/ledger_backup.dart';
 import '../support/held.dart';
 import '../support/many_entries_book.dart';
 
-/// WP9-D (PRF-05): the longest the screen's isolate is held while a book
+/// The longest the screen's isolate is held while a book
 /// of 300,000 entries is exported, imported, restored and backed up,
 /// each as the app does it, and an earlier version's journal let go, how
 /// long each takes in all. A bench, not a gate: one sample of each on a

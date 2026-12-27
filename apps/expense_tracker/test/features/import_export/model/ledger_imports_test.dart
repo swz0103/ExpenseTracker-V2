@@ -9,11 +9,11 @@ import 'package:ledger_import_export/ledger_import_export.dart' hide addImport;
 
 import '../../../support/seeded_book.dart' as seeded;
 
-/// The export as it was before review 86 (R86-1): every span a pass over
+/// The export as it was once written: every span a pass over
 /// the whole book, written on the screen's isolate with the book's own
 /// reads of its accounts. The golden the export apart is held to, byte
 /// for byte. A month is each day in the order written, as a year is
-/// (review 91, R91-5: it was the later written first).
+/// (it was the later written first).
 String _before(
   ImportBook book,
   ExportSpan span, {

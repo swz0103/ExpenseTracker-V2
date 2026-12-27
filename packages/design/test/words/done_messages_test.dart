@@ -1,10 +1,10 @@
 import 'package:design/words/done_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D82: what each note says once a change is made, a single sentence
-/// without 。 (D81).
+/// What each note says once a change is made, a single sentence
+/// without 。.
 void main() {
-  test('D78: removing an account says what of the trash goes with it', () {
+  test('removing an account says what of the trash goes with it', () {
     expect(trashedNamingNote(0), isNull);
     expect(trashedNamingNote(3), '「最近刪除」裡用到它的 3 筆會一起永久刪除');
   });

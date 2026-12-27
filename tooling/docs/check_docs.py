@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The repository's Markdown, checked without the network (TST-09).
+"""The repository's Markdown, checked without the network.
 
     python3 tooling/docs/check_docs.py        # from the repository root
 
@@ -9,20 +9,19 @@ Checks, and names each failure as `file:line: why`:
   or folder that exists, and a `#anchor` on a Markdown file to one of its
   headings (GitHub's anchors: lower case, punctuation dropped, spaces as
   hyphens, a repeated heading numbered);
-- every document under docs/ but an ADR opens with its `# ` title and a
+- every document under docs/ opens with its `# ` title and a
   `> ` summary line (docs/conventions.md, 寫法);
-- every ADR under docs/adr/ is in docs/README.md's table;
 - every repository path written as code (`docs/a.md`,
   `test/rules/layers_test.dart`, `layers_test`) names a file or folder
   that is there, so a document cannot keep naming a test that was
-  deleted (DOC-01): see [code_paths] for what is read as a path;
+  deleted: see [code_paths] for what is read as a path;
 - no paragraph, list item or table cell of a document read through
-  (docs/, the READMEs) is longer than [PARAGRAPH_MOST] characters
-  (DOC-06): a longer one is split into a list;
-- no document read through names a review by its number (評審 160,
-  R160-2, review 54): docs/conventions.md has the reason written
-  instead, since a reader has nowhere to look such a number up; the
-  release notes keep them;
+  (docs/, the READMEs) is longer than [PARAGRAPH_MOST] characters:
+  a longer one is split into a list;
+- no document names a decision or a review by its number (D142,
+  ADR-0011, 評審 160, R160-2, review 54): docs/conventions.md has the
+  reason written instead, since a reader has nowhere to look such a
+  number up;
 - the privacy policy's 「最後更新」 date is not older than the last
   commit that changed it (Play and its readers go by that date); not
   checked in a shallow clone, which does not know that commit.
@@ -61,15 +60,14 @@ PARAGRAPH_MOST = 400
 
 # The documents the paragraph limit holds: the pages under docs/ and
 # every README, CONTRIBUTING and SECURITY, written to be read through.
-# Left out: the release notes (history, kept as written; the long ones a
-# file each under docs/changelog/) and the records a test keeps beside
-# itself (known_defects/STATUS.md, thresholds.md).
-HISTORY = ('docs/CHANGELOG.md', 'docs/changelog/')
+# Left out: the release notes (history, kept as written) and the records
+# a test keeps beside itself (known_defects/STATUS.md, thresholds.md).
+HISTORY = 'docs/CHANGELOG.md'
 _READ_THROUGH = ('README.md', 'CONTRIBUTING.md', 'SECURITY.md')
 
 
 def _read_through(path):
-    if path.as_posix().startswith(HISTORY):
+    if path.as_posix() == HISTORY:
         return False
     return path.parts[0] == 'docs' or path.name in _READ_THROUGH
 
@@ -213,7 +211,7 @@ def check_links(root, files):
 def check_summaries(root, files):
     problems = []
     for path in files:
-        if path.parts[0] != 'docs' or path.parts[:2] == ('docs', 'adr'):
+        if path.parts[0] != 'docs':
             continue
         lines = [l for l in (root / path).read_text(encoding='utf-8').splitlines() if l.strip()]
         if not lines or not lines[0].startswith('# '):
@@ -221,22 +219,6 @@ def check_summaries(root, files):
         elif len(lines) < 2 or not lines[1].startswith('> '):
             problems.append(f'{path}:1: the title is followed by a `> ` summary line')
     return problems
-
-
-def check_adr_index(root, files):
-    index = root / 'docs' / 'README.md'
-    if not index.is_file():
-        return []
-    listed = {
-        pathlib.Path('docs', urllib.parse.unquote(t.partition('#')[0]))
-        for _, t in links(index.read_text(encoding='utf-8'))
-        if not _external(t)
-    }
-    return [
-        f'{path}:1: not in the ADR table of docs/README.md'
-        for path in files
-        if path.parts[:2] == ('docs', 'adr') and path not in listed
-    ]
 
 
 def repository_paths(root):
@@ -281,7 +263,7 @@ def code_paths(text):
     """(line number, path) of each code span of [text] read as a path of
     the repository: one word of path characters (no space, no `<名稱>`,
     no `*`) that either begins with a folder of [_PATH_ROOTS] (`lib/src`,
-    `docs/adr/`), or ends in a file kind of [_FILE_KINDS], or names a
+    `docs/design/`), or ends in a file kind of [_FILE_KINDS], or names a
     test (`layers_test`). A `:line` or `#anchor` after it is dropped.
     A path the phone or a build makes (`files/cloud/`, `update.json`)
     begins with no such folder and is not read."""
@@ -372,19 +354,22 @@ def check_paragraphs(root, files):
     return problems
 
 
-# A review named by its number: 評審 160, R160-2, review 54.
-_REVIEW_NUMBER = re.compile(r'評審\s*\d+|\bR\d+-\d+\b|\b[Rr]eview \d+')
+# A decision (D142, ADR-0011) or a review (評審 160) named by its number.
+# Not a rule's own name (`D3-function-length`) nor a colour (#D12A3B).
+_NUMBERED = re.compile(
+    r'(?<![A-Za-z0-9#])(?:D\d{2,3}(?![A-Za-z0-9-])|ADR-\d+|R\d+-\d+|[Rr]eview \d+)'
+    r'|評審\s*\d+'
+)
 
-def check_review_numbers(root, files):
+
+def check_numbers(root, files):
     problems = []
     for path in files:
-        if not _read_through(path):
-            continue
         text = (root / path).read_text(encoding='utf-8')
         for number, line in prose_lines(text, blank_code=False):
-            for match in _REVIEW_NUMBER.finditer(line):
+            for match in _NUMBERED.finditer(line):
                 problems.append(
-                    f'{path}:{number}: names a review ({match.group(0)}): '
+                    f'{path}:{number}: names a decision or review ({match.group(0)}): '
                     'write the reason itself (docs/conventions.md)'
                 )
     return problems
@@ -432,8 +417,8 @@ def check(root, files):
     ]
     return (
         check_links(root, files) + check_summaries(root, files)
-        + check_adr_index(root, files) + check_code_paths(root, files)
-        + check_paragraphs(root, files) + check_review_numbers(root, files)
+        + check_code_paths(root, files) + check_paragraphs(root, files)
+        + check_numbers(root, files)
         + check_privacy_date(root, files)
     )
 
@@ -445,7 +430,7 @@ def main():
         print(problem)
     if problems:
         sys.exit(f'{len(problems)} problems in {len(files)} Markdown files')
-    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long, no review is named by its number, the privacy policy is dated.')
+    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long, no decision or review is named by its number, the privacy policy is dated.')
 
 
 if __name__ == '__main__':

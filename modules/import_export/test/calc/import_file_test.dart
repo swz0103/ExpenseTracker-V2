@@ -37,8 +37,8 @@ void main() {
     expect(open.problems.single, contains('引號'));
   });
 
-  test('spending written plain or signed, read the way found or flipped '
-      '(D139, D140); a refund only at the same shop', () {
+  test('spending written plain or signed, read the way found or flipped; '
+      'a refund only at the same shop', () {
     final book = FakeBook(entries: [_spent('old', 300, shop: '全聯')]);
     const text =
         '日期,類型,金額,帳戶,分類,商家\n'
@@ -99,7 +99,7 @@ void main() {
     expect(plain.doubtful, isEmpty);
   });
 
-  test('review 80, 6: a positive 支出 the book would refuse as spending '
+  test('a positive 支出 the book would refuse as spending '
       'says why on its line, and is not offered as spending', () {
     final found = _csv(
       FakeBook(),
@@ -116,7 +116,7 @@ void main() {
     expect(found.readOtherWay({odd.id}).entries.single.type, EntryType.income);
   });
 
-  test('review 80, 1 (R80-P2): a positive 支出 booked as spending is '
+  test('a positive 支出 booked as spending is '
       'left out when the file is read again, not read as its refund', () {
     final book = FakeBook();
     const text =
@@ -135,7 +135,7 @@ void main() {
     expect(again.doubtful, isEmpty);
   });
 
-  test('review 83, 2: a same-day reversal of a purchase typed in by hand '
+  test('a same-day reversal of a purchase typed in by hand '
       'is booked as its refund, not left out as in the book', () {
     final bought = _spent('b', 80, shop: '別家');
     final book = FakeBook(entries: [bought]);
@@ -148,7 +148,7 @@ void main() {
     expect(found.skipped, 0);
     final back = found.entries.single;
     expect(back.refundOf, 'b');
-    // The same as the purchase, unmarked (R84-9): asked about, but read
+    // The same as the purchase, unmarked: asked about, but read
     // as its refund and ticked.
     expect(found.doubtful[back.id], (
       reason: importMaybeBookedWords(bought),
@@ -158,7 +158,7 @@ void main() {
     expect(found.ticked, {back.id});
   });
 
-  test('R84-9: spending a D147 build booked from a positive 支出 with no '
+  test('spending an older version booked from a positive 支出 with no '
       'mark is not taken back silently when the file is read again', () {
     // Booked by that build: spending of the line, with no mark.
     final flipped = _spent('f', 80, shop: '別家', note: '退貨');
@@ -177,7 +177,7 @@ void main() {
     // Kept through a choice of lines, and dropped with its line.
     expect(again.only({again.entries.indexOf(odd)}).ticked, {odd.id});
     expect(again.only({}).ticked, isEmpty);
-    // Left out, the purchase is marked as that line (review 88, R88-1);
+    // Left out, the purchase is marked as that line;
     // kept, nothing is marked.
     expect(again.only({}).marking.single.mark, EntryMark.readAsSpending);
     expect(again.only({}).marking.single.id, 'f');
@@ -201,8 +201,8 @@ void main() {
       expect(found.doubtful, isEmpty, reason: line);
       expect(found.ticked, isEmpty, reason: line);
     }
-    // Marked by this version, it is left out as in the book (review 80,
-    // 1), as before.
+    // Marked by this version, it is left out as in the book,
+    // as before.
     final marked = _csv(
       FakeBook(entries: [flipped.withLinks(mark: EntryMark.readAsSpending)]),
       text,
@@ -212,7 +212,7 @@ void main() {
     expect(marked.skipped, 1);
   });
 
-  test('review 88, R88-1: left out, the purchase is marked with the '
+  test('left out, the purchase is marked with the '
       'import, and the line is not asked again', () {
     final flipped = _spent('f', 80, shop: '別家', note: '退貨');
     const text =
@@ -234,7 +234,7 @@ void main() {
     );
   });
 
-  test('review 88, R88-2: a file holding the purchase too asks nothing, '
+  test('a file holding the purchase too asks nothing, '
       'in either order and with two purchases', () {
     for (final lines in [
       ['2026-10-03,支出,-80,現金,飲食日常,別家', '2026-10-03,支出,80,現金,飲食日常,別家'],
@@ -265,7 +265,7 @@ void main() {
     expect(two.ticked, hasLength(1));
   });
 
-  test('review 88, R88-3: only the purchase the line refunds is asked '
+  test('only the purchase the line refunds is asked '
       'about, and named', () {
     final other = _spent('q', 80, shop: '全聯');
     final older = Entry(
@@ -286,7 +286,7 @@ void main() {
     expect(found.doubtful, isEmpty);
   });
 
-  test('review 94, R94-1: the exact twin is taken back and asked about, '
+  test('the exact twin is taken back and asked about, '
       'whatever was written before it that day', () {
     final big = _spent('big', 200, shop: '別家', note: '飲料');
     final twin = _spent('twin', 80, shop: '別家', note: '午餐');
@@ -332,7 +332,7 @@ void main() {
     expect(found.doubtful, isEmpty);
   });
 
-  test('review 91, R91-4: a refund of a purchase of the file is left out '
+  test('a refund of a purchase of the file is left out '
       'with it', () {
     final found = _csv(
       FakeBook(),
@@ -359,7 +359,7 @@ void main() {
     expect(found.only({back, bought}).entries, hasLength(2));
   });
 
-  test('review 97, R97-1: answered once, a re-import asks nothing, in '
+  test('answered once, a re-import asks nothing, in '
       'either line order', () {
     final plain = _spent('p', 80, shop: '別家');
     final marked = _spent(
@@ -411,7 +411,7 @@ void main() {
     expect(own.skipped, 2);
   });
 
-  test('review 100, R100-1: a positive line has the marked entry first, '
+  test('a positive line has the marked entry first, '
       'in either line order', () {
     final marked = _spent(
       'm',
@@ -440,7 +440,7 @@ void main() {
     }
   });
 
-  test('review 100, R100-3: a 退款對象 not found leaves the line out, said '
+  test('a 退款對象 not found leaves the line out, said '
       'why, never on another purchase', () {
     const text =
         '日期,類型,金額,帳戶,分類,商家,編號,退款對象\n'
@@ -463,7 +463,7 @@ void main() {
     }
   });
 
-  test('review 83, 2: the spending a positive 支出 is booked as is marked, '
+  test('the spending a positive 支出 is booked as is marked, '
       'and the mark is what a later import finds', () {
     final book = FakeBook();
     final first = _csv(
@@ -479,7 +479,7 @@ void main() {
     expect(spent.mark, EntryMark.readAsSpending);
   });
 
-  test('review 83, 2: a purchase kept with no refund and a file of it and '
+  test('a purchase kept with no refund and a file of it and '
       'its refund, the refund first, adds the refund only', () {
     final book = FakeBook(entries: [_spent('b', 80, shop: '別家')]);
     final found = _csv(
@@ -493,7 +493,7 @@ void main() {
     expect(found.entries.single.refundOf, 'b');
   });
 
-  test('review 80, 1: a purchase and its refund kept are each left out '
+  test('a purchase and its refund kept are each left out '
       'when read again, in either order', () {
     for (final text in [
       '日期,類型,金額,帳戶,分類,商家\n'
@@ -525,7 +525,7 @@ void main() {
     }
   });
 
-  test('D147: in a signed file, a positive 支出 no purchase of the same '
+  test('in a signed file, a positive 支出 no purchase of the same '
       'shop takes back is left for the person, with why and both readings', () {
     final book = FakeBook(entries: [_spent('old', 300, shop: '全聯')]);
     const text =
@@ -568,7 +568,7 @@ void main() {
   test('a line the book holds is left out once for each it holds; one '
       'with an id the book or the file has is left out', () {
     // A line whose 編號 the book holds is that entry, no other line's
-    // (review 105, rule 1).
+    // (rule 1).
     final book = FakeBook(
       entries: [
         _spent('e1', 120, note: '午餐'),
@@ -774,14 +774,14 @@ void main() {
     );
     expect(found.problems, [
       ImportLineWords.skipped(2, ImportLineWords.transferInto),
-      // The book's rules, in its words (review 101, R101-3).
+      // The book's rules, in its words.
       ImportLineWords.skipped(3, 'issue:CardTransferOut'),
       ImportLineWords.skipped(4, 'issue:CardPaymentFee'),
       ImportLineWords.skipped(5, 'issue:ForeignTransferFee'),
       ImportLineWords.skipped(7, ImportLineWords.cardTrade),
       ImportLineWords.skipped(8, ImportLineWords.code),
       ImportLineWords.skipped(9, ImportLineWords.shares),
-      // In the file's order (review 105).
+      // In the file's order.
       ImportLineWords.skipped(11, ImportLineWords.short('2330')),
       contains('台幣金額'),
     ]);
@@ -790,7 +790,7 @@ void main() {
     expect(loan.recurring, 'r1');
     expect(found.categories.map((c) => c.name), contains('利息'));
     // Kept through a choice of lines: only() counts the fee's category
-    // as result() does (review 91, R91-3).
+    // as result() does.
     final onlyLoan = found.only({found.entries.indexOf(loan)});
     expect(onlyLoan.categories.map((c) => c.name), contains('利息'));
     // Every line kept: the very categories result() gave.
@@ -821,7 +821,7 @@ void main() {
       '2026-10-05,奇怪,30,現金,,\n',
     );
     // A 退款對象 not found (nope) is left out, not taken back from the
-    // latest purchase (review 100, R100-3).
+    // latest purchase.
     expect(found.entries.where((e) => e.isRefund), hasLength(2));
     expect(found.problems, hasLength(3));
     expect(found.problems[1], contains('nope'));
@@ -996,7 +996,7 @@ void main() {
     expect(why, unreadableColumnWords('稅', 'amount:notANumber'));
   });
 
-  test('review 79 #1: a slow frame does not eat the next slice', () {
+  test('a slow frame does not eat the next slice', () {
     var time = Duration.zero;
     final due = sliceDueOn(() => time);
     // Steps of 1 ms until a slice is spent, then a 12 ms frame drawn.

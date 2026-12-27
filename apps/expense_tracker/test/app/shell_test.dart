@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The app frame's part in the lock gate (work package 3.1): what back
+/// The app frame's part in the lock gate: what back
 /// does on the first screen, where a ledger reopened after a restore was
 /// given up starts, and telling the gate where the person is.
 void main() {
@@ -47,7 +47,7 @@ void main() {
     return pops;
   }
 
-  testWidgets('back on 總覽 puts the app behind and closes nothing (F67)', (
+  testWidgets('back on 總覽 puts the app behind and closes nothing', (
     tester,
   ) async {
     final pops = systemPops(tester);
@@ -84,7 +84,7 @@ void main() {
   });
 
   testWidgets('a ledger reopened after a restore was given up starts on the '
-      'page the person left from (F92)', (tester) async {
+      'page the person left from', (tester) async {
     final asked = <String>[];
     await show(
       tester,
@@ -136,7 +136,7 @@ void main() {
     expect(quick.value, isNull, reason: 'taken');
   });
 
-  testWidgets('FIX-R53e: an entry saved tells nothing that follows the '
+  testWidgets('an entry saved tells nothing that follows the '
       "book's settings and builds the shell no more", (tester) async {
     final ledger = demoLedger();
     await tester.pumpWidget(

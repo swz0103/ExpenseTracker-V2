@@ -37,12 +37,10 @@ final class CountedBuys extends ListBase<Entry> {
 void main() {
   final today = DateTime.utc(2026, 10, 9);
 
-  // Review 155 R155-2: a finger dragged along ten years of closes with a
+  // A finger dragged along ten years of closes with a
   // buy each month reads no buy, builds nothing but the reading and the
   // mark under the finger, and lays out no word.
-  testWidgets('R155-2: a drag reads no buy and builds only what moves', (
-    tester,
-  ) async {
+  testWidgets('a drag reads no buy and builds only what moves', (tester) async {
     final from = DateTime.utc(today.year - 10, today.month, today.day);
     final closes = PriceLine([
       for (var d = from; !d.isAfter(today); d = d.add(const Duration(days: 1)))

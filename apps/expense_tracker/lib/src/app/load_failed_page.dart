@@ -100,7 +100,7 @@ class LoadFailedPage extends StatelessWidget {
   );
 }
 
-/// The ledger's file is damaged (D94): set aside, never opened empty.
+/// The ledger's file is damaged: set aside, never opened empty.
 /// Restore a backup, try again, or copy the diagnostics to report it:
 /// before any book is open there is nowhere to save a file to.
 class DamagedBookPage extends StatelessWidget {

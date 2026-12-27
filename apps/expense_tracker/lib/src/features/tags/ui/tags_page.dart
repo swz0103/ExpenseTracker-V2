@@ -177,7 +177,7 @@ class _TagsPageState extends State<TagsPage> {
   );
 
   /// The merchants in the order [_by] puts them, those only on 預定
-  /// entries last, with no visit yet (review 94, R94-5).
+  /// entries last, with no visit yet.
   List<MerchantRank> _merchants() => merchantRanks(
     ledger.nameService.merchantStats,
     ledger.nameService.merchants,
@@ -193,8 +193,8 @@ class _TagsPageState extends State<TagsPage> {
   /// The page while nothing is sought.
   List<LineRun> _page() {
     // Every tag, those only on 預定 entries too: each can be opened from
-    // here (review 88, R88-5). Each read is kept per change of the
-    // entries (review 86, R86-3).
+    // here. Each read is kept per change of the
+    // entries.
     final years = tagYears(
       ledger.nameService.tagsByYear,
       thisYear: ledger.today.year,

@@ -10,7 +10,7 @@ import '../support/fake_book.dart';
 import '../support/import_accounts_oracle.dart';
 
 /// The accounts a CSV's lines are booked in, over many imports into one
-/// book (review 129): one or two source books read in turn (the second
+/// book: one or two source books read in turn (the second
 /// may give its accounts the first's ids, as two books' 現金 may share
 /// one), three imports each, of the whole book or of the month's lines
 /// alone; after each, the book renames (now and then to another's name)
@@ -202,7 +202,7 @@ void _history(Random r, Broken broken, String tag, {required bool collide}) {
       if (ranged && !held.contains(s.fileId)) continue;
       // Of an id the file gives two names, none of this one's lines the
       // book holds in the file: the book's account of the id is the
-      // other's, of its name now (review 125, R125-5).
+      // other's, of its name now.
       final told = exported.any(
         (e) =>
             heldIds.contains(e.id) &&

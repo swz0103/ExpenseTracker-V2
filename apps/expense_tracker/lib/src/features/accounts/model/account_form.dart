@@ -2,7 +2,7 @@
 // kind's fields and what each asks of the others (a loan's terms, its
 // plan and its 開始日 among them), read as one form.
 // Exception to models take what they use: the account form is the page's
-// state; it reads balances and writes accounts and entries (ADR-0013).
+// state; it reads balances and writes accounts and entries.
 
 import 'package:core/foundation_values.dart' show Currency;
 import 'package:core/money/amount_parser.dart';
@@ -53,7 +53,7 @@ final class AccountForm {
 
   final Ledger ledger;
 
-  /// The terms [old]'s loan keeps (D142); null for a new account.
+  /// The terms [old]'s loan keeps; null for a new account.
   static LoanTerms? _termsOf(Ledger ledger, Account? old) =>
       old == null ? null : ledger.loanOf(old.id);
 
@@ -65,7 +65,7 @@ final class AccountForm {
   final String _openingAtOpen;
 
   /// Every field as typed or chosen, to tell whether the form changed
-  /// since it opened (D83).
+  /// since it opened.
   List<Object?> get fields => [
     name,
     balance,
@@ -100,7 +100,7 @@ final class AccountForm {
   String balance;
 
   /// The opening as typed, what was owed at the start for a card or
-  /// loan (D134): what the account held before its first record.
+  /// loan: what the account held before its first record.
   String opening;
 
   /// A card's credit limit as typed.
@@ -133,7 +133,7 @@ final class AccountForm {
   LoanRepay repay;
   String? payFrom;
 
-  /// A loan's 開始日, the day of its first payment, as chosen (D135):
+  /// A loan's 開始日, the day of its first payment, as chosen:
   /// as its terms keep it, else the first payment into it; null for a
   /// new loan until chosen, which then starts at its first payment.
   DateTime? start;
@@ -208,8 +208,8 @@ final class AccountForm {
     return loan && n != null && n > 0 ? n : null;
   }
 
-  /// The loan's terms as typed, the months as kept while unchanged
-  /// (review 84, 1); null for any other account.
+  /// The loan's terms as typed, the months as kept while unchanged;
+  /// null for any other account.
   LoanTerms? get loanTerms => loan
       ? LoanTerms(
           rate: typedRate,
@@ -229,7 +229,7 @@ final class AccountForm {
         )
       : null;
 
-  /// The day the loan's terms last changed (review 76, 2): today when
+  /// The day the loan's terms last changed: today when
   /// its rate, months or way of paying back differ from those kept, else
   /// as kept; null for a new loan, whose terms hold from its start.
   DateTime? get _changedOn {
@@ -242,11 +242,11 @@ final class AccountForm {
 
   /// What the loan as typed costs; null while something is missing.
   LoanPlan? get plan => switch (old) {
-    // A loan being changed: on what it still owes over the months left
-    // (review 53, 2), the new rate applying to that.
-    // From the 開始日 as chosen (D135), and from the day the terms change
-    // as saving would keep it, as the loan's page counts (review 76, 2).
-    // The count as typed (D144) or worked out, as the loan's page reads it.
+    // A loan being changed: on what it still owes over the months left,
+    // the new rate applying to that.
+    // From the 開始日 as chosen, and from the day the terms change
+    // as saving would keep it, as the loan's page counts.
+    // The count as typed or worked out, as the loan's page reads it.
     final old? when start != null || keptAnchor != null => LoanProgress.of(
       ledger.balanceService.loanStanding(
         old,
@@ -283,7 +283,7 @@ final class AccountForm {
     return plainIn(account.kind.isDebt ? -opening : opening, account.currency);
   }
 
-  /// Whether the 期初餘額 field is shown (D134): on an account with
+  /// Whether the 期初餘額 field is shown: on an account with
   /// records in the book, where 目前餘額 writes a 對帳調整 instead. A new
   /// account's 目前餘額 is its opening.
   bool get opensApart {
@@ -291,11 +291,11 @@ final class AccountForm {
     return before != null && ledger.accountCommands.inBook(before.id);
   }
 
-  /// Whether the book has records dated before [old]'s first one (D134):
+  /// Whether the book has records dated before [old]'s first one:
   /// one more written back to then changes 目前餘額, which the opening
   /// can be changed to keep. Against the book's first day, which it
   /// keeps: read on each rebuild of the form, it does not look through
-  /// the book (review 69, 3).
+  /// the book.
   bool get backdatedAhead {
     final before = old;
     if (before == null) return false;
@@ -331,7 +331,7 @@ final class AccountForm {
 
   /// Whether the account's kind can no longer change: entries, deleted
   /// ones that may come back or recurring items name it, kept by the
-  /// rules of its kind (D125).
+  /// rules of its kind.
   bool get kindLocked {
     final before = old;
     return before != null && ledger.accountCommands.isUsed(before.id);
@@ -345,16 +345,16 @@ final class AccountForm {
   }
 
   /// Whether picking [next] asks first: an account already kept, with
-  /// nothing naming it, starts its balance and rules over (D125).
+  /// nothing naming it, starts its balance and rules over.
   bool asksBeforeKind(AccountKind next) =>
       old != null && next != kind && !kindLocked && kindOffered(next);
 
   /// The kind agreed to through [changeKind], for an account already
-  /// kept: a kind set any other way is not saved (D125).
+  /// kept: a kind set any other way is not saved.
   AccountKind? _kindAgreed;
 
   /// The kind picked. An account already kept starts over as the new
-  /// kind (D125): no balance, no credit limit, the usual billing days,
+  /// kind: no balance, no credit limit, the usual billing days,
   /// and in NT\$ when the kind is kept in NT\$ only. One with records
   /// keeps its kind ([kindLocked]).
   void changeKind(AccountKind next) {
@@ -378,10 +378,10 @@ final class AccountForm {
   bool get loan => kind == AccountKind.loan;
 
   /// Why the account cannot be saved yet; null when it can: the ledger's
-  /// write rules, which the save asks again (a loan's rate below nothing,
-  /// D116, or above 100%, D118, among them), then the rate, credit limit
+  /// write rules, which the save asks again (a loan's rate below nothing
+  /// or above 100% among them), then the rate, credit limit
   /// and discount as typed. A kind changed on an account already kept
-  /// only as [changeKind] changes it (D125).
+  /// only as [changeKind] changes it.
   String? get problem {
     final account = build();
     final found = accountIssues(
@@ -419,8 +419,8 @@ final class AccountForm {
       loan && rate.trim().isNotEmpty ? readRate(rate) : null;
 
   /// What is wrong with the loan's rate as typed when it is no number:
-  /// 「abc」 is said so rather than kept as no rate (D118); nor is
-  /// 「0.004」, less than the least rate kept (review 33). Null when it is
+  /// 「abc」 is said so rather than kept as no rate; nor is
+  /// 「0.004」, less than the least rate kept. Null when it is
   /// a number or left empty.
   String? get rateProblem => switch (_rateRead) {
     RateUnreadable() => loanRateUnreadable,
@@ -453,7 +453,7 @@ final class AccountForm {
 
   /// What is wrong with the balance as typed: 1000.5 on an NT\$ account,
   /// 8萬 or 1.234,5 is not a balance, and is said so rather than kept as
-  /// none (review 43 3). Null when it is fine or left empty.
+  /// none. Null when it is fine or left empty.
   String? get balanceProblem => typedProblem(
     parseAmount(balance, scale: Currency.scaleOf(_balanceCurrency)),
   );
@@ -533,7 +533,7 @@ final class AccountForm {
       limit: terms.limit,
       archived: before.archived,
       inNetWorth: counted,
-      // An account starting over as a card or loan (D125) is in NT\$.
+      // An account starting over as a card or loan is in NT\$.
       currency: foreignAllowed ? before.currency : homeCode,
       closes: before.closes,
       history: before.history,
@@ -580,7 +580,7 @@ final class AccountForm {
       return true;
     }
     ledger.accountCommands.updateAccount(account, loan: (to: loanTerms));
-    // A changed opening moves the balance with it (D134), as the
+    // A changed opening moves the balance with it, as the
     // balance left as it opened does not set it back.
     if (typedOpening != null || !_balanceTyped) return true;
     final typed = typedBalance;
@@ -590,11 +590,11 @@ final class AccountForm {
     return true;
   }
 
-  /// The 對帳調整 saving writes for the balance typed (D130): an account
+  /// The 對帳調整 saving writes for the balance typed: an account
   /// with records in the book keeps its past, so the difference is an
   /// entry dated today, as 對帳 writes it, and no statement closed nor
-  /// month gone by moves (review 51 1). Null for one with none, a
-  /// recurring item or the trash not counting (review 61 3), or in
+  /// month gone by moves. Null for one with none, a
+  /// recurring item or the trash not counting, or in
   /// another currency (no adjustment without a rate): its opening moves.
   Entry? _adjustment(Account account, {required String id}) {
     final typed = typedBalance;
@@ -616,7 +616,7 @@ final class AccountForm {
     if (old == null || problem != null) return null;
     final entry = _adjustment(build(), id: '');
     if (entry == null) return null;
-    // Signed as the field changes (review 63, 2): typing 1,500 where a
+    // Signed as the field changes: typing 1,500 where a
     // card owes 1,000 is +500, though the entry is spending.
     final change = typedBalance! - ledger.balanceService.balance(old!.id);
     final sign = (kind.isDebt ? -change : change) < 0 ? '−' : '+';

@@ -282,7 +282,7 @@ void main() {
         }
         final auto = [for (final i in items) i.copyWith(auto: true)];
         final b = bookOf(auto, history);
-        // More than one period waiting is listed first (D61): confirmed here.
+        // More than one period waiting is listed first: confirmed here.
         var runs = 0;
         while (runs < 20) {
           final due = b.recurringCommands.bookDue();
@@ -503,7 +503,7 @@ void main() {
                   continue;
                 }
                 if (x.statusOn(today) != RecurringPeriodStatus.due) continue;
-                // 入帳 on the calendar books the day it is pressed for (D66).
+                // 入帳 on the calendar books the day it is pressed for.
                 final booking = l.recurringService.booking(item, day: x.day);
                 if (booking.date != x.day) {
                   return '${item.id}: calendar offers 入帳 for ${d(x.day)} (status due) but it would book ${d(booking.date)}';
@@ -548,13 +548,13 @@ void main() {
     );
     expect(offered, greaterThan(0));
   });
-  test('Q7 (R87-1) every day the calendar calls 到期 is a day the service '
+  test('Q7 every day the calendar calls 到期 is a day the service '
       'still asks for, whatever today, the first month or movedBack', () {
     expectHolds(
       runProperty('Q7', (items, history) {
         final r = Random(items.length * 31 + history.length);
         // The first month as kept with an item, moved back by a booking
-        // dated before it (FIX-R51), or neither.
+        // dated before it, or neither.
         final kept = [
           for (final item in items)
             switch (r.nextInt(3)) {

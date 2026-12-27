@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
 
-/// 搜尋 (G1), from the magnifier on 首頁, in the app on the demo book.
+/// 搜尋, from the magnifier on 首頁, in the app on the demo book.
 void main() {
   final box = find.byType(EditableText);
   final action = find.byKey(Keys.emptyAction('search'));

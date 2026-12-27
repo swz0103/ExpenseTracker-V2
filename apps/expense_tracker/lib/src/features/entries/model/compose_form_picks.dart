@@ -2,7 +2,7 @@ import '../../../core/ledger/ledger.dart';
 import 'compose_form.dart';
 
 // What the person picked themselves on a tab, which a merchant picked
-// after leaves as it is (ENT-05).
+// after leaves as it is.
 
 final _accountPicked = Expando<bool>('accountPicked');
 final _categoryPicked = Expando<bool>('categoryPicked');
@@ -14,7 +14,7 @@ extension Picks on ComposeForm {
   set categoryPicked(bool picked) => _categoryPicked[this] = picked;
 
   /// Whether the person picked the account on this tab: kept with a form
-  /// put aside, and picked again when it comes back (review 109, R109-4).
+  /// put aside, and picked again when it comes back.
   bool get accountPicked => _accountPicked[this] ?? false;
   set accountPicked(bool picked) => _accountPicked[this] = picked;
 
@@ -25,7 +25,7 @@ extension Picks on ComposeForm {
   }
 
   /// The usual entry last tapped: what it filled in, another tapped after
-  /// it takes the place of, while what the person typed stays (A56, F17).
+  /// it takes the place of, while what the person typed stays.
   Entry? get startedFrom => _startedFrom[this];
   set startedFrom(Entry? entry) => _startedFrom[this] = entry;
 
@@ -42,7 +42,7 @@ extension Picks on ComposeForm {
   /// A merchant picked: on a new entry, the category it was last filed
   /// under comes with it (unless split), and the account it was paid
   /// from, while that account is open and in the same currency. An
-  /// account or category the person already picked stays (ENT-05).
+  /// account or category the person already picked stays.
   void pickMerchant(String name) {
     merchant = name;
     if (editing != null) return;

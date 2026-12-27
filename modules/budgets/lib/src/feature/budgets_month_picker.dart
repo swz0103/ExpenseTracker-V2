@@ -48,9 +48,9 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
   late var _year = widget.chosen.year;
 
   /// The shown year's twelve months, kept until the year, the book or
-  /// its day moves on: a rebuild reads none of them again (review 101,
-  /// R101-10). The book is in the key as itself too: another book's
-  /// revision may be the same number (review 117, R117-4).
+  /// its day moves on: a rebuild reads none of them again.
+  /// The book is in the key as itself too: another book's
+  /// revision may be the same number.
   List<BudgetMonth> _months = const [];
   (int, int, DateTime, BudgetBook)? _monthsFor;
 

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
 
-/// D82: a budget taken away is told with 復原, which puts it back as it
+/// A budget taken away is told with 復原, which puts it back as it
 /// was, where it stood.
 void main() {
   Ledger book() => ledgerOf(
@@ -29,7 +29,7 @@ void main() {
     );
   });
 
-  test('R34: the undo leaves a budget set on it since as it is', () {
+  test('the undo leaves a budget set on it since as it is', () {
     final l = book();
     final undo = l.budgetCommands.removeBudget('交通')!;
     l.budgetCommands.setBudget('交通', 5000);
@@ -40,7 +40,7 @@ void main() {
     );
   });
 
-  group('D128: a new limit counts from the month it is set', () {
+  group('a new limit counts from the month it is set', () {
     test('the months before keep theirs; changed again the same month, '
         'no second step', () {
       var now = day(2026, 10, 4);
@@ -89,7 +89,7 @@ void main() {
     expect(book().budgetCommands.removeBudget('娛樂'), isNull);
   });
 
-  test('a limit of 0 is a step like any other (review 81 #3)', () {
+  test('a limit of 0 is a step like any other', () {
     var now = day(2026, 10, 4);
     final l = ledgerOf(today: now, clock: () => now);
     l.budgetCommands.setBudget('飲食', 5000);
@@ -114,7 +114,7 @@ void main() {
   });
 
   test('a budget kept without a start keeps none when its share is '
-      'changed (review 85 #2)', () {
+      'changed', () {
     Entry food(String id, int month, int amount) => entryOf(
       id,
       day(2026, month, 5),
@@ -143,7 +143,7 @@ void main() {
   });
 
   test('a carry turned on or off counts from this month, and turned back in '
-      'it leaves no turn (A56, G13)', () {
+      'it leaves no turn', () {
     final l = ledgerOf(
       today: day(2026, 12, 2),
       budgets: const [Budget('飲食', 1000)],

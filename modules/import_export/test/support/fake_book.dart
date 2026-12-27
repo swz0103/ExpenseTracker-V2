@@ -108,7 +108,7 @@ final class FakeBook implements ImportBook {
   }
 
   /// As the ledger keeps it ([ImportBook.inMonth]): newest day first,
-  /// the later written first within a day (review 91, R91-6).
+  /// the later written first within a day.
   @override
   List<Entry> inMonth(int year, int month) {
     final month0 =
@@ -165,14 +165,14 @@ final class FakeBook implements ImportBook {
       return SplitTotalMismatch(entry.amount - parts);
     }
     // The book's rules of a transfer that need its accounts, which the
-    // import leaves to the book (review 101, R101-3).
+    // import leaves to the book.
     Account? named(String? id) =>
         [...accounts, ...opening].where((a) => a.id == id).firstOrNull;
     final from = named(entry.account);
     final to = named(entry.to);
     if (entry.type == EntryType.transfer) {
       // As the ledger refuses (entryIssues): a test never takes in a
-      // transfer the app would leave out (review 118, R118-1).
+      // transfer the app would leave out.
       if (entry.account == entry.to) return const SameAccountTransfer();
       if (from?.kind == AccountKind.card) return const CardTransferOut();
       if (entry.fee > 0 && from != null && from.currency != homeCode) {
@@ -182,8 +182,7 @@ final class FakeBook implements ImportBook {
         return const CardPaymentFee();
       }
       // Into an account of another currency, an account added by this
-      // import among them ([opening]), without what it received (review
-      // 131, R131-5).
+      // import among them ([opening]), without what it received.
       if (to != null &&
           to.currency != (from?.currency ?? homeCode) &&
           entry.received == null) {

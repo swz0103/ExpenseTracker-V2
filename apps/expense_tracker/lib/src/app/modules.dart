@@ -317,7 +317,7 @@ void installModules(Contributions contributions, ModuleHost host) {
       entrySpoken: entrySpoken,
       entryTone: entryTone,
       boardTooOld: boardTooOldWords,
-      // Over the import's cap: not copied in, so not read (review 60).
+      // Over the import's cap: not copied in, so not read.
       fileTooLarge: (error) =>
           error is PickedFileTooLarge ? error.maxBytes : null,
       readApart: readApart,

@@ -1,4 +1,4 @@
-/// Review 22 finding 3: the chart's months of closes are kept sealed with
+/// The chart's months of closes are kept sealed with
 /// the ledger's key, in one file that names no stock; a file another key
 /// sealed (after a restore or a reset) or the plain folder of an older
 /// version is taken away as the ledger opens.
@@ -137,7 +137,7 @@ void main() {
   });
 
   test('a file the phone cannot read is kept, and not written over this '
-      'run; it is read again the next (review 27 finding 6)', () async {
+      'run; it is read again the next', () async {
     await PriceMonths(directory, seal: box.seal, open: box.open).write(august);
     final before = sealed().readAsBytesSync();
     final months = PriceMonths(directory, seal: box.seal, open: box.open);

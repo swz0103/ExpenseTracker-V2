@@ -88,9 +88,7 @@ void main() {
     expect(opened, [LoansPages.debts]);
   });
 
-  testWidgets('its button never says 沒有欠款 beside a loan (A56, G19)', (
-    tester,
-  ) async {
+  testWidgets('its button never says 沒有欠款 beside a loan', (tester) async {
     final c = Contributions();
     LoansModule.install(c, const ModuleHost(), debts: _reads, looks: _looks);
     final more = c.of(ShellPoints.moreEntries).single;

@@ -24,7 +24,7 @@ import java.net.URL
  * lists while shares are held, the bank's rates while an account is in
  * another currency) and stops the job when it needs neither; it runs on
  * any network, never on a low battery, and a run the network cut short is
- * tried again after a growing wait ([BackgroundWork]; AND-05).
+ * tried again after a growing wait ([BackgroundWork]).
  */
 class MarketWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -121,7 +121,7 @@ internal object MarketCache {
      * than [limit] bytes, as the app's transport refuses it: read a piece
      * at a time ([CappedCopy.capped]), so a body past the cap is never
      * held whole. Written to the cache as it came, it reads as the app's
-     * own fetch would (review 155, R155-8: counted in characters, a list
+     * own fetch would (counted in characters, a list
      * of Chinese names could be three times the app's cap).
      */
     fun readCapped(input: java.io.InputStream, limit: Int = LIMIT): ByteArray? = try {

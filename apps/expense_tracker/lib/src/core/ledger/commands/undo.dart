@@ -1,7 +1,7 @@
 import '../models/models.dart';
 
 /// How to take back a change just made, from the 復原 of the note that
-/// tells it (D82): what can be undone is not asked first. Meant to run
+/// tells it: what can be undone is not asked first. Meant to run
 /// once, right after; a record changed again since is left as it is.
 typedef Undo = void Function();
 

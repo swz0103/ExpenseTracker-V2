@@ -1,5 +1,5 @@
 // A write on the ledger's store while LedgerVault.resetKeys copies it,
-// after the records were read and before the swap (review 147 MED-2): it
+// after the records were read and before the swap: it
 // is refused, never kept where the copy no longer looks and lost.
 import 'dart:io';
 
@@ -80,7 +80,7 @@ void main() {
   });
 
   test('an opening closed changes no keys: the keyring the ledger was '
-      'opened with since stays (review 147 MED-1)', () async {
+      'opened with since stays', () async {
     final (vault, open) = await opened('closed');
     open.close();
     final kept = vault.keyringFile.readAsStringSync();
@@ -91,7 +91,7 @@ void main() {
     expect(vault.keyringFile.readAsStringSync(), kept);
   });
 
-  // Review 147's probe: written at 0, 1, 5 and 20 ms into the reset, the
+  // Written at 0, 1, 5 and 20 ms into the reset, the
   // write is kept in the new store, or refused; never taken and lost.
   for (final ms in [0, 1, 5, 20]) {
     test('a write $ms ms into a reset is kept or refused', () async {

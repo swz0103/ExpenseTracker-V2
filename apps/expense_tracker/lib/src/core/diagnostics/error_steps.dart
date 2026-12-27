@@ -33,7 +33,7 @@ abstract final class ErrorSteps {
   /// written: the network is asked instead.
   static const marketCache = '行情快取';
 
-  /// The bank's rate board came back but could not be read (F22): the
+  /// The bank's rate board came back but could not be read: the
   /// rates kept stay.
   static const rateBoard = '讀取匯率牌告';
 
@@ -105,10 +105,10 @@ abstract final class ErrorSteps {
   static const screenPrivacy = '螢幕隱私';
 
   /// A journal of postings an earlier version kept could not be let go,
-  /// or its room given back (D174): tried again at the next opening.
+  /// or its room given back: tried again at the next opening.
   static const journalLetGo = '分錄清除';
 
-  /// The trash's count of time (TrashClock, COR-03) could not be kept
+  /// The trash's count of time (TrashClock) could not be kept
   /// beside the book: it goes on from the count kept before, letting go
   /// of less; or the phone's uptime could not be read.
   static const trashExpiry = '最近刪除的保留日';
@@ -125,67 +125,66 @@ abstract final class ErrorSteps {
   static const startScreen = '啟動：第一個畫面';
 
   /// The phone's SQLite is built without threads, so a backup's read on
-  /// a worker is not kept apart from the app's own (D41).
+  /// a worker is not kept apart from the app's own.
   static const storeThreading = '啟動：資料庫執行緒模式';
 
   /// The copy of a book kept before its upgrade could not be written, or
-  /// the person went on without it (D19).
+  /// the person went on without it.
   static const upgradeBackup = '升級前備份';
 
   /// The fingerprint of the rows set aside last told could not be read
-  /// or kept: the notice is given again (D18).
+  /// or kept: the notice is given again.
   static const quarantineNotice = '隔離提示';
 
-  /// A backup of keys a reset replaced could not be listed or taken away
-  /// (D15).
+  /// A backup of keys a reset replaced could not be listed or taken away.
   static const oldKeyBackups = '舊金鑰的備份';
 
   /// Rows of the book set aside as it opened, how many (no contents).
-  /// The ledger's file found damaged, set aside for a backup (D94).
+  /// The ledger's file found damaged, set aside for a backup.
   static const bookDamaged = '帳本檔案損毀';
 
   /// The ledger's file made again from its records, its journal's tables
-  /// found damaged (D102).
+  /// found damaged.
   static const journalRebuilt = '分錄重建';
 
-  /// The note that the journal's tables were found damaged (D102), so
+  /// The note that the journal's tables were found damaged, so
   /// the next opening makes the book again, could not be written (the
   /// book is still made again now), or could not be let go of once the
-  /// book was made again (the next opening makes it again; review 28).
+  /// book was made again (the next opening makes it again).
   static const journalDamagedNote = '分錄損毀標記';
 
-  /// The ledger's file, made again from its records (D102), could not be
+  /// The ledger's file, made again from its records, could not be
   /// opened just then: it is kept, and the lock screen opens it again.
   static const rebuiltNotOpened = '重建後打開帳本';
 
-  /// Making the ledger's file again from its records (D102) failed before
+  /// Making the ledger's file again from its records failed before
   /// the copy was put in place (a disk full, say): the file is kept as
-  /// it was, and made again at the next opening (D113).
+  /// it was, and made again at the next opening.
   static const salvageNotMade = '重建帳本未完成';
 
   /// The second worker a large book's opening decodes half its entries
   /// on could not be started, or failed: the book opened all the same,
-  /// that half decoded on the first (review 24).
+  /// that half decoded on the first.
   static const openingHelper = '打開帳本：第二個工作執行緒';
 
-  /// The note that records were kept in the ledger's file (D102) could
+  /// The note that records were kept in the ledger's file could
   /// not be written as a write was kept: the write stands, and the note
   /// is tried again at the next write and the next opening.
   static const recordsKeptNote = '帳本寫入標記';
 
-  /// A close or rate fetched that was doubted and set aside (D95).
+  /// A close or rate fetched that was doubted and set aside.
   static const doubtfulQuote = '可疑的行情';
 
   /// The book could not be opened, as the lock screen or the app's start
   /// opened it.
   static const bookOpen = '打開帳本';
 
-  /// A record book step 9 could not read as it put old shapes right
-  /// (D153): left as it is, for the opening to read or set aside.
+  /// A record book step 9 could not read as it put old shapes right:
+  /// left as it is, for the opening to read or set aside.
   static const oldShapes = '自動修正舊資料';
 
   // The steps below each say what the person was doing, or what the app
-  // did for them, when it failed (review 115 R115-4).
+  // did for them, when it failed.
 
   /// The home-screen shortcuts could not be listened for.
   static const quickActions = '捷徑';

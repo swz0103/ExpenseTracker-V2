@@ -4,7 +4,7 @@ import 'compose_form.dart';
 // 拆分: an entry's parts by category, and the ends of a transfer or trade.
 
 /// How many categories the row under the amount shows: as many as fit
-/// without sliding (review 50 6).
+/// without sliding.
 const categoryRowSize = 4;
 
 extension Splitting on ComposeForm {
@@ -52,7 +52,7 @@ extension Splitting on ComposeForm {
         !open.contains(other)) {
       return;
     }
-    // An amount typed stays, in its unit (A56, F17).
+    // An amount typed stays, in its unit.
     final typed = amountTyped, unit = currency;
     startedFrom = entry;
     account = entry.account;

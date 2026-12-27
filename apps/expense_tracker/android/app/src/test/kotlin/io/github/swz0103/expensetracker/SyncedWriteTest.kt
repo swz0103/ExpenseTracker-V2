@@ -11,7 +11,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
-/** The one way a file is put in place beside and renamed over (review 160, R160-5). */
+/** The one way a file is put in place beside and renamed over. */
 class SyncedWriteTest {
     @get:Rule
     val folder = TemporaryFolder()

@@ -1,5 +1,5 @@
-// Review 76's probe of paymentsMade, kept as properties (FIX-R52): every
-// case the review found wrong, and 3,000 random schedules on which the
+// paymentsMade as properties: every
+// case once found wrong, and 3,000 random schedules on which the
 // count must be what was paid, with and without the loan's amount.
 import 'package:ledger_accounts/model/loan_terms.dart';
 
@@ -105,7 +105,7 @@ Booked book({
 Matcher near(int bank) => inInclusiveRange(bank - 3, bank + 3);
 
 void main() {
-  test('R76-1 (A): a first booked payment two days early counts', () {
+  test('a first booked payment two days early counts', () {
     for (final repay in [LoanRepay.even, LoanRepay.principal]) {
       for (final borrowed in [null, 1000000]) {
         for (final (n, off) in [(1, -2), (12, -2), (12, 0)]) {
@@ -128,7 +128,7 @@ void main() {
     }
   });
 
-  test('R76-2 (B/C): a rate changed mid-loan counts from the change', () {
+  test('a rate changed mid-loan counts from the change', () {
     for (final (r1, r2) in [(300, 200), (131, 206)]) {
       const p = 1000000, months = 240, change = 60;
       final first = loanSchedule(
@@ -164,7 +164,7 @@ void main() {
     }
   });
 
-  test('R76-2: terms changed before the first payment booked change '
+  test('terms changed before the first payment booked change '
       'nothing', () {
     final r = book(
       p: 1000000,
@@ -179,7 +179,7 @@ void main() {
     expect(r.made, r.truth);
   });
 
-  test('R76-2: a change with no payment since counts the calendar to it, '
+  test('a change with no payment since counts the calendar to it, '
       'then leaves the days after it overdue', () {
     final s = loanSchedule(
       amount: 120000,
@@ -213,7 +213,7 @@ void main() {
     );
   });
 
-  test('R76-3 (E/F), D151: with no count of its own, a lump sum after the '
+  test('with no count of its own, a lump sum after the '
       'month\'s payment settles no period and lowers what is left', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
@@ -237,9 +237,9 @@ void main() {
       paid: paid,
       terms: (owed: owed, rate: rate, months: months, repay: LoanRepay.even),
     );
-    // Not dozens (review 89, 4), nor one (review 92, 3).
+    // Not dozens, nor one.
     // Period 12 was paid on its day: nothing is due when the lump comes,
-    // so it settles no period (review 92, 3), as the bank counts.
+    // so it settles no period, as the bank counts.
     expect(count, 12);
     final plan = currentLoanPlan(
       owed: owed,
@@ -274,7 +274,7 @@ void main() {
     );
   });
 
-  test('R76-4 (D): payments booked whole count their principal only', () {
+  test('payments booked whole count their principal only', () {
     const p = 1000000, rate = 200, months = 240;
     final s = loanSchedule(
       amount: p,
@@ -297,7 +297,7 @@ void main() {
       expect(r.made, r.truth, reason: 'after $n');
     }
     // One beyond its period's payment pays its period; the rest is
-    // principal paid ahead, no period (D149).
+    // principal paid ahead, no period.
     final count = paymentsMade(
       _start,
       due(0).add(const Duration(days: 1)),
@@ -307,7 +307,7 @@ void main() {
     expect(count, 1);
   });
 
-  test('R76-5 (H): a last period paid nine tenths leaves a last plan', () {
+  test('a last period paid nine tenths leaves a last plan', () {
     const rate = 0, months = 12;
     final paid = <LoanPayment>[
       for (var i = 0; i < 11; i++) (day: due(i), amount: 10000),
@@ -349,7 +349,7 @@ void main() {
     );
   });
 
-  test('R76 (G): random schedules, payments near their days, count what '
+  test('random schedules, payments near their days, count what '
       'was paid', () {
     final rng = Random(76);
     final wrong = <String>[];
@@ -385,7 +385,7 @@ void main() {
     expect(wrong, isEmpty, reason: wrong.take(6).join('\n'));
   });
 
-  test('R76 (G): random rate changes, counted from the day typed in', () {
+  test('random rate changes, counted from the day typed in', () {
     final rng = Random(762);
     final wrong = <String>[];
     for (var t = 0; t < 1000; t++) {

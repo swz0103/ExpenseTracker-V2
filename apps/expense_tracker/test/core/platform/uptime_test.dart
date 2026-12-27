@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/core/platform/uptime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 139 LOW-3: the trash is told whether the uptime is the phone's
+/// The trash is told whether the uptime is the phone's
 /// or this run of the app standing in.
 void main() {
   tearDown(AppUptime.reset);

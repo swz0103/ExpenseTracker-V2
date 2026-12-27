@@ -129,7 +129,7 @@ void main() {
     });
   });
 
-  test('a mark is kept through a copy (D52)', () {
+  test('a mark is kept through a copy', () {
     final e = Entry(
       id: 'r',
       date: _day,
@@ -143,8 +143,7 @@ void main() {
     expect(e.inGroup('g').mark, EntryMark.reward);
   });
 
-  test('what arrived is what was received, else the amount '
-      '(mutation review 11)', () {
+  test('what arrived is what was received, else the amount ', () {
     Entry transfer({int? received}) => Entry(
       id: 't',
       date: DateTime.utc(2026, 10, 4),
@@ -159,7 +158,7 @@ void main() {
   });
 
   test('a capital reduction settles its whole amount, a dividend less the '
-      'premium (mutation review 11)', () {
+      'premium', () {
     Entry dividend(int shares) => Entry(
       id: 'd',
       date: DateTime.utc(2026, 10, 4),
@@ -176,7 +175,7 @@ void main() {
   });
 
   test('a part of a foreign spending is worth that part of its worth at '
-      'home (review 43 #6)', () {
+      'home', () {
     final whole = Entry(
       id: 'e',
       date: DateTime.utc(2026, 10, 4),
@@ -195,7 +194,7 @@ void main() {
     expect(whole.inGroup('g', amount: 10000).home, 3200);
   });
 
-  test('D131: a loan repayment\'s interest is spending under 利息, and '
+  test('a loan repayment\'s interest is spending under 利息, and '
       'follows the category renamed', () {
     final pay = TransferDrafts(
       main: 'bank',
@@ -218,7 +217,7 @@ void main() {
     expect(plain.withCategory('x', from: interestCategory).feeAs, isNull);
   });
 
-  test('D144: a repayment keeps the period it pays through every change', () {
+  test('a repayment keeps the period it pays through every change', () {
     final pay = TransferDrafts(
       main: 'bank',
       today: DateTime.utc(2026, 10, 4),
@@ -270,7 +269,7 @@ void main() {
     );
   });
 
-  group('D154: a reconciliation adjustment is neither spending nor income', () {
+  group('a reconciliation adjustment is neither spending nor income', () {
     Entry adjustment(
       EntryType type, {
       String? category,
@@ -293,7 +292,8 @@ void main() {
       parts: parts,
     );
 
-    test("D130's shape, either way, as 對帳 writes it and old books hold it", () {
+    test('the shape of an adjustment, either way, as 對帳 writes it and old '
+        'books hold it', () {
       for (final type in [EntryType.expense, EntryType.income]) {
         final e = adjustment(type);
         expect(e.isReconciliation, isTrue, reason: '$type');
@@ -323,7 +323,7 @@ void main() {
     });
   });
 
-  test('D154: one marked a reconciliation is one whatever its note or '
+  test('one marked a reconciliation is one whatever its note or '
       'category; another mark, or a transfer, is not', () {
     Entry marked(
       EntryType type, {
@@ -347,7 +347,7 @@ void main() {
       expect((e.spending, e.earning), (0, 0));
     }
     expect(marked(EntryType.transfer).isReconciliation, isFalse);
-    // D130's shape under another mark is that mark's.
+    // That shape under another mark is that mark's.
     final reward = marked(
       EntryType.income,
       note: reconcileNote,

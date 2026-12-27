@@ -1,7 +1,7 @@
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// COR-06: the backups kept are the newest of the last days, weeks and
+/// The backups kept are the newest of the last days, weeks and
 /// months, as BackupPlan.kt keeps them (BackupPlanTest.kt checks the same
 /// numbers there, and the same cases: backup_keeping_cases.txt). What the
 /// rules promise over whole histories:
@@ -65,7 +65,7 @@ void main() {
     expect(BackupKeeping.beyond(oneDay), [3, 2, 1, 0]);
   });
 
-  test('COR-02: within a lineage the newest is told by its revision, not '
+  test('within a lineage the newest is told by its revision, not '
       'the clock: one written while the clock was reset to 2016, or set a '
       'year on, is never let go for being old, nor taken for the newest', () {
     final days = [for (var i = 0; i < 30; i++) of(i, i, dayAt(i))];
@@ -87,7 +87,7 @@ void main() {
     expect(gone, contains(2));
   });
 
-  test('review 119: after a restore of an older book, its backups and those '
+  test('after a restore of an older book, its backups and those '
       'from before it each keep their newest, and days of their own', () {
     // A backup a day for 60 days, revisions 0 to 590; the book restored
     // to revision 300 (a new lineage), then the backup of 301 written.
@@ -101,7 +101,7 @@ void main() {
     expect(kept.length, lessThanOrEqualTo(2 * (7 + 4 + 6)));
   });
 
-  test('review 122 #1: restored twice, the book between the two restores '
+  test('restored twice, the book between the two restores '
       'keeps its newest and its days', () {
     final backups = [
       for (var i = 0; i < 60; i++) of('d$i', i * 10, dayAt(i), 'A'),
@@ -111,11 +111,11 @@ void main() {
     final kept = keptOf(backups, kept: (b) => b == 'n');
     // B is the latest of the others: all ten (seven days and their weeks).
     expect(kept, containsAll([for (var i = 3; i < 10; i++) 'm$i']));
-    // A keeps its newest, and its days (review 130 #3).
+    // A keeps its newest, and its days.
     expect(kept, containsAll([for (var i = 53; i < 60; i++) 'd$i']));
   });
 
-  test('review 122 #4: two phones of one book writing into one folder keep '
+  test('two phones of one book writing into one folder keep '
       'their own: the higher revisions of one never push out the other', () {
     final backups = [
       for (var i = 0; i < 40; i++) ...[
@@ -129,7 +129,7 @@ void main() {
     }
   });
 
-  test('review 130 #3: however many lineages, each keeps its days, weeks '
+  test('however many lineages, each keeps its days, weeks '
       'and months, whatever its phone\'s clock said', () {
     final backups = [
       for (var l = 0; l < 12; l++)
@@ -199,7 +199,7 @@ void main() {
     expect(kept, ['3', 'now']);
   });
 
-  test('review 130 #6: those written before backups carried a lineage are '
+  test('those written before backups carried a lineage are '
       'never let go here: the history before the upgrade keeps its newest', () {
     final backups = [
       for (var i = 0; i < 30; i++) of('o$i', i, dayAt(i), null),
@@ -210,7 +210,7 @@ void main() {
     expect(kept, isNot(contains('n0')), reason: 'the lineage still tiered');
   });
 
-  test('review 130 #4: unread backups are never let go, and make none go', () {
+  test('unread backups are never let go, and make none go', () {
     final backups = [
       for (var i = 0; i < 30; i++) of('r$i', i, dayAt(i)),
       for (var i = 0; i < 30; i++) of('u$i', null, dayAt(i), null),

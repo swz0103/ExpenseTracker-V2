@@ -6,7 +6,7 @@
 
 - 打開時檢查函式庫是 SQLCipher（否則 `notEncrypted`）、金鑰正確（否則 `wrongKey`，訊息不含金鑰）、檔案不比程式新（否則 `newerSchema`）、同時只有一個連線（否則 `inUse`）。
 - 一個檔案、WAL、`synchronous=FULL`（0.21.0 起）：存檔回來時資料已經寫進磁碟，App 當掉或存完瞬間斷電都不會少。
-  - 模擬器實測（`apps/expense_tracker/integration_test/bench_test.dart` 的 `keep_one`，2026-11-21）：每存一筆 NORMAL 約 0.15 ms、FULL 約 0.45～1.1 ms；最慢的 5% NORMAL 約 1 ms、FULL 約 1.0～1.3 ms。
+  - 模擬器實測（`apps/expense_tracker/integration_test/bench_test.dart` 的 `keep_one`）：每存一筆 NORMAL 約 0.15 ms、FULL 約 0.45～1.1 ms；最慢的 5% NORMAL 約 1 ms、FULL 約 1.0～1.3 ms。
   - 都遠低於一格畫面的 16.7 ms，所以寫入留在畫面的執行緒上。
 - `write` 是一個交易：全部寫入，或丟例外時全部不寫；每次寫入 `revision` 加一，備份用它判斷有沒有變動。
 - 重新做出的帳本用 `RowWriter.continueRevision` 接著原本的 `revision` 算，不從 1 重來：
@@ -24,7 +24,7 @@
 
 **舊版留下的分錄**（`journal_let_go.dart`）：
 
-- App 曾在同一個檔案裡記一份由紀錄算出的分錄（`account`、`account_key`、`intent_index`、`intent_stream`、`posting`、`month_sum`、`journal_owed` 七個表與 `journal.*` meta，[ADR-0014](../../docs/adr/0014-journal-beside-records.md)）。分錄已整個移除，打開帳本不再建這些表。
+- 0.22.0 以前的 App 在同一個檔案裡記一份由紀錄算出的分錄（`account`、`account_key`、`intent_index`、`intent_stream`、`posting`、`month_sum`、`journal_owed` 七個表與 `journal.*` meta）；現在不建這些表，打開舊帳本時清掉。
 - `holdsJournal`：看一眼還有沒有這些表或 meta（每表一列，任何大小都很快）。
 - `letGoJournalApart`（在 worker 上的 `letGoJournal`）：有內容時一個交易刪掉各表內容與 `journal.*` meta，記下 `journal.dropped`；沒有逐頁讀取、帳本也沒凍結時，再用一個交易拿掉各表（`DROP TABLE`），`VACUUM` 與 `wal_checkpoint(TRUNCATE)` 把空間還給手機，成功才拿掉記號；否則記號留著，下次再試。回傳 `JournalLetGo`（`cleared`、`compacted`）。冪等。
 - 測試用 `package:storage/old_journal.dart` 的 `keepOldJournal` 做出舊版留下的表與資料；它不從 `storage.dart` 匯出。

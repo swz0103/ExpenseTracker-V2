@@ -18,10 +18,10 @@ import '../support/word_checks.dart';
 /// Android's guidelines hold on the smallest phones too, where a row of
 /// targets has the least room: 320 and 360 dp as well as 400. This file
 /// holds 400 dp; 320 and 360 dp, and the contrast at 360 dp in light and
-/// dark (review 55 #5), are checked in the 100% rounds of
+/// dark, are checked in the 100% rounds of
 /// layout_small_test.dart, layout_common_test.dart and
 /// layout_common_dark_test.dart, on the place each opens for its layout,
-/// so no look is opened twice (review 159 R159-3).
+/// so no look is opened twice.
 void main() {
   setUpAll(loadFonts);
 

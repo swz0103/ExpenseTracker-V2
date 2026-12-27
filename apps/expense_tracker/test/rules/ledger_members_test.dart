@@ -2,12 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// ADR-0008 point 6: `Ledger` is wiring. Past its Readers, Services and
-/// Commands it keeps at most [_limit] members of its own, each in one of
-/// the roles the ADR names (review 144 R144-7: the limit was 15 on paper,
-/// 24 in the code, and nothing counted them). A new one is listed here
-/// and in the ADR, with its role, or goes to the Reader, Service or
-/// Commands it belongs to.
+/// `Ledger` is wiring (docs/architecture/ledger.md, 直接成員). Past its Readers,
+/// Services and Commands it keeps at most [_limit] members of its own, each in
+/// one of the roles that page names. A new one is listed here and there, with
+/// its role, or goes to the Reader, Service or Commands it belongs to.
 const _limit = 25;
 
 const _direct = {
@@ -15,12 +13,12 @@ const _direct = {
   'dispose', 'resetTo', 'checkDay', 'settled', 'keptAll', 'dataSource',
   // What changed, for the screens and the services' cache.
   'revision', 'revisionOf', 'watch', 'notifyListeners', 'remember',
-  // The shared words of point 7.
+  // The words the whole app shares.
   'today', 'newId', 'account', 'category', 'holding', 'loanOf',
   // State the screens share that no repository owns.
   'problem', 'amounts', 'billing', 'transferDrafts',
   // Reads of the book's whole state with the clock or the review index,
-  // and the index worked out between frames (review 148 R148-2).
+  // and the index worked out between frames.
   'trashDaysLeft', 'recordsNeedingReview', 'recordsMovedAside',
   'prepareReview',
 };
@@ -76,18 +74,21 @@ final class _Other {
     );
   });
 
-  test('Ledger keeps no more members of its own than ADR-0008 allows', () {
+  test('Ledger keeps no more members of its own than its page lists', () {
     final members = membersOf(
       File('lib/src/core/ledger/ledger.dart').readAsStringSync(),
     );
-    expect(members.toSet(), _direct, reason: 'listed in ADR-0008 point 6');
+    expect(
+      members.toSet(),
+      _direct,
+      reason: 'listed in docs/architecture/ledger.md',
+    );
     expect(members, hasLength(lessThanOrEqualTo(_limit)));
     expect(_direct, hasLength(_limit), reason: 'the limit is the list');
-    final adr = File('../../docs/adr/0008-ledger-aggregates.md')
-        .readAsStringSync();
-    expect(adr, contains('不超過 $_limit 個'));
+    final page = File('../../docs/architecture/ledger.md').readAsStringSync();
+    expect(page, contains('不超過 $_limit 個'));
     for (final name in _direct) {
-      expect(adr, contains('`$name`'), reason: 'ADR-0008 names $name');
+      expect(page, contains('`$name`'), reason: 'the page names $name');
     }
   });
 }

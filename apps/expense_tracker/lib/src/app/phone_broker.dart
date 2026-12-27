@@ -3,12 +3,12 @@ import 'dart:async';
 import '../core/ledger/ledger.dart';
 import '../core/platform/preferences.dart';
 
-/// Keeps the book's broker terms and the phone's copy of them in step
-/// (D146, FIX-R53), asked on opening and when the book's settings change
+/// Keeps the book's broker terms and the phone's copy of them in step,
+/// asked on opening and when the book's settings change
 /// or it is read again (`BookSettingsReader.changes`), never on a save.
 ///
 /// - A book that keeps no terms takes the phone's: a backup made before
-///   D146 restores none, and the phone still has them.
+///   the book kept them restores none, and the phone still has them.
 /// - A phone copy an older app changed wins over the book's: an older
 ///   app keeps only the keys it knows, so the mark that the copy is the
 ///   book's is gone, and a copy that then differs was changed there,
@@ -29,7 +29,7 @@ final class PhoneBroker {
   /// refused, not until the book is opened again, since another try would
   /// only be refused in turn. Cleared once the write is kept, so a later
   /// reload or reset that leaves the book without terms brings them in
-  /// again (review 83 R83-5).
+  /// again.
   BrokerSettings? _pending;
 
   /// Whether the write that brought [_pending] in is still under way: the
@@ -79,7 +79,7 @@ final class PhoneBroker {
       _pending = null;
       // The person changed the terms while the write was under way: the
       // newer change, so the phone takes it rather than bringing the old
-      // terms back over it (review 85 #5).
+      // terms back over it.
       final book = _ledger.settings;
       if (book.brokerKept && book.broker != brought) {
         _preferences?.keepBrokerFromBook(book.broker);

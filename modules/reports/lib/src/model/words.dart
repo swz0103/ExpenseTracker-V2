@@ -36,13 +36,12 @@ abstract final class ReportWords {
       '$name ${Words.refund} $amount';
 
   /// Under a report whose period holds 預定 entries: how many, and what
-  /// they will spend once their days come (D25).
+  /// they will spend once their days come.
   static String planned(int count, String spending) =>
       '${StatusWords.planned} $count 筆 · 支出 $spending，到日期才計入';
 
-  /// A category's spending against last year's same stretch, read aloud
-  /// (review 47 3): 較去年同期多 5%, or 少; 與去年同期持平 for no change
-  /// (review 67 6).
+  /// A category's spending against last year's same stretch, read aloud:
+  /// 較去年同期多 5%, or 少; 與去年同期持平 for no change.
   /// The same in a corner: 「▲12%」; past a thousand percent how much more is
   /// no longer worth reading.
   static String changeShort(int change) =>
@@ -129,7 +128,7 @@ abstract final class ReportWords {
       '$name，收入 $income，支出 $expense';
   static String withDividends(String amount) => '含股息 $amount';
 
-  /// The block of the smallest categories together (D53).
+  /// The block of the smallest categories together.
   static const rest = '其他';
 
   // The 習慣 tab.

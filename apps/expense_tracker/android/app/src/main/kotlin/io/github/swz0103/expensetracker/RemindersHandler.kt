@@ -22,7 +22,7 @@ class RemindersHandler(private val activity: FragmentActivity) : ChannelHandler 
     /**
      * Handing over the plan cancels and arms a few alarms per alert and
      * seals the plan with the Keystore: off the main thread, each plan
-     * after the one before, in the order the app sent them (AND-07).
+     * after the one before, in the order the app sent them.
      */
     private val offMain = OffMain.serial(activity)
 

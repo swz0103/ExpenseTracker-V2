@@ -45,7 +45,7 @@ void main() {
     expect((d.owedOn('car'), d.owedOnLoans()), (100000, 100000));
     // (120,000 - 100,000) / 120,000.
     expect(d.paidShare('car'), closeTo(20000 / 120000, 1e-9));
-    // Amy owed 500 from the start: that row (review 58, 1).
+    // Amy owed 500 from the start: that row.
     expect(
       [for (final (e, n) in d.owedBy('amy')) (e.id, n)],
       [('opening:amy', 500)],
@@ -73,7 +73,7 @@ void main() {
     expect(reads(l).peopleOwing(), ['cara']);
   });
 
-  test('review 46, 12: 更多 shows what people owe, the positive part of '
+  test('更多 shows what people owe, the positive part of '
       'each person\'s balance', () {
     // Signed: 500 + 1,200 - 300 = 1,400; its positive part, person by
     // person: 500 + 1,200 = 1,700.

@@ -1,4 +1,4 @@
-// N4: the app's CSV columns from one definition, the ids that keep
+// The app's CSV columns from one definition, the ids that keep
 // refunds, groups and recurring links, the day-trade flag and the mark.
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_import_reads.dart';
@@ -118,7 +118,7 @@ void main() {
     expect(found.entries.single.recurring, isNull);
   });
 
-  test('the mark (D52) and the day-trade flag (D6) are read', () {
+  test('the mark and the day-trade flag are read', () {
     final ledger = _book();
     addImport(
       ledger.entryCommands,

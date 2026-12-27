@@ -4,7 +4,7 @@ import 'package:design/words/words.dart';
 
 /// The words of 標籤與商家.
 abstract final class TagsWords {
-  /// The page's name: its header, and its button on 更多 (R86-7).
+  /// The page's name: its header, and its button on 更多.
   static const title = '${Words.tag}與${Words.merchant}';
 
   /// A tag as people write it: #旅行.
@@ -50,7 +50,7 @@ abstract final class TagsWords {
 
   static String each(String money) => '每次約 $money';
 
-  /// A merchant only on 預定 entries, in place of how often (R97-3).
+  /// A merchant only on 預定 entries, in place of how often.
   static const notYet = '還沒去過';
 
   /// A merchant's bar as a screen reader says it, both figures whatever

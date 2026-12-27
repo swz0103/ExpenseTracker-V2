@@ -3,7 +3,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/trash_clock_kept.dar
 import 'package:expense_tracker/src/core/ledger/trash_clock.dart';
 
 /// A phone, the app on it and a book with its trash, in made-up real
-/// time, for the trash's count of time (COR-03, review 137): the real
+/// time, for the trash's count of time: the real
 /// [TrashClock], kept and read back as the book keeps it
 /// ([trashClockMeta], [trashClockOf]), under the rules the book's data
 /// source keeps (`SqlLedgerDataSource`): one count while the book is open,
@@ -197,7 +197,7 @@ final class TrashWorld {
         _gone(key);
         _write(() => disk.remove(key));
       } else if (value?.clock != cut.clock) {
-        // Stamped anew as the book opens (`decodeBook`, review 139 LOW-4).
+        // Stamped anew as the book opens (`decodeBook`).
         final fresh = (clock: cut.clock, at: cut.elapsed);
         memory[key] = fresh;
         _write(() => disk[key] = fresh);

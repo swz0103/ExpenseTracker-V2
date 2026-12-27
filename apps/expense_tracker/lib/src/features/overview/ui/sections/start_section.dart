@@ -12,7 +12,7 @@ import '../../../../core/messages/start_messages.dart';
 import '../../model/overview_settings.dart';
 import '../../model/start_items.dart';
 
-/// 開始使用 · N/4 (N2, 2026-12-20), the last thing on 首頁: what a new book
+/// 開始使用 · N/4, the last thing on 首頁: what a new book
 /// is set up with, each ticked once done and else with a button that goes
 /// to it. It goes by itself once all are done, once the book is no longer
 /// new, and for good with the cross.

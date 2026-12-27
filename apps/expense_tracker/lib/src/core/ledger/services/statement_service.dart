@@ -75,7 +75,7 @@ final class StatementService {
 
   /// What is still to pay on the last statement of [card]: what it owed
   /// when the statement closed, less what was paid in since and by
-  /// today: a 預定 payment pays the bill only once its day comes (D25).
+  /// today: a 預定 payment pays the bill only once its day comes.
   int statementDue(Account card) => _cache.remember(
     ('due', card.id, closedBy, _today()),
     () => _statementDue(card),
@@ -97,7 +97,7 @@ final class StatementService {
 
   /// Purchases on [card] since its last statement closed, and the
   /// refunds and rewards credited against them, that count today
-  /// ([countsOn]): a 預定 purchase joins on its day (D25).
+  /// ([countsOn]): a 預定 purchase joins on its day.
   List<Entry> unbilled(Account card) => _cache.remember(
     ('unbilled', card.id, closedBy, _today()),
     () => _unbilled(card),
@@ -107,7 +107,7 @@ final class StatementService {
   List<Entry> _unbilled(Account card) {
     final (_, end, _) = statement(card);
     // A transfer paid from the card (a top-up, a cash advance) is on the
-    // next statement as a purchase is (review 104 #5); one paying the
+    // next statement as a purchase is; one paying the
     // card in is the payer's, never the card's own.
     bool posted(Entry e) => switch (e.type) {
       EntryType.income || EntryType.transfer => true,
@@ -131,7 +131,7 @@ final class StatementService {
   /// The months after a purchase in instalments by which its last one is
   /// billed, past its count: the first is billed at the first close
   /// after it (a month and a moved close at most), and a change of
-  /// closing day stretches one cycle (review 81 #7).
+  /// closing day stretches one cycle.
   static const _billedWithin = 3;
 
   /// Purchases on [card] still being paid in instalments, of those that
@@ -142,7 +142,7 @@ final class StatementService {
     ('instalments', card.id, closedBy, _today()),
     // In the order written, as a pass over the book found them.
     // Only purchases recent enough to have one still to bill: the walk
-    // starts at the oldest that could (review 81 #7).
+    // starts at the oldest that could.
     () => _entries.written([
       for (final e in countedOn(
         _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),

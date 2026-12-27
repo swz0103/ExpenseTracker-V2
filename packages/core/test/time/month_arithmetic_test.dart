@@ -38,7 +38,7 @@ void main() {
     expect(shiftMonth(2026, 1, -13), (2024, 12));
   });
 
-  test('R28: a month before year 0 is in year -1, not year 0', () {
+  test('a month before year 0 is in year -1, not year 0', () {
     // Index of 1/1 is 1 * 12 + 0 = 12; one back is 11: year 0, December.
     expect(shiftMonth(1, 1, -1), (0, 12));
     // Index of 0/1 is 0; one back is -1: floor(-1 / 12) = -1, December.

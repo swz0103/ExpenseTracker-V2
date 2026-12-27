@@ -25,7 +25,7 @@ final class SearchService {
   final QueryCache _cache;
 
   /// Each entry's words as a search compares them ([searchKey]: 臺 as 台,
-  /// full-width as ASCII, no spaces, review 50 4), one line a field,
+  /// full-width as ASCII, no spaces), one line a field,
   /// kept with the entry itself: an entry never changes, so only one new
   /// or edited is worked out again.
   static final _words = Expando<String>('words');
@@ -63,7 +63,7 @@ final class SearchService {
 
   /// Whether [words] are [amount] as the currency of [account] writes it:
   /// how a record is found by its amount, for what else has one, such as a
-  /// recurring item (A56, G07).
+  /// recurring item.
   bool isAmount(String words, int amount, String account) {
     final typed = _figures(words);
     final currency = _accounts.byId(account)?.currency ?? homeCode;
@@ -87,7 +87,7 @@ final class SearchService {
 
   List<Entry> _search(String typed, {required bool byAmount}) {
     // What is typed read as the entries' words are ([searchKey]), and as
-    // an amount with full-width figures in ASCII (review 50 4).
+    // an amount with full-width figures in ASCII.
     final lower = searchKey(typed);
     final words = _figures(typed);
     final last = _last;
@@ -141,8 +141,8 @@ final class SearchService {
   /// entry's words a [slice] of time at a time, [goOn] awaited
   /// between slices (the app runs each between frames, once the book is
   /// on the screen), and no more once it answers false. Made at the first
-  /// letter typed, these held the screen about 0.5 s at 100,000 entries
-  /// (WP4-F, PRF-03). A month changed meanwhile is a new list: its text is
+  /// letter typed, these held the screen about 0.5 s at 100,000 entries.
+  /// A month changed meanwhile is a new list: its text is
   /// worked out again at the search, the others' are kept.
   Future<void> prepareSearch(
     Future<bool> Function() goOn, {

@@ -5,8 +5,7 @@
 #   what    short, Traditional Chinese
 #   layer   core | ledger | app | design_system | data
 #   owner   paths in the repo that implement it today (list; empty if none)
-#   target  the folder it lives in, or the one it is gathered into (ADR-0012:
-#           the ledger stays in core/ledger); it exists (owners_test), and
+#   target  the folder it lives in, or the one it is gathered into (the ledger stays in core/ledger); it exists (owners_test), and
 #           several are joined by ' + '
 #   status  owned      exactly the listed owner implements it today
 #           scattered  implemented in several places today
@@ -27,9 +26,9 @@ items:
       - packages/core/lib/money/
     target: packages/core/lib/money/
     status: owned
-  # ARC-06: the conversion arithmetic is core's (conversion.dart): a
+  # The conversion arithmetic is core's (conversion.dart): a
   # minor amount at a rate, one currency into another through NT$, and
-  # the rate a balance takes by its side (D59); the app's market
+  # the rate a balance takes by its side; the app's market
   # repository only finds the rate (fx-dated-table) and asks it.
   - id: currency-fx
     what: 幣別與匯率換算（含用哪一天的匯率）
@@ -44,7 +43,7 @@ items:
       - packages/core/test/fx/conversion_test.dart
       - apps/expense_tracker/test/scenarios/ledger/fx_conversion_property_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
-  # D58: the rates and closes of each day, and the one rule of which
+  # The rates and closes of each day, and the one rule of which
   # day's a day takes (that day's, else the nearest earlier, else
   # today's); the app keeps them in the market rows (market_days.dart)
   # and asks MarketDataReader.rateOn / closeOn.
@@ -54,8 +53,8 @@ items:
     owner:
       - packages/core/lib/fx/dated_figures.dart
       # How the app keeps it in the market rows: a row a day, written over
-      # the row as kept, a close with its fetch day (D123), the months
-      # older than marketDaysKeptWhole folded into a row each (review 39).
+      # the row as kept, a close with its fetch day, the months
+      # older than marketDaysKeptWhole folded into a row each.
       - apps/expense_tracker/lib/src/core/ledger/persistence/codec/market_days.dart
       - apps/expense_tracker/lib/src/core/ledger/persistence/market_rows.dart
     target: packages/core/lib/fx/
@@ -64,7 +63,7 @@ items:
       - packages/core/test/fx/dated_figures_test.dart
       - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
       - apps/expense_tracker/test/core/ledger/persistence/codec/market_days_test.dart
-  # Decision D59: a foreign balance held is valued at the bank's buying
+  # A foreign balance held is valued at the bank's buying
   # rate, one owed at its selling rate; valuationSide is the one rule,
   # MarketDataReader.valueAtHomeOn asks it.
   - id: fx-valuation-side
@@ -84,7 +83,7 @@ items:
   # Reports and budgets keep their own periods (a quarter, a chosen run
   # of months) but count months and days with core's YearMonth.
   # Full-width digits and signs typed on a Chinese keyboard, read as
-  # ASCII by the parsers that take them (D86).
+  # ASCII by the parsers that take them.
   - id: typed-full-width
     what: 全形數字與符號的讀取
     layer: core
@@ -116,7 +115,7 @@ items:
       - packages/core/lib/time/holidays/
     target: packages/core/lib/time/
     status: owned
-  # Decision D33: a guard test fails holidayTableLeadDays (60) before the
+  # A guard test fails holidayTableLeadDays (60) before the
   # office or market table runs out, naming the file to extend.
   - id: holiday-table-coverage
     what: 假日表涵蓋期限檢查（到期前 60 天）
@@ -185,11 +184,11 @@ items:
       - packages/ledger/entries/lib/rules
     target: packages/ledger/entries/lib/rules/
     status: owned
-  # Decision D25: an entry dated after today is 預定; every "as of today"
+  # An entry dated after today is 預定; every "as of today"
   # sum (balances, net worth, budgets, overview, reports, card bills) asks
   # countsOn, and maxDaysAhead is the one limit for dating ahead. The tags
-  # and merchants, a card's sums, the usual ones and the holdings too
-  # (D71); apps/expense_tracker/test/rules/as_of_today_rules_test.dart
+  # and merchants, a card's sums, the usual ones and the holdings too;
+  # apps/expense_tracker/test/rules/as_of_today_rules_test.dart
   # finds a read of the entries in lib that goes past countedOn.
   - id: as-of-today
     what: 「截至今天」是否計入（預定紀錄）與可預定的天數上限
@@ -198,9 +197,9 @@ items:
       - packages/ledger/entries/lib/model/planned.dart
     target: packages/ledger/entries/lib/model/
     status: owned
-  # Decision D52: cashback, an annual fee and an e-invoice are known by
+  # Cashback, an annual fee and an e-invoice are known by
   # Entry.mark (EntryMark), never by a tag's words; book step 4 gave the
-  # entries tagged so their mark. D54: "under category X" is
+  # entries tagged so their mark. "under category X" is
   # category_rules.dart's isUnder alone (budgets, reports, the filter).
   - id: entry-marks-and-category-membership
     what: 回饋、年費、發票的種類與「某分類底下」的定義
@@ -210,7 +209,7 @@ items:
       - packages/ledger/entries/lib/rules/category_rules.dart
     target: packages/ledger/entries/lib/
     status: owned
-  # D62, D65: what a refund gives back of its purchase (worth, split,
+  # What a refund gives back of its purchase (worth, split,
   # tags) is refundShare alone; the composer and the CSV import ask it.
   - id: refund-share
     what: 退款沖回原消費的台幣金額、分攤與標籤
@@ -228,7 +227,7 @@ items:
     status: owned
     guard:
       - packages/ledger/entries/test/model/entry_test.dart
-  # ARC-06: netWorth(day) is the one walk of what is held and owed (D63);
+  # NetWorth(day) is the one walk of what is held and owed;
   # worthOf / ratedWorthOf are an account's part of it, at the rates of
   # the day (today's by the dated table too, not the rates map alone);
   # sharesWorth (dated_worth.dart) is the one valuation of shares on a
@@ -248,7 +247,7 @@ items:
       - apps/expense_tracker/test/core/ledger/services/worth_trend_test.dart
       - apps/expense_tracker/test/core/ledger/services/dated_worth_test.dart
       - tooling/architecture_checks/test/single_worth_test.dart
-  # Decision D24: T+2 counts the exchanges' open days: core's official
+  # T+2 counts the exchanges' open days: core's official
   # calendar less the market's own closures (a dated table).
   - id: market-days-settlement-date
     what: 股市開休市日與交割日（T+2）
@@ -258,8 +257,8 @@ items:
       - packages/ledger/trade_costs/lib/calc/settlement.dart
     target: packages/ledger/trade_costs/lib/
     status: owned
-  # Decision D7: a broker discount is checked against one range,
-  # BrokerDiscountRange; each account may keep its own. D86: 0.6折 is
+  # A broker discount is checked against one range,
+  # BrokerDiscountRange; each account may keep its own. 0.6折 is
   # refused, full-width digits read through core's halfWidth.
   - id: broker-discount-range
     what: 券商手續費折扣的範圍與輸入
@@ -268,7 +267,7 @@ items:
       - packages/ledger/trade_costs/lib/calc/broker_discount.dart
     target: packages/ledger/trade_costs/lib/calc/
     status: owned
-  # Decision D6: a sale may be a day trade (Entry.dayTrade, model and
+  # A sale may be a day trade (Entry.dayTrade, model and
   # commands only, no field on screen yet); its tax is the dated table's
   # one day-trade rate, TaiwanRates.dayTradeTax.
   - id: day-trade-tax
@@ -288,7 +287,7 @@ items:
       - packages/ledger/trade_costs/lib
     target: packages/ledger/trade_costs/lib/calc/
     status: owned
-  # Decision D4: every loan figure (a month's payment, the last month, the
+  # Every loan figure (a month's payment, the last month, the
   # interest over the term) is read off `loanSchedule`; the rounding of a
   # month's interest is the one constant `loanInterestRounding`.
   - id: loan-schedule
@@ -298,10 +297,10 @@ items:
       - modules/loans/lib/src/calc/loan_plan.dart
     target: modules/loans/lib/src/calc/
     status: owned
-  # D142/D144/D145: a loan's terms and the facts of where it stands
+  # A loan's terms and the facts of where it stands
   # (LoanStanding) are written once, beside Account in ledger_accounts:
   # the app's ledger keeps and reads them, the loans module counts from
-  # them (LoanProgress.of); core imports no module (review 86, R86-4).
+  # them (LoanProgress.of); core imports no module.
   - id: loan-terms
     what: 貸款條件與貸款現況的事實
     layer: ledger
@@ -309,11 +308,11 @@ items:
       - packages/ledger/accounts/lib/model/loan_terms.dart
     target: packages/ledger/accounts/lib/model/
     status: owned
-  # D116/D118: a loan's rate as typed is read by `readRate` alone (a
+  # A loan's rate as typed is read by `readRate` alone (a
   # number with its sign, or unreadable); the highest rate kept is the one
   # constant `maxLoanRate`, the write rules' (ledger_entries), which the
   # loans module reads (a module depends on the core, never the reverse);
-  # how a rate is shown, `rateText`, is core's percent (review 86, R86-4).
+  # how a rate is shown, `rateText`, is core's percent.
   - id: loan-rate
     what: 貸款利率的讀法與上限
     layer: ledger
@@ -329,7 +328,7 @@ items:
   # cancelledBy). P4-6: what the statements, a card's
   # page and 我的帳戶 read of a card's days, its statements and the
   # instalments billed is BillingPolicy (ledger_accounts); how they are
-  # split stays installmentShares alone (review 96 #4). The app's
+  # split stays installmentShares alone. The app's
   # ScheduleBilling in card_cycle.dart is the one implementation.
   - id: installments-billing-cycle
     what: 分期排程與帳單週期
@@ -343,7 +342,7 @@ items:
     status: owned
     guard:
       - packages/ledger/accounts/test/model/card_cycle_test.dart
-  # Work package 2.0's journal of postings is removed (ADR-0014): what an
+  # Work package 2.0's journal of postings is removed: what an
   # earlier version kept of it in the file is let go as the book opens,
   # its room given back.
   - id: journal-let-go
@@ -353,7 +352,7 @@ items:
       - infrastructure/storage/lib/src/journal_let_go.dart
     target: infrastructure/storage/lib/
     status: owned
-  # ENOSPC / ERROR_DISK_FULL told from other failures (review 29): the
+  # ENOSPC / ERROR_DISK_FULL told from other failures: the
   # copy before an upgrade and the book made again both ask it.
   - id: no-space
     what: 手機空間不足的判斷（寫入失敗是因為沒有空間）
@@ -362,7 +361,7 @@ items:
       - infrastructure/storage/lib/src/no_space.dart
     target: infrastructure/storage/lib/
     status: owned
-  # Decision D47: the records of the old shapes keep their figures and
+  # The records of the old shapes keep their figures and
   # are never changed silently; each shape read off a record in one
   # place (OldShapes), which need the person's look, one sealed reason
   # per shape (Ledger.recordsNeedingReview, 待檢查紀錄).
@@ -383,7 +382,7 @@ items:
       - modules/recurring/lib/src/calc/period_status.dart
     target: packages/domain/lib/src/ + modules/budgets/lib/src/calc/ + modules/recurring/lib/src/calc/
     status: owned
-  # Decision D64: the month-end forecast and the pace 預算 shows are
+  # The month-end forecast and the pace 預算 shows are
   # BudgetService.forecast and .pace; the page only shows them.
   - id: budget-limits-rollover
     what: 預算額度與結轉
@@ -397,7 +396,7 @@ items:
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
       - packages/ledger/entries/test/model/budget_test.dart
-      # Review 158, R158-7: the form's bar and the page's carry read the
+      # The form's bar and the page's carry read the
       # service's allowance, not their own.
       - modules/budgets/test/feature/budgets_page_test.dart
   # The service tells which periods are open and which a hand-written entry
@@ -430,7 +429,7 @@ items:
     guard:
       - packages/domain/test/data_exchange/shop_match_test.dart
       - modules/import_export/test/calc/book_matches_test.dart
-  # Decision D93: the one rule for a day read from an imported file
+  # The one rule for a day read from an imported file
   # (CSV lines, e-invoice M lines and the ministry's CSV).
   - id: import-dates
     what: 匯入日期的年份規則（西元、民國、最早年份）
@@ -509,7 +508,7 @@ items:
       - apps/expense_tracker/lib/src/core/ledger/commands
     target: apps/expense_tracker/lib/src/core/ledger/commands/
     status: scattered
-    plan: "Every write through EntryCommands.save (1.4); the shared bookkeeping of what a refusal undoes is entry_bookkeeping.dart (TIDY-1B, review 32 3.2)."
+    plan: "Every write through EntryCommands.save (1.4); the shared bookkeeping of what a refusal undoes is entry_bookkeeping.dart."
   # Each reads its own: names in use, the search, an entry's relations and
   # what is usual, sums over days. Who owes what is worked out by
   # packages/ledger/entries (rules/owed_sums.dart), which report_service
@@ -538,7 +537,7 @@ items:
       - apps/expense_tracker/lib/src/core/ledger/cache
     target: apps/expense_tracker/lib/src/core/ledger/cache/
     status: owned
-  # The one gate above every screen (work package 3.1): whether the
+  # The one gate above every screen: whether the
   # ledger may be seen, the cover while away, the way every shortcut,
   # widget tap and notification takes, and screenshots while locked.
   - id: screen-lock
@@ -578,7 +577,7 @@ items:
       - apps/expense_tracker/test/features/overview/model/widget_usual_test.dart
       - apps/expense_tracker/test/scenarios/app/widget_words_test.dart
   # The order (lock decision first, one backup per leave) is AppLifecycle's;
-  # what runs on each is LifecycleServices' (work package 3.3).
+  # what runs on each is LifecycleServices'.
   - id: lifecycle
     what: 進背景、回前景做什麼
     layer: app
@@ -629,7 +628,7 @@ items:
       - apps/expense_tracker/test/core/messages/native_messages_test.dart
   # Every backup file is written one after another by the backup manager;
   # the backups of a leave run one at a time (OneAtATime); the outbox
-  # answers a second prepare with the first (work package 3.3, F65).
+  # answers a second prepare with the first.
   - id: backup-write-mutex
     what: 備份的寫入與互斥
     layer: app
@@ -664,15 +663,14 @@ items:
     owner:
       - apps/expense_tracker/lib/src/features/investments/model/market_feed.dart
       - apps/expense_tracker/lib/src/core/ledger/repositories/market_data_repository.dart
-      # Fetching, weighing and keeping the closes and the board (ARC-03:
-      # out of sql_ledger_data_source.dart, which only reads and writes).
+      # Fetching, weighing and keeping the closes and the board (out of sql_ledger_data_source.dart, which only reads and writes).
       - apps/expense_tracker/lib/src/core/ledger/persistence/market_sync.dart
       - apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/expensetracker/MarketWorker.kt
     target: apps/expense_tracker/lib/src/features/investments/model/
     status: owned
     guard:
       - apps/expense_tracker/test/rules/kotlin_mirrors_test.dart
-  # Review 22 finding 5: the update feed and Drive follow a redirect only
+  # The update feed and Drive follow a redirect only
   # to https and read a body only up to a limit, through one helper.
   - id: app-https-limits
     what: 更新檢查與雲端硬碟連線的轉址與大小上限
@@ -681,7 +679,7 @@ items:
       - apps/expense_tracker/lib/src/core/platform/bounded_https.dart
     target: apps/expense_tracker/lib/src/core/platform/
     status: owned
-  # How a secret field sets up the keyboard (review 22 finding 4).
+  # How a secret field sets up the keyboard.
   - id: secret-keyboard
     what: 密碼、救援碼欄位的鍵盤設定（不學習、不建議）
     layer: design_system
@@ -689,7 +687,7 @@ items:
       - packages/design/lib/password_field.dart
     target: packages/design/lib/
     status: owned
-  # Review 22 finding 3: the chart's months of closes, sealed.
+  # The chart's months of closes, sealed.
   - id: price-month-cache
     what: 走勢圖月收盤價的快取（以帳本金鑰封存）
     layer: app
@@ -697,9 +695,9 @@ items:
       - apps/expense_tracker/lib/src/features/investments/model/price_months.dart
     target: apps/expense_tracker/lib/src/features/investments/model/
     status: owned
-  # Decision D95: a close or rate fetched more than one named factor
+  # A close or rate fetched more than one named factor
   # away from the one kept is doubted and set aside; the gateway refuses
-  # a close dated after today. D101: taken all the same when found again,
+  # a close dated after today. Taken all the same when found again,
   # when the one kept is older than one named number of days, or when the
   # book holds a split or reduction of the stock since.
   - id: market-sanity
@@ -721,7 +719,7 @@ items:
     status: owned
     guard:
       - apps/expense_tracker/test/rules/undo_rules_test.dart
-  # D82: what can be undone is told with 復原 (showUndo) from the Undo its
+  # What can be undone is told with 復原 (showUndo) from the Undo its
   # command gives back; what cannot is asked first. Entries are deleted
   # by deleteEntries alone.
   - id: undo-confirm
@@ -735,10 +733,10 @@ items:
     status: owned
     guard:
       - apps/expense_tracker/test/rules/undo_rules_test.dart
-  # Review 32 finding 8: which budgets an entry counts against (D54
-  # subcategories, #tag) and whether a save put one over. Review 158,
-  # R158-5: touches is what spentAgainst counts (Entry.spending and its
-  # parts, a transfer's fee too), one rule, held by a property test.
+  # Which budgets an entry counts against (its
+  # subcategories, #tag) and whether a save put one over. Touches is what
+  # spentAgainst counts (Entry.spending and its parts, a transfer's fee
+  # too), one rule, held by a property test.
   - id: budget-touched
     what: 一筆紀錄算進哪些預算、存檔後是否超支
     layer: ledger
@@ -749,7 +747,7 @@ items:
     guard:
       - modules/budgets/test/calc/budget_service_test.dart
       - apps/expense_tracker/test/core/ledger/services/ledger_budget_spending_test.dart
-  # D75/D76: each entry's place in the order written, kept while it is in
+  # Each entry's place in the order written, kept while it is in
   # the trash, and the one tie-break of every list (newestFirst).
   - id: entry-order
     what: 紀錄的先後順序（同日排序、救回原位）
@@ -777,7 +775,7 @@ items:
       - packages/ledger/entries/lib/model/transfer_drafts.dart
     target: packages/ledger/entries/lib/model/
     status: owned
-  # D80: a transfer's category as read and as saved.
+  # A transfer's category as read and as saved.
   - id: transfer-category
     what: 轉帳的分類
     layer: ledger
@@ -1053,9 +1051,9 @@ items:
     target: apps/expense_tracker/lib/src/core/platform/
     status: owned
 
-  # ---- single sources across Dart and Kotlin (ONE-2, NAT-1) ----
+  # ---- single sources across Dart and Kotlin (ONE-2) ----
   # The backups' keep, rhythms and names: the background job is handed
-  # them with each backup (ready.json) and keeps none (review 32, 2.1).
+  # them with each backup (ready.json) and keeps none.
   - id: backup-rules
     what: 備份保留幾份、多久一次、檔名與雲端資料夾名稱
     layer: app
@@ -1067,7 +1065,7 @@ items:
       - apps/expense_tracker/test/features/backup/model/backup_rules_test.dart
       - apps/expense_tracker/test/rules/kotlin_literals_test.dart
   # The app's private file and folder names; AppFiles.kt mirrors those the
-  # Android side needs before the app runs (review 32, 2.2).
+  # Android side needs before the app runs.
   - id: app-file-names
     what: App 自己的檔案與資料夾名稱
     layer: app
@@ -1078,7 +1076,7 @@ items:
     guard:
       - apps/expense_tracker/test/core/platform/app_files_test.dart
       - apps/expense_tracker/test/rules/kotlin_literals_test.dart
-  # The colour a new category takes, however it is made (review 32, 2.3).
+  # The colour a new category takes, however it is made.
   - id: category-colors
     what: 新分類的顏色
     layer: core
@@ -1091,7 +1089,7 @@ items:
       - packages/ledger/accounts/test/model/category_test.dart
       - apps/expense_tracker/test/scenarios/ledger/starter_categories_test.dart
   # The words the Kotlin side shows: handed over with each call, with
-  # fallbacks in NativeWords.kt only where the app cannot run (NAT-1).
+  # fallbacks in NativeWords.kt only where the app cannot run.
   - id: native-words
     what: Android 端顯示的文字（通知、生物辨識、桌面小工具、剪貼簿）
     layer: app

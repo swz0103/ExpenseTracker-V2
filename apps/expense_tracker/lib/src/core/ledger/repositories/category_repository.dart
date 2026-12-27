@@ -70,7 +70,7 @@ final class CategoryRepository implements CategoryReader {
       return false;
     }
     // Told apart by more than their capitals: CoffeeT and coffeet are one
-    // name to a person (A56, G28).
+    // name to a person.
     final lower = trimmed.toLowerCase();
     return !_items.any(
       (c) => c.name != except && c.name.toLowerCase() == lower,

@@ -10,7 +10,7 @@ import 'trade_reads.dart';
 /// decided. Booking a trade is the composer's: the pages only hand it a
 /// draft. Fetching closes is the app's: the pages read [quotes] and
 /// [prices]. The day and whether amounts are hidden are the page's
-/// `BookView`'s (`InvestmentsPageBook`, review 101, R101-7).
+/// `BookView`'s (`InvestmentsPageBook`).
 abstract interface class InvestmentsBook implements TradeReads {
   /// What the holdings are worth at their reference closes.
   int get marketValue;

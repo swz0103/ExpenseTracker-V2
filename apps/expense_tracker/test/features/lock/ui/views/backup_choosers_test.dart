@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/features/lock/ui/views/backup_choosers.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A56, F91: backups on Drive are told and sorted by when they were taken,
+/// Backups on Drive are told and sorted by when they were taken,
 /// which their names say, not by when they came there: one kept until the
 /// phone was online again came later than the one after it.
 void main() {

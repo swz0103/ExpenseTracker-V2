@@ -16,10 +16,10 @@ void main() {
   // An entry or the amounts shown build one more since 1.5: 總覽's notice
   // of bills to pay follows the book, and is an empty box while none is due.
   // A budget builds 79 since PERF (was 153): the page's title and month
-  // follow the entries, not the whole ledger; 78 since WP-o, whose share
+  // follow the entries, not the whole ledger; 78 since the share
   // beside the budget's bar is one box, not a row of three (so 874, not
   // 876, for an entry or the amounts too). The amounts hidden build 850
-  // since R140-3: 投資行情 draws no bars then, as they told the moves.
+  // since 投資行情 draws no bars with them hidden (they told the moves).
   // An entry builds 867 and the amounts 843 since 首頁 (2026-12-21): no
   // 其中股息 under the balance. A budget, an entry and the amounts build
   // 33 more (111, 900, 876) since 首頁's three cards (2026-12-21):
@@ -38,7 +38,7 @@ void main() {
 
   // The app's own fonts, as on a phone: 總覽's cards of figures choose
   // their layout by how wide the figures are (`FigureFit`, at every text
-  // size since review 140), and the test font's square glyphs would make
+  // size), and the test font's square glyphs would make
   // the demo's 14,481 too wide for its card, a layout no phone shows.
   setUpAll(loadFonts);
 

@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('the holding picked is in sight, however far along the row '
-      '(A56, G33)', (tester) async {
+  testWidgets('the holding picked is in sight, however far along the row', (
+    tester,
+  ) async {
     var picked = '1018';
     late StateSetter set;
     await tester.pumpWidget(

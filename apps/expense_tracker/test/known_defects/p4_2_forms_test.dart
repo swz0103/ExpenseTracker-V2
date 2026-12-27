@@ -29,26 +29,23 @@ Ledger book(List<Entry> entries) => ledgerOf(
 );
 
 void main() {
-  test(
-    'ENT-02: switching to a foreign account does not drop a split silently',
-    () {
-      final form = ComposeForm(book(const []), type: EntryType.expense)
-        ..setAmount(300)
-        ..category = '飲食'
-        ..toggleSplit()
-        ..setPart(0, 200)
-        ..addPart('居家');
-      form
-        ..account = 'usd'
-        ..home = 9500;
-      final built = form.build();
-      // Either the form still holds the split and the entry keeps it, or
-      // the form let go of it and no longer shows one.
-      expect(built.parts.isNotEmpty, form.parts != null);
-    },
-  );
+  test('switching to a foreign account does not drop a split silently', () {
+    final form = ComposeForm(book(const []), type: EntryType.expense)
+      ..setAmount(300)
+      ..category = '飲食'
+      ..toggleSplit()
+      ..setPart(0, 200)
+      ..addPart('居家');
+    form
+      ..account = 'usd'
+      ..home = 9500;
+    final built = form.build();
+    // Either the form still holds the split and the entry keeps it, or
+    // the form let go of it and no longer shows one.
+    expect(built.parts.isNotEmpty, form.parts != null);
+  });
 
-  group('ENT-03: closing 記一筆 with something typed', () {
+  group('closing 記一筆 with something typed', () {
     Future<Ledger> open(WidgetTester tester) async {
       final ledger = demoLedger();
       tester.view.physicalSize = const Size(420, 1800);
@@ -106,98 +103,81 @@ void main() {
     });
   });
 
-  test(
-    'ENT-05: picking a merchant keeps the account and category already chosen',
-    () {
-      final ledger = book([
-        entryOf(
-          'a',
-          day(2026, 9, 1),
-          EntryType.expense,
-          100,
-          'cash',
-          category: '居家',
-          merchant: '全聯',
-        ),
-      ]);
-      final form = ComposeForm(ledger, type: EntryType.expense)
-        ..pickAccount('card')
-        ..pickCategory('交通')
-        ..pickMerchant('全聯');
-      expect(form.account, 'card');
-      expect(form.category, '交通');
-      // Nothing picked yet: the merchant still brings both.
-      final fresh = ComposeForm(ledger, type: EntryType.expense)
-        ..pickMerchant('全聯');
-      expect((fresh.account, fresh.category), ('cash', '居家'));
-      // Picked through the account card, as the screen does.
-      final viaCard = ComposeForm(ledger, type: EntryType.expense)
-        ..receiveInto('card')
-        ..pickMerchant('全聯');
-      expect((viaCard.account, viaCard.category), ('card', '居家'));
-    },
-  );
+  test('picking a merchant keeps the account and category already chosen', () {
+    final ledger = book([
+      entryOf(
+        'a',
+        day(2026, 9, 1),
+        EntryType.expense,
+        100,
+        'cash',
+        category: '居家',
+        merchant: '全聯',
+      ),
+    ]);
+    final form = ComposeForm(ledger, type: EntryType.expense)
+      ..pickAccount('card')
+      ..pickCategory('交通')
+      ..pickMerchant('全聯');
+    expect(form.account, 'card');
+    expect(form.category, '交通');
+    // Nothing picked yet: the merchant still brings both.
+    final fresh = ComposeForm(ledger, type: EntryType.expense)
+      ..pickMerchant('全聯');
+    expect((fresh.account, fresh.category), ('cash', '居家'));
+    // Picked through the account card, as the screen does.
+    final viaCard = ComposeForm(ledger, type: EntryType.expense)
+      ..receiveInto('card')
+      ..pickMerchant('全聯');
+    expect((viaCard.account, viaCard.category), ('card', '居家'));
+  });
 
-  test(
-    'ENT-06: editing a transfer previews balances without counting it twice',
-    () {
-      final moved = entryOf(
-        't',
-        day(2026, 10, 1),
-        EntryType.transfer,
-        1000,
-        'bank',
-        to: 'cash',
-      );
-      final ledger = book([moved]);
-      // Bank 100000 - 1000 = 99000; cash 2000 + 1000 = 3000.
-      expect(ledger.balanceService.balance('bank'), 99000);
-      final form = ComposeForm(
-        ledger,
-        type: EntryType.transfer,
-        editing: moved,
-      );
-      // Saving the same 1,000 again leaves the balances as they are.
-      expect(form.fromAfter, 99000);
-      expect(form.toAfter, 3000);
-      // Changed to 1,500: the preview moves by the 500 more only.
-      form.setAmount(1500);
-      expect((form.fromAfter, form.toAfter), (98500, 3500));
-      // A new transfer of 1,000 still counts against today's balances.
-      final fresh = ComposeForm(ledger, type: EntryType.transfer)
-        ..setFrom('bank')
-        ..setTo('cash')
-        ..setAmount(1000);
-      expect((fresh.fromAfter, fresh.toAfter), (98000, 4000));
-    },
-  );
+  test('editing a transfer previews balances without counting it twice', () {
+    final moved = entryOf(
+      't',
+      day(2026, 10, 1),
+      EntryType.transfer,
+      1000,
+      'bank',
+      to: 'cash',
+    );
+    final ledger = book([moved]);
+    // Bank 100000 - 1000 = 99000; cash 2000 + 1000 = 3000.
+    expect(ledger.balanceService.balance('bank'), 99000);
+    final form = ComposeForm(ledger, type: EntryType.transfer, editing: moved);
+    // Saving the same 1,000 again leaves the balances as they are.
+    expect(form.fromAfter, 99000);
+    expect(form.toAfter, 3000);
+    // Changed to 1,500: the preview moves by the 500 more only.
+    form.setAmount(1500);
+    expect((form.fromAfter, form.toAfter), (98500, 3500));
+    // A new transfer of 1,000 still counts against today's balances.
+    final fresh = ComposeForm(ledger, type: EntryType.transfer)
+      ..setFrom('bank')
+      ..setTo('cash')
+      ..setAmount(1000);
+    expect((fresh.fromAfter, fresh.toAfter), (98000, 4000));
+  });
 
-  test(
-    'R109-3: editing a transfer dated ahead previews as entering it new',
-    () {
-      // Today is 10/4 in this book; the transfer is dated 10/20 (預定).
-      final ahead = entryOf(
-        't',
-        day(2026, 10, 20),
-        EntryType.transfer,
-        1000,
-        'bank',
-        to: 'cash',
-      );
-      final ledger = book([ahead]);
-      // Not in today's balances yet.
-      expect(ledger.balanceService.balance('bank'), 100000);
-      final form = ComposeForm(
-        ledger,
-        type: EntryType.transfer,
-        editing: ahead,
-      );
-      final fresh = ComposeForm(ledger, type: EntryType.transfer)
-        ..setFrom('bank')
-        ..setTo('cash')
-        ..setAmount(1000);
-      expect((form.fromAfter, form.toAfter), (99000, 3000));
-      expect((form.fromAfter, form.toAfter), (fresh.fromAfter, fresh.toAfter));
-    },
-  );
+  test('editing a transfer dated ahead previews as entering it new', () {
+    // Today is 10/4 in this book; the transfer is dated 10/20 (預定).
+    final ahead = entryOf(
+      't',
+      day(2026, 10, 20),
+      EntryType.transfer,
+      1000,
+      'bank',
+      to: 'cash',
+    );
+    final ledger = book([ahead]);
+    // Not in today's balances yet.
+    expect(ledger.balanceService.balance('bank'), 100000);
+    final form = ComposeForm(ledger, type: EntryType.transfer, editing: ahead);
+    final fresh = ComposeForm(ledger, type: EntryType.transfer)
+      ..setFrom('bank')
+      ..setTo('cash')
+      ..setAmount(1000);
+    expect((form.fromAfter, form.toAfter), (99000, 3000));
+    expect((form.fromAfter, form.toAfter), (fresh.fromAfter, fresh.toAfter));
+  });
 }

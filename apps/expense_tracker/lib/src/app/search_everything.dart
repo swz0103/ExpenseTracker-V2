@@ -12,7 +12,7 @@ import 'module_pages.dart';
 import 'platform_services.dart';
 import 'settings_search.dart';
 
-/// 搜尋 (G1), assembled here as it finds what several features keep: the
+/// 搜尋, assembled here as it finds what several features keep: the
 /// records as 紀錄 lists them, the settings of this phone as 設定's own
 /// search finds them, and each opened where it lives.
 class SearchEverything extends StatefulWidget {

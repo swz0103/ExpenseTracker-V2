@@ -13,7 +13,7 @@ import '../production_startup.dart';
 import 'seed.dart';
 import 'seed_lottery.dart';
 
-/// Gives the test app a book to look at (D219): in a [folder] with no
+/// Gives the test app a book to look at: in a [folder] with no
 /// ledger yet, one is made as the app makes it (encrypted, without a
 /// password) and the preview's made-up book ([previewLedger]), brought to
 /// today, is kept in it. A ledger already there is left as it is.

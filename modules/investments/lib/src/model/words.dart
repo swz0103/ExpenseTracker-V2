@@ -154,14 +154,14 @@ abstract final class ChartWords {
       '${countOf(count, CountUnit.entries)}${InvestWords.buy} $shares 股';
 
   /// What the change is counted from when the span starts on a month's
-  /// average rather than a close (review 74 #1): 自 2025/3 月均價.
+  /// average rather than a close: 自 2025/3 月均價.
   static String sinceMonthAverage(String month) => '自 $month 月均價';
 
   /// What the change is counted from when the closes begin later than the
   /// span: 自 2026/12/1.
   static String since(String day) => '自 $day';
 
-  /// In place of the change while the closes are being read (A56, G16):
+  /// In place of the change while the closes are being read:
   /// worked out on those read so far, a gain could read as a loss.
   static const stillReading = '讀取中';
 
@@ -169,7 +169,7 @@ abstract final class ChartWords {
   static const roughly = '≈';
 
   /// A month's weighted average under the finger, drawn at the month's
-  /// start until its days are read (D137): 2025/7 月均價.
+  /// start until its days are read: 2025/7 月均價.
   static String monthAverage(String month) => '$month 月$average';
 
   /// Why there is no line yet, or none at all.

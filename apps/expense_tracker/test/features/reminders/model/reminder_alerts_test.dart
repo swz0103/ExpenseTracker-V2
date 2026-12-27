@@ -51,96 +51,84 @@ void main() {
 
   final due = ReminderSettings()..update(dueAlerts: true);
 
-  group(
-    'F48: what is due today or overdue is told when the plan is written',
-    () {
-      test('a day 3 days overdue is handed over (posted at once), with '
-          'what fell due before it', () {
-        final ledger = book(
-          recurring: [monthly('gym', 20), monthly('rent', 17)],
-        );
-        final alerts = alertsFor(
-          reminderBookOf(ledger),
-          due,
-          DateTime(2026, 11, 23, 10),
-        );
-        expect(
-          [for (final a in alerts) (a.at, a.title, a.text)],
-          [
-            // Nov 20 8:00 is 3 days 2 hours ago: within 7 days. The rent
-            // of Nov 17, still open, is told with it, once.
-            (
-              DateTime(2026, 11, 20, 8),
-              '還有 2 件沒處理',
-              '扣款：rent 300（11/17）\n扣款：gym 300（11/20）',
-            ),
-            (DateTime(2026, 12, 17, 8), '今天 1 件事', '扣款：rent 300'),
-            (DateTime(2026, 12, 20, 8), '今天 1 件事', '扣款：gym 300'),
-            // Nov 23 + 62 days is Jan 24: Jan 17 and 20 are within it.
-            (DateTime(2027, 1, 17, 8), '今天 1 件事', '扣款：rent 300'),
-            (DateTime(2027, 1, 20, 8), '今天 1 件事', '扣款：gym 300'),
-          ],
-        );
-        expect(alerts.first.kind, ReminderKind.due);
-      });
+  group('what is due today or overdue is told when the plan is written', () {
+    test('a day 3 days overdue is handed over (posted at once), with '
+        'what fell due before it', () {
+      final ledger = book(recurring: [monthly('gym', 20), monthly('rent', 17)]);
+      final alerts = alertsFor(
+        reminderBookOf(ledger),
+        due,
+        DateTime(2026, 11, 23, 10),
+      );
+      expect(
+        [for (final a in alerts) (a.at, a.title, a.text)],
+        [
+          // Nov 20 8:00 is 3 days 2 hours ago: within 7 days. The rent
+          // of Nov 17, still open, is told with it, once.
+          (
+            DateTime(2026, 11, 20, 8),
+            '還有 2 件沒處理',
+            '扣款：rent 300（11/17）\n扣款：gym 300（11/20）',
+          ),
+          (DateTime(2026, 12, 17, 8), '今天 1 件事', '扣款：rent 300'),
+          (DateTime(2026, 12, 20, 8), '今天 1 件事', '扣款：gym 300'),
+          // Nov 23 + 62 days is Jan 24: Jan 17 and 20 are within it.
+          (DateTime(2027, 1, 17, 8), '今天 1 件事', '扣款：rent 300'),
+          (DateTime(2027, 1, 20, 8), '今天 1 件事', '扣款：gym 300'),
+        ],
+      );
+      expect(alerts.first.kind, ReminderKind.due);
+    });
 
-      test('overdue for 8 days and nothing since, it is past its 7 days of '
-          'grace', () {
-        // Nov 15 8:00 was 8 days 2 hours ago.
-        final alerts = alertsFor(
-          reminderBookOf(book(recurring: [monthly('rent', 15)])),
-          due,
-          DateTime(2026, 11, 23, 10),
-        );
-        expect(alerts.first.at, DateTime(2026, 12, 15, 8));
-      });
+    test('overdue for 8 days and nothing since, it is past its 7 days of '
+        'grace', () {
+      // Nov 15 8:00 was 8 days 2 hours ago.
+      final alerts = alertsFor(
+        reminderBookOf(book(recurring: [monthly('rent', 15)])),
+        due,
+        DateTime(2026, 11, 23, 10),
+      );
+      expect(alerts.first.at, DateTime(2026, 12, 15, 8));
+    });
 
-      test('a card payment overdue and unpaid is told, its early warning '
-          'is not', () {
-        final ledger = book(
-          entries: [
-            Entry(
-              id: 'shoes',
-              date: DateTime.utc(2026, 10, 20),
-              type: EntryType.expense,
-              amount: 1000,
-              account: 'card',
-              category: '購物',
-            ),
-          ],
-        );
-        final alerts = alertsFor(
-          reminderBookOf(ledger),
-          due,
-          DateTime(2026, 11, 23, 10),
-        );
-        // The statement closed on Nov 5 and was due on Nov 20 (a Friday);
-        // its early warning, of Nov 18, is not told any more.
-        expect(
-          [for (final a in alerts) (a.at, a.kind, a.text)],
-          [
-            (
-              DateTime(2026, 11, 20, 8),
-              ReminderKind.due,
-              '繳卡費：玉山卡 1,000（11/20）',
-            ),
-          ],
-        );
-      });
+    test('a card payment overdue and unpaid is told, its early warning '
+        'is not', () {
+      final ledger = book(
+        entries: [
+          Entry(
+            id: 'shoes',
+            date: DateTime.utc(2026, 10, 20),
+            type: EntryType.expense,
+            amount: 1000,
+            account: 'card',
+            category: '購物',
+          ),
+        ],
+      );
+      final alerts = alertsFor(
+        reminderBookOf(ledger),
+        due,
+        DateTime(2026, 11, 23, 10),
+      );
+      // The statement closed on Nov 5 and was due on Nov 20 (a Friday);
+      // its early warning, of Nov 18, is not told any more.
+      expect(
+        [for (final a in alerts) (a.at, a.kind, a.text)],
+        [(DateTime(2026, 11, 20, 8), ReminderKind.due, '繳卡費：玉山卡 1,000（11/20）')],
+      );
+    });
 
-      test('the nudge passed today is not told late', () {
-        final nudge = ReminderSettings()
-          ..update(dailyNudge: true, nudgeHour: 9);
-        final alerts = alertsFor(
-          reminderBookOf(book()),
-          nudge,
-          DateTime(2026, 11, 23, 10),
-        );
-        expect(alerts.first.at, DateTime(2026, 11, 24, 9));
-        expect(alerts.first.kind, ReminderKind.nudge);
-      });
-    },
-  );
+    test('the nudge passed today is not told late', () {
+      final nudge = ReminderSettings()..update(dailyNudge: true, nudgeHour: 9);
+      final alerts = alertsFor(
+        reminderBookOf(book()),
+        nudge,
+        DateTime(2026, 11, 23, 10),
+      );
+      expect(alerts.first.at, DateTime(2026, 11, 24, 9));
+      expect(alerts.first.kind, ReminderKind.nudge);
+    });
+  });
 
   test('each alert has an id that stays from one plan to the next', () {
     final ledger = book(recurring: [monthly('gym', 20)]);
@@ -212,53 +200,50 @@ void main() {
       ],
     );
 
-    test(
-      'F81: paying a card plans again at once, without its notice',
-      () async {
-        // Spent Nov 10, after the Nov 5 closing: due on the statement that
-        // closes Dec 5, so nothing is owed on the last one; one closed
-        // statement, the one of Nov 5, owes nothing.
-        final ledger = cardBook();
-        final port = _Port();
-        final notifier = Notifier(port, due)..follow(reminderBookOf(ledger));
-        await notifier.idle;
-        final before = port.plans.length;
-        expect(before, 1);
+    test('paying a card plans again at once, without its notice', () async {
+      // Spent Nov 10, after the Nov 5 closing: due on the statement that
+      // closes Dec 5, so nothing is owed on the last one; one closed
+      // statement, the one of Nov 5, owes nothing.
+      final ledger = cardBook();
+      final port = _Port();
+      final notifier = Notifier(port, due)..follow(reminderBookOf(ledger));
+      await notifier.idle;
+      final before = port.plans.length;
+      expect(before, 1);
 
-        // A purchase of the last statement, due Nov 20, then paying it.
-        ledger.entryCommands.add(
-          Entry(
-            id: 'old',
-            date: DateTime.utc(2026, 11, 1),
-            type: EntryType.expense,
-            amount: 500,
-            account: 'card',
-            category: '購物',
-          ),
-        );
-        await notifier.idle;
-        expect(port.plans.length, before + 1);
-        expect(port.plans.last.wanted, contains('due:2026-11-20'));
+      // A purchase of the last statement, due Nov 20, then paying it.
+      ledger.entryCommands.add(
+        Entry(
+          id: 'old',
+          date: DateTime.utc(2026, 11, 1),
+          type: EntryType.expense,
+          amount: 500,
+          account: 'card',
+          category: '購物',
+        ),
+      );
+      await notifier.idle;
+      expect(port.plans.length, before + 1);
+      expect(port.plans.last.wanted, contains('due:2026-11-20'));
 
-        ledger.entryCommands.add(
-          Entry(
-            id: 'pay',
-            date: today,
-            type: EntryType.transfer,
-            amount: 500,
-            account: 'bank',
-            to: 'card',
-            category: '',
-          ),
-        );
-        await notifier.idle;
-        expect(port.plans.length, before + 2);
-        expect(port.plans.last.wanted, isNot(contains('due:2026-11-20')));
-        notifier.stop();
-      },
-    );
+      ledger.entryCommands.add(
+        Entry(
+          id: 'pay',
+          date: today,
+          type: EntryType.transfer,
+          amount: 500,
+          account: 'bank',
+          to: 'card',
+          category: '',
+        ),
+      );
+      await notifier.idle;
+      expect(port.plans.length, before + 2);
+      expect(port.plans.last.wanted, isNot(contains('due:2026-11-20')));
+      notifier.stop();
+    });
 
-    test('REM-04: a new closing price plans nothing again; a change '
+    test('a new closing price plans nothing again; a change '
         'that leaves the plan as it was is not handed over', () async {
       final ledger = cardBook();
       final port = _Port();
@@ -291,7 +276,7 @@ void main() {
     });
   });
 
-  test('review 51 4: with 隱藏金額 on, what goes to the phone names no '
+  test('with 隱藏金額 on, what goes to the phone names no '
       'amount, and follows the switch', () {
     final ledger = Ledger(
       today: today,
@@ -329,7 +314,7 @@ void main() {
     expect(over.text, '這個月還有 8 天');
   });
 
-  test('review 159 R159-8: a budget notification says over or near exactly '
+  test('a budget notification says over or near exactly '
       'when budgetStatus does, on either side of each line', () {
     // 1,000 allowed, warning at 70, 80 and 100%: spent on each line and
     // one either side of it.

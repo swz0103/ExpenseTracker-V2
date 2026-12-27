@@ -12,7 +12,7 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 
 /// The sale form's 已實現損益 costs the sold stock's trades, once per
-/// change of what it rests on (review 19 4.1). Before, every keystroke in
+/// change of what it rests on. Before, every keystroke in
 /// the form copied every entry before the sale and replayed all of them,
 /// every stock's, to read one: a whole-book cost on each rebuild.
 ///
@@ -23,7 +23,7 @@ import '../support/timing_gate.dart';
 /// so they hold on any machine. Each share is then the median of the runs
 /// the host did not stall, as the other share gates are judged
 /// (held.dart, `mediansOf`): one run of a busy host (0.31 measured once
-/// under load, review 41) no longer decides it, and too few clean runs is
+/// under load) no longer decides it, and too few clean runs is
 /// INCONCLUSIVE, a failure under CI. With `BENCH=1` the times are
 /// printed.
 void main() {

@@ -8,7 +8,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
-/** Review 32: a receiver's Keystore and file work runs off the main thread, and the broadcast always ends. */
+/** A receiver's Keystore and file work runs off the main thread, and the broadcast always ends. */
 class ReceiverWorkTest {
     private val steps = mutableListOf<String>()
 
@@ -33,7 +33,7 @@ class ReceiverWorkTest {
 
     @Test
     fun theReceiversHaveThreadsOfTheirOwnThatALongHandlerJobLeavesFree() {
-        // Review 34: the handlers' threads all busy, an alarm still runs.
+        // The handlers' threads all busy, an alarm still runs.
         assertEquals(2, ReceiverWork.MOST_THREADS)
         assertEquals(ReceiverWork.MOST_THREADS, ReceiverWork.POOL.maximumPoolSize)
         assertNotSame(OffMain.POOL, ReceiverWork.POOL)

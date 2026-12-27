@@ -76,10 +76,10 @@ class _MarketSectionState extends State<MarketSection> {
       ),
       CardRow(
         // One under the other when a large book's figure would be shrunk
-        // beside the other (review 143), at every text size, 100% too, as
+        // beside the other, at every text size, 100% too, as
         // for every pair of figure cards (docs/design.md): a book worth
-        // billions does not fit two to a row on a small phone even then
-        // (review 146 LOW-3). [wordsWidth] keeps each width measured.
+        // billions does not fit two to a row on a small phone even then.
+        // [wordsWidth] keeps each width measured.
         fit: FigureCard.fitOf([
           ledger.orDots(marketMove(change)),
           ledger.money(ledger.holdings.marketValue),
@@ -100,11 +100,11 @@ class _MarketSectionState extends State<MarketSection> {
               color: ToolColors.investments,
               label: '當日損益',
               // Red is spending's colour too on this page: the arrow and
-              // 漲／跌 say it is the market's rise (D165, UX-09).
+              // 漲／跌 say it is the market's rise.
               value: ledger.orDots(marketMove(change)),
               spokenValue: ledger.spoken(change, sense: AmountSense.market),
               // The dots hide which way the book moved: neither the colour
-              // nor the line under them tells it (R136-4).
+              // nor the line under them tells it.
               valueColor: hidden ? AppColors.ink : tone,
               sub: marketDayMove(change, before, hidden: hidden),
             ),
@@ -160,7 +160,7 @@ class _MarketSectionState extends State<MarketSection> {
                   ? hiddenSpoken
                   : '${ledger.spoken(picked.gain, sense: AmountSense.gain)}'
                         '（${percentOf(picked.gain, picked.cost)}）',
-              // Dots in the gain's colour would tell it (R140-3).
+              // Dots in the gain's colour would tell it.
               style: TextStyle(
                 color: hidden ? AppColors.ink : AppColors.ofMarket(picked.gain),
               ),
@@ -173,7 +173,7 @@ class _MarketSectionState extends State<MarketSection> {
 
   /// Each holding's move as a row: its name, a bar from an axis they
   /// share, and the amount in a column as wide as the widest of them, as
-  /// it is written, never wider than [room] (review 143 MED-2: a column of
+  /// it is written, never wider than [room] (a column of
   /// a fixed 50 dp put 「▲」 on a line and 「22,500」 on the next, and broke
   /// 1,235,000 in two). Where the name, the amount and a bar do not fit on
   /// one line, as with large text on a small phone, the bar and the amount
@@ -215,7 +215,7 @@ class _MarketSectionState extends State<MarketSection> {
 
   /// What [h]'s row writes for its move, and the colour it is written in:
   /// dots in ink while amounts are hidden, as their colour would tell
-  /// the move (R136-4); a dash where it is not known ([_quoted]).
+  /// the move; a dash where it is not known ([_quoted]).
   (String, Color) _moveOf(Holding h) {
     final ledger = widget.ledger;
     if (!_quoted(h)) return ('—', AppColors.muted);
@@ -292,7 +292,7 @@ class _MarketSectionState extends State<MarketSection> {
             : Row(
                 children: [
                   // Wider with large text, and the whole name on more
-                  // lines; as before at 130% (review 128).
+                  // lines; as before at 130%.
                   SizedBox(width: name, child: title),
                   chart,
                   amount,
@@ -305,7 +305,7 @@ class _MarketSectionState extends State<MarketSection> {
   /// [h]'s move as a bar from the axis the rows share, or nothing: a
   /// single holding's bar would only ever be full; with the amounts
   /// hidden, its side, colour and length would tell which way each
-  /// moved, and by how much against the others (R140-3).
+  /// moved, and by how much against the others.
   Widget _moveBar(
     Holding h,
     int largest,

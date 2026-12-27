@@ -111,9 +111,9 @@ void main() {
       'updateLaterUntil', 'updateSkipped', 'vibration', 'widgetFigures',
       'widgetShown',
     };
-    // Kept since 0.22: the overview's backup reminder closed (UX-02),
-    // 隱藏金額 (SEC-03), its first steps closed (UX-12), 開始使用
-    // closed (N2), the month whose 回顧 was put away, the photos for
+    // Kept since 0.22: the overview's backup reminder closed,
+    // 隱藏金額, its first steps closed, 開始使用
+    // closed, the month whose 回顧 was put away, the photos for
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
     // plan was first seen, whether Gmail is read and up to when, the
@@ -596,7 +596,7 @@ void main() {
     expect(plain('backup').keys, isNot(contains(StateFiles.elsewhereKey)));
   });
 
-  group('review 114: a file that cannot be read', () {
+  group('a file that cannot be read', () {
     final formerPlain = {
       'appearance': 'dark',
       'autoLock': 'never',
@@ -609,7 +609,7 @@ void main() {
     };
     File background() => File('${directory.path}/background.json');
 
-    test('R114-2: the old file at the move, with no folder yet: the '
+    test('the old file at the move, with no folder yet: the '
         'defaults for this run, in memory, nothing written; moved at the '
         'next start, nothing of it lost', () async {
       await writeFormer(formerPlain, formerPrivate);
@@ -643,7 +643,7 @@ void main() {
       expect((await open()).app.appearance, Appearance.light);
     });
 
-    test('R114-2: the old file at a later start, the folder moved before: '
+    test('the old file at a later start, the folder moved before: '
         'the folder read and kept as it is', () async {
       await writeFormer(formerPlain, formerPrivate);
       final first = await open();
@@ -664,7 +664,7 @@ void main() {
       expect(later.lock.autoLock, AutoLock.oneMinute);
     });
 
-    test('R114-3: a part\'s plain file at a start, its private part still '
+    test('a part\'s plain file at a start, its private part still '
         'in the old sealed file: the pointer is written again with the '
         'next change, and the private part read later', () async {
       await writeFormer({}, formerPrivate);
@@ -691,7 +691,7 @@ void main() {
       expect(plain('backup').keys, isNot(contains(StateFiles.elsewhereKey)));
     });
 
-    test('R114-3: read while the old sealed file opens, the private part '
+    test('read while the old sealed file opens, the private part '
         'is sealed into its own with the next change', () async {
       await writeFormer({}, formerPrivate);
       final keystore = _FormerRefusing();
@@ -710,7 +710,7 @@ void main() {
       );
     });
 
-    test('R114-3: a part that has since had its own, and kept nothing '
+    test('a part that has since had its own, and kept nothing '
         'private, is not given the old sealed file\'s back', () async {
       await writeFormer({}, formerPrivate);
       final keystore = _FormerRefusing();

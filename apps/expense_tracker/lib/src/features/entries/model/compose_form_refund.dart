@@ -10,8 +10,8 @@ import 'compose_form.dart';
 /// at home of a foreign entry.
 extension RefundFields on ComposeForm {
   /// [home], else the refunded share of the purchase's worth (the rest of
-  /// it for the refund that gives back the rest, D62), else the amount at
-  /// the rate of its day (D58: that day's board, else the nearest earlier
+  /// it for the refund that gives back the rest), else the amount at
+  /// the rate of its day (that day's board, else the nearest earlier
   /// day's, else today's); null without a rate.
   int? get homeValue {
     final typed = home;
@@ -20,24 +20,24 @@ extension RefundFields on ComposeForm {
     return ledger.marketData.toHomeOn(amount, currency, date);
   }
 
-  /// [received], else the amount at the rates of its day (D58: that
+  /// [received], else the amount at the rates of its day (that
   /// day's board, else the nearest earlier day's, else today's): sent at
-  /// the buying rate, received at the selling rate (review 50 3).
+  /// the buying rate, received at the selling rate.
   int? get receivedValue =>
       received ??
       ledger.marketData.convertOn(amount, currency, toCurrency, date);
 
   /// What is said under [homeValue] of the rate it is worked out at; null
   /// once typed, or without a rate. A board kept for the entry's day or
-  /// before it is named by its day (D58), today's as today's; a day gone
+  /// before it is named by its day, today's as today's; a day gone
   /// by with no board kept on or before it, or only one more than
-  /// `doubtfulMoveKeptDays` older (D123), is valued at today's rate only
-  /// as an estimate (R5), said with why.
+  /// `doubtfulMoveKeptDays` older, is valued at today's rate only
+  /// as an estimate, said with why.
   String? get homeRateLine =>
       home != null ? null : _rateLine(ledger.marketData.rateOn(currency, date));
 
   /// What is said under [receivedValue] of the rate it is worked out at,
-  /// as [homeRateLine] says it (review 50 3): into a foreign account the
+  /// as [homeRateLine] says it: into a foreign account the
   /// board's selling rate of what arrives, else the buying rate of what
   /// is sent; null once typed, or without a rate.
   String? get receivedRateLine {
@@ -50,20 +50,20 @@ extension RefundFields on ComposeForm {
     );
     if (currency == homeCode || into == null) return into;
     // Foreign to foreign: both rates it is worked out at, each with its
-    // own day or estimate (review 67 #2).
+    // own day or estimate.
     final from = _rateLine(market.rateOn(currency, date));
     return from == null ? into : '$currency $from · $toCurrency $into';
   }
 
   /// The words for a rate [found] for the entry's day: a board kept for
-  /// it or before it named by its day (D58), today's as today's; a day
-  /// gone by valued at today's rate is an estimate (R5, D123).
+  /// it or before it named by its day, today's as today's; a day
+  /// gone by valued at today's rate is an estimate.
   String? _rateLine(FigureOn? found) {
     final today = ledger.today;
     return switch (found) {
       null => null,
       // A rate kept from a board that no longer quotes it, standing in
-      // for the day: its own day named, an estimate (review 67 #1).
+      // for the day: its own day named, an estimate.
       (
         :final figure,
         :final of?,
@@ -99,7 +99,7 @@ extension RefundFields on ComposeForm {
 
   /// What the refund being written gives back of its purchase, as the
   /// ledger's one rule shares it (`refundShare`: its worth, split and
-  /// tags, D62, D65); null when it is no refund.
+  /// tags); null when it is no refund.
   RefundShare? get refundBeingWritten {
     final original = refundedPurchase;
     if (original == null || type != EntryType.income) return null;

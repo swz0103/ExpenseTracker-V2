@@ -13,7 +13,7 @@ import 'write_batch.dart';
 /// ([DecodedBook.expired]) and hands the book back whole as it ends.
 ///
 /// The worker is taken in the turn [whenQuiet] finds the store free.
-/// `SqlLedgerDataSource.load` reads a large book so (ARC-03, ADR-0015).
+/// `SqlLedgerDataSource.load` reads a large book so.
 Future<ReadBook> openBookApart(
   EncryptedDatabase store, {
   required Future<void> Function(FutureOr<void> Function() then) whenQuiet,
@@ -37,13 +37,13 @@ Future<ReadBook> openBookApart(
 }
 
 /// The work of opening the book on a worker isolate beside the records
-/// (`EncryptedDatabase.workApart`), decision D51: every row decoded once
+/// (`EncryptedDatabase.workApart`): every row decoded once
 /// ([decodeBook]); what has expired dropped ([DecodedBook.expired],
 /// [expiry]); the holdings replayed as of [today]. The book goes back
 /// whole as the worker ends, handed over, never copied (a copy left for
 /// the screen's isolate to collect held it at the next large change).
 ///
-/// The entries are read a page at a time (WP4-L10, PRF-04): each row's
+/// The entries are read a page at a time: each row's
 /// body let go once decoded, so the bodies of a large book are never all
 /// alive at once, beside what is decoded from them; the shelves of few
 /// records are read whole.
@@ -107,7 +107,7 @@ const splitOpeningFrom = 20000;
 /// workers, about evenly while the entries fill the places between the
 /// few other records. Found by the last half's entries counted back from
 /// the end, it walked half the book's rows before either worker started
-/// (review 152 R152-1: 50,010 rows, 38 ms at 100,000 entries); the
+/// (010 rows, 38 ms at 100,000 entries); the
 /// middle is two rows read.
 int splitPlace(({int first, int last}) ends) =>
     ends.first + (ends.last - ends.first + 1) ~/ 2;

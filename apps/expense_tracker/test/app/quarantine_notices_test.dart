@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D18: rows a newer version wrote are told once per distinct set, the
+/// Rows a newer version wrote are told once per distinct set, the
 /// set's fingerprint kept beside the keyring; rows that cannot be read
 /// are told every opening.
 void main() {

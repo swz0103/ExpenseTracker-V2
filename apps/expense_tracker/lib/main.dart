@@ -57,7 +57,7 @@ Future<void> main({PrepareFolder? prepare}) async {
   if (Platform.isAndroid) {
     SensitiveClipboard.platformCopy = androidCopySensitive;
     // The trash's days are paced by the phone's uptime, which closing the
-    // app does not reset (review 134 #1).
+    // app does not reset.
     AppUptime.use(androidUptime);
   }
   TrashUptime.phone = const _AppUptime();
@@ -150,8 +150,8 @@ Future<void> _clearLeftovers(Directory directory) async {
   await clearHalfWritten(directory);
 }
 
-/// The phone's uptime ([AppUptime]) as the trash reads it: one hook
-/// (review 142), read again as a book opens.
+/// The phone's uptime ([AppUptime]) as the trash reads it: one hook,
+/// read again as a book opens.
 final class _AppUptime implements PhoneUptime {
   const _AppUptime();
 

@@ -1,4 +1,4 @@
-// N2 (2026-12-20): 開始使用 · N/4 at the foot of 首頁. Each thing undone has
+// 開始使用 · N/4 at the foot of 首頁. Each thing undone has
 // a button to where it is done; the card goes by itself once all are done,
 // and for good with the cross. A book in use never shows it.
 import 'package:expense_tracker/src/app/demo/seed.dart';

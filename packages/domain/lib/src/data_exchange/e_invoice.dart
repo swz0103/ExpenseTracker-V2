@@ -36,7 +36,7 @@ final class EInvoice {
 }
 
 /// The invoices in [text] that can be booked, oldest first
-/// ([readEInvoices]). Kept for the tests only (review 111 #5: the
+/// ([readEInvoices]). Kept for the tests only (the
 /// characterization baseline reads files through it, and changes to it
 /// are made on purpose only); the app reads with [readEInvoices].
 List<EInvoice> parseEInvoices(String text) => readEInvoices(text).invoices;
@@ -47,13 +47,13 @@ enum InvoiceRefusal {
   /// guessed at.
   rowsDisagree,
 
-  /// Dated before the earliest year an import takes (D93).
+  /// Dated before the earliest year an import takes.
   tooEarly,
 
   /// Its date is no date of the calendar (M lines).
   unreadableDay,
 
-  /// Its year has one or two digits (D93; M lines).
+  /// Its year has one or two digits (M lines).
   shortYear,
 
   /// Dated after the last day an entry may be (M lines).

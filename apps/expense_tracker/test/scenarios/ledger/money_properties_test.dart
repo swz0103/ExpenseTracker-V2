@@ -1,8 +1,8 @@
 // Invariants over the money figures the screens show, on seeded random
-// books (review round 5's O2, O2b, K1, C1, C2 and B3, kept): one net
-// worth (D63), the credit a card has taken (D67), a category with its
-// subcategories (D54), a refund that mirrors its purchase (D65), a
-// month-end forecast never below nothing (D64).
+// books (kept): one net
+// worth, the credit a card has taken, a category with its
+// subcategories, a refund that mirrors its purchase, a
+// month-end forecast never below nothing.
 import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
@@ -166,7 +166,7 @@ void main() {
   test('B3: the month-end forecast is never below nothing', () {
     expectHolds(
       property('B3', (l) {
-        // The month's last day too: it read a negative forecast (TST-03).
+        // The month's last day too: it read a negative forecast.
         for (final today in [
           day(2026, 10, 9),
           day(2026, 10, 20),
@@ -202,7 +202,7 @@ void main() {
     ];
     // A September purchase given back in October: October's spending is
     // -3,000, forecast at nothing on any day, the last one too (it read
-    // -3,000 there, TST-03).
+    // -3,000 there).
     for (final today in [day(2026, 10, 20), day(2026, 10, 31)]) {
       final l = replay(refunded(), today: today);
       expect(l.reportService.expense(2026, 10), -3000);

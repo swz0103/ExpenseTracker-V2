@@ -5,8 +5,8 @@ import 'package:architecture_checks/coverage_floors.dart';
 import 'package:architecture_checks/rule_figures.dart';
 import 'package:path/path.dart' as p;
 
-/// The figures of docs/roadmap.md's 現況 table, measured rather than copied
-/// by hand. Run from anywhere after the app's `flutter test --coverage`:
+/// The figures of the code, measured rather than copied by hand. Run from
+/// anywhere after the app's `flutter test --coverage`:
 ///
 ///     dart run tooling/architecture_checks/bin/status.dart
 ///
@@ -48,7 +48,7 @@ void main() {
       '帳本（core/ledger）',
       '${ledger.files} 個檔、${_digits(ledger.lines)} 行，'
           '${ledger.flutter} 個用 Flutter',
-      'ADR-0012 的量測；它的測試時間另以 ADR 寫的指令量',
+      'core/ledger 底下的 .dart',
     ),
     ('依賴整個 Ledger', '$whole 個檔', '功能裡提到 Ledger 的檔（語法樹；app/ 是組裝點，不算）'),
     ('轉成基本型別', '$casts 處', '`as Map`、`as String` 等（語法樹）'),

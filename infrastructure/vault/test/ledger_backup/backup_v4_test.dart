@@ -77,7 +77,7 @@ void main() {
     return file;
   }
 
-  test('a backup carries no app password slot (SEC-02)', () async {
+  test('a backup carries no app password slot', () async {
     final file = await write();
     final header = await LedgerBackup.readHeader(file);
     expect(header.version, 5);
@@ -134,8 +134,7 @@ void main() {
     );
   });
 
-  test('a large file is split into pieces and comes back whole '
-      '(SEC-11)', () async {
+  test('a large file is split into pieces and comes back whole', () async {
     final random = Random(7);
     // 100,000 random bytes in pieces of 16,384: 6 whole pieces (98,304)
     // and one of 1,696.
@@ -192,41 +191,43 @@ void main() {
     expect(LedgerBackup.chunkBytes * 6, lessThan(LedgerBackup.maxFrame));
   });
 
-  test('a version 4 backup, written before version 5, still restores '
-      '(D26)', () async {
-    // Written by the format code as it was at version 4: six records, the
-    // book's meta at 2 (which version 4 did not carry), one photo.
-    final file = File('test/ledger_backup/fixtures/v4.etbk');
-    final header = await LedgerBackup.readHeader(file);
-    expect(header.version, 4);
-    expect(header.rows, 6);
-    expect(header.book, isNull);
-    expect(header.layout, isNull);
-    final opened = await codec.unlockWithPassphrase(
-      header.keyring,
-      'fixture passphrase',
-    );
-    final into = open();
-    addTearDown(into.close);
-    final files = <String, List<int>>{};
-    await LedgerBackup.restore(
-      file: file,
-      keys: opened,
-      into: into,
-      onFile: (name, bytes) async => files[name] = bytes,
-    );
-    expect(
-      [for (final r in into.rows()) r.id],
-      ['cash', 'e1', 'e2', 'e3', 'e4', 'e5'],
-    );
-    expect(into.row('entry', 'e3')?.body, '{"amount":300,"note":"午餐 3"}');
-    expect(files, {
-      'r1.etr': [1, 2, 3, 4],
-    });
-    // Version 4 carried no book version: none is restored, and the app
-    // brings the book up as it opens.
-    expect(into.meta(EncryptedDatabase.bookVersionKey), isNull);
-  });
+  test(
+    'a version 4 backup, written before version 5, still restores',
+    () async {
+      // Written by the format code as it was at version 4: six records, the
+      // book's meta at 2 (which version 4 did not carry), one photo.
+      final file = File('test/ledger_backup/fixtures/v4.etbk');
+      final header = await LedgerBackup.readHeader(file);
+      expect(header.version, 4);
+      expect(header.rows, 6);
+      expect(header.book, isNull);
+      expect(header.layout, isNull);
+      final opened = await codec.unlockWithPassphrase(
+        header.keyring,
+        'fixture passphrase',
+      );
+      final into = open();
+      addTearDown(into.close);
+      final files = <String, List<int>>{};
+      await LedgerBackup.restore(
+        file: file,
+        keys: opened,
+        into: into,
+        onFile: (name, bytes) async => files[name] = bytes,
+      );
+      expect(
+        [for (final r in into.rows()) r.id],
+        ['cash', 'e1', 'e2', 'e3', 'e4', 'e5'],
+      );
+      expect(into.row('entry', 'e3')?.body, '{"amount":300,"note":"午餐 3"}');
+      expect(files, {
+        'r1.etr': [1, 2, 3, 4],
+      });
+      // Version 4 carried no book version: none is restored, and the app
+      // brings the book up as it opens.
+      expect(into.meta(EncryptedDatabase.bookVersionKey), isNull);
+    },
+  );
 }
 
 List<int> _length(List<int> bytes) =>

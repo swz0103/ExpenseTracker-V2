@@ -16,7 +16,7 @@ void main() {
     expect(isNoSpace(StateError('disk full')), isFalse);
   });
 
-  test('the database refused for want of room is told too (review 30)', () {
+  test('the database refused for want of room is told too', () {
     // 13 is SQLITE_FULL; 13 | (1 << 8) = 269 an extended code of it.
     expect(
       isNoSpace(SqliteException(extendedResultCode: 13, message: 'full')),
@@ -33,8 +33,7 @@ void main() {
     );
   });
 
-  test('a database filled to its pageLimit is refused as a full disk '
-      '(review 30)', () {
+  test('a database filled to its pageLimit is refused as a full disk', () {
     final directory = Directory.systemTemp.createTempSync('no-space-');
     addTearDown(() => directory.deleteSync(recursive: true));
     final store = EncryptedDatabase.open(

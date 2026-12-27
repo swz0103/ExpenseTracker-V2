@@ -62,7 +62,7 @@ void main() {
   for (final dark in [false, true]) {
     test('quiet words that say something (hint) read at 4.5:1 on every '
         'surface, ${dark ? 'dark' : 'light'}; faint does not, so it is '
-        'only for what waits to be typed (review 41 #4)', () {
+        'only for what waits to be typed', () {
       Shade.dark = dark;
       const surfaces = {
         'white': AppColors.white,
@@ -102,7 +102,7 @@ void main() {
   }
 
   // A picked chip (TintedChip): WordChip, the quick days, the holdings and
-  // OwedCard's amount, in a kind colour or a person's (review 55 #3).
+  // OwedCard's amount, in a kind colour or a person's.
   for (final dark in [false, true]) {
     test(
       'words on a picked chip read at 4.5:1, ${dark ? 'dark' : 'light'}',

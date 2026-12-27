@@ -1,5 +1,5 @@
 // Exception to models take what they use: the entry form is the page's
-// whole state and reads eleven parts of the ledger (ADR-0013).
+// whole state and reads eleven parts of the ledger.
 
 import 'package:core/money/price.dart' show timesPrice;
 import 'package:design/display/amount.dart' show groupDigits;
@@ -92,11 +92,11 @@ final class ComposeForm {
   /// A new entry's starting values, such as a card payment.
   final Entry? draft;
 
-  /// The spending refunded: given, or named by the draft taken up (D79).
+  /// The spending refunded: given, or named by the draft taken up.
   Entry? refunded;
 
   /// The phone's broker discount (basis points of the full fee, for an
-  /// account without its own) and least fees (D136), as the settings say.
+  /// account without its own) and least fees, as the settings say.
   final int brokerDiscount;
   final BrokerMinimums brokerMinimums;
 
@@ -107,7 +107,7 @@ final class ComposeForm {
 
   /// The account paying or receiving. Spending split in NT\$ moved to an
   /// account in another currency ends its split, under its first part's
-  /// category: a foreign amount is kept whole (review 43 5), and a split
+  /// category: a foreign amount is kept whole, and a split
   /// still shown would be saved as none.
   String get account => _account;
   set account(String id) {
@@ -130,7 +130,7 @@ final class ComposeForm {
   var tags = <String>[];
   var note = '';
 
-  /// What the entry is besides its type (D52): a card's cashback or
+  /// What the entry is besides its type: a card's cashback or
   /// annual fee as the card page starts it, an e-invoice scanned; kept
   /// through an edit.
   EntryMark? mark;
@@ -150,7 +150,7 @@ final class ComposeForm {
   final keptIds = <String>{};
   String? keptOwnId;
 
-  /// The recurring item one's own spending books, kept (review 43 #2).
+  /// The recurring item one's own spending books, kept.
   String? keptOwnRecurring;
   final keptLentIds = <String, String>{};
 
@@ -175,7 +175,7 @@ final class ComposeForm {
   var average = false;
 
   /// A sale that is a day trade (當日沖銷), as the entry being changed
-  /// was kept: no field shows it yet (D6), but it is kept, and its tax
+  /// was kept: no field shows it yet, but it is kept, and its tax
   /// suggested at the day-trade rate.
   var dayTrade = false;
   var splitShares = false;
@@ -207,7 +207,7 @@ final class ComposeForm {
   /// Puts [entry]'s values in the fields.
   void load(Entry entry) {
     // An adjustment a book kept before the mark, told by its shape, takes
-    // the mark as it is edited, so its note can change (D154).
+    // the mark as it is edited, so its note can change.
     mark =
         entry.mark ??
         (entry.isReconciliationByShape ? EntryMark.reconciliation : null);
@@ -221,8 +221,9 @@ final class ComposeForm {
     price = entry.shares == 0 ? 0 : entry.amount / entry.shares;
     note = entry.note;
     merchant = entry.merchant;
-    tags = [...entry.tags.toSet()]; // Each once (review 88, R88-6).
-    // With the amount still to type, the keypad stays.
+    tags = [...entry.tags.toSet()]; // Each once.
+    // With the amount still to type, the keypad
+    // stays.
     more = amount > 0 && '$merchant$note${tags.join()}'.isNotEmpty;
     parts = entry.parts.isEmpty ? null : [...entry.parts];
     fee = entry.type == EntryType.transfer ? entry.fee : 0;
@@ -335,7 +336,7 @@ final class ComposeForm {
   /// What a form put aside named that the book no longer keeps open: a
   /// category since merged away or removed, a person since archived or
   /// removed. While the form still names one, [problem] says so rather
-  /// than save under it (review 44 3).
+  /// than save under it.
   final gone = <String>{};
 
   /// Moves to the tab [next] with fresh fields, keeping a receipt photo
@@ -446,8 +447,8 @@ final class ComposeForm {
     return prepayProblem ?? _refundsProblem(build());
   }
 
-  /// Why the refunds of the spending being changed cannot follow [e]
-  /// (D126), as the save asks again; null when they can.
+  /// Why the refunds of the spending being changed cannot follow [e],
+  /// as the save asks again; null when they can.
   String? _refundsProblem(Entry e) =>
       switch (ledger.entryQueryService.refundsAfter(e)) {
         RefundsRefused(:final issue) => validationMessage(issue),
@@ -523,7 +524,7 @@ final class ComposeForm {
   /// The recurring item the entry books: the opened entry's or the
   /// draft's, while it is still of the item's kind (spending or income).
   /// Made a transfer, a trade or the other kind, it books the item no
-  /// more, and saving it lets its day go (review 50 5); one whose item is
+  /// more, and saving it lets its day go; one whose item is
   /// gone keeps the link as it was.
   String? _bookingOf(EntryType kind) {
     final id = keptOwnRecurring ?? editing?.recurring ?? draft?.recurring;
@@ -542,7 +543,7 @@ final class ComposeForm {
     final refund = refundBeingWritten;
     final split = refund == null ? splitParts : refund.parts;
     final (tradeFee, tradeTax) = charges;
-    // Paid back across currencies: their side, then the box (review 42 #2).
+    // Paid back across currencies: their side, then the box.
     final backAcross = lendingBack && crossing;
     final across = crossing ? receivedValue : null;
     return Entry(

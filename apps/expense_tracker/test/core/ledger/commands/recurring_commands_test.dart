@@ -3,7 +3,7 @@ import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// CORR-2: what the recurring commands write when days fall due, when a
+/// What the recurring commands write when days fall due, when a
 /// day is brought back and when an item changes.
 void main() {
   final today = DateTime.utc(2026, 11, 13);
@@ -58,7 +58,7 @@ void main() {
       if (e.recurring == 'rent') e.date,
   ]..sort();
 
-  group('bookDue (D61)', () {
+  group('bookDue', () {
     test('one day waiting is booked by itself', () {
       final ledger = book(entries: [booked(10)]);
       final due = ledger.recurringCommands.bookDue();
@@ -91,7 +91,7 @@ void main() {
       expect(ledger.entries.all, isEmpty);
     });
 
-    test('R5: a foreign day gone by waits with why', () {
+    test('a foreign day gone by waits with why', () {
       final ledger = book(
         recurring: [rent(account: 'usd')],
         rates: const {'USD': 32.0},
@@ -104,7 +104,7 @@ void main() {
       expect(ledger.entries.all, isEmpty);
     });
 
-    test('D123: a foreign day whose nearest board is too old waits, '
+    test('a foreign day whose nearest board is too old waits, '
         'saying so', () {
       Ledger withBoard(BusinessDate on) => Ledger(
         today: today,
@@ -201,7 +201,7 @@ void main() {
     });
   });
 
-  test('review 58 2: confirm books only a day still open; with none, '
+  test('confirm books only a day still open; with none, '
       'nothing, never a second entry dated today', () {
     final ledger = book(recurring: [rent(auto: false)], entries: [booked(10)]);
     final item = ledger.recurring.all.single;
@@ -224,7 +224,7 @@ void main() {
     ]);
   });
 
-  test('D66: confirm books the day asked for', () {
+  test('confirm books the day asked for', () {
     final ledger = book(recurring: [rent(auto: false)]);
     ledger.recurringCommands.confirm(
       ledger.recurring.all.single,
@@ -233,7 +233,7 @@ void main() {
     expect(days(ledger), [DateTime.utc(2026, 11, 1)]);
   });
 
-  test('D66: 恢復 a day before every booking brings it back as due, and '
+  test('恢復 a day before every booking brings it back as due, and '
       '入帳 books that day', () {
     final ledger = book(
       recurring: [
@@ -253,7 +253,7 @@ void main() {
     );
   });
 
-  test('review 47 1: paused in June, resumed on 2026-10-04: nothing is due '
+  test('paused in June, resumed on 2026-10-04: nothing is due '
       'before then, each missed day let go and brought back one by one', () {
     final gym = Recurring(
       id: 'gym',
@@ -342,7 +342,7 @@ void main() {
     );
   });
 
-  test('R4/F82: a day let go that the changed item no longer falls on is '
+  test('a day let go that the changed item no longer falls on is '
       'forgotten', () {
     final ledger = book(
       recurring: [
@@ -369,7 +369,7 @@ void main() {
     expect(ledger.recurring.all.single.skipped, {DateTime.utc(2026, 11, 10)});
   });
 
-  test('a recurring item deleted comes back where it stood (D82)', () {
+  test('a recurring item deleted comes back where it stood', () {
     Recurring item(String id) => Recurring(
       id: id,
       name: id,

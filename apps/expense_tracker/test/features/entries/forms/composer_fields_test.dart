@@ -1,6 +1,6 @@
 /// Checks a loan repayment on the composer: the period it pays, proposed
-/// by the draft and changed here (D144), and the question a prepayment
-/// asks, whose answer changes the loan's terms with the save (D145).
+/// by the draft and changed here, and the question a prepayment
+/// asks, whose answer changes the loan's terms with the save.
 library;
 
 import 'package:design/display/amount.dart' show CountUnit;
@@ -89,9 +89,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('D144: the draft\'s period is shown, changed and kept', (
-    tester,
-  ) async {
+  testWidgets('the draft\'s period is shown, changed and kept', (tester) async {
     final ledger = book();
     final progress = LoanProgress.of(
       ledger.balanceService.loanStanding(ledger.account('car')),
@@ -126,12 +124,12 @@ void main() {
     expect((after.periodsPaid, after.nextPeriod), (9, 10));
   });
 
-  testWidgets('D145: a prepayment asks shorten, lower or neither, and the '
-      'answer keeps the months (review 82, 3 and 4)', (tester) async {
+  testWidgets('a prepayment asks shorten, lower or neither, and the '
+      'answer keeps the months', (tester) async {
     for (final (kind, payment, choice, period) in [
       ('縮短年限', 10000, LoanPrepay.shorten, 8),
       ('降低月付金', 5000, LoanPrepay.lower, 8),
-      // 30,000 pays periods 8 to 10 in full (review 84, 4).
+      // 30,000 pays periods 8 to 10 in full.
       ('一般還款', 10000, null, 10),
     ]) {
       final ledger = book();

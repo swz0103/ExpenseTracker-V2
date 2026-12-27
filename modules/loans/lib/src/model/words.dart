@@ -18,7 +18,7 @@ abstract final class LoansWords {
   /// button that starts it.
   static const noPeopleYet = '還沒幫人付過錢';
 
-  /// In its place once everyone paid for has paid back (A56, G34).
+  /// In its place once everyone paid for has paid back.
   static const allSettled = '都還清了';
 
   /// 代墊與借貸 with no loan yet.
@@ -63,7 +63,7 @@ abstract final class LoansWords {
   static const nothingOwed = '沒有欠款';
   static String oldest(String days) => '最久 $days';
 
-  /// In place of 最久 0 天, for what was lent today (UX-06).
+  /// In place of 最久 0 天, for what was lent today.
   static const lentToday = '今天借出';
 
   /// A sum's age, lent today: not 0 天.
@@ -84,7 +84,7 @@ abstract final class LoansWords {
   static const nothingToCollect = '沒有待收回的';
 
   /// In place of an age, for what was owed from the start: no day is
-  /// known for it (R136-2).
+  /// known for it.
   static const sinceStart = Words.owedSinceStart;
 
   /// [count] sums still to collect, and the oldest's [age] (最久 3 天,
@@ -120,26 +120,26 @@ abstract final class LoansWords {
   /// 本金平均攤還: each month's payment is smaller, so this month's.
   static String thisMonth(String repay, String amount) => '$repay · 本月 $amount';
 
-  /// After a prepayment (D145): the month's payment as the choice made
+  /// After a prepayment: the month's payment as the choice made
   /// then works it out, said with it.
   static String prepaid(String line, LoanPrepay kind) =>
       '$line（${prepayName(kind)}）';
 
-  /// How many periods are paid (D144), as the person's count has it.
+  /// How many periods are paid, as the person's count has it.
   static String periodsPaid(String paid, String months) => '已繳 $paid／$months 期';
 
   /// The next payment: its day and how much it asks.
   static String nextPayment(String day, String amount) => '下次 $day · $amount';
 
-  /// The periods paid ahead and held for their payment days (D151).
+  /// The periods paid ahead and held for their payment days.
   static String paidAhead(int periods) => '預繳 $periods 期';
 
-  /// A repayment that paid [periods] ahead and more (review 103, 5): the
+  /// A repayment that paid [periods] ahead and more: the
   /// rest, [amount], counted as principal paid ahead.
   static String paidAheadAndPrepaid(int periods, String amount) =>
       '預繳 $periods 期，其餘 $amount 提前還本金（降低月付金）';
 
-  /// A loan with no count of its own (D144): what the page asks.
+  /// A loan with no count of its own: what the page asks.
   static const askPeriods = '填已繳期數會更準';
   static const payments = '還款紀錄';
   static const pay = '記一筆還款';
@@ -162,7 +162,7 @@ String repayName(LoanRepay repay) => switch (repay) {
   LoanRepay.interest => '只繳息',
 };
 
-/// [LoanPrepay] as the composer asks it and a loan's page says it (D145).
+/// [LoanPrepay] as the composer asks it and a loan's page says it.
 String prepayName(LoanPrepay kind) => switch (kind) {
   LoanPrepay.shorten => '縮短年限',
   LoanPrepay.lower => '降低月付金',

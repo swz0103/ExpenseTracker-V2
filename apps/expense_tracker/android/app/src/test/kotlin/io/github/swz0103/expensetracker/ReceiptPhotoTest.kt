@@ -41,7 +41,7 @@ class ReceiptPhotoTest {
 
     @Test
     fun aMirroredPhotoIsTurnedAndMirroredBack() {
-        // Review 56: front cameras and edited photos write these.
+        // Front cameras and edited photos write these.
         // Each tag: the turn, then whether mirrored, as androidx's
         // getRotationDegrees and isFlipped give them.
         val expected = mapOf(

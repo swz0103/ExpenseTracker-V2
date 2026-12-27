@@ -9,9 +9,9 @@ import 'package:storage/storage.dart';
 
 import '../../../support/worker_gate.dart';
 
-/// D119 (`WriteBatch.putBack`): what an undo puts back (a budget, a recurring item, an account,
-/// a category) is back in its own place in the order kept, so it stands
-/// there still once the app is opened again, not last.
+/// `WriteBatch.putBack`: what an undo puts back (a budget, a recurring item, an
+/// account, a category) is back in its own place in the order kept, so it
+/// stands there still once the app is opened again, not last.
 void main() {
   late Directory directory;
   late File file;

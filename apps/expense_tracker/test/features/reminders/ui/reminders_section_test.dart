@@ -188,7 +188,7 @@ void main() {
     expect(find.text('請在「電池」選「不受限制」，提醒才不會被延後'), findsOneWidget);
   });
 
-  testWidgets('F45: a kind turned on while the phone does not allow '
+  testWidgets('a kind turned on while the phone does not allow '
       'notifications shows off, and ticking it asks', (tester) async {
     preferences.update(budgetAlerts: true);
     phone.allowed = (notifications: false, exact: true, battery: true);
@@ -204,7 +204,7 @@ void main() {
     expect(tester.widget<SettingCard>(card).value, isTrue);
   });
 
-  test('F45: budget reminders start off, so turning them on asks', () {
+  test('budget reminders start off, so turning them on asks', () {
     expect(ReminderSettings().budgetAlerts, isFalse);
   });
 
@@ -250,7 +250,7 @@ void main() {
   testWidgets('每日記帳\'s time is chosen in its details and shown on the '
       'card', (tester) async {
     await put(tester);
-    // F53: without 準時提醒 the card says how late it may come.
+    // Without 準時提醒 the card says how late it may come.
     expect(find.text('每天 21:00 · 最多晚 1 小時'), findsOneWidget);
     await go(tester, ['每天 21:00 · 最多晚 1 小時']);
     expect(find.text('21 : 00'), findsOneWidget);
@@ -270,7 +270,7 @@ void main() {
     expect(preferences.exactReminders, isTrue);
     expect(phone.opened, ['exact']);
     expect(find.text('請在接下來的畫面允許「鬧鐘與提醒」'), findsOneWidget);
-    // Asked for but not allowed yet: still as late as before (F53).
+    // Asked for but not allowed yet: still as late as before.
     expect(find.text('每天 21:00 · 最多晚 1 小時'), findsOneWidget);
 
     // Allowed in the system settings, read again on coming back.
@@ -303,7 +303,7 @@ void main() {
     final written = calendars.written(2);
     expect(written, isNotEmpty);
     expect(find.text('已把 ${written.length} 個到期提醒放進日曆'), findsOneWidget);
-    // REM-04: no amounts unless asked for.
+    // No amounts unless asked for.
     expect(find.text('已連結'), findsOneWidget);
     expect(calendar.amounts, isFalse);
   });
@@ -439,7 +439,7 @@ void main() {
     expect(calendar.chosen, isNull);
   });
 
-  testWidgets('REM-05: with calendar access taken away, 不再同步 still '
+  testWidgets('with calendar access taken away, 不再同步 still '
       'drops the link and says the events stay', (tester) async {
     await tester.runAsync(() async {
       await calendar.choose(

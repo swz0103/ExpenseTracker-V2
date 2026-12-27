@@ -1,4 +1,4 @@
-/// Review 31 finding 1: stopping an update's download closes its
+/// Stopping an update's download closes its
 /// connection, so a transfer waiting on a stalled network ends at once
 /// (not at its stall's minute) and leaves no part file behind.
 library;

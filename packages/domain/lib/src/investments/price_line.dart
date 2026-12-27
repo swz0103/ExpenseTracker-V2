@@ -2,7 +2,7 @@ import 'dart:collection';
 
 /// A holding's daily closes, for its chart: what the exchanges answered,
 /// kept on the phone once read. The preview has none. `onPartial` is
-/// given the line as it fills, the kept part first (D137).
+/// given the line as it fills, the kept part first.
 abstract interface class PriceHistory {
   Future<PriceLine> history(
     String code,
@@ -13,7 +13,7 @@ abstract interface class PriceHistory {
 
 /// A chart's line, oldest first: daily closes and, for a month whose days
 /// are not yet read, one point at the month's start, its weighted average
-/// price from TWSE's year report ([averages]; D137). Such a point is drawn
+/// price from TWSE's year report ([averages]). Such a point is drawn
 /// and read as the month's 均價, never as a day's close.
 final class PriceLine extends UnmodifiableListView<(DateTime, double)> {
   PriceLine(super.source, {this.averages = const {}});
@@ -28,7 +28,7 @@ final class PriceLine extends UnmodifiableListView<(DateTime, double)> {
 /// [line] in the shares of its last day: every close before a split, a
 /// reverse split or a capital reduction divided by how many shares one
 /// became, so the line shows how the holding moved and not that its
-/// shares were cut up (A56, F61: 0050, split into four in June 2025, read
+/// shares were cut up (0050, split into four in June 2025, read
 /// as −51% to someone up 74%).
 ///
 /// The exchanges' closes do not say it. [booked] says how many times the

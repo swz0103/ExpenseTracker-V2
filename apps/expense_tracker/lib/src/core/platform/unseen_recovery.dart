@@ -16,19 +16,18 @@ import 'one_at_a_time.dart';
 /// ledger once it is made, so it is never only in memory: it is sealed
 /// beside the ledger under the keys it opens ([FileBox.recovery]), never
 /// in plain form, and a lock before it is shown (the app left at 立即)
-/// lets go of it in memory only; the next unlock shows it again (review
-/// 135 MED-1, review 141 MED-1).
+/// lets go of it in memory only; the next unlock shows it again.
 ///
 /// A code is sealed first as [next], before the keys change, and takes
 /// the place of the one sealed before only once they have: a change that
-/// fails leaves a code not yet seen and still good where it was (review
-/// 141 LOW-2). The sealed key is the database key's, which every way of
+/// fails leaves a code not yet seen and still good where it was.
+/// The sealed key is the database key's, which every way of
 /// opening the ledger reaches only through its master key.
 ///
 /// What changes the files here runs one at a time, in the order asked
 /// ([_inTurn]): two changes of the code at once leave sealed the one that
 /// took effect, and [seen] takes away only the code the person saw, never
-/// one made since (review 143 LOW-2). It is also the one writer of the
+/// one made since. It is also the one writer of the
 /// mark that the code was given ([given], [markGiven]).
 final class UnseenRecovery {
   UnseenRecovery(LedgerVault vault, this.given)
@@ -41,7 +40,7 @@ final class UnseenRecovery {
 
   /// The ledger's keyring as it is kept (`LedgerVault.keyringFile`): what
   /// a sealed code is held to, not the keys an opening holds, which a
-  /// change since may have left behind (review 147 MED-1).
+  /// change since may have left behind.
   final File _keyring;
 
   /// The sealed code, with when the keys were reset for it.
@@ -85,12 +84,11 @@ final class UnseenRecovery {
   /// Replaces the recovery code of [open], marks it given and returns
   /// it, sealed before the keyring changes (the database key, and so the
   /// box, stay the same), not held: the screen that asked shows it. Once
-  /// it has, nothing is thrown (review 143 LOW-4).
+  /// it has, nothing is thrown.
   ///
   /// Only while [still] holds: an opening locked meanwhile changes no
   /// keys, its own left behind by the next, and throws a [StateError];
-  /// the code sealed for it is let go at the next unlock (review 147
-  /// MED-1).
+  /// the code sealed for it is let go at the next unlock.
   Future<String> rotate(OpenVault open, {bool Function()? still}) async {
     final (_, code) = await change(
       () async {
@@ -118,7 +116,7 @@ final class UnseenRecovery {
 
   /// A ledger without a password whose code was never given ([given]
   /// missing): the code sealed and not yet seen, when one opens [open],
-  /// is the one given (a reset's keeps saying so, review 143 LOW-3);
+  /// is the one given (a reset's keeps saying so);
   /// otherwise a new one is made ([rotate]). Held either way.
   Future<void> giveOnce(OpenVault open, KeyringCodec codec) async {
     if (given.existsSync()) return;
@@ -132,7 +130,7 @@ final class UnseenRecovery {
 
   /// Done once every change asked for so far is: an opening reads the
   /// keyring after this, never while a change of the code may still
-  /// write it (review 147 MED-1).
+  /// write it.
   Future<void> settled() => _inTurn(() async {});
 
   /// Notes that the code was given. Never thrown: one not noted only
@@ -150,9 +148,9 @@ final class UnseenRecovery {
   /// After an unlock: the code sealed and not yet seen is held again;
   /// [next] first, which is the newer when the keys it was sealed for
   /// took effect. Never thrown, so the ledger opened is never left open
-  /// and unheld (review 141 LOW-3).
+  /// and unheld.
   Future<void> reopen(OpenVault open, KeyringCodec codec) => _inTurn(() async {
-    // Seals cut short (review 141 LOW-7).
+    // Seals cut short.
     await _noted(() async {
       for (final f in _directory.listSync()) {
         final name = f.uri.pathSegments.last;
@@ -209,7 +207,7 @@ final class UnseenRecovery {
   /// it is kept ([_keyring]). One proven of other keys (sealed under
   /// them, or not opening that keyring) is let go, but only when [open]
   /// holds that keyring too: an opening whose keys a change has left
-  /// behind proves nothing (review 147 MED-1). Any other failure keeps
+  /// behind proves nothing. Any other failure keeps
   /// it for the next unlock.
   Future<({String code, DateTime? resetAt})?> _read(
     File sealed,
@@ -280,7 +278,7 @@ final class UnseenRecovery {
   }
 
   /// The person has seen [code]: its sealed copy, opened with [keys],
-  /// goes; one of another code (made since, review 143 LOW-2), or that
+  /// goes; one of another code (made since), or that
   /// cannot be read, stays for the next unlock. One that cannot be
   /// deleted is noted, and shown once more after the next unlock.
   ///

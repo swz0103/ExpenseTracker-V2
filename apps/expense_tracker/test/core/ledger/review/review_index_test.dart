@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../scenarios/ledger/review/awkward_book.dart';
 import '../../../support/whole_book_review.dart';
 
-/// Review 112, R112-4: the records 待檢查紀錄 lists, and the count 更多
+/// The records 待檢查紀錄 lists, and the count 更多
 /// shows, are kept change by change, never read off the whole book again
 /// for a save. Whatever the changes, they stay what reading the whole
 /// book gives: checked after each of many random changes.
@@ -150,7 +150,7 @@ void main() {
           did = 'leftOut';
         } else if (what < 88) {
           // An account comes or goes: the entries naming it are mapped
-          // again, not every entry (review 148 R148-2).
+          // again, not every entry.
           if (accounts.contains('closed')) {
             accounts.remove('closed');
           } else {
@@ -247,7 +247,7 @@ void main() {
           whole = false;
           // A record of no old shape, on no account missing, saved and
           // taken away: the answers are those given before, the very
-          // lists (review 116, R116-1), and still the whole book's.
+          // lists, and still the whole book's.
           if (r.nextBool()) {
             final records = index.records;
             final moved = index.moved;
@@ -347,8 +347,7 @@ void main() {
   );
 
   test('a category added or an account renamed maps no entry again; one '
-      'changed in what shapes rest on maps only its own (review 148 '
-      'R148-2)', () {
+      'changed in what shapes rest on maps only its own', () {
     final (entries, accounts, cats, index) = indexed(6000);
     index.records;
     expect(index.builds, 1);
@@ -497,7 +496,7 @@ void main() {
   });
 
   test('the fixes of the last days are shown whether or not they are kept '
-      'in the order of their days (review 116, R116-6)', () {
+      'in the order of their days', () {
     ReviewList listOf(List<AutoFix> fixes) => ReviewList.of(
       Ledger(
         today: day(10, 4),

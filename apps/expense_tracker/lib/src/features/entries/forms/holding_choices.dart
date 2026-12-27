@@ -45,7 +45,7 @@ class _HoldingChoicesState extends State<HoldingChoices> {
 
   @override
   Widget build(BuildContext context) {
-    // Matched as 紀錄's search matches (review 67 #4).
+    // Matched as 紀錄's search matches.
     final words = searchKey(_typed);
     final cards = <Widget>[
       for (final h in widget.holdings.all)

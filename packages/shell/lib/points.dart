@@ -4,12 +4,9 @@
 /// A module's pages ([ShellPoints.pages]), its entry on 更多
 /// ([ShellPoints.moreEntries]), the accounts whose page is its
 /// ([ShellPoints.accountPages]) and its cards on 設定 with the topics
-/// search finds ([ShellPoints.settings]). Only points with a user are declared: the shapes
-/// once declared ahead of one (overview blocks, the composer's kinds and
-/// fields, entry marks, editors, import columns, form defaults,
-/// reminders, integrity checks, backup sections, budget scopes) are
-/// recorded in docs/architecture/modules.md as the design to restore when
-/// a first user appears (review 101, R101-4).
+/// search finds ([ShellPoints.settings]). Only points with a user are
+/// declared: a new one comes with the first module that adds to it
+/// (docs/architecture/modules.md).
 ///
 /// Every point keys its items, so a module installed twice, or two
 /// owners naming one page, section or slot, is refused as it is added
@@ -32,7 +29,7 @@ extension type const SettingsPageKey(String value) implements Object {}
 /// Settings a module adds to a page of 設定, by [key]: the cards [build]
 /// draws from the book it is given, at [order] among the page's cards,
 /// found by search through [topics]. Each card marks itself with its
-/// topic's Findable (N8), as the app's own sections do, so one item may
+/// topic's Findable, as the app's own sections do, so one item may
 /// carry a section of several cards under its own heads.
 final class SettingsItem {
   const SettingsItem({
@@ -66,7 +63,7 @@ enum MoreGroup { reports, plans, setup }
 
 /// Where each button of 更多 stands in its [MoreGroup], the modules' and
 /// the app's own alike: the one table of the page's order, so a button is
-/// moved here and nowhere else (review 101, R101-8). Read by group, then
+/// moved here and nowhere else. Read by group, then
 /// by these numbers; a new button takes a free number in its group.
 abstract final class MoreOrder {
   // 報表與投資 ([MoreGroup.reports]).

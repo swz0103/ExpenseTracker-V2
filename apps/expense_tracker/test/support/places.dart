@@ -202,7 +202,7 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
         calendar: CalendarSync(FakeCalendars(), dir),
       );
       // Scrolled to where needed: with large text a name takes more
-      // lines (A11Y-01), and an entry further down the list lies past
+      // lines, and an entry further down the list lies past
       // the first screen.
       await go(tester, taps, scroll: true);
     }),
@@ -226,7 +226,7 @@ List<Place> placesOn([
         book: book?.call(),
       );
       // Scrolled to where needed: with large text a name takes more
-      // lines (A11Y-01), and an entry further down the list lies past
+      // lines, and an entry further down the list lies past
       // the first screen.
       await go(tester, taps, scroll: true);
     }),
@@ -359,8 +359,8 @@ PhoneBackup noFolderYet(BackupSettings settings) => PhoneBackup(
   ledger: 'L1',
 );
 
-/// 首頁 of a [newLedger]: the first steps over the rest (UX-12) and
-/// 開始使用 under it (N2), which no other book shows, as each has entries
+/// 首頁 of a [newLedger]: the first steps over the rest and
+/// 開始使用 under it, which no other book shows, as each has entries
 /// from long ago; on a phone that can back up, so all four are listed.
 final newBookPlace = Place('首頁 新帳本', (tester, look) async {
   await show(
@@ -430,7 +430,7 @@ final largePlaces = <Place>[
 
 /// [largePlaces] with 隱藏金額 on: every figure is dots, far narrower than
 /// a large book's nine digits, so the cards and the mosaic may be laid
-/// out another way than with the amounts shown (review 146 MED-2).
+/// out another way than with the amounts shown.
 final largeHiddenPlaces = <Place>[
   ...placesOn(() => largeLedger()..amounts.toggle()),
   everyBlockPlace(() => largeLedger()..amounts.toggle()),

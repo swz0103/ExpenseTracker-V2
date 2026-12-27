@@ -19,7 +19,7 @@ import 'widget_sketch.dart';
 
 /// 總覽's cards in 設定 › 外觀與操作: what the home-screen widget shows and
 /// the blocks. 總覽 draws them and `app/` hands them to the settings, which
-/// import no other feature (rule A2, review 138 R138-4).
+/// import no other feature (rule A2).
 ///
 /// [pinWidget] puts a widget on the home screen, false when the phone
 /// cannot; none in the preview, where they are only named.

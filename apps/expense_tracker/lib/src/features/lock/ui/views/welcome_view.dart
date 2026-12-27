@@ -211,7 +211,7 @@ class _WelcomeViewState extends State<WelcomeView>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // What the app is, before anything is asked (UX-12).
+            // What the app is, before anything is asked.
             const Sentence(FlowWords.welcomeValue, style: mutedText),
             ProblemLine(widget.problem),
             const SizedBox(height: Space.s3),

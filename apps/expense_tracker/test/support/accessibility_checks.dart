@@ -9,12 +9,12 @@ import 'ink_contrast.dart';
 /// Android's accessibility guidelines on the place on the screen, for
 /// test/rules/accessibility_test.dart (400 dp) and the 100% rounds of
 /// layout_small_test.dart (320 dp) and layout_common_test.dart (360 dp),
-/// which check the place they open with these as well as its layout
-/// (review 159 R159-3): each opening of every place takes most of the
+/// which check the place they open with these as well as its layout:
+/// each opening of every place takes most of the
 /// time, so a look is opened once for all that is checked on it.
 
-/// The places with a row of seven day cells (DAY-01): kept seven across
-/// by D107, at least 24 dp each (test/known_defects/r15_day_targets_test).
+/// The places with a row of seven day cells: kept seven across,
+/// at least 24 dp each (test/known_defects/day_targets_test).
 const sevenAcross = {'首頁', '首頁 月初', '首頁 新帳本', '首頁 全部區塊', '首頁 有刷卡通知'};
 
 /// What is wrong with the tap targets of [place] on a phone [width] wide:
@@ -39,7 +39,7 @@ Future<List<String>> tapTargetFaults(
   }
   for (final guideline in [
     // Seven day cells across are narrower than 48 dp on a phone under
-    // about 376 dp, as D107 keeps them (DAY-01).
+    // about 376 dp, as they are kept.
     if (!(width < 376 && sevenAcross.contains(place)))
       androidTapTargetGuideline,
     labeledTapTargetGuideline,
@@ -56,7 +56,7 @@ Future<List<String>> tapTargetFaults(
 /// words are found drawn and each, in its own colour, reads well against
 /// its own ground ([pixelOnly]): the places it used to skip (a tile's
 /// icon, a clipped chip, a thin track inside the node's rect) are
-/// artefacts of the rect, not low ink (review 68 #4). Empty when all
+/// artefacts of the rect, not low ink. Empty when all
 /// read; else the words that do not, then the guideline's reason.
 /// Semantics must be on.
 Future<List<String>> contrastFaults(WidgetTester tester) async {

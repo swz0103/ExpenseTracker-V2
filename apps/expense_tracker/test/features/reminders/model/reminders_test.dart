@@ -60,7 +60,7 @@ void main() {
     expect({for (final r in found) r.key}, hasLength(3));
   });
 
-  test('D68: the notifications and the calendar read one window, an '
+  test('the notifications and the calendar read one window, an '
       'overdue day still unbooked in it', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 4, 3),

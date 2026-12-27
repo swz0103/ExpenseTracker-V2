@@ -3,10 +3,10 @@ package io.github.swz0103.expensetracker
 /**
  * The revision and lineage each of this ledger's backups in the phone's
  * folder names in its header, as the background job read them, kept for
- * its next run (`marks` in the outbox's delivered.json; review 155,
- * R155-6). A backup's header never changes once written, so a file the
+ * its next run (`marks` in the outbox's delivered.json).
+ * A backup's header never changes once written, so a file the
  * folder lists with the id and last change it had when read is not opened
- * again: only the one just written (read back, PRF-07) and any new or
+ * again: only the one just written (read back) and any new or
  * changed since are. Each read costs two openings of a file through the
  * folder's provider (the header's length, then the header): with the
  * app's 7 days, 4 weeks and 6 months kept, a run opened about 36 files,

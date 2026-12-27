@@ -1,5 +1,5 @@
 // Fails when a known-defect test passes once enabled: its defect is fixed
-// and the row of test/known_defects/STATUS.md is stale (review 45 #1).
+// and the row of test/known_defects/STATUS.md is stale.
 //
 //   flutter test test/known_defects --reporter json > build/kd-skipped.json
 //   flutter test --dart-define=RUN_KNOWN_DEFECTS=true test/known_defects \
@@ -14,7 +14,7 @@
 //
 // succeeds only when the first run skipped no test as a known defect: the
 // second run (a minute of compiling with the flag) then has nothing to
-// check, and CI leaves it out (review 158 R158-2).
+// check, and CI leaves it out.
 import 'dart:convert';
 import 'dart:io';
 
@@ -88,8 +88,8 @@ List<String> staleKnownDefects(
       if (results[place] == null)
         '$id: "$name" did not run with RUN_KNOWN_DEFECTS'
       else if (results[place] == 'success')
-        '$id: "$name" passes when enabled; un-skip it and move $id to a '
-            '"fixed in" section of STATUS.md',
+        '$id: "$name" passes when enabled; un-skip it and delete '
+            'its row in STATUS.md',
   ];
 }
 
@@ -116,7 +116,7 @@ void main(List<String> args) {
   final enabled = reporterEvents(File(args[1]).readAsStringSync());
   final count = knownDefectTests(skipped).length;
   if (count == 0) {
-    // Every known defect is fixed or decided (D153–D156): nothing is skipped,
+    // Every known defect is fixed or decided: nothing is skipped,
     // so nothing can have started passing unnoticed.
     stdout.writeln('No known-defect test is skipped: none is open.');
     return;

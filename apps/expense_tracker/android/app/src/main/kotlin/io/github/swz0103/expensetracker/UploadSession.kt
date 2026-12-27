@@ -10,7 +10,7 @@ import java.io.OutputStream
  * An upload to Google Drive under way: where Drive takes it ([location],
  * one of Google's upload addresses, good for a week) and the file it is
  * of, by [name] and [size], so an upload cut short goes on from where it
- * stopped, and only for that same file ([DriveUploader]; AND-05).
+ * stopped, and only for that same file ([DriveUploader]).
  */
 internal data class UploadSession(val location: String, val name: String, val size: Long) {
     /** Whether this upload is of [file]. */

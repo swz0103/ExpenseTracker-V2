@@ -30,7 +30,7 @@ abstract interface class LeavingCopies {
 /// Android's own backup, with [cloud], when it is behind the ledger
 /// ([LeavingCopies.cloudCopyDue]), and the backups [outbox]
 /// leaves for the background job ([Outbox.prepare]), all from one read
-/// of the book (review 144 R144-2). Each was a read of its own before,
+/// of the book. Each was a read of its own before,
 /// and the outbox's copy for Drive without the photos a third, the same
 /// as the copy for Android's: for a large book, more than leaving waits
 /// for. [beforeOutbox] runs before the outbox asks for its backups (the

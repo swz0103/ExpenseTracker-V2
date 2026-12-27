@@ -13,7 +13,7 @@ import 'same_values.dart';
 // defaults for what was left out; anything else is a FormatException.
 
 /// [a] as JSON, with its loan's [loan] terms kept flat beside its other
-/// fields (D142: the terms are not on the account, the shape on disk is
+/// fields (the terms are not on the account, the shape on disk is
 /// as before).
 Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   'id': a.id,
@@ -44,7 +44,7 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
       'on': dayText(prepay.on),
       'keep': ?prepay.keep,
     },
-  // What the prepayment was kept for (review 78, 6; review 82, 5).
+  // What the prepayment was kept for.
   if (loan?.prepay != null) 'loanTermsSeal': loan!.seal,
   'brokerDiscount': ?a.brokerDiscount,
   'lastFour': ?a.lastFour,
@@ -96,8 +96,8 @@ LoanTerms? loanTermsFromJson(Map<String, Object?> json) {
   return terms.isEmpty ? null : terms;
 }
 
-/// A loan's last prepayment choice (D145); null when none is kept, when
-/// what it keeps is no payment (review 82, 7: a payment kept of nothing
+/// A loan's last prepayment choice; null when none is kept, when
+/// what it keeps is no payment (a payment kept of nothing
 /// would never pay the loan off), or for a way a later version knows and
 /// this one does not, which the record then keeps as it is
 /// ([prepayUnread]).
@@ -110,8 +110,8 @@ LoanPrepayChoice? _prepay(Map<String, Object?>? json) {
   return (kind: kind, on: dateOf(wordsOf(json['on'])), keep: keep);
 }
 
-/// Whether a kept `loanPrepay` is of a way this version does not know
-/// (review 82, 7): it is then not read, and kept as a later version
+/// Whether a kept `loanPrepay` is of a way this version does not know:
+/// it is then not read, and kept as a later version
 /// wrote it.
 bool prepayUnread(Object? json) =>
     json is Map && !LoanPrepay.values.asNameMap().containsKey(json['kind']);
@@ -245,7 +245,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
 
 /// [e] as JSON with its category and each part's named by the id of the
 /// one of [categories] so named: a record kept outside the book, such as
-/// a form put aside, that follows a rename (review 44 3).
+/// a form put aside, that follows a rename.
 Map<String, Object?> entryToJsonBy(Entry e, Iterable<Category> categories) =>
     entryToJson(e, CategoryRefs(categories));
 
@@ -291,7 +291,7 @@ Entry entryFromJson(
     // and handed from the worker the book is read on.
     tags: switch (listOrNone(json, 'tags')) {
       null => const [],
-      // Each once, where first written (review 88, R88-6): a book an
+      // Each once, where first written: a book an
       // import wrote twice into reads as one carrying it once.
       final tags => [
         ...{for (final t in tags) _same(same, t! as String)},
@@ -345,7 +345,7 @@ Entry entryFromJson(
 /// entry read).
 final _marks = EntryMark.values.asNameMap();
 
-/// Whether a kept entry `mark` is one this version does not know (R84-9):
+/// Whether a kept entry `mark` is one this version does not know:
 /// it is then read as none, and kept as a later version wrote it, so an
 /// edit here does not drop it (as an app before this one drops 改記支出).
 bool markUnread(Object? value) => value != null && !_marks.containsKey(value);
@@ -359,7 +359,7 @@ String? _sameOrNone(SameValues? same, String? text) =>
 /// The warning share a budget kept without `warning` has: a stored
 /// format's default, so it never follows `Budget.defaultWarning` if that
 /// changes (books written before would read another share). The two are
-/// the same today (record_json_test holds that, review 138 R138-3).
+/// the same today (record_json_test holds that).
 const storedBudgetWarning = 80;
 
 Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
@@ -392,7 +392,7 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
           final String day => dateOf(day),
           _ => null,
         },
-        // A book kept before the history (D128) has none: its one limit
+        // A book kept before the history has none: its one limit
         // counts for every month, as it did.
         earlier: switch (json['earlier']) {
           final List<Object?> steps => [

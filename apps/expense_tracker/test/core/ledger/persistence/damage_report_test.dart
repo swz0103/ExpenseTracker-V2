@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('a report not acted on is told again at the next damage; once one '
-      'is, no more (review 18)', () async {
+      'is, no more', () async {
     final answers = <Completer<bool>>[];
     final report = DamageReport()
       ..tell = (_) {
@@ -31,7 +31,7 @@ void main() {
   });
 
   test('a telling that fails is logged and not told again: no handling '
-      'at every fault (review 25)', () async {
+      'at every fault', () async {
     var tries = 0;
     final report = DamageReport()
       ..tell = (_) async {

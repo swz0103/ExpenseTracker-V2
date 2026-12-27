@@ -32,7 +32,7 @@ final class LineEntries {
   final BookMatches matches;
   final FileRefunds refunds;
 
-  /// How the file writes its 支出 amounts (D139).
+  /// How the file writes its 支出 amounts.
   final SpendingSigns signs;
 
   /// The id the entry being made takes.
@@ -43,19 +43,19 @@ final class LineEntries {
 
   /// The book's entries that book a fee as a category ([Entry.feeAs]), in
   /// the order written: all a loan's interest is looked for among, found
-  /// once, on the first transfer into a loan with a fee (review 86, R86-2).
+  /// once, on the first transfer into a loan with a fee.
   List<Entry>? _withFees;
 
-  /// Whether the line being made is a 支出 of a signed file (D139): not
-  /// one with no 類型, read as the person said (review 110, R110-1).
+  /// Whether the line being made is a 支出 of a signed file: not
+  /// one with no 類型, read as the person said.
   var _signedNow = false;
 
-  /// The exact twin the refund being made takes back, asked about (R84-9).
+  /// The exact twin the refund being made takes back, asked about.
   Entry? get askedTwin => _askedTwin;
   Entry? _askedTwin;
 
   /// The line being made as spending, beside its reading as income, when
-  /// the person decides which (D147); null for any other line.
+  /// the person decides which; null for any other line.
   Entry? get spent => _spent;
   Entry? _spent;
 
@@ -69,7 +69,7 @@ final class LineEntries {
       LineKind.expense => _cashFlow(l, income: false),
       LineKind.income => _cashFlow(l, income: true),
       // Spending taken back: a refund only of the same shop's purchase,
-      // never of the latest unrelated one (D139); else income.
+      // never of the latest unrelated one; else income.
       LineKind.refund when l.named == LineKind.expense => switch (_refund(
         l,
         sameShop: true,
@@ -85,7 +85,7 @@ final class LineEntries {
   }
 
   /// A positive 支出 of a signed file that no purchase of the same shop
-  /// takes back (D147): read as income, and as spending into [spent].
+  /// takes back: read as income, and as spending into [spent].
   /// Spending first, so a category it names is made a spending one, as a
   /// 支出 line means; the income reading then counts as 其他收入.
   Object _eitherWay(ReadLine l) {
@@ -143,12 +143,12 @@ final class LineEntries {
   /// A refund of the spending it takes back ([_takenBack]). On a foreign
   /// account its worth at home is the 台幣金額 written, when it is within
   /// what of the purchase's worth is left, else its share of the
-  /// purchase's worth (D62), else the amount at the rate of its day (D58).
+  /// purchase's worth, else the amount at the rate of its day.
   Object _refund(ReadLine l, {bool sameShop = false}) {
     final original = _takenBack(l, sameShop: sameShop);
     if (original is! Entry) return original;
     final ReadLine(:cell, :day, :account, :from, :amount, :note) = l;
-    // As the composer writes it: the purchase's split and tags (D65).
+    // As the composer writes it: the purchase's split and tags.
     final earlier = refunds.of(original);
     final share = refundShare(original, amount, earlier: earlier);
     final (typed, homeProblem) = readCellAmount(
@@ -191,7 +191,7 @@ final class LineEntries {
   /// when the book or the file has it; else the latest on the same account
   /// up to its day with that much left to give back, the same shop's
   /// first; only the same shop's when [sameShop], for spending taken back
-  /// with no 退款對象 (D139). Why there is none, when there is none.
+  /// with no 退款對象. Why there is none, when there is none.
   Object _takenBack(ReadLine l, {required bool sameShop}) {
     final ReadLine(:cell, :day, :account, :amount, :note) = l;
     final shop = cell(ExchangeColumn.merchant);
@@ -199,7 +199,7 @@ final class LineEntries {
     if (named.isNotEmpty) {
       final linked = refunds.byFileId[named] ?? book.entry(named);
       // A 退款對象 written and not found is left out, said why, never taken
-      // back from the latest purchase instead (review 100, R100-3).
+      // back from the latest purchase instead.
       if (linked == null) {
         return importRefundTargetMissingWords(
           named,
@@ -216,11 +216,10 @@ final class LineEntries {
     if (sameShop && shop.isEmpty) return importNoOriginalWords;
     Entry? latestOf(String? at) => refunds.latest(account, at, day, amount);
     // Rule 3 of the matching. A positive 支出 of a signed file takes back
-    // its exact twin first (review 94, R94-1): one no line of the file is,
-    // asked about (R84-9); else one a purchase line of the file is, its
-    // refund then plain (review 88, R88-2). Else the latest of the shop
-    // (D139, D150), never the spending a positive 支出 was booked as
-    // (review 105, R105-1).
+    // its exact twin first: one no line of the file is,
+    // asked about; else one a purchase line of the file is, its
+    // refund then plain. Else the latest of the shop,
+    // never the spending a positive 支出 was booked as.
     final twins = sameShop && _signedNow
         ? refunds.twins(account, shop, day, amount, note)
         : const <Entry>[];
@@ -239,15 +238,14 @@ final class LineEntries {
     final to = l.into;
     if (to == null) return ImportLineWords.transferInto;
     // Two accounts of the file found one of the book, or a line of one
-    // account into itself: said, never dropped unsaid (review 118,
-    // R118-2).
+    // account into itself: said, never dropped unsaid.
     if (to == account) return importSameAccountWords(from.name);
     final arrived = AmountCell.codeOf(cell(ExchangeColumn.received));
     if (currencyRefused(to, arrived) case final why?) return why;
     final target = this.account(to);
     // Of a file writing codes, what a foreign account of another currency
     // got names it, as the app writes it: an amount of none is in NT\$,
-    // never read in the account's own (review 125, R125-6; R123-3).
+    // never read in the account's own.
     if (arrived == null &&
         accounts.codes &&
         target.foreign &&
@@ -271,14 +269,14 @@ final class LineEntries {
     final fee = charged ?? 0;
     // A card's transfer out, a fee on a card's payment or on a foreign
     // transfer: refused by the book's rules when the line is checked as
-    // typed in, in their words (review 101, R101-3).
-    // Into a loan, interest, as the composer books it (review 62, 7).
+    // typed in, in their words.
+    // Into a loan, interest, as the composer books it.
     final interest = fee > 0 && target.kind == AccountKind.loan
         ? loanInterestAmong(
             book.categoryNamed,
             // Exception to as-of-today: the latest interest of any day. By
             // day, the order written breaking a tie: the latest dated, not
-            // the latest written (review 91, R91-7).
+            // the latest written.
             _withFees ??= _byDay([
               for (final e in book.entries)
                 if (e.feeAs != null) e,
@@ -362,8 +360,8 @@ final class LineEntries {
     return importCurrencyWords(account(id).name, kept: kept, read: currency);
   }
 
-  /// [amount] of [currency] in whole NT\$ at the rate of [day] (D58,
-  /// D123); the line's entry noted as estimated when today's rate stands
+  /// [amount] of [currency] in whole NT\$ at the rate of [day];
+  /// the line's entry noted as estimated when today's rate stands
   /// in for a day gone by.
   int? _atRateOf(int amount, String currency, DateTime day) {
     final found = book.rateFoundOn(currency, day);

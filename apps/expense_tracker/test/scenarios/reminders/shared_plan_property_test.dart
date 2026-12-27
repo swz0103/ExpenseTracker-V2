@@ -14,16 +14,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fuzz.dart';
 
 /// What falls due is worked out once per change and day and shared by
-/// the notifications' plan, their budget notices and the calendar
-/// (review 113, R113-4). Over random books, saves and day turns (month
+/// the notifications' plan, their budget notices and the calendar.
+/// Over random books, saves and day turns (month
 /// ends among them), what each is given is exactly what working it all
 /// out afresh on every call gives: the plan, the tags still wanted, the
 /// budget notices and the calendar's events.
 ///
 /// Afresh is a book of the same ledger made new for each call, over a
-/// budget service of its own made new with it (review 115, R115-2), so it
+/// budget service of its own made new with it, so it
 /// keeps nothing from one call to the next, whatever it is keyed on: as
-/// before WP-u, when `dueReminders()` and `budgetCrossings` were worked
+/// once, when `dueReminders()` and `budgetCrossings` were worked
 /// out on every call. Among the steps are those that change what the
 /// budgets are kept by: undo, a category renamed or merged (and the merge
 /// undone), a tag renamed back and forth, and the book reloaded.

@@ -135,8 +135,8 @@ final class EntryFilter {
     if (account != null && e.account != account && e.to != account) {
       return false;
     }
-    // Under the category: its subcategories and split parts included
-    // (D54), as budgets and reports count it.
+    // Under the category: its subcategories and split parts included,
+    // as budgets and reports count it.
     return category == null ||
         entryIsUnder(e, category, (name) => categories.byName(name).parent);
   }

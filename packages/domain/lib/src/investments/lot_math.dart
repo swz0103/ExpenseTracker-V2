@@ -176,7 +176,7 @@ LotReratio? reratioLots(
 }) {
   // Each lot's units and cost at zero or more: the cost of shares dropped
   // is rounded half away from zero, the way the copy before it rounded
-  // none but those (review 145 R145-6).
+  // none but those.
   assert(
     lots.every((l) => l.units >= BigInt.zero && l.cost >= BigInt.zero),
     'a lot of units or cost below zero',

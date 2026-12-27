@@ -9,7 +9,7 @@ import 'package:ledger_import_export/src/calc/import_lines.dart';
 import '../support/fake_book.dart';
 
 /// The duplicate check of rule 2 found through a per-month index of
-/// [sameEntryKey] (review 155, R155-5) reads every random book and file
+/// [sameEntryKey] reads every random book and file
 /// exactly as the month scan it replaced: each import's outcome is held
 /// in the golden file, written by the scan (the build before the index) and
 /// compared line for line. The books and files hold what the matching

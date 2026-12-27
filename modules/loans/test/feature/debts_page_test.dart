@@ -103,7 +103,7 @@ void main() {
     );
     expect(find.text('代墊 · 1 人'), findsOneWidget);
     expect(find.text('你欠 300'), findsOneWidget);
-    // The same on top (A56, G36), with no loan to count.
+    // The same on top, with no loan to count.
     expect(find.text('300'), findsOneWidget);
     expect(find.text('1 人'), findsOneWidget);
     expect(find.text('收回'), findsNothing);
@@ -113,8 +113,9 @@ void main() {
     expect(b.asked, ['open loans.settled null']);
   });
 
-  testWidgets('everyone settled: said so, not that nobody was paid for '
-      '(A56, G34)', (tester) async {
+  testWidgets('everyone settled: said so, not that nobody was paid for', (
+    tester,
+  ) async {
     final b = FakeBook(accounts: book().openAccounts(AccountKind.receivable));
     await tester.pumpWidget(
       onPhone(DebtsPage(page: b.page(), debts: b, looks: b.looks)),
@@ -245,7 +246,7 @@ void main() {
     expect(find.text('欠你 1,200 · 最久 3 天'), findsOneWidget);
   });
 
-  testWidgets('UX-06: a sum lent today says 今天借出, not 最久 0 天', (tester) async {
+  testWidgets('a sum lent today says 今天借出, not 最久 0 天', (tester) async {
     final lunch = transfer(
       'lunch',
       DateTime.utc(2026, 10, 4),
@@ -275,11 +276,11 @@ void main() {
     expect(find.text('0 天'), findsNothing);
   });
 
-  // R136-2: what a person owed from the start has no known day: its row
+  // What a person owed from the start has no known day: its row
   // is dated today or the first dealing for its order only, and a
   // person months old said 今天借出.
   for (final dated in [DateTime.utc(2026, 10, 4), DateTime.utc(2026, 9, 1)]) {
-    testWidgets('R136-2: owed from the start (row dated ${dated.month}/'
+    testWidgets('owed from the start (row dated ${dated.month}/'
         '${dated.day}) says 期初就欠, with no day or age', (tester) async {
       final opening = TransferDrafts.openingOwed(
         'amy',
@@ -314,7 +315,7 @@ void main() {
     });
   }
 
-  testWidgets('R136-2: a sum lent later, with one owed from the start, '
+  testWidgets('a sum lent later, with one owed from the start, '
       'says each as it is', (tester) async {
     final lunch = transfer(
       'lunch',

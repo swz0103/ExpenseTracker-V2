@@ -9,57 +9,57 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'import_lines.dart' show SpendingSigns, UntypedReading;
 
-/// A line the person decides on (D147): read one way, the preview shows
+/// A line the person decides on: read one way, the preview shows
 /// it unticked with `reason`; `other` is the same line read the other way
 /// (as spending for one read as income, and back), or null when the book
-/// would refuse it read that way, `reason` then saying why (review 80, 6).
+/// would refuse it read that way, `reason` then saying why.
 typedef DoubtfulLine = ({String reason, Entry? other});
 
 /// An account of the file the person says the book's account of, as
 /// [Import.asking] asks: one of `name`, its amounts in `currency` (null
-/// for NT\$, written or not: review 118, R118-6). Of a file of names
+/// for NT\$, written or not). Of a file of names
 /// alone (an earlier version's, or one written by hand) `fileId` is null,
 /// every line of the name one account; of the app's own file, it is the
 /// id the file gives the account (帳戶編號): what the person's choice is
-/// kept by (COR-01), the same however often the file is read.
+/// kept by, the same however often the file is read.
 typedef AccountKey = ({String name, String? currency, String? fileId});
 
 /// The answer to an [AccountQuestion] that adds an account of its name,
-/// in place of one of the book's (review 118, R118-2): never an account's
+/// in place of one of the book's: never an account's
 /// id, as those are never blank.
 const addAccountAnswer = '';
 
 /// The answer to an [AccountQuestion] that `joins` an account this import
-/// adds of its name: the lines put in it (review 123, R123-6), where
-/// [addAccountAnswer] adds one of their own whatever else is answered
-/// (review 125, R125-4). Never an account's id.
+/// adds of its name: the lines put in it, where
+/// [addAccountAnswer] adds one of their own whatever else is answered.
+/// Never an account's id.
 const joinAddedAnswer = '\u0000';
 
 /// A line of a file, or an entry of the book, as a question shows it, so
-/// the person can tell two accounts of one name apart (review 121,
-/// R121-2): its `day`, `amount` and what it was (商家, 備註 or 分類), as
+/// the person can tell two accounts of one name apart:
+/// its `day`, `amount` and what it was (商家, 備註 or 分類), as
 /// the file writes them.
 typedef LineExample = ({String day, String amount, String what});
 
 /// An account of a file the book has more than one account it may be,
 /// or, of the app's own file, one of two or more of one name the book
-/// has not by their ids (COR-01; review 118, R118-2): which of `among`,
+/// has not by their ids: which of `among`,
 /// or a new one ([addAccountAnswer]), the `lines` that name it go to is
 /// the person's to say ([Import.asking]), never guessed at. `examples`
 /// are the first of those lines; `several` whether the file has more
 /// than one account of the name and currency to ask about; `latest`
 /// each of `among`'s latest entry in the book, or, of one this import
-/// adds (its id in `adding`), its first line in the file (R121-2). Of
+/// adds (its id in `adding`), its first line in the file. Of
 /// an account the file gives an id the book has, `among` is that one
 /// first: `renamed` what the book calls it now when renamed since, and
-/// `archived` whether it is (review 123, R123-1, R123-4); `learned` when
-/// found by the lines the book holds, not by its id (review 125,
-/// R125-1), of none of these when those lines are in more than one;
-/// `shared` when found for another account of the file too (review 129,
-/// R129-1, R129-2); `lost` when the lines the book holds of it are in no
-/// account of its name and currency (R129-5). `joins`: the
+/// `archived` whether it is; `learned` when
+/// found by the lines the book holds, not by its id,
+/// of none of these when those lines are in more than one;
+/// `shared` when found for another account of the file too;
+/// `lost` when the lines the book holds of it are in no
+/// account of its name and currency. `joins`: the
 /// lines may be put in one this import adds of the name already
-/// ([joinAddedAnswer]; R123-6).
+/// ([joinAddedAnswer]).
 typedef AccountQuestion = ({
   AccountKey key,
   List<Account> among,
@@ -108,17 +108,17 @@ final class Import {
     this.stale = const {},
   });
 
-  /// The answers given this read did not follow (review 129, R129-3):
+  /// The answers given this read did not follow:
   /// of a question asked no more, or no longer one it may take, once
   /// another question is answered again. Never shown as chosen.
   final Set<AccountKey> stale;
 
   /// The questions answered to put the lines in the one this import adds
-  /// of the name already ([joinAddedAnswer]; review 123, R123-6).
+  /// of the name already ([joinAddedAnswer]).
   final Set<AccountKey> joining;
 
   /// The names of the file that are more than one account of the book,
-  /// in the order first written (COR-01): until the person says which
+  /// in the order first written: until the person says which
   /// each is, nothing is read, the file's [waiting] lines held, as those
   /// of an [untyped] file are.
   final List<AccountQuestion> asking;
@@ -127,14 +127,14 @@ final class Import {
 
   /// The line of the file each of [entries] was read from, at the same
   /// place: what a preview keys a line by, as a reading of the file the
-  /// other way may make more or fewer entries of it (review 83, 3). Empty
+  /// other way may make more or fewer entries of it. Empty
   /// for an import that does not say, each entry then its own place.
   final List<int> lines;
 
   /// The line of the file the entry at [place] was read from.
   int lineOf(int place) => lines.isEmpty ? place : lines[place];
 
-  /// The entries, by id, the person decides on (D147): the preview leaves
+  /// The entries, by id, the person decides on: the preview leaves
   /// them unticked and says why. A tick books the entry as it stands in
   /// [entries]: as income at first, or as spending once read the other
   /// way ([readOtherWay]).
@@ -142,7 +142,7 @@ final class Import {
 
   /// The entries of [doubtful] the preview starts ticked, by id, each
   /// with the purchase of the book it may be the line booked as spending
-  /// of: read as its refund, the way a file of this version means (R84-9).
+  /// of: read as its refund, the way a file of this version means.
   final Map<String, Entry> held;
 
   /// The ids of [held]: the doubtful entries that start ticked.
@@ -151,7 +151,7 @@ final class Import {
   /// The purchases of the book this import marks as booked from a line
   /// read as spending ([EntryMark.readAsSpending]), with what it adds:
   /// those of [held] whose line the person left out, so a later import of
-  /// the file leaves that line out as in the book (review 88, R88-1).
+  /// the file leaves that line out as in the book.
   final List<Entry> marking;
 
   /// This import with each entry of [ids] among [doubtful] read the other
@@ -190,7 +190,7 @@ final class Import {
     );
   }
 
-  /// How the file writes its 支出 amounts (D139), as the preview says
+  /// How the file writes its 支出 amounts, as the preview says
   /// ([plainSpendingWords], [signedSpendingWords]).
   final SpendingSigns signs;
 
@@ -198,7 +198,7 @@ final class Import {
   /// of [signs] change what is read, and is it offered to change.
   final bool negativeSpending;
 
-  /// Whether the file has no 類型 column (D155): what its positive
+  /// Whether the file has no 類型 column: what its positive
   /// amounts are is the person's to say ([reading]); until then nothing is
   /// read.
   final bool untyped;
@@ -208,13 +208,12 @@ final class Import {
   final UntypedReading? reading;
 
   /// The lines of an [untyped] file waiting for that answer, none read
-  /// yet: what the preview says in place of 讀到 0 筆 (review 110,
-  /// R110-4).
+  /// yet: what the preview says in place of 讀到 0 筆.
   final int waiting;
 
   /// Whether the amounts of the lines with no 類型 of an [untyped] file
-  /// are mostly negative, as D139 counts a signed file: an answer of
-  /// spending is then likely the wrong way round (review 110, R110-6).
+  /// are mostly negative, as a signed file is counted: an answer of
+  /// spending is then likely the wrong way round.
   final bool untypedMostlyNegative;
 
   /// What the preview says of [signs]; null for a file with no 支出.
@@ -238,7 +237,7 @@ final class Import {
   bool get addsAnything => entries.isNotEmpty || marking.isNotEmpty;
 
   /// The entries, by id, whose worth at home is an estimate at today's
-  /// rate (R5, D123), as their row says ([importEstimatedWords]): how
+  /// rate, as their row says ([importEstimatedWords]): how
   /// the rate was found, no board of their day or a recent day before it
   /// being kept.
   final Map<String, FoundOn> estimated;
@@ -274,7 +273,7 @@ final class Import {
     return sums;
   }
 
-  /// What these entries change the book by, by currency (review 53 4):
+  /// What these entries change the book by, by currency:
   /// what [flows] in less what flows out. NT\$ first, the rest in the
   /// order they first appear.
   Map<String, int> totals(String Function(String account) currencyOf) {
@@ -289,8 +288,7 @@ final class Import {
     };
   }
 
-  /// The places of [entries] that are refunds of the entry at [place]
-  /// (review 91, R91-4).
+  /// The places of [entries] that are refunds of the entry at [place].
   Set<int> refundsOfPlace(int place) => {
     for (final (i, e) in entries.indexed)
       if (e.refundOf == entries[place].id) i,
@@ -307,8 +305,8 @@ final class Import {
 
   /// This import with only the entries at [kept] (their places in
   /// [entries]), and only the new accounts and categories those use. A
-  /// refund of a purchase of this import left out is left out with it
-  /// (review 91, R91-4): booked, it would take back nothing the book
+  /// refund of a purchase of this import left out is left out with it:
+  /// booked, it would take back nothing the book
   /// holds. The preview unticks it with its purchase.
   Import only(Set<int> kept) {
     final dropped = {
@@ -328,7 +326,7 @@ final class Import {
       for (final e in chosen) ...[e.account, ?e.to],
     };
     // Every name an entry books to: its category, its split's, and a
-    // loan payment's fee category (review 91, R91-3), as result() counts.
+    // loan payment's fee category, as result() counts.
     final categoriesUsed = {
       for (final e in chosen) ...[
         e.category,

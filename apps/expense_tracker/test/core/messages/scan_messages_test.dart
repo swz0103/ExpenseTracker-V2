@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/messages/scan_messages.dart';
 import 'package:expense_tracker/src/core/platform/scan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// F66: each way the scanner can fail says what to do next.
+/// Each way the scanner can fail says what to do next.
 void main() {
   test('each failure has its words', () {
     expect(

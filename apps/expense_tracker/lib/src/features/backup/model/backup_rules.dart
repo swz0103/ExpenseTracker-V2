@@ -10,11 +10,11 @@ import 'backup_keeping.dart';
 /// `DriveSync`, `DriveBackup`) follow them, and the background job
 /// (BackupWorker.kt), which delivers while the app is closed, is handed
 /// them with each backup ([handover], in the outbox's `ready.json`): it
-/// keeps no number, name or word of its own (review 32, 2.1).
+/// keeps no number, name or word of its own.
 abstract final class BackupRules {
   /// Which of a ledger's backups stay, in the app's own folder, the
   /// phone's folder and on Drive alike: the newest of each of the last
-  /// days, weeks and months ([BackupKeeping], COR-06).
+  /// days, weeks and months ([BackupKeeping]).
   static const keepDays = BackupKeeping.days;
   static const keepWeeks = BackupKeeping.weeks;
   static const keepMonths = BackupKeeping.months;
@@ -52,8 +52,8 @@ abstract final class BackupRules {
 
   /// Whether the last backup, [last], is late at [now] for backups made
   /// every [every]: more whole days ago than the rhythm and its grace
-  /// (review 54 #2: a weekly backup is not late on days 4 to 7). One
-  /// noted after [now] was noted by a clock set wrong (COR-02): how long
+  /// (a weekly backup is not late on days 4 to 7). One
+  /// noted after [now] was noted by a clock set wrong: how long
   /// ago it was is not known, so it is late.
   static bool stale(DateTime last, DateTime now, {required Duration every}) =>
       last.isAfter(now) ||
@@ -62,7 +62,7 @@ abstract final class BackupRules {
   /// Whether a backup is due at [now] by a rhythm of [every]: none was
   /// noted yet ([last] null), or the last is at least [every] old and the
   /// ledger changed since ([changed]). One noted after [now] was noted by
-  /// a clock set wrong (COR-02): waiting for that time would hold every
+  /// a clock set wrong: waiting for that time would hold every
   /// backup until the real date catches up, so one is due at once, and
   /// noting it puts the time right. BackupPlan.due says the same.
   static bool due(
@@ -104,7 +104,7 @@ abstract final class BackupRules {
   /// takes in the phone's folder, and the header versions the app reads,
   /// [readable] (`BackupHeader.readable`, handed in by the app layer: a
   /// feature does not import vault), so a copy it wrote reads back there
-  /// as here (review 138 R138-2).
+  /// as here.
   static Map<String, Object?> handover(
     String mark,
     DateTime at, {

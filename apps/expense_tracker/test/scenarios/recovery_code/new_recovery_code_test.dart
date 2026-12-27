@@ -18,7 +18,7 @@ const _password = 'correct horse battery';
 
 /// Every new recovery code, not only one of a reset of the keys, is kept
 /// sealed until the person has seen it, and what is sealed is let go only
-/// when it is proven of no use (review 141).
+/// when it is proven of no use.
 void main() {
   late Directory directory;
   setUp(() => directory = Directory.systemTemp.createTempSync('new-code-'));
@@ -55,7 +55,7 @@ void main() {
     return (s, first);
   }
 
-  group('a new code made in settings or for a backup (MED-1)', () {
+  group('a new code made in settings or for a backup', () {
     test('設定 › 新的救援碼, locked before it is seen: the next unlock shows '
         'it (probe P3)', () async {
       final (s, first) = await ledger();
@@ -174,7 +174,7 @@ void main() {
     });
   });
 
-  group('a step after the keys changed fails (LOW-1)', () {
+  group('a step after the keys changed fails', () {
     test(
       'with a lock asked for: nothing is thrown, the ledger locks on the '
       'new keys and opens again; the reset is not said undone (P1)',
@@ -215,7 +215,7 @@ void main() {
   });
 
   test('a code not yet seen outlives a reset that fails after the new code '
-      'is sealed (LOW-2, P2)', () async {
+      'is sealed (P2)', () async {
     final (s, _) = await ledger();
     await s.resetKeys(password: _password);
     final a = s.takeRecoveryCode()!;
@@ -235,7 +235,7 @@ void main() {
     expect(await opens(a), isTrue);
   });
 
-  group('what is sealed goes only when proven of no use (LOW-3)', () {
+  group('what is sealed goes only when proven of no use', () {
     test('one that cannot be read now stays for the next unlock', () async {
       final s = startup();
       final first = await s.setUp(_password);
@@ -289,7 +289,7 @@ void main() {
     );
   });
 
-  group('the code not yet seen after other openings (LOW-5)', () {
+  group('the code not yet seen after other openings', () {
     test('a restore of a backup of the same keys shows it', () async {
       final s = startup();
       final first = await s.setUp(_password);
@@ -317,7 +317,7 @@ void main() {
   });
 
   test('a backup is told sealed with the keys of now by its epoch: the '
-      'outbox keeps one written since a reset (LOW-5)', () async {
+      'outbox keeps one written since a reset', () async {
     final (s, _) = await ledger();
     const head = EncryptedBackupManager.head;
     Future<bool> sealed(int epoch, File file) =>
@@ -333,15 +333,15 @@ void main() {
     expect(await sealed(after.backupEpoch, File(await after.backUp())), isTrue);
     expect(await sealed(epoch, File('${directory.path}/none')), isFalse);
     s.lock();
-    // The one rule of the outbox, the folder and Drive (review 143 LOW-7).
+    // The one rule of the outbox, the folder and Drive.
     expect(sealedBefore(null, 2), isTrue);
     expect(sealedBefore(1, 2), isTrue);
     expect(sealedBefore(2, 2), isFalse);
     expect(sealedBefore(3, 2), isFalse);
   });
 
-  test('a seal cut short is taken away at the next unlock (LOW-7), of an '
-      'earlier version or named on its own (review 143 LOW-2)', () async {
+  test('a seal cut short is taken away at the next unlock, of an '
+      'earlier version or named on its own', () async {
     final (s, _) = await ledger();
     unseen('.part').writeAsBytesSync([1, 2, 3]);
     unseen('.5f3a.part').writeAsBytesSync([1, 2, 3]);
@@ -352,9 +352,9 @@ void main() {
     s.lock();
   });
 
-  group('one change of the code at a time (review 143)', () {
+  group('one change of the code at a time', () {
     test('存好了 for a reset\'s code R after 新的救援碼 C was made: C stays '
-        'sealed and is shown at the next unlock (LOW-2, probe Q7)', () async {
+        'sealed and is shown at the next unlock', () async {
       final (s, _) = await ledger();
       await s.resetKeys(password: _password);
       final r = s.takeRecoveryCode()!; // OpenedLedger.initState
@@ -369,53 +369,52 @@ void main() {
       expect(await opens(c), isTrue);
     });
 
+    test('two new codes asked for at once (a double tap): both are made in '
+        'turn, the one sealed is the one that opens', () async {
+      final (s, _) = await ledger();
+      final m = keys(s);
+      final codes = await Future.wait([
+        m.newRecoveryCode(),
+        m.newRecoveryCode(),
+      ]);
+      s.lock();
+      await s.unlockWithPassword(_password);
+      expect(s.takeRecoveryCode(), codes.last);
+      s.lock();
+      expect(await opens(codes.last), isTrue);
+      expect(await opens(codes.first), isFalse);
+      expect(
+        directory.listSync().where((f) => f.path.endsWith('.part')),
+        isEmpty,
+      );
+    });
+
     test(
-      'two new codes asked for at once (a double tap): both are made in '
-      'turn, the one sealed is the one that opens (LOW-2, probe Q5b)',
+      'a ledger without a password whose mark failed after a reset: the '
+      'next start gives the reset\'s code, as a reset, not a new one',
       () async {
-        final (s, _) = await ledger();
-        final m = keys(s);
-        final codes = await Future.wait([
-          m.newRecoveryCode(),
-          m.newRecoveryCode(),
-        ]);
-        s.lock();
-        await s.unlockWithPassword(_password);
-        expect(s.takeRecoveryCode(), codes.last);
-        s.lock();
-        expect(await opens(codes.last), isTrue);
-        expect(await opens(codes.first), isFalse);
-        expect(
-          directory.listSync().where((f) => f.path.endsWith('.part')),
-          isEmpty,
-        );
+        final s = startup();
+        await s.setUpWithoutPassword();
+        await s.recoverySeen(s.takeRecoveryCode()!);
+        final given = File('${directory.path}/recovery-given')..deleteSync();
+        Directory('${given.path}/x').createSync(recursive: true);
+        await s.resetKeys();
+        final r = s.takeRecoveryCode()!;
+        s.lock(); // the app gone before the code was put away
+        Directory(given.path).deleteSync(recursive: true);
+        final again = startup();
+        await again.openQuietly();
+        expect(again.takeRecoveryCode(), r);
+        expect(again.takeKeysReset(), isTrue);
+        expect(again.keysResetAt, isNotNull);
+        expect(given.existsSync(), isTrue);
+        again.lock();
+        expect(await opens(r), isTrue);
       },
     );
 
-    test('a ledger without a password whose mark failed after a reset: the '
-        'next start gives the reset\'s code, as a reset, not a new one '
-        '(LOW-3, probe Q6)', () async {
-      final s = startup();
-      await s.setUpWithoutPassword();
-      await s.recoverySeen(s.takeRecoveryCode()!);
-      final given = File('${directory.path}/recovery-given')..deleteSync();
-      Directory('${given.path}/x').createSync(recursive: true);
-      await s.resetKeys();
-      final r = s.takeRecoveryCode()!;
-      s.lock(); // the app gone before the code was put away
-      Directory(given.path).deleteSync(recursive: true);
-      final again = startup();
-      await again.openQuietly();
-      expect(again.takeRecoveryCode(), r);
-      expect(again.takeKeysReset(), isTrue);
-      expect(again.keysResetAt, isNotNull);
-      expect(given.existsSync(), isTrue);
-      again.lock();
-      expect(await opens(r), isTrue);
-    });
-
     test('the code changed but its mark could not be written: the new code '
-        'is given, not an error that says it stayed (LOW-4)', () async {
+        'is given, not an error that says it stayed', () async {
       final (s, first) = await ledger();
       final given = Directory('${directory.path}/recovery-given');
       Directory('${given.path}/x').createSync(recursive: true);

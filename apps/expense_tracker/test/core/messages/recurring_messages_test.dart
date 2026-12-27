@@ -36,7 +36,7 @@ void main() {
     expect(rhythmOf(_item(RepeatUnit.day, every: 10)), '每 10 天');
   });
 
-  group('D61: what was left to confirm', () {
+  group('what was left to confirm', () {
     const rent = Recurring(
       id: 'rent',
       name: '房租',
@@ -68,7 +68,7 @@ void main() {
         ),
         startsWith('「房租」9/5 沒有自動入帳：'),
       );
-      // D123: a board kept, but too old to take, is said.
+      // A board kept, but too old to take, is said.
       expect(
         heldLine(
           HeldBooking(
@@ -85,7 +85,7 @@ void main() {
       );
     });
 
-    test('R95-3: a day of another year is written with its year', () {
+    test('a day of another year is written with its year', () {
       final today = DateTime.utc(2026, 12, 2);
       final back = [DateTime.utc(2025, 12, 15), DateTime.utc(2026, 11, 15)];
       expect(
@@ -110,7 +110,7 @@ void main() {
       expect(heldConfirm, '全部入帳');
       expect(heldBooked(3), '已記下 3 筆定期交易');
       expect(heldBooked(62, left: 488), '已記下 62 筆定期交易，還有 488 期下次開啟時再問');
-      // R103-6: none booked, and days within the 62 refused.
+      // None booked, and days within the 62 refused.
       expect(heldBooked(0, left: 93), '沒有記下定期交易，還有 93 期下次開啟時再問');
       expect(
         heldBooked(60, left: 10, refused: 2),

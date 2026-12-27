@@ -1,8 +1,8 @@
-// Book step 9 (D153): the old shapes of JRN-01, 02, 05 and 09 put right
+// Book step 9: the old shapes that can be put right ([AutoFixKind]) put right
 // once, as the book is brought up. Of the others, and of these where no
 // rate of the very day is kept, nothing is changed: the 待檢查紀錄 page
-// lists them for the person (D47), their figures as they were. Book step
-// 10 (review 112) and 11 (review 114) repair what the releases of step 9
+// lists them for the person, their figures as they were. Book step
+// 10 and 11 repair what the releases of step 9
 // before them left.
 import 'dart:convert';
 
@@ -25,8 +25,8 @@ import 'write_batch.dart';
 
 /// The archived account of [missingAccountId] as step 9 makes it: an
 /// empty NT\$ bank account, as the app read an account the book does not
-/// keep before, and outside net worth, where such a record counted
-/// (R112-1): moving them into it changes no figure.
+/// keep before, and outside net worth, where such a record counted:
+/// moving them into it changes no figure.
 const missingAccount = Account(
   missingAccountId,
   missingAccountName,
@@ -37,28 +37,28 @@ const missingAccount = Account(
 );
 
 /// Puts right, in the rows of [store], through [w], the records of the
-/// book in an old shape the app can put right by itself (D153), and
+/// book in an old shape the app can put right by itself, and
 /// keeps what it did under [autoFixSettingId], dated [today]:
 ///
-/// - a record naming an account the book does not keep (JRN-09) names
+/// - a record naming an account the book does not keep names
 ///   instead [missingAccount], made once, the account it named kept in
 ///   the fix ([AutoFix.from]). An account whose row is kept but cannot be
-///   read, or that a later version wrote, is kept all the same (R112-3):
+///   read, or that a later version wrote, is kept all the same:
 ///   a record naming it is left exactly as it is. A transfer between two
 ///   accounts the book does not keep is left as it is too, listed for the
-///   person (R112-7): moved, it would be a transfer to itself. A record
-///   moved is not put right any further (R114-1): what follows is for
+///   person: moved, it would be a transfer to itself. A record
+///   moved is not put right any further: what follows is for
 ///   records naming only accounts the book keeps;
-/// - foreign spending or income with no worth at home (JRN-01) is given
+/// - foreign spending or income with no worth at home is given
 ///   one, a transfer across currencies that does not say what arrived
-///   (JRN-02) what arrived, at the rates of its own day, as 記一筆 works
+///  what arrived, at the rates of its own day, as 記一筆 works
 ///   them out (`MarketDataReader.toHomeOn`, `convertOn`);
-/// - a transfer out of a foreign account with a fee (JRN-05) keeps no fee
+/// - a transfer out of a foreign account with a fee keeps no fee
 ///   and the fee becomes spending of its own on that account, under the
 ///   fee's category, worth at home at its day's rate. The transfer keeps
 ///   the fee's category, kept by name or by id alike, only when it repays
 ///   a loan, where it marks the repayment as paid apart from its interest
-///   (`BalanceService.loanUnmarked`); any other loses it (R112-6).
+///   (`BalanceService.loanUnmarked`); any other loses it.
 ///
 /// Only a rate kept for the record's very day is taken: one of an earlier
 /// day, or today's standing in, is a guess the person makes in the form.
@@ -126,7 +126,7 @@ final class _PutRight {
 
   /// The entry of [row], moved or put right where it can be.
   void entry(StoredRow row) {
-    // Each row decoded once (R112-5): read, then made an entry.
+    // Each row decoded once: read, then made an entry.
     final json = readableRecord(row.body);
     if (json == null) return;
     final e = _decoded(json, (j) => entryFromJsonBy(j, _categories));
@@ -147,11 +147,11 @@ final class _PutRight {
     ];
     // Two accounts not kept, or one named twice: left, listed.
     if (missing.length > 1) return;
-    // JRN-09: the record moved, and nothing more done to it (R114-1). The
+    // The record moved, and nothing more done to it. The
     // currency of the account it named is not known, so no rate of its
-    // day can be read for it: JRN-01, 02 and 05 would be worked out as if
-    // NT\$ had been sent or kept, and what arrived in a foreign account
-    // multiplied by a rate. Its figures stay as they were (D47).
+    // day can be read for it: its worth, what arrived and its fee would be
+    // worked out as if NT\$ had been sent or kept, and what arrived in a
+    // foreign account multiplied by a rate. Its figures stay as they were.
     if (missing case [(final key, final id)]) {
       _move(row, json, e, key, id);
     } else {
@@ -193,7 +193,7 @@ final class _PutRight {
   /// home, what arrived, a foreign fee made spending of its own.
   void _putRight(StoredRow row, Map<String, Object?> json, Entry e) {
     // The shapes put right here are all of money in another currency: a
-    // record wholly in NT\$ is not mapped (R112-5).
+    // record wholly in NT\$ is not mapped.
     final currency = _accounts[e.account]?.currency ?? homeCode;
     final into = _accounts[e.to]?.currency;
     final acrossOrForeign =
@@ -262,9 +262,9 @@ final class _PutRight {
   }
 }
 
-/// Book step 10 (review 112): what the first release of step 9 left,
+/// Book step 10: what the first release of step 9 left,
 /// repaired. It made [missingAccountId] counted in net worth, so the
-/// records it moved there changed net worth (R112-1). The account is put
+/// records it moved there changed net worth. The account is put
 /// outside net worth, as [missingAccount] is made now, while it still
 /// stands as step 9 made it (archived, its name, an empty NT\$ bank
 /// account); one the person has made their own is left as they made it.
@@ -272,7 +272,7 @@ final class _PutRight {
 /// and cannot be told again (the copy kept before the upgrade holds them).
 /// Nothing is done twice: an account outside net worth is left.
 ///
-/// What the first release did to a fee's category (R112-6: `feeAsId`
+/// What the first release did to a fee's category (`feeAsId`
 /// left on a transfer that is no loan's repayment, `feeAs` kept by name
 /// taken off one that is) is not repaired: only preview builds ran it.
 void keepMissingAccountOut(RowStore store, RowWriter w) {
@@ -291,17 +291,17 @@ void keepMissingAccountOut(RowStore store, RowWriter w) {
   w.put(shelf, missingAccountId, jsonEncode({...json, 'inNetWorth': false}));
 }
 
-/// Book step 11 (review 114): what arrived, taken off the records step 9
-/// moved. Until review 114, step 9 put JRN-02 right on a record it had
-/// just moved to [missingAccountId], an NT\$ account, so a transfer out of
+/// Book step 11: what arrived, taken off the records step 9
+/// moved. The first releases of step 9 worked out what arrived on a record they
+/// had just moved to [missingAccountId], an NT\$ account, so a transfer out of
 /// a closed US\$ account into a kept one was said to have sent NT\$, and
-/// what arrived was the amount at the NT\$ to US\$ rate (R114-1): the
+/// what arrived was the amount at the NT\$ to US\$ rate: the
 /// account it arrived in, and net worth, multiplied by the rate.
 ///
 /// Such a record is told by what step 9 kept of the book's fixes: a fix
 /// of [AutoFixKind.received] for a record with a fix of
 /// [AutoFixKind.moved] of the same day. Step 9 runs once in a book, and
-/// put JRN-02 right on a moved record only in the same pass, so the two
+/// worked out what arrived on a moved record only in the same pass, so the two
 /// together are its mark, in the first release (no [AutoFix.from]) as in
 /// the second. What arrived is taken off, and the fix of it dropped, only
 /// while the record still names [missingAccountId] and still says what
@@ -309,7 +309,7 @@ void keepMissingAccountOut(RowStore store, RowWriter w) {
 /// day, from the currency of the account it is sent from into that of the
 /// account it arrives in, as step 9 worked it out. A record the person
 /// has changed since is theirs and is left. Where the record's month has
-/// been folded since (review 115), its day's rates are no longer kept,
+/// been folded since, its day's rates are no longer kept,
 /// and the fixes and the account not kept are the mark alone: what
 /// arrived is taken off and the record listed again, as before step 9. One in the trash is put right
 /// there, as it comes back as it was. Nothing is done twice: the fix
@@ -372,7 +372,7 @@ void dropReceivedOnMoved(RowStore store, RowWriter w) {
 }
 
 /// Whether the transfer of [json] still stands as step 9 left it when it
-/// moved it and put JRN-02 right on it ([dropReceivedOnMoved]), read as
+/// moved it and worked out what arrived on it ([dropReceivedOnMoved]), read as
 /// step 9 read it.
 bool _asStepNineLeft(
   Map<String, Object?> json,
@@ -396,10 +396,10 @@ bool _asStepNineLeft(
   final sent = accounts[e.account]?.currency ?? homeCode;
   final into = accounts[to]?.currency;
   if (into == null || sent == into) return false;
-  // The record's month folded since step 9 ran (R115-1): its day's board
+  // The record's month folded since step 9 ran: its day's board
   // is gone, and what the month keeps is its last figure, not the one
   // step 9 worked at. The two fixes and the account not kept are the
-  // mark then; what is taken off is listed again (D47), not lost.
+  // mark then; what is taken off is listed again, not lost.
   final month = BusinessDate.of(e.date).monthStart;
   if (rates.history.foldedMonths.contains(month)) return true;
   return rates.convertOn(e.amount, sent, into, e.date) == received;

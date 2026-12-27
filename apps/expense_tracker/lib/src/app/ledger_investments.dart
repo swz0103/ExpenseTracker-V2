@@ -12,7 +12,7 @@ import '../core/ledger/repositories/market_data_repository.dart'
 /// holdings (replayed from the trades) and trade lists, each the one place
 /// its answer is decided. A stock's trades are every one written; the
 /// returns take them through countedOn (the rate, the dividends expected
-/// and 配息月份, review 98, R98-3).
+/// and 配息月份).
 final class LedgerTrades implements TradeReads {
   const LedgerTrades(this._entries, this._holdings, this._trades);
 
@@ -43,9 +43,9 @@ final class LedgerTrades implements TradeReads {
 }
 
 /// The returns of [ledger] as the screens show them, from the parts the
-/// model reads (docs/adr/0013-models-take-what-they-use.md): one kept by
+/// model reads (docs/architecture.md): one kept by
 /// the ledger for the day until the entries or the market change, so
-/// every page and rebuild reads what it worked out (review 32 1.1).
+/// every page and rebuild reads what it worked out.
 Returns returnsOf(Ledger ledger) {
   final today = ledger.today;
   return ledger.remember(

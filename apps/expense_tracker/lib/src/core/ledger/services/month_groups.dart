@@ -1,8 +1,7 @@
 import '../models/models.dart';
 
 // What [MonthTallies] groups and sums a month at a time, kept with the
-// month's list, and puts together for the months asked of it (review 152
-// R152-2, R152-3).
+// month's list, and puts together for the months asked of it.
 
 /// The ways entries are alike that 記一筆 offers to start from.
 enum Alike {

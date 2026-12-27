@@ -48,7 +48,7 @@ void main() {
   });
 
   test("the billing days are the policy's, not the card's own fields: a "
-      'card with none set bills by what the policy resolves (TST-03)', () {
+      'card with none set bills by what the policy resolves', () {
     const plain = Account('card', '日常卡', AccountKind.card, 0, limit: 10000);
     final s = _of(FakeCards(card: plain));
     // FixedBilling closes on the 20th, due on the 5th; the card says none.
@@ -207,7 +207,7 @@ void main() {
   });
 
   test('in January the walk starts at the close, before the year; the '
-      "year's first day is this year's (TST-03)", () {
+      "year's first day is this year's", () {
     final s = CardSummary.of(
       _card,
       book: FakeCards(
@@ -236,7 +236,7 @@ void main() {
   });
 
   test("a marked entry of another account is not the card's, though the "
-      'book answers it among the card\'s (TST-03)', () {
+      'book answers it among the card\'s', () {
     final s = _of(
       FakeCards(
         card: _card,

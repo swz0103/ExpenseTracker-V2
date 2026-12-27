@@ -97,7 +97,7 @@ final class SearchFinder {
       ],
       recurring: _runningFirst([
         for (final item in recurring.all)
-          // By its amount too, as a record is found (A56, G07).
+          // By its amount too, as a record is found.
           if (named([item.name, item.merchant, item.category]) ||
               !hidden && costs(words, item))
             item,

@@ -75,7 +75,7 @@ class _AssetsSectionState extends State<AssetsSection> {
           if (h.value > 0) (h.code, h.name, h.value),
       ]);
     }
-    // The held side of the one net worth (review 51 2): every account it
+    // The held side of the one net worth: every account it
     // counts holding money, by its kind.
     final worth = ledger.balanceService.netWorth(ledger.today);
     final held = [

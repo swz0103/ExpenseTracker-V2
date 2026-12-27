@@ -8,8 +8,7 @@ import 'unseen_recovery.dart';
 
 /// A reset of the ledger's keys while it runs (`Startup.resetKeys`): the
 /// new keys and their recovery code, and a lock asked for meanwhile,
-/// which waits for it so the store is not closed under it (review 135
-/// LOW-1).
+/// which waits for it so the store is not closed under it.
 final class KeyReset {
   KeyReset(this._vault, this._quick, this._unseen);
 
@@ -58,10 +57,10 @@ final class KeyReset {
   /// Replaces every key of [open]: [password] is the one in use, which
   /// keeps opening it; with [quick] (no password) a new sealed key. The
   /// new recovery code is sealed before the keys change, so whatever
-  /// stops the app the code that opens them is not lost (review 135
-  /// MED-1), and held for the screens once they have. Sealed apart from
+  /// stops the app the code that opens them is not lost,
+  /// and held for the screens once they have. Sealed apart from
   /// a code not yet seen, which stays where it is until the keys have
-  /// changed: a reset that fails leaves it good (review 141 LOW-2).
+  /// changed: a reset that fails leaves it good.
   Future<OpenVault> run(
     OpenVault open,
     String? password, {
@@ -112,7 +111,7 @@ final class KeyReset {
     // The keys changed: the old store is closed and [next] open, and the
     // code sealed in place. What is left is done as well as it can be and
     // never thrown, so [next] is always held and the screens never say
-    // the keys stayed as they were (review 141 LOW-1). Each one left
+    // the keys stayed as they were. Each one left
     // undone is taken up later: the sealed key by `QuickKey.open`, a
     // missing mark by giving a code again.
     if (quick) await _after(() => _quick.next.rename(_quick.sealed.path));

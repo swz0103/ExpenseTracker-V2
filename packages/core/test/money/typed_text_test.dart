@@ -13,7 +13,7 @@ void main() {
     expect(halfWidth(''), '');
   });
 
-  test('a search key folds width, case, 臺 and spaces (N8)', () {
+  test('a search key folds width, case, 臺 and spaces', () {
     expect(searchKey('ＧＯＯＧＬＥ'), 'google');
     expect(searchKey('Goo gle'), 'google');
     expect(searchKey('臺灣'), '台灣');
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('a search key leaves out what cannot be seen and reads the Chinese '
-      'marks as their ASCII ones (review 39 #6)', () {
+      'marks as their ASCII ones', () {
     // a, a zero-width space (U+200B), b: two letters, as plainText.
     expect(searchKey('a\u200Bb'), 'ab');
     expect(searchKey('\uFEFF現金\u200E'), '現金');
@@ -44,7 +44,7 @@ void main() {
     expect(searchKey('匯入。csv'), searchKey('匯入.CSV'));
   });
 
-  test('outside words lose what cannot be seen (R12)', () {
+  test('outside words lose what cannot be seen', () {
     expect(plainText('a\u0000b'), 'ab');
     expect(plainText('現金​'), '現金');
     expect(plainText('﻿‎全聯‏⁠'), '全聯');
@@ -57,7 +57,7 @@ void main() {
     expect(plainText(''), '');
   });
 
-  test('the controls that turn text around are taken out (r13 F4)', () {
+  test('the controls that turn text around are taken out', () {
     // An override makes 'gpj.exe' show as 'exe.jpg'; a name with it is
     // the name without.
     expect(plainText('現\u202E金'), '現金');
@@ -76,7 +76,7 @@ void main() {
     expect(plainText('👨‍👩‍👧'), '👨‍👩‍👧');
   });
 
-  test('review 67 #4: the one-pass key is the full key, for any text', () {
+  test('the one-pass key is the full key, for any text', () {
     // The full path, as it was before the one-pass check.
     const marks = {
       0x3002: 0x2E,

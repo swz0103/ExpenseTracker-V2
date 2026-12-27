@@ -82,7 +82,7 @@ class TickSwitch extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             // Off is an empty ring, its tick gone: a fainter one was taken
-            // for on (A56, G37). Its grey shows on a card and on a sheet of
+            // for on. Its grey shows on a card and on a sheet of
             // the dark theme, where a tint would be lost on both.
             color: value ? solidFill(color) : null,
             border: value

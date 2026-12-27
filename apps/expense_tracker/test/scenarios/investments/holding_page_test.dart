@@ -10,9 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/investments_pages.dart';
 
 void main() {
-  testWidgets('INV-03: a close of 128.5 is shown as 128.5, not 129', (
-    tester,
-  ) async {
+  testWidgets('a close of 128.5 is shown as 128.5, not 129', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -127,7 +125,7 @@ void main() {
   });
 
   group('a stock sold out shows what the holding made, as the investments '
-      'hero counts it (review 42 #1)', () {
+      'hero counts it', () {
     Entry trade(String id, int day, EntryType type, int amount, int shares) =>
         Entry(
           id: id,
@@ -255,7 +253,7 @@ void main() {
   });
 
   testWidgets('a capital reduction is listed as 減資 with the shares taken '
-      'and the cash returned (review 16)', (tester) async {
+      'and the cash returned', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

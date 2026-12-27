@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_loans/ledger_loans.dart';
 
-/// A loan partly paid before the book began (A56, G10): what it is a month
+/// A loan partly paid before the book began: what it is a month
 /// is the bank's, and stays so once a payment is booked.
 void main() {
   test('a loan entered with what is left keeps its monthly payment after '

@@ -49,12 +49,12 @@ Future<bool> androidHidesRecents() async =>
 
 /// The most bytes of a chosen backup copied in to be restored: the
 /// largest backup the app takes. A larger one is refused before it fills
-/// the phone (review 56).
+/// the phone.
 const restorePickMaxBytes = LedgerBackup.maxBackupBytes;
 
 /// The most bytes of a chosen file copied in to be imported. The import
 /// reads the whole file into memory, so this is far below a backup's: a
-/// year of bank or e-invoice CSV is well under 1 MB (review 60).
+/// year of bank or e-invoice CSV is well under 1 MB.
 const importPickMaxBytes = 20 * 1024 * 1024;
 
 /// Lets the person choose a backup to restore: [androidPickFile] with

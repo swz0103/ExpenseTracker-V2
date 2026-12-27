@@ -9,7 +9,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Review 27 finding 1: only a backup's start is read to see its header. */
+/** Only a backup's start is read to see its header. */
 class FolderFilesTest {
     /** A stream that hands out at most [step] bytes per read, as some providers do. */
     private class Trickle(private val bytes: ByteArray, private val step: Int) : InputStream() {
@@ -46,7 +46,7 @@ class FolderFilesTest {
         )
     }
 
-    /** Review 145 R145-1: asked for the 1 MiB most of a header, no buffer that large is made. */
+    /** Asked for the 1 MiB most of a header, no buffer that large is made. */
     @Test
     fun asksInChunksNotTheWholeLimitAtOnce() {
         val bytes = ByteArray(200 * 1024) { it.toByte() }

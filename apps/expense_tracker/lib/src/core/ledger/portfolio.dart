@@ -105,7 +105,7 @@ final class Portfolio {
   /// replayed from the starting positions of those stocks alone ([start]
   /// being every stock's) and their trades alone: the same portfolio as
   /// a replay of every trade, since one stock's trades never touch
-  /// another's (review 93, R93-2), in the same order. [bookOrder] is the
+  /// another's, in the same order. [bookOrder] is the
   /// order a whole replay works the trades in: by day, then in the order
   /// written.
   factory Portfolio.spliced(
@@ -259,7 +259,7 @@ final class Portfolio {
     if (left == 0) {
       // Every share gone: the whole cost goes with them, what the
       // capital returned did not cover realised as lost, so no cost waits
-      // on the holding for the next shares to carry (R59 #1).
+      // on the holding for the next shares to carry.
       lots[code] = const [];
       lowered = held.cost;
     } else {
@@ -370,10 +370,10 @@ final class Portfolio {
   /// How many times the shares of [code] were multiplied by the splits,
   /// stock dividends and capital reductions the book holds after [day]
   /// (all, with no day): a close kept on [day] divided by it is what a
-  /// close fetched now is expected near (D101, review 18). Null when the
+  /// close fetched now is expected near. Null when the
   /// book holds none; one held before which no share was held, or after
   /// which none was left, counts as once, so the reshapes after it still
-  /// count (review 25).
+  /// count.
   ///
   /// The ratio is the holder's whole shares before and after, not the
   /// company's: a small lot rounds it (5 shares cut 10:1 leave 1, read as
@@ -440,11 +440,11 @@ final class Portfolio {
   }
 
   /// [shares] of [code] held at the end of [day], as counted then, in the
-  /// shares a close of the earlier day [of] is a price of (D58): each
+  /// shares a close of the earlier day [of] is a price of: each
   /// split or reduction after [of] up to [day] undone, as such a close is
   /// a price per share of then; one that left no shares is passed over.
   /// A close [fetchedOn] a later day is a price of the shares after each
-  /// split or reduction before that day (D123): one of those is not
+  /// split or reduction before that day: one of those is not
   /// undone, and one after [day] is worked in.
   int inSharesOf(
     String code,

@@ -1,5 +1,5 @@
-/// The sizes of icon tiles and controls, as `Space` is for gaps (R2 D3,
-/// review 55 #7). A page picks a step by what the thing is, never a
+/// The sizes of icon tiles and controls, as `Space` is for gaps.
+/// A page picks a step by what the thing is, never a
 /// number; the tap minimum itself is `Space.target`.
 library;
 

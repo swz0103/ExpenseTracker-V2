@@ -8,7 +8,7 @@ import 'package:ledger_entries/model.dart' show Entry;
 abstract interface class TradeReads {
   /// Every stock an entry of the book names, traded or paid on, in no
   /// order: what the returns of everything read, each stock from its own
-  /// trades (review 101, R101-6).
+  /// trades.
   Iterable<String> get codes;
 
   /// The holdings, as the replay leaves them, with the day's change.

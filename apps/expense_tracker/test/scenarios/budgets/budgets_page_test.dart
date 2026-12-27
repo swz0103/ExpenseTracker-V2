@@ -8,7 +8,7 @@ void main() {
 
   // With another month shown, 回本月 stands beside it, and the month and
   // it keep to the page at any width and text size (7.2 px over
-  // at 360 dp in review 10, 81 px at 200%).
+  // at 360 dp, 81 px at 200%).
   for (final (width, text) in [
     (320.0, 1.0),
     (360.0, 1.0),

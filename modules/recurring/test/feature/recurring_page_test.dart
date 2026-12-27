@@ -134,9 +134,7 @@ void main() {
     });
   });
 
-  testWidgets('R87-3: a rate that arrives redraws the sums at it', (
-    tester,
-  ) async {
+  testWidgets('a rate that arrives redraws the sums at it', (tester) async {
     big(tester);
     final nf = Recurring(
       id: 'nf',
@@ -160,7 +158,7 @@ void main() {
     expect(figure(tester, '一年下來').value, '4,800');
   });
 
-  testWidgets('R90-5: a month of another year says its year', (tester) async {
+  testWidgets('a month of another year says its year', (tester) async {
     big(tester);
     await showMain(tester);
     await step(tester, -12);

@@ -7,7 +7,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/services/dated_worth.dart'
     show datedWorth;
 
-// The copies ARC-06 gathered into one, as they were before (caad79c):
+// The copies since gathered into one, as they were:
 // kept here only for the property tests that show the one source gives
 // what each gave.
 

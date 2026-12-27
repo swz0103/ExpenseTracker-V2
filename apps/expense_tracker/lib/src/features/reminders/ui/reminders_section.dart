@@ -51,7 +51,7 @@ class RemindersSection extends StatefulWidget {
   /// Opens 預算管理, where each budget's warning is set.
   final VoidCallback? onBudgets;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     ReminderTopics.due,
     ReminderTopics.budget,
@@ -63,8 +63,7 @@ class RemindersSection extends StatefulWidget {
   /// The [topics] whose cards the section shows with these services: the
   /// notifications' only where the phone posts them, the calendar's only
   /// with a calendar, the phone's strip once a notification is on (it
-  /// shows when the phone has answered, a moment after the page opens)
-  /// (review 39 #4).
+  /// shows when the phone has answered, a moment after the page opens).
   static List<SettingTopic> offered({
     Notifier? notifier,
     CalendarSync? calendar,
@@ -250,8 +249,7 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.dueAlerts),
       onChanged: (on) => _notify(notifier, due: on),
       body: (context) {
-        // With amounts hidden, none here either, as on the phone's shade
-        // (R116-2).
+        // With amounts hidden, none here either, as on the phone's shade.
         final hidden = _ledger.amounts.hidden;
         final coming = [
           for (final r in reminderBookOf(_ledger).reminders().take(4))
@@ -296,8 +294,7 @@ class _RemindersSectionState extends State<RemindersSection>
       value: () => _shownOn(preferences.budgetAlerts),
       onChanged: (on) => _notify(notifier, budget: on),
       body: (context) {
-        // Those that allow something this month, as the alerts read them
-        // (review 158, R158-7).
+        // Those that allow something this month, as the alerts read them.
         final today = _ledger.today;
         final budgets = [
           for (final line in _ledger.budgetSpending.budgetService.lines(
@@ -516,8 +513,7 @@ class _RemindersSectionState extends State<RemindersSection>
 }
 
 /// What falls due in [book], as the calendar and the notifications
-/// follow it: one per ledger, so they share what it works out per change
-/// (review 113, R113-4).
+/// follow it: one per ledger, so they share what it works out per change.
 ReminderBook reminderBookOf(Ledger book) =>
     _reminderBooks[book] ??= _reminderBookOf(book);
 

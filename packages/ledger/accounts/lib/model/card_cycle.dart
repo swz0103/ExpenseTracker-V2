@@ -56,19 +56,18 @@ extension CardBilling on Account {
   /// [scheduled] closes on [closesOn] instead; null when it may not: a
   /// close the schedule has, moved a week at most, still before the
   /// payment, and strictly between the closes before and after it, so no
-  /// statement is lost (review 96 #2).
+  /// statement is lost.
   ///
   /// A statement a change of billing days joined into the first close on
-  /// the new days (R59 #2) moves as one: every scheduled close of it
+  /// the new days moves as one: every scheduled close of it
   /// closes on [closesOn], so the move cannot split it again into a
-  /// statement of a few days (review 96 #1).
+  /// statement of a few days.
   Map<DateTime, DateTime>? closesMoved(DateTime scheduled, DateTime closesOn) {
     final plain = _plainOf(this);
     final joined = _joined(plain, scheduled);
     final moved = {...closes};
     // A joined statement moves a week from its latest scheduled close,
-    // the first on the new days; the earlier ones go as far as it does
-    // (review 104 #4).
+    // the first on the new days; the earlier ones go as far as it does.
     final latest = joined.reduce((a, b) => a.isAfter(b) ? a : b);
     for (final close in joined) {
       if (_override(
@@ -80,7 +79,7 @@ extension CardBilling on Account {
           null) {
         return null;
       }
-      // Back on its own day: no move left to keep (review 104 #2).
+      // Back on its own day: no move left to keep.
       if (close == closesOn) {
         moved.remove(close);
       } else {
@@ -104,7 +103,7 @@ extension CardBilling on Account {
 
   /// The scheduled closes of [plain] that close as one with [scheduled]:
   /// it, those moved onto the same day, and the scheduled close that day
-  /// is, when it is one (R59 #2 joins the old days' close into it).
+  /// is, when it is one (the old days' close joined into it).
   Set<DateTime> _joined(CardSchedule plain, DateTime scheduled) {
     final on = closes[scheduled];
     if (on == null) return {scheduled};
@@ -119,7 +118,7 @@ extension CardBilling on Account {
 
   /// The latest scheduled close of the statement [scheduled] closes as
   /// one with: the day the bank schedules it on, which the
-  /// picker marks and a move is a week from (review 104 #4, #6).
+  /// picker marks and a move is a week from.
   DateTime latestJoined(DateTime scheduled) =>
       _joined(_plainOf(this), scheduled).reduce((a, b) => a.isAfter(b) ? a : b);
 
@@ -140,8 +139,8 @@ extension CardBilling on Account {
 
   /// The card's moved closes without what a change of billing days put
   /// there for a change made again before it came: every close joined
-  /// into [replaced], that change's first close (R59 #2), and moves of
-  /// closes the schedule no longer has (review 104 #1).
+  /// into [replaced], that change's first close, and moves of
+  /// closes the schedule no longer has.
   Map<DateTime, DateTime> closesWithout(DateTime replaced) {
     final plain = _plainOf(this);
     final on = closes[replaced];
@@ -156,10 +155,10 @@ extension CardBilling on Account {
   }
 
   /// The card's moved closes with the statement under way on [today]
-  /// joined into the first close on new days, [into] (R59 #2): when the
+  /// joined into the first close on new days, [into]: when the
   /// scheduled close of that statement falls within [gap] before [into],
-  /// every scheduled close of it closes on [into], however it was moved
-  /// (review 104 #1, #2). Null when it is not joined.
+  /// every scheduled close of it closes on [into], however it was moved.
+  /// Null when it is not joined.
   Map<DateTime, DateTime>? closesJoinedInto(
     DateTime today,
     DateTime into,
@@ -305,7 +304,7 @@ extension CardBilling on Account {
   /// statement has closed, on the ledger's own instalment schedule. In
   /// instalments, counted on [billingSteps], kept with the entry: walking
   /// every statement of a plan on each read made a balance rebuild three
-  /// times slower (review 106 #2).
+  /// times slower.
   int billedPeriods(Entry e, DateTime at) {
     if (e.installments < 1) return 0;
     final until = _utc(_day(at));
@@ -360,7 +359,7 @@ CardSchedule _plainOf(Account a) {
 /// it closes on) moved; a change the schedule refuses is left out.
 CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
   // A close is joined into a later one when it closes on that one's day,
-  // or on the day that one is moved to (R59 #2, review 96 #1): the latest
+  // or on the day that one is moved to: the latest
   // such close, or null.
   DateTime? joinedInto(DateTime scheduled, DateTime closesOn) {
     DateTime? into;
@@ -399,9 +398,9 @@ CardSchedule _withCloses(CardSchedule plain, Map<DateTime, DateTime> closes) {
 
 /// The statement of [plain] scheduled to close on [scheduled] closing on
 /// [closesOn] instead; null when the schedule cannot hold it. Joined
-/// [into] a later scheduled close (R59 #2), it is one statement with
-/// that one and due when it is: on the new days, not the old (review 106
-/// #1), and it may move as far as that one may.
+/// [into] a later scheduled close, it is one statement with
+/// that one and due when it is: on the new days, not the old,
+/// and it may move as far as that one may.
 CardCycleOverride? _override(
   CardSchedule plain,
   DateTime scheduled,

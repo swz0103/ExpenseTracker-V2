@@ -12,7 +12,7 @@ import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
 /// An ordinary save of a sale asks whether the book still holds its
-/// shares (`EntryValidator.holdsWith`). Before FIX-R34 that replayed the
+/// shares (`EntryValidator.holdsWith`). Once that replayed the
 /// whole book with the sale: 4–6 ms a sale at 100,000 entries. Now only
 /// the sale's own stock is replayed, every other one answered once until
 /// a trade of it changes.
@@ -87,7 +87,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('prepared after the book opens, its first sale save replays only '
-      'its own stock (PERF-3)', () async {
+      'its own stock', () async {
     final sale = Entry(
       id: 'sale',
       date: today,

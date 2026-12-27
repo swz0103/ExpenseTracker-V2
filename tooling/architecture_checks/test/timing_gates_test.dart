@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 /// The timing gates judge wall-clock time on a shared runner, and were
-/// the most frequent reason a pull request failed (audit TST-01): a gate
+/// the most frequent reason a pull request failed: a gate
 /// over its limit is run once more and fails only when over it twice in
 /// a row, and what each measured is kept with the run, passed or not.
 void main() {
@@ -13,7 +13,7 @@ void main() {
   String read(String path) =>
       File(p.joinAll([root, ...path.split('/')])).readAsStringSync();
 
-  // R136-3: `retry: 1` on the timing tag ran the whole test again, so a
+  // `retry: 1` on the timing tag ran the whole test again, so a
   // gate's parity or integrity check that failed once passed the second
   // time. Only the measurement is taken again now (timing_gate.dart).
   test('no test is run again: only a timing gate\'s measurement', () {
@@ -133,9 +133,9 @@ void main() {
     expect('${keep.single['uses']}', startsWith('actions/upload-artifact@'));
   });
 
-  // Review 147 MED-3: `--tags memory` without a file loaded and compiled
+  // `--tags memory` without a file loaded and compiled
   // every test file of the app (about 19 minutes of a 40-minute job).
-  // Review 149 R149-3: the memory peak gate runs too, after the heap gate,
+  // The memory peak gate runs too, after the heap gate,
   // in a run of its own.
   test('the host checks run the heap gate, then the memory peak gate, '
       'each by its file alone', () {
@@ -187,7 +187,7 @@ void main() {
 }
 
 /// What would run a test of the app again whole, a check that it is
-/// right with it (R136-3), from its test [config] (dart_test.yaml) and
+/// right with it, from its test [config] (dart_test.yaml) and
 /// its test [files] by path: a `retry` at the top or on a tag, a test's
 /// own `retry:`; a timing file (tagged `timing`) that judges its timing
 /// other than through `timingGate`, the one place that measures again,

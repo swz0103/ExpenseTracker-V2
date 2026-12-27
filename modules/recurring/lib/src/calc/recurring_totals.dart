@@ -5,7 +5,7 @@ import 'recurring_schedule.dart';
 import 'subscriptions.dart';
 
 /// The sums the recurring screens show, worked out here once rather than
-/// by each widget (review 54 7). Each item counts what it is worth in
+/// by each widget. Each item counts what it is worth in
 /// NT$ at today's rate ([RecurringReads.worth]): an item kept in
 /// another currency is converted, never added as its own figure; one
 /// with no rate yet counts nothing and is named in [unrated].
@@ -26,10 +26,10 @@ final class RecurringTotals {
 
   /// 本月固定支出 and 本月合計 of the running [income] or spending items of
   /// a month's [plan] ([monthPlan]): its days added up as each day's 合計
-  /// is ([onDay]), so the month is always the sum of its days (review
-  /// 158, R158-6): those let go (略過) left out (review 67 1), and those
-  /// before an item's first open month, which the book does not ask for
-  /// (R90-4). A yearly item counts only in the month it falls.
+  /// is ([onDay]), so the month is always the sum of its days:
+  /// those let go (略過) left out, and those
+  /// before an item's first open month, which the book does not ask for.
+  /// A yearly item counts only in the month it falls.
   int ofMonth(Map<int, List<Due>> plan, {required bool income}) {
     var sum = 0;
     for (final day in plan.values) {
@@ -54,8 +54,8 @@ final class RecurringTotals {
 
   /// What the [income] or spending items due on one day come to: a
   /// day's 合計 is its spending, its 收入 apart, never the two added
-  /// together (R87-4). A day not asked for adds nothing (R90-4), nor one
-  /// let go (略過), as 本月合計 leaves it out (R95-5).
+  /// together. A day not asked for adds nothing, nor one
+  /// let go (略過), as 本月合計 leaves it out.
   int onDay(List<Due> items, {required bool income}) => items.fold(
     0,
     (sum, x) => x.asked && !x.skipped && x.item.income == income

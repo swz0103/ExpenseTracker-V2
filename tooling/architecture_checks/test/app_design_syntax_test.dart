@@ -76,7 +76,7 @@ void main() {
   test('words on a coloured fill take wordsOn(fill)', () {
     // onAccent is white on the light theme, made for the accent and the
     // kind colours; on a palette colour or a person's colour it reads
-    // under 3:1 (review 55 #1). onSolid is the design system's own.
+    // under 3:1. onSolid is the design system's own.
     final kinds = RegExp(
       r'AppColors\.(accent|positive|negative|transfer|investment|danger)\b',
     );
@@ -95,13 +95,13 @@ void main() {
     expect(faults, isEmpty, reason: faults.join('\n'));
   });
 
-  test('panels that ask or tell come from the design system (WP-E)', () {
+  test('panels that ask or tell come from the design system', () {
     // One look for every question, notice and choice: confirm, askText,
     // tell, chooseOne, pickTime, pickDateRange, a DialogBlock or a
     // DialogFrame from the design system, opened by its showPanel or
     // showSheet; never a dialog, sheet, picker or menu of a screen's own.
     // Every reference counts, a tear-off (`builder: AlertDialog.new`) as
-    // much as a call (review 39 #5).
+    // much as a call.
     const raw = {
       'AlertDialog',
       'SimpleDialog',
@@ -137,7 +137,7 @@ void main() {
   });
 
   test('the panel rule sees a tear-off and a sheet, not a word in a '
-      'comment or a string (review 39 #5)', () {
+      'comment or a string', () {
     final unit = AppSource('x.dart', '''
 // showModalBottomSheet in a comment
 final a = 'showMenu';
@@ -232,7 +232,7 @@ Widget d() => CupertinoActionSheet();
   });
 
   test('icon tiles and controls take a step from IconTile, Controls and '
-      'Space.target (R2 D3, review 55 #7)', () {
+      'Space.target', () {
     // A tile's size, a box's least height or width, a button's least size
     // and a tinted chip's size are steps of packages/design/lib/sizes.dart,
     // and 48 as a minimum is Space.target; zero is no minimum.
@@ -354,7 +354,7 @@ Widget d() => CupertinoActionSheet();
 
   test('an entry\'s amount is written with its currency', () {
     // `groupDigits(e.amount)` writes 1250 US cents as 1,250, a hundred
-    // times what it is and in the wrong money (review 41 #2). Through
+    // times what it is and in the wrong money. Through
     // amountIn(minor, currency), entryAmount or EntryFigure instead.
     // What is in NT$ by its nature is marked `Exception to amounts with
     // their currency`.

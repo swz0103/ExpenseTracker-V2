@@ -32,7 +32,7 @@ Future<int?> showCalculator(
   String unit = Currency.ntd,
   String? drop,
 }) async {
-  // The currency's own decimals (review 50 6); a unit that is no
+  // The currency's own decimals; a unit that is no
   // currency is typed whole.
   final scale = Currency.supported.contains(unit) ? Currency.scaleOf(unit) : 0;
   return showSheet<int>(
@@ -77,9 +77,8 @@ Future<double?> showPriceCalculator(
 /// not a widget, and shows it as an [AmountFigure] of its unit and
 /// figures: fitted to the width left beside the mark, shrunk down to a
 /// point, then laid out otherwise, so a nine-digit figure never overflows
-/// it (review 132, review 140). It is read out as [label] and the amount
-/// in words ([spokenAmount]): 金額 美元 15.00, never its minor units
-/// (review 146 MED-3).
+/// it. It is read out as [label] and the amount
+/// in words ([spokenAmount]): 金額 美元 15.00, never its minor units.
 class AmountTap extends StatelessWidget {
   const AmountTap({
     super.key,
@@ -215,7 +214,7 @@ class _CalculatorState extends State<_Calculator> {
 
   @override
   Widget build(BuildContext context) {
-    // A sum typed is not lost to a slip: leaving it asks first (D83); the
+    // A sum typed is not lost to a slip: leaving it asks first; the
     // keys' C clears it, a swipe or back with nothing typed leaves.
     return EditGuard(
       changed: _keys.expression != widget.initial,
@@ -347,8 +346,8 @@ class _CalculatorState extends State<_Calculator> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // A currency by the name 記一筆 shows (NT\$, USD), never TWD
-          // (UX-07); a unit that is no currency (股, 元／股) as it is.
+          // A currency by the name 記一筆 shows (NT\$, USD), never TWD;
+          // a unit that is no currency (股, 元／股) as it is.
           Text(
             working
                 ? _keys.expression

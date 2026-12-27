@@ -45,7 +45,7 @@ void main() {
     },
   );
 
-  test('IMP-04: an amount written as .5 does not abort the whole import', () {
+  test('an amount written as .5 does not abort the whole import', () {
     final ledger = ledgerOf(today: day(2026, 10, 20));
     Import? found;
     expect(
@@ -60,44 +60,40 @@ void main() {
     expect(found!.entries.map((e) => e.amount), contains(40));
   });
 
-  testWidgets(
-    'F78: a month spent 0.3% over its total budget says 超支, not 100%',
-    (tester) async {
-      final ledger = ledgerOf(
-        today: day(2026, 11, 22),
-        accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
-        categories: [Category('飲食', 'food', 0xFF5C9A83)],
-        budgets: const [Budget(allSpending, 50000)],
-        entries: [
-          // 50,174 spent of 50,000 is 100.35%: over.
-          entryOf(
-            'e',
-            day(2026, 11, 3),
-            EntryType.expense,
-            50174,
-            'bank',
-            category: '飲食',
-          ),
-        ],
-      );
-      await show(tester, 420, 1, book: ledger);
-      await go(tester, ['更多', '預算管理', '2026 年 11 月']);
-      final texts = [
-        for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
-      ];
-      expect(texts[texts.lastIndexOf('11 月') + 1], '超支');
-    },
-  );
+  testWidgets('a month spent 0.3% over its total budget says 超支, not 100%', (
+    tester,
+  ) async {
+    final ledger = ledgerOf(
+      today: day(2026, 11, 22),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],
+      categories: [Category('飲食', 'food', 0xFF5C9A83)],
+      budgets: const [Budget(allSpending, 50000)],
+      entries: [
+        // 50,174 spent of 50,000 is 100.35%: over.
+        entryOf(
+          'e',
+          day(2026, 11, 3),
+          EntryType.expense,
+          50174,
+          'bank',
+          category: '飲食',
+        ),
+      ],
+    );
+    await show(tester, 420, 1, book: ledger);
+    await go(tester, ['更多', '預算管理', '2026 年 11 月']);
+    final texts = [
+      for (final e in find.byType(Text).evaluate()) (e.widget as Text).data,
+    ];
+    expect(texts[texts.lastIndexOf('11 月') + 1], '超支');
+  });
 
-  test(
-    'ACC-05: a credit limit typed with a thousands comma is read as typed',
-    () {
-      final ledger = ledgerOf(today: day(2026, 10, 4));
-      final form = AccountForm(ledger)
-        ..kind = AccountKind.card
-        ..name = '卡'
-        ..limit = '80,000';
-      expect(form.build().limit, 80000);
-    },
-  );
+  test('a credit limit typed with a thousands comma is read as typed', () {
+    final ledger = ledgerOf(today: day(2026, 10, 4));
+    final form = AccountForm(ledger)
+      ..kind = AccountKind.card
+      ..name = '卡'
+      ..limit = '80,000';
+    expect(form.build().limit, 80000);
+  });
 }

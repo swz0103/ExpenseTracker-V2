@@ -35,7 +35,7 @@ void main() {
     dataSource: _Nowhere(),
   );
 
-  test('R64-1: re-saving a foreign 代墊 group unchanged keeps own home', () {
+  test('re-saving a foreign 代墊 group unchanged keeps own home', () {
     final ledger = foreign();
     final form = ComposeForm(ledger, type: EntryType.expense)
       ..category = '飲食'
@@ -57,7 +57,7 @@ void main() {
     expect(own().home, 1600);
   });
 
-  test('R64-2: 全部還款 then switching 收款帳戶 to the US\$ account', () {
+  test('全部還款 then switching 收款帳戶 to the US\$ account', () {
     final ledger = foreign()
       ..entryCommands.add(
         Entry(
@@ -80,7 +80,7 @@ void main() {
     expect(e.amount, 12500, reason: 'Amy owes US\$125.00');
   });
 
-  test('R64-2b: 全部還款 into US\$ then switching to the NT\$ account', () {
+  test('全部還款 into US\$ then switching to the NT\$ account', () {
     final ledger = foreign()
       ..entryCommands.add(
         Entry(

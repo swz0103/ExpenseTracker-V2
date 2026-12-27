@@ -126,7 +126,7 @@ void main() {
     expect(sync.chosen, isNull);
   });
 
-  test('REM-04: a sync with nothing changed writes nothing; a change '
+  test('a sync with nothing changed writes nothing; a change '
       'touches only its event, which keeps its id', () async {
     final ledger = demoLedger();
     final port = FakeCalendars();
@@ -174,7 +174,7 @@ void main() {
   });
 
   test('a sync that would write what the calendar was last given does '
-      'not ask the calendar (review 41 #6)', () async {
+      'not ask the calendar', () async {
     final ledger = demoLedger();
     final port = FakeCalendars();
     final sync = CalendarSync(port, directory);
@@ -222,7 +222,7 @@ void main() {
     sync.stop();
   });
 
-  test('REM-05: calendar access taken away still lets the link go', () async {
+  test('calendar access taken away still lets the link go', () async {
     final ledger = demoLedger();
     final port = FakeCalendars();
     final sync = CalendarSync(port, directory);
@@ -249,7 +249,7 @@ void main() {
     expect(told, 0);
     port.reachable = false;
     expect(await sync.sync(reminderBookOf(ledger)), isNull);
-    // D84: the person hears of it (once a run: QuietFailures).
+    // The person hears of it (once a run: QuietFailures).
     expect(told, 1);
   });
 
@@ -303,7 +303,7 @@ void main() {
     expect(sync.amounts, isFalse);
   });
 
-  test('R86-9: the file is read once, and again only after a write of its '
+  test('the file is read once, and again only after a write of its '
       'own', () async {
     final file = File('${directory.path}/calendar')..writeAsStringSync('3\n個人');
     final ledger = demoLedger();

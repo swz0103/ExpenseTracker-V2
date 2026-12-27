@@ -145,7 +145,7 @@ List<Widget> merchantsSection(ReportBook book, Report report) {
         builder: (context) {
           // With large text the donut above the list, and each total
           // under its merchant's words: beside them, on a small phone,
-          // they leave 每次約 2,793 no room (review 128).
+          // they leave 每次約 2,793 no room.
           final whole = largeText(context);
           final donut = Donut(
             size: 96,
@@ -301,7 +301,7 @@ List<Widget> weekdaysSection(Report report) {
                   left: 0,
                   right: 0,
                   // Inside the box, refunds outweighing a day's spending
-                  // or not (review 92, R92-8).
+                  // or not.
                   bottom:
                       96 *
                       (days.fold(0, (s, d) => s + d) / 7 / most).clamp(0, 1),

@@ -1,4 +1,4 @@
-/// D25: an ordinary entry dated after today is 預定. It is listed, marked,
+/// An ordinary entry dated after today is 預定. It is listed, marked,
 /// and counted in nothing "as of today" (balances, net worth, budgets,
 /// the overview's and reports' sums, a card bill) until its day comes;
 /// then it counts with nothing written, at the day's rollover. Every one
@@ -208,7 +208,7 @@ void main() {
     );
   });
 
-  group('tags and a card leave 預定 out too (D71)', () {
+  group('tags and a card leave 預定 out too', () {
     late Ledger book;
     setUp(() {
       book = ledgerOf(
@@ -308,7 +308,7 @@ void main() {
   });
 
   test("an old book's trade dated later joins the holdings on its day", () {
-    // Written before D70 refused it: 10 shares bought 11/1, 5 more dated
+    // Written before it was refused: 10 shares bought 11/1, 5 more dated
     // 11/30.
     Entry buy(String id, int date, int shares) => entryOf(
       id,

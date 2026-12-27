@@ -6,7 +6,7 @@ library;
 /// (`AppColors.categoryColors` is made from it) and which a category made
 /// in 記一筆, 分類 or by an import takes its colour from
 /// ([nextCategoryColor]), so the same category gets the same colour
-/// however it is made (review 32, 2.3). Here, below both the app's
+/// however it is made. Here, below both the app's
 /// design system and its ledger, so each can read it.
 const categoryColorValues = <int>[
   0xFF5B8DB0,
@@ -24,7 +24,7 @@ const categoryColorValues = <int>[
 ];
 
 /// What a screen reader calls each of [categoryColorValues], in their
-/// order: no two the same, so one can be told from the next (A56, G01).
+/// order: no two the same, so one can be told from the next.
 const categoryColorNames = <String>[
   '藍色',
   '橘色',

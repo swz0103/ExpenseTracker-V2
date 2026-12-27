@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../baseline/baseline_ledger.dart';
 
-/// D82: an account deleted or archived is told with 復原, which sets it
+/// An account deleted or archived is told with 復原, which sets it
 /// back as it was.
 void main() {
   Ledger book() => ledgerOf(
@@ -20,7 +20,7 @@ void main() {
   List<String> ids(Ledger l) => [for (final a in l.accounts.all) a.id];
 
   test('a closing day moved a day later makes one statement across the '
-      'change, not one of a single day (R59 #2)', () {
+      'change, not one of a single day', () {
     var now = day(2026, 6, 9);
     final l = ledgerOf(
       today: now,
@@ -51,8 +51,7 @@ void main() {
     expect(_closeAfter(card(), day(2026, 7, 18)), day(2026, 8, 18));
   });
 
-  test('a statement joined across a change of days is due on the new days '
-      '(review 106 #1)', () {
+  test('a statement joined across a change of days is due on the new days', () {
     for (final (closing, due, now, newClosing, newDue, end, dueOn) in [
       // 29 / 12 to 5 / 25 on 3/25: 3/29 joins 4/5, due 4/25 not 4/12.
       (29, 12, day(2026, 3, 25), 5, 25, day(2026, 4, 5), day(2026, 4, 25)),
@@ -83,10 +82,9 @@ void main() {
     }
   });
 
-  group('R59, then the days changed again before they came (review 104 '
-      '#1)', () {
+  group('then the days changed again before they came', () {
     /// A card closing on the 29th, due on the 12th, changed on 3/25 to
-    /// 5 / 25 (R59 joins 3/29 into 4/5), [between] run on 3/26, then
+    /// 5 / 25 (3/29 joins 4/5), [between] run on 3/26, then
     /// changed on 3/27 to [closing]: the closes from March on.
     List<DateTime> closes(int closing, [void Function(Ledger)? between]) {
       var now = day(2026, 3, 25);
@@ -146,7 +144,7 @@ void main() {
     });
   });
 
-  group('a moved close, then a change of days (review 104 #2)', () {
+  group('a moved close, then a change of days', () {
     /// A card closing on the 29th, due on the 12th, its 3/29 close moved
     /// on 3/20 to each of [moves] in turn, its days changed on 3/21 to 5 /
     /// 25: its moved closes, and the closes from March on.
@@ -191,7 +189,7 @@ void main() {
   });
 
   test('a close is moved only strictly between the closes before and after '
-      'it, so no statement is lost (review 96 #2)', () {
+      'it, so no statement is lost', () {
     var now = day(2026, 3, 31);
     final l = ledgerOf(
       today: now,
@@ -261,7 +259,7 @@ void main() {
     expect(l.account('bank').archived, isFalse);
   });
 
-  group('DEB-01: a person who still owes money', () {
+  group('a person who still owes money', () {
     Ledger lent() => ledgerOf(
       today: day(2026, 10, 4),
       accounts: const [
@@ -370,9 +368,9 @@ void main() {
       expect(l.accountCommands.setArchived('ann', archived: true), isNotNull);
     });
 
-    test('review 36: lent money dated 400 days ahead, beyond the year an '
+    test('lent money dated 400 days ahead, beyond the year an '
         'entry may now be dated on, is still owed, and archived once settled on '
-        'its day (D121)', () {
+        'its day', () {
       final l = ledgerOf(
         today: day(2026, 10, 4),
         accounts: const [
@@ -403,7 +401,7 @@ void main() {
         ),
       );
       expect(l.account('ann').archived, isFalse);
-      // Settled on that day, beyond the year ahead (D121), then archived.
+      // Settled on that day, beyond the year ahead, then archived.
       final back = entryOf(
         'back',
         day(2027, 11, 8),
@@ -419,7 +417,7 @@ void main() {
       expect(l.account('ann').archived, isTrue);
     });
 
-    test('review 38 1: the settlement dated 400 days ahead is edited and '
+    test('the settlement dated 400 days ahead is edited and '
         'brought back from the trash on its day, but not moved to a day '
         'that far ahead', () {
       final l = ledgerOf(
@@ -491,7 +489,7 @@ void main() {
     });
   });
 
-  test('review 77, 1: 復原 of a deleted loan after a refused write and a '
+  test('復原 of a deleted loan after a refused write and a '
       'reload brings its terms back', () async {
     Ledger book(LedgerDataSource? source, {bool withLoan = true}) => Ledger(
       today: DateTime.utc(2026, 10, 4),

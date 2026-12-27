@@ -14,7 +14,7 @@ sealed class CellCodec {
 }
 
 /// A day: written as 2026-03-05, read by the import's one rule
-/// ([readImportDay], decision D93).
+/// ([readImportDay]).
 final class DayCell extends CellCodec {
   const DayCell();
 
@@ -33,7 +33,7 @@ final class DayCell extends CellCodec {
 /// An amount may name its currency first, by its code (`USD 12.50`): the
 /// app writes one for every amount kept in a currency other than NT\$
 /// (`coded`), so its own file says what each amount is in and reads back
-/// as it was (IMP-02). [codeOf] finds the code; [read] reads past it, and
+/// as it was. [codeOf] finds the code; [read] reads past it, and
 /// refuses an amount whose code is not the currency it is read in
 /// ([AmountProblem.otherCurrency]): `USD 12.50` is never 13 NT\$.
 final class AmountCell extends CellCodec {
@@ -46,9 +46,9 @@ final class AmountCell extends CellCodec {
       return const AmountRefused(AmountProblem.otherCurrency);
     }
     var number = code == null ? trimmed : trimmed.replaceFirst(_code, '');
-    // An accountant's negative, `(1,200)` or `1,200-` (review 53 6), with
-    // NT$ before it or inside it, `NT$(1,200)` or `(NT$1,200)` (review 66
-    // 7): NT$ read past once.
+    // An accountant's negative, `(1,200)` or `1,200-`, with
+    // NT$ before it or inside it, `NT$(1,200)` or `(NT$1,200)`:
+    // NT$ read past once.
     final bare = number.replaceFirstMapped(_dollar, (m) => m[1]!);
     final stripped = bare != number;
     number = switch (_negative.firstMatch(bare)) {
@@ -125,11 +125,11 @@ final class FlagCell extends CellCodec {
 
 /// Labels: written 家用、早餐; read split at 、 or ; when the cell has
 /// them, so a tag may hold a space, else at spaces, as typed by hand.
-/// A tag written twice is read once, where first written (review 88,
-/// R88-6), as an entry carries each tag once.
+/// A tag written twice is read once, where first written,
+/// as an entry carries each tag once.
 ///
 /// A tag holding 、, ; or ； is written with a \ before each, and a \ of
-/// it as \\ ([_escape]), so it reads back whole (COR-05). A cell with
+/// it as \\ ([_escape]), so it reads back whole. A cell with
 /// no \ before one of them is read as files written before were.
 final class TagsCell extends CellCodec {
   const TagsCell();
@@ -247,8 +247,8 @@ final class SplitUnreadable extends CategoryRead {
 /// is 名稱=金額.
 ///
 /// A name holding ; or ； is written with a \ before each, and a \ of it
-/// as \\ ([_escape]), when written as it is it would not read back
-/// (COR-04). A cell with no \ before one of them is read as files written
+/// as \\ ([_escape]), when written as it is it would not read back.
+/// A cell with no \ before one of them is read as files written
 /// before were; a split among them whose names hold ; or ；, each name
 /// running on to the next part that ends in =金額, is read as that split.
 final class CategoryCell extends CellCodec {
@@ -405,8 +405,8 @@ final class KindCell extends CellCodec {
   };
 }
 
-/// What an entry is besides its kind, for the figures that count it
-/// (D52), as the file writes it.
+/// What an entry is besides its kind, for the figures that count it,
+/// as the file writes it.
 enum LineMark {
   /// A card's cashback.
   reward('回饋'),
@@ -417,10 +417,10 @@ enum LineMark {
   /// A spending read from an e-invoice.
   invoice('發票'),
 
-  /// A positive 支出 booked as spending by the person's choice (D147).
+  /// A positive 支出 booked as spending by the person's choice.
   readAsSpending('改記支出'),
 
-  /// A reconciliation adjustment, neither spending nor income (D154).
+  /// A reconciliation adjustment, neither spending nor income.
   reconciliation('對帳調整');
 
   const LineMark(this.word);

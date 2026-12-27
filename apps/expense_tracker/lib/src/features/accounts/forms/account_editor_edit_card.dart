@@ -44,7 +44,7 @@ class AccountEditCard extends StatelessWidget {
   /// What is wrong with the balance typed, shown under it.
   final String? balanceError;
 
-  /// What saving the balance typed writes, shown under it (D130).
+  /// What saving the balance typed writes, shown under it.
   final String? balanceNote;
 
   @override
@@ -269,7 +269,7 @@ extension AccountBlocks on AccountEditorState {
     color: accountForm.color,
   );
 
-  /// 這是證券交割戶？, in place of the discount until pressed (UX-10).
+  /// 這是證券交割戶？, in place of the discount until pressed.
   Widget brokerAsk() => Align(
     alignment: AlignmentDirectional.centerStart,
     child: TextButton(
@@ -312,7 +312,7 @@ extension AccountBlocks on AccountEditorState {
   );
 
   /// 券商手續費折扣 of an account that trades: its own, or empty for the
-  /// phone-wide one (D7).
+  /// phone-wide one.
   Widget discountGroup() => FormGroup(
     title: BrokerDiscountText.title,
     child: AccountField(

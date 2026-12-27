@@ -212,8 +212,7 @@ void main() {
   });
 
   test('a save is refused while another stock stands short in the book, '
-      'as the whole replay refuses it, and told again once it changes '
-      '(FIX-R34)', () {
+      'as the whole replay refuses it, and told again once it changes', () {
     final book = Book(
       accounts: accounts,
       entries: [
@@ -234,7 +233,7 @@ void main() {
     expect(book.validator.holdsWith([sale]), isTrue);
   });
 
-  group('trades checked one after another (review 32 1.6)', () {
+  group('trades checked one after another', () {
     Entry stock(
       String id,
       String code,
@@ -278,8 +277,7 @@ void main() {
     });
 
     test('prepared after the book opens, every stock is answered ahead, '
-        'one a step, each on the very list a later save asks about '
-        '(PERF-3)', () async {
+        'one a step, each on the very list a later save asks about', () async {
       final ledger = bookOf([
         stock('b', '2330', 1, shares: 50),
         stock('x', '0050', 1),
@@ -416,7 +414,7 @@ void main() {
     }
 
     /// The answer of the whole book replayed with the change, as
-    /// holdsWith gave it before (FIX-R34).
+    /// holdsWith gave it before.
     bool wholeReplay(Ledger ledger, List<Entry> extra, {Entry? replacing}) =>
         ledger.holdings.holdsWith([
           for (final e in ledger.entries.all)
@@ -425,7 +423,7 @@ void main() {
         ]);
 
     test('a save is held to the stocks it trades; a book a stock of which '
-        'stands short refuses it, as the whole replay does (FIX-R34)', () {
+        'stands short refuses it, as the whole replay does', () {
       final ledger = bookOf([
         stock('b', '2330', 1, shares: 50),
         stock('x', '0050', 1, shares: 10),

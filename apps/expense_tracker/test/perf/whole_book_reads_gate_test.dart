@@ -12,7 +12,7 @@ import '../support/timing_gate.dart';
 import '../support/whole_book_reads.dart';
 
 /// After a save the reads over the whole book count the saved month again
-/// and add up the rest as kept (review 32 1.2). Before, one save made
+/// and add up the rest as kept. Before, one save made
 /// eight of them cold, and 記一筆 opened after it paid for five (about
 /// 24 ms on the host at 100,000 entries) before its first frame.
 ///

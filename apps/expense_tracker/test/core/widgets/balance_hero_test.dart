@@ -42,9 +42,7 @@ void main() {
         ),
       );
 
-  testWidgets('UX-04: with no income there is no share kept to show', (
-    tester,
-  ) async {
+  testWidgets('with no income there is no share kept to show', (tester) async {
     await show(tester, 0, 0);
     expect(find.textContaining('存下'), findsNothing);
     await show(tester, 0, 300);

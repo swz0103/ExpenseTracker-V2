@@ -18,13 +18,13 @@ final class PeriodSums {
 }
 
 /// The sums of the days from [from] to [to], both counted, those exact
-/// days (R107-6: a report rounds its 自訂 span to whole months, 比較
+/// days (a report rounds its 自訂 span to whole months, 比較
 /// keeps the days picked); spending by top category, its subcategories
-/// included (D54), as the report's blocks count it (review 48 #4). From
+/// included, as the report's blocks count it. From
 /// the month tallies the app keeps ([ReportSource.tallyBetween]): each
 /// whole month's kept, the months cut by [from] or [to] for those days
 /// alone, so a build after a save works out only the month it touched
-/// rather than every entry of both periods (review 93, R93-3).
+/// rather than every entry of both periods.
 PeriodSums sumsBetween(ReportSource source, DateTime from, DateTime to) {
   final tally = source.tallyBetween(from, to);
   return PeriodSums(
@@ -40,7 +40,7 @@ typedef CompareRow = (String, int, int);
 /// Two periods side by side: income, spending and what was left, then
 /// each category spent on in either, the largest difference first, a tie
 /// by name: the rows don't hang on the order the sums met the
-/// categories in, which the month tallies don't keep (R93-3).
+/// categories in, which the month tallies don't keep.
 List<CompareRow> compare(PeriodSums a, PeriodSums b) {
   int gap(String n) => ((a.byCategory[n] ?? 0) - (b.byCategory[n] ?? 0)).abs();
   final names = {...a.byCategory.keys, ...b.byCategory.keys}.toList()

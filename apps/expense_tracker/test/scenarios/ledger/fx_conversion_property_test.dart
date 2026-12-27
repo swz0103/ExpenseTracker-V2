@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fuzz.dart';
 import '../../support/old_worth.dart';
 
-/// ARC-06 (`currency-fx`): the market repository's conversions are
+/// `currency-fx`: the market repository's conversions are
 /// core's (`package:core/fx/conversion.dart`), the one conversion
 /// arithmetic; over random boards (rates missing, of nothing, tiny or
 /// large, selling ones or not, dated tables kept or stale) and amounts

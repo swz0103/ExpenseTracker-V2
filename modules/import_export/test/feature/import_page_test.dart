@@ -290,7 +290,7 @@ void main() {
   });
 
   testWidgets('a file whose first line names no columns is shown what a file '
-      'looks like, and nothing else is asked (A56, F37)', (tester) async {
+      'looks like, and nothing else is asked', (tester) async {
     await open(tester, made());
     clipboard(tester, '這不是帳\n沒有欄位\n');
     await tap(tester, '貼上');
@@ -309,8 +309,7 @@ void main() {
     expect(find.text(importNegativeSpendingWords), findsNothing);
   });
 
-  testWidgets('匯入電子發票 says a paper invoice is scanned in 記一筆 '
-      '(UX-05)', (tester) async {
+  testWidgets('匯入電子發票 says a paper invoice is scanned in 記一筆', (tester) async {
     await open(tester, made(), invoices: true);
     expect(find.textContaining('紙本的用「記一筆」的「掃發票」'), findsOneWidget);
   });
@@ -321,7 +320,7 @@ void main() {
     clipboard(tester, '這不是發票 hello,world\n123');
     await tap(tester, '貼上');
     expect(find.text(invoiceNothingReadWords(2)), findsOneWidget);
-    // One reason, said itself; nothing else is asked (A56, F37).
+    // One reason, said itself; nothing else is asked.
     expect(find.byType(ImportTile), findsNothing);
     expect(find.byType(SampleTable), findsNothing);
     clipboard(
@@ -389,9 +388,7 @@ void main() {
   });
 
   testWidgets('a flip that makes an entry of a line read before keeps '
-      'the lines left out by their line, not their place (review 83, 3)', (
-    tester,
-  ) async {
+      'the lines left out by their line, not their place', (tester) async {
     book = FakeBook(
       entries: [
         Entry(
@@ -429,7 +426,7 @@ void main() {
     ], unorderedEquals(['早餐店', '早餐店', '乙公司']));
   });
 
-  group('D147: a positive 支出 of a signed file', () {
+  group('a positive 支出 of a signed file', () {
     const signed =
         '日期,類型,金額,帳戶,分類,商家\n'
         '2026-10-01,支出,-300,現金,飲食日常,早餐店\n'
@@ -462,7 +459,7 @@ void main() {
     });
 
     testWidgets('a flip of the file ticks it as plain spending, and flags '
-        'it again flipped back (review 80, 5)', (tester) async {
+        'it again flipped back', (tester) async {
       await pasted(tester, signed);
       expect(valueOf(tester, '負的支出'), '算支出');
       await tester.tap(find.byKey(Keys.importFlipSigns));
@@ -474,8 +471,9 @@ void main() {
       expect(find.text('匯入 3 筆'), findsOneWidget);
     });
 
-    testWidgets('one the book would refuse as spending offers no change '
-        '(review 80, 6)', (tester) async {
+    testWidgets('one the book would refuse as spending offers no change', (
+      tester,
+    ) async {
       await pasted(
         tester,
         '日期,類型,金額,帳戶,分類,商家\n'
@@ -488,7 +486,7 @@ void main() {
       expect(find.text(importReadAsWords(spending: true)), findsNothing);
     });
 
-    testWidgets('R84-9: one the same as a purchase kept with no mark starts '
+    testWidgets('one the same as a purchase kept with no mark starts '
         'ticked as its refund, with why', (tester) async {
       final held = Entry(
         id: 'f',
@@ -515,7 +513,7 @@ void main() {
       expect(book.entries.where((e) => e.refundOf == 'f').single.amount, 45);
     });
 
-    testWidgets('R88-1: left out, the import marks the purchase as that '
+    testWidgets('left out, the import marks the purchase as that '
         'line', (tester) async {
       final held = Entry(
         id: 'f',
@@ -538,9 +536,7 @@ void main() {
       expect(book.entries.where((e) => e.refundOf == 'f'), isEmpty);
     });
 
-    testWidgets('R97-5: the note counts the marks the book took', (
-      tester,
-    ) async {
+    testWidgets('the note counts the marks the book took', (tester) async {
       final held = Entry(
         id: 'f',
         date: DateTime.utc(2026, 10, 4),
@@ -566,7 +562,7 @@ void main() {
       );
     });
 
-    testWidgets('R100-7: answers only, each gone stale by the tap: nothing '
+    testWidgets('answers only, each gone stale by the tap: nothing '
         'changed is said, with no 復原', (tester) async {
       final held = Entry(
         id: 'f',
@@ -593,7 +589,7 @@ void main() {
       expect(book.entries.single.mark, EntryMark.invoice);
     });
 
-    testWidgets('R94-2: with only answers to keep, the button and the note '
+    testWidgets('with only answers to keep, the button and the note '
         'say so, not 匯入 0 筆', (tester) async {
       final held = Entry(
         id: 'f',
@@ -621,13 +617,13 @@ void main() {
     });
   });
 
-  test('R94-2: the note names what was added and what was noted', () {
+  test('the note names what was added and what was noted', () {
     expect(importDoneWords(3, 0), '已匯入 3 筆紀錄');
     expect(importDoneWords(3, 1), '已匯入 3 筆紀錄，並記下 1 筆消費是改記的');
     expect(importMarkOnlyWords(2), '記下 2 筆是改記的');
   });
 
-  testWidgets('review 91, R91-4: unticking a purchase unticks its refund; '
+  testWidgets('unticking a purchase unticks its refund; '
       'ticking the refund ticks it back', (tester) async {
     clipboard(
       tester,
@@ -664,7 +660,7 @@ void main() {
     expect(find.text('匯入 4 筆'), findsOneWidget);
   });
 
-  testWidgets('review 100, R100-2: after a flip of the signs, a refund of a '
+  testWidgets('after a flip of the signs, a refund of a '
       'purchase left out shows unticked, as it is not booked', (tester) async {
     clipboard(
       tester,
@@ -702,7 +698,7 @@ void main() {
     expect(ticked('10 TWD'), isTrue);
   });
 
-  testWidgets('D155: a file with no 類型 asks what its positive amounts '
+  testWidgets('a file with no 類型 asks what its positive amounts '
       'are; nothing is imported before', (tester) async {
     clipboard(
       tester,
@@ -728,7 +724,7 @@ void main() {
     );
   });
 
-  group('review 110: a file with no 類型', () {
+  group('a file with no 類型', () {
     const untyped =
         '日期,金額,商家\n'
         '2026-10-04,120,麵店\n'
@@ -740,7 +736,7 @@ void main() {
       await tap(tester, '貼上');
     }
 
-    testWidgets('R110-3: 改成… keeps the lines unticked', (tester) async {
+    testWidgets('改成… keeps the lines unticked', (tester) async {
       await pasted(tester, untyped);
       await tap(tester, '支出');
       await openDays(tester);
@@ -755,7 +751,7 @@ void main() {
       );
     });
 
-    testWidgets('R110-4: while asked, the card counts the lines waiting, '
+    testWidgets('while asked, the card counts the lines waiting, '
         'with no total', (tester) async {
       await pasted(tester, untyped);
       expect(find.text(importUntypedWaitingWords(2)), findsOneWidget);
@@ -765,12 +761,12 @@ void main() {
       expect(find.text('收 200'), findsOneWidget);
     });
 
-    testWidgets('R110-4: a file of only its head asks nothing', (tester) async {
+    testWidgets('a file of only its head asks nothing', (tester) async {
       await pasted(tester, '日期,金額,商家\n');
       expect(find.text(importUntypedQuestionWords), findsNothing);
     });
 
-    testWidgets('R110-5: the question is a heading; the answer is focused '
+    testWidgets('the question is a heading; the answer is focused '
         'and said', (tester) async {
       final semantics = tester.ensureSemantics();
       await pasted(tester, untyped);
@@ -794,9 +790,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('R110-6: 正數是支出 on a file mostly negative is cautioned', (
-      tester,
-    ) async {
+    testWidgets('正數是支出 on a file mostly negative is cautioned', (tester) async {
       await pasted(
         tester,
         '日期,金額,商家\n'
@@ -811,16 +805,14 @@ void main() {
       expect(find.text(importUntypedCautionWords), findsNothing);
     });
 
-    testWidgets('R110-6: a file mostly positive is not cautioned', (
-      tester,
-    ) async {
+    testWidgets('a file mostly positive is not cautioned', (tester) async {
       await pasted(tester, untyped);
       await tap(tester, '支出');
       expect(find.text(importUntypedCautionWords), findsNothing);
     });
   });
 
-  testWidgets('review 110, R110-7: another 沒填帳戶時 account keeps the '
+  testWidgets('another 沒填帳戶時 account keeps the '
       'lines unticked and those read the other way', (tester) async {
     clipboard(
       tester,
@@ -852,7 +844,7 @@ void main() {
     expect(book.entries.every((e) => e.account == 'card'), isTrue);
   });
 
-  testWidgets('review 110, R110-8: a file that fails to read apart is said '
+  testWidgets('a file that fails to read apart is said '
       'and recorded', (tester) async {
     looks.readError = StateError('isolate');
     clipboard(tester, longFile);
@@ -860,11 +852,11 @@ void main() {
     await tap(tester, '貼上');
     expect(find.text(importUnreadableFileWords), findsOneWidget);
     expect(looks.log, contains('record 讀取匯入檔'));
-    // Recorded with where it failed (review 113, R113-6).
+    // Recorded with where it failed.
     expect(looks.stacks, hasLength(1));
   });
 
-  testWidgets('review 113, R113-3: a read that fails after another 沒填帳戶時 '
+  testWidgets('a read that fails after another 沒填帳戶時 '
       'account keeps the account the lines shown were read on', (tester) async {
     const lines = readApartFrom ~/ 21 + 1;
     clipboard(tester, '日期,類型,金額,商家\n${'2026-10-04,支出,120,麵店\n' * lines}');

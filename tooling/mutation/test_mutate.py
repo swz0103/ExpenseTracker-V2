@@ -97,7 +97,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_check_fails_on_a_mutant_that_does_not_compile(self):
         # calc-05 tests nothing: the score of the rest (calc-01 killed,
-        # 100%) would pass (domain-36, TST-03).
+        # 100%) would pass (domain-36).
         with open(self.baseline, 'w') as f:
             json.dump({'calc': 100}, f)
         self.assertEqual(self.run_tool('--check', '--ids', 'calc-01,calc-05'),
@@ -137,7 +137,7 @@ class RunnerTest(unittest.TestCase):
             self.run_tool()
 
     def test_an_area_of_several_runs_fails_when_any_does(self):
-        # cardsummary: the cards module's tests, then the app's (TST-03).
+        # cardsummary: the cards module's tests, then the app's.
         env = dict(os.environ)
         both = [('.', 'echo one >> ran.txt'), ('.', 'echo two >> ran.txt')]
         self.assertEqual(mutate.run_tests(self.root, both, env, 10)[0], 0)
@@ -179,7 +179,7 @@ DART = textwrap.dedent('''
 
 class EquivalentPlacementTest(unittest.TestCase):
     """A mutant marked equivalent is left unrun: its reason must be about
-    the code it changes (TST-03: core-42/43 and domain-28/49 kept reasons
+    the code it changes (core-42/43 and domain-28/49 kept reasons
     written for other mutants, and theirs were never run)."""
 
     def setUp(self):
@@ -228,7 +228,7 @@ class EquivalentPlacementTest(unittest.TestCase):
 class CatalogueTest(unittest.TestCase):
     """The real catalogue against the code as it is now: a change that
     moves a mutant's text fails here, on its pull request, rather than
-    at night (review 56)."""
+    at night."""
 
     def test_every_anchor_occurs_exactly_once(self):
         m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
@@ -252,7 +252,7 @@ class CatalogueTest(unittest.TestCase):
             mutate.misplaced_equivalents(m.MUTANTS, m.EQUIVALENT,
                                          mutate.DEFAULT_ROOT), [],
             'an EQUIVALENT reason names other code than its mutant changes:'
-            ' ids moved, or the code did (TST-03)')
+            ' ids moved, or the code did')
 
     def test_every_area_has_a_mutant_and_a_baseline(self):
         m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
@@ -262,7 +262,7 @@ class CatalogueTest(unittest.TestCase):
 
     def test_the_nightly_run_runs_every_area(self):
         # An area left out of the workflow's matrix is never run, its
-        # baseline never checked (reminders was, TST-03).
+        # baseline never checked (reminders was).
         m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
         workflow = os.path.join(
             mutate.DEFAULT_ROOT, '.github', 'workflows', 'mutation.yml')

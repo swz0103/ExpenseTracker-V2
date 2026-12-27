@@ -50,7 +50,7 @@ internal class WidgetNow(val month: WidgetView.Shown, val usual: UsualView.Shown
 /**
  * All the widgets together: drawn from the one snapshot the app left in
  * widget.json (lib/src/features/overview/model/home_widget.dart), read
- * once for all of them (review 155, R155-7). Off the main thread, but for
+ * once for all of them. Off the main thread, but for
  * a widget just placed.
  */
 internal object HomeWidgets {

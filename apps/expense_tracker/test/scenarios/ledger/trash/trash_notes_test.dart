@@ -6,7 +6,7 @@ import 'package:storage/storage.dart';
 
 const _day = Duration(days: 1);
 
-/// Review 142, LOW-2: the notes of deletions a version before the count
+/// The notes of deletions a version before the count
 /// wrote (`{'at': ms}`), met in a book whose count passed 30 days.
 void main() {
   test('a note with no count is stamped as the book opens and kept its '
@@ -43,7 +43,7 @@ void main() {
     expect(opened.expired, isEmpty);
   });
 
-  test('review 145 R145-7: a note of the count without its time counted '
+  test('a note of the count without its time counted '
       'is stamped anew, never kept for good', () {
     final torn = jsonEncode({'at': 1765000000000, 'clock': 7});
     final opened = decodeBook(

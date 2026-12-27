@@ -93,7 +93,7 @@ class _EntriesPageState extends State<EntriesPage>
 
   String get _words => (_search ?? '').trim();
 
-  /// The title, named as its tab is (UX-08): kept, as nothing in it
+  /// The title, named as its tab is: kept, as nothing in it
   /// follows the entries.
   static const _title = PageHeader(Words.records);
 
@@ -302,7 +302,7 @@ class _EntriesPageState extends State<EntriesPage>
     return [
       _title,
       // On a row of its own, in words (2026-12-20); what is listed instead
-      // while it is not the month's (A56, F12).
+      // while it is not the month's.
       switch (_beyondMonth) {
         final shown? => PeriodName(shown),
         null => MonthSwitch(
@@ -350,7 +350,7 @@ class _EntriesPageState extends State<EntriesPage>
 
   /// What the listed entries come to, while they are narrowed to what no
   /// other page sums: a kind alone is on 首頁. One account's is the money
-  /// into and out of it, in its currency (R159-1).
+  /// into and out of it, in its currency.
   Widget _sum(_Shown shown) {
     final ledger = widget.ledger;
     final account = _filter.account;
@@ -377,8 +377,8 @@ class _EntriesPageState extends State<EntriesPage>
   }
 
   /// Nothing to list: none written yet, or none this month in a book
-  /// that has others (D117), with 記一筆; or none the search and filters
-  /// let through, with 清除篩選 (D85).
+  /// that has others, with 記一筆; or none the search and filters
+  /// let through, with 清除篩選.
   Widget _empty(bool narrowed) => narrowed
       ? EmptyState(
           glyph: Glyph.search,

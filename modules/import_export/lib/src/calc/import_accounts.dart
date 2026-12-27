@@ -8,35 +8,35 @@ import 'import_account_notes.dart';
 import 'import_examples.dart';
 import 'import_lines.dart';
 
-/// The accounts a CSV's lines name, found in the book or added (COR-01):
+/// The accounts a CSV's lines name, found in the book or added:
 /// by the id the app's own file gives each (帳戶編號), else by name and
 /// the currency of the line's amount; what is still more than one is
 /// asked about ([questions]), never guessed at.
 ///
 /// Every line of the file is [note]d first, and every account the file
-/// gives an id is found, added or asked about before any line is read
-/// (review 121, R121-4): what a line of a name alone may be is then the
+/// gives an id is found, added or asked about before any line is read:
+/// what a line of a name alone may be is then the
 /// same whatever the order of the lines.
 ///
 /// 1. An id the book has as an account of that currency is that
-///    account, whatever it is called now (R123-1), unless the book holds
+///    account, whatever it is called now, unless the book holds
 ///    its lines in others only: of the name and not archived, at once;
 ///    renamed since, archived, or claimed by another name of the id, the
-///    person is asked, it offered first (R123-4; review 129, R129-1).
-/// 2. A line the book holds by its 編號 tells where its account is
-///    (R121-1): the account it is booked in, of its currency (R123-2),
-///    whatever it is called now (R125-1), is its and no other's; asked
+///    person is asked, it offered first.
+/// 2. A line the book holds by its 編號 tells where its account is:
+/// the account it is booked in, of its currency,
+///    whatever it is called now, is its and no other's; asked
 ///    about, it first, when renamed, archived, found for another account
-///    of the file too, or one of more (R129-1, R129-2).
+///    of the file too, or one of more.
 /// 3. The rest, by name and currency, among the book's accounts no
 ///    account of the file is: none, one added for each (kept by the id
-///    the file gives it when of an account id's shape: R123-7, R121-3),
-///    or asked about when read before (R129-5); one, it, when the file
-///    has one such account and it is not archived (R121-7); else the
+///    the file gives it when of an account id's shape),
+///    or asked about when read before; one, it, when the file
+///    has one such account and it is not archived; else the
 ///    person says, for each.
 ///
 /// An id the file gives accounts of two names, or currencies, is two
-/// accounts, never one (R123-7).
+/// accounts, never one.
 final class ImportAccounts {
   ImportAccounts(this.book, this.fallback, {this.chosen = const {}})
     : _named = accountsByName(book.accounts),
@@ -64,7 +64,7 @@ final class ImportAccounts {
 
   /// The accounts added whose id is not the file's: made anew each read,
   /// so never offered as an answer, which would then never be one of
-  /// those offered the next read (review 121, R121-3).
+  /// those offered the next read.
   final _unsteady = <String>{};
 
   /// What the file says of each account it gives an id, in the order
@@ -73,7 +73,7 @@ final class ImportAccounts {
   final _noted = <String, FileAccount>{};
 
   /// The book's accounts the lines the book holds by their 編號 are
-  /// booked in, by their account in the file (R121-1, R131-1).
+  /// booked in, by their account in the file.
   final _learned = <LearnedKey, Set<String>>{};
 
   /// The 編號 noted: a line repeating one is left out, as when read.
@@ -89,8 +89,8 @@ final class ImportAccounts {
   var _settled = false;
 
   /// Whether the file writes a currency's code before an amount: of such
-  /// a file, as the app's since IMP-02, an amount of no code is in NT\$,
-  /// never read in a foreign account's own (review 123, R123-3).
+  /// a file, as the app's own, an amount of no code is in NT\$,
+  /// never read in a foreign account's own.
   var _codes = false;
   bool get codes => _codes;
 
@@ -106,7 +106,7 @@ final class ImportAccounts {
 
   /// The answers of [chosen] this read did not follow, as of a question
   /// asked no more, once another is chosen again, its answer no longer
-  /// one it may take (review 129, R129-3): never shown as chosen, what
+  /// one it may take: never shown as chosen, what
   /// is read being otherwise. Known once every line is read.
   Set<AccountKey> get stale => {
     for (final key in chosen.keys)
@@ -119,7 +119,7 @@ final class ImportAccounts {
   LineCell? cell;
 
   /// The questions answered to put the lines in the one this import adds
-  /// of the name ([joinAddedAnswer]; review 123, R123-6).
+  /// of the name ([joinAddedAnswer]).
   Set<AccountKey> get joining => {
     for (final MapEntry(:key, :value) in _asked.entries)
       if (value.answered && chosen[key] == joinAddedAnswer) key,
@@ -137,9 +137,9 @@ final class ImportAccounts {
 
   /// Notes the accounts the line [line] of [cell] names, before any line
   /// is read. A line left out before its account is looked for is left
-  /// out here too (review 121, R121-6); one the book holds by its 編號
-  /// asks nothing (review 118, R118-3) but tells what its accounts' ids
-  /// are in the book (R121-1).
+  /// out here too; one the book holds by its 編號
+  /// asks nothing but tells what its accounts' ids
+  /// are in the book.
   void note(LineCell cell, {required int line}) {
     final amount = AmountCell.codeOf(cell(ExchangeColumn.amount));
     final received = AmountCell.codeOf(cell(ExchangeColumn.received));
@@ -185,7 +185,7 @@ final class ImportAccounts {
   }
 
   /// Notes that the file's account [key] is booked in [booked] of the
-  /// book, whatever that is called now (review 125, R125-1).
+  /// book, whatever that is called now.
   void _learn(LearnedKey key, List<String> booked) {
     if (key.$1.isEmpty) return;
     for (final id in booked) {
@@ -195,8 +195,8 @@ final class ImportAccounts {
 
   /// What the file's account of the id [fileId], [name] and [code] is
   /// kept by: the id, unless the file gave it first to an account of
-  /// another name or currency, a second account then (review 123,
-  /// R123-7), never merged into the first unasked.
+  /// another name or currency, a second account then,
+  /// never merged into the first unasked.
   String _fileKey(String fileId, String name, String? code) {
     final first = _noted[fileId];
     if (first == null || first.name == name && first.currency == code) {
@@ -216,11 +216,11 @@ final class ImportAccounts {
     // holds, not by its id.
     final asking = <String, FoundAccount>{};
     // 1. An id the book has as an account of that currency, whatever it
-    // is called now (review 123, R123-1), unless the book holds its lines
-    // in others only (review 129). Of an id the file gives two names: the
-    // one whose lines the book holds in it (R129-1), else any; of those,
-    // the one of the account's name, whatever the order written (review
-    // 125, R125-5); none of it, each asked.
+    // is called now, unless the book holds its lines
+    // in others only. Of an id the file gives two names: the
+    // one whose lines the book holds in it, else any; of those,
+    // the one of the account's name, whatever the order written;
+    // none of it, each asked.
     final byId = <String, List<String>>{};
     for (final MapEntry(:key, value: noted) in _noted.entries) {
       if (!book.holdsAccount(noted.fileId)) continue;
@@ -255,17 +255,17 @@ final class ImportAccounts {
           asking[key] = (account: account, learned: false, shared: shared);
         }
         // Where the lines the book holds of it are booked: its too, never
-        // another account's of the file unasked (R129-4).
+        // another account's of the file unasked.
         _taken.addAll(_bookedOf(_noted[key]!));
       }
     }
     // 2. What the lines the book holds say: one account of the book of
-    // the account's currency (R123-2), whatever it is called now (review
-    // 125, R125-1), for one account of the file. Of the file's account's
-    // own name only: what lines of another name of its id say is not its
-    // (R125-2). Asked about, it first, when renamed or archived; and when
+    // the account's currency, whatever it is called now,
+    // for one account of the file. Of the file's account's
+    // own name only: what lines of another name of its id say is not its.
+    // Asked about, it first, when renamed or archived; and when
     // found for another account of the file too, by its id or by its
-    // lines (review 129, R129-1, R129-2), never passed over for an
+    // lines, never passed over for an
     // account of the name, nor given to a third account by its name.
     final byLearning = <String, ({List<String> keys, int heldOnly})>{};
     void learnt(String id, String? key) {
@@ -281,7 +281,7 @@ final class ImportAccounts {
       final kept = _bookedOf(noted);
       if (kept.isEmpty) continue;
       if (kept.length > 1 || _taken.contains(kept.single)) {
-        // In more than one: asked about, each offered (review 129).
+        // In more than one: asked about, each offered.
         _taken.addAll(kept);
         final account = book.account(kept.first);
         final shared = kept.length == 1;
@@ -291,7 +291,7 @@ final class ImportAccounts {
       }
     }
     // An account of the file of no line but those the book holds: the
-    // book's account it is booked in is its, never another's (R121-1).
+    // book's account it is booked in is its, never another's.
     for (final MapEntry(:key, value: booked) in _learned.entries) {
       if (_noted.values.any((n) => n.learnedKey == key)) continue;
       if (booked.length != 1 || _taken.contains(booked.single)) continue;
@@ -314,7 +314,7 @@ final class ImportAccounts {
     // 3. The rest, by name and currency: the one account of the book of
     // the name for one account of the file taken before any account
     // found by its id is asked about, so never offered for it too, two
-    // accounts of the file then merged unasked (review 125, R125-3).
+    // accounts of the file then merged unasked.
     final groups = <(String, String?), List<String>>{};
     for (final MapEntry(:key, value: noted) in _noted.entries) {
       if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;
@@ -337,7 +337,7 @@ final class ImportAccounts {
   }
 
   /// The book's accounts the lines it holds of the file's account [noted]
-  /// are booked in, of its currency (review 123, R123-2).
+  /// are booked in, of its currency.
   List<String> _bookedOf(FileAccount noted) => [
     for (final id in _learned[noted.learnedKey] ?? const <String>{})
       if (book.account(id).currency == (noted.currency ?? homeCode)) id,
@@ -351,10 +351,10 @@ final class ImportAccounts {
 
   /// Asks about the file's account [id], [found] to be an account of the
   /// book by its id, or by the lines the book holds, but renamed since,
-  /// archived, or found for another account of the file too (review 123,
-  /// R123-1, R123-4; review 125, R125-1; review 129, R129-1): it offered
+  /// archived, or found for another account of the file too:
+  /// it offered
   /// first, then the book's accounts the lines it holds of it are booked
-  /// in and the book's of its id (R129-4), then the book's others of the
+  /// in and the book's of its id, then the book's others of the
   /// file's name and currency no account of the file is.
   void _settleFound(String id, FoundAccount found) {
     final noted = _noted[id]!;
@@ -392,9 +392,8 @@ final class ImportAccounts {
       for (final id in ids) {
         // Read before, the lines the book holds of it in no account of
         // its name and currency, as one booked by an earlier version in
-        // another currency (R123-2): asked among the book's of the
-        // currency no account of the file is, never one added unasked
-        // (review 129, R129-5).
+        // another currency: asked among the book's of the
+        // currency no account of the file is, never one added unasked.
         final noted = _noted[id]!;
         final booked = _bookedOf(noted);
         final may = (_learned[noted.learnedKey] ?? {}).isEmpty
@@ -440,12 +439,12 @@ final class ImportAccounts {
 
   /// The account a line names by [name], its amount in [currency] (null
   /// when it names none), and by the id the file gives it ([fileId], of
-  /// the app's own export: COR-01), as the receiving end of a transfer
+  /// the app's own export), as the receiving end of a transfer
   /// when [into]; null when it is asked about. An id the file gives is
   /// found as [ImportAccounts] says; a [name] alone: one account of it
   /// is it, whatever its currency (the amount then in its own), unless
   /// archived; of more, those of the amount's currency, an amount of no
-  /// code the NT\$ ones only of a file writing codes (R118-7); still more
+  /// code the NT\$ ones only of a file writing codes; still more
   /// than one, or one archived, the person says.
   String? find(
     String name, {
@@ -471,7 +470,7 @@ final class ImportAccounts {
     }
     final key = (name: name, currency: code, fileId: null);
     // An answer to add one, kept whatever else is answered, though the
-    // name be asked about no more (review 129, R129-3).
+    // name be asked about no more.
     if (chosen[key] == addAccountAnswer) {
       _used.add(key);
       return _addedFor[key] ??= _made(name, code, '');
@@ -488,12 +487,12 @@ final class ImportAccounts {
     final all = _named[name] ?? const <Account>[];
     if (all.isEmpty) return found(_made(name, code, ''));
     // The currency of the line's amount: of a file writing codes, one of
-    // none in NT\$ (IMP-02), never read in a foreign account's own, the
-    // book's or one this import adds alike (review 123, R123-3); null of
+    // none in NT\$, never read in a foreign account's own, the
+    // book's or one this import adds alike; null of
     // a file writing none, read in its account's own.
     final says = code ?? (_codes && !into ? homeCode : null);
     // Only accounts this import adds, none of the currency the line
-    // names: one added in it (review 121), never the line refused.
+    // names: one added in it, never the line refused.
     final added = all.every((a) => !book.holdsAccount(a.id));
     if (all.length == 1 &&
         !all.single.archived &&
@@ -519,8 +518,8 @@ final class ImportAccounts {
     ];
     // One this import adds of the name by an id made anew each read, so
     // not offered: the lines may be put in it, an answer of its own, so
-    // to add one adds one, whatever is answered before or after (review
-    // 123, R123-6; review 125, R125-4). Which one, as the question's
+    // to add one adds one, whatever is answered before or after.
+    // Which one, as the question's
     // first line is read.
     final asked = _asked[key] ??= AskedAccount(
       offered,
@@ -556,8 +555,7 @@ final class ImportAccounts {
 
   /// An account named [name] added ([addedAccount]), in [code]; of the
   /// id [fileId] the file gives it when the book has no account of that
-  /// id (review 121, R121-1) and it is of an account id's shape (review
-  /// 123, R123-7).
+  /// id and it is of an account id's shape.
   String _made(String name, String? code, String fileId) {
     final steady =
         keepableFileId(fileId) &&

@@ -82,7 +82,7 @@ void main() {
     });
   });
 
-  test('review 88, R88-6: an entry carrying a tag twice loads it once', () {
+  test('an entry carrying a tag twice loads it once', () {
     final form = ComposeForm(book(), type: EntryType.expense)
       ..load(
         Entry(
@@ -98,7 +98,7 @@ void main() {
     expect(form.tags, ['旅行', '家用']);
   });
 
-  test('D154: a reconciliation a book kept before the mark takes it as it '
+  test('a reconciliation a book kept before the mark takes it as it '
       'is edited, so a new note leaves it one', () {
     final old = Entry(
       id: 'r',
@@ -183,7 +183,7 @@ void main() {
     expect(usual.charges, (85, 0));
   });
 
-  test("D136: a trade's fee is at least the broker's minimums as set", () {
+  test("a trade's fee is at least the broker's minimums as set", () {
     ComposeForm at(BrokerMinimums m, int shares, int price) =>
         ComposeForm(book(), type: EntryType.buy, brokerMinimums: m)
           ..holding = '2330'
@@ -198,7 +198,7 @@ void main() {
     expect(at(set, 10, 10).charges, (0, 0));
   });
 
-  test("D7: a trade's fee is suggested at its account's own discount", () {
+  test("a trade's fee is suggested at its account's own discount", () {
     final ledger = book();
     ledger.accountCommands.updateAccount(
       ledger.account('bank').copyWith(brokerDiscount: 2800),
@@ -217,7 +217,7 @@ void main() {
     expect(form.charges, (85, 0));
   });
 
-  test('D6: a day-trade sale changed keeps the flag and its tax rate', () {
+  test('a day-trade sale changed keeps the flag and its tax rate', () {
     // 1000 shares sold for 100,000 the day they were bought: tax at the
     // day-trade rate 0.15% = 150, fee at 6折 = 85.
     final sold = Entry(
@@ -342,7 +342,7 @@ void main() {
     expect(form.build().parts, hasLength(2));
   });
 
-  test('a split part of nothing is refused (F56)', () {
+  test('a split part of nothing is refused', () {
     // 300 + 0: everything shared out, then one more part with nothing.
     final form = ComposeForm(book(), type: EntryType.expense)
       ..setAmount(300)
@@ -747,7 +747,7 @@ void main() {
     // Settled two exchange days on: Friday's trade on Tuesday.
     form.date = DateTime.utc(2026, 10, 2);
     expect(form.settles.value, BusinessDate(2026, 10, 6));
-    // Wed 10-07: Fri 10-09 is 補假, so Mon 10-12 (decision D24).
+    // Wed 10-07: Fri 10-09 is 補假, so Mon 10-12.
     form.date = DateTime.utc(2026, 10, 7);
     expect(form.settles.value, BusinessDate(2026, 10, 12));
   });
@@ -839,7 +839,7 @@ void main() {
     expect(ledger.accounts.contains(bo.id), isTrue);
   });
 
-  group('a refund mirrors its purchase (D62, D65)', () {
+  group('a refund mirrors its purchase', () {
     Ledger refunding(Entry purchase, {List<Account> accounts = const []}) =>
         Ledger(
           today: day,
@@ -947,7 +947,7 @@ void main() {
     });
   });
 
-  group('D58: a foreign entry is worth at home what its day\'s rate makes '
+  group('a foreign entry is worth at home what its day\'s rate makes '
       'it', () {
     Ledger foreign() => Ledger(
       today: day,
@@ -991,13 +991,13 @@ void main() {
       expect(form.homeRateLine, '匯率 32');
     });
 
-    test('before any board kept: an estimate at today\'s rate (R5)', () {
+    test('before any board kept: an estimate at today\'s rate', () {
       final form = on(DateTime.utc(2026, 8, 3));
       expect(form.homeValue, 3200);
       expect(form.homeRateLine, '以今日匯率 32 估算，請改成當日金額');
     });
 
-    test('D123: a board more than doubtfulMoveKeptDays before the day is '
+    test('a board more than doubtfulMoveKeptDays before the day is '
         'not taken: an estimate at today\'s rate, said why', () {
       // 10/2 is 31 days after 9/1, the nearest board before it: today's
       // 32, US\$100 x 32 = 3,200.
@@ -1025,7 +1025,7 @@ void main() {
     });
 
     test('paid partly for a US\$ person from a US\$ account, one\'s own '
-        'share is worth its share at home (review 43 #6)', () {
+        'share is worth its share at home', () {
       final ledger = foreign()
         ..accountCommands.addAccount(
           const Account(
@@ -1048,7 +1048,7 @@ void main() {
       expect((own.amount, own.home), (5000, 1600));
     });
 
-    group('review 42 #2: a US\$ person paying back', () {
+    group('a US\$ person paying back', () {
       Ledger owing() {
         final ledger = foreign();
         ledger.accountCommands.addAccount(
@@ -1123,7 +1123,7 @@ void main() {
     });
   });
 
-  group('review 43 #2: a 代墊 group saved unchanged keeps every member as '
+  group('a 代墊 group saved unchanged keeps every member as '
       'it was', () {
     final members = [
       Entry(
@@ -1192,7 +1192,7 @@ void main() {
     }
   });
 
-  test('P2 (review 50 3): NT\$ into US\$ is suggested at the selling rate, '
+  test('P2: NT\$ into US\$ is suggested at the selling rate, '
       'and the rate is said', () {
     final l = Ledger(
       today: DateTime.utc(2026, 11, 25),
@@ -1227,7 +1227,7 @@ void main() {
     expect(out.receivedRateLine, isNull);
   });
 
-  test('review 45 4: a day of a month kept as one figure names the month\'s '
+  test('a day of a month kept as one figure names the month\'s '
       'end, not its first day', () {
     final l = Ledger(
       today: DateTime.utc(2026, 11, 25),
@@ -1260,9 +1260,9 @@ void main() {
     expect(on(DateTime.utc(2025, 7, 4)).homeRateLine, contains('2025/7/1'));
   });
 
-  // R43 1 (D126): a card purchase of 100 split 飲食 60 / 交通 40 and its
+  // A card purchase of 100 split 飲食 60 / 交通 40 and its
   // refund of 80 split 48 / 32, opened in the composer.
-  group('D126: a purchase with refunds, changed in the form', () {
+  group('a purchase with refunds, changed in the form', () {
     Ledger refunded() => Ledger(
       today: day,
       accounts: const [
@@ -1346,7 +1346,7 @@ void main() {
     });
   });
 
-  test('R43 5: a split ends, under its first part, on a foreign account', () {
+  test('a split ends, under its first part, on a foreign account', () {
     final l = Ledger(
       today: day,
       accounts: const [

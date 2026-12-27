@@ -4,7 +4,7 @@
 
 ## 做什麼
 
-金鑰階層（ADR-0001）：
+金鑰階層：
 
 ```
 主密碼（NFC 正規化 → Argon2id）──┐
@@ -13,7 +13,7 @@
 裝置金鑰（Keystore＋生物辨識）───┘                                └─ 包裝 → 備份金鑰 epoch 1..n
 ```
 
-- 密碼政策只有一處：App 密碼用 `PasswordPolicy.standard`（至少 8 個字、不能全是數字，[D13](../../docs/decisions.md#d13)），備份密碼用較嚴的 `PasswordPolicy.passphrase`（至少 12 個字、不能全是數字）。只有「設定」時檢查；以前設的較短密碼或備份密碼仍可解鎖、還原。
+- 密碼政策只有一處：App 密碼用 `PasswordPolicy.standard`（至少 8 個字、不能全是數字），備份密碼用較嚴的 `PasswordPolicy.passphrase`（至少 12 個字、不能全是數字）。只有「設定」時檢查；以前設的較短密碼或備份密碼仍可解鎖、還原。
 - 備份密碼跟著每一份備份的明文標頭走，拿到檔案的人可以離線一直猜，所以它的 slot 用較重的 Argon2id 參數 `PasswordKdf.passphrase`（64 MiB、2 輪，參數 id `argon2id-v19-m65536-t2-p1-k32`）。
   - 量測：開發 VM 上純 Dart AOT 0.6–0.75 秒（App 密碼的 19 MiB、2 輪是 0.17–0.27 秒），中階手機約 3 倍，約 2 秒；只在設定備份密碼與用它打開備份時跑。
   - 64 MiB、3 輪在 VM 上約 0.9–1.0 秒、手機約 3 秒，超過約 1 秒的目標太多，所以取 2 輪。
@@ -46,7 +46,7 @@
 
 ### 備份怎麼讀帳本
 
-擷取時用 `EncryptedDatabase.readPaged` 在背景 isolate 每次讀一頁（`pagedReadPage`，250 筆；WP12-B 前為 1,000 筆），讀一頁就分塊、壓縮、加密、寫出，再讀下一頁，所以同時只有一頁資料在記憶體裡，畫面不停頓。
+擷取時用 `EncryptedDatabase.readPaged` 在背景 isolate 每次讀一頁（`pagedReadPage`，250 筆），讀一頁就分塊、壓縮、加密、寫出，再讀下一頁，所以同時只有一頁資料在記憶體裡，畫面不停頓。
 
 **不鎖資料庫，仍是開始那一刻的帳本**：
 
@@ -70,7 +70,7 @@
 ### 寫出與還原
 
 - `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片。
-- 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份（[D26](../../docs/decisions.md#d26)）；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
+- 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
 - 還原時 `accept` 先看每一筆，App 讀不懂的一筆會讓還原失敗（`invalidContent`），不會換上一本打不開的帳。
 - 還原的每一塊整條流程都在背景 isolate 上做（`EncryptedDatabase.writingApart`，透過暫存資料庫的同一個連線）：解密、gunzip、JSON 解碼、`accept` 逐筆檢查、寫入（一塊一個交易）。
 - 主 isolate 只讀檔取出一個 frame，拿回的只有這塊的筆數、照片的一段或最後一塊的總數；同時只有一塊在記憶體裡。`accept` 會送到背景 isolate，必須可以傳送（static 函式，或只帶純值的 closure）。

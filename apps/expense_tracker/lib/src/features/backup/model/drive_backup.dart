@@ -406,11 +406,11 @@ final class DriveBackup implements DriveBackups {
       int.tryParse(json.text('size') ?? '') ?? json.whole('size');
 
   /// The property a backup goes up marked with: the backup key epoch it
-  /// was sealed with, so those of keys since replaced can be found (D15).
+  /// was sealed with, so those of keys since replaced can be found.
   static const epochProperty = 'epoch';
 
   /// The property a backup goes up marked with: the history (lineage) of
-  /// the book it holds (`BackupHeader.lineage`, WP4-B3), so each
+  /// the book it holds (`BackupHeader.lineage`), so each
   /// lineage's newest is kept.
   static const lineageProperty = 'lineage';
 
@@ -469,8 +469,8 @@ final class DriveBackup implements DriveBackups {
       file: file,
     );
     try {
-      // Newest first by Drive's own clock, never the phone's (COR-02);
-      // each lineage on its own (WP4-B3).
+      // Newest first by Drive's own clock, never the phone's;
+      // each lineage on its own.
       final kept = await list(interactive: interactive, ledger: ledger);
       for (final old in BackupKeeping.beyond([
         for (final f in kept)
@@ -529,8 +529,7 @@ final class DriveBackup implements DriveBackups {
   /// file whose size Drive does not give is refused, and one larger than
   /// any backup is refused by [DriveHttp] before it is asked for. A
   /// [size] already known, as the listing gives it ([DriveFile.size]), is
-  /// that bound; Drive is asked only when it is not known or nothing
-  /// (review 29).
+  /// that bound; Drive is asked only when it is not known or nothing.
   @override
   Future<void> download(
     String id,

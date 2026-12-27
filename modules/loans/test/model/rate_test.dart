@@ -24,7 +24,7 @@ void main() {
     expect(rateOf(''), isNull);
   });
 
-  test('D116: a rate typed below nothing keeps its sign, for the write '
+  test('a rate typed below nothing keeps its sign, for the write '
       'rules to refuse', () {
     expect(readRate('-2.15'), isA<RateRead>().having(_hundredths, '', -215));
     expect(readRate(' -1 '), isA<RateRead>().having(_hundredths, '', -100));
@@ -36,7 +36,7 @@ void main() {
     expect(readRate('--1'), isA<RateUnreadable>());
   });
 
-  test('D118: text that is no number reads as unreadable, not as no rate', () {
+  test('text that is no number reads as unreadable, not as no rate', () {
     expect(readRate('abc'), isA<RateUnreadable>());
     expect(readRate('2,5'), isA<RateUnreadable>());
     expect(readRate('2%%'), isA<RateUnreadable>());
@@ -47,7 +47,7 @@ void main() {
     expect(readRate('   '), isA<RateUnreadable>());
   });
 
-  test('D118: a rate above 100% is read as typed, for the write rules to '
+  test('a rate above 100% is read as typed, for the write rules to '
       'refuse; rateOf keeps none of it', () {
     expect(maxLoanRate, 10000); // 100% in hundredths of a percent
     expect(readRate('100.01'), isA<RateRead>().having(_hundredths, '', 10001));
@@ -75,8 +75,8 @@ void main() {
     expect(rateOf('99999999999999999999999'), isNull);
   });
 
-  test('review 33: below nothing by however little is below nothing '
-      '(D116); -0 in any spelling is no interest', () {
+  test('below nothing by however little is below nothing; '
+      '-0 in any spelling is no interest', () {
     // -0.004% rounds to 0 hundredths, but is typed below nothing: kept at
     // the least step below, -1, for the rules to refuse.
     expect(readRate('-0.004'), isA<RateRead>().having(_hundredths, '', -1));
@@ -89,7 +89,7 @@ void main() {
     expect(rateOf('-0.004'), isNull);
   });
 
-  test('review 33: a rate above nothing that rounds to 0 is too small, '
+  test('a rate above nothing that rounds to 0 is too small, '
       'not no interest', () {
     expect(readRate('0.004'), isA<RateTooSmall>());
     expect(readRate('0.0000001'), isA<RateTooSmall>());
@@ -104,7 +104,7 @@ void main() {
     expect(readRate('00'), isA<RateRead>().having(_hundredths, '', 0));
   });
 
-  test('review 33: one trailing percent sign and full-width digits read; '
+  test('one trailing percent sign and full-width digits read; '
       'a comma does not', () {
     expect(readRate('2%'), isA<RateRead>().having(_hundredths, '', 200));
     expect(readRate('2 %'), isA<RateRead>().having(_hundredths, '', 200));

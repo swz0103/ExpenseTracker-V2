@@ -14,8 +14,8 @@ enum ExportSpan { month, year, all, custom }
 /// The entries [span] of [book] covers as of [today] ([from] to [to] for
 /// [ExportSpan.custom]): every entry written, 預定 ones too. A month, a
 /// year and a span of days are read from the book's month index, never
-/// from a pass over the whole book (review 86, R86-1); each month is
-/// turned oldest first, a month's own as a year's (review 91, R91-5), so
+/// from a pass over the whole book; each month is
+/// turned oldest first, a month's own as a year's, so
 /// [toCsv] writes the same file as from the entries in the order written.
 List<Entry> exportEntries(
   ImportBook book,
@@ -33,13 +33,13 @@ List<Entry> exportEntries(
   ];
   return switch (span) {
     // Exception to as-of-today: an export. Turned as a year's months are:
-    // each day in the order written (review 91, R91-5).
+    // each day in the order written.
     ExportSpan.month => [...months(today, today)],
     ExportSpan.year => [
       ...months(DateTime.utc(today.year), DateTime.utc(today.year, 12)),
     ],
     // Exception to as-of-today: an export. A snapshot, as the writing
-    // apart reads it across awaits (review 91, R91-2): the month lists,
+    // apart reads it across awaits: the month lists,
     // never changed once handed out, held as they are, not a copy of
     // every entry on the screen's isolate (the export gate).
     ExportSpan.all => _Months([...book.newestMonths].reversed.toList()),
@@ -55,8 +55,8 @@ List<Entry> exportEntries(
 
 /// How many entries [exportEntries] gives for the same [span], counted
 /// from the month index without gathering them: what the export sheet
-/// shows on each build, its list made only when 匯出 is tapped (review
-/// 101, R101-10). A month inside [from] to [to] counts whole; only the
+/// shows on each build, its list made only when 匯出 is tapped.
+/// A month inside [from] to [to] counts whole; only the
 /// two months at its ends are read day by day.
 int exportCount(
   ImportBook book,
@@ -132,7 +132,7 @@ CsvExport exportOf(ImportBook book, List<Entry> entries) {
 }
 
 /// [export] as CSV ([toCsv]): what a worker isolate runs, given only
-/// [exportOf]'s plain values (review 86, R86-1).
+/// [exportOf]'s plain values.
 String writeExport(CsvExport export) {
   final accounts = export.accounts;
   return toCsv((id) => accounts[id]!, export.entries);

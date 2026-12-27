@@ -37,7 +37,7 @@ void main() {
       'one that spent the most more', () {
     final report = year(reads());
     expect(report.spentBy('飲食'), [0, 0, 0, 0, 0, 0, 0, 1000, 0, 400, 0, 0]);
-    // One of 預定 is in none until its day (D25).
+    // One of 預定 is in none until its day.
     expect(report.spentBy('交通'), [0, 0, 0, 0, 0, 0, 0, 0, 90, 0, 0, 0]);
     expect(report.runningStretch, 9);
     expect(report.mostMore, ('飲食', 700));

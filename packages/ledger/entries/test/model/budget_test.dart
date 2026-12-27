@@ -5,7 +5,7 @@ void main() {
   final october = DateTime.utc(2026, 10);
 
   test('a budget counts from the month of its since on, every month when '
-      'not known (review 81 #2)', () {
+      'not known', () {
     final b = Budget('飲食', 1000, since: DateTime.utc(2026, 10, 1));
     expect(b.countsIn(2026, 9), isFalse);
     expect(b.countsIn(2026, 10), isTrue);
@@ -13,7 +13,7 @@ void main() {
     expect(const Budget('飲食', 1000).countsIn(1990, 1), isTrue);
   });
 
-  test("each month's limit is the one it had then (D128)", () {
+  test("each month's limit is the one it had then", () {
     final b = Budget(
       '飲食',
       3000,
@@ -37,7 +37,7 @@ void main() {
   });
 
   test('the warning choices are one list; a stored share joins it in '
-      'order (review 81 #5)', () {
+      'order', () {
     expect(Budget.warningChoices, [70, 80, 90, 100]);
     expect(const Budget('a', 1).warning, Budget.defaultWarning);
     expect(Budget.warningChoicesWith(80), same(Budget.warningChoices));
@@ -62,7 +62,7 @@ void main() {
     expect(r.earlier, [BudgetStep(october, 500)]);
   });
 
-  group('two budgets merged (D60, review 66 4)', () {
+  group('two budgets merged', () {
     final kept = Budget(
       '飲食',
       2000,
@@ -88,8 +88,7 @@ void main() {
       );
     });
 
-    test('merged under it, the kept limits and start stand (review 85 '
-        '#3)', () {
+    test('merged under it, the kept limits and start stand', () {
       final m = kept.mergedWith(from, within: true);
       expect(m.limit, 2000);
       expect(m.earlier, kept.earlier);
@@ -136,7 +135,7 @@ void main() {
   });
 
   test('a carry holds for the months from its last turn on, the other way '
-      'round before it (A56, G13)', () {
+      'round before it', () {
     final b = Budget(
       '飲食',
       1000,

@@ -159,13 +159,13 @@ final class MarketDataGateway {
   /// one number.
   static const refreshGap = Duration(minutes: 20);
 
-  /// The least time between two month-report requests to one exchange
-  /// (review 52 #4): TWSE blocks an address that asks for more than a few
+  /// The least time between two month-report requests to one exchange:
+  /// TWSE blocks an address that asks for more than a few
   /// every few seconds, and then refuses its other reports too.
   static const defaultMonthReportGap = Duration(seconds: 2);
 
   /// How long a month report's reply is waited for before the request
-  /// counts as failed (review 63, 4): one hung reply does not hold its
+  /// counts as failed: one hung reply does not hold its
   /// host's month reports, which wait their turn behind it.
   static const defaultRequestDeadline = Duration(seconds: 30);
 
@@ -177,7 +177,7 @@ final class MarketDataGateway {
 
   /// TWSE's answer to a month with no trade of the stock: the one
   /// non-OK `stat` that means an empty month; any other (a busy or error
-  /// reply) is a failure (review 52 #3).
+  /// reply) is a failure.
   static const twseNoData = '很抱歉，沒有符合條件的資料!';
 
   static final twseUri = Uri.https(
@@ -238,7 +238,7 @@ final class MarketDataGateway {
 
   /// TWSE's year of one listed stock month by month (個股月成交資訊,
   /// FMSRFK): each month's high, low and weighted average price, in one
-  /// request for the whole year (D137). It has no month's close.
+  /// request for the whole year. It has no month's close.
   static Uri twseYearUri(String symbol, int year) => Uri.https(
     twseHistoryHost,
     '/rwd/zh/afterTrading/FMSRFK',
@@ -299,7 +299,7 @@ final class MarketDataGateway {
   final _pending = <Uri, Future<_Fetch>>{};
 
   /// The latest close of a TWSE or TPEx stock or ETF traded in NT$; one
-  /// dated after today is refused as failed (D95).
+  /// dated after today is refused as failed.
   Future<MarketResult<StockClose>> stockClose(Listing instrument) async {
     final (uri, codeKey, priceKey, nameKey) = switch (instrument.market) {
       Exchange.twse => (twseUri, 'Code', 'ClosingPrice', 'Name'),
@@ -335,7 +335,7 @@ final class MarketDataGateway {
         return const MarketResult(MarketState.missing, reason: 'No trade');
       }
       final asOf = _rocDate(row['Date']);
-      // A close dated after today is no close (D95): never taken, so it
+      // A close dated after today is no close: never taken, so it
       // cannot move the day the holdings are quoted on.
       if (_ahead(asOf)) {
         return const MarketResult(MarketState.failed, reason: 'Future date');
@@ -462,7 +462,7 @@ final class MarketDataGateway {
       final price = last is String ? _positiveDecimal(last) : null;
       if (price == null) continue;
       final asOf = _gregorianDate(row['d']);
-      // A day after today is no close (D95); today's before the market
+      // A day after today is no close; today's before the market
       // closes is a price of the session, not its close.
       if (_ahead(asOf)) continue;
       if (asOf == _taipeiDate(now) && now.isBefore(marketCloseOn(asOf))) {
@@ -487,7 +487,7 @@ final class MarketDataGateway {
 
   /// Lets go of [snapshot] of [uri], a month report not served (a busy or
   /// error reply): the next ask fetches it again rather than reading the
-  /// refusal for [cacheTtl] (review 52 #3).
+  /// refusal for [cacheTtl].
   void _forget(Uri uri, _Snapshot snapshot) {
     if (identical(_cache[uri], snapshot)) _cache.remove(uri);
   }
@@ -518,7 +518,7 @@ final class MarketDataGateway {
     }
     try {
       final closes = [
-        // A day after today is no trading day yet (D95).
+        // A day after today is no trading day yet.
         for (final close in monthReportCloses(snapshot.decoded))
           if (!_ahead(close.date)) close,
       ];
@@ -536,7 +536,7 @@ final class MarketDataGateway {
   /// Each finished month's figure of listed [symbol] in [year], oldest
   /// first, from TWSE's year report ([twseYearUri]): one request, paced
   /// like the month reports, for a year the chart would otherwise ask
-  /// twelve times for (D137). The month this is asked in, and any after
+  /// twelve times for. The month this is asked in, and any after
   /// it, are left out: not yet finished. Missing when TWSE has no such
   /// stock or no trade that year; a busy or error reply fails, or is stale
   /// when an earlier copy stands in.
@@ -565,8 +565,7 @@ final class MarketDataGateway {
             figure,
       ];
       // A copy kept from before, standing in for a request that failed,
-      // is told as stale: its missing months may have traded since
-      // (review 74 #4).
+      // is told as stale: its missing months may have traded since.
       final stale = fetched.state == MarketState.stale;
       return MarketResult(
         stale
@@ -591,7 +590,7 @@ final class MarketDataGateway {
       throw const FormatException('Expected a report');
     }
     // Only TWSE's own "no data" is a month with none; a busy or error
-    // reply is a failure (review 52 #3).
+    // reply is a failure.
     final stat = report['stat'];
     if (_saysNoData(stat)) return null;
     if (stat != 'OK') throw const FormatException('Report not served');
@@ -613,7 +612,7 @@ final class MarketDataGateway {
       final price = _positiveDecimal(row[closeAt]);
       if (price == null) continue;
       final asOf = _rocSlashDate(row[dayAt]);
-      // A day after today is no trading day yet (D95).
+      // A day after today is no trading day yet.
       if (_ahead(asOf)) continue;
       return StockClose(
         symbol: symbol,
@@ -690,7 +689,7 @@ final class MarketDataGateway {
 
   /// Waits for [uri]'s turn when it is a month report: one request to a
   /// host at a time, the next sent [monthReportGap] after the reply to
-  /// the one before is in (review 61 5); any other goes at once. Returns
+  /// the one before is in; any other goes at once. Returns
   /// what ends the turn, to call once the reply is in, or failed.
   /// Whether [uri] asks for a month report, which waits its turn.
   static bool _isMonthReport(Uri uri) =>
@@ -842,8 +841,8 @@ bool _saysNoData(Object? stat) => stat is String && stat.contains(_noDataWords);
 const _noDataWords = '沒有符合條件的資料';
 
 /// The market's day at [instant]: Taipei's date, wherever the phone is.
-/// The one "today" a close is weighed by: one dated after it is ahead
-/// (D95), and a close is fetched on it (review 52 #6).
+/// The one "today" a close is weighed by: one dated after it is ahead,
+/// and a close is fetched on it.
 BusinessDate marketDate(DateTime instant) => _taipeiDate(instant);
 
 /// Taipei's clock ahead of UTC, all year (no summer time).
@@ -960,7 +959,7 @@ final _decimal = RegExp(
 /// `日 期`). None for TWSE's "no data" ([MarketDataGateway.twseNoData])
 /// or TPEx's ok with no table; any other `stat`, such as TWSE's busy
 /// reply, throws a [FormatException]: a month not read, never an empty
-/// one (review 52 #3).
+/// one.
 List<DayClose> monthReportCloses(Object? report) {
   if (report is! Map<String, Object?>) {
     throw const FormatException('Expected a report');
@@ -1005,7 +1004,7 @@ List<DayClose> monthReportCloses(Object? report) {
 /// (ROC), `月份` and `加權(A/B)平均價` under `fields` and `data` with
 /// `stat` OK. None for TWSE's "no data"; any other `stat`, such as its
 /// busy reply, throws a [FormatException]: a year not read, never an
-/// empty one (review 52 #3).
+/// empty one.
 List<MonthFigure> yearReportFigures(Object? report) {
   if (report is! Map<String, Object?>) {
     throw const FormatException('Expected a report');

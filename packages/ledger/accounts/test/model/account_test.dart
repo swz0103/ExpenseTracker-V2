@@ -168,7 +168,7 @@ void main() {
     expect(LastFour.read(''), isNull);
   });
 
-  test('a card is named by more than one last four (A56, G30)', () {
+  test('a card is named by more than one last four', () {
     expect(LastFour.readAll('1234、5678'), ['1234', '5678']);
     expect(LastFour.readAll(' 1234,5678 1234 '), ['1234', '5678']);
     expect(LastFour.readAll(''), isEmpty);

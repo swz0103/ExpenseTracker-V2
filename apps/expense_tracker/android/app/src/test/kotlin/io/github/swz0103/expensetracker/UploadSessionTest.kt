@@ -14,7 +14,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/** AND-05: an upload to Drive cut short goes on from where it stopped. */
+/** An upload to Drive cut short goes on from where it stopped. */
 class UploadSessionTest {
     private val address = "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=x"
 
@@ -64,7 +64,7 @@ class UploadSessionTest {
 
     @Test
     fun aLargeBackupGoesInPartsOfEightMebibytes() {
-        // Review 21 finding 2: 20 MiB (20,971,520 bytes) from byte 0 is
+        // 20 MiB (20,971,520 bytes) from byte 0 is
         // 0..8,388,607, 8,388,608..16,777,215, 16,777,216..20,971,519.
         val size = 20_971_520L
         val sent = mutableListOf<Pair<Long, Long>>()

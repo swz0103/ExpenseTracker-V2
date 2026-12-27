@@ -6,7 +6,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 123: an account the file gives an id the book has is that
+// An account the file gives an id the book has is that
 // account, renamed or archived since (asked, it first), never another of
 // its name nor one added unasked; what the lines the book holds tell is
 // of the id's currency only; an amount of no code in a file writing
@@ -61,7 +61,7 @@ Map<String, String> _accountOf(Import found) => {
 const _cash = [Account('w1', '現金', AccountKind.cash, 0)];
 
 void main() {
-  group('R123-1: an account renamed in the book, a month exported', () {
+  group('an account renamed in the book, a month exported', () {
     // The first month read into an empty book; then the book's account
     // renamed; the next month's export, none of whose lines the book
     // holds, read.
@@ -141,7 +141,7 @@ void main() {
     });
   });
 
-  test('R123-2: a line booked before in another currency\'s account of the '
+  test('a line booked before in another currency\'s account of the '
       'name teaches nothing', () {
     const file = [Account('w1', '國泰', AccountKind.bank, 0, currency: 'USD')];
     // f1, the file's US\$ line, booked in the NT\$ 國泰 by an earlier
@@ -164,7 +164,7 @@ void main() {
     ]);
   });
 
-  group('R123-3: a file writing codes, a line by hand of none', () {
+  group('a file writing codes, a line by hand of none', () {
     const usd = Account('u1', '國泰', AccountKind.bank, 0, currency: 'USD');
     final file =
         '${_export([usd], [_line('f1', 1250, 'u1')])}'
@@ -199,7 +199,7 @@ void main() {
     });
   });
 
-  group('R123-4: an account found by its id archived since: asked', () {
+  group('an account found by its id archived since: asked', () {
     const archived = Account('w1', '現金', AccountKind.cash, 0, archived: true);
 
     test('by its id', () {
@@ -231,7 +231,7 @@ void main() {
     });
   });
 
-  group('R123-7: the ids a file gives its accounts', () {
+  group('the ids a file gives its accounts', () {
     test('of no account id\'s shape: a new id', () {
       final found = _import(
         _book(const []),
@@ -286,7 +286,7 @@ void main() {
     });
   });
 
-  group('R123-6: the offer to add an account says what it does', () {
+  group('the offer to add an account says what it does', () {
     // The file's id is of no id's shape: the account added for it has an id
     // made anew each read, never offered.
     final file =

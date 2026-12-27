@@ -1,7 +1,7 @@
 import 'package:core/fx/conversion.dart';
 import 'package:test/test.dart';
 
-/// The one conversion arithmetic (ARC-06, `currency-fx`).
+/// The one conversion arithmetic (`currency-fx`).
 void main() {
   test('NT\$ is itself, whatever the rate; a foreign amount needs one', () {
     expect(atHome(-1234, 'TWD', null), -1234);
@@ -37,7 +37,7 @@ void main() {
   });
 
   test('held at the buying rate, owed at the selling one, the buying rate '
-      'standing in (D59)', () {
+      'standing in', () {
     expect(valuationRate(10, buying: 32, selling: 32.5), 32);
     expect(valuationRate(0, buying: 32, selling: 32.5), 32);
     expect(valuationRate(-10, buying: 32, selling: 32.5), 32.5);

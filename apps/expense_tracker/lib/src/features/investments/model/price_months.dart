@@ -10,10 +10,10 @@ import '../../../core/platform/replaced_files.dart';
 
 /// One stock's finished months of daily closes, by `yyyy-mm`; its month
 /// figures from TWSE's year report (a month's weighted average price,
-/// drawn until its days are read; D137), by `yyyy-mm`; the months, by
+/// drawn until its days are read), by `yyyy-mm`; the months, by
 /// `yyyy-mm`, its year report answered with no trade, such as those before
-/// it was listed, so that report is not asked for them again (review 72
-/// #3); and whether it is traded over the counter (TPEx).
+/// it was listed, so that report is not asked for them again;
+/// and whether it is traded over the counter (TPEx).
 typedef CodeMonths = ({
   bool otc,
   Map<String, List<(DateTime, double)>> months,

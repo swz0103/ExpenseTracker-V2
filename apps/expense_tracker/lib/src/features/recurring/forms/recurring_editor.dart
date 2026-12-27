@@ -60,7 +60,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
   String? _problem;
 
   /// The values as the form opened: leaving asks first only when one
-  /// now differs (D83, D117), not because a choice was made and taken
+  /// now differs, not because a choice was made and taken
   /// back.
   late final List<Object?> _opened;
 
@@ -87,7 +87,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
   }
 
   /// Deletes the item, what it booked kept; told with 復原, not asked
-  /// first (D82).
+  /// first.
   void _remove() {
     final item = widget.item;
     if (item == null) return;
@@ -102,7 +102,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
       title: Words.amount,
       initial: _f.amount,
       color: _f.income ? AppColors.positive : AppColors.negative,
-      // In the account's own unit: US\$50.00 is typed as 50 (review 43 8).
+      // In the account's own unit: US\$50.00 is typed as 50.
       unit: _f.currency,
     );
     if (value != null) setState(() => _f.amount = value);

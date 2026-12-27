@@ -75,8 +75,8 @@ final class TrashRepository implements TrashReader {
 
   /// What an undo of [taken] puts back: for each entry not in the book
   /// ([inBook]), the copy the trash holds now, as it was last deleted, not
-  /// the snapshot (review 65 #2); and how many the trash no longer holds,
-  /// emptied from it since (review 65 #3).
+  /// the snapshot; and how many the trash no longer holds,
+  /// emptied from it since.
   ({List<Entry> back, int gone}) backOf(
     Iterable<Entry> taken,
     Entry? Function(String id) inBook,

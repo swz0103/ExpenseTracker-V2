@@ -167,7 +167,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
       style: mutedBody,
     ),
     // Gone once asked, and once the file is complete and handed to the
-    // installer: too late to stop then (review 31).
+    // installer: too late to stop then.
     if (widget.update.canCancel) ...[
       const SizedBox(height: Space.s2),
       TextButton(

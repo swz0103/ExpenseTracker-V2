@@ -1,9 +1,8 @@
 # Classes and functions of the app whose code no test runs, counted on
 # the bodies of their functions (a const constructor runs when the file
-# is loaded, which proves nothing), as of 2026-11-21.
+# is loaded, which proves nothing).
 # This list only shrinks: bin/declaration_coverage.dart fails when one not
 # listed here is never run, and when one listed here has been tested since.
-# docs/roadmap.md.
 main.dart::_clearLeftovers
 main.dart::main
 main_preview.dart::main

@@ -1,6 +1,5 @@
 // Exception to models take what they use: the recurring form is the
-// page's state, across accounts, categories, entries and commands
-// (ADR-0013).
+// page's state, across accounts, categories, entries and commands.
 
 import 'package:design/words/status_words.dart';
 
@@ -42,7 +41,7 @@ final class RecurringForm {
   final Ledger ledger;
 
   /// Every value as typed or chosen, to tell whether the form changed
-  /// since it opened (D83, D117): a choice made and taken back is no
+  /// since it opened: a choice made and taken back is no
   /// change.
   List<Object?> get fields => [
     name,
@@ -70,12 +69,12 @@ final class RecurringForm {
   RepeatUnit unit;
   int every;
 
-  /// From when it falls due; a new item from the day it is made (R1).
+  /// From when it falls due; a new item from the day it is made.
   DateTime get start => _from;
   late DateTime _from;
 
   /// Moving the start of an item whose day of the month is chosen keeps
-  /// that day (F82); a new item's follows the start until one is chosen.
+  /// that day; a new item's follows the start until one is chosen.
   set start(DateTime value) {
     _yearDay = value.day;
     _move(value);
@@ -89,7 +88,7 @@ final class RecurringForm {
 
   /// The day of the month a yearly item is held from: the start's as the
   /// form opened or as last chosen, not as [setMonthOfYear] shortened it
-  /// for a shorter month (review 29).
+  /// for a shorter month.
   late int _yearDay;
 
   /// The day of the month a monthly item falls due, set by
@@ -193,7 +192,7 @@ final class RecurringForm {
 
   /// Paid each year in [month]: on the day chosen ([_yearDay]), held to
   /// the month's last day, the first such on or after the start. That
-  /// day stays what each year is held from (reviews 28, 29): from 31
+  /// day stays what each year is held from: from 31
   /// March 2027, February is 28 February 2027, before the start, so 29
   /// February 2028; March after it is 31 March 2028, never the 29th
   /// carried on.
@@ -232,7 +231,7 @@ final class RecurringForm {
 
   /// The start it is kept with: none for an item from before items had
   /// one whose rhythm was left as it was, so saving it unchanged does not
-  /// move its days (R1).
+  /// move its days.
   DateTime? get _keptStart {
     final item = old;
     final untouched =
@@ -266,7 +265,7 @@ final class RecurringForm {
     byHand: old?.byHand ?? const {},
     openFrom: old?.openFrom,
     firstDue: old?.firstDue,
-    // Worked out from its bookings, never chosen here (R83-1).
+    // Worked out from its bookings, never chosen here.
     movedBack: old?.movedBack,
   );
 

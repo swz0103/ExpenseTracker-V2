@@ -127,7 +127,7 @@ void main() {
     expect(port.installs, 2);
   });
 
-  testWidgets('D85: a download under way shows 取消下載, which stops it and '
+  testWidgets('a download under way shows 取消下載, which stops it and '
       'goes back to the choices without a word of failure', (tester) async {
     final cache = Directory.systemTemp.createTempSync('update-panel-');
     addTearDown(() => cache.deleteSync(recursive: true));

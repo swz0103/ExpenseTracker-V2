@@ -11,7 +11,7 @@ import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D219: the test app opens on a made-up book kept as a real one is.
+/// The test app opens on a made-up book kept as a real one is.
 void main() {
   late Directory folder;
 

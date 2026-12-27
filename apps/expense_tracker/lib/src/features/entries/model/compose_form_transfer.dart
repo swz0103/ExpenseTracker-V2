@@ -8,7 +8,7 @@ import 'compose_form.dart';
 // A transfer: its two ends, and what each holds once it is made.
 
 extension TransferFields on ComposeForm {
-  /// Where a new transfer starts (A56, F16): from the main account, or
+  /// Where a new transfer starts: from the main account, or
   /// when that one has nothing in it the first that does, one in NT$
   /// before others; to the next one in its currency.
   void startEnds() {
@@ -38,11 +38,10 @@ extension TransferFields on ComposeForm {
   }
 
   /// The category a transfer's fee is spending under: a payment into a
-  /// loan pays interest (D131, [loanInterestOf]); any other, the
+  /// loan pays interest ([loanInterestOf]); any other, the
   /// [feeCategory] it always had (null). A transfer opened again keeps
   /// what its fee was under while it goes to the same account with the
-  /// same fee: an old payment's bank fee is not turned into interest
-  /// (review 62, 6).
+  /// same fee: an old payment's bank fee is not turned into interest.
   String? get feeAs {
     if (editing case final old?
         when old.type == EntryType.transfer && old.to == to && old.fee == fee) {
@@ -68,13 +67,13 @@ extension TransferFields on ComposeForm {
     return pick;
   }
 
-  /// For a repayment into a loan: the period it pays (D144). As the
+  /// For a repayment into a loan: the period it pays. As the
   /// person set it for this loan; else as the entry opened or the draft
   /// has it, while it goes to the same loan; else, for a new repayment,
   /// the loan's next period when it is known
-  /// ([LoanProgress.knownNextPeriod]), as the 記一筆還款 draft proposes it
-  /// (review 82, 1), when the amount pays one: half a period's principal or more
-  /// (review 84, 5). A small extra, or the second part of a split
+  /// ([LoanProgress.knownNextPeriod]), as the 記一筆還款 draft proposes it,
+  /// when the amount pays one: half a period's principal or more.
+  /// A small extra, or the second part of a split
   /// payment, proposes none, so the count reads it as one that says none.
   /// An entry opened again proposes none: the count reads it in the order
   /// of its day.
@@ -98,8 +97,8 @@ extension TransferFields on ComposeForm {
   set loanPeriod(int? period) =>
       _loanOf[this] = (loan: to, period: period, forAmount: null);
 
-  /// For a repayment that prepays a loan: what the person chose it does
-  /// (D145); null until chosen, or once [plainRepay] is.
+  /// For a repayment that prepays a loan: what the person chose it does;
+  /// null until chosen, or once [plainRepay] is.
   LoanPrepay? get prepay => _answer?.kind;
   set prepay(LoanPrepay? kind) {
     _letDerivedGo();
@@ -116,17 +115,17 @@ extension TransferFields on ComposeForm {
     if (_loanOf[this]?.forAmount != null) _loanOf[this] = null;
   }
 
-  /// Whether the person answered the prepayment's question 一般還款
-  /// (review 82, 4): saved as a repayment, the loan's terms untouched.
+  /// Whether the person answered the prepayment's question 一般還款:
+  /// saved as a repayment, the loan's terms untouched.
   /// Answered for an amount of several periods, the period becomes the
-  /// last it pays in full (review 84, 4: arrears caught up, or periods
+  /// last it pays in full (arrears caught up, or periods
   /// paid ahead), and the count steps by them all; the period can still
-  /// be changed. That period holds for the amount it was worked out for
-  /// (review 89, 2): another amount, or another answer, goes back to the
+  /// be changed. That period holds for the amount it was worked out for:
+  /// another amount, or another answer, goes back to the
   /// period proposed for it.
   bool get plainRepay => _answer?.plain ?? false;
   set plainRepay(bool plain) {
-    // A period the person typed for this loan stays (review 92, R92-7).
+    // A period the person typed for this loan stays.
     final kept = _loanOf[this];
     final typed = kept != null && kept.loan == to && kept.forAmount == null;
     if (plain && repaysLoan && editing == null && !typed) {
@@ -152,7 +151,7 @@ extension TransferFields on ComposeForm {
   }
 
   /// The answer to the prepayment's question, while it is asked of the
-  /// same loan and amount it was given for (review 82, 6): a change of
+  /// same loan and amount it was given for: a change of
   /// either asks again.
   ({LoanPrepay? kind, bool plain})? get _answer => switch (_prepayOf[this]) {
     (:final loan, :final amount, :final answer)
@@ -161,7 +160,7 @@ extension TransferFields on ComposeForm {
     _ => null,
   };
 
-  /// What stops a prepayment being saved: no answer given yet (D145).
+  /// What stops a prepayment being saved: no answer given yet.
   String? get prepayProblem => prepaid != null && prepay == null && !plainRepay
       ? LoanFormWords.prepayAsk
       : null;
@@ -173,13 +172,12 @@ extension TransferFields on ComposeForm {
       ledger.account(to).kind == AccountKind.loan;
 
   /// The principal beyond what the periods up to [loanPeriod] ask, when
-  /// a new repayment prepays the loan (D145): then it asks whether that
+  /// a new repayment prepays the loan: then it asks whether that
   /// shortens the term or lowers the payment. Null otherwise, and for a
   /// repayment opened again, already counted in the loan.
   ///
   /// Read as each change of the form is shown: once nothing is prepaid,
-  /// an answer given is let go, so a prepayment again asks again (review
-  /// 82, 6).
+  /// an answer given is let go, so a prepayment again asks again.
   int? get prepaid {
     final period = loanPeriod;
     final extra = !repaysLoan || period == null || editing != null
@@ -192,9 +190,9 @@ extension TransferFields on ComposeForm {
   }
 
   /// The loan's terms once this repayment's prepayment is saved as
-  /// [prepay] chose (D145): the choice kept, the months as they are
-  /// (review 82, 3), but for a 降低月付金 over a shortened term, whose
-  /// shortening becomes the loan's months (review 84, 1: the bank lowers
+  /// [prepay] chose: the choice kept, the months as they are,
+  /// but for a 降低月付金 over a shortened term, whose
+  /// shortening becomes the loan's months (the bank lowers
   /// the payment over the months the shortening left). Null when nothing
   /// is prepaid or chosen, and for 一般還款.
   LoanTerms? get prepaidTerms {
@@ -216,7 +214,7 @@ extension TransferFields on ComposeForm {
       payFrom: kept?.payFrom,
       start: kept?.start,
       // The shortened term written as the months is bookkeeping, not the
-      // bank changing its terms: the change day stays (review 89, 3).
+      // bank changing its terms: the change day stays.
       changedOn: kept?.changedOn,
       anchor: kept?.anchor,
       prepay: choice,
@@ -224,7 +222,7 @@ extension TransferFields on ComposeForm {
   }
 
   /// The loan whose terms the save changes with a prepayment's choice
-  /// ([prepaidTerms], D145), and the change; null when none is made.
+  /// ([prepaidTerms]), and the change; null when none is made.
   Account? get prepaidLoan => prepaidTerms == null ? null : ledger.account(to);
   ({LoanTerms? to})? get prepaidUpdate => switch (prepaidTerms) {
     final terms? => (to: terms),
@@ -243,9 +241,9 @@ extension TransferFields on ComposeForm {
   int get toAfter => _before(to) + (crossing ? receivedValue ?? 0 : amount);
 
   /// What [id] holds today without the entries the form was opened from:
-  /// saving an edit replaces them, so they are not counted twice (ENT-06).
+  /// saving an edit replaces them, so they are not counted twice.
   /// Only one that counts today is in today's balance to take out; one
-  /// dated ahead never was (review 109, R109-3).
+  /// dated ahead never was.
   int _before(String id) {
     final balances = ledger.balanceService;
     var held = balances.balance(id);
@@ -269,7 +267,7 @@ extension TransferFields on ComposeForm {
   void setTo(String id) {
     to = id;
     received = null;
-    // Another loan counts its own periods (review 82, 6).
+    // Another loan counts its own periods.
     _loanOf[this] = null;
     _prepayOf[this] = null;
   }
@@ -312,7 +310,7 @@ final _interestOf = Expando<(String, ({String? name, Category? add}))>();
 
 /// The categories [made]'s fees go under that a book of [categories] and
 /// [entries] by [today] has none of yet: a loan repayment's interest the
-/// first time one is saved (D131), made in the same save (review 62, 8).
+/// first time one is saved, made in the same save.
 /// Looked up again here, once, should one have been added since.
 List<Category> feeCategoriesOf(
   CategoryReader categories,

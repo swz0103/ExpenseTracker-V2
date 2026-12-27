@@ -1,6 +1,6 @@
-/// The figures of the rules' debt that docs/roadmap.md's 現況 shows,
-/// read from where the rules keep them rather than copied by hand
-/// (ARC-04, ARC-06): the ratchet's baseline (`tooling/rules/baseline.json`)
+/// The figures of the rules' debt that bin/status.dart prints,
+/// read from where the rules keep them rather than copied by hand:
+/// the ratchet's baseline (`tooling/rules/baseline.json`)
 /// and the registry of single sources (`tooling/rules/owners.yaml`).
 library;
 
@@ -31,8 +31,8 @@ Map<String, int> ownerStatuses(String root) {
   return counts;
 }
 
-/// The app's ledger (`lib/src/core/ledger`) as ADR-0012 measures it: its
-/// Dart files, their lines, and how many import a Flutter library (only
+/// The app's ledger (`lib/src/core/ledger`) measured: its Dart files,
+/// their lines, and how many import a Flutter library (only
 /// `foundation.dart` is allowed, by layers_test).
 ({int files, int lines, int flutter}) ledgerFigures(String root) {
   final dir = Directory(

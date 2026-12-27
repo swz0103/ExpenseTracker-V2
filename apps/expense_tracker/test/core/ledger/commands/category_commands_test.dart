@@ -1,4 +1,4 @@
-// Merging categories (D60): the budget goes along, the subcategories
+// Merging categories: the budget goes along, the subcategories
 // follow, and the command itself refuses a merge no form should offer.
 import 'package:ledger_budgets/ledger_budgets.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -51,7 +51,7 @@ void main() {
       expect((b.limit, b.warning, b.carry), (7000, 90, true));
     });
 
-    test('a subcategory merged into its own parent adds no limit (D103)', () {
+    test('a subcategory merged into its own parent adds no limit', () {
       final l = book(budgets: const [Budget('飲食', 5000), Budget('早餐', 1500)]);
       expect(l.categoryCommands.mergeCategory('早餐', '飲食'), isA<Merged>());
       // 飲食's 5000 already counted 早餐's spending: still 5000.
@@ -59,7 +59,7 @@ void main() {
       expect(l.budgets.all.any((b) => b.category == '早餐'), isFalse);
     });
 
-    test('the merged budget starts with the earlier of the two (D103)', () {
+    test('the merged budget starts with the earlier of the two', () {
       final l = book(
         budgets: [
           Budget('飲食', 5000, since: day(2026, 3, 1)),
@@ -79,8 +79,7 @@ void main() {
       expect(open.budgets.forCategory('交通').since, isNull);
     });
 
-    test('each month keeps the sum of the two limits of then (review 66 '
-        '4, R66-4)', () {
+    test('each month keeps the sum of the two limits of then', () {
       final l = book(
         budgets: [
           // 交通: 1,000 until 11/2026, 2,000 since.
@@ -137,7 +136,7 @@ void main() {
     }
   });
 
-  group('an undo (D82)', () {
+  group('an undo', () {
     test('puts a merge back: category, place, budgets, subcategories, '
         'entries', () {
       final l = book(budgets: const [Budget('飲食', 5000), Budget('交通', 2000)]);
@@ -154,7 +153,7 @@ void main() {
       );
     });
 
-    test('R34: leaves a budget set again since as it is', () {
+    test('leaves a budget set again since as it is', () {
       final l = book(budgets: const [Budget('飲食', 5000), Budget('交通', 2000)]);
       final merged = l.categoryCommands.mergeCategory('飲食', '交通');
       l.budgetCommands.setBudget('交通', 9000);
@@ -167,7 +166,7 @@ void main() {
       );
     });
 
-    test('R34: leaves a budget taken away since as it is', () {
+    test('leaves a budget taken away since as it is', () {
       final l = book(budgets: const [Budget('飲食', 5000)]);
       final merged = l.categoryCommands.mergeCategory('飲食', '交通');
       l.budgetCommands.removeBudget('交通');
@@ -190,7 +189,7 @@ void main() {
     });
 
     test('puts back a name merged into the same one in other capitals, which '
-        'an older book can have (A56, G28)', () {
+        'an older book can have', () {
       final l = ledgerOf(
         today: day(2026, 10, 4),
         categories: [
@@ -237,7 +236,7 @@ void main() {
   });
 
   test("a child merged into its parent keeps the parent's start and "
-      'allowance (review 85 #3)', () {
+      'allowance', () {
     Entry breakfast(String id, int month, int amount) => entryOf(
       id,
       day(2026, month, 5),

@@ -31,13 +31,13 @@ abstract final class Keys {
   /// A widget 外觀與操作 › 桌面小工具 puts on the home screen, by its name.
   static Key placeWidget(String name) => ValueKey('place-widget:$name');
 
-  /// A record listed on 待檢查紀錄, by its id (D153).
+  /// A record listed on 待檢查紀錄, by its id.
   static Key review(String id) => ValueKey('review:$id');
 
-  /// 看過了 on the record [id] of 待檢查紀錄 (D161).
+  /// 看過了 on the record [id] of 待檢查紀錄.
   static Key reviewSeen(String id) => ValueKey('review-seen:$id');
 
-  /// 看過了 on 待檢查紀錄's records put right by themselves (D161).
+  /// 看過了 on 待檢查紀錄's records put right by themselves.
   static const reviewSeenAll = ValueKey('review-seen:auto-fixed');
 
   /// The composer's main button: 記下支出, 記下代墊 and the like.
@@ -53,11 +53,11 @@ abstract final class Keys {
   /// The dot under [day] in the day picker: the day has entries.
   static Key dayMark(DateTime day) => ValueKey(('day-mark', day));
 
-  /// 全部略過 on the question about recurring days waiting (R95-4).
+  /// 全部略過 on the question about recurring days waiting.
   static const heldSkipAll = ValueKey('held:skip-all');
 
   /// The import preview's caption that reads the file's 支出 the other
-  /// way, signed or plain (review 70, 2).
+  /// way, signed or plain.
   static const importFlipSigns = ValueKey('import:flip-signs');
 
   /// The yes of a question asked before something is done, such as 刪除.
@@ -76,8 +76,7 @@ abstract final class Keys {
   /// export.
   static Key loadFailed(String what) => ValueKey('load-failed:$what');
 
-  /// 匯出診斷 under a failure line of the lock or welcome views (review
-  /// 31).
+  /// 匯出診斷 under a failure line of the lock or welcome views.
   static const exportDiagnostics = ValueKey('diagnostics:export');
 
   /// A way out of a book held back from its upgrade because the copy
@@ -178,7 +177,7 @@ abstract final class Keys {
   /// A card page's 下次結帳, which moves the next close.
   static const moveClose = ValueKey('card:move-close');
 
-  /// The account form's own broker discount (D7).
+  /// The account form's own broker discount.
   static const accountDiscount = ValueKey('account:broker-discount');
 
   /// The account form's 證券交割戶？, which shows the broker discount.

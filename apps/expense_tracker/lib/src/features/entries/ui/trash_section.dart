@@ -36,12 +36,12 @@ class TrashSection extends StatelessWidget {
 
   final Ledger ledger;
 
-  /// What search finds here (N8): the page itself.
+  /// What search finds here: the page itself.
   static const topics = [TrashTopics.trash];
 
-  /// Puts [trashed] back, first asking what stands in its way (D78): an
+  /// Puts [trashed] back, first asking what stands in its way: an
   /// account closed since, or a refund's purchase deleted too; a refund
-  /// whose purchase is gone for good is not put back (D127).
+  /// whose purchase is gone for good is not put back.
   Future<void> _restore(BuildContext context, Trashed trashed) async {
     // Every question is worked out first and asked in turn; nothing is
     // changed until all are agreed.
@@ -92,7 +92,7 @@ class TrashSection extends StatelessWidget {
     final days = groupByDay(
       [...trash.all]..sort((a, b) {
         final byDay = b.entry.date.compareTo(a.entry.date);
-        // Within a day, the later written first (D76).
+        // Within a day, the later written first.
         return byDay != 0 ? byDay : (b.order ?? 0).compareTo(a.order ?? 0);
       }),
       (t) => t.entry.date,
@@ -203,7 +203,7 @@ class TrashSection extends StatelessWidget {
                         children: [
                           OneLine(detail, style: mutedSmall),
                           // By the time that passed, not the day the clock
-                          // says (COR-03).
+                          // says.
                           OneLine(
                             '還剩 ${countOf(left, CountUnit.days)}',
                             style: mutedSmall,

@@ -50,8 +50,7 @@ void main() {
     expect(const BudgetLine(Budget('a', 0), 10, 0).share, 0);
   });
 
-  test("a month's lines take that month's limit, from its since on "
-      '(review 81 #2, #3)', () {
+  test("a month's lines take that month's limit, from its since on", () {
     final book = FakeBook(
       entries: [
         spend('s', 400, category: '交通', month: 9),

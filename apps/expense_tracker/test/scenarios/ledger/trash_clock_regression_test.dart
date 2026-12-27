@@ -7,12 +7,12 @@ const _minute = Duration(minutes: 1);
 const _hour = Duration(hours: 1);
 const _day = Duration(days: 1);
 
-/// Every way the trash was found to let go early (reviews 122, 130, 134,
+/// Every way the trash was found to let go early (130, 134,
 /// 137), each played on a [TrashWorld] as the review played it: the
 /// entry is kept where it was let go before, and goes once its 30 days
 /// passed for real.
 void main() {
-  group('review 137', () {
+  group('the clock set back or on', () {
     test('A: the clock set back 100 days for three days, an entry '
         'deleted, the phone started again, the clock walked on 3 days an '
         'hour', () {
@@ -144,7 +144,7 @@ void main() {
     });
   });
 
-  group('review 134', () {
+  group('a phone started again', () {
     for (final (name, step, times) in [
       ('A: 3 days on, ten times', 3, 10),
       ('B: a year on, then a day more, twice', 365, 3),
@@ -180,7 +180,7 @@ void main() {
       _goesInTime(w, x);
     });
 
-    test('#2: the clock set back, an entry deleted, the clock put right '
+    test('the clock set back, an entry deleted, the clock put right '
         'a step at a time across starts of the app', () {
       final w = _settled(200);
       w.offset = -_day * 100;
@@ -197,7 +197,7 @@ void main() {
       _goesInTime(w, x);
     });
 
-    test('#4: a write refused, the book read back: the count goes on, '
+    test('a write refused, the book read back: the count goes on, '
         'never from what was kept before', () {
       final w = _settled(10);
       final x = w.delete();
@@ -213,8 +213,8 @@ void main() {
     });
   });
 
-  group('review 130', () {
-    test('#1: the clock flipping between a year on and right five times '
+  group('a clock set back', () {
+    test('the clock flipping between a year on and right five times '
         'one evening, in one run and across starts of the app', () {
       final w = _settled(40);
       final y = w.delete();
@@ -234,7 +234,7 @@ void main() {
       _goesInTime(w, y);
     });
 
-    test('#2: the clock lost 100 days, an entry deleted with it right, '
+    test('the clock lost 100 days, an entry deleted with it right, '
         'then set back again', () {
       final w = _settled(10)..offset = -_day * 100;
       for (var d = 0; d < 100; d++) {
@@ -256,7 +256,7 @@ void main() {
       _goesInTime(w, x);
     });
 
-    test('#5: the clock set on a few days at a time within minutes', () {
+    test('the clock set on a few days at a time within minutes', () {
       final w = _settled(40);
       final x = w.delete();
       for (var i = 1; i <= 20; i++) {
@@ -271,8 +271,8 @@ void main() {
     });
   });
 
-  group('review 122', () {
-    test('#2: the clock set back two months and put right: what was in '
+  group('the trash by its own clock', () {
+    test('the clock set back two months and put right: what was in '
         'the trash stays its 30 days', () {
       final w = _settled(10);
       final x = w.delete();
@@ -285,7 +285,7 @@ void main() {
       _goesInTime(w, x);
     });
 
-    test('#3: opened once a week, the trash still empties', () {
+    test('opened once a week, the trash still empties', () {
       final w = _settled(10);
       final x = w.delete();
       for (var week = 1; week <= 5; week++) {

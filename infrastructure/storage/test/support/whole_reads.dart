@@ -6,7 +6,7 @@
 /// (`FROM posting p` scans as `SCAN p`), so each name a scan reads is
 /// taken back to its table first; a name that is neither a table nor an
 /// alias of [sql] counts as a whole read too, so that nothing it fails
-/// to follow slips through (review 150 R150-1). Rows of a VALUES clause
+/// to follow slips through. Rows of a VALUES clause
 /// and a subquery are not tables.
 Set<String> wholeReads(String sql, String plan, {required List<String> large}) {
   final tables = <String, String>{};

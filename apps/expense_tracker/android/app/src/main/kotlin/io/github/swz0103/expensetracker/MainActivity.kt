@@ -95,7 +95,7 @@ class MainActivity : FlutterFragmentActivity() {
     /**
      * Below Android 13 the recent apps list takes its picture of the app as
      * it leaves: the window is secured first, so the picture is blank even
-     * when 禁止截圖 is off and the app's own cover is not drawn yet (SEC-07).
+     * when 禁止截圖 is off and the app's own cover is not drawn yet.
      */
     override fun onPause() {
         LockWindow.secure(window, guard.leaving())
@@ -105,7 +105,7 @@ class MainActivity : FlutterFragmentActivity() {
     /**
      * The person pressed home or recents: told before [onPause], so the
      * window is secured a step earlier, ahead of the transition in which
-     * some phones take that picture (review 133 LOW-4). Not on losing
+     * some phones take that picture. Not on losing
      * focus: a dialog or the notification shade over the app is not
      * leaving it, and would flip the flag back and forth.
      */

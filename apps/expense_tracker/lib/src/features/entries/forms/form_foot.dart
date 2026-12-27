@@ -10,7 +10,7 @@ import 'fields_fold.dart';
 
 /// The foot of an entry being written, one row over the keypad
 /// (2026-12-25): the pill that opens the form's [fold], then as marks
-/// [discard] (暫存, 刪除 or 略過) and 取消 (D83). Each mark says its word on
+/// [discard] (暫存, 刪除 or 略過) and 取消. Each mark says its word on
 /// a long press and to a screen reader. The keypad's ✓ keeps the entry.
 class FormFoot extends StatelessWidget {
   const FormFoot({

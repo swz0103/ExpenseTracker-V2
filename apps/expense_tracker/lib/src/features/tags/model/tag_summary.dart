@@ -41,13 +41,13 @@ final class TagSummary {
 /// [tag] as a project on [today]; null when no entry carries it. Its
 /// days are of its entries that are not refunds, its sums of all, of
 /// those that count today ([countsOn]): a
-/// 預定 one joins them on its day (D71), and stands in
+/// 預定 one joins them on its day, and stands in
 /// [TagSummary.entries] from the start. With only 預定 entries, it runs
 /// over their days and nothing is spent yet. Worked out once per list
 /// [NameService.tagged] keeps, a change of the entries or the day: not a
-/// pass over the book on every build (review 86, R86-3); its sums put
+/// pass over the book on every build; its sums put
 /// together from each month's ([NameService.tagProject]), so a save sums
-/// its month again, not every entry of the tag (review 152 R152-3).
+/// its month again, not every entry of the tag.
 TagSummary? tagSummaryOf(NameService reports, String tag, DateTime today) {
   final entries = reports.tagged(tag);
   if (entries.isEmpty) return null;

@@ -23,7 +23,7 @@ import 'package:core/time/utc_days.dart';
 /// rather than left to look like it has a value. Only what the ledger
 /// needs is asked: no stock list without shares held, and the rates only
 /// while an account is kept in another currency ([_ratesWanted]),
-/// as docs/privacy.md says (review 120, HIGH-1).
+/// as docs/privacy.md says.
 final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   /// Fetches for the ledger whose [_holdings] it reads and sets with
   /// [_commands], and whose [_changes] tell it a new stock was bought;
@@ -68,11 +68,11 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   final _months = <String, Map<String, List<(DateTime, double)>>>{};
 
   /// Each code's month figures from TWSE's year report, by `yyyy-mm`:
-  /// drawn where a month's days are not yet read, never a close (D137).
+  /// drawn where a month's days are not yet read, never a close.
   final _figures = <String, Map<String, double>>{};
 
   /// Each code's months, by `yyyy-mm`, its year report answered with no
-  /// trade: that report is not asked for them again (review 72 #3).
+  /// trade: that report is not asked for them again.
   final _noTrade = <String, Set<String>>{};
 
   /// [kept] read into [_months], [_figures], [_noTrade] and [_otc], once.
@@ -100,7 +100,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   };
 
   /// A change came while a fetch was under way: looked at again once it
-  /// ends, since that fetch read the ledger before it (review 124 LOW-3).
+  /// ends, since that fetch read the ledger before it.
   var _pending = false;
 
   var _disposed = false;
@@ -143,8 +143,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
       missed: _source.unquoted,
       offline: _source.exchangesUnreachable,
       // A rate doubted by a fetch before the last account in another
-      // currency went is no longer this ledger's problem (review 124
-      // LOW-3).
+      // currency went is no longer this ledger's problem.
       doubted: [
         ..._source.doubtfulCloses,
         if (wantsRates) ..._source.doubtfulRates,
@@ -177,7 +176,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
 
   /// The newest months a chart reads day by day before any older one;
   /// the older months are drawn first from TWSE's year report, one
-  /// request a year, as one figure a month (D137).
+  /// request a year, as one figure a month.
   static const dailyMonths = 3;
 
   /// [code]'s closes from [from] to today, oldest first, for its chart.
@@ -193,14 +192,14 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   ///
   /// A month's figure is only drawn: it is never a close, and never
   /// reaches the dated table net worth reads. The days fetched are kept
-  /// there (`keepPastCloses`, N3), so a past day's net worth has its
+  /// there (`keepPastCloses`), so a past day's net worth has its
   /// close without waiting for daily fetches.
   ///
   /// Months before this one, and their figures, are kept ([kept]) once
   /// read; this month is asked again (the gateway keeps it for 20
   /// minutes). Requests go one at a time per exchange (the gateway paces
   /// them); at the first that cannot be read the run stops, and the rest
-  /// are left to be asked next time (review 52 #4). A month is kept empty
+  /// are left to be asked next time. A month is kept empty
   /// only when both exchanges said they have no trade of it; one kept
   /// empty is asked again once a run.
   ///
@@ -249,8 +248,8 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
       final current = month == last;
       var days = current ? null : kept[key];
       // An empty month kept is asked again once a run: an older version
-      // kept a busy reply as one (review 52 #3); not one the year report
-      // found with no trade (review 98, R98-5). Kept empty, both exchanges
+      // kept a busy reply as one; not one the year report
+      // found with no trade. Kept empty, both exchanges
       // were asked (`_fetchMonth`), so the mark is then trusted.
       if (days != null &&
           days.isEmpty &&
@@ -266,8 +265,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
           changed = true;
         }
         // Days found: the month had trade after all, on the exchange the
-        // year report does not cover (TPEx), so its mark goes (review 108,
-        // R108-1).
+        // year report does not cover (TPEx), so its mark goes.
         if (days.isNotEmpty && noTrade.remove(key)) changed = true;
         read[key] = days;
         onPartial?.call(line());
@@ -296,8 +294,8 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
       final result = await gateway.yearFigures(code, year);
       final value = result.value;
       if (value == null && result.state != MarketState.missing) {
-        // The run stops here, as at a month that cannot be read (review
-        // 52 #4, review 72 #2); noted, so a year report that keeps
+        // The run stops here, as at a month that cannot be read;
+        // noted, so a year report that keeps
         // failing is seen rather than quietly costing a request a month.
         ErrorLog.instance.record(
           ErrorSteps.priceHistory,
@@ -317,7 +315,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
       // The year's older months it gave no figure for had no trade, such
       // as those before the stock was listed: kept, so they are not asked
       // again next run. Only from a report read now (or found missing),
-      // never from a stale copy standing in for one (review 74 #4).
+      // never from a stale copy standing in for one.
       final current =
           result.state == MarketState.available ||
           result.state == MarketState.missing;
@@ -333,9 +331,9 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
       for (final month in newest.skip(dailyMonths)) {
         // A month TWSE's year report found with no trade is still asked
         // once, as every month is: the month's fetch is what asks TPEx too,
-        // so a stock that moved from 上櫃 to 上市 keeps its older closes
-        // (review 108, R108-1). Once kept empty, both exchanges said so,
-        // and it is not asked again (review 98, R98-5). A mark an earlier
+        // so a stock that moved from 上櫃 to 上市 keeps its older closes.
+        // Once kept empty, both exchanges said so,
+        // and it is not asked again. A mark an earlier
         // build wrote without the month's fetch has no month kept, so it
         // is asked here and mended.
         final key = keyOf(month);
@@ -386,7 +384,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   final _rechecked = <String>{};
 
   /// Keeps every code's finished months, sealed. A month whose days are
-  /// kept draws them, never its figure: the figure goes (review 72 #5).
+  /// kept draws them, never its figure: the figure goes.
   Future<void> _write() async {
     for (final MapEntry(:key, :value) in _months.entries) {
       _figures[key]?.removeWhere((month, _) => value.containsKey(month));

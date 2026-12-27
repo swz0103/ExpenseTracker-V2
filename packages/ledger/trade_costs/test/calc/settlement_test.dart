@@ -72,7 +72,7 @@ void main() {
       expect(settles(d(2026, 10, 2)).value, d(2026, 10, 6));
     });
 
-    test('a public holiday is skipped (decision D24)', () {
+    test('a public holiday is skipped', () {
       // Wed 2026-10-07: Thu 10-08 is day 1, Fri 10-09 is 補假, then the
       // weekend, so Mon 10-12 is day 2.
       expect(settles(d(2026, 10, 7)).value, d(2026, 10, 12));

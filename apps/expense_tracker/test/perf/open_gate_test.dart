@@ -14,7 +14,7 @@ import 'package:storage/storage.dart';
 import '../support/held.dart';
 import '../support/timing_gate.dart';
 
-/// Opening a book of 100,000 entries is done on its worker (D51): the
+/// Opening a book of 100,000 entries is done on its worker: the
 /// screen's isolate only spawns it, takes the book back and makes the
 /// ledger of it. Two shares of the opening gate that, so they hold on any
 /// machine and core count (thresholds.md, "Opening a large book"):
@@ -28,7 +28,7 @@ import '../support/timing_gate.dart';
 /// The worker's own time is gated too, against a figure measured on the
 /// development host (`workerLimitUs`); and what the two ways of making it
 /// shorter leave in the book is checked as it is, not by its time, so
-/// losing either fails here whatever the machine's load (review 24):
+/// losing either fails here whatever the machine's load:
 ///
 /// - with a core beside the worker's, half of the entries were decoded
 ///   on a second worker (`lastOpening.split`);
@@ -38,7 +38,7 @@ import '../support/timing_gate.dart';
 ///
 /// Each share and the worker's time is the median of the openings the
 /// host did not stall, as the share gates are judged (held.dart,
-/// `mediansOf`, review 28): too few of those is INCONCLUSIVE, a failure
+/// `mediansOf`): too few of those is INCONCLUSIVE, a failure
 /// under CI. The worker's time is a figure of this machine, which a busy
 /// host inflates most. Pinned to two cores (`taskset -c 0,1 flutter test
 /// test/perf/open_gate_test.dart`) it is the host's stand-in for the

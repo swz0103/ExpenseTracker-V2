@@ -1,6 +1,6 @@
 import 'entry.dart';
 
-/// How far ahead of today an entry may be dated: one year (D25). The one
+/// How far ahead of today an entry may be dated: one year. The one
 /// limit the entry form's date picker and the write rules share.
 const maxDaysAhead = 365;
 
@@ -10,7 +10,7 @@ DateTime latestEntryDay(DateTime today) =>
     DateTime.utc(today.year, today.month, today.day + maxDaysAhead);
 
 /// Whether what happens on [day] counts on [today]: the one "as of
-/// today" predicate (D25). Balances, net worth, budgets, the overview,
+/// today" predicate. Balances, net worth, budgets, the overview,
 /// reports and card bills count an entry only once its day has come; an
 /// entry dated later is 預定 ([isPlanned]) until then, and counts at the
 /// day's rollover with nothing written. Both are UTC midnights, as the

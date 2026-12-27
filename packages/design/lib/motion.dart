@@ -45,7 +45,7 @@ abstract final class Motion {
   /// fling: a swipe across a page to the period before or after (總覽's
   /// week, 紀錄's and 預算's month), and a row's slide to its actions
   /// flicked open or shut. One speed, so the same thumb moves every page
-  /// alike (review 115 R115-5).
+  /// alike.
   static const flingSpeed = 300.0;
 
   /// [duration], or none while motion is turned off.

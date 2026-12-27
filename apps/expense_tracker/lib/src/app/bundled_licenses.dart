@@ -12,7 +12,7 @@ import '../core/messages/legal_messages.dart';
 typedef BundledNotice = ({List<String> packages, List<String> assets});
 
 /// The licenses of what the APK carries that Flutter's own list (the Dart
-/// packages' LICENSE files, NOTICES) does not know (SEC-01): the app's own
+/// packages' LICENSE files, NOTICES) does not know: the app's own
 /// GPL-3.0, the native SQLCipher with the OpenSSL and SQLite inside it,
 /// the two fonts, the Tabler icons, the Android libraries Gradle packages
 /// (android/app/gradle.lockfile) and the open-source parts Google built

@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The sums a person owes, to tick in 記一筆: each says when it was lent;
 /// what was owed from the start, whose day is not known, gives no day
-/// rather than today's (R136-2), and says it was owed from the start
-/// once, in its title (期初欠款), not again under it (R140-6).
+/// rather than today's, and says it was owed from the start
+/// once, in its title (期初欠款), not again under it.
 void main() {
   testWidgets('a sum lent has its day; one owed from the start says so '
       'once', (tester) async {

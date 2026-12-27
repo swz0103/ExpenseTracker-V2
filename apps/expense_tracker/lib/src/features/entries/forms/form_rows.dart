@@ -28,7 +28,7 @@ final class UsualFields {
 
   ComposeForm get _f => _a.form;
 
-  /// The 常用 chips' amounts, dots while 隱藏金額 is on (review 65).
+  /// The 常用 chips' amounts, dots while 隱藏金額 is on.
   Shown get _shown => Shown(_f.ledger.amounts.hidden);
 
   /// 常用: the three spendings or incomes recorded alike most often, each a tap
@@ -101,7 +101,7 @@ final class CurrencyFields {
   ComposeForm get _f => _a.form;
 
   /// The worth in NT$ of a foreign amount, at the rate of its day until
-  /// typed (D58).
+  /// typed.
   Widget home() {
     final value = _f.homeValue;
     return Padding(

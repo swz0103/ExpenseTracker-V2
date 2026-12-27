@@ -1,4 +1,4 @@
-/// Review 67 #1 and #2: a rate the board stopped quoting (PKG-02) is
+/// A rate the board stopped quoting is
 /// named by the day it was kept from and marked as an estimate, never
 /// called today's; a foreign to foreign transfer names both rates.
 library;
@@ -40,7 +40,7 @@ Ledger _stale() => Ledger(
 const _kept = '以 9/1 匯率 30 估算，請改成當日金額';
 
 void main() {
-  test('R67-1a: a kept rate is of its own day, an estimate, for today', () {
+  test('a kept rate is of its own day, an estimate, for today', () {
     final ledger = _stale();
     expect(ledger.marketData.rateOn('USD', DateTime.utc(2026, 12, 1)), (
       figure: 30.0,
@@ -52,7 +52,7 @@ void main() {
     expect(form.homeRateLine, _kept);
   });
 
-  test('R67-1b: a day gone by is not "estimated at today\'s rate" with '
+  test('a day gone by is not "estimated at today\'s rate" with '
       'the 9/1 one', () {
     final form = ComposeForm(_stale(), type: EntryType.expense)
       ..account = 'usd'
@@ -69,7 +69,7 @@ void main() {
     expect(form.homeRateLine, '匯率 0.21');
   });
 
-  test('R67-2: foreign to foreign names both rates, each with its day', () {
+  test('foreign to foreign names both rates, each with its day', () {
     final form = ComposeForm(_stale(), type: EntryType.transfer)
       ..account = 'usd'
       ..to = 'jpy';

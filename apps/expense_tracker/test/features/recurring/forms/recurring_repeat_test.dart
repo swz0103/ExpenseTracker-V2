@@ -82,7 +82,7 @@ void main() {
     expect((start.month, start.day), (2, DateTime.utc(start.year, 3, 0).day));
   });
 
-  testWidgets('R26: February picked after its day in a leap year moves to '
+  testWidgets('February picked after its day in a leap year moves to '
       'the next February, on its last day', (tester) async {
     ledger = demoLedger(today: DateTime.utc(2028, 10, 4));
     netflix = ledger.recurring.all.firstWhere((r) => r.name == 'Netflix');
@@ -130,9 +130,9 @@ void main() {
     expect(kept().end, isNull);
   });
 
-  // Review 55 #6: the sheet's day and month cells are 48 dp wide and high
+  // The sheet's day and month cells are 48 dp wide and high
   // even on the narrowest phone, where they take more rows. The weekdays
-  // stay seven across (review 68 #3): 48 dp high, and at least 24 dp wide
+  // stay seven across: 48 dp high, and at least 24 dp wide
   // (WCAG 2.5.8) where seven do not fit at 48.
   for (final name in ['定期交易 重複', '定期交易 重複 每週']) {
     for (final width in [320.0, 360.0, 400.0]) {

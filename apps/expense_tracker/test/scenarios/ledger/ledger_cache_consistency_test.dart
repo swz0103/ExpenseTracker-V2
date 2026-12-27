@@ -225,7 +225,7 @@ void main() {
             final due =
                 live.recurring.all[r.nextInt(live.recurring.all.length)];
             // A US$ item with no rate yet is not booked: the ledger refuses
-            // it (LOG-02).
+            // it.
             if (live.recurringCommands.refusalOf(due) == null) {
               live.recurringCommands.confirm(due);
             }

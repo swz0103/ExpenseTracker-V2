@@ -20,7 +20,7 @@ import '../support/places.dart';
 /// machine), and the first letter searched for after a save takes about
 /// as long (the least of [gateTries] runs, as a ratio).
 ///
-/// Before (review 10): 3,572 widgets on 隱藏金額 against 577, a day of
+/// Before: 3,572 widgets on 隱藏金額 against 577, a day of
 /// entries being one card built whole; the search's text was worked out
 /// again from every entry after any change. With `BENCH=1` the figures
 /// are printed.
@@ -102,7 +102,7 @@ void main() {
     await built(tester, ledger.amounts.toggle);
     final saved = await built(tester, () => save(ledger));
     // What a search keeps, worked out ahead as the shell does after the
-    // first frame, a slice between frames (PRF-03): the longest slice is
+    // first frame, a slice between frames: the longest slice is
     // how long it holds the screen. The first letter then keys nothing.
     var longest = 0;
     final slice = Stopwatch()..start();
@@ -171,10 +171,10 @@ void main() {
           // one run (2026-12-17) with no change to the code.
           2.5,
         ),
-        // The first letter on a book just opened, its words keyed ahead
-        // (PRF-03): as long as one after a save. Keyed at the letter,
-        // 100,000 entries' words held it 0.5–0.9 s here (review 67 #4:
-        // some 2.5 s before the one-pass key).
+        // The first letter on a book just opened, its words keyed ahead:
+        // as long as one after a save. Keyed at the letter,
+        // 100,000 entries' words held it 0.5–0.9 s here (some 2.5 s before the
+        // one-pass key).
         'the first letter on a book just opened, µs': Bound.under(
           large['cold']!,
           _coldUs,

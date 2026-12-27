@@ -75,7 +75,7 @@ void main() {
     );
   });
 
-  test('review 40: people are ranked and summed in NT\$, a person in US\$ '
+  test('people are ranked and summed in NT\$, a person in US\$ '
       'by their worth at home, not their cents', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 4),

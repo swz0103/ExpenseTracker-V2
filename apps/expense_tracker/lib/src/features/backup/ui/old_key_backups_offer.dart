@@ -9,7 +9,7 @@ import 'package:design/dialogs.dart';
 import '../../../core/messages/key_messages.dart';
 import '../model/old_key_backups.dart';
 
-/// After a reset of the keys (D15): finds the backups still sealed with
+/// After a reset of the keys: finds the backups still sealed with
 /// the old ones, lists how many and their dates on Drive and on the
 /// phone, and takes them away only once the person confirms.
 Future<void> offerToRemoveOldKeyBackups(

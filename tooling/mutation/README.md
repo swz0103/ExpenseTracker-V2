@@ -7,7 +7,6 @@
 - 每晚由 `.github/workflows/mutation.yml` 跑一次。
 - 夜間執行失敗時，`alarm` 工作（`.github/scripts/mutation-alarm.sh`，只用 `GITHUB_TOKEN`）會開一個 issue「Nightly mutation score failed」，列出失敗的區與執行連結；已經開著就留言。
 - 之後第一個通過的晚上，留言並關閉它。
-- 為什麼要有：之前曾連續六晚失敗沒人發現。
 
 ## 檔案
 

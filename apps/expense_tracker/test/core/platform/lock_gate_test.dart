@@ -66,7 +66,7 @@ void main() {
     return gate.returned();
   }
 
-  group('sessions (SEC-05)', () {
+  group('sessions', () {
     test('each opening of the ledger is a session; locking ends it', () async {
       final g = gate();
       var told = 0;
@@ -118,7 +118,7 @@ void main() {
     });
   });
 
-  group('auto-lock (SEC-07)', () {
+  group('auto-lock', () {
     setUp(() => startup.setUp(_password));
 
     test('by default, back within five minutes the ledger stays open', () {
@@ -225,22 +225,19 @@ void main() {
       await pumpEventQueue();
     });
 
-    test(
-      '立即 locks as the app leaves, not only when it is back (SEC-08)',
-      () async {
-        choice = AutoLock.immediately;
-        final g = gate();
-        g.left();
-        expect(timers.single.after, Duration.zero);
-        expect(startup.state, isA<Ready>(), reason: 'never within left()');
-        timers.single.ring();
-        await pumpEventQueue();
-        expect(startup.state, isA<Locked>(), reason: 'the key is let go of');
-        // Back later: the lock screen, no second lock.
-        expect(g.returned(), isFalse);
-        expect(startup.state, isA<Locked>());
-      },
-    );
+    test('立即 locks as the app leaves, not only when it is back', () async {
+      choice = AutoLock.immediately;
+      final g = gate();
+      g.left();
+      expect(timers.single.after, Duration.zero);
+      expect(startup.state, isA<Ready>(), reason: 'never within left()');
+      timers.single.ring();
+      await pumpEventQueue();
+      expect(startup.state, isA<Locked>(), reason: 'the key is let go of');
+      // Back later: the lock screen, no second lock.
+      expect(g.returned(), isFalse);
+      expect(startup.state, isA<Locked>());
+    });
 
     test('each choice locks while still away once it runs out', () async {
       for (final picked in [
@@ -280,7 +277,7 @@ void main() {
     });
 
     test('a ledger opened while away (a restore done or given up in the '
-        'background) is let go of by a timer too (review 133 LOW-2)', () async {
+        'background) is let go of by a timer too', () async {
       choice = AutoLock.immediately;
       startup.lockToRestore();
       final g = gate();
@@ -466,7 +463,7 @@ void main() {
     });
   });
 
-  group('ways in (F43)', () {
+  group('ways in', () {
     test('an action asked for while locked waits for the unlock, then '
         'reaches the screens once', () async {
       await startup.setUp(_password);
@@ -547,7 +544,7 @@ void main() {
     });
   });
 
-  group('a restore given up (F92)', () {
+  group('a restore given up', () {
     setUp(() => startup.setUp(_password));
 
     test('the ledger reopens on the page the person left from, once', () async {

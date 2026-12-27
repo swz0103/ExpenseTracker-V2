@@ -41,7 +41,7 @@ void main() {
       e.id,
   ];
 
-  test('R101-10: each span counts as many entries as it gathers, for any '
+  test('each span counts as many entries as it gathers, for any '
       'days, a month whole or cut at either end', () {
     final random = Random(101);
     for (var round = 0; round < 40; round++) {
@@ -97,7 +97,7 @@ void main() {
     }
   });
 
-  test('review 91, R91-2: 全部 is a copy, not the book\'s live list', () {
+  test('全部 is a copy, not the book\'s live list', () {
     final live = FakeBook(entries: [_entry('a', DateTime.utc(2026, 3, 1))]);
     final all = exportEntries(
       live,
@@ -146,7 +146,7 @@ void main() {
     expect(ids(ExportSpan.month), ['d']);
     expect(ids(ExportSpan.all), ['a', 'b', 'c', 'd', 'e']);
     // Each day in the order written, as the ledger's month index gives it
-    // turned (review 91, R91-6).
+    // turned.
     expect(ids(ExportSpan.year), ['b', 'c', 'd', 'e']);
     expect(
       ids(

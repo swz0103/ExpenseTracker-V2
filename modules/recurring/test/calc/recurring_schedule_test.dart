@@ -159,7 +159,7 @@ void main() {
     ]);
   });
 
-  test('R87-1: a day before the item\'s first open month is not asked for: '
+  test('a day before the item\'s first open month is not asked for: '
       'never 到期, not still to come, not among the days to book', () {
     // Rent's first month asked for is November; Netflix is asked always.
     final book = FakeReads(

@@ -11,7 +11,7 @@ final class DayRates {
   }) : rates = Map.unmodifiable(rates);
 
   /// The day the rates are of, as the source writes it; never after the
-  /// day they were fetched on in Taipei (D95).
+  /// day they were fetched on in Taipei.
   final BusinessDate asOf;
   final UtcInstant fetchedAt;
   final Map<String, FxRate> rates;
@@ -128,7 +128,7 @@ Iterable<Map<String, Object?>> rateRows(Object? decoded) {
 }
 
 /// [text] as a day, `2026-12-25` or `20261225`; [today], Taipei's, when it
-/// is after that (D95: no figure is dated ahead).
+/// is after that (no figure is dated ahead).
 BusinessDate _dayOf(String text, BusinessDate today) {
   final match = RegExp(r'^(\d{4})-?(\d{2})-?(\d{2})$').firstMatch(text);
   if (match == null) throw const FormatException('Not a day');

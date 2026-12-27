@@ -1,4 +1,4 @@
-// Review 152 R152-4: every statement the store writes out in
+// Every statement the store writes out in
 // encrypted_database.dart (EncryptedDatabase, ApartStore, RowWriter) keeps
 // the plan the query planner gives it today. The statements are read from
 // the source itself, so one added or changed is asked about without a
@@ -6,7 +6,7 @@
 // (encrypted_database_plans.txt; `UPDATE_PLANS=1 dart test` writes it
 // again, to be read before it is committed), and a read of the whole
 // records table fails whatever the snapshot says, but where a statement
-// means to read every record ([_wholeOnPurpose]). R152-1's two scans as a
+// means to read every record ([_wholeOnPurpose]). Two scans as a
 // book opened were kept only by comments; this is what would have caught
 // them. No time is measured: the same on any machine.
 import 'dart:io';
@@ -80,7 +80,7 @@ void main() {
       final whole = _unmeant(sql, plan);
       expect(whole, isEmpty, reason: '$sql\n    reads ${whole.join()}: $plan');
     }
-    // What a book's opening reads before it decodes a row (R152-1):
+    // What a book's opening reads before it decodes a row:
     // ranges of the shelf index, and each end of the order kept.
     expect(plans[rowsButQuery], startsWith('MULTI-INDEX OR'));
     expect(plans[firstPlaceQuery], 'SEARCH rows');
@@ -110,7 +110,7 @@ void main() {
     tearDown(() => db.close());
     Set<String> of(String sql) => _unmeant(sql, _plan(db, sql));
 
-    test('as a book opened before review 152', () {
+    test('as a book once opened', () {
       // rowsBut: every row tested to find the few others.
       expect(of('SELECT * FROM rows WHERE shelf <> ? ORDER BY seq'), {'rows'});
       // placeFromEnd: half the rows walked back from the end.
@@ -129,7 +129,7 @@ void main() {
       );
     });
 
-    test('under an alias (review 150 R150-1)', () {
+    test('under an alias', () {
       const aliased = 'SELECT r.* FROM rows r WHERE r.shelf <> ?';
       expect(_plan(db, aliased), contains('SCAN r'));
       expect(of(aliased), {'rows'});

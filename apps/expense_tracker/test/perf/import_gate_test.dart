@@ -1,4 +1,4 @@
-/// R12: a CSV of many lines does not hold the screen still: it is read
+/// A CSV of many lines does not hold the screen still: it is read
 /// as CSV on a worker isolate and its lines a slice at a time. Measured
 /// as the longest the isolate is held, against the same file imported
 /// at once, so it holds on any machine, judged on interleaved pairs the
@@ -20,9 +20,9 @@ void main() {
   const limit = 0.045;
 
   /// 100,000 lines, a category of its own every fifth one (the slow path
-  /// review 12 found: categories looked for line by line); every tenth a
+  /// once found: categories looked for line by line); every tenth a
   /// refund with no 退款對象 and every fiftieth a transfer into the loan
-  /// with interest (review 86 R86-2: each was a pass over the book and
+  /// with interest (each was a pass over the book and
   /// the lines read so far).
   final text = StringBuffer('日期,類型,金額,帳戶,轉入帳戶,分類,商家,備註,手續費\n');
   for (var i = 0; i < 100000; i++) {

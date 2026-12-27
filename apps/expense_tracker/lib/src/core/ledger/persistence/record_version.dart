@@ -69,7 +69,7 @@ Map<String, Object?> upgradeRecord(
 }
 
 /// [entry], an entry's row, under the category the book keeps it under
-/// ([keptCategory], D80): a transfer kept with none reads under 轉帳, at
+/// ([keptCategory]): a transfer kept with none reads under 轉帳, at
 /// any version, as a form saving it would write it. [entry] itself when
 /// it already is.
 Map<String, Object?> _withKeptCategory(Map<String, Object?> entry) {

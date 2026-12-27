@@ -10,8 +10,8 @@ import 'package:vault/ledger_vault.dart';
 
 const _password = 'correct horse battery';
 
-/// 新的救援碼 under way when the ledger locks, and unlocked again at once
-/// (review 147 MED-1): the code either took effect and is shown, or did
+/// 新的救援碼 under way when the ledger locks, and unlocked again at once:
+/// the code either took effect and is shown, or did
 /// not and the old one still opens; never in effect and never shown. The
 /// opening holds the keyring the ledger keeps, so no change made from it
 /// writes an older one back.
@@ -40,7 +40,7 @@ void main() {
     (f) => f.uri.pathSegments.last.startsWith('recovery-unseen'),
   );
 
-  // Review 147's probe Q8, 20 times: on 9f4e6c0 every run left C in
+  // 20 times: on 9f4e6c0 every run left C in
   // effect, unseen, its sealed copy deleted, and the opening on A. A test
   // each: all in one, a busy runner took them past a test's 30 seconds.
   for (var run = 0; run < 20; run++) {

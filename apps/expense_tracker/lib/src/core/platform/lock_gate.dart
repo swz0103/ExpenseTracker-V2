@@ -23,7 +23,7 @@ import 'startup_state.dart';
 ///   [covered] is true and the app draws nothing of the ledger.
 /// - **Auto-lock.** [left] starts the clock when the app leaves the
 ///   screen, and a timer that locks the ledger while still away once the
-///   person's [AutoLock] choice runs out (at once for 立即, SEC-08), so
+///   person's [AutoLock] choice runs out (at once for 立即), so
 ///   its key is not held in the background any longer than chosen;
 ///   [returned] decides, before a frame of the ledger is drawn, whether
 ///   the choice ran out while the phone held the app still, and locks.
@@ -173,7 +173,7 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
       // Only a ledger reopened as it was goes back to where it was left.
       if (!startup.takeResumed()) _returnTo = null;
       // Opened while away (a restore, or one given up, done in the
-      // background): the timer lets go of it too (review 133 LOW-2).
+      // background): the timer lets go of it too.
       if (_away && _awayTimer == null) _startAwayTimer();
     } else {
       // An action not acted on yet waits for the next opening.
@@ -195,7 +195,7 @@ final class LockGate<Place extends Object> extends ChangeNotifier {
     if (!_mayLock) return;
     notifyListeners();
     // Locked while still away once the choice runs out, so the open
-    // ledger and its key are let go of in the background too (SEC-08):
+    // ledger and its key are let go of in the background too:
     // at once for 立即, after the time the app itself sent the person
     // away for ([AutoLock.limit]). A timer, never in this call: the
     // session's leaving work starts after the gate's, and the lock

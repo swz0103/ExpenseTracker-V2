@@ -3,7 +3,7 @@
 /// on a panel, and the names of what a book holds. A page writes
 /// `Words.income`, never '收入' itself (`design_rules_test`).
 abstract final class Words {
-  /// The app's name, as people see it (review 101, R101-9).
+  /// The app's name, as people see it.
   ///
   /// Marks that files, folders and events already carry are written out
   /// apart, and must stay as they are whatever the app is called:
@@ -22,11 +22,11 @@ abstract final class Words {
   /// Spending given back: an income entry that refunds an expense.
   static const refund = '退款';
 
-  /// A market's move, after ▲ or ▼, as Taiwan's brokers say it (UX-09).
+  /// A market's move, after ▲ or ▼, as Taiwan's brokers say it.
   static const rise = '漲';
   static const fall = '跌';
 
-  /// A gain or a loss on stocks, as a screen reader says it (UX-06).
+  /// A gain or a loss on stocks, as a screen reader says it.
   static const earned = '賺';
   static const lost = '賠';
   static const transfer = '轉帳';
@@ -37,16 +37,16 @@ abstract final class Words {
   /// The page of what the broker charges, opened from 投資.
   static const brokerFee = '券商手續費';
 
-  /// A loan repayment's interest, its fee (D131).
+  /// A loan repayment's interest, its fee.
   static const interest = '利息';
   static const lend = '代墊';
 
   /// A card's cashback and its annual fee: the tag and the note an entry
-  /// of either carries; what it is, is its mark (D52).
+  /// of either carries; what it is, is its mark.
   static const reward = '回饋';
   static const annualFee = '年費';
 
-  // What the book is worth (D63): what is held, what is owed, and the two
+  // What the book is worth: what is held, what is owed, and the two
   // together.
   static const netWorth = '淨資產';
   static const assets = '資產';
@@ -55,7 +55,7 @@ abstract final class Words {
   // What a book holds.
   static const account = '帳戶';
 
-  /// The entries' tab and its page's title, one name for both (UX-08).
+  /// The entries' tab and its page's title, one name for both.
   static const records = '紀錄';
 
   /// An account's kind, as its form names the choice, and the two kinds
@@ -91,7 +91,7 @@ abstract final class Words {
   static const cancel = '取消';
   static const delete = '刪除';
 
-  /// What accepts a panel or a pick (D81: 完成, never 確定 or 好了).
+  /// What accepts a panel or a pick (完成, never 確定 or 好了).
   static const done = '完成';
 
   /// What closes a panel that only tells.
@@ -109,7 +109,7 @@ abstract final class Words {
   static const rates = '匯率';
 
   /// The choice that adds a person to lend to or share with, among the
-  /// people (review 159, R159-11: once three files' own).
+  /// people (once three files' own).
   static const addPerson = '新增對象';
 
   /// Under a tool that has nothing set yet, such as 預算管理 on 更多.
@@ -148,7 +148,7 @@ abstract final class Words {
   static const clearSearch = '清除搜尋';
 
   /// What writes an entry: the bar's round button, an account's and a
-  /// card's action, and an empty list's way on (review 111 #7).
+  /// card's action, and an empty list's way on.
   static const record = '記一筆';
 
   /// What sets an account's balance to the one counted (an account's,
@@ -159,7 +159,7 @@ abstract final class Words {
   static const settings = '設定';
 
   /// Bring back what a backup holds, and set a thing back to how it
-  /// began (review 55 #8: each was written in several places).
+  /// began (each was written in several places).
   static const restore = '還原';
   static const reset = '重設';
 
@@ -167,7 +167,7 @@ abstract final class Words {
   /// in the same words.
   static const noDue = '沒有待扣款';
 
-  /// A form's main button (D81: 儲存).
+  /// A form's main button (儲存).
   static const save = '儲存';
 
   /// 復原 with the seconds its note has left, as read out.
@@ -183,12 +183,12 @@ abstract final class Words {
   /// Yesterday, as a day is named in a list.
   static const yesterday = '昨天';
 
-  /// Put away, to come back (D81: 封存), and brought back (恢復).
+  /// Put away, to come back (封存), and brought back (恢復).
   static const archive = '封存';
   static const archivedHead = '已封存';
   static const unarchive = '恢復';
 
-  /// A change just made taken back, from its note (D81: 復原; D82).
+  /// A change just made taken back, from its note (復原).
   static const undo = '復原';
 
   /// The day after today, as a date is said: 明天.
@@ -213,23 +213,23 @@ abstract final class Words {
   static const settleArchive = '結清封存';
 
   /// What was owed from the start of the book and is still owed: by a
-  /// person, or on a card or loan (its 期初餘額 title, D134).
+  /// person, or on a card or loan (its 期初餘額 title).
   static const owedFromStart = '期初欠款';
 
   /// When such a sum was lent: no day is known for it, so no day and no
-  /// age, rather than today's (R136-2).
+  /// age, rather than today's.
   static const owedSinceStart = '期初就欠';
 
-  /// Kept as it is, not archived (review 35).
+  /// Kept as it is, not archived.
   static const keep = '保留';
 
-  // Leaving a form with changes (D83).
+  // Leaving a form with changes.
   static const discardAsk = '要捨棄修改嗎？';
   static const discard = '捨棄';
   static const keepEditing = '繼續編輯';
 
   /// Every one, as a filter's choice (a period, a list); and one picked by
-  /// hand (review 138 R138-7: each was written in two modules).
+  /// hand (each was written in two modules).
   static const all = '全部';
 
   // How far back a line over time goes, on its segments.

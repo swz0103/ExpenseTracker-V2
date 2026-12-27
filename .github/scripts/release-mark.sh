@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Whether the release being published is marked the latest (android.yml,
-# `publish`, review 56): only when its build is newer than the latest
+# `publish`): only when its build is newer than the latest
 # release's, since two sign approvals can come in either order and an
 # older version marked the latest would roll the update feed back. With
 # no release yet this one is the latest. A failure to read the latest
-# fails, so the step can be re-run rather than mark it unchecked (review
-# 60); so does a latest release with no build when no other release kept
+# fails, so the step can be re-run rather than mark it unchecked;
+# so does a latest release with no build when no other release kept
 # names one (latest-build.sh): a lower build is never marked the latest.
 #
 # Usage: release-mark.sh BUILD TAG OUT   (env: GITHUB_REPOSITORY,

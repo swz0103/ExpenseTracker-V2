@@ -5,7 +5,7 @@ import '../support/fake_investments.dart';
 
 void main() {
   test('the holdings split into held and sold out, amounts as the view shows '
-      'them (R101-7)', () {
+      'them', () {
     final reads = FakeInvestments(
       holdings: const [
         Holding('2330', '台積電', shares: 100, price: 600, cost: 1, change: 0),

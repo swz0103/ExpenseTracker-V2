@@ -39,7 +39,7 @@ object DeviceKeyBlob {
      * open with the key there is (the Keystore reset and a new key made
      * since, or the blob changed), which no later try mends, as when the
      * key is missing; "keystore" for anything else, which a later try may
-     * (review 124 LOW-4: the settings' sealed part is then let go).
+     * (the settings' sealed part is then let go).
      */
     fun failure(error: Throwable): String =
         if (error is AEADBadTagException) "key-invalidated" else "keystore"

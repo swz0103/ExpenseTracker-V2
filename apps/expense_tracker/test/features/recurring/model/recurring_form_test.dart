@@ -34,7 +34,7 @@ void main() {
     dataSource: _Nowhere(),
   );
 
-  test('D117: the values a form holds tell a choice taken back from a '
+  test('the values a form holds tell a choice taken back from a '
       'change', () {
     final form = RecurringForm(book());
     final opened = form.fields;
@@ -111,7 +111,7 @@ void main() {
     expect(form.start, DateTime.utc(2026, 12, 31));
   });
 
-  test('R28: a yearly month picked holds the start\'s day to each year\'s '
+  test('a yearly month picked holds the start\'s day to each year\'s '
       'month', () {
     final form = RecurringForm(book())..start = DateTime.utc(2027, 3, 31);
     // February 2027 has 28 days: 28 Feb 2027 is before 31 Mar 2027, so
@@ -131,7 +131,7 @@ void main() {
     expect(form.start, DateTime.utc(2027, 4, 30));
   });
 
-  test('months tried one after another keep the day chosen (review 29)', () {
+  test('months tried one after another keep the day chosen', () {
     final form = RecurringForm(book())..start = DateTime.utc(2027, 3, 31);
     form.setMonthOfYear(2);
     // As above: the 31st held to 29 Feb 2028.
@@ -196,8 +196,8 @@ void main() {
     expect(form.notes, ['10/5 起', '到期自動入帳', '到 2027/3/5', '已暫停']);
   });
 
-  group('CORR-2', () {
-    test('R1: an item from before starts, saved unchanged, keeps no start '
+  group('the start and the days', () {
+    test('an item from before starts, saved unchanged, keeps no start '
         'and so its days', () {
       final ledger = book();
       const old = Recurring(
@@ -218,7 +218,7 @@ void main() {
       expect(ledger.recurring.all.single.start, DateTime.utc(2026, 10, 25));
     });
 
-    test("F82: moving a new item's start moves its day until a day is "
+    test("moving a new item's start moves its day until a day is "
         'chosen', () {
       final form = RecurringForm(book());
       form.start = DateTime.utc(2026, 10, 20);
@@ -232,7 +232,7 @@ void main() {
     });
   });
 
-  test('R83-1: an item saved through its form with nothing touched keeps '
+  test('an item saved through its form with nothing touched keeps '
       'every field it is kept with', () {
     final day = DateTime.utc(2026, 3, 5);
     final every = Recurring(

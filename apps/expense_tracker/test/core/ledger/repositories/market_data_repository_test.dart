@@ -97,7 +97,7 @@ void main() {
     expect(market.quotedOn, friday);
   });
 
-  group('valueAtHomeOn (D59)', () {
+  group('valueAtHomeOn', () {
     final market = MarketDataRepository(
       rates: {'USD': 32, 'JPY': 0.2},
       sellRates: {'USD': 32.5},
@@ -140,7 +140,7 @@ void main() {
     });
   });
 
-  group('D58: rates and closes by day', () {
+  group('rates and closes by day', () {
     BusinessDate d(int m, int day) => BusinessDate(2026, m, day);
     final market = MarketDataRepository(
       rates: {'USD': 32.0, 'JPY': 0.21},
@@ -182,7 +182,7 @@ void main() {
       expect(market.closeOn('0050', DateTime.utc(2026, 9, 2)), isNull);
     });
 
-    test('D123: an earlier day more than doubtfulMoveKeptDays older is '
+    test('an earlier day more than doubtfulMoveKeptDays older is '
         'not taken; today\'s stands in', () {
       // Selling: 9/1 to 10/1 is 30 days, taken; to 10/2 is 31, not.
       expect(
@@ -218,7 +218,7 @@ void main() {
       ));
     });
 
-    test('review 39: today or later, west of Taipei, is at the latest '
+    test('today or later, west of Taipei, is at the latest '
         'board', () {
       // The phone in UTC-5 on 11/24 evening: Taipei is on 11/25 and the
       // 11/25 board is kept as the latest.
@@ -260,8 +260,8 @@ void main() {
       expect(market.valueAtHomeOn(-1000, 'JPY', sep), -210);
       // US$100 into yen: 100 x 30.0 / 0.21 = 14,285.7 -> 14,286.
       expect(market.convertOn(10000, 'USD', 'JPY', sep), 14286);
-      // NT\$ into US\$ at the selling rate, the bank selling dollars
-      // (review 50 3): 3,000 / 30.5 = 98.36 dollars, 9,836 cents.
+      // NT\$ into US\$ at the selling rate, the bank selling dollars:
+      // 3,000 / 30.5 = 98.36 dollars, 9,836 cents.
       expect(market.convertOn(3000, 'TWD', 'USD', sep), 9836);
       expect(market.convertOn(10000, 'USD', 'TWD', sep), 3000);
       expect(market.convertOn(10000, 'EUR', 'TWD', sep), isNull);

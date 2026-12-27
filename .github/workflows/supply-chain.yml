@@ -1,8 +1,8 @@
 name: Supply chain
 
-# Known vulnerabilities of every locked dependency (code audit M-02): the
+# Known vulnerabilities of every locked dependency: the
 # Dart packages' pubspec.lock and the Android build's Gradle lockfiles
-# (CI-1) that osv-scanner knows by name (gradle.lockfile,
+#  that osv-scanner knows by name (gradle.lockfile,
 # buildscript-gradle.lockfile). OSV's license column is UNKNOWN for nearly
 # every pub package, so it only reports; the `licenses` job reads each
 # Dart package's own license file and fails on one not allowed

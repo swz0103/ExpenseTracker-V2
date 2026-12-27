@@ -1,7 +1,7 @@
 import 'package:domain/investments.dart';
 import 'package:test/test.dart';
 
-/// D95: a close or rate more than ten times away from the last one kept
+/// A close or rate more than ten times away from the last one kept
 /// is doubted.
 void main() {
   test('within ten times either way is taken', () {
@@ -35,7 +35,7 @@ void main() {
     expect(doubtfulMove(kept: double.nan, fetched: 5), isFalse);
   });
 
-  group('D101: a doubted move is taken when there is reason to', () {
+  group('a doubted move is taken when there is reason to', () {
     test('a split of one for twenty the book holds is taken at once', () {
       // 1,000 to 50 is twenty times smaller: doubted alone.
       expect(takesFetched(kept: 1000, fetched: 50), isFalse);
@@ -46,7 +46,7 @@ void main() {
       expect(takesFetched(kept: 1000, fetched: 15000, reshapedBy: 0.5), isTrue);
     });
 
-    test('a garbled close after a split is still doubted (review 18)', () {
+    test('a garbled close after a split is still doubted', () {
       // 1:20, expected 1,000 / 20 = 50; a close garbled 100 times, 5,000,
       // is 5,000 / 50 = 100 times that: past ten, doubted, though only
       // five times the close kept before the split.
@@ -127,8 +127,7 @@ void main() {
     });
   });
 
-  test('a doubt more than thirty days older than the fetch is let go of '
-      '(review 25)', () {
+  test('a doubt more than thirty days older than the fetch is let go of', () {
     final doubts = <String, DoubtedFigure>{
       // 10/31 to 11/30 is 30 days: still standing.
       'USD': (figure: 400, day: DateTime.utc(2026, 10, 31)),

@@ -502,9 +502,9 @@ class FormGroup extends StatelessWidget {
 /// if even then the figure would be shrunk below six tenths, what the
 /// layout checks call too small to read, it is set a size smaller
 /// ([TextSize.big]): the hero's 66 dp at 150% are wider than a small
-/// phone at six tenths (review 132). Measured with [wordsWidth], which
+/// phone at six tenths. Measured with [wordsWidth], which
 /// keeps each width: built again with the same amount, it measures
-/// nothing (review 140).
+/// nothing.
 class AmountFigure extends StatelessWidget {
   const AmountFigure({
     super.key,

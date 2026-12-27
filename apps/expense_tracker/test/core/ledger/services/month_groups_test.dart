@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fuzz.dart';
 
-/// Review 152 R152-2: what 記一筆 offers (usual, usualTransfers) and the
+/// What 記一筆 offers (usual, usualTransfers) and the
 /// categories it lists first (categoriesByUse) are put together from
 /// groups kept with each month's list, so a save groups its month again
 /// rather than 90 days. Whatever the book went through (saves, edits that
@@ -161,7 +161,7 @@ void _expectAsBefore(Ledger ledger, String reason) {
   }
 }
 
-/// The working before review 152: one pass over the entries of the 90
+/// The working it replaced: one pass over the entries of the 90
 /// days for each, in the months' order, oldest month first.
 final class _Before {
   _Before(this.ledger);

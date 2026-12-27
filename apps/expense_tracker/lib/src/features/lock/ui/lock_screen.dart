@@ -42,7 +42,7 @@ class LockScreen extends StatefulWidget {
   /// The file picker and Google Drive, on a phone.
   final RestoreSources sources;
 
-  /// Saves 匯出診斷 under a failure that sends to it (review 31).
+  /// Saves 匯出診斷 under a failure that sends to it.
   final SaveText? diagnostics;
 
   @override
@@ -193,7 +193,7 @@ class _LockScreenState extends State<LockScreen> {
   Future<void> _unlockWithDevice() async {
     setState(() {
       _busy = true;
-      // The opening's own words (a full phone) stay said (review 30).
+      // The opening's own words (a full phone) stay said.
       if (_problem != describeLocked(widget.startup.state)) _problem = null;
     });
     try {
@@ -261,7 +261,7 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _submit() async {
-    // A path typed, not chosen, is read first: what opens it (WP11-E).
+    // A path typed, not chosen, is read first: what opens it.
     final path = _file.text.trim();
     if (_restoring && path != _read?.path) await _describe(path);
     if (!mounted) return;
@@ -317,7 +317,7 @@ class _LockScreenState extends State<LockScreen> {
 
   /// Opens the system's file chooser; the chosen backup is copied where
   /// the app can read it. Busy until the copy is in: a second pick, or a
-  /// download from Drive, would write the same copy (review 60).
+  /// download from Drive, would write the same copy.
   Future<void> _pickBackup() async {
     final pick = widget.sources.pickFile;
     if (pick == null || _busy) return;
@@ -326,7 +326,7 @@ class _LockScreenState extends State<LockScreen> {
     try {
       picked = await pick();
     } on Object catch (error, stack) {
-      // A file over the largest backup is said as too large (review 56);
+      // A file over the largest backup is said as too large;
       // anything else is kept, and said as a file that could not be read.
       final words = describeUnlockFailure(error, recovery: false);
       const what = LockWords.notPicked;

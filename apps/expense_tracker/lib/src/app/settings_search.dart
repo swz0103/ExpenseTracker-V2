@@ -41,7 +41,7 @@ List<SettingTopic> _contributedTo(
 ];
 
 /// Every setting [page] can show, whatever the phone: each section
-/// declares its settings' words beside the cards it builds (N8), and
+/// declares its settings' words beside the cards it builds, and
 /// each module's item of [contributions] its own;
 /// settings_search_rules_test fails on a card built without one.
 List<SettingTopic> topicsOn(
@@ -62,7 +62,7 @@ List<SettingTopic> topicsOn(
 };
 
 /// The settings [page] shows on this phone and build ([services]), so
-/// search offers none the page then lacks (review 39 #4):
+/// search offers none the page then lacks:
 /// settings_search_rules_test fails on a topic offered but not built.
 List<SettingTopic> offeredOn(
   SettingsDestination page,

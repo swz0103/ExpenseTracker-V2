@@ -60,7 +60,7 @@ class HoldingSoldOut extends StatelessWidget {
             child: Text(
               parts(book.orDots(signed(settled)), book.money(dividends)),
               textAlign: TextAlign.center,
-              // 賺 or 賠 in words, 金額已隱藏 for dots (review 146 LOW-5).
+              // 賺 or 賠 in words, 金額已隱藏 for dots.
               semanticsLabel: parts(
                 book.spoken(settled, sense: AmountSense.gain),
                 book.spoken(dividends, sense: AmountSense.plain),

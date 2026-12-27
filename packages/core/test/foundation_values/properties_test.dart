@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:core/foundation_values.dart';
 import 'package:test/test.dart';
 
-/// Properties checked on many seeded random inputs (code audit P3); a
+/// Properties checked on many seeded random inputs; a
 /// failure prints the seed and case so it can be replayed.
 void main() {
   final twd = Currency.of('TWD');

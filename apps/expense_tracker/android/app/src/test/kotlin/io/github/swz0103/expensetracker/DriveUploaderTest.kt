@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A backup and its token go only to Google's own upload host (SEC-13). */
+/** A backup and its token go only to Google's own upload host. */
 class DriveUploaderTest {
     @Test
     fun googleUploadAddressesAreAccepted() {

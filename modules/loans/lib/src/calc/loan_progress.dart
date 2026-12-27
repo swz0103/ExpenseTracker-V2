@@ -70,7 +70,7 @@ final class LoanProgress extends LoanStanding {
   /// With no 開始日 kept, [start] is only the first repayment booked. A loan
   /// that owed less than it [borrowed] by then was paid for some time
   /// before the book kept it, and that repayment is not its first period
-  /// (A56, G10: 400,000 over 60 months owing 286,000 asked 5,122 a month in
+  /// (400,000 over 60 months owing 286,000 asked 5,122 a month in
   /// place of 7,099 from its first repayment on). The periods before are
   /// those whose schedule leaves no less than what it owed; or, when that
   /// repayment says its period, the ones before it. The payment day it
@@ -152,8 +152,8 @@ final class LoanProgress extends LoanStanding {
   }
 
   /// How many periods are paid by [today]: the payment days the person
-  /// has settled (D151, [settledPeriods]). With an [anchor], from the
-  /// periods the person gave as its day began (D144); without one, from
+  /// has settled ([settledPeriods]). With an [anchor], from the
+  /// periods the person gave as its day began; without one, from
   /// where [paymentsMade] starts. A period said is the count from its
   /// repayment on; one booked with none settles the periods due by its
   /// day or within half a month of it; what is left after is principal
@@ -163,7 +163,7 @@ final class LoanProgress extends LoanStanding {
   /// balance ends ([shortened]).
   int get periodsPaid {
     final day = dayOf(today);
-    // Paid off: every period is paid (review 99, 2); a shortened term's
+    // Paid off: every period is paid; a shortened term's
     // are those settled and those paid ahead.
     var said = 0;
     for (final m in marks) {
@@ -178,17 +178,17 @@ final class LoanProgress extends LoanStanding {
     return count + _count.ahead;
   }
 
-  /// Whether nothing is owed (review 99, 2 and 7): what the bank is owed
-  /// ([owedTruly], review 103, 2), not the book, whose repayments booked
+  /// Whether nothing is owed: what the bank is owed
+  /// ([owedTruly]), not the book, whose repayments booked
   /// whole took their interest off it too; overpaid reads as nothing.
   bool get paidOff {
     final truly = owedTruly;
     // A few dollars of rounding left by repayments booked whole are no
-    // period (the slack of a period paid ahead, review 103, 3).
+    // period (the slack of a period paid ahead).
     return truly != null && truly <= _settleSlack;
   }
 
-  /// The periods paid ahead and held for their payment days (預繳, D151):
+  /// The periods paid ahead and held for their payment days (預繳):
   /// each is settled once its payment day comes. None once paid off, and
   /// never more than the periods left.
   int get paidAhead {
@@ -202,10 +202,10 @@ final class LoanProgress extends LoanStanding {
 
   /// While periods are held ahead ([paidAhead]), what the repayment that
   /// paid them ahead paid beyond them, counted as principal paid ahead
-  /// (降低月付金, review 103, 5); none otherwise.
+  /// (降低月付金); none otherwise.
   int get prepaidBeside => paidAhead == 0 ? 0 : _count.prepaid;
 
-  /// [settledPeriods] of this loan, worked out once for it (review 99, 9):
+  /// [settledPeriods] of this loan, worked out once for it:
   /// it is immutable, and each figure of its page reads the count.
   LoanCount get _count => _counts[this] ??= _countNow;
 
@@ -217,8 +217,8 @@ final class LoanProgress extends LoanStanding {
     final count = _from;
     if (count == null) return _inferred(tagged);
     final from = dayOf(count.asOf);
-    // Interest only: the calendar, as without the person's count (review
-    // 103, 4; D151.8): principal paid back is no period, and a plain
+    // Interest only: the calendar, as without the person's
+    // count: principal paid back is no period, and a plain
     // interest payment pays its day's.
     if (repay == LoanRepay.interest) {
       final yesterday = day.subtract(const Duration(days: 1));
@@ -236,7 +236,7 @@ final class LoanProgress extends LoanStanding {
     return settledPeriods(
       count: count.periods,
       // What the bank was owed as the person's count began: repayments
-      // booked whole since paid interest too (review 103).
+      // booked whole since paid interest too.
       owing: max(0, _owedBefore(from)),
       repayments: repayments,
       due: _dueBy,
@@ -320,7 +320,7 @@ final class LoanProgress extends LoanStanding {
   }
 
   /// Whether a repayment of [principal], its interest apart, pays a
-  /// period by itself (review 84, 5): half a period's principal or more,
+  /// period by itself: half a period's principal or more,
   /// as the count reads one that says none. Any does on a loan paying
   /// interest only, and on one with nothing left to pay.
   bool paysAPeriod(int principal) {
@@ -330,9 +330,9 @@ final class LoanProgress extends LoanStanding {
   }
 
   /// The periods from [nextPeriod] on a repayment of [principal], its
-  /// interest apart, pays in full (review 84, 4), each with a tenth's
+  /// interest apart, pays in full, each with a tenth's
   /// slack as [prepaidBy] allows; at least one. Those paid ahead are
-  /// passed over (review 99, 5).
+  /// passed over.
   int periodsCoveredBy(int principal) {
     final periods = schedule;
     if (periods == null || repay == LoanRepay.interest) return 1;
@@ -383,7 +383,7 @@ final class LoanProgress extends LoanStanding {
   }
 
   /// The period a repayment made now pays: the first not yet paid nor
-  /// paid ahead (review 99, 5).
+  /// paid ahead.
   int get nextPeriod => periodsPaid + paidAhead + 1;
 
   /// The day the next payment is due, [today] or after: the payment day
@@ -406,7 +406,7 @@ final class LoanProgress extends LoanStanding {
 
   /// The payment days come before [today] that [periodsPaid] does not
   /// cover; never below nothing, none once paid off, and none past the
-  /// term's last (review 99, 9).
+  /// term's last.
   int get overdue {
     final yesterday = dayOf(today).subtract(const Duration(days: 1));
     if ((start == null && anchor == null) || paidOff) return 0;
@@ -415,17 +415,17 @@ final class LoanProgress extends LoanStanding {
     return max(0, due - periodsPaid);
   }
 
-  /// What is owed as the bank has it (review 78, 3): [owed], plus the
-  /// interest that payments booked whole (before D131) took off it as if
-  /// it were principal, estimated month by month from what was owed
+  /// What is owed as the bank has it: [owed], plus the
+  /// interest that payments booked whole (by an older version) took off it as
+  /// if it were principal, estimated month by month from what was owed
   /// before each.
   int? get owedTruly {
     final now = owed;
     if (now == null) return null;
-    // Overpaid reads as nothing owed, in the app and the kernel alike
-    // (review 99, 7): the result, not the book, is held at nothing, so
+    // Overpaid reads as nothing owed, in the app and the kernel alike:
+    // the result, not the book, is held at nothing, so
     // repayments booked whole whose interest took the book below nothing
-    // still leave what the bank is owed (review 103, 2).
+    // still leave what the bank is owed.
     return max(0, _owedBefore(null));
   }
 
@@ -447,7 +447,7 @@ final class LoanProgress extends LoanStanding {
       whole.isEmpty || repay == LoanRepay.interest ? 0 : rate ?? 0,
     );
     // A month's interest once, however many transfers within a week it
-    // was paid in (review 84, 6: a payment booked whole in two parts);
+    // was paid in (a payment booked whole in two parts);
     // one paid weeks apart, a payment ahead, is a month's of its own.
     DateTime? group;
     var interestLeft = 0;
@@ -476,18 +476,17 @@ final class LoanProgress extends LoanStanding {
   /// person's own count.
   bool get counted => start != null || anchor != null;
 
-  /// Whether the last prepayment shortened the term (縮短年限, D145): the
+  /// Whether the last prepayment shortened the term (縮短年限): the
   /// loan then ends when what is owed at the payment kept does, whatever
   /// [months] say, so months an earlier version cut for it are passed
-  /// over (review 82, 3).
+  /// over.
   bool get shortened =>
       prepay?.kind == LoanPrepay.shorten && (prepay?.keep ?? 0) > 0;
 
   /// The months the loan runs as it stands: [months], or for a shortened
   /// term the periods paid and those [schedule] has left (剩餘期數). The
-  /// months to keep when a shortened term's choice is let go (review 84,
-  /// 1: a terms edit, a later 降低月付金), so the shortening holds as the
-  /// loan's own months.
+  /// months to keep when a shortened term's choice is let go (a terms edit, a
+  /// later 降低月付金), so the shortening holds as the loan's own months.
   int? get term => shortened && months != null
       ? periodsPaid + (schedule?.length ?? 0)
       : months;
@@ -495,7 +494,7 @@ final class LoanProgress extends LoanStanding {
   /// The months from here: what is still owed ([owedTruly]), and the
   /// principal held for periods paid ahead ([paidAhead], which a bank
   /// takes off only on their payment days), over the months not yet
-  /// paid; with a shortened term ([shortened], D145) at
+  /// paid; with a shortened term ([shortened]) at
   /// the payment the bank keeps, until it is paid off. Null while a term
   /// is missing, or once it is over.
   List<LoanPeriod>? get schedule =>
@@ -596,9 +595,9 @@ final class LoanProgress extends LoanStanding {
     );
   }
 
-  /// The plan the loan's page shows (review 158, R158-8): [plan] once
+  /// The plan the loan's page shows: [plan] once
   /// there is a count ([counted]); before it, the loan as taken out,
-  /// [borrowed] over [months] at [rate] (review 53, 2). Null while a term
+  /// [borrowed] over [months] at [rate]. Null while a term
   /// is missing.
   LoanPlan? get shownPlan => counted
       ? plan
@@ -606,7 +605,7 @@ final class LoanProgress extends LoanStanding {
 
   /// The payment the page writes beside [shownPlan]: for 本金平均, whose
   /// payment falls each month, the one a repayment made now pays
-  /// ([thisPeriod], review 103), as 記一筆還款 drafts it; else the plan's
+  /// ([thisPeriod]), as 記一筆還款 drafts it; else the plan's
   /// first. Null with no [shownPlan].
   int? get shownPayment {
     final shown = shownPlan;
@@ -615,9 +614,9 @@ final class LoanProgress extends LoanStanding {
     return thisPeriod?.payment ?? shown.first;
   }
 
-  /// This month's payment, split into interest and principal (D131); the
-  /// first month of the loan before any count. Past the periods paid ahead
-  /// (review 99, 5): the first a repayment made now pays.
+  /// This month's payment, split into interest and principal; the
+  /// first month of the loan before any count. Past the periods paid ahead:
+  /// the first a repayment made now pays.
   LoanPeriod? get thisPeriod {
     final periods = schedule;
     if (periods == null || periods.isEmpty) return null;
@@ -626,12 +625,12 @@ final class LoanProgress extends LoanStanding {
 
   /// The principal beyond what [period] and the periods before it not yet
   /// paid ask, when a repayment of [principal] pays more than that by over
-  /// a tenth (a prepayment, D145); null otherwise, or for a loan paying
+  /// a tenth (a prepayment); null otherwise, or for a loan paying
   /// interest only.
   int? prepaidBy(int principal, int period) {
     final periods = schedule;
     if (periods == null || repay == LoanRepay.interest) return null;
-    // The periods paid ahead are paid (review 99, 5).
+    // The periods paid ahead are paid.
     final paid = periodsPaid;
     final paidBefore = paid + paidAhead;
     var asked = 0;
@@ -643,10 +642,10 @@ final class LoanProgress extends LoanStanding {
     return extra > asked ~/ 10 && extra > 0 ? extra : null;
   }
 
-  /// The choice to keep once a repayment on [day] is prepaid as [kind]
-  /// (D145): shortened, the payment of now kept, which ends the loan
+  /// The choice to keep once a repayment on [day] is prepaid as [kind]:
+  /// shortened, the payment of now kept, which ends the loan
   /// sooner; lowered, what is owed spread over the months left. The
-  /// months are never changed (review 82, 3). Null without a payment of
+  /// months are never changed. Null without a payment of
   /// now to keep.
   LoanPrepayChoice? prepayChoice(LoanPrepay kind, DateTime day) {
     final now = thisPeriod;

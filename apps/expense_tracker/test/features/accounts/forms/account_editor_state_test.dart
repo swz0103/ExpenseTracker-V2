@@ -1,7 +1,7 @@
 /// Checks the account form: a new account is kept with the kind, mark,
 /// colour, currency and days chosen; an account in use is archived once
 /// what is left in it is moved, and brought back; one never used is
-/// deleted. Each is told with 復原 and not asked first (D82), unless
+/// deleted. Each is told with 復原 and not asked first, unless
 /// deleted entries still name the account: those go for good, so it asks.
 library;
 
@@ -56,7 +56,7 @@ void main() {
 
   Account added(int before) => ledger.accounts.all.skip(before).single;
 
-  testWidgets('儲存 with no name says so above the button (F68)', (tester) async {
+  testWidgets('儲存 with no name says so above the button', (tester) async {
     final count = ledger.accounts.all.length;
     await open(tester);
     await go(tester, ['儲存']);
@@ -68,9 +68,7 @@ void main() {
     expect(find.text('請輸入帳戶名稱'), findsNothing);
   });
 
-  testWidgets('D7: a bank account keeps its own broker discount', (
-    tester,
-  ) async {
+  testWidgets('a bank account keeps its own broker discount', (tester) async {
     final bank = ledger.accounts.all.firstWhere(
       (a) => a.kind == AccountKind.bank && !a.foreign,
     );
@@ -85,7 +83,7 @@ void main() {
     expect(ledger.account(bank.id).brokerDiscount, 2800);
   });
 
-  testWidgets('UX-10: a new cash or bank account asks no broker discount '
+  testWidgets('a new cash or bank account asks no broker discount '
       'until it is said to be a broker\'s account', (tester) async {
     await open(tester);
     // A new account opens as 銀行: no field about stocks on it.
@@ -98,9 +96,7 @@ void main() {
     expect(find.byKey(Keys.accountDiscount), findsOneWidget);
   });
 
-  testWidgets('UX-10: an account that has traded shows its discount', (
-    tester,
-  ) async {
+  testWidgets('an account that has traded shows its discount', (tester) async {
     final traded = {
       for (final e in ledger.entries.all)
         if (e.isInvestment) e.account,
@@ -232,7 +228,7 @@ void main() {
   });
 
   testWidgets('with an entry dated ahead, the settlement is planned for its '
-      'day and today\'s balance is left as it is (D120)', (tester) async {
+      'day and today\'s balance is left as it is', (tester) async {
     final ahead = ledger.today.add(const Duration(days: 3));
     ledger.entryCommands.add(
       Entry(
@@ -280,7 +276,7 @@ void main() {
     expect(gone, [false]);
   });
 
-  testWidgets('an account never used is deleted at once, with 復原 (D82)', (
+  testWidgets('an account never used is deleted at once, with 復原', (
     tester,
   ) async {
     const spare = Account('spare', '備用金', AccountKind.cash, 0);
@@ -298,7 +294,7 @@ void main() {
   });
 
   testWidgets('an account deleted entries still name is asked about first, '
-      'and told without 復原 (D78, D82)', (tester) async {
+      'and told without 復原', (tester) async {
     const spare = Account('spare', '備用金', AccountKind.cash, 0);
     ledger.accountCommands.addAccount(spare);
     final lunch = Entry(
@@ -346,7 +342,7 @@ void main() {
     expect(ledger.balanceService.balance('cash'), 2500);
   });
 
-  testWidgets('R43 3: a balance that is no amount is said under it and the '
+  testWidgets('a balance that is no amount is said under it and the '
       'balance stays', (tester) async {
     final before = ledger.balanceService.balance('cash');
     await open(tester, account: ledger.account('cash'));
@@ -359,7 +355,7 @@ void main() {
     expect(ledger.balanceService.balance('cash'), before);
   });
 
-  testWidgets('D125: an account with records keeps its kind, and says why', (
+  testWidgets('an account with records keeps its kind, and says why', (
     tester,
   ) async {
     await open(tester, account: ledger.account('cash'));
@@ -373,7 +369,7 @@ void main() {
     expect(ledger.account('cash').kind, AccountKind.cash);
   });
 
-  testWidgets('D125: an account nothing names starts over as the kind picked, '
+  testWidgets('an account nothing names starts over as the kind picked, '
       'asked first', (tester) async {
     ledger.accountCommands.addAccount(
       const Account('new', '新帳戶', AccountKind.bank, 700),
@@ -385,7 +381,7 @@ void main() {
     expect(ledger.balanceService.balance('new'), 0);
   });
 
-  testWidgets('D144: 已繳期數 is typed, or 剩餘期數 instead, and kept '
+  testWidgets('已繳期數 is typed, or 剩餘期數 instead, and kept '
       'with the loan\'s terms', (tester) async {
     await open(tester, account: ledger.account('car-loan'));
     await go(tester, ['推算']);

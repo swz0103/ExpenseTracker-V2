@@ -5,7 +5,7 @@ import 'import_lines.dart' show sameEntryKey;
 /// The book's entries by month and by what makes two entries the same
 /// for an import's duplicate check ([sameEntryKey]): each month's made
 /// once, when a line of it is first looked for, so a file's lines are
-/// matched with one key a book entry and one a look (review 155, R155-5),
+/// matched with one key a book entry and one a look,
 /// not one a book entry a line.
 ///
 /// Of a month, the entries the same as a key are in the order [inMonth]

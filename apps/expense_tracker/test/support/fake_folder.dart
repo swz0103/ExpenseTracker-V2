@@ -69,7 +69,7 @@ final class FakeFolder implements FolderPort {
   }
 
   /// How many bytes [head] handed back, and how often it was asked: what
-  /// would cross from Android's folder (review 145 R145-1).
+  /// would cross from Android's folder.
   var headBytes = 0;
   var heads = 0;
 

@@ -1,6 +1,6 @@
 /// Every entry point that writes refuses a record the ledger's write
 /// rules (package ledger_entries) refuse, whoever calls it, and changes
-/// nothing (work package 1.4: LOG-02, LOG-03, LOG-07, LOG-11, F56, DAT-11).
+/// nothing.
 library;
 
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -35,7 +35,7 @@ Ledger _book({
 Entry _spend(String id, {int amount = 100, String account = 'bank'}) =>
     entryOf(id, day(2026, 10, 4), EntryType.expense, amount, account);
 
-/// A transfer with no receiving account: illegal (LOG-03).
+/// A transfer with no receiving account: illegal.
 Entry _nowhere(String id) =>
     entryOf(id, day(2026, 10, 4), EntryType.transfer, 100, 'bank');
 
@@ -46,7 +46,7 @@ Matcher _refused(Type issue) => isA<RecordRefused>().having(
 );
 
 void main() {
-  group('D6: a day trade, kept by the model and the commands', () {
+  group('a day trade, kept by the model and the commands', () {
     // 1000 shares of 2330 bought and sold the same day.
     Entry trade(String id, EntryType type, {bool dayTrade = false}) => Entry(
       id: id,
@@ -117,7 +117,7 @@ void main() {
       expect(ledger.entries.byId('a')!.amount, 100);
     });
 
-    test('save refuses a split part of nothing (F56)', () {
+    test('save refuses a split part of nothing', () {
       final ledger = _book();
       final split = entryOf(
         's',
@@ -192,7 +192,7 @@ void main() {
       expect(ledger.entries.all.single.account, 'new');
     });
 
-    test('replaceAll refuses a date that is not a UTC midnight (DAT-11)', () {
+    test('replaceAll refuses a date that is not a UTC midnight', () {
       final ledger = _book(entries: [_spend('a')]);
       final local = Entry(
         id: 'a',
@@ -216,7 +216,7 @@ void main() {
       );
     });
 
-    test('D12: an oversold sale is refused as the write rules refuse it', () {
+    test('an oversold sale is refused as the write rules refuse it', () {
       final ledger = _book();
       final sale = entryOf(
         's',
@@ -278,7 +278,7 @@ void main() {
     });
   });
 
-  group('recurring items (LOG-07)', () {
+  group('recurring items', () {
     const rent = Recurring(
       id: 'rent',
       name: '房租',
@@ -365,7 +365,7 @@ void main() {
     });
   });
 
-  group('accounts (LOG-11, F68)', () {
+  group('accounts', () {
     test('addAccount refuses a blank name', () {
       final ledger = _book();
       expect(
@@ -391,7 +391,7 @@ void main() {
       expect(ledger.account('card').closingDay, 25);
     });
 
-    test('D116: addAccount and updateAccount refuse a loan rate below '
+    test('addAccount and updateAccount refuse a loan rate below '
         'nothing', () {
       final ledger = _book();
       const loan = Account('loan', '房貸', AccountKind.loan, -1000);
@@ -412,7 +412,7 @@ void main() {
       expect(ledger.loanOf('loan')?.rate, 200);
     });
 
-    test('D118: addAccount and updateAccount refuse a loan rate above '
+    test('addAccount and updateAccount refuse a loan rate above '
         '100%, and keep 100%', () {
       final ledger = _book();
       // 100.01% is 10001 hundredths of a percent.
@@ -471,7 +471,7 @@ void main() {
     });
   });
 
-  group('the warning before a buy (F24)', () {
+  group('the warning before a buy', () {
     test('a buy leaving cash below nothing is warned of, and kept', () {
       final ledger = _book();
       final buy = entryOf(
@@ -495,10 +495,10 @@ void main() {
       expect(ledger.balanceService.balance('cash'), -120);
     });
 
-    test('review 109, R109-5: a buy dated ahead, edited, is not taken out '
+    test('a buy dated ahead, edited, is not taken out '
         'of today\'s balance it never was in', () {
       // An older book's buy dated after today (trades cannot be 預定 now,
-      // D25, but a book may hold one).
+      // but a book may hold one).
       final ahead = entryOf(
         'b',
         day(2026, 10, 20),

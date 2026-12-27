@@ -13,7 +13,7 @@ LoanPlan plan(int amount, int rate, int months, LoanRepay repay) =>
 
 void main() {
   group('1,000,000 at 2.00% a year over 240 months', () {
-    // Decision D4: an exact schedule, each month's interest (what is owed
+    // An exact schedule, each month's interest (what is owed
     // x 0.02 / 12) rounded half up to the NT\$ on its own.
     test('equal payments: 5,059 a month, the last 5,010, 214,111 interest', () {
       // r = 0.02/12; payment = P r / (1 - (1+r)^-240) = 5058.83 -> 5059.
@@ -40,7 +40,7 @@ void main() {
     test('interest only: 1,667 a month, the principal with the last', () {
       // 1000000 x 0.02 / 12 = 1666.67 -> 1667 a month.
       // The months add up to the exact interest, 1000000 x 0.02 x 20 =
-      // 400,000 (finding F72 / PKG-04: not the rounded payment x 240).
+      // 400,000 (not the rounded payment x 240).
       final p = plan(1000000, 200, 240, LoanRepay.interest);
       expect(p.first, 1667);
       expect(p.last, 1001667);

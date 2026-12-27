@@ -29,7 +29,7 @@ void main() {
     expect(topOf('咖啡', _parentOf), '飲食');
   });
 
-  test('every category of a loop has the same top (D103)', () {
+  test('every category of a loop has the same top', () {
     // a and b each the other's parent: 'a' sorts first, whichever is asked.
     expect(topOf('a', _parentOf), 'a');
     expect(topOf('b', _parentOf), 'a');

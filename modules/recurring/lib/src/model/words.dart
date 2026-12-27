@@ -35,7 +35,7 @@ abstract final class RecurringWords {
   static const seeEachYear = '看每一項一年多少';
 
   /// Under the sums: how many running items are kept in a currency with
-  /// no rate yet, so the sums leave them out (review 67 5).
+  /// no rate yet, so the sums leave them out.
   static String unrated(int count) => '$count 項沒有匯率，未計入';
 
   // The tabs; the first is named by the month shown.
@@ -64,7 +64,7 @@ abstract final class RecurringWords {
   static String daysPast(int days) => '過了 ${countOf(days, CountUnit.days)}';
 
   /// What a day of several items comes to: its spending (合計) and its
-  /// income apart (收入), each only when the day has some (R87-4).
+  /// income apart (收入), each only when the day has some.
   static String dayFigures({String? spent, String? income}) => [
     if (spent != null) '合計 $spent',
     if (income != null) incomeOf(income),
@@ -93,14 +93,13 @@ abstract final class RecurringWords {
   static String settledCount(String status, int count) =>
       '$status ${countOf(count, CountUnit.entries)}';
 
-  /// A day before the first month the book asks for an item's days in
-  /// (R87-1): before the item was added, or before its first booking was
+  /// A day before the first month the book asks for an item's days in:
+  /// before the item was added, or before its first booking was
   /// written in a book kept from before. Not 「第一期之前」: a start set
-  /// back, or an item that ended before it was added, has periods there
-  /// (R90-2).
+  /// back, or an item that ended before it was added, has periods there.
   static const notAsked = '開始記這筆之前，$nothingToBook';
 
-  /// Before the count of such days (R90-4), and over a month of nothing
+  /// Before the count of such days, and over a month of nothing
   /// else ([noneToBook]).
   static const nothingToBook = '不用記';
 

@@ -26,7 +26,7 @@ extension TradeFields on ComposeForm {
       suggestedFor(type, holding ?? '', amount, shares, date, dayTrade);
 
   /// The broker's discount a trade from or into [account] is charged at:
-  /// the account's own, else the phone-wide [brokerDiscount] (D7).
+  /// the account's own, else the phone-wide [brokerDiscount].
   int get tradeDiscount =>
       ledger.accounts.byId(account)?.brokerDiscount ?? brokerDiscount;
 
@@ -121,7 +121,7 @@ extension TradeFields on ComposeForm {
         ? ledger.entryQueryService.tradesInBookOrder(code)
         // Exception to as-of-today: taken through countedOn just below.
         : ledger.entries.all;
-    // A trade is dated today at the latest (D70): one an old book dated
+    // A trade is dated today at the latest: one an old book dated
     // later is not before it, as the holdings do not count it yet.
     for (final e in countedOn(source, ledger.today)) {
       if (changed != null && e.id == changed.id) {
@@ -172,7 +172,7 @@ extension TradeFields on ComposeForm {
   }
 
   /// Whether the price typed is a fifth or more away from [closeNear]: a
-  /// day moves one by a tenth at most, so it may be typed wrong (A56, F28).
+  /// day moves one by a tenth at most, so it may be typed wrong.
   bool get priceFarFromClose => switch (closeNear) {
     final close? when close > 0 && price > 0 =>
       (price - close).abs() >= close / 5,
@@ -180,7 +180,7 @@ extension TradeFields on ComposeForm {
   };
 
   /// The shares the dividend adds or takes when [rate] is what the
-  /// company says (A56, F60): the shares one becomes for a split, those
+  /// company says: the shares one becomes for a split, those
   /// given or given back for a thousand otherwise. Counted on
   /// [heldShares], the part of a share left out, as it is paid in cash.
   int sharesFromRate(double rate) {
@@ -214,7 +214,7 @@ extension TradeFields on ComposeForm {
 }
 
 /// What the ledger says before a trade is kept, such as a cash account
-/// left below nothing by buying shares (F24).
+/// left below nothing by buying shares.
 extension SaveWarning on ComposeForm {
   /// What the ledger says before keeping the entry, which may still be
   /// kept, such as a cash account left below nothing by buying shares;

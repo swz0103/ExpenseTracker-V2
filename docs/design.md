@@ -20,7 +20,7 @@
 | 底與面 | `AppColors.paper` `dialog` `white` `surface` `group` `tile` `button` `pad` `padKey` `hero` `line` `track` | 頁面底、中間的面板、底部面板與輸入框、選項與表單卡、清單分組、小卡、頁面上的按鈕與搜尋框、數字鍵盤的底與鍵、主卡、分隔線、長條的空軌 |
 | 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
-| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定（[D165](decisions.md#d165)）。和支出同畫面（如首頁）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
+| 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定。和支出同畫面（如首頁）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
 | 疊加 | `AppColors.glass` `mist` `scrim` `lift` `float` `halo` `none` | 色卡上的霧面、面板後的暗幕、拿起的陰影 |
 | 工具 | `ToolColors.*` | 每個工具在更多、自己的頁面與首頁卡片的顏色 |
@@ -40,7 +40,7 @@
 | `PressColors` `pressInk(c)` | 能按的底色（`press_colors.dart`）：深色比它躺的地方亮一階，字用主要文字色 |
 | `shownColor(c)` | 使用者選的分類色在深色下的柔和版（存的值不變） |
 
-深色是一整套，只有色相不同（2026-12-22）：
+深色是一整套，只有色相不同：
 
 - **灰只有四階**，同一個色相，每階比它下面那層亮一點：頁面 #252D31（`paper`）→ 面板與卡片裡的凹格 #2F373C（`white`、`panel`、`dialog`、`track`）→ 卡片 #384045（`surface`、`group`、`tile`、`field`）→ 線 #4B5459（`line`）。層次靠這四階，不靠陰影；要新的灰，先從這四個挑。
 - **顏色只有三種亮度**（`components/tones.dart` 的 `Tone`，用 OKLCH 算），每個色相都一樣亮、一樣濃：`card` 色塊卡的底、`solid` 填滿的（按鈕、方塊圖示、選中的、圖表的長條）、`words` 寫的與細線（有顏色的字、圖示）。不把顏色混進深底：那樣橘、磚紅會變成混濁的褐灰，金色偏綠，藍色卻還很藍。
@@ -130,7 +130,7 @@
   - 手機開了「粗體文字」時和 `Text` 一樣量粗體；樣式的顏色與裝飾線不影響寬度，不算進記住的鍵。
   - 縮放比例只定義在 `FigureScale`（`type.dart`）：六成 `least`、四分之三 `beside`、九成 `card`、行高 `figureLine`／`wordsLine`；版面測試的六成也引用它。
 - 並排的數字卡（`CardRow`、`CardGrid`）一律給 `fit: FigureFit(...)`（每個字級都給，不在呼叫端自己判斷 100% 略過）：
-  - 數字要縮超過一成才放得下時，改成一張一列；報表分類的泡泡最多八個，其餘併進「其他」；小泡泡放不下名稱時只留圖示與百分比，名稱在下面的列（[D160](decisions.md#d160)）。
+  - 數字要縮超過一成才放得下時，改成一張一列；報表分類的泡泡最多八個，其餘併進「其他」；小泡泡放不下名稱時只留圖示與百分比，名稱在下面的列。
   - `test/rules/layout_large_amounts_test.dart`（360 dp，100／150／200%）與 `layout_large_amounts_small_test.dart`（320 dp，130／150／200%）用八、九位數的帳本檢查，縮小的下限一樣是六成。
   - 兩個檔案也各跑一組開了隱藏金額的同一本帳（360 dp 100／150／200%，320 dp 100／130／150／200%）：點點比數字窄，版面可能走另一條路。
 - 數字縮到六成以下才放得下時，不放寬下限，改成上下排：

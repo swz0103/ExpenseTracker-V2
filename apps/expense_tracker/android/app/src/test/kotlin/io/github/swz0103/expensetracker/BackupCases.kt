@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * The prunes test/scenarios/backup/backup_keeping_property_test.dart wrote into
- * test/fixtures/backup_keeping_cases.txt (WP4-B3, WP4-B4), for BackupPlanTest
+ * test/fixtures/backup_keeping_cases.txt, for BackupPlanTest
  * to keep alike: each backup handed by its index, the one just written and
  * what the app let go, in the order it let them go.
  */

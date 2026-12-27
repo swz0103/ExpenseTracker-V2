@@ -1,4 +1,4 @@
-/// F19: an overdue card bill reads the same on the card's page, in the
+/// An overdue card bill reads the same on the card's page, in the
 /// account list and on 總覽.
 library;
 
@@ -127,7 +127,7 @@ void main() {
     expect(find.text('順延至 10/12'), findsOneWidget);
   });
 
-  group('D22: the due day reads the same on the card page and the list', () {
+  group('the due day reads the same on the card page and the list', () {
     Widget page(Ledger book) =>
         SizedBox(height: 2400, child: cardPage(book, _nav, 'card'));
     Widget card(Ledger book) =>

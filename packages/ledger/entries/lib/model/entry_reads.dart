@@ -1,6 +1,6 @@
 /// How many times an entry's date or amount has been read: a count of the
 /// work done over the entries, the same on any machine, which the perf
-/// gates hold (review 148). Counted only while asserts run, as in tests:
+/// gates hold. Counted only while asserts run, as in tests:
 /// a release build reads the fields and counts nothing.
 abstract final class EntryReads {
   static var _count = 0;

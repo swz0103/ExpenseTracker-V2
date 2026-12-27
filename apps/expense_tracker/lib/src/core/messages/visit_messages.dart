@@ -2,10 +2,10 @@ import 'package:design/display/date.dart' show formatMd, formatYMd;
 
 import 'tags_messages.dart';
 
-/// What a merchant's card says under 去過 N 次 (review 97, R97-3): the
+/// What a merchant's card says under 去過 N 次: the
 /// latest and the first visit that count today; with none, 還沒去過, and
 /// the [next] 預定 day when there is one. A day of a year not [today]'s
-/// says its year (review 100, R100-6; review 105, R105-6).
+/// says its year.
 String visitsLine({
   required DateTime today,
   DateTime? latest,

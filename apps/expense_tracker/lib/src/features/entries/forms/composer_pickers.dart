@@ -91,13 +91,13 @@ extension ComposerPickers on ComposerState {
   Future<void> chooseDate() async {
     Set<DateTime> marksOf(int year, int month) => {
       // Exception to as-of-today: the date picker marks every day something is
-      // written on, in each month it pages to (review 50 7).
+      // written on, in each month it pages to.
       for (final e in composerLedger.entries.inMonth(year, month)) e.date,
     };
     DayChoices choices(void Function(DateTime) done) => DayChoices(
       selected: form.date,
       // Spending, income and transfers may be 預定, up to the write
-      // rules' limit; shares change hands on the day they do (D25).
+      // rules' limit; shares change hands on the day they do.
       latest: form.mode == ComposeMode.investment
           ? composerLedger.today
           : latestEntryDay(composerLedger.today),
@@ -280,7 +280,7 @@ extension ComposerPickers on ComposerState {
     update(() => form.fillInvoice(scanned));
     // The right code failed: what the left one gives is filled in, and
     // the person is told the items are missing; every field stays theirs
-    // to change (D30).
+    // to change.
     if (scanned.wantsMore) sayNote(InvoiceMessages.filledWithoutItems);
   }
 

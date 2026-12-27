@@ -88,9 +88,9 @@ const _oldJournalSchema = [
 /// made them, and keeps [intents] intents of two postings each in them,
 /// with a month's sum and a note owed for each, and, when [marked], the
 /// journal's mark (at [revision]) and last comparison in its meta: the
-/// journal of postings as a version before D174 left it in the file.
+/// journal of postings as an older version left it in the file.
 /// Tests only (`EncryptedDatabase`'s `keepOldJournal`): the app keeps
-/// no journal (ADR-0014).
+/// no journal.
 void keepOldJournalIn(
   Database db, {
   required int revision,

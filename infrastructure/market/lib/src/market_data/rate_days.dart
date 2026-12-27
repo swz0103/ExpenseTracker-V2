@@ -16,7 +16,7 @@ final class RateDay {
 /// Frankfurter's reply for a run of days (`MarketDataGateway.daysUri`): a
 /// row for each currency and day, how much of it one euro was. The days in
 /// NT$ through the euro's own rate, oldest first, none after [today],
-/// Taipei's (D95). A day without the euro in NT$ is left out: the latest
+/// Taipei's. A day without the euro in NT$ is left out: the latest
 /// has only some of the banks' rates until they have all written. Throws a
 /// [FormatException] for anything else, or when no day is left.
 List<RateDay> readRateDays(Object? decoded, {required BusinessDate today}) {

@@ -253,7 +253,7 @@ void main() {
     return ledger;
   }
 
-  testWidgets('UX-08: a tab, and 設定 on 更多, open a page of their own '
+  testWidgets('a tab, and 設定 on 更多, open a page of their own '
       'name', (tester) async {
     await show(tester);
     for (final tab in ['紀錄', '帳戶']) {
@@ -407,7 +407,7 @@ void main() {
     expect(ledger.reportService.income(2026, 10), 52000);
   });
 
-  testWidgets('a deleted entry can be restored: not asked first (D82)', (
+  testWidgets('a deleted entry can be restored: not asked first', (
     tester,
   ) async {
     final ledger = await show(tester);
@@ -458,7 +458,7 @@ void main() {
   });
 
   testWidgets('a row slid all the way only shows its buttons: nothing is '
-      'deleted (A56, G08)', (tester) async {
+      'deleted', (tester) async {
     final ledger = await show(tester);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
@@ -469,7 +469,7 @@ void main() {
   });
 
   testWidgets('a long press opens the quick menu; 刪除 there deletes at '
-      'once (H2)', (tester) async {
+      'once', (tester) async {
     final ledger = await show(tester);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
@@ -495,7 +495,7 @@ void main() {
   });
 
   testWidgets('改日期 and 變成代墊 open the record to change, on its day or '
-      'on whom it was paid for (H2)', (tester) async {
+      'on whom it was paid for', (tester) async {
     await show(tester);
     await tester.tap(find.byKey(Keys.tab('紀錄')));
     await tester.pumpAndSettle();
@@ -526,7 +526,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.text('週末點心'));
     await tester.pumpAndSettle();
-    // A long press opens the menu; 多選 picks the record (H2).
+    // A long press opens the menu; 多選 picks the record.
     await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
     await tester.pumpAndSettle();
     expect(find.textContaining('已選 1 筆'), findsOneWidget);

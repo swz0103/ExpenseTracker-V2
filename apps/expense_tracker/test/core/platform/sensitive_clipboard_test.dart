@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A recovery code copied is flagged sensitive and taken off the clipboard
-/// after a minute, unless something else was copied since (SEC-12).
+/// after a minute, unless something else was copied since.
 void main() {
   late String? clip;
   late List<String> flagged;

@@ -139,7 +139,7 @@ void main() {
     ]);
   });
 
-  test('AND-11: the channels go with their names', () {
+  test('the channels go with their names', () {
     expect(AndroidNotifications.channels, [
       {'id': 'due', 'name': '到期提醒', 'about': '每天早上一則：扣款、卡費、發票開獎'},
       {'id': 'nudge', 'name': '每日記帳提醒', 'about': '當天還沒記帳時提醒'},

@@ -77,7 +77,7 @@ abstract final class RecurringModule {
   }
 
   /// 定期交易's line on 更多: how many are due, else the next day one
-  /// falls due (with its year when not this year, R95-3), else that none
+  /// falls due (with its year when not this year), else that none
   /// is: an item with no day left to fall due on (ended) says none, never
   /// 下一筆 with no day.
   static String moreDetail(RecurringBook book, {required DateTime today}) {

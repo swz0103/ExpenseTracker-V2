@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * What the background jobs cost, in one place for both ([MarketWorker],
- * [BackupWorker]; AND-05): the network each needs, never while the battery
+ * [BackupWorker]): the network each needs, never while the battery
  * is low, and a failed run tried again after a wait that doubles each time
  * rather than at the next period, or never.
  */
@@ -26,7 +26,7 @@ internal object BackgroundWork {
     const val RETRIES = 3
 
     /**
-     * The market job runs on any network (D40): what it fetches is small,
+     * The market job runs on any network: what it fetches is small,
      * and a stale price makes the figures wrong, which costs more than the
      * data. It still waits out a low battery and backs off after a failure.
      */

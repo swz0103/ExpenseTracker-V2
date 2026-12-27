@@ -201,7 +201,7 @@ void main() {
     expect(identical(Currency.units, Currency.units), isTrue);
   });
 
-  test('the input limits hold at their edge (mutation review 11)', () {
+  test('the input limits hold at their edge', () {
     final twd = Currency('TWD', 0);
     // 10,000 shares are allocated, 10,001 refused.
     final shares = Money(

@@ -148,9 +148,7 @@ void main() {
 
   for (final preview in [false, true]) {
     testWidgets('without a way to save files, the CSV is copied'
-        '${preview ? ': the preview too (review 105, R105-4)' : ''}', (
-      tester,
-    ) async {
+        '${preview ? ': the preview too' : ''}', (tester) async {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -189,7 +187,7 @@ void main() {
     expect(find.text('電子發票'), findsOneWidget);
   });
 
-  testWidgets('UX-06: a way of backing up not set says so in words, not '
+  testWidgets('a way of backing up not set says so in words, not '
       'with a bare !', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

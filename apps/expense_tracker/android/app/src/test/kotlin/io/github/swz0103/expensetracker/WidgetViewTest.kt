@@ -130,7 +130,7 @@ class WidgetViewTest {
     }
 
     // Written on 2026-10-20 with 8,000 due (預定) on the 22nd: that day
-    // the app worked out the month overspent (review 113, R113-1).
+    // the app worked out the month overspent.
     private val due = written.copy(
         ahead = written.ahead + (
             "2026-10-22" to WidgetView.Ahead(
@@ -223,7 +223,7 @@ class WidgetViewTest {
 
     @Test
     fun widgetJsonIsReadOnceForBothKindsAndNotAtAllForNone() {
-        // Review 155 R155-7: 本月概況 and 預算剩多少 both placed read the
+        // 本月概況 and 預算剩多少 both placed read the
         // file once; each kind still gets its own views.
         var reads = 0
         val drawn = mutableListOf<Pair<List<Int>, Boolean>>()

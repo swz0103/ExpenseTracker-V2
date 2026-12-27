@@ -42,7 +42,7 @@ final class SessionStart {
   final int booked;
 
   /// Items marked to book themselves left for the person to confirm
-  /// first (D61), or that cannot be booked by themselves.
+  /// first, or that cannot be booked by themselves.
   final List<HeldBooking> held;
 
   /// The purchases in the inbox booked by themselves; null for none.
@@ -65,7 +65,7 @@ final class SessionResume {
   final int booked;
 
   /// Items marked to book themselves left for the person to confirm
-  /// first (D61), or that cannot be booked by themselves.
+  /// first, or that cannot be booked by themselves.
   final List<HeldBooking> held;
 
   /// The purchases in the inbox booked by themselves; null for none.
@@ -89,7 +89,7 @@ final class LedgerSession {
 
   /// Told when booking by itself fails, from the inbox or what fell due,
   /// and when the check as it opens finds the book not whole, so the
-  /// person hears of it once (D84); none in tests that do not ask.
+  /// person hears of it once; none in tests that do not ask.
   final void Function(QuietStep step)? failed;
 
   /// Keeps the purchases the inbox tells of in the book; what was booked
@@ -118,7 +118,7 @@ final class LedgerSession {
   final Future<UpgradeBackupFailed?> Function({required bool withoutBackup})?
   bringUp;
 
-  /// Before [open]: brings the book up to this version (D19). A book kept
+  /// Before [open]: brings the book up to this version. A book kept
   /// by an earlier version is brought up only once a copy of it is kept;
   /// when that copy cannot be written, the book stays as it was and this
   /// says why, for the person to try again, or to go on [withoutBackup].

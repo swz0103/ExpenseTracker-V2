@@ -66,16 +66,16 @@ final class LoanReading {
   };
 
   /// The month's payment when the loan's terms give one, with what a
-  /// prepayment chose (D145): what is still owed over the months left,
-  /// once there is a count; before it, the loan as taken out (review 53,
-  /// 2): [LoanProgress] decides which (review 158, R158-8).
+  /// prepayment chose: what is still owed over the months left,
+  /// once there is a count; before it, the loan as taken out:
+  /// [LoanProgress] decides which.
   String? repayLine(String Function(int amount) money) {
     final payment = progress.shownPayment;
     if (payment == null) return null;
     final repay = repayOf(loan.repay);
     final line = repay == LoanRepay.principal
         // The period a repayment made now pays, past those held ahead,
-        // as 記一筆還款 drafts it (review 103).
+        // as 記一筆還款 drafts it.
         ? LoansWords.thisMonth(repayName(repay), money(payment))
         : LoansWords.monthly(repayName(repay), money(payment));
     return switch (progress.prepay?.kind) {
@@ -84,8 +84,8 @@ final class LoanReading {
     };
   }
 
-  /// The periods paid by the person's count (D144); none without one. A
-  /// shortened term's months are what its balance leaves (review 82, 3).
+  /// The periods paid by the person's count; none without one. A
+  /// shortened term's months are what its balance leaves.
   String? get periodsLine => switch ((loan.paidPeriods, progress.term)) {
     (final int _, final int term) => LoansWords.periodsPaid(
       '${progress.periodsPaid}',
@@ -94,8 +94,8 @@ final class LoanReading {
     _ => null,
   };
 
-  /// What is paid ahead and held for its payment day (D151), with what
-  /// was prepaid beside it (review 103, 5).
+  /// What is paid ahead and held for its payment day, with what
+  /// was prepaid beside it.
   String? aheadLine(String Function(int amount) money) {
     final ahead = progress.paidAhead;
     if (ahead <= 0) return null;

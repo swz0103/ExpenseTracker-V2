@@ -61,7 +61,7 @@ abstract final class BudgetsModule {
               final today = book.today;
               final status = book.service.wholeStatus(today.year, today.month);
               // Dotted while 隱藏金額 is on, and read out so too, as every
-              // figure of the book (review 116, R116-2).
+              // figure of the book.
               final shown = Shown(more.book.amountsHidden);
               return ToolButton(
                 glyph: Glyph.gauge,

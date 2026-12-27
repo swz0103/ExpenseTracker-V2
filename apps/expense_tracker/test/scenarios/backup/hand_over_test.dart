@@ -104,7 +104,7 @@ void main() {
   });
 
   test('a file chosen in Big5 is read as Big5; one of neither is said to '
-      'be unreadable (N4)', () async {
+      'be unreadable', () async {
     // 日期 in Big5 (cp950): A4 E9, B4 C1.
     final big5 = File('${directory.path}/big5.csv')
       ..writeAsBytesSync([0xA4, 0xE9, 0xB4, 0xC1]);

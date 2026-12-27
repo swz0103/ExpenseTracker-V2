@@ -379,8 +379,7 @@ class SettingsPage extends StatelessWidget {
   /// the app's book with the backup manager's files.
   List<Widget> _contributed(SettingsDestination part) {
     final modules = _modules;
-    // The preview keeps no file: none, so 匯出 copies, and 匯入 is pasted
-    // (review 105, R105-4).
+    // The preview keeps no file: none, so 匯出 copies, and 匯入 is pasted.
     final book = LedgerBook(
       ledger,
       files: filesOf(services.backupManager),

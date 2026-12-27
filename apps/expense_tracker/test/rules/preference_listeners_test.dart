@@ -6,7 +6,7 @@ import '../support/layout.dart';
 
 import 'ledger_listeners_test.dart' show codeOf;
 
-/// Nothing follows every setting (review 32, 3.3b): no part of the saved
+/// Nothing follows every setting (3.3b): no part of the saved
 /// choices (`SavedState`: the app's `Preferences` and each feature's) is a
 /// `Listenable` as a whole, so the type itself refuses
 /// `listenable: preferences` and `preferences.addListener`; each page or

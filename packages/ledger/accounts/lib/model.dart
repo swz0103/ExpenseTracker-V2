@@ -1,8 +1,7 @@
-/// What an account is (D142): the record the app keeps for each account,
+/// What an account is: the record the app keeps for each account,
 /// shared with the modules; and a category, with a new book's starters
-/// (D143: the import module adds both); and a loan's terms, kept by
-/// account id, never on the account, with what the book says of the loan
-/// (review 86, R86-4).
+/// (the import module adds both); and a loan's terms, kept by
+/// account id, never on the account, with what the book says of the loan.
 library;
 
 export 'model/account.dart';

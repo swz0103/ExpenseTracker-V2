@@ -17,7 +17,7 @@ import 'undo.dart';
 
 /// Changes across many entries at once: a category or an account for
 /// those picked, and a tag or a merchant renamed everywhere, each one
-/// change with its undo (D82). Reached through `EntryCommands`.
+/// change with its undo. Reached through `EntryCommands`.
 final class EntryBulkEdits {
   EntryBulkEdits({
     required this._context,
@@ -50,7 +50,7 @@ final class EntryBulkEdits {
   final EntryValidator _validator;
 
   /// Puts the spending or income among [entries] under [name], and the
-  /// refunds of that spending with it (D126). Splits, refunds, entries of
+  /// refunds of that spending with it. Splits, refunds, entries of
   /// the other kind and those the ledger would refuse (kept by an older
   /// version, before a rule) keep their own.
   int recategorize(Iterable<Entry> entries, String name) {
@@ -70,10 +70,10 @@ final class EntryBulkEdits {
 
   /// Moves the spending and income among [entries] to [id], an account in
   /// the same currency, and the refunds of that spending that went back
-  /// where it was paid with it (D126). Entries the ledger would refuse
+  /// where it was paid with it. Entries the ledger would refuse
   /// there, such as instalment purchases off a card, stay where they are.
   /// Returns how many of [entries] moved, as a list counts what was
-  /// picked: not the transfers moved along with a spending (R159-2).
+  /// picked: not the transfers moved along with a spending.
   int moveToAccount(Iterable<Entry> entries, String id) {
     final moved = <Entry>[];
     var picked = 0;
@@ -88,7 +88,7 @@ final class EntryBulkEdits {
   }
 
   /// Whether [moveToAccount] would move any of [entries] to [id]: else it
-  /// is not offered (A56, G35).
+  /// is not offered.
   bool movesToAccount(Iterable<Entry> entries, String id) =>
       entries.any((e) => _onAccount(e, id).isNotEmpty);
 
@@ -112,7 +112,7 @@ final class EntryBulkEdits {
   }
 
   /// Renames or merges a tag across every entry; an empty [to] removes it.
-  /// The [Undo] puts back the entries and the budgets as they were (D82),
+  /// The [Undo] puts back the entries and the budgets as they were,
   /// those changed again since left as they are.
   Undo renameTag(String from, String to) {
     final budgets = _budgets.all;
@@ -130,7 +130,7 @@ final class EntryBulkEdits {
     }
     // In place, so the order written stays and with it the cover (the
     // first tag of the latest entry); merged into one there, once, where
-    // first (review 94, R94-4).
+    // first.
     Entry? retagged(Entry e) => e.tags.contains(from)
         ? e.withLabels(
             tags: {
@@ -170,7 +170,7 @@ final class EntryBulkEdits {
   /// Renames or merges a merchant across every entry, and the recurring
   /// items that book it, so the next booking writes the new name; an
   /// empty [to] clears it. The [Undo] puts back the entries and the
-  /// recurring items as they were (D82).
+  /// recurring items as they were.
   Undo renameMerchant(String from, String to) {
     final book = EntryImages();
     final trash = EntryImages();
@@ -199,8 +199,8 @@ final class EntryBulkEdits {
   }
 
   /// Marks the entry of each of [marking]'s ids as booked from a line
-  /// read as spending (review 88, R88-1): only the mark, on the entry as
-  /// the book holds it now, not as it was read (review 94, R94-3); one
+  /// read as spending: only the mark, on the entry as
+  /// the book holds it now, not as it was read; one
   /// already marked is left. Each marked, with what it replaced.
   List<(Entry, Entry)> mark(List<Entry> marking) => [
     for (final e in marking)
@@ -235,7 +235,7 @@ final class EntryBulkEdits {
         continue;
       }
       // Deleted since: unmarked in the trash too, so a restore brings it
-      // back as it was (review 97, R97-4); one changed there is told.
+      // back as it was; one changed there is told.
       final trashed = _trash.changeEntries(
         (e) => identical(e, now) ? was : null,
       );

@@ -30,7 +30,7 @@ final class LendFields {
   List<Widget> build() {
     final person = _f.to.isEmpty ? null : _f.ledger.account(_f.to);
     final owed = _f.owedNow;
-    // What they owe is in their own currency (review 42 #2).
+    // What they owe is in their own currency.
     String theirs(int v) => _f.ledger.orDots(amountIn(v, _f.toCurrency));
     final name = person?.name ?? Words.addPerson;
     final String sub;

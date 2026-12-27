@@ -81,7 +81,7 @@ void main() {
     expect(twoDigits(12), '12');
   });
 
-  test('R138-5: the first day of its month and of the month after, '
+  test('the first day of its month and of the month after, '
       'over a year\'s end', () {
     expect(BusinessDate(2026, 3, 31).monthStart, BusinessDate(2026, 3, 1));
     expect(BusinessDate(2026, 3, 1).monthStart, BusinessDate(2026, 3, 1));

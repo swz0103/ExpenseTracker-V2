@@ -190,7 +190,7 @@ void main() {
     expect(find.text('這個月沒有定期交易'), findsOneWidget);
   });
 
-  testWidgets('R87-1: a day before the first open month offers nothing to '
+  testWidgets('a day before the first open month offers nothing to '
       'book and is not 到期', (tester) async {
     big(tester);
     final book = FakeBook(
@@ -211,11 +211,11 @@ void main() {
     await showMain(tester, only);
     expect(find.textContaining('到期'), findsNothing);
     expect(find.text('入帳'), findsNothing);
-    // Nothing to book: not 過了 11 天 (R90-4).
+    // Nothing to book: not 過了 11 天.
     expect(find.textContaining('過了'), findsNothing);
   });
 
-  testWidgets('R87-4: a day\'s 合計 is its spending, its income apart, and '
+  testWidgets('a day\'s 合計 is its spending, its income apart, and '
       'both are said in words', (tester) async {
     big(tester);
     final semantics = tester.ensureSemantics();
@@ -243,7 +243,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('R95-5: a day\'s 合計 leaves out an item let go, as 本月合計 '
+  testWidgets('a day\'s 合計 leaves out an item let go, as 本月合計 '
       'does', (tester) async {
     big(tester);
     await showMain(

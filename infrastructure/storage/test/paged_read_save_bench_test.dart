@@ -1,4 +1,4 @@
-// Review 160 R160-1 (WP12-B): how long a save on the screen's isolate
+// How long a save on the screen's isolate
 // takes while a paged read (a backup) reads the book on its worker, for
 // each page size asked, beside the same saves with no read. A bench, not
 // a gate: times on a shared host. Run it with
@@ -41,7 +41,7 @@ void main() {
         StorageKey.random(),
       );
       addTearDown(store.close);
-      // About the size of an entry as the app keeps it (review 160 p3).
+      // About the size of an entry as the app keeps it.
       final body = '{"amount":12345,"note":"${'x' * 180}"}';
       store.write((w) {
         for (var i = 0; i < records; i++) {

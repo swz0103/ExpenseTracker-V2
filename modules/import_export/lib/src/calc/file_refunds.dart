@@ -25,15 +25,14 @@ final class FileRefunds {
   final _refunded = <String, int>{};
 
   /// The refunds read, by the id of the spending each gives back to, in
-  /// the order read: not a pass over the lines read a refund (R86-2).
+  /// the order read: not a pass over the lines read a refund.
   final _refundsRead = <String, List<Entry>>{};
 
   /// The spending a refund without a 退款對象 may take back, by account
   /// (`(account, null)`) and by account and shop (`(account, shop)`):
   /// the book's, then this file's as each is read, the oldest day first
   /// and in that order within a day. Made once, on the first such refund,
-  /// so a file of refunds is not a pass over the book a line (review 86,
-  /// R86-2).
+  /// so a file of refunds is not a pass over the book a line.
   Map<(String, String?), _ByDay>? _spendingIndex;
 
   /// Notes [e], made of a line of the file.
@@ -76,8 +75,8 @@ final class FileRefunds {
       at = spent.lastKeyBefore(at)
     ) {
       for (final e in spent[at]!) {
-        // Never the spending a positive 支出 was booked as (review 105,
-        // R105-1): that line's, not a purchase to take back.
+        // Never the spending a positive 支出 was booked as:
+        // that line's, not a purchase to take back.
         if (!_matches.readAsSpending(e) && left(e) >= amount) return e;
       }
     }

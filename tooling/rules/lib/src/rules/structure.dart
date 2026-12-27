@@ -149,7 +149,7 @@ final class TestsExist extends Rule {
     }
     // A ledger subject package or a module: every file of its lib/,
     // folders and all; of a module, not its entry files, which only
-    // export (ADR-0016).
+    // export.
     final ledgerPackages = {
       for (final path in paths)
         if (ledgerPackageOf(path) ?? modulePackageOf(path) case final pkg?) pkg,
@@ -263,7 +263,7 @@ final class _Records extends RecursiveAstVisitor<void> {
 /// step is spelled once and one fault never splits into two rows of
 /// 設定 › 關於 › 診斷; and a caught error is recorded with its catch's
 /// stack trace (`catch (error, stack)`), so the diagnostics a person
-/// sends say where it came from (review 115 R115-4).
+/// sends say where it came from.
 ///
 /// Known noise: only calls written `ErrorLog.instance.record`,
 /// `….log.record` or `….looks.record` are read; a label held in a
@@ -313,7 +313,7 @@ final class _Declarations extends RecursiveAstVisitor<void> {
 /// most [functionGuide] lines, from its signature to its closing brace,
 /// unless a comment right above it (or among its doc comment and
 /// annotations) says why it is one: `// Exception to function length:
-/// <why>` (ARC-04). Split by what it does, not to land just under the
+/// <why>`. Split by what it does, not to land just under the
 /// guide.
 ///
 /// Known noise: a long table or switch that is data, not steps, counts

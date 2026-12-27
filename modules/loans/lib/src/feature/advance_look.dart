@@ -9,7 +9,7 @@ import '../model/words.dart';
 
 /// How long [oldest], the oldest sum still owed, has waited, in words:
 /// 最久 3 天, 今天借出, or 期初就欠 for what was owed from the start, whose
-/// day is not known (R136-2); none for a sum dated ahead (R136-6).
+/// day is not known; none for a sum dated ahead.
 String? oldestAge(DateTime today, Entry oldest) {
   final day = TransferDrafts.lentOn(oldest);
   if (day == null) return LoansWords.sinceStart;
@@ -22,7 +22,7 @@ String? oldestAge(DateTime today, Entry oldest) {
 
 /// The one lent first of [owed], sums still owed by one person or more;
 /// null without any. What was owed from the start came before every
-/// other, though no day is known for it (R136-2).
+/// other, though no day is known for it.
 Entry? oldestOwed(Iterable<Entry> owed) {
   Entry? oldest;
   for (final sum in owed) {

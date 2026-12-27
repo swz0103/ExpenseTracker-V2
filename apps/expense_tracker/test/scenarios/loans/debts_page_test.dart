@@ -9,7 +9,7 @@ import '../../support/seeded_book.dart' show emptyBook;
 
 /// 代墊與借貸's loan card: its bar is read as 已還 and a percent, and the
 /// card as its name, what is owed, what was borrowed and that share
-/// (review 16: progress semantics, the loan's bar). And its people: 收回
+/// (progress semantics, the loan's bar). And its people: 收回
 /// on a row, 幫某人付錢 under them and 已結清 for the rest.
 void main() {
   testWidgets('a loan\'s bar is read as 已還 N%, as the card says it', (
@@ -38,7 +38,7 @@ void main() {
     );
   });
 
-  testWidgets('review 58, 1: the demo friend owing 3,200 from the start '
+  testWidgets('the demo friend owing 3,200 from the start '
       'is not 沒有欠款, and what they owe adds up', (tester) async {
     final ledger = demoLedger();
     final owed = ledger.reportService.owedBy('lent');

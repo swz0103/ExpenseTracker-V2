@@ -151,7 +151,7 @@ final class ReminderSettings extends SavedState<ReminderTopic> {
   /// under (a `NameId`), so a tag cannot be matched by guessing a name.
   /// Made at its first use and kept sealed; while the Keystore will not
   /// seal, kept plain as the other private fields are, so it stays the
-  /// same from one start to the next (review 37), and sealed once it can
+  /// same from one start to the next, and sealed once it can
   /// be. Notices showing from before it was made are taken away once,
   /// their tags no longer wanted; [budgetAlerted] keeps them from coming
   /// again.

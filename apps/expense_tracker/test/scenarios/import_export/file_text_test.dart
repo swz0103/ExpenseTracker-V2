@@ -91,7 +91,7 @@ final class _Choosing implements BackupManager {
   Future<String> restoreAnother() => _rest.restoreAnother();
 }
 
-/// N4: a file is read as UTF-8 or Big5 ([readFileText]); one that is
+/// A file is read as UTF-8 or Big5 ([readFileText]); one that is
 /// neither is said so, and nothing is read.
 void main() {
   const csv = '日期,類型,金額,帳戶,分類\n2026-10-01,支出,120,隨身現金,飲食日常\n';
@@ -122,8 +122,9 @@ void main() {
     expect(find.textContaining('匯入 1 筆'), findsNothing);
   });
 
-  testWidgets('a file over the import cap is said so, and nothing is read '
-      '(review 60)', (tester) async {
+  testWidgets('a file over the import cap is said so, and nothing is read', (
+    tester,
+  ) async {
     await choose(
       tester,
       const TextRead(csv, TextEncoding.utf8),

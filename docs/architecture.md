@@ -57,8 +57,8 @@ flowchart TB
 
 - `packages/*` 是純 Dart、不碰平台；例外是 `packages/shell`（畫面的擴充點）與 `packages/design`（設計系統），兩者是 Flutter 套件。
 - 不需要帳本狀態的計算一律放 `packages/domain`，App 只呼叫。
-- `modules/*` 是功能模組，各自是一個 Flutter 套件：頁面只經擴充點接上 App，App 的其餘部分只 import 模組的入口檔，內部在 `lib/src/`（[ADR-0016](adr/0016-module-entry-files.md)）；怎麼接見 [模組怎麼接上 App](architecture/modules.md)。
-- 誰可以列誰由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定；模組不能列別的模組（[D132](decisions.md#d132)）。
+- `modules/*` 是功能模組，各自是一個 Flutter 套件：頁面只經擴充點接上 App，App 的其餘部分只 import 模組的入口檔，內部在 `lib/src/`；怎麼接見 [模組怎麼接上 App](architecture/modules.md)。
+- 誰可以列誰由 `tooling/architecture_checks/test/package_dependencies_test.dart` 的表決定；模組不能列別的模組。
 - 套件不碰平台、各 lockfile 版本一致，也由 `tooling/architecture_checks` 檢查。
 
 ## 細節頁
@@ -99,7 +99,7 @@ flowchart TB
 | `time/` | `AppClock`：讀時間的唯一地方 | — |
 | `diagnostics/` | `ErrorLog`（去識別化、堆疊、批次寫入）、`UnhandledErrors`（未處理錯誤）、`ErrorSteps`、`PerformanceMonitor` | time |
 | `charts/` | 圖表 | formatting |
-| `ledger/` | 帳本，見 [帳本](architecture/ledger.md)；Flutter 只用 `foundation`（[ADR-0012](adr/0012-ledger-stays-in-the-app.md)） | formatting、diagnostics、time |
+| `ledger/` | 帳本，見 [帳本](architecture/ledger.md)；Flutter 只用 `foundation` | formatting、diagnostics、time |
 | `platform/` | 偏好設定、背景同步工作、開帳、隱私 | ledger、formatting、diagnostics、time |
 | `messages/` | 告訴使用者的帳本數值與問題，以及手機回覆的結果（掃描、檢查更新） | ledger、formatting、platform |
 | `navigation/` | `Nav`、`AppRoute`、`AppRoutes`（設定頁可帶搜尋到的 `SettingTopic`） | ledger、platform、formatting |
@@ -109,7 +109,7 @@ flowchart TB
 
 **功能**（`features/<功能>/`）：
 
-- `model/` 是資料與計算：不碰畫面，只拿帳本中用到的部分（[ADR-0013](adr/0013-models-take-what-they-use.md)）。
+- `model/` 是資料與計算：不碰畫面，只拿帳本中用到的部分。
 - `forms/` 是表單與面板，別的功能可以打開。
 - `ui/` 是頁面，只給自己和 `app/` 用。
 - 功能之間不能互相需要（含間接）。
@@ -144,7 +144,7 @@ flowchart TB
 | 每頁 48 dp、有名稱、念成按鈕就按得下；文字 4.5:1；200% 字級不溢出 | `test/rules/accessibility_test.dart`（400 dp）、`layout_*_test.dart`（320／360 dp 的 100% 那輪同時檢查點擊範圍與對比） |
 | 捕捉的錯誤要記錄或說明；訊息不含原始例外與帳本資料 | `test/rules/error_rules_test.dart` |
 | 同一件事全 App 同一個說法（用詞表） | `test/rules/glossary_rules_test.dart` |
-| `Ledger` 的直接成員不超過 [ADR-0008](adr/0008-ledger-aggregates.md) 列的那些 | `test/rules/ledger_members_test.dart` |
+| `Ledger` 的直接成員不超過[帳本](architecture/ledger.md#直接成員)列的那些 | `test/rules/ledger_members_test.dart` |
 | 從未被測試執行的類別與函式只准變少 | `tooling/architecture_checks/bin/declaration_coverage.dart`（CI） |
 | 每個套件的行覆蓋率不低於 `tooling/coverage_floors.json`；沒有任何測試載入的 `lib/` 檔案以 0 計入並列出 | `tooling/architecture_checks/bin/check_coverage.dart`（CI） |
 | 被排除在分析之外的路徑都有 PR 檢查 | `exclusions_test` |

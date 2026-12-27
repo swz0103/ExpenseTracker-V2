@@ -5,7 +5,7 @@ import 'package:core/foundation_values.dart';
 import 'package:domain/data_exchange.dart';
 import 'package:test/test.dart';
 
-/// R12: CSV text and ministry files made at random and mutated (seeded).
+/// CSV text and ministry files made at random and mutated (seeded).
 /// Reading only ever refuses with a FormatException, whatever it is
 /// given; what it reads writes back and reads again the same; invoices
 /// come once each, oldest first; every date read is from 1950 on. A few

@@ -84,8 +84,7 @@ class HoldingTradeRow extends StatelessWidget {
   });
 
   /// The row of the trade [e]. While amounts are hidden its shares and
-  /// price are dotted too: one times the other gives the amount back
-  /// (review 108, R108-7).
+  /// price are dotted too: one times the other gives the amount back.
   factory HoldingTradeRow.of(
     Entry e, {
     Key? key,
@@ -190,8 +189,7 @@ class HoldingTradeRow extends StatelessWidget {
     color: color,
     // The amount beside the words while both have room, and under them
     // when not, as with a large book's figures or large text: beside them
-    // it leaves a day such as 2025/3/12 or a count such as 100 股 none
-    // (review 128).
+    // it leaves a day such as 2025/3/12 or a count such as 100 股 none.
     body: Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,

@@ -5,7 +5,7 @@ import '../../../core/diagnostics/error_steps.dart';
 import 'drive_backup.dart';
 import 'phone_backup.dart' show FolderFile, sealedBefore;
 
-/// The backups sealed with keys a reset has since replaced (D15): their
+/// The backups sealed with keys a reset has since replaced: their
 /// headers carry the old keyring, which the old recovery code and
 /// password still open. Found after a reset of the keys, listed with
 /// their dates, and taken away only once the person confirms.

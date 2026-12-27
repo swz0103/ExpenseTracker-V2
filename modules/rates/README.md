@@ -12,7 +12,7 @@
 
 ## 對外入口
 
-程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔（[ADR-0016](../../docs/adr/0016-module-entry-files.md)），由 `package_dependencies_test` 守住。
+程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔，由 `package_dependencies_test` 守住。
 
 | 入口 | 給誰 | 匯出（`lib/src/` 下） |
 | --- | --- | --- |
