@@ -54,7 +54,7 @@ final class _Counted implements LeavingCopies {
   }
 }
 
-/// Review 144 R144-2 (WP4-L10): leaving the app with a change read the
+/// Leaving the app with a change read the
 /// whole book three times, once for each of the copy for Android's own
 /// backup, the outbox's backup with the photos and its copy for Drive
 /// without them; now once, for all three.

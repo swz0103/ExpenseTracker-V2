@@ -43,7 +43,7 @@ void main() {
       '2026-10-03,,-5,現金,,,,,,\n',
       fallback: 'cash',
       // Lines with no 類型: read as the person said their positive amounts
-      // are income (D155; review 110, R110-1).
+      // are income.
       reading: UntypedReading.income,
     );
     expect(found.problems, [
@@ -150,7 +150,7 @@ void main() {
   test('a refund with no 退款對象 takes back the latest spending of its '
       'account up to its day with enough left, the same shop\'s first; of '
       'one day\'s, the first written, the book\'s before the file\'s; '
-      'spending read after the first refund is found too (R86-2)', () {
+      'spending read after the first refund is found too', () {
     Entry spent(String id, int day, String shop, {String account = 'cash'}) =>
         Entry(
           id: id,
@@ -209,7 +209,7 @@ void main() {
   });
 
   test('every transfer with a fee into a loan books it as the interest '
-      'the book last booked for it (R86-2)', () {
+      'the book last booked for it', () {
     final book = FakeBook(
       categories: [
         Category('房貸利息', 'other', 1),
@@ -240,7 +240,7 @@ void main() {
     expect([for (final e in found.entries) e.feeAs], ['房貸利息', null, '房貸利息']);
   });
 
-  test('review 91, R91-7: the latest dated interest, not the latest '
+  test('the latest dated interest, not the latest '
       'written', () {
     Entry paid(String id, DateTime day, String feeAs) => Entry(
       id: id,

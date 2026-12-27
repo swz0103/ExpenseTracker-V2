@@ -1,4 +1,4 @@
-/// D84: what Drive answered stays in the diagnostics; the person reads a
+/// What Drive answered stays in the diagnostics; the person reads a
 /// sentence.
 library;
 

@@ -1,5 +1,5 @@
 # Stricter than the SDK default for packages written for the new
-# architecture (ADR-0001), on top of Flutter's recommended lints.
+# architecture, on top of Flutter's recommended lints.
 include: package:flutter_lints/flutter.yaml
 
 analyzer:

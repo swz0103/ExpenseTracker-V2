@@ -132,7 +132,7 @@ void main() {
   });
 
   test('a recurring item is found by its amount as a record is, but not '
-      'while amounts are hidden (A56, G07)', () {
+      'while amounts are hidden', () {
     final book = bookOf();
     final typed = '${gym.amount}';
     expect(

@@ -1,6 +1,6 @@
-/// Review 31 finding 3: the photo the camera left while the phone closed
+/// The photo the camera left while the phone closed
 /// the app is taken back for the next entry; one that cannot be is
-/// recorded and told (D84), not lost without a word.
+/// recorded and told, not lost without a word.
 library;
 
 import 'dart:io';

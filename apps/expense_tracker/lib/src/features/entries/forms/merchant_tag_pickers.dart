@@ -42,7 +42,7 @@ class _MerchantPickerState extends State<MerchantPicker> {
   @override
   Widget build(BuildContext context) {
     final typed = _text.text.trim();
-    // Matched as 紀錄's search matches (review 67 #4).
+    // Matched as 紀錄's search matches.
     final key = searchKey(typed);
     final matches = [
       for (final name in widget.known)

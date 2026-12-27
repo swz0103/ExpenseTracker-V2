@@ -10,11 +10,11 @@ import '../model/transfer_drafts.dart';
 ///
 /// What they owed from the start, [opening], is the oldest sum. A payback
 /// goes to the sums it was ticked against ([Entry.settles], 對方還錢;
-/// [TransferDrafts.openingSettled] for what was owed from the start, review
-/// 62, 5), then to the oldest still owed; what is left over waits for the
+/// [TransferDrafts.openingSettled] for what was owed from the start),
+/// then to the oldest still owed; what is left over waits for the
 /// sums paid for them later. Those paid off are left out. Newest first, and
 /// last what they owed from the start and still owe
-/// ([TransferDrafts.openingOwed], review 58, 1), dated [today] when nothing
+/// ([TransferDrafts.openingOwed]), dated [today] when nothing
 /// has moved since.
 List<(Entry, int)> owedSums(
   String person, {
@@ -36,7 +36,7 @@ List<(Entry, int)> owedSums(
     credit = 0;
   }
   // The oldest sum that may still be owed: those before it are paid off, so
-  // each payback starts there (review 62, 10).
+  // each payback starts there.
   var oldest = 0;
   int take(String id, int most) {
     final taken = most < left[id]! ? most : left[id]!;
@@ -72,7 +72,7 @@ List<(Entry, int)> owedSums(
     if (openingLeft > 0)
       (
         // Dated for its order only, the oldest: no day is known for it, and
-        // TransferDrafts.lentOn gives none (R136-2).
+        // TransferDrafts.lentOn gives none.
         TransferDrafts.openingOwed(
           person,
           date: moves.isEmpty ? today : moves.first.date,

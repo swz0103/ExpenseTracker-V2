@@ -44,10 +44,10 @@ enum ExchangeColumn<C extends CellCodec> {
   home<AmountCell>(homeAmountColumn, AmountCell()),
   costing<CostCell>('成本算法', CostCell()),
 
-  /// A sale closing a position opened the same day (D6).
+  /// A sale closing a position opened the same day.
   dayTrade<FlagCell>('當沖', FlagCell()),
 
-  /// What the entry is besides its kind (D52).
+  /// What the entry is besides its kind.
   mark<MarkCell>('標記', MarkCell()),
 
   /// The entry's own id, which the next three name.
@@ -63,7 +63,7 @@ enum ExchangeColumn<C extends CellCodec> {
   recurring<TextCell>('定期', TextCell()),
 
   /// The id of the entry's account: what tells two accounts of one name
-  /// apart, such as a NT$ and a US$ account both called 國泰 (COR-01).
+  /// apart, such as a NT$ and a US$ account both called 國泰.
   accountId<TextCell>('帳戶編號', TextCell()),
 
   /// The id of a transfer's receiving account, as [accountId].
@@ -78,7 +78,7 @@ enum ExchangeColumn<C extends CellCodec> {
 
   final String name;
 
-  /// What other apps call the column (A56, G23): read in a file without
+  /// What other apps call the column: read in a file without
   /// one of its own [name], never written.
   final Set<String> also;
   final C cell;
@@ -88,7 +88,7 @@ enum ExchangeColumn<C extends CellCodec> {
 /// The column of the app's CSV that holds an entry's worth in NT$ where
 /// its account's currency is another (a foreign spending, or a refund of
 /// one): the one name the file's header, its reader and what is said of
-/// a row all use (review 18). A file format's word, kept as it was
+/// a row all use. A file format's word, kept as it was
 /// written so files written before read back, whatever the screens say.
 const homeAmountColumn = '台幣金額';
 

@@ -75,7 +75,7 @@ void main() {
     await sweepReceipts(Directory('${files.path}/none'), const {});
   });
 
-  test('review 49 3: a copy cut short in before-restore/ is cleared at start, '
+  test('a copy cut short in before-restore/ is cleared at start, '
       'a whole one kept', () async {
     final files = Directory.systemTemp.createTempSync('r49-3-');
     addTearDown(() => files.deleteSync(recursive: true));

@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets('a switch off is an empty ring: its tick shows only while it '
-      'is on (A56, G37)', (tester) async {
+      'is on', (tester) async {
     for (final on in [false, true]) {
       await tester.pumpWidget(
         MaterialApp(

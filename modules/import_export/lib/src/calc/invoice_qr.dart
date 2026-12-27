@@ -133,7 +133,7 @@ final class InvoiceQr {
   /// 「乾電池 等 3 項 發票 AB12345678」, as an imported invoice's note.
   /// While items are still on the right code, which could not be read
   /// ([wantsMore]), it names the seller and says the items are missing:
-  /// 「乾電池 發票 AB12345678 · 統編 12345678 · 品項未讀到」 (D30).
+  /// 「乾電池 發票 AB12345678 · 統編 12345678 · 品項未讀到」.
   String get note => invoiceNote(
     [for (final item in items) item.name],
     number,

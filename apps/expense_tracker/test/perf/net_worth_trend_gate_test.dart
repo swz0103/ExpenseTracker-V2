@@ -10,7 +10,7 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
-/// 淨資產走勢 (D209, roadmap stage 4) reads the net worth of many days at
+/// 淨資產走勢 (roadmap stage 4) reads the net worth of many days at
 /// once: each month's end over ten years (全部) and each day of the last
 /// month (1月). Before its page is built, this gate holds what that costs
 /// after an ordinary save, at 100,000 entries against 3,600, on the

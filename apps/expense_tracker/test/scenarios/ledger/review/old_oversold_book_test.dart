@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'awkward_book.dart';
 
 /// A book an older version kept with a sale of more shares than were held
-/// (`oversold`, left out as it is read, D47): a change beside it is held
+/// (`oversold`, left out as it is read): a change beside it is held
 /// only to what it makes short itself. A valid trade is kept; a short one
 /// is refused as the write rules refuse it ([RecordRefused]), never with
 /// the old sale's [OversoldTrade].

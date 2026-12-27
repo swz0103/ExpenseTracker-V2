@@ -39,8 +39,8 @@ import '../support/places.dart' show go;
 
 const _password = 'correct horse battery';
 
-/// The whole app behind its one lock gate, on a real encrypted ledger
-/// (work package 3.1): what is on screen when the ledger locks, the path
+/// The whole app behind its one lock gate, on a real encrypted ledger:
+/// what is on screen when the ledger locks, the path
 /// a shortcut, the widget or a notification takes, the cover while away,
 /// screenshots, and a restore given up.
 void main() {
@@ -69,7 +69,7 @@ void main() {
   });
 
   /// Lets real work (files, key derivation, the book loading) finish:
-  /// polled until [done] holds and no longer (review 54 #10), then the
+  /// polled until [done] holds and no longer, then the
   /// screen given its moment to draw what came of it. The made-up clock
   /// moves on a millisecond at each poll: a lock as the app leaves runs
   /// on a timer of it, which a poll that never moved it left waiting the
@@ -159,7 +159,7 @@ void main() {
   const noteWords = '提示：已記下 7-ELEVEN 45';
 
   testWidgets('locking leaves nothing of the ledger on screen or in the '
-      'tree: a sheet, a pushed page, a dialog and a note all go (SEC-05)', (
+      'tree: a sheet, a pushed page, a dialog and a note all go', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -222,7 +222,7 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
   });
 
-  group('ways in (F43)', () {
+  group('ways in', () {
     testWidgets('a widget or notification tap on a locked ledger shows the '
         'lock screen only; after unlocking, the form asked for opens', (
       tester,
@@ -291,7 +291,7 @@ void main() {
     });
   });
 
-  group('a screen left open over midnight (review 16)', () {
+  group('a screen left open over midnight', () {
     // 2026-10-31 23:59 UTC (this clock stands in UTC): two minutes on is
     // 11-01, another month.
     late FixedClock clock;
@@ -318,7 +318,7 @@ void main() {
     });
   });
 
-  group('coming back with an item due (ARC-04)', () {
+  group('coming back with an item due', () {
     // 2026-11-04 23:58 UTC (this clock stands in UTC); three minutes away
     // makes it 11-05 00:01, the day the item falls due.
     late FixedClock clock;
@@ -364,7 +364,7 @@ void main() {
       expect(booked(ledger), 1);
     });
 
-    testWidgets('review 47 4: left open over midnight, the day due is '
+    testWidgets('left open over midnight, the day due is '
         'booked by itself', (tester) async {
       await setUpLedger(tester);
       await root(tester);
@@ -427,7 +427,7 @@ void main() {
       expect(booked(ledger), 1);
     });
 
-    // Review 147 MED-2: what was booked on the book being copied for new
+    // What was booked on the book being copied for new
     // keys, after the copy read it, was lost with the old store; with
     // it, a confirmation the inbox let go.
     for (final midnight in [false, true]) {
@@ -490,7 +490,7 @@ void main() {
     }
   });
 
-  group('away (SEC-07)', () {
+  group('away', () {
     testWidgets('off the screen the ledger is covered at once; back within '
         'the time it shows again as it was', (tester) async {
       await setUpLedger(tester);
@@ -565,9 +565,7 @@ void main() {
     });
 
     testWidgets('with 立即 the ledger closes as the app leaves, while it is '
-        'still away, and nothing goes wrong on the way (SEC-08)', (
-      tester,
-    ) async {
+        'still away, and nothing goes wrong on the way', (tester) async {
       await setUpLedger(tester);
       await root(tester);
       await untilBook(tester);
@@ -594,7 +592,7 @@ void main() {
   });
 
   testWidgets('screenshots are kept off whatever shows while no ledger is '
-      'open, and allowed over the open ledger unless 禁止截圖 is on (SEC-08)', (
+      'open, and allowed over the open ledger unless 禁止截圖 is on', (
     tester,
   ) async {
     final told = <bool>[];
@@ -613,7 +611,7 @@ void main() {
   });
 
   testWidgets('a restore from settings given up reopens the ledger on the '
-      'page it was started from, with no unlocking (F92)', (tester) async {
+      'page it was started from, with no unlocking', (tester) async {
     await setUpLedger(tester);
     await root(tester);
     await untilBook(tester);
@@ -636,12 +634,13 @@ void main() {
   });
 
   testWidgets('a book that fails its check is told once a book: not again '
-      'at an unlock, again once new keys put another book in place '
-      '(review 33)', (tester) async {
+      'at an unlock, again once new keys put another book in place', (
+    tester,
+  ) async {
     const note = '帳本健檢沒有通過，可在診斷匯出詳細資料';
     await setUpLedger(tester);
     // An entry paid from an account the book does not have, in a book
-    // at this version: book step 9 (D153) would move it to 找不到的帳戶.
+    // at this version: book step 9 would move it to 找不到的帳戶.
     (startup.state as Ready).vault.store.write((w) {
       markCurrent(w);
       w.put(
@@ -694,7 +693,7 @@ void main() {
     expect(find.text(note), findsOneWidget);
   });
 
-  group('a new recovery code (review 135 MED-1, LOW-1)', () {
+  group('a new recovery code', () {
     File unseen() => File('${directory.path}/recovery-unseen');
 
     testWidgets('a lock before 存好了 keeps it for the next unlock; put '
@@ -754,7 +753,7 @@ void main() {
     });
 
     testWidgets('a lock that waits for a reset of the keys says so on the '
-        'cover (review 141 LOW-4)', (tester) async {
+        'cover', (tester) async {
       await setUpLedger(tester);
       await root(tester);
       await untilBook(tester);
@@ -798,7 +797,7 @@ void main() {
   });
 
   testWidgets('back on the first screen puts the app behind, and the '
-      'ledger stays open (F67)', (tester) async {
+      'ledger stays open', (tester) async {
     var left = 0;
     await setUpLedger(tester);
     await root(tester, leave: () async => left++);
@@ -810,12 +809,12 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
   });
 
-  group('a damaged ledger file (D94)', () {
+  group('a damaged ledger file', () {
     testWidgets('found as it opens: the damaged page, then the backup form', (
       tester,
     ) async {
       await setUpLedger(tester);
-      // As the book's first opening writes its first records (D102).
+      // As the book's first opening writes its first records.
       (startup.state as Ready).vault.store.write(
         (w) => w.put('account', 'a', '{}'),
       );
@@ -840,7 +839,7 @@ void main() {
     });
 
     testWidgets('found as the book is read where its records still read '
-        'whole: made again from them, and opened (D102)', (tester) async {
+        'whole: made again from them, and opened', (tester) async {
       await setUpLedger(tester);
       final open = (startup.state as Ready).vault;
       open.store.write((w) {
@@ -852,7 +851,7 @@ void main() {
       final file = File('${directory.path}/ledger.db');
       final bytes = file.readAsBytesSync();
       // Just past page 20 (1,200 rows make about 26 pages; 3,000 made 64
-      // and took the test 10 s, review 54 #10).
+      // and took the test 10 s).
       expect(bytes.length ~/ 4096, greaterThan(22), reason: 'too few rows');
       // Page 20 of the file, all zeros: not one the records are read
       // from (the first page still opens; the rows read whole).
@@ -864,7 +863,7 @@ void main() {
       expect(find.byType(DamagedBookPage), findsNothing);
       final again = (startup.state as Ready).vault;
       expect(again.store.isOpen, isTrue);
-      // The old file set aside once, to send for a look (review 18).
+      // The old file set aside once, to send for a look.
       expect(
         directory.listSync().where(
           (f) => f.path.endsWith('.db') && f.path.contains('ledger-damaged'),

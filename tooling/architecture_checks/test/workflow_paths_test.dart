@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
-/// Review 158 R158-1: the code workflows start only when a changed file
+/// The code workflows start only when a changed file
 /// matches their `paths`, and `modules/**` was missing from all of them,
 /// so a change to the budgets, loans, reports, cards or recurring numbers
 /// ran no test at all. The lists are derived here from what is on disk,

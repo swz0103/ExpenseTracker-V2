@@ -128,7 +128,7 @@ final class TagRoute extends AppRoute {
 
 /// A page of 設定, which returns to it (券商手續費 to 投資, where its button
 /// is); opened from a search, with the setting [sought], which the page
-/// shows and marks (N8).
+/// shows and marks.
 final class SettingsRoute extends AppRoute {
   const SettingsRoute(this.part, {this.sought});
 
@@ -204,8 +204,8 @@ final class FoundRoute extends AppRoute {
 
 /// The places pages open, by name.
 abstract final class AppRoutes {
-  // Each module page by its key alone, so core needs no module (review
-  // 101, R101-5): modules_test checks that every one is a page installed.
+  // Each module page by its key alone, so core needs no module:
+  // modules_test checks that every one is a page installed.
 
   /// 投資與股息, the investments module's page
   /// (`InvestmentsPages.investments`).
@@ -236,7 +236,7 @@ abstract final class AppRoutes {
   static const settings = SectionRoute(MoreDestination.settings);
   static const tags = SectionRoute(MoreDestination.tags);
 
-  /// 待檢查紀錄 (D153), from 更多 while it lists any.
+  /// 待檢查紀錄, from 更多 while it lists any.
   static const review = SectionRoute(MoreDestination.review);
 
   /// 搜尋 over the whole book and the settings, from 首頁.
@@ -256,7 +256,7 @@ abstract final class AppRoutes {
 }
 
 /// What an entry opened straight to be changed starts on, from the quick
-/// menu a long press on it opens (H2): its day, or whom it was paid for.
+/// menu a long press on it opens: its day, or whom it was paid for.
 enum ComposeStart { date, lend }
 
 /// What a page may ask of the app frame.

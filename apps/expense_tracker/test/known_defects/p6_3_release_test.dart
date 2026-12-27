@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const permission = 'android.permission.REQUEST_INSTALL_PACKAGES';
 
-  test('AND-01: the main manifest does not ask to install packages', () {
+  test('the main manifest does not ask to install packages', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml');
     // Self-update (REQUEST_INSTALL_PACKAGES) belongs to a sideload-only
     // build flavor, not to the manifest every flavor shares.
     expect(manifest.readAsStringSync(), isNot(contains(permission)));
   });
 
-  test('AND-01: only the sideload flavor asks to install packages', () {
+  test('only the sideload flavor asks to install packages', () {
     final sideload = File('android/app/src/sideload/AndroidManifest.xml');
     expect(sideload.readAsStringSync(), contains(permission));
     final play = File('android/app/src/play/AndroidManifest.xml');
@@ -28,7 +28,7 @@ void main() {
   // only once they are merged, so the build itself is what is checked
   // for that: Android CI reads the merged manifest and the bundle's own
   // for the play flavor, and the built APK's permissions for sideload.
-  test('AND-01: the release build checks the merged manifests, not only '
+  test('the release build checks the merged manifests, not only '
       'these', () {
     final workflow = File('../../.github/workflows/android.yml')
         .readAsStringSync();

@@ -136,7 +136,7 @@ final class MissingShares extends RecordIssue {
   const MissingShares();
 }
 
-/// An entry dated further ahead than [days] after today (D25).
+/// An entry dated further ahead than [days] after today.
 final class DateTooFarAhead extends RecordIssue {
   const DateTooFarAhead(this.days);
 
@@ -145,13 +145,13 @@ final class DateTooFarAhead extends RecordIssue {
 }
 
 /// A trade or dividend dated after today: shares change hands on the day
-/// they do, so only spending, income and transfers may be 預定 (D25).
+/// they do, so only spending, income and transfers may be 預定.
 final class InvestmentPlanned extends RecordIssue {
   const InvestmentPlanned();
 }
 
 /// A day trade (當日沖銷) that is not a sale: only a sale closes a
-/// position opened the same day (D6).
+/// position opened the same day.
 final class DayTradeNotSale extends RecordIssue {
   const DayTradeNotSale();
 }
@@ -159,7 +159,7 @@ final class DayTradeNotSale extends RecordIssue {
 /// A sale of more shares than are held by then. With [later], it is not
 /// the record written that is short but a sale or reduction after it,
 /// such as when a purchase it sold from is taken away: the one type every
-/// path that refuses an oversold sale gives (D12).
+/// path that refuses an oversold sale gives.
 final class SaleExceedsHolding extends RecordIssue {
   const SaleExceedsHolding({this.later = false});
 
@@ -180,14 +180,14 @@ final class RefundOtherCurrency extends RecordIssue {
 
 /// An entry changed in a form that was opened on it, after it was
 /// deleted meanwhile: kept, it would stand both in the book and in the
-/// trash (D78).
+/// trash.
 final class EntryDeleted extends RecordIssue {
   const EntryDeleted();
 }
 
 /// A purchase that refunds still name, taken out of the book by a form
 /// that wrote it as something else (wholly 代墊, say): the refunds would
-/// be left naming nothing (review 50 1).
+/// be left naming nothing.
 final class RefundedPurchaseGone extends RecordIssue {
   const RefundedPurchaseGone();
 }
@@ -200,8 +200,8 @@ final class RefundExceedsRemaining extends RecordIssue {
   final int left;
 }
 
-/// A spending changed to less than its refunds already gave back
-/// (D126): [refunded] is what they gave back.
+/// A spending changed to less than its refunds already gave back:
+/// [refunded] is what they gave back.
 final class RefundedBeyondAmount extends RecordIssue {
   const RefundedBeyondAmount(this.refunded);
 
@@ -209,25 +209,25 @@ final class RefundedBeyondAmount extends RecordIssue {
 }
 
 /// A spending's split changed so that the part of [category] is less
-/// than its refunds already gave back under it (D126).
+/// than its refunds already gave back under it.
 final class RefundedBeyondPart extends RecordIssue {
   const RefundedBeyondPart(this.category);
 
   final String category;
 }
 
-/// A spending with refunds moved to an account of another currency
-/// (D133): what the refunds gave back is in the old one.
+/// A spending with refunds moved to an account of another currency:
+/// what the refunds gave back is in the old one.
 final class RefundedOtherCurrency extends RecordIssue {
   const RefundedOtherCurrency();
 }
 
-/// A spending with refunds dated after one of them (review 61 4).
+/// A spending with refunds dated after one of them.
 final class RefundedBeforeSpending extends RecordIssue {
   const RefundedBeforeSpending();
 }
 
-/// A refund dated before the spending it gives back (review 63 #1), the
+/// A refund dated before the spending it gives back, the
 /// mirror of [RefundedBeforeSpending].
 final class RefundBeforeSpending extends RecordIssue {
   const RefundBeforeSpending();
@@ -310,27 +310,27 @@ final class NegativeCreditLimit extends RecordIssue {
   const NegativeCreditLimit();
 }
 
-/// A loan's yearly rate below nothing (D116).
+/// A loan's yearly rate below nothing.
 final class NegativeLoanRate extends RecordIssue {
   const NegativeLoanRate();
 }
 
 /// A loan's yearly rate above [max] hundredths of a percent, taken for a
-/// typo (D118).
+/// typo.
 final class LoanRateTooHigh extends RecordIssue {
   const LoanRateTooHigh(this.max);
 
   final int max;
 }
 
-/// A person archived while money is still owed, either way (DEB-01):
+/// A person archived while money is still owed, either way:
 /// out of sight, the debt would be forgotten. Settled first, they may be.
 final class ArchivedOwing extends RecordIssue {
   const ArchivedOwing();
 }
 
 /// An account's kind changed while entries, deleted ones that may come
-/// back or recurring items name it (D125): its balance and the rules its
+/// back or recurring items name it: its balance and the rules its
 /// entries were kept by would be read as another kind's.
 final class KindChangeInUse extends RecordIssue {
   const KindChangeInUse();
@@ -338,7 +338,7 @@ final class KindChangeInUse extends RecordIssue {
 
 /// A statement close moved where the card's schedule cannot hold it:
 /// more than a week from its scheduled day, not before its payment, or
-/// not strictly between the closes before and after it (review 96 #2).
+/// not strictly between the closes before and after it.
 final class CloseMoveRefused extends RecordIssue {
   const CloseMoveRefused();
 }

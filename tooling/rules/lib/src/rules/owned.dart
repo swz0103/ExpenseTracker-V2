@@ -22,13 +22,13 @@ bool _isCode(SourceFile file) =>
 /// `DateTime.utc(y + 1, m, d)`, runs over into the next month when that
 /// month is shorter (31 March one month back is 3 March); only day 1,
 /// which every month has, is let pass. A step in brackets, or in either
-/// branch of a `?:`, is a step all the same (review 28). A local
+/// branch of a `?:`, is a step all the same. A local
 /// midnight, `DateTime(y, m, d)` or `DateTime(y, m)`, compared as a
 /// moment (`isBefore`, `isAfter`, `isAtSameMomentAs`, `compareTo`), by
 /// itself or through a local variable it was put in, is a day compared
 /// with the ledger's UTC midnights as an instant: a day off east or west
-/// of UTC (review 29). A `BusinessDate(…)` written by hand is checked as
-/// well (review 138 R138-5): it does not run over, so a month stepped in
+/// of UTC. A `BusinessDate(…)` written by hand is checked as
+/// well: it does not run over, so a month stepped in
 /// it, on any day, is one that throws in December (use `nextMonthStart`),
 /// a month start of a date's own year and month is `monthStart`, and a
 /// month end or a year step with its day is as above.
@@ -185,7 +185,7 @@ final class CalendarByHand extends FileRule {
 /// written there, or a local variable that one was put in, while that
 /// name is in scope: a block or function left forgets it, and a
 /// parameter, loop variable or later declaration or assignment of the
-/// name that is not a local midnight shadows it (review 30).
+/// name that is not a local midnight shadows it.
 final class _LocalMidnightsCompared extends RecursiveAstVisitor<void> {
   final found = <MethodInvocation>[];
 

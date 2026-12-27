@@ -7,8 +7,8 @@ import 'package:ledger_import_export/src/calc/same_entries.dart';
 
 import '../support/fake_book.dart';
 
-/// [SameEntries] against the month walk it stands for (review 155,
-/// R155-5): for any book and key, the entries it hands are the month's
+/// [SameEntries] against the month walk it stands for:
+/// for any book and key, the entries it hands are the month's
 /// the same as the key, in the month's order, so the first or last of
 /// them not yet claimed is the one the walk stopped at; each month's keys
 /// are made once.

@@ -92,14 +92,14 @@ void main() {
     }
   });
 
-  test('the first screen is gated at every book size (PRF-10)', () {
+  test('the first screen is gated at every book size', () {
     final limits = jsonDecode(
       File('test/perf/thresholds.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     for (final book in ['', '10k_', '100k_']) {
       expect(limits['${book}first_screen_ms'], isA<num>(), reason: book);
     }
-    // A larger book never has the tighter limit (review 142 LOW-6).
+    // A larger book never has the tighter limit.
     final screens = [
       for (final book in ['', '10k_', '100k_'])
         limits['${book}first_screen_ms'] as num,
@@ -107,7 +107,7 @@ void main() {
     expect(screens, orderedEquals([...screens]..sort()));
   });
 
-  test('review 142 LOW-6: the bench opens the book for the first screen '
+  test('the bench opens the book for the first screen '
       'last, after the backup and the memory read after it', () {
     final bench = File('integration_test/bench_test.dart').readAsStringSync();
     final body = bench.substring(0, bench.indexOf('Future<void> firstScreen('));

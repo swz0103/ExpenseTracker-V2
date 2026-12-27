@@ -16,11 +16,11 @@ void main() {
     final rate = xirr([(day, -1000), (DateTime.utc(2027), 1100)])!;
     expect(rate, closeTo(0.1, 1e-6));
     // All on one day, no time for a rate: none, even when the flows
-    // cancel out (R98-1), or a fee keeps them apart.
+    // cancel out, or a fee keeps them apart.
     expect(xirr([(day, -1000), (day, 1000)]), isNull);
     expect(xirr([(day, -1020), (day, 1000)]), isNull);
     expect(xirr([(day, -10), (day.add(const Duration(hours: 5)), 10)]), isNull);
-    // Over less than 30 days, none either (R108-5): bought yesterday and
+    // Over less than 30 days, none either: bought yesterday and
     // up 1% read +3,678%.
     final yesterday = day.subtract(const Duration(days: 1));
     expect(xirr([(yesterday, -10000), (day, 10100)]), isNull);
@@ -114,7 +114,7 @@ void main() {
     });
   });
 
-  group("R98-2: this month's dividend, once booked, is not expected", () {
+  group("this month's dividend, once booked, is not expected", () {
     FakeInvestments paying(List<Entry> dividends) => FakeInvestments(
       day: DateTime.utc(2026, 12, 20),
       holdings: const [
@@ -165,7 +165,7 @@ void main() {
       expect(outlook.months[outlook.paying.first], DateTime.utc(2027, 12));
     });
 
-    test('D156: not yet booked, this month is 下次 and the first bar of '
+    test('not yet booked, this month is 下次 and the first bar of '
         '預計配息', () {
       final book = paying([lastDecember]);
       final returns = Returns(book, today: book.today);
@@ -185,7 +185,7 @@ void main() {
     });
   });
 
-  group('R108-2, R108-3: a dividend paid again pairs with one guess', () {
+  group('a dividend paid again pairs with one guess', () {
     FakeInvestments paying(List<(DateTime, int)> dividends) => FakeInvestments(
       day: DateTime.utc(2026, 12, 8),
       holdings: const [
@@ -243,7 +243,7 @@ void main() {
     });
   });
 
-  test('R108-6: a share is paid on what was held on the ex-date, not on '
+  test('a share is paid on what was held on the ex-date, not on '
       'the eve of the pay day', () {
     // 2,000 held on the ex-date, 2025-11-20; 1,000 sold on 12-01; 2,000
     // paid on 12-15: one a share, so about 1,000 on the 1,000 held now.
@@ -282,7 +282,7 @@ void main() {
     expect(returns.nextDividend('0056')?.amount, 1000);
   });
 
-  group('R109-1: a dividend pairs with the one closest to a year on', () {
+  group('a dividend pairs with the one closest to a year on', () {
     final today = DateTime.utc(2026, 12, 8);
     FakeInvestments paying(List<DateTime> days) => FakeInvestments(
       day: today,
@@ -312,7 +312,7 @@ void main() {
         for (var k = 0; k < 24; k++) DateTime.utc(2024, 12 + k, 18),
       ]);
       expect(months(book), [for (var k = 0; k < 12; k++) month(k)]);
-      // D156: this month's, not yet paid, is 下次.
+      // This month's, not yet paid, is 下次.
       expect(
         Returns(book, today: today).nextDividend('00929')?.month,
         month(0),
@@ -340,7 +340,7 @@ void main() {
     });
   });
 
-  test('R109-2: shares bought 25 days before the pay day are paid on', () {
+  test('shares bought 25 days before the pay day are paid on', () {
     final book = FakeInvestments(
       day: DateTime.utc(2026, 12, 8),
       holdings: const [
@@ -372,7 +372,7 @@ void main() {
     expect(returns.nextDividend('0056')?.month, DateTime.utc(2027, 7));
   });
 
-  test('R98-3: a dividend an old book dated after today is not counted', () {
+  test('a dividend an old book dated after today is not counted', () {
     final book = FakeInvestments(
       holdings: const [
         Holding('0056', '高股息', shares: 1000, price: 30, cost: 1, change: 0),
@@ -452,7 +452,7 @@ void main() {
     expect(Returns(plain, today: book.today).leavesOutStarting, isFalse);
   });
 
-  test("R101-6: everything's rate is each stock's trades that count, a "
+  test("everything's rate is each stock's trades that count, a "
       'stock with none left out', () {
     final book = FakeInvestments(
       day: DateTime.utc(2026, 10, 9),

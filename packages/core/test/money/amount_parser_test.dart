@@ -28,7 +28,7 @@ void main() {
       expect(twd('99999999999999999999'), no(AmountProblem.tooLarge));
       expect(twd('9' * 500), no(AmountProblem.tooLarge));
     });
-    test('millions of characters are refused before any pattern (R12)', () {
+    test('millions of characters are refused before any pattern', () {
       // Matched by the grouping pattern, these overflowed the stack.
       expect(twd('1${',000' * 1000000}'), no(AmountProblem.tooLarge));
       expect(twd('1.${'0' * 3000000}'), no(AmountProblem.tooLarge));

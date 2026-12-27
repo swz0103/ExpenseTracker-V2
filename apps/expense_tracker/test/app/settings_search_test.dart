@@ -30,7 +30,7 @@ void main() {
       [SettingsDestination.security],
     );
     expect([for (final t in findSettings('深色')) t.topic.name], ['外觀']);
-    // The lock's own settings, each on the page that has it (F39, SEC-07).
+    // The lock's own settings, each on the page that has it.
     expect(
       [for (final t in findSettings('指紋')) (t.topic.name, t.page)],
       [('生物辨識解鎖', SettingsDestination.security)],
@@ -46,7 +46,7 @@ void main() {
   });
 
   test('券商手續費折扣 is found by 手續費, 折扣, 券商 and 股票, on its page '
-      '(review 16: settings search keywords)', () {
+      '(settings search keywords)', () {
     for (final word in ['手續費', '折扣', '券商', '股票']) {
       expect(
         [for (final t in findSettings(word)) (t.topic.name, t.page)],
@@ -58,8 +58,7 @@ void main() {
 
   test('search offers only what this phone and build show: no updates '
       'outside the sideload build, no sample reset outside the preview, no '
-      'fingerprint, lock, screen hiding, notices or mail without them '
-      '(review 39 #4)', () {
+      'fingerprint, lock, screen hiding, notices or mail without them', () {
     final offered = offeredTopics(const PlatformServices());
     for (final word in [
       '自動檢查',
@@ -94,7 +93,7 @@ void main() {
   });
 
   testWidgets('a build that cannot update itself does not offer '
-      '自動檢查新版本 (review 39 #4)', (tester) async {
+      '自動檢查新版本', (tester) async {
     await loadFonts();
     await show(tester, 360, 1);
     await search(tester, '自動檢查');
@@ -160,7 +159,7 @@ void main() {
     handle.dispose();
   });
 
-  test('search folds 臺 and 台, full and half width, case and spaces (N8)', () {
+  test('search folds 臺 and 台, full and half width, case and spaces', () {
     const topic = SettingTopic('新台幣帳戶', words: ['Wi-Fi 上傳']);
     for (final typed in ['新臺幣', '新 台 幣', 'wi-fi', 'ＷＩ－ＦＩ', 'Wi-Fi上傳', '　帳戶']) {
       expect(topic.matches(typed), isTrue, reason: typed);
@@ -170,7 +169,7 @@ void main() {
     expect([for (final t in findSettings('ＧＯＯＧＬＥ')) t.topic.name], ['雲端硬碟備份']);
     expect([for (final t in findSettings('匯入csv')) t.topic.name], ['匯入 CSV']);
     expect([for (final t in findSettings('最近 刪除')) t.topic.name], ['最近刪除']);
-    // Pasted from the web with a zero-width space in it (review 39 #6).
+    // Pasted from the web with a zero-width space in it.
     expect(
       [for (final t in findSettings('最近\u200B刪除')) t.topic.name],
       ['最近刪除'],
@@ -215,7 +214,7 @@ void main() {
   }
 
   testWidgets('a setting found opens its page on it: scrolled into view, '
-      'framed for a moment and said (N8)', (tester) async {
+      'framed for a moment and said', (tester) async {
     await loadFonts();
     final said = listen(tester);
     // Short and with large text, so 券商最低手續費, the last of its
@@ -242,7 +241,7 @@ void main() {
   });
 
   testWidgets('with less motion asked for, the frame stays and does not '
-      'fade (N8)', (tester) async {
+      'fade', (tester) async {
     await loadFonts();
     listen(tester);
     await show(tester, 360, 1, still: true);

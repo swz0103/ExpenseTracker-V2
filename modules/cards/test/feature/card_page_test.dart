@@ -148,8 +148,9 @@ void main() {
     }
   });
 
-  testWidgets('a close the book cannot move offers only the day it is on '
-      '(review 96 #2)', (tester) async {
+  testWidgets('a close the book cannot move offers only the day it is on', (
+    tester,
+  ) async {
     final cards = _cards()..range = null;
     await _show(tester, cards);
     await tester.tap(find.byKey(Keys.moveClose));
@@ -157,7 +158,7 @@ void main() {
     expect(cards.asked.first, 'pick 這期改在哪天結帳 20-20 [21]');
   });
 
-  testWidgets('no day before today is offered (review 104 #6)', (tester) async {
+  testWidgets('no day before today is offered', (tester) async {
     for (final (range, said) in [
       ((DateTime.utc(2026, 10, 20), DateTime.utc(2026, 10, 30)), '25-30'),
       ((DateTime.utc(2026, 10, 10), DateTime.utc(2026, 10, 20)), '20-20'),

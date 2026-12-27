@@ -104,18 +104,20 @@ void main() {
     expect(plain('app').keys, isNot(contains('nudgeHour')));
   });
 
-  test('backups with photos wait for Wi-Fi until the person says otherwise '
-      '(AND-05)', () async {
-    expect((await open()).backup.photosOnWifi, isTrue);
-    await change((c) => c.backup.update(photosOnWifi: false));
-    expect((await open()).backup.photosOnWifi, isFalse);
-    expect(plain('backup')['photosOnWifi'], isFalse);
-    File('${directory.path}/preferences.json')
-        .writeAsStringSync('{"drivePhotos": true}');
-    expect((await open()).backup.photosOnWifi, isTrue);
-  });
+  test(
+    'backups with photos wait for Wi-Fi until the person says otherwise',
+    () async {
+      expect((await open()).backup.photosOnWifi, isTrue);
+      await change((c) => c.backup.update(photosOnWifi: false));
+      expect((await open()).backup.photosOnWifi, isFalse);
+      expect(plain('backup')['photosOnWifi'], isFalse);
+      File('${directory.path}/preferences.json')
+          .writeAsStringSync('{"drivePhotos": true}');
+      expect((await open()).backup.photosOnWifi, isTrue);
+    },
+  );
 
-  test('隱藏金額 is off until chosen, and the choice is kept (SEC-03)', () async {
+  test('隱藏金額 is off until chosen, and the choice is kept', () async {
     expect((await open()).overview.amountsHidden, isFalse);
     final choices = await open();
     var told = 0;
@@ -131,7 +133,7 @@ void main() {
     expect((await open()).overview.amountsHidden, isFalse);
   });
 
-  test('自動上鎖 is 5 分鐘 until chosen, and the choice is kept (SEC-07)', () async {
+  test('自動上鎖 is 5 分鐘 until chosen, and the choice is kept', () async {
     expect((await open()).lock.autoLock, AutoLock.fiveMinutes);
     var told = 0;
     final choices = await open();
@@ -194,7 +196,7 @@ void main() {
     expect(read.backup.phoneFolder, 'content://tree/backups');
   });
 
-  group('PRIV-1: what could name the person is sealed', () {
+  group('what could name the person is sealed', () {
     const folder =
         'content://com.android.externalstorage.documents/tree/'
         'primary%3ADocuments%2F王小明';
@@ -291,20 +293,17 @@ void main() {
       );
     });
 
-    test(
-      'R34: a Keystore that refuses once at the start is asked again',
-      () async {
-        final keystore = FlakyKeystore();
-        final first = await open(keystore: keystore);
-        first.backup.driveAccountIs('alice@example.com');
-        await first.saved;
-        keystore.refusals = 1;
-        final again = await SavedChoices.open(directory, keystore: keystore);
-        expect(again.backup.driveAccount, 'alice@example.com');
-      },
-    );
+    test('a Keystore that refuses once at the start is asked again', () async {
+      final keystore = FlakyKeystore();
+      final first = await open(keystore: keystore);
+      first.backup.driveAccountIs('alice@example.com');
+      await first.saved;
+      keystore.refusals = 1;
+      final again = await SavedChoices.open(directory, keystore: keystore);
+      expect(again.backup.driveAccount, 'alice@example.com');
+    });
 
-    test('R34: what is cleared while the sealed part did not open stays '
+    test('what is cleared while the sealed part did not open stays '
         'cleared at the next start', () async {
       final keystore = FlakyKeystore();
       final first = await open(keystore: keystore);
@@ -331,7 +330,7 @@ void main() {
       );
     });
 
-    test('R34: a budget notice noted while unread leaves the other sealed '
+    test('a budget notice noted while unread leaves the other sealed '
         'part for the next start', () async {
       final keystore = FlakyKeystore();
       final first = await open(keystore: keystore);
@@ -348,7 +347,7 @@ void main() {
       expect(later.reminders.budgetAlerted, {'2026-10|b1|80'});
     });
 
-    test('R34: one value cleared while unread writes the sealed part over '
+    test('one value cleared while unread writes the sealed part over '
         'with what is chosen now', () async {
       final keystore = FlakyKeystore();
       final first = await open(keystore: keystore);
@@ -386,7 +385,7 @@ void main() {
       expect(settings('backup.sealed').existsSync(), isFalse);
     });
 
-    test('R37: the notices\' salt is made once, at its first use, kept '
+    test('the notices\' salt is made once, at its first use, kept '
         'sealed and never plain', () async {
       final keystore = CountingKeystore();
       final choices = await open(keystore: keystore);
@@ -404,7 +403,7 @@ void main() {
       expect(ReminderSettings().noticeSalt, isNot(salt));
     });
 
-    test('review 37: a Keystore that never seals keeps the salt plain, as '
+    test('a Keystore that never seals keeps the salt plain, as '
         'the other private fields, the same at every start', () async {
       final choices = await open(keystore: RefusingKeystore());
       final salt = choices.reminders.noticeSalt;
@@ -419,7 +418,7 @@ void main() {
       }
     });
 
-    test('review 37: a salt kept plain is sealed, and leaves the plain '
+    test('a salt kept plain is sealed, and leaves the plain '
         'file, once the Keystore seals', () async {
       final refused = await open(keystore: RefusingKeystore());
       final salt = refused.reminders.noticeSalt;
@@ -433,7 +432,7 @@ void main() {
       expect(later.reminders.noticeSalt, salt);
     });
 
-    test('review 37: a salt made while the sealed part did not open is kept '
+    test('a salt made while the sealed part did not open is kept '
         'plain beside it, the same at the next start', () async {
       final keystore = FlakyKeystore();
       final first = await open(keystore: keystore);
@@ -691,7 +690,7 @@ void main() {
     });
   });
 
-  group('the parts are read together (R148-4)', () {
+  group('the parts are read together', () {
     test('the sealed parts are opened by the Keystore at once, not one '
         'after the other, and each reads back', () async {
       await change((c) {

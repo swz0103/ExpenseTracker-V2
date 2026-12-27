@@ -1,8 +1,8 @@
 import 'package:sqlite3/sqlite3.dart';
 
-/// The tables of the journal of postings a version before D174 kept
-/// beside the records, in the same file (decision D49, outside the
-/// layout's version ladder). The app keeps no journal since (ADR-0014):
+/// The tables of the journal of postings an older version kept
+/// beside the records, in the same file (outside the
+/// layout's version ladder). The app keeps no journal since:
 /// what one left is let go ([letGoJournal]). The postings first, the
 /// account tree and the accounts' numbers last.
 const oldJournalTables = [
@@ -53,7 +53,7 @@ List<String> _tablesKept(Database db) {
 }
 
 /// Lets go of the journal of postings an earlier version kept in [db], as
-/// the app does since it keeps none (decision D174, ADR-0014).
+/// the app does since it keeps none.
 ///
 /// First, in one transaction: every row of its tables and its meta, with
 /// [journalDroppedKey] noted when there was any. Then, when [compact]
@@ -70,7 +70,7 @@ List<String> _tablesKept(Database db) {
 /// would. Only with nothing else using the connection
 /// (`EncryptedDatabase.letGoJournalApart`). An older version opening the
 /// file after makes the tables again, empty and with no mark, and posts
-/// the book afresh (D49), as it does with any file it opens.
+/// the book afresh, as it does with any file it opens.
 JournalLetGo letGoJournal(
   Database db, {
   required bool compact,

@@ -37,7 +37,7 @@ permissions:
 # and only the newest is validated (and so published by android.yml), so a
 # commit in the middle of a burst can be left without a result. A pull
 # request has one group, and a newer push to it cancels the validation of
-# the one before, whose result no one needs any more (review 56). Manual
+# the one before, whose result no one needs any more. Manual
 # runs each get a group of their own.
 concurrency:
   group: v2-integration-validation-${{ github.event_name }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
@@ -59,7 +59,7 @@ jobs:
       - name: The version never goes down
         # A pull request may keep the version: it is then merged without
         # being published, and waits for the next one that raises it
-        # (docs/adr/0011-version-numbers.md). A version changed must go up.
+        # (docs/development.md). A version changed must go up.
         # Read from the API: nothing of main needs checking out.
         if: github.event_name == 'pull_request'
         env:
@@ -124,11 +124,11 @@ jobs:
       # The rulebook (tooling/rules/bin/check.dart) ran above, with the
       # package's tests: test/repo_test.dart holds the real repository to
       # the committed baseline. A second `dart run` only compiled
-      # package:analyzer again, about 20 s (review 158 R158-4).
+      # package:analyzer again, about 20 s.
       - name: The mutation runner and its anchors
         # No mutant runs here: each mutant's text must occur exactly once in
         # the code as it is, so a change that moves it fails now, not in the
-        # nightly mutation run (review 56).
+        # nightly mutation run.
         run: python3 tooling/mutation/test_mutate.py
       - name: The SQLite prebuilt fetcher
         # Offline: a file whose sha256 does not match is never kept.
@@ -144,7 +144,7 @@ jobs:
             packages/ledger/trade_costs \
             infrastructure/storage infrastructure/vault infrastructure/market
 
-  # The Flutter packages in two jobs side by side (review 158 R158-3):
+  # The Flutter packages in two jobs side by side:
   # the modules, `shell` and `design` need nothing of the app's and take
   # 4-6 minutes, which used to run before the app's suite in one job.
   # `flutter-host` below is the check the branch rules require; it passes
@@ -223,13 +223,13 @@ jobs:
           targets: linux-x64
       # test/baseline and test/known_defects are not run on their own first
       # any more: the full suite below runs them, and the quick answer they
-      # gave cost about 20 s on every run (review 158 R158-2).
+      # gave cost about 20 s on every run.
       - name: Known defects still fail
         # Every test skipped as a known defect must FAIL when enabled; one
-        # that passes is fixed and its STATUS.md row is stale (review 45).
+        # that passes is fixed and its STATUS.md row is stale.
         # The run with RUN_KNOWN_DEFECTS compiles everything again (about
-        # a minute), so it runs only while a test is skipped as one
-        # (review 158 R158-2); test/known_defects/STATUS.md lists none open.
+        # a minute), so it runs only while a test is skipped as one;
+        # test/known_defects/STATUS.md lists none open.
         working-directory: apps/expense_tracker
         run: |
           flutter config --no-analytics
@@ -268,7 +268,7 @@ jobs:
         # What each timing gate measured (tooling/run-host-checks.ps1),
         # kept whether they passed or not: a gate over its limit twice in
         # a row fails the run, one over it once says OVER ITS LIMIT ONCE, and
-        # the figures tell a slowdown from a busy runner (audit TST-01).
+        # the figures tell a slowdown from a busy runner.
         # v7.0.2.
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -280,7 +280,7 @@ jobs:
       - name: Keep the memory gates' figures
         # What the heap gate and the memory peak gate measured
         # (test/perf/heap_gate_test.dart, its HEAP line;
-        # memory_peak_gate_test.dart, its PEAK line; review 149 R149-3;
+        # memory_peak_gate_test.dart, its PEAK line;
         # tooling/run-host-checks.ps1), kept whether they passed or not,
         # to compare with the development host's (thresholds.md).
         # v7.0.2.
@@ -292,15 +292,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Status, coverage by class and function, coverage floor
-        # From the coverage the tests above wrote: the 現況 figures of
-        # docs/roadmap.md, measured (bin/status.dart); then in the run's
+        # From the coverage the tests above wrote: the figures
+        # of the code, measured (bin/status.dart); then in the run's
         # summary every class and function under half covered, and fails when one no
         # test runs at all is new (tooling/architecture_checks/uncovered.txt
         # only shrinks). A file's average hides such a class. Then the
         # app's line coverage floor (bin/check_coverage.dart). The three
         # in one process (bin/after_app_tests.dart), which compiles
-        # package:analyzer once instead of three times, about 30 s
-        # (review 158 R158-4).
+        # package:analyzer once instead of three times, about 30 s.
         working-directory: apps/expense_tracker
         run: |
           (cd ../../tooling/architecture_checks && dart pub get --enforce-lockfile)

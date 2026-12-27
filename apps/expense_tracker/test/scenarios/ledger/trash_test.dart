@@ -19,7 +19,7 @@ void main() {
     ledger.entryCommands.restoreTrashed(ledger.trash.all.single);
     expect(ledger.trash.all, isEmpty);
     expect(ledger.entries.all, hasLength(count));
-    // Back in its own place, not last (D75).
+    // Back in its own place, not last.
     final back = ledger.entries.all[place];
     expect(back.id, entry.id);
     expect(
@@ -28,10 +28,10 @@ void main() {
     );
   });
 
-  test('D77: the day turning with the app open takes out what the trash '
+  test('the day turning with the app open takes out what the trash '
       'no longer keeps, with its photo', () {
     // Opened the day the later one was deleted: none deleted after today
-    // (one would count as deleted today, review 119).
+    // (one would count as deleted today).
     var now = DateTime.utc(2026, 10, 2);
     Entry spend(String id) => Entry(
       id: id,

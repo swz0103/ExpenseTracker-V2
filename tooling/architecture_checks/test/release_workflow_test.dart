@@ -7,15 +7,14 @@ import 'package:yaml/yaml.dart';
 
 /// The release workflow (android.yml) and what the docs say of it.
 ///
-/// - SEC-06, TST-08: the versionCode is a fixed base plus the run number,
+/// - The versionCode is a fixed base plus the run number,
 ///   never the bare run number (which restarts when the workflow is
 ///   renamed or recreated), and main refuses a build not above the
 ///   latest release's.
-/// - TST-06: the newest five releases are kept for rolling back, and the
-///   three documents that describe it say the same.
-/// - The release scripts (.github/scripts) are run against a fake `gh`
-///   (review 120 MED-3, LOW-1).
-/// - Every action is pinned to a full commit SHA (review 120 LOW-6).
+/// - The newest five releases are kept for rolling back, and the
+///   documents that describe it say the same.
+/// - The release scripts (.github/scripts) are run against a fake `gh`.
+/// - Every action is pinned to a full commit SHA.
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
   String read(String path) => File(p.join(root, path)).readAsStringSync();
@@ -43,8 +42,8 @@ void main() {
     expect(build, contains(r'--dart-define=APP_BUILD="$BUILD"'));
     expect(build, contains(r'echo "$BUILD" > "$RUNNER_TEMP/build.txt"'));
     final play = step('play', 'Build the App Bundle')['run'] as String;
-    // The bundle tells the app its build as the APK does (review 142
-    // LOW-3): without it, the build is 0.
+    // The bundle tells the app its build as the APK does:
+    // without it, the build is 0.
     expect(play, contains(r'build=$((BUILD_BASE + GITHUB_RUN_NUMBER))'));
     expect(play, contains(r'--build-number="$build"'));
     expect(play, contains(r'--dart-define=APP_BUILD="$build"'));
@@ -54,7 +53,7 @@ void main() {
     expect(sign, contains(r'--argjson build "$build"'));
   });
 
-  test('the test app, with its made-up book (D219), is opened on the '
+  test('the test app, with its made-up book, is opened on the '
       'emulator and kept apart from what is signed and published', () {
     final run = step('build', 'Build the test app')['run'] as String;
     expect(run, contains('flutter build apk --profile '));
@@ -92,7 +91,7 @@ void main() {
     );
   });
 
-  test('LOW-2 (review 124): a change to the release scripts runs the '
+  test('a change to the release scripts runs the '
       'validation that runs their tests, and the Android build', () {
     List<String> paths(String file, String event) {
       final on = (loadYaml(read('.github/workflows/$file')) as YamlMap)['on'];
@@ -158,7 +157,7 @@ void main() {
     );
   });
 
-  group('MED-3 (review 120): the release scripts, run against a fake gh', () {
+  group('the release scripts, run against a fake gh', () {
     late Directory temp;
     late Directory fake;
 
@@ -337,7 +336,7 @@ void main() {
       });
     });
 
-    group('MED-1 (review 124): a latest release with no build is compared '
+    group('a latest release with no build is compared '
         'with the highest build of the other releases kept', () {
       test('no update.json, or one naming no build: a build below a kept '
           "release's fails main and is not marked the latest", () {
@@ -396,7 +395,7 @@ void main() {
       });
     });
 
-    group('MED-1 (review 127): the highest build of the latest and every '
+    group('the highest build of the latest and every '
         'other release kept, even when the latest names one', () {
       test('rolled back to v0.30.0 (10700) with v0.31.0 (10750) kept: '
           '10710 fails main, naming v0.31.0, and is not marked the '
@@ -460,7 +459,7 @@ void main() {
       });
     });
 
-    group('MED-2 (review 127): a draft a failed publish left is finished '
+    group('a draft a failed publish left is finished '
         'by the re-run', () {
       /// The release [tag] as `gh release view` answers it.
       void view(String tag, {required bool draft, required bool apk}) =>
@@ -560,7 +559,7 @@ void main() {
       });
     });
 
-    group('LOW-1 (review 124): a build is read in base 10', () {
+    group('a build is read in base 10', () {
       test('leading zeros are not octal', () {
         latest('v0.22.0', build: '010700');
         final result = check(10001);
@@ -604,7 +603,7 @@ void main() {
       });
     });
 
-    test('LOW-8 (review 124): what GitHub answers cannot start a workflow '
+    test('what GitHub answers cannot start a workflow '
         'command', () {
       latest('v0.22.0', build: '1\n::error::injected%0A::set-output name=x::y');
       for (final result in [check(10701), check(10701, main: false)]) {
@@ -699,11 +698,7 @@ void main() {
   }, skip: Platform.isWindows ? 'the release scripts run in bash' : null);
 
   test('the docs say the same about the releases kept', () {
-    for (final path in const [
-      'docs/adr/0011-version-numbers.md',
-      'docs/android.md',
-      'docs/development.md',
-    ]) {
+    for (final path in const ['docs/android.md', 'docs/development.md']) {
       final text = read(path);
       expect(text, contains('最近 5 個 release'), reason: path);
       expect(text, isNot(contains('只留最新一版的 release')), reason: path);

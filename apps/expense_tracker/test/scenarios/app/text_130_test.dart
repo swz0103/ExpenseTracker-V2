@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/places.dart';
 
 /// At 130% the pages are laid out as at 100%, only with larger words:
-/// A11Y-01's wider and taller blocks, for a name on more lines rather
-/// than cut short, come with large text (150% and more), not before
-/// (review 128). A block that grew at 130% moved the page under it, and
+/// the wider and taller blocks, for a name on more lines rather
+/// than cut short, come with large text (150% and more), not before.
+/// A block that grew at 130% moved the page under it, and
 /// a row showed a card fewer.
 void main() {
   setUpAll(loadFonts);

@@ -43,9 +43,7 @@ void main() {
   });
 
   testWidgets('what the bill held is said as the sheet closes: what is new, '
-      'and what was left out as already in the book (A56, G38)', (
-    tester,
-  ) async {
+      'and what was left out as already in the book', (tester) async {
     final mail = FakeMail(on: true)..billFound = (fresh: 2, known: 27);
     await open(tester, mail);
     await tester.enterText(find.byType(TextField), FakeMail.opensBill);

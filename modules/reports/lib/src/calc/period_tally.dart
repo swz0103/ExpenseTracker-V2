@@ -4,17 +4,17 @@ import 'package:core/foundation_values.dart' show BusinessDate, weekdayIndex;
 
 import 'package:ledger_entries/model.dart';
 
-/// What a report sums of a stretch of days, in one pass over its entries
-/// (review 45 3): kept a month at a time (`ReportReads.tallyBetween`),
+/// What a report sums of a stretch of days, in one pass over its entries:
+/// kept a month at a time (`ReportReads.tallyBetween`),
 /// so a year is twelve month tallies added up, and a save works out
 /// again only the month it touched. Read-only from outside: the app keeps
-/// a tally and hands the same one to every report (R107-1), so its sums
+/// a tally and hands the same one to every report, so its sums
 /// are getters and its lists and maps views that throw on a change.
 final class PeriodTally {
   PeriodTally._();
 
   /// The tally of [entries], those that count [today] summed, the rest
-  /// (預定, D25) listed in [planned].
+  /// (預定) listed in [planned].
   factory PeriodTally.of(Iterable<Entry> entries, DateTime today) {
     final t = PeriodTally._();
     final days = <DateTime>{};

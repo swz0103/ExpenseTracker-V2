@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('a row slides no further than its buttons, and a long slide '
-      'let go only opens them (A56, G08)', (tester) async {
+      'let go only opens them', (tester) async {
     await row(tester);
     final left = tester.getTopLeft(find.text('早餐')).dx;
     final gesture = await tester.startGesture(

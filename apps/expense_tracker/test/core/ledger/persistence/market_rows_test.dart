@@ -9,7 +9,7 @@ void main() {
   StoredRow day(String on, String body) =>
       StoredRow(0, marketShelf, 'day:$on', body);
 
-  group('foldedMarket (PERF-4)', () {
+  group('foldedMarket', () {
     test('a month already one row on its first day is not read', () {
       final errors = <Object>[];
       // March 2025 is folded already; its row cannot even be read, so
@@ -38,7 +38,7 @@ void main() {
     });
   });
 
-  group('foldStillApplies (PERF-4)', () {
+  group('foldStillApplies', () {
     final from = {
       'day:2025-03-03': '{"rates":{"USD":30.1}}',
       'day:2025-03-04': '{"rates":{"USD":30.2}}',

@@ -1,6 +1,6 @@
 import 'package:design/words/words.dart';
 
-/// What 設定's index says: its title, as 更多 names it (UX-08), and what
+/// What 設定's index says: its title, as 更多 names it, and what
 /// each card says of how its page stands. The cards' names are the pages' own
 /// (`SettingsDestination.label`).
 abstract final class SettingsWords {

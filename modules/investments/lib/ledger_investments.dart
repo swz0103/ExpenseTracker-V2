@@ -1,4 +1,4 @@
-/// The ledger_investments module's entry for the app (ADR-0016): its reads,
+/// The ledger_investments module's entry for the app: its reads,
 /// values, calculations and words. No page: pages come in through the
 /// contribution points, installed from `feature.dart`.
 library;

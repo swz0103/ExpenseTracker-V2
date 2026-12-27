@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 /// docs/architecture.md's module graph is the pubspecs' path
-/// dependencies, edge for edge (R138-4: two packages and sixteen arrows
+/// dependencies, edge for edge (two packages and sixteen arrows
 /// were missing while the page said every rule was held by a test).
 /// A node's label opens with its folder; an arrow is a dependency.
 void main() {

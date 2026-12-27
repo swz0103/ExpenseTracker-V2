@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../baseline/baseline_ledger.dart';
 
 void main() {
-  test('BUD-01: raising the limit later does not rewrite earlier months', () {
+  test('raising the limit later does not rewrite earlier months', () {
     var now = day(2026, 11, 15);
     final ledger = ledgerOf(
       today: now,
@@ -43,7 +43,7 @@ void main() {
     );
   });
 
-  test('BUD-02: a parent category budget counts its sub-categories', () {
+  test('a parent category budget counts its sub-categories', () {
     final ledger = ledgerOf(
       today: day(2026, 11, 15),
       accounts: const [Account('bank', '銀行', AccountKind.bank, 100000)],

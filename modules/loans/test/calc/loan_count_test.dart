@@ -1,7 +1,7 @@
-// The loan count's corpus (D151): every loan probe of reviews 82, 84, 89
-// and 92, each with the figures the bank would show (periods paid,
-// periods overdue, the next period and 每月約), as one table. A probe
-// that came out wrong once stays here, so no later rule can bring it
+// The loan count's corpus: every loan case that once came out
+// wrong, each with the figures the bank would show (periods paid,
+// periods overdue, the next period and 每月約), as one table. A case
+// stays here, so no later rule can bring it
 // back.
 import 'dart:math';
 
@@ -77,7 +77,7 @@ List<Pay> onTime(int from, int to, [int amount = 10000]) => [
   for (var i = from; i < to; i++) pay(d(i), amount),
 ];
 
-// 1,000,000 at 2% over 240 months, 本息平均 (R92-5 E2).
+// 1,000,000 at 2% over 240 months, 本息平均.
 final _big = loanSchedule(
   amount: 1000000,
   rate: 200,
@@ -85,8 +85,7 @@ final _big = loanSchedule(
   repay: LoanRepay.even,
 )!;
 
-// 1,000,000 at 2% over 240 months, 本息平均, from the first payment
-// (R103-2 W).
+// 1,000,000 at 2% over 240 months, 本息平均, from the first payment.
 final _big2 = loanSchedule(
   amount: 1000000,
   rate: 200,
@@ -95,14 +94,14 @@ final _big2 = loanSchedule(
 )!;
 
 final List<Probe> corpus = [
-  // Review 92, 1: a catch-up that falls short carries, not prepays.
+  // A catch-up that falls short carries, not prepays.
   (
-    name: 'R92-1 P1: 16,000 with 3 due',
+    name: '16,000 with 3 due',
     loan: () => loan([...onTime(0, 2), pay(d(4), 16000)], today: d(4, 1)),
     truth: (paid: 3, overdue: 2, first: null, left: null),
   ),
   (
-    name: 'R92-1 P2: then 10,000 at due5 and due6',
+    name: 'then 10,000 at due5 and due6',
     loan: () => loan([
       ...onTime(0, 2),
       pay(d(4), 16000),
@@ -112,7 +111,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 2, first: null, left: null),
   ),
   (
-    name: 'R92-1 P3: then 24,000 at due7, 8 periods paid in all',
+    name: 'then 24,000 at due7, 8 periods paid in all',
     loan: () => loan([
       ...onTime(0, 2),
       pay(d(4), 16000),
@@ -122,15 +121,15 @@ final List<Probe> corpus = [
     ], today: d(7, 1)),
     truth: (paid: 8, overdue: 0, first: 10000, left: 4),
   ),
-  // Review 92, 2: a period said is the count's, not a floor.
+  // A period said is the count's, not a floor.
   (
-    name: 'R92-2 D1: 一般還款 of 30,000 said 第6期',
+    name: '一般還款 of 30,000 said 第6期',
     loan: () =>
         loan([...onTime(0, 3), pay(d(3), 30000, period: 6)], today: d(3, 1)),
     truth: (paid: 6, overdue: 0, first: 10000, left: 6),
   ),
   (
-    name: 'R92-2 D2: then unmarked 10,000 at due6 and due7',
+    name: 'then unmarked 10,000 at due6 and due7',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(3), 30000, period: 6),
@@ -140,7 +139,7 @@ final List<Probe> corpus = [
     truth: (paid: 8, overdue: 0, first: 10000, left: 4),
   ),
   (
-    name: 'R92-2 D3: then due8',
+    name: 'then due8',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(3), 30000, period: 6),
@@ -150,14 +149,14 @@ final List<Probe> corpus = [
     ], today: d(8, 1)),
     truth: (paid: 9, overdue: 0, first: 10000, left: 3),
   ),
-  // Review 92, 3: a lump on top of the month's payment is no period.
+  // A lump on top of the month's payment is no period.
   (
-    name: 'R92-3 B1: 30,000 three days after due2',
+    name: '30,000 three days after due2',
     loan: () => loan([...onTime(0, 3), pay(d(2, 3), 30000)], today: d(2, 4)),
     truth: (paid: 3, overdue: 0, first: 6666, left: 9),
   ),
   (
-    name: 'R92-3 B4: then 記一筆還款 at the bank\'s 6,666, 第4期 and 第5期',
+    name: 'then 記一筆還款 at the bank\'s 6,666, 第4期 and 第5期',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 3), 30000),
@@ -166,14 +165,14 @@ final List<Probe> corpus = [
     ], today: d(4, 1)),
     truth: (paid: 5, overdue: 0, first: 6666, left: 7),
   ),
-  // Review 92, 4: a payment a few days early is that due day's.
+  // A payment a few days early is that due day's.
   (
-    name: 'R92-4 A3: due3 missed, 20,000 three days before due4',
+    name: 'due3 missed, 20,000 three days before due4',
     loan: () => loan([...onTime(0, 3), pay(d(4, -3), 20000)], today: d(4, -2)),
     truth: (paid: 5, overdue: 0, first: 10000, left: 7),
   ),
   (
-    name: 'R92-4 A3b: then 10,000 three days early twice',
+    name: 'then 10,000 three days early twice',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(4, -3), 20000),
@@ -182,9 +181,9 @@ final List<Probe> corpus = [
     ], today: d(6, -2)),
     truth: (paid: 7, overdue: 0, first: 10000, left: 5),
   ),
-  // Review 92, 5: with an anchor, a lump is no dozens of periods.
+  // With an anchor, a lump is no dozens of periods.
   (
-    name: 'R92-5 E1: anchor 3, due3, then 40,000 at due4',
+    name: 'anchor 3, due3, then 40,000 at due4',
     loan: () => loan(
       [pay(d(3), 10000), pay(d(4), 40000)],
       today: d(4, 1),
@@ -194,7 +193,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 0, first: 5714, left: 7),
   ),
   (
-    name: 'R92-5 E2: 1M at 2%, anchor 12, then a 200,000 import',
+    name: '1M at 2%, anchor 12, then a 200,000 import',
     loan: () => loan(
       [pay(d(12), _big[12].principal), pay(d(13), 200000)],
       today: d(13, 1),
@@ -217,9 +216,9 @@ final List<Probe> corpus = [
       left: 226,
     ),
   ),
-  // Review 89, 1: an old catch-up keeps both its periods after a choice.
+  // An old catch-up keeps both its periods after a choice.
   (
-    name: 'R89-1 J: catch-up of due3 at due4, then on time',
+    name: 'catch-up of due3 at due4, then on time',
     loan: () => loan(
       [...onTime(0, 3), pay(d(4), 20000), ...onTime(5, 9)],
       today: d(8, 1),
@@ -229,7 +228,7 @@ final List<Probe> corpus = [
     truth: (paid: 9, overdue: 0, first: 10000, left: 15),
   ),
   (
-    name: 'R89-1 J: the same once 降低月付金 is answered',
+    name: 'the same once 降低月付金 is answered',
     loan: () => loan(
       [...onTime(0, 3), pay(d(4), 20000), ...onTime(5, 9)],
       today: d(8, 1),
@@ -240,7 +239,7 @@ final List<Probe> corpus = [
     truth: (paid: 9, overdue: 0, first: 10000, left: 15),
   ),
   (
-    name: 'R89-1 J: the prepayment of 40,000 said 第10期',
+    name: 'the prepayment of 40,000 said 第10期',
     loan: () => loan(
       [
         ...onTime(0, 3),
@@ -256,7 +255,7 @@ final List<Probe> corpus = [
     truth: (paid: 10, overdue: 0, first: 7857, left: 14),
   ),
   (
-    name: 'R89-1 J: and the next month unmarked, lowered',
+    name: 'and the next month unmarked, lowered',
     loan: () => loan(
       [
         ...onTime(0, 3),
@@ -272,14 +271,14 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 11, overdue: 0, first: 7857, left: 13),
   ),
-  // Review 89, 4 and review 84, 3: a lump with no answer, no anchor.
+  // A lump with no answer, no anchor.
   (
-    name: 'R89-4 B: 50,000 at due5 with no answer',
+    name: '50,000 at due5 with no answer',
     loan: () => loan([...onTime(0, 5), pay(d(5), 50000)], today: d(5, 1)),
     truth: (paid: 6, overdue: 0, first: 3333, left: 6),
   ),
   (
-    name: 'R89-4 B: then the lowered 3,333',
+    name: 'then the lowered 3,333',
     loan: () => loan([
       ...onTime(0, 5),
       pay(d(5), 50000),
@@ -287,25 +286,24 @@ final List<Probe> corpus = [
     ], today: d(6, 1)),
     truth: (paid: 7, overdue: 0, first: 3333, left: 5),
   ),
-  // Review 84.
   (
-    name: 'R84-4 C: 3 overdue',
+    name: '3 overdue',
     loan: () => loan(onTime(0, 3), today: d(5, 1)),
     truth: (paid: 3, overdue: 3, first: 10000, left: 9),
   ),
   (
-    name: 'R84-4 C: then 一般還款 of 20,000 said 第5期',
+    name: 'then 一般還款 of 20,000 said 第5期',
     loan: () =>
         loan([...onTime(0, 3), pay(d(5, 1), 20000, period: 5)], today: d(5, 2)),
     truth: (paid: 5, overdue: 1, first: 10000, left: 7),
   ),
   (
-    name: 'R84-5 D: a 2,000 extra after due2',
+    name: 'a 2,000 extra after due2',
     loan: () => loan([...onTime(0, 3), pay(d(2, 5), 2000)], today: d(2, 6)),
     truth: (paid: 3, overdue: 0, first: 9777, left: 9),
   ),
   (
-    name: 'R84-6 E: due3 split 6,000 and 4,000, unmarked',
+    name: 'due3 split 6,000 and 4,000, unmarked',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(3), 6000),
@@ -314,7 +312,7 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R84-6 E: due3 paid whole in two halves',
+    name: 'due3 paid whole in two halves',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(3), 5000, whole: true),
@@ -323,22 +321,22 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R84-6: two periods at once, unmarked: one, and one paid ahead',
+    name: 'two periods at once, unmarked: one, and one paid ahead',
     loan: () => loan([...onTime(0, 2), pay(d(2), 20000)], today: d(2, 1)),
     truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
-    name: 'D151: the period paid ahead is settled on its payment day',
+    name: 'the period paid ahead is settled on its payment day',
     loan: () => loan([...onTime(0, 2), pay(d(2), 20000)], today: d(3)),
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'D151: two periods ahead are held; three are a prepayment',
+    name: 'two periods ahead are held; three are a prepayment',
     loan: () => loan([...onTime(0, 3), pay(d(2, 3), 20000)], today: d(2, 4)),
     truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
-    name: 'R84-7 F: unmarked on the anchor\'s day',
+    name: 'unmarked on the anchor\'s day',
     loan: () => loan(
       [pay(d(3), 10000)],
       today: d(3, 1),
@@ -348,7 +346,7 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R84-7 F: marked on the anchor\'s day',
+    name: 'marked on the anchor\'s day',
     loan: () => loan(
       [pay(d(3), 10000, period: 4)],
       today: d(3, 1),
@@ -358,7 +356,7 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R103-4 L4: interest only, the person\'s count, paid on time',
+    name: 'interest only, the person\'s count, paid on time',
     loan: () => loan(
       [pay(d(3), 1000), pay(d(4), 1000)],
       today: d(4, 1),
@@ -370,7 +368,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R84-8 J: interest only, unmarked principal is no period',
+    name: 'interest only, unmarked principal is no period',
     loan: () => loan(
       [pay(d(3), 100000)],
       today: d(2, 10),
@@ -382,7 +380,7 @@ final List<Probe> corpus = [
   ),
   (
     name:
-        'D151: with a count and no first payment day, the payment days '
+        'with a count and no first payment day, the payment days '
         'run on a month from its day',
     loan: () => loan(
       [pay(d(3), 10000)],
@@ -393,9 +391,8 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
-  // Review 99.
   (
-    name: 'R99-1 A2: 預繳 paid as two transfers, 3/15 and 3/17',
+    name: '預繳 paid as two transfers, 3/15 and 3/17',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -404,7 +401,7 @@ final List<Probe> corpus = [
     truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
-    name: 'R99-1 A2: then by 5/6 both settled on their days',
+    name: 'then by 5/6 both settled on their days',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -413,12 +410,12 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 0, first: 10000, left: 7),
   ),
   (
-    name: 'R99-1 A3: the same 20,000 in one transfer',
+    name: 'the same 20,000 in one transfer',
     loan: () => loan([...onTime(0, 3), pay(d(2, 10), 20000)], today: d(2, 13)),
     truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
-    name: 'R99-1 K2: two transfers ahead under the person\'s count',
+    name: 'two transfers ahead under the person\'s count',
     loan: () => loan(
       [pay(d(2, 10), 10000), pay(d(2, 12), 10000)],
       today: d(2, 13),
@@ -428,23 +425,23 @@ final List<Probe> corpus = [
     truth: (paid: 3, overdue: 0, first: 10000, left: 9),
   ),
   (
-    name: 'R99-2 B: 30,000 paid off five days before period 10',
+    name: '30,000 paid off five days before period 10',
     loan: () => loan([...onTime(0, 9), pay(d(9, -5), 30000)], today: d(9, -4)),
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-2 B: and past the term, nothing overdue',
+    name: 'and past the term, nothing overdue',
     loan: () => loan([...onTime(0, 9), pay(d(9, -5), 30000)], today: d(12, 1)),
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-2 B2: paid off twenty days before period 10',
+    name: 'paid off twenty days before period 10',
     loan: () =>
         loan([...onTime(0, 9), pay(d(9, -20), 30000)], today: d(9, -19)),
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-2 B3: 預繳 1, then 20,000 that pays it off',
+    name: '預繳 1, then 20,000 that pays it off',
     loan: () => loan([
       ...onTime(0, 9),
       pay(d(9, -20), 10000),
@@ -453,13 +450,13 @@ final List<Probe> corpus = [
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-2 B4: the last two periods, twenty days early',
+    name: 'the last two periods, twenty days early',
     loan: () =>
         loan([...onTime(0, 10), pay(d(10, -20), 20000)], today: d(10, -19)),
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-3 D1: two kept payments ahead on a 縮短年限 loan',
+    name: 'two kept payments ahead on a 縮短年限 loan',
     loan: () => loan(
       [...onTime(0, 2), pay(d(2), 40000, period: 3), pay(d(2, 11), 20000)],
       today: d(2, 12),
@@ -468,7 +465,7 @@ final List<Probe> corpus = [
     truth: (paid: 3, overdue: 0, first: 10000, left: 6),
   ),
   (
-    name: 'R99-3 D2: and on 4/6, one taken, one still held',
+    name: 'and on 4/6, one taken, one still held',
     loan: () => loan(
       [...onTime(0, 2), pay(d(2), 40000, period: 3), pay(d(2, 11), 20000)],
       today: d(3, 1),
@@ -477,7 +474,7 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 5),
   ),
   (
-    name: 'R99-4 C: the terms changed after a 預繳: it pays period 4',
+    name: 'the terms changed after a 預繳: it pays period 4',
     loan: () => loan(
       [...onTime(0, 3), pay(d(2, 10), 10000)],
       today: d(3, 5),
@@ -486,18 +483,18 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: 10000, left: 8),
   ),
   (
-    name: 'R99-6 E: 19,000 ahead holds one period; 9,000 is a prepayment',
+    name: '19,000 ahead holds one period; 9,000 is a prepayment',
     loan: () => loan([...onTime(0, 3), pay(d(2, 10), 19000)], today: d(2, 11)),
     truth: (paid: 3, overdue: 0, first: 9000, left: 9),
   ),
   (
-    name: 'R99-7 F: overpaid by 10,000 three days before period 11',
+    name: 'overpaid by 10,000 three days before period 11',
     loan: () =>
         loan([...onTime(0, 10), pay(d(10, -3), 30000)], today: d(10, -2)),
     truth: (paid: 12, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R99-9 Z: a kept payment below the interest settles no period',
+    name: 'a kept payment below the interest settles no period',
     loan: () => loan(
       [pay(d(5), 100)],
       today: d(5, 1),
@@ -509,9 +506,8 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 3, overdue: 3, first: null, left: null),
   ),
-  // Review 103.
   (
-    name: 'R103-1 L1: 預繳 1, then 記一筆還款 第5期 10,000',
+    name: '預繳 1, then 記一筆還款 第5期 10,000',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -520,7 +516,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 0, first: 10000, left: 7),
   ),
   (
-    name: 'R103-1 L1: on 6/6, period 6 unpaid',
+    name: 'on 6/6, period 6 unpaid',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -529,7 +525,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 1, first: 10000, left: 7),
   ),
   (
-    name: 'R103-1 L1: on 7/6, two unpaid',
+    name: 'on 7/6, two unpaid',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -538,7 +534,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 2, first: 10000, left: 7),
   ),
   (
-    name: 'R103-1 L2: 預繳 1, then 一般還款 20,000 said 第6期',
+    name: '預繳 1, then 一般還款 20,000 said 第6期',
     loan: () => loan([
       ...onTime(0, 3),
       pay(d(2, 10), 10000),
@@ -547,7 +543,7 @@ final List<Probe> corpus = [
     truth: (paid: 6, overdue: 0, first: 10000, left: 6),
   ),
   (
-    name: 'R103-1 L6: L1 under the person\'s count',
+    name: '記一筆還款 第5期 after 預繳 1, under the person\'s count',
     loan: () => loan(
       [pay(d(2, 10), 10000), pay(d(2, 13), 10000, period: 5)],
       today: d(2, 14),
@@ -557,7 +553,7 @@ final List<Probe> corpus = [
     truth: (paid: 5, overdue: 0, first: 10000, left: 7),
   ),
   (
-    name: 'R103-1 L2: under the person\'s count',
+    name: '一般還款 said 第6期 after 預繳 1, under the person\'s count',
     loan: () => loan(
       [pay(d(2, 10), 10000), pay(d(2, 13), 20000, period: 6)],
       today: d(2, 14),
@@ -567,7 +563,7 @@ final List<Probe> corpus = [
     truth: (paid: 6, overdue: 0, first: 10000, left: 6),
   ),
   (
-    name: 'R103-2 W: 1M at 2%, 190 plain whole transfers',
+    name: '1M at 2%, 190 plain whole transfers',
     loan: () => loan(
       [
         for (var i = 0; i < 190; i++)
@@ -582,7 +578,7 @@ final List<Probe> corpus = [
     truth: (paid: 190, overdue: 0, first: null, left: 50),
   ),
   (
-    name: 'R103-2 W: 200 of them, the book below nothing, the bank still owed',
+    name: '200 of them, the book below nothing, the bank still owed',
     loan: () => loan(
       [
         for (var i = 0; i < 200; i++)
@@ -597,7 +593,7 @@ final List<Probe> corpus = [
     truth: (paid: 200, overdue: 0, first: null, left: 40),
   ),
   (
-    name: 'R103-3 L3: the payment NT\$1 under the estimate, 20 days early',
+    name: 'the payment NT\$1 under the estimate, 20 days early',
     loan: () => loan(
       [
         for (var i = 0; i < 3; i++) pay(d(i), _big2[i].payment, whole: true),
@@ -612,7 +608,7 @@ final List<Probe> corpus = [
     truth: (paid: 3, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R103-3 L3: settled on its day, nothing overdue',
+    name: 'settled on its day, nothing overdue',
     loan: () => loan(
       [
         for (var i = 0; i < 3; i++) pay(d(i), _big2[i].payment, whole: true),
@@ -627,7 +623,7 @@ final List<Probe> corpus = [
     truth: (paid: 4, overdue: 0, first: null, left: null),
   ),
   (
-    name: 'R103-3 L3b: NT\$5 under, principal apart',
+    name: 'NT\$5 under, principal apart',
     loan: () => loan(
       [
         for (var i = 0; i < 3; i++) pay(d(i), _big2[i].principal),
@@ -641,10 +637,9 @@ final List<Probe> corpus = [
     ),
     truth: (paid: 3, overdue: 0, first: null, left: null),
   ),
-  // Review 82.
   (
     name:
-        'R82-1 P1: 第8期, then a plain 10,000 the same day: 第9期 paid '
+        '第8期, then a plain 10,000 the same day: 第9期 paid '
         'ahead, held until its day',
     loan: () => loan(
       [pay(d(7), 10000, period: 8), pay(d(7), 10000)],
@@ -655,7 +650,7 @@ final List<Probe> corpus = [
     truth: (paid: 8, overdue: 0, first: 10000, left: 4),
   ),
   (
-    name: 'R82-1 P1: once 第9期\'s day comes, 9 paid, 10,000 a month',
+    name: 'once 第9期\'s day comes, 9 paid, 10,000 a month',
     loan: () => loan(
       [pay(d(7), 10000, period: 8), pay(d(7), 10000)],
       today: d(8),
@@ -666,7 +661,7 @@ final List<Probe> corpus = [
   ),
   (
     name:
-        'R82-1 P1: the same plain 10,000 said 第9期, as the composer '
+        'the same plain 10,000 said 第9期, as the composer '
         'proposes it',
     loan: () => loan(
       [pay(d(7), 10000, period: 8), pay(d(7), 10000, period: 9)],
@@ -677,7 +672,7 @@ final List<Probe> corpus = [
     truth: (paid: 9, overdue: 0, first: 10000, left: 3),
   ),
   (
-    name: 'R82-2 P2: 30,000 said 第5期 under anchor 7, 縮短年限',
+    name: '30,000 said 第5期 under anchor 7, 縮短年限',
     loan: () => loan(
       [pay(d(7), 30000, period: 5)],
       today: d(7, 1),
@@ -691,28 +686,28 @@ final List<Probe> corpus = [
 
 /// The periods paid ahead and held (預繳) a probe reads; none for the
 /// rest.
-/// The probes of a loan paid off: no 每月約 (review 99, 2).
+/// The probes of a loan paid off: no 每月約.
 const paidOffNames = {
-  'R99-2 B: 30,000 paid off five days before period 10',
-  'R99-2 B: and past the term, nothing overdue',
-  'R99-2 B2: paid off twenty days before period 10',
-  'R99-2 B3: 預繳 1, then 20,000 that pays it off',
-  'R99-2 B4: the last two periods, twenty days early',
-  'R99-7 F: overpaid by 10,000 three days before period 11',
+  '30,000 paid off five days before period 10',
+  'and past the term, nothing overdue',
+  'paid off twenty days before period 10',
+  '預繳 1, then 20,000 that pays it off',
+  'the last two periods, twenty days early',
+  'overpaid by 10,000 three days before period 11',
 };
 
 const aheadOf = {
-  'R103-3 L3: the payment NT\$1 under the estimate, 20 days early': 1,
-  'R103-3 L3b: NT\$5 under, principal apart': 1,
-  'R99-1 A2: 預繳 paid as two transfers, 3/15 and 3/17': 2,
-  'R99-1 A3: the same 20,000 in one transfer': 2,
-  'R99-1 K2: two transfers ahead under the person\'s count': 2,
-  'R99-3 D1: two kept payments ahead on a 縮短年限 loan': 2,
-  'R99-3 D2: and on 4/6, one taken, one still held': 1,
-  'R99-6 E: 19,000 ahead holds one period; 9,000 is a prepayment': 1,
-  'R84-6: two periods at once, unmarked: one, and one paid ahead': 1,
-  'D151: two periods ahead are held; three are a prepayment': 2,
-  'R82-1 P1: 第8期, then a plain 10,000 the same day: 第9期 paid ahead, '
+  'the payment NT\$1 under the estimate, 20 days early': 1,
+  'NT\$5 under, principal apart': 1,
+  '預繳 paid as two transfers, 3/15 and 3/17': 2,
+  'the same 20,000 in one transfer': 2,
+  'two transfers ahead under the person\'s count': 2,
+  'two kept payments ahead on a 縮短年限 loan': 2,
+  'and on 4/6, one taken, one still held': 1,
+  '19,000 ahead holds one period; 9,000 is a prepayment': 1,
+  'two periods at once, unmarked: one, and one paid ahead': 1,
+  'two periods ahead are held; three are a prepayment': 2,
+  '第8期, then a plain 10,000 the same day: 第9期 paid ahead, '
           'held until its day':
       1,
 };
@@ -724,7 +719,7 @@ void main() {
       final t = probe.truth;
       final ahead = aheadOf[probe.name] ?? 0;
       expect(progress.paidAhead, ahead, reason: '預繳');
-      // The next period is past those paid ahead (review 99, 5).
+      // The next period is past those paid ahead.
       expect(
         (progress.periodsPaid, progress.overdue, progress.nextPeriod),
         (t.paid, t.overdue, t.paid + ahead + 1),
@@ -742,7 +737,7 @@ void main() {
     });
   }
 
-  test('review 99: random loans paid on time, ahead in separate transfers, '
+  test('random loans paid on time, ahead in separate transfers, '
       'with a 縮短年限 prepayment, a change of terms and an early payoff, '
       'count what the bank holds and takes', () {
     final rng = Random(99);
@@ -842,7 +837,7 @@ void main() {
     expect(changes, greaterThan(20));
   });
 
-  test('R103-5: while held, what was paid beside the periods ahead is '
+  test('while held, what was paid beside the periods ahead is '
       'known; once they are taken, it is not', () {
     final held = loan([...onTime(0, 3), pay(d(2, 10), 19000)], today: d(2, 11));
     expect((held.paidAhead, held.prepaidBeside), (1, 9000));
@@ -855,7 +850,7 @@ void main() {
     expect((whole.paidAhead, whole.prepaidBeside), (2, 0));
   });
 
-  test('review 103: random loans repaid by plain transfers booked whole, '
+  test('random loans repaid by plain transfers booked whole, '
       'with or without the person\'s count, some a dollar short, some '
       'ahead, some periods said after one held, read paid off only at the '
       'true end', () {

@@ -1,4 +1,4 @@
-// Review 111, R111-1: a recurring item's bookings are read from an index
+// A recurring item's bookings are read from an index
 // the entries keep up to date (`EntryReader.ofRecurring`), not grouped
 // from the whole book after every save, and a booking put back checks
 // the item's bookings alone for one booking its day since. Fixed seeds;
@@ -257,7 +257,7 @@ void main() {
           case 12:
             // A day written by hand and linked to the automatic item,
             // deleted, and the day booked again: put back later, it comes
-            // back unlinked (review 73 #3a). The day turned to it when
+            // back unlinked. The day turned to it when
             // still to come.
             final auto = ledger.recurring.byId('m5')!;
             if (ledger.recurringService.pendingDate(auto) case final p?) {

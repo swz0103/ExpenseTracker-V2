@@ -39,7 +39,7 @@ final class Holding {
   final int? _before;
 
   /// How far a share moved that day, in NT\$ and in today's shares; the
-  /// close's own move, whatever was bought or sold since (A56, G31: 200
+  /// close's own move, whatever was bought or sold since (200
   /// shares up 55 and 1,000 bought the day after read as up 9.17).
   double get move => _move ?? (shares == 0 ? 0 : change / shares);
 
@@ -59,7 +59,7 @@ final class Holding {
 
   /// What the stock made beyond what is still held: [realized] and the
   /// dividends it paid. For a stock sold out, all it made (a reduction
-  /// that takes every share realises the whole cost, R59 #1).
+  /// that takes every share realises the whole cost).
   int get made => realized + dividends;
 
   /// This holding with [change] as the day's change in value, [move] of it
@@ -116,7 +116,7 @@ final class Lot {
 
   /// A lot holds no shares and costs nothing below zero: [shares] and the
   /// lot math round half away from zero, which for a negative is not what
-  /// the copies before it gave (review 145 R145-6).
+  /// the copies before it gave.
   static const _belowZero = 'a lot of shares or cost below zero';
 
   /// The date a starting position is held from: before any entry, so the

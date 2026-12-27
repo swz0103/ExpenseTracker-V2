@@ -5,7 +5,7 @@ import 'package:ledger_import_export/src/calc/import_file.dart';
 
 import '../support/fake_book.dart';
 
-// COR-04, COR-05: a category holding ; or ；, and a tag holding 、, ; or
+// A category holding ; or ；, and a tag holding 、, ; or
 // ；, read back from an export as they were written.
 
 final _categories = [

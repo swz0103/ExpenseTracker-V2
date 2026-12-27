@@ -23,7 +23,7 @@ import '../support/timing_gate.dart';
 import '../support/trade_book.dart';
 
 /// What a save costs the screens that read right after it, and what a
-/// trade's own save costs (review 93, R93-5): the save gate times the
+/// trade's own save costs: the save gate times the
 /// write and its indexes only, so the reads after it and the trades went
 /// unwatched.
 ///
@@ -31,53 +31,52 @@ import '../support/trade_book.dart';
 /// least of [_tries] within a run, as a ratio so it holds on any machine:
 ///
 /// - `balance`, `netWorth`: the first read of the account's balance, and
-///   of net worth, after an ordinary save (R93-1: the account's running
+///   of net worth, after an ordinary save (the account's running
 ///   balance was built again from every entry), at 100,000 entries
 ///   against 3,600;
-/// - `trade`: a sale saved, edited and deleted at 100,000 (R93-2: each
+/// - `trade`: a sale saved, edited and deleted at 100,000 (each
 ///   replayed every stock's trades, twice), against one replay of the
 ///   whole book's holdings: what a trade's save costs is its stock's
 ///   trades, the same 3,000 in both books, so a ratio of the two books
 ///   would not see it;
-/// - `usual`: 記一筆's `usual()` after a save (R93-12), which reads the
+/// - `usual`: 記一筆's `usual()` after a save, which reads the
 ///   last 90 days, at 100,000 against 3,600;
-/// - `rate`: 投資與股息's yearly rate of everything after a save (review
-///   101, R101-6: it read every entry of the book for a handful of
-///   trades), at 100,000 against 3,600, on books of 60 trades
-///   (`tradeBook(lots: 2)`) so the trades do not hide the rest: what it
-///   reads is each stock's trades, the same in both books;
-/// - `compare`: 報表 › 比較 after a save (WP-f, R93-3), this year to
+/// - `rate`: 投資與股息's yearly rate of everything after a save (it read every
+///   entry of the book for a handful of trades), at 100,000 against 3,600, on
+///   books of 60 trades (`tradeBook(lots: 2)`) so the trades do not hide the
+///   rest: what it reads is each stock's trades, the same in both books;
+/// - `compare`: 報表 › 比較 after a save, this year to
 ///   today against the same days last year, at 100,000, as a share of
 ///   summing both spans from their entries, which is what it did before:
 ///   now it adds up the month tallies kept and works out again only the
 ///   month the save touched.
 /// - `recurring`: 總覽's 即將扣款 and 定期交易's `due` and `upcoming`
-///   after an ordinary save (review 111, R111-1: every save grouped the
+///   after an ordinary save (every save grouped the
 ///   bookings of every item from the whole book again), at 100,000
 ///   against 3,600, on books of eight monthly items booked for three
 ///   years;
 /// - `dayTurn`: the ledger's day turned (`checkDay`) with a buy an old
 ///   book dated into the new day, and the first trade saved on it, at
 ///   100,000 entries with 60 trades, against one replay of the whole
-///   book's holdings (R111-2: the turn replayed every holding from every
+///   book's holdings (the turn replayed every holding from every
 ///   entry, and that trade's save replayed them all again): what it
 ///   costs is the stocks with trades dated into the new day, and the
 ///   stock traded;
 /// - `plan`: what a change costs the notifications and the calendar,
-///   which follow the book on any tab (review 113, R113-4): `planFor`,
+///   which follow the book on any tab: `planFor`,
 ///   the budgets past their mark `noteBudgets` asks for and the calendar's
 ///   `dueReminders()` after an ordinary save, every reminder asked for,
 ///   at 100,000 against 3,600, on the books of `recurring` with five
 ///   budgets;
 /// - `review`: 更多's red count of 待檢查紀錄 (`ReviewList.count`: the
-///   records to put right not marked 看過了, D161) after an ordinary save
-///   (review 112, R112-4: every change mapped every entry of the book
+///   records to put right not marked 看過了) after an ordinary save
+///   (every change mapped every entry of the book
 ///   through `BookMapping` again), at 100,000 against 3,600; 看過了 is
 ///   read off the book step's few fixes, never off the entries.
 /// - `flagged`: the same count after an ordinary save on a book of
 ///   100,000 with 10,000 records listed (`tradeBook(foreign: 10000)`:
 ///   US\$ spending with no worth at home, as an old foreign book keeps
-///   thousands), against `review` at 3,600 (review 116, R116-1: every
+///   thousands), against `review` at 3,600 (every
 ///   save built and sorted the whole list of records listed again, 5 ms
 ///   with 10,000): the list is kept until a record listed comes or goes.
 ///
@@ -153,7 +152,7 @@ void main() {
       });
       commands.add(spend());
       final usual = timed(() => ledger.entryQueryService.usual());
-      // 比較 after a save: this year against last (WP-f, R93-3), and the
+      // 比較 after a save: this year against last, and the
       // same two spans summed from their entries, as a measure.
       commands.add(spend());
       final year = DateTime.utc(today.year);
@@ -387,22 +386,22 @@ const _tradeMost = 0.6;
 
 /// The largest ratio `usual()` after a save may take: about twice the
 /// largest measured. It reads the last 90 days, so it grows with how many
-/// entries they hold (R93-12); the limit keeps it from growing further.
+/// entries they hold; the limit keeps it from growing further.
 const _usualMost = 45.0;
 
 /// The largest ratio the rate of everything after a save may take, 100k
 /// against 3.6k: about twice the largest measured (thresholds.md; it read
-/// every entry before, R101-6).
+/// every entry before).
 const _rateMost = 3.0;
 
 /// The largest share of summing the two spans from their entries that
-/// 比較 after a save may take, at 100k (WP-f, R93-3): about twice the
+/// 比較 after a save may take, at 100k: about twice the
 /// largest measured (thresholds.md; it was 1.9–2.1 when 比較 summed
 /// both spans' entries on every build).
 const _compareMost = 0.05;
 
 /// What [from] to [to] came to, summed from every entry of those days
-/// that counts: what 比較 summed on every build before WP-f.
+/// that counts: what 比較 summed on every build once.
 (int, int, Map<String, int>) _rawSums(
   Ledger ledger,
   DateTime from,
@@ -436,12 +435,12 @@ const _items = 8;
 
 /// The largest ratio `due` and `upcoming` after a save may take, 100k
 /// against 3.6k: about twice the largest measured (thresholds.md; ×15–27
-/// when the bookings were grouped from every entry, R111-1).
+/// when the bookings were grouped from every entry).
 const _recurringMost = 5.0;
 
 /// The largest share of one whole replay of the holdings a day's turn
 /// and the first trade saved on it may take: about twice the largest
-/// measured (1.7–3.1 when both replayed every holding, R111-2).
+/// measured (1.7–3.1 when both replayed every holding).
 const _dayTurnMost = 0.1;
 
 /// The budgets of the books for `plan`: a category's, all spending's,
@@ -456,20 +455,20 @@ const _budgets = [
 
 /// The largest ratio what the notifications and the calendar work out
 /// after a save may take, 100k against 3.6k: about twice the largest
-/// measured (thresholds.md, review 113; ×1.8–2.1 before, when it was
+/// measured (thresholds.md; ×1.8–2.1 before, when it was
 /// worked out three times a change, ×1.4–3.1 after). Its sharing is held
 /// by `shared_plan_property_test.dart`, which a ratio cannot see.
 const _planMost = 6.0;
 
 /// The largest ratio 更多's count after a save may take, 100k against
 /// 3.6k: about four times the largest measured (thresholds.md; ×31–61 when
-/// every change mapped the whole book, R112-4).
+/// every change mapped the whole book).
 const _reviewMost = 5.0;
 
 /// How many records 待檢查紀錄 lists on the book of `flagged`.
 const _flaggedRecords = 10000;
 
 /// The largest ratio 更多's count after a save may take with 10,000
-/// records listed at 100,000, against `review` at 3,600 (review 116,
-/// R116-1: before, ×1,000 and more): the WP-ae limit, thresholds.md.
+/// records listed at 100,000, against `review` at 3,600 (before, ×1,000 and
+/// more).
 const _flaggedMost = 5.0;

@@ -11,7 +11,7 @@ enum BillLock {
 }
 
 /// How many lines of a bill are new to the book, and how many it had
-/// already, which are passed over (A56, G38).
+/// already, which are passed over.
 typedef BillFound = ({int fresh, int known});
 
 /// Whether the person's Gmail is read for the mails their bank writes of
@@ -19,7 +19,7 @@ typedef BillFound = ({int fresh, int known});
 /// when that changes, as Flutter's `Listenable` does.
 abstract interface class MailAccess {
   /// Whether this app can read mail at all: not the preview's phone, nor a
-  /// build given to others (D213).
+  /// build given to others.
   bool get offered;
 
   /// Whether it is on.

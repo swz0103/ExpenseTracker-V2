@@ -1,11 +1,11 @@
-/// The app's loan probes of reviews 82, 84 and 89, with the values they
-/// should read under D151: a repayment the composer books says the next
-/// period (R82-1), one with none settles only a period due, else is
+/// The app's loan cases that once came out wrong, with the values they
+/// should read: a repayment the composer books says the next
+/// period, one with none settles only a period due, else is
 /// principal paid ahead; a prepayment's choice keeps
-/// the months so deleting, reducing or undoing it changes the end with it
-/// (R82-2, R82-3), 一般還款 leaves the terms as they are (R82-4), the
-/// change day is not sealed (R82-5), and the form asks again for another
-/// loan or amount (R82-6). The kernel's count is the app's throughout.
+/// the months so deleting, reducing or undoing it changes the end with it,
+/// 一般還款 leaves the terms as they are, the
+/// change day is not sealed, and the form asks again for another
+/// loan or amount. The kernel's count is the app's throughout.
 library;
 
 import 'dart:math';
@@ -99,7 +99,7 @@ void _save(ComposeForm form, {Iterable<String> replacing = const []}) =>
     );
 
 void main() {
-  test('P1, D151: a transfer after period 8 pays period 9 as the composer '
+  test('P1: a transfer after period 8 pays period 9 as the composer '
       'books it; booked with no period and nothing due, it is held for '
       'period 9\'s day', () {
     // As the composer books it: the next period proposed and said.
@@ -136,7 +136,7 @@ void main() {
     expect(ahead.plan, (first: 10000, last: 10000, interest: 0));
     _sameInKernel(ledger);
     // While it is held, the composer proposes the first period not paid
-    // nor paid ahead (review 99, 5).
+    // nor paid ahead.
     expect(ahead.nextPeriod, 11);
     final next = ComposeForm(
       ledger,
@@ -253,7 +253,7 @@ void main() {
     );
   });
 
-  test('P6/R82-6: 一般還款 keeps the terms; another loan or amount asks '
+  test('一般還款 keeps the terms; another loan or amount asks '
       'again', () {
     final ledger = _book();
     ComposeForm repay() => ComposeForm(
@@ -294,7 +294,7 @@ void main() {
     expect(ledger.loanOf('car')!.prepay, isNull);
     expect(ledger.loanOf('car')!.months, 12);
     final car = _car(ledger);
-    // 30,000 pays periods 8 to 10 in full (review 84, 4): 20,000 over
+    // 30,000 pays periods 8 to 10 in full: 20,000 over
     // the 2 left.
     expect(ledger.entries.all.single.loanPeriod, 10);
     expect((car.periodsPaid, car.plan?.first), (10, 10000));
@@ -320,7 +320,7 @@ void main() {
     return ledger;
   }
 
-  test('R84-1, R84-2: a shortened loan\'s form shows its term, counts '
+  test('a shortened loan\'s form shows its term, counts '
       '剩餘期數 against it, and keeps the shortening through a rate edit', () {
     final ledger = shortened();
     final car = ledger.account('car');
@@ -353,7 +353,7 @@ void main() {
     expect((typed.loanTerms!.months, typed.loanTerms!.prepay), (11, null));
   });
 
-  test('R84-1: a 降低月付金 after a 縮短年限 keeps the shortened term', () {
+  test('a 降低月付金 after a 縮短年限 keeps the shortened term', () {
     final ledger = shortened();
     final form = ComposeForm(
       ledger,
@@ -376,7 +376,7 @@ void main() {
     _sameInKernel(ledger);
   });
 
-  test('R84-5: a small extra proposes no period and pays none', () {
+  test('a small extra proposes no period and pays none', () {
     final ledger = _book();
     ledger.entryCommands.save([_paid('a', 10000, period: 8)]);
     final form = ComposeForm(
@@ -397,7 +397,7 @@ void main() {
     expect(half.loanPeriod, 9);
   });
 
-  test('R89-2: the period 一般還款 worked out holds for its amount only', () {
+  test('the period 一般還款 worked out holds for its amount only', () {
     final ledger = _book();
     final form = ComposeForm(
       ledger,
@@ -447,7 +447,7 @@ void main() {
     expect(plain.loanPeriod, 9);
   });
 
-  test('R89-2: random amounts edited after 一般還款 save the period their '
+  test('random amounts edited after 一般還款 save the period their '
       'amount proposes', () {
     final rng = Random(89);
     for (var trial = 0; trial < 60; trial++) {
@@ -474,7 +474,7 @@ void main() {
     }
   });
 
-  test('R89-3: a 降低月付金 after a 縮短年限 keeps the change day', () {
+  test('a 降低月付金 after a 縮短年限 keeps the change day', () {
     final ledger = shortened();
     final before = ledger.loanOf('car')!.changedOn;
     final form = ComposeForm(
@@ -493,7 +493,7 @@ void main() {
     _sameInKernel(ledger);
   });
 
-  test('R92-7: 一般還款 keeps a period the person typed', () {
+  test('一般還款 keeps a period the person typed', () {
     final ledger = _book();
     final form = ComposeForm(
       ledger,
@@ -513,7 +513,7 @@ void main() {
     _sameInKernel(ledger);
   });
 
-  test('R99-7: an overpaid loan reads paid off in the app and the kernel '
+  test('an overpaid loan reads paid off in the app and the kernel '
       'alike, with no 每月約', () {
     final ledger = _book();
     ledger.entryCommands.save([_paid('a', 60000)]);
@@ -556,7 +556,7 @@ void main() {
     expect(form.prepaid, isNull);
   });
 
-  test('a new transfer starts from an account with money in it (A56, F16)', () {
+  test('a new transfer starts from an account with money in it', () {
     Ledger book(List<Account> accounts) => Ledger(
       today: _today,
       accounts: accounts,

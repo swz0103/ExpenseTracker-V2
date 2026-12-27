@@ -32,8 +32,8 @@ final class RecurringCommands {
   final EntryCommands _entryCommands;
   final EntryValidator _validator;
 
-  /// The hand entries whose link [bookDue] was refused this session
-  /// (review 70, 4): not tried, nor reported, again until the book is
+  /// The hand entries whose link [bookDue] was refused this session:
+  /// not tried, nor reported, again until the book is
   /// opened anew.
   final _refusedLinks = <String>{};
 
@@ -59,7 +59,7 @@ final class RecurringCommands {
   void skip(Recurring item, DateTime day) => skipAll(item, [day]);
 
   /// Lets every one of [days] of [item] go, in one save: 全部略過 on the
-  /// question about what is waiting (D61).
+  /// question about what is waiting.
   void skipAll(Recurring item, Iterable<DateTime> days) {
     final more = {
       for (final d in days)
@@ -76,11 +76,11 @@ final class RecurringCommands {
 
   /// Turns the paused [item] back on (恢復 on the paused list): each day
   /// it fell due before today and is not booked is let go in the same
-  /// save, so the months it was paused are not asked for (review 47 1);
+  /// save, so the months it was paused are not asked for;
   /// today's and later days are due as usual, and each day let go can be
   /// brought back one by one ([unskip]).
   ///
-  /// An item never booked is asked for from this month instead (R95-6):
+  /// An item never booked is asked for from this month instead:
   /// its first month moves up, as a first save gives it, and only this
   /// month's days gone by are let go; the days before stay 不用記, not
   /// hundreds of days written into [Recurring.skipped].
@@ -113,11 +113,11 @@ final class RecurringCommands {
   RecordIssue? refusalOf(Recurring item, {DateTime? day}) =>
       _validator.validate(_recurringService.booking(item, day: day));
 
-  /// Books [item] on [day] (D66: the day pressed on the calendar), else on
+  /// Books [item] on [day] (the day pressed on the calendar), else on
   /// its pending day; a booking the ledger refuses, such as one in
   /// another currency with no rate for its day, throws a [RecordRefused].
   ///
-  /// Only a day still open is booked (review 58 2): [day] one [item]
+  /// Only a day still open is booked: [day] one [item]
   /// falls due on and has not booked or let go, or, with none given, its
   /// pending day. With none open nothing is booked, and false is
   /// returned: never a second booking dated today.
@@ -142,16 +142,16 @@ final class RecurringCommands {
   /// that item's only one: run when the ledger opens and when the day
   /// turns, so no background work is needed. An item with more than one
   /// day waiting, after a restore or a long absence, is not booked but
-  /// listed ([AutoBooking.held]) for the person to confirm first (D61),
+  /// listed ([AutoBooking.held]) for the person to confirm first,
   /// through [bookDays]; and a day it cannot book by itself, such as one
-  /// in another currency with no rate for that day (R5) or into an
+  /// in another currency with no rate for that day or into an
   /// account since closed, waits, listed with why.
   ///
   /// First each day of an active item found entered by hand up to today
   /// ([RecurringService.enteredByHand]) is linked to the item, so the
   /// entry books it from then on: an amount corrected later does not
-  /// open the day again (review 66 3). Each link is saved by itself
-  /// (review 70, 4): one refused is reported once a session and left
+  /// open the day again. Each link is saved by itself:
+  /// one refused is reported once a session and left
   /// out, the rest kept. The day is noted as linked by itself
   /// ([Recurring.byHand]): deleting the entry opens it again.
   ///
@@ -175,7 +175,7 @@ final class RecurringCommands {
         );
         try {
           // Saved as a form keeps it, so an item never booked before
-          // takes its first month from it (review 50 2).
+          // takes its first month from it.
           _entryCommands.save([link], replacing: [e.id]);
           days.add(_recurringService.dueDayOf(link) ?? e.date);
         } on RecordRefused catch (refused) {
@@ -222,8 +222,7 @@ final class RecurringCommands {
       );
     }
     if (booked.isNotEmpty) _entryCommands.addAll(booked);
-    // A day the item books itself is not one a hand entry books (review
-    // 73 #3c).
+    // A day the item books itself is not one a hand entry books.
     for (final e in booked) {
       final item = _recurring.byId(e.recurring!);
       final day = _recurringService.dueDayOf(e);
@@ -257,7 +256,7 @@ final class RecurringCommands {
   /// the ledger's write rules refuse throws a [RecordRefused].
   void saveRecurring(Recurring item) {
     // A day let go that the item, as changed, no longer falls on is
-    // forgotten (R4, F82): it would hide a day it falls on later.
+    // forgotten: it would hide a day it falls on later.
     final kept = {
       for (final d in item.skipped)
         if (item.fallsOn(d)) d,
@@ -285,8 +284,8 @@ final class RecurringCommands {
   );
 
   /// Gives each item never booked that has a start but no first month
-  /// one, saved: an item an app from before D152 added to a book already
-  /// brought up by step 8 (R95-2), which step 8 will not see. It is
+  /// one, saved: an item an app from before first months were kept added to a
+  /// book already brought up by step 8, which step 8 will not see. It is
   /// pinned as a new item is, from the later of its start and the first
   /// of this month, the first time this app reads it (the automatic
   /// booking runs as the ledger opens): the day it was added is not kept,
@@ -308,17 +307,17 @@ final class RecurringCommands {
   }
 
   /// [item] as it is saved, with the first month it is asked for
-  /// ([Recurring.firstDue], D152):
+  /// ([Recurring.firstDue]):
   /// - first saved: that of its first day due from the later of its start
-  ///   and the first of this month (R90-1). A period missed before the
+  ///   and the first of this month. A period missed before the
   ///   month turns stays asked for, and a start set back before the day
-  ///   it was made asks for nothing before this month (R87-1);
+  ///   it was made asks for nothing before this month;
   /// - never booked, with its start, day or rhythm changed: worked out
   ///   again the same way from the earlier of the month it had and this
-  ///   month (R95-1), so a day the change brings into this month (or
+  ///   month, so a day the change brings into this month (or
   ///   back to its first month) is asked for, and none before;
   /// - never booked and still without one, as an item kept before items
-  ///   had a start or one an older app added (R95-2): as first saved;
+  ///   had a start or one an older app added: as first saved;
   /// - otherwise as it is: an item booked keeps the month its first
   ///   booking gave it.
   Recurring _pinned(Recurring item) {
@@ -358,7 +357,7 @@ final class RecurringCommands {
       before.every != now.every;
 
   /// Takes away the item [id]; what it booked stays. The [Undo] puts it
-  /// back where it stood (D82). Null when there is none.
+  /// back where it stood. Null when there is none.
   Undo? removeRecurring(String id) {
     final found = _recurring.remove(id);
     if (found == null) return null;
@@ -386,9 +385,9 @@ final class AutoBooking {
 }
 
 /// An item marked to book itself that [RecurringCommands.bookDue] left:
-/// more than one day waiting ([days], the earliest first, D61), or one it
+/// more than one day waiting ([days], the earliest first), or one it
 /// cannot book by itself: its account [closed], or what the ledger would
-/// refuse ([refusal], such as no rate for a foreign day, R5).
+/// refuse ([refusal], such as no rate for a foreign day).
 final class HeldBooking {
   const HeldBooking(
     this.item,
@@ -404,7 +403,7 @@ final class HeldBooking {
   final bool closed;
 
   /// Whether [refusal] is for want of a rate because the nearest board
-  /// kept before the day is too old to take (D123), not because none is.
+  /// kept before the day is too old to take, not because none is.
   final bool boardTooOld;
 
   /// Whether it is left only to be confirmed: the person may book it as

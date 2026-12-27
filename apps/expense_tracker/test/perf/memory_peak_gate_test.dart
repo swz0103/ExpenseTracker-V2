@@ -14,7 +14,7 @@ import '../support/many_entries_book.dart';
 import '../support/memory_peak.dart';
 
 /// The most memory opening a book of 300,000 entries and backing it up
-/// take while they run (WP4-L10, PRF-04, PRF-05): the heap of the
+/// take while they run: the heap of the
 /// isolate group and the process's RSS, each the highest seen less the
 /// figure before (`peakOf`). Read whole, the book's rows were all alive
 /// at once on the worker, the opening's and the backup's alike; read a

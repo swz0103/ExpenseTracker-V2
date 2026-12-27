@@ -164,7 +164,7 @@ class IconChoiceSquare extends StatelessWidget {
 /// A chip chosen among others of [color], such as a merchant, a day or a
 /// holding: grey when not [picked]; when picked ringed in [color] on a
 /// quiet tint of it ([tintOf]), with words a step deeper ([inkOf], from
-/// [deepOf]) that read at 4.5:1 (review 55 #3). On the dark theme it is
+/// [deepOf]) that read at 4.5:1. On the dark theme it is
 /// filled as every picked one there is ([pickedFill]).
 class TintedChip extends StatelessWidget {
   const TintedChip({

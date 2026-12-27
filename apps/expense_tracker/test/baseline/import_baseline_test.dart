@@ -20,7 +20,7 @@ Ledger book([List<Entry> entries = const []]) => ledgerOf(
   entries: entries,
 );
 
-/// The day [text] writes by the import's one rule (D93), as a UTC
+/// The day [text] writes by the import's one rule, as a UTC
 /// midnight; null when it is refused.
 DateTime? readDay(String text) => switch (readImportDay(text)) {
   DayRead(:final date) => day(date.year, date.month, date.day),
@@ -166,7 +166,7 @@ void main() {
       expect(found.entries.map((e) => e.amount), [1200, 85]);
     });
     test('without a type a negative amount is spending of its size', () {
-      // D155: a file with no 類型 is read once the person says its
+      // A file with no 類型 is read once the person says its
       // positive amounts are income, as it was always read.
       final found = importCsv(
         importBookOf(book()),

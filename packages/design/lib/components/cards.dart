@@ -49,7 +49,7 @@ class ColorCard extends StatelessWidget {
 
   /// The figures the card shows, in words (`ledger.spoken`), read after
   /// [label]: the words inside are not read, so an amount among them
-  /// would otherwise be lost (review 47 2, 3).
+  /// would otherwise be lost.
   final String? spoken;
 
   /// The card holds switches or buttons of its own: with a [label], they
@@ -99,7 +99,7 @@ class ColorCard extends StatelessWidget {
 /// The figures a row of cards holds and what else a card takes across:
 /// with [CardGrid.fit] or [CardRow.fit], the cards go one to a row when a
 /// figure would be shrunk by more than a tenth to fit its card, as a
-/// large book's nine digits are at large text (D160). Laid out so first,
+/// large book's nine digits are at large text. Laid out so first,
 /// not shrunk: the design's rule for what does not fit.
 final class FigureFit {
   const FigureFit(this.figures, this.style, {required this.across});
@@ -118,7 +118,7 @@ final class FigureFit {
   /// its size at most: by a tenth unless said ([FigureScale.card]). Asked at every text size, 100% too: a
   /// large book's figures do not fit two to a row on a small phone even
   /// then. [wordsWidth] keeps what it measured, so a row built again
-  /// with the same figures measures nothing (review 140, R140-7).
+  /// with the same figures measures nothing.
   bool within(
     BuildContext context,
     double width, {

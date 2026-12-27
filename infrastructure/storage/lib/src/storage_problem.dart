@@ -18,7 +18,7 @@ enum StorageProblem {
   inUse,
 
   /// The file is not a whole ledger: empty, cut short, or a page of it
-  /// damaged (decision D94). Told apart from [wrongKey] as far as the file
+  /// damaged. Told apart from [wrongKey] as far as the file
   /// and the key's origin allow ([EncryptedDatabase.open]); never thrown
   /// over by writing a new, empty ledger in its place.
   damaged,

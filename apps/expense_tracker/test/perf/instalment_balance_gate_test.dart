@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/held.dart';
 import '../support/timing_gate.dart';
 
-/// A card's balance read cold on a book heavy in instalments (review 106
-/// #2): billedPeriods walked every statement of a plan on each read,
+/// A card's balance read cold on a book heavy in instalments:
+/// billedPeriods walked every statement of a plan on each read,
 /// three and a half times slower than before (855 ms to 2,962 ms at
 /// 100,000 entries); it counts on the steps kept with the entry now.
 ///

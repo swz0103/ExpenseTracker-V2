@@ -35,7 +35,7 @@ void main() {
 
   test('colours on a fill come from the design system, not Colors', () {
     // `Colors.white` on a person's colour reads at 2.4:1 on gold; the
-    // design system's wordsOn(fill) keeps 4.5:1 (review 41 #3).
+    // design system's wordsOn(fill) keeps 4.5:1.
     const exempt = ['packages/design/lib/', 'src/app/demo/'];
     final faults = found(
       (path) => !exempt.any(path.contains),
@@ -79,7 +79,7 @@ void main() {
   test('fewer models take the whole ledger', () {
     // A model takes the readers, services and commands it uses, and the
     // day as a value: its dependencies show, and a test needs no whole
-    // book (docs/adr/0013-models-take-what-they-use.md). Goal: none.
+    // book (docs/architecture.md). Goal: none.
     // A form model that is a page's whole state may hold it, marked
     // `// Exception to models take what they use: <why>`.
     const most = 0;

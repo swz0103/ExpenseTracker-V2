@@ -29,7 +29,7 @@ class MarketCacheTest {
 
     @Test
     fun theAppsStaleRuleIsReadFromItsLine() {
-        // Review 21 finding 6: 12 hours (43,200,000 ms) and two closes a
+        // 12 hours (43,200,000 ms) and two closes a
         // day apart (1,794,810,600,000 + 86,400,000 = 1,794,897,000,000).
         val line = "twse\thttps://openapi.twse.com.tw/x\t43200000\t1794810600000,1794897000000"
         assertEquals(
@@ -86,7 +86,7 @@ class MarketCacheTest {
 
     @Test
     fun theCapCountsBytesAsTheAppDoes() {
-        // Review 155 R155-8: 3 Mi characters of Chinese names are 9 MiB of
+        // 3 Mi characters of Chinese names are 9 MiB of
         // UTF-8, past the app's cap of 8 MiB in bytes; counted in
         // characters (3 Mi), the job took them.
         val names = "台積電".repeat(1024 * 1024).toByteArray(Charsets.UTF_8)

@@ -14,7 +14,7 @@ typedef BackupPlace = ({Directory folder, bool withPhotos});
 /// short, as when the phone stops the app, never looks like a backup,
 /// and so never takes the place of one of the good ones kept; the part's
 /// name is its own, so no other write can take it away before the
-/// rename (F65). Two in the same folder in the same millisecond, as the
+/// rename. Two in the same folder in the same millisecond, as the
 /// outbox writes them, are told apart by a number.
 Future<List<({File file, File part})>> backupFilesIn(
   List<Directory> folders,
@@ -41,7 +41,7 @@ Future<List<({File file, File part})>> backupFilesIn(
 }
 
 /// Two draws below 2^30, naming a part file apart from any other: `1 <<
-/// 32` is 0 on the web, where `nextInt(0)` throws (review 102, R102-1).
+/// 32` is 0 on the web, where `nextInt(0)` throws.
 String _tag() {
   final random = Random.secure();
   return [for (var i = 0; i < 2; i++) random.nextInt(_draw).toRadixString(36)]

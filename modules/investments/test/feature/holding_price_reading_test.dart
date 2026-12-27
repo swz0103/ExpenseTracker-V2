@@ -100,7 +100,7 @@ void main() {
   });
 
   testWidgets('while the closes are still read, no change over those read so '
-      'far (A56, G16)', (tester) async {
+      'far', (tester) async {
     await open(tester, sinceFirstBuy: true, loading: true);
     expect(find.text('讀取中'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);

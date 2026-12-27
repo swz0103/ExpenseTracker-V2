@@ -37,7 +37,7 @@ Future<void> clearLeftovers(
       ? null
       : Directory('${cache.path}/${AppFiles.camera}');
   // A backup, or a copy kept before a restore or an upgrade, still being
-  // written when the app was stopped (review 49 3).
+  // written when the app was stopped.
   final written = [
     for (final name in AppFiles.writtenWhole) Directory('${files.path}/$name'),
   ];

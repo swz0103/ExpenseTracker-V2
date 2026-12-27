@@ -10,7 +10,7 @@ import 'validation_messages.dart' show validationMessage;
 /// What the person is told when what they typed or imported is not an
 /// amount: every reason's words, in one place.
 String amountProblemMessage(AmountProblem problem) => switch (problem) {
-  // The one sentence for no amount (review 50 6).
+  // The one sentence for no amount.
   AmountProblem.empty => validationMessage(const MissingAmount(trade: false)),
   AmountProblem.notANumber => '不是有效的金額',
   AmountProblem.tooManyDecimals => '小數位數比這個幣別多',
@@ -54,12 +54,12 @@ String spokenSign(String sign) => sign == '−' ? '減' : '加';
 
 /// Under a foreign amount's worth in NT$ on a day gone by, worked out at
 /// today's [rate] until typed: an estimate, as no board of that day or
-/// before it is kept (R5, D58). The rate is written by [exchangeRate]: 32, not 32.0 (D118).
+/// before it is kept. The rate is written by [exchangeRate]: 32, not 32.0.
 String estimatedAtTodaysRate(double rate) =>
     '以今日匯率 ${exchangeRate(rate)} 估算，請改成當日金額';
 
 /// Why a day gone by is valued at today's rate though a board before it
-/// is kept: the nearest is more than [doubtfulMoveKeptDays] older (D123).
+/// is kept: the nearest is more than [doubtfulMoveKeptDays] older.
 const boardTooOldWords = '最近的匯率早於當日 $doubtfulMoveKeptDays 天以上，不採用';
 
 /// On the accounts page, the currencies whose kept rate stopped long ago,
@@ -70,14 +70,14 @@ String ratesStoppedWords(List<(String, int, int)> stopped) => [
 ].join('、');
 
 /// Under a foreign amount's worth in NT$ on a day gone by whose nearest
-/// earlier board is too old to take (D123): [estimatedAtTodaysRate], with
+/// earlier board is too old to take: [estimatedAtTodaysRate], with
 /// why.
 String estimatedPastOldBoard(double rate) =>
     '$boardTooOldWords；${estimatedAtTodaysRate(rate)}';
 
 /// Under a foreign amount's worth in NT\$: a [rate] the boards since
-/// [day] no longer quote, kept from that day's (PKG-02), standing in for
-/// the entry's day: named by its day, and an estimate (review 67 #1).
+/// [day] no longer quote, kept from that day's, standing in for
+/// the entry's day: named by its day, and an estimate.
 String estimatedAtKeptRate(
   double rate,
   DateTime day, {
@@ -92,12 +92,12 @@ String todaysRate(double rate) => '匯率 ${exchangeRate(rate)}';
 
 /// Under a foreign amount's worth in NT\$: the [rate] of a month kept as
 /// one figure, its last (`MarketHistory.foldedMonths`): the month named,
-/// not a day (review 45 4), as 2025/6 月底匯率 30.
+/// not a day, as 2025/6 月底匯率 30.
 String rateOfMonthEnd(double rate, DateTime month) =>
     '${formatYM(month)} 月底匯率 ${exchangeRate(rate)}';
 
 /// Under a foreign amount's worth in NT$: the [rate] of the board of
-/// [day] it is worked out at, that day's or the nearest earlier one kept
-/// (D58), its day named as [formatDay] writes it next to [today].
+/// [day] it is worked out at, that day's or the nearest earlier one kept,
+/// its day named as [formatDay] writes it next to [today].
 String rateOfDay(double rate, DateTime day, {required DateTime today}) =>
     '${formatDay(day, today: today)} 匯率 ${exchangeRate(rate)}';

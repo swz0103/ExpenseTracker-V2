@@ -4,15 +4,15 @@ import 'entry_reader.dart' show EntryChange, EntryReader;
 /// The changes to a book's entries, followed one by one: how many each
 /// account's entries had, with the latest of them, and which stocks'
 /// entries changed when. What `EntryRepository.changesOf` and
-/// `holdingsChangedSince` answer from (review 93, R93-1, R93-2), so a
+/// `holdingsChangedSince` answer from, so a
 /// running balance or a stock's holdings follow a save rather than being
 /// worked out again from every entry.
 final class EntryChangeLog {
   /// Told of every entry added or taken away, one by one, and when the
   /// changes are no longer followed one by one ([forget]: many entries
   /// added at once, the entries put in place whole): what keeps an index
-  /// of its own of the entries (the records 待檢查紀錄 lists, review 112,
-  /// R112-4) follows each change rather than reading the whole book.
+  /// of its own of the entries (the records 待檢查紀錄 lists)
+  /// follows each change rather than reading the whole book.
   EntryFollower? follower;
 
   /// Each account's changes: how many, and the latest of them.
@@ -108,8 +108,8 @@ final class EntryChangeLog {
 /// by a change not followed one by one, and the count of changes
 /// followed within it. Packed by multiplying, never by a bit shift: on
 /// the web (dart2js) `<<` and `|` work in 32 bits, so `generation << 32`
-/// was 0 and a batch import left a balance as it was (review 102,
-/// R102-1). Exact while below 2^53, on the VM and the web alike: up to
+/// was 0 and a batch import left a balance as it was.
+/// Exact while below 2^53, on the VM and the web alike: up to
 /// [counts] changes in a generation and 2^21 generations.
 abstract final class EntryVersion {
   /// How many counts one generation spans: 2^32.

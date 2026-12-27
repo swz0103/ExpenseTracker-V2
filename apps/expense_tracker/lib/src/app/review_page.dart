@@ -13,7 +13,7 @@ import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
 import 'review_list.dart';
 
-/// 待檢查紀錄 (D153, D124), assembled here as it shows records of every
+/// 待檢查紀錄, assembled here as it shows records of every
 /// kind and opens them in 記一筆: the records an older version left in a shape
 /// the app no longer writes, each with what is wrong in plain words and
 /// what to do; a tap opens it in 記一筆 with that said below the form.
@@ -89,7 +89,7 @@ class ReviewPage extends StatelessWidget {
         onSeen: onSeen,
       );
 
-  /// Keeps [fixes] seen (D161): their records shown muted, and no longer
+  /// Keeps [fixes] seen: their records shown muted, and no longer
   /// counted in 更多.
   void _see(List<AutoFix> fixes) => ledger.settingsCommands.markSeen(fixes);
 
@@ -110,7 +110,7 @@ class ReviewPage extends StatelessWidget {
 
 /// One record of 待檢查紀錄: its day and accounts, the record as the lists
 /// show it, what is wrong and what to do; muted once the person said
-/// 看過了 of it (D161), with 看過了 beside what to do while [onSeen] is
+/// 看過了 of it, with 看過了 beside what to do while [onSeen] is
 /// given.
 class ReviewCard extends StatelessWidget {
   const ReviewCard({
@@ -196,7 +196,7 @@ class ReviewCard extends StatelessWidget {
 
 /// 更多's way to 待檢查紀錄, shown only while it lists any: its name, a
 /// line on why to look and, in red, how many records need the person
-/// ([count], D161). With none to count, the line says how many records
+/// ([count]). With none to count, the line says how many records
 /// put right by themselves are yet to be checked ([toCheck]), or that all
 /// were looked at, and nothing is red.
 class ReviewEntry extends StatelessWidget {

@@ -1,5 +1,5 @@
 /// The investments hero's 未實現 and 已實現, and the sold-out card, for a
-/// stock a capital reduction left with cost and no shares (review 42 #3).
+/// stock a capital reduction left with cost and no shares.
 library;
 
 import 'package:design/theme.dart';

@@ -16,32 +16,29 @@ Ledger book(List<Entry> entries) => ledgerOf(
 );
 
 void main() {
-  test(
-    'ENT-01: editing the shares of a buy works the broker fee out again',
-    () {
-      // 1000 shares at 600.5 = 600,500; fee 600500 x 0.000855 = 513.4 -> 513.
-      final bought = entryOf(
-        'b',
-        day(2026, 10, 1),
-        EntryType.buy,
-        600500,
-        'bank',
-        holding: '2330',
-        shares: 1000,
-        fee: 513,
-      );
-      final form = ComposeForm(
-        book([bought]),
-        type: EntryType.buy,
-        editing: bought,
-      )..setShares(2000);
-      // 2000 shares at 600.5 = 1,201,000; fee x 0.000855 = 1026.8 -> 1026.
-      expect(form.amount, 1201000);
-      expect(form.build().fee, 1026);
-    },
-  );
+  test('editing the shares of a buy works the broker fee out again', () {
+    // 1000 shares at 600.5 = 600,500; fee 600500 x 0.000855 = 513.4 -> 513.
+    final bought = entryOf(
+      'b',
+      day(2026, 10, 1),
+      EntryType.buy,
+      600500,
+      'bank',
+      holding: '2330',
+      shares: 1000,
+      fee: 513,
+    );
+    final form = ComposeForm(
+      book([bought]),
+      type: EntryType.buy,
+      editing: bought,
+    )..setShares(2000);
+    // 2000 shares at 600.5 = 1,201,000; fee x 0.000855 = 1026.8 -> 1026.
+    expect(form.amount, 1201000);
+    expect(form.build().fee, 1026);
+  });
 
-  test('ENT-01: editing the shares of a sale works fee and tax out again', () {
+  test('editing the shares of a sale works fee and tax out again', () {
     final ledgerEntries = [
       entryOf(
         'b',
@@ -77,64 +74,63 @@ void main() {
     expect(form.build().tax, 1500);
   });
 
-  testWidgets(
-    'INV-01: the holding page shows a sale at what reached the account',
-    (tester) async {
-      tester.view.physicalSize = const Size(420, 3000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final ledger = book([
-        entryOf(
-          'b',
-          day(2026, 10, 1),
-          EntryType.buy,
-          900000,
-          'bank',
-          holding: '2330',
-          shares: 1000,
-          fee: 100,
-        ),
-        entryOf(
-          's',
-          day(2026, 10, 9),
-          EntryType.sell,
-          1000000,
-          'bank',
-          holding: '2330',
-          shares: 1000,
-          fee: 855,
-          tax: 3000,
-        ),
-      ]);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: appTheme(),
-          home: Scaffold(
-            body: holdingPage(
-              ledger,
-              Nav(
-                open: (_) {},
-                back: () {},
-                compose: ({type = EntryType.expense, entry, draft}) async {},
-                showEntry: (_) {},
-              ),
-              '2330',
+  testWidgets('the holding page shows a sale at what reached the account', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ledger = book([
+      entryOf(
+        'b',
+        day(2026, 10, 1),
+        EntryType.buy,
+        900000,
+        'bank',
+        holding: '2330',
+        shares: 1000,
+        fee: 100,
+      ),
+      entryOf(
+        's',
+        day(2026, 10, 9),
+        EntryType.sell,
+        1000000,
+        'bank',
+        holding: '2330',
+        shares: 1000,
+        fee: 855,
+        tax: 3000,
+      ),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: holdingPage(
+            ledger,
+            Nav(
+              open: (_) {},
+              back: () {},
+              compose: ({type = EntryType.expense, entry, draft}) async {},
+              showEntry: (_) {},
             ),
+            '2330',
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      final texts = [
-        for (final w in find.byType(Text).evaluate())
-          (w.widget as Text).data ?? '',
-      ];
-      // 1,000,000 - 855 fee - 3,000 tax = 996,145 reached the bank.
-      expect(texts, contains('+996,145'));
-      expect(texts, isNot(contains('+999,145')));
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    final texts = [
+      for (final w in find.byType(Text).evaluate())
+        (w.widget as Text).data ?? '',
+    ];
+    // 1,000,000 - 855 fee - 3,000 tax = 996,145 reached the bank.
+    expect(texts, contains('+996,145'));
+    expect(texts, isNot(contains('+999,145')));
+  });
 
-  test('ENT-08: the cost preview of an old sale uses the lots of that day', () {
+  test('the cost preview of an old sale uses the lots of that day', () {
     final entries = [
       entryOf(
         'b1',

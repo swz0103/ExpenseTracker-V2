@@ -1,4 +1,4 @@
-/// The ledger_rates module's entry for the app (ADR-0016): its
+/// The ledger_rates module's entry for the app: its
 /// calculations, what it asks of the app and its words. No page: pages
 /// come in through the contribution points, installed from
 /// `feature.dart`.

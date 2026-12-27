@@ -25,7 +25,7 @@ void main() {
     expect(result.problems, ['第 3 行的引號看不懂，整個檔案沒有匯入']);
   });
 
-  test('IMP-04: an amount that could be misread is that line\'s error, '
+  test('an amount that could be misread is that line\'s error, '
       'never a guess or an exception', () {
     final result = importCsv(
       importBookOf(demoLedger()),
@@ -50,7 +50,7 @@ void main() {
     ]);
   });
 
-  test('IMP-02: an amount naming its currency makes the account in it; an '
+  test('an amount naming its currency makes the account in it; an '
       'account kept in another refuses the line', () {
     final result = importCsv(
       importBookOf(emptyBook()),
@@ -72,8 +72,8 @@ void main() {
       ('JPY', AccountKind.bank),
     );
     // 12.50 dollars is 1250 cents; 30 euros 3000. Of a file writing
-    // codes, an amount of none is in NT\$ (IMP-02): never read as 7.25
-    // dollars, but said why (review 123, R123-3).
+    // codes, an amount of none is in NT\$: never read as 7.25
+    // dollars, but said why.
     expect(
       [for (final e in result.entries) (e.amount, e.received)],
       [(1250, null), (300, null), (1000, 3000)],
@@ -84,7 +84,7 @@ void main() {
     ]);
   });
 
-  test('review 53 4: the preview\'s total adds income and takes away '
+  test('the preview\'s total adds income and takes away '
       'spending, per currency; transfers are left out', () {
     final result = importCsv(
       importBookOf(emptyBook()),
@@ -100,7 +100,7 @@ void main() {
     expect(result.totals((_) => 'TWD'), {'TWD': 49000, 'USD': -1250});
   });
 
-  test('review 53 5, D139: a negative amount on a 支出 line is a refund of '
+  test('a negative amount on a 支出 line is a refund of '
       "the same shop's purchase, else income; on a 收入 line, spending", () {
     final result = importCsv(
       importBookOf(emptyBook()),
@@ -128,8 +128,8 @@ void main() {
     expect(result.entries[2].refundOf, result.entries[0].id);
   });
 
-  group('D139 (review 66 1): a file that writes its spending negative', () {
-    test('books each negative 支出 as spending (R66-1)', () {
+  group('a file that writes its spending negative', () {
+    test('books each negative 支出 as spending', () {
       final result = importCsv(
         importBookOf(emptyBook()),
         '日期,類型,金額,帳戶,商家\n'
@@ -154,10 +154,10 @@ void main() {
       ]);
     });
 
-    // Review 70, 2: signed only on evidence, at least
+    // Signed only on evidence, at least
     // signedSpendingAtLeast negative and more than half.
     const header = '日期,類型,金額,帳戶,分類,商家\n';
-    test('R70-2a: one purchase and two returns typed negative: plain', () {
+    test('one purchase and two returns typed negative: plain', () {
       final result = importCsv(
         importBookOf(emptyBook()),
         '$header'
@@ -176,7 +176,7 @@ void main() {
         ],
       );
     });
-    test('R70-2b: a one-line file of a refund typed negative: plain', () {
+    test('a one-line file of a refund typed negative: plain', () {
       final result = importCsv(
         importBookOf(emptyBook()),
         '$header'
@@ -273,7 +273,7 @@ void main() {
     });
   });
 
-  test('review 53 7: a debit card is a bank account, LINE Pay信用卡 a card '
+  test('a debit card is a bank account, LINE Pay信用卡 a card '
       'with the default days', () {
     final result = importCsv(
       importBookOf(emptyBook()),
@@ -300,7 +300,7 @@ void main() {
     );
   });
 
-  test('review 4 F10: each entry of the book stands for one line of the '
+  test('each entry of the book stands for one line of the '
       'file; identical lines beyond it are brought in', () {
     final ledger = emptyBook();
     const text =
@@ -324,7 +324,7 @@ void main() {
 
   test('every amount column is read as strictly as 金額: a fee, a tax, '
       'what a transfer brings in and the NT\$ worth, each said by its '
-      'column (review 16: CSV per column)', () {
+      'column (CSV per column)', () {
     final result = importCsv(
       importBookOf(emptyBook()),
       '日期,類型,金額,帳戶,轉入帳戶,代號,股數,手續費,稅,轉入金額,台幣金額\n'
@@ -347,7 +347,7 @@ void main() {
     ]);
   });
 
-  test('IMP-04: an e-invoice line with an odd total is left out, not '
+  test('an e-invoice line with an odd total is left out, not '
       'thrown on', () {
     final result = importInvoices(
       importBookOf(demoLedger()),
@@ -385,7 +385,7 @@ void main() {
     expect(fresh.entries.last.account, made.id);
     expect(fresh.entries.last.category, '不存在');
     expect(fresh.categories.single.income, isTrue);
-    // The colour a category made in 記一筆 would take next (review 32):
+    // The colour a category made in 記一筆 would take next:
     // the book's count of categories into the one list.
     expect(
       fresh.categories.single.color,
@@ -399,7 +399,7 @@ void main() {
 
   test('every kind of entry imports, and reads back as nothing new', () {
     final ledger = demoLedger();
-    // Dated before the book's today (10/4): a trade cannot be 預定 (D25).
+    // Dated before the book's today (10/4): a trade cannot be 預定.
     const text =
         '日期,類型,金額,帳戶,轉入帳戶,分類,商家,標籤,備註,代號,股數,手續費,稅,分期\n'
         '2026-09-01,支出,300,新信用卡,,餐飲=200;居家生活=100,好市多,,,,,,,3\n'
@@ -425,7 +425,7 @@ void main() {
     ]);
     expect(found.skipped, 2);
     expect(found.problems, hasLength(2));
-    // In the file's order (review 105).
+    // In the file's order.
     expect(found.problems.first, contains('超過'));
     expect(found.problems.last, contains('魔法'));
     final [card, cash] = found.accounts;
@@ -527,7 +527,7 @@ void main() {
     expect(toCsv(ledger.accounts.resolve, [entry]), contains(',USD 12.50,美元,'));
   });
 
-  test('R5/D123: a row worth at home at today\'s rate says it is an '
+  test('a row worth at home at today\'s rate says it is an '
       'estimate, and why', () {
     final ledger = Ledger(
       today: DateTime.utc(2026, 11, 13),
@@ -644,24 +644,24 @@ void main() {
     }
   });
 
-  group('R12: outside files read strictly', () {
+  group('outside files read strictly', () {
     Import csv(String text) =>
         importCsv(importBookOf(demoLedger()), text, fallback: 'cash');
 
-    test('a quote never closed leaves the whole file out (F5)', () {
+    test('a quote never closed leaves the whole file out', () {
       final found = csv('日期,金額,備註\n2026-10-01,5,"沒有收尾\n2026-10-02,6,午餐\n');
       expect(found.entries, isEmpty);
       expect(found.problems, ['第 2 行的引號看不懂，整個檔案沒有匯入']);
     });
 
-    test('a two-digit year is refused with why; three digits are ROC (F4)', () {
+    test('a two-digit year is refused with why; three digits are ROC', () {
       final found = csv('日期,類型,金額\n26/10/01,支出,5\n115/10/1,支出,6\n');
       expect(found.problems, ['第 2 行：年份只有兩位數，請寫成西元四位數（例如 2026）或民國三位數（例如 115）']);
       // 115 + 1911 = 2026.
       expect(found.entries.single.date, DateTime.utc(2026, 10, 1));
     });
 
-    test('a day before 1950 is refused (D93)', () {
+    test('a day before 1950 is refused', () {
       final found = csv('日期,類型,金額\n1949/12/31,支出,5\n');
       expect(found.entries, isEmpty);
       expect(found.problems, ['第 2 行：日期早於 1950 年']);
@@ -682,7 +682,7 @@ void main() {
       expect(found.problems, ['第 6 行：日期看不懂']);
     });
 
-    test('an M line dated 0261003 (ROC 26, 1937) is refused (F4)', () {
+    test('an M line dated 0261003 (ROC 26, 1937) is refused', () {
       final found = importInvoices(
         importBookOf(demoLedger()),
         'M|x|y|0261003|1|甲店|AB00000009|10|開立\n',
@@ -705,7 +705,7 @@ void main() {
     });
 
     test('the ministry file: a void row voids, rows that disagree are '
-        'left out, named (F6)', () {
+        'left out, named', () {
       final found = importInvoices(
         importBookOf(demoLedger()),
         '發票日期,發票號碼,賣方名稱,發票狀態,消費明細_品名,消費明細_金額\n'

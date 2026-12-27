@@ -360,12 +360,12 @@ const mutedTiny = TextStyle(fontSize: TextSize.tiny, color: AppColors.muted);
 const mutedText = TextStyle(color: AppColors.muted);
 
 /// How strongly a row drawn in its own colours is drawn once set aside,
-/// such as a record looked at on 待檢查紀錄 (D161).
+/// such as a record looked at on 待檢查紀錄.
 const setAsideOpacity = 0.5;
 
 /// A field's hint: quieter than words typed, and still 4.5:1 on every
 /// ground a field sits on, light or dark ([AppColors.hint]). The theme's
-/// own for every field (A11Y-03): [AppColors.faint] read 2.0:1, too faint
+/// own for every field: [AppColors.faint] read 2.0:1, too faint
 /// to tell what a blank field asks for.
 const hintText = TextStyle(color: AppColors.hint);
 
@@ -482,7 +482,7 @@ int darkOf(int argb) => Tone.words.of(Color(argb)).toARGB32();
 /// The one place the font stack is named; the theme, canvas text and the
 /// preview's frame take it from here.
 ///
-/// The language is named too ([appLocale], review 142 MED-1): a character
+/// The language is named too ([appLocale]): a character
 /// the bundled fonts leave out (a rarer one of a name or a shop) is drawn
 /// by the phone's own font, which picks its glyph by the language. Canvas
 /// text (`layoutText`) has no language of the app to inherit, and without
@@ -563,7 +563,7 @@ ThemeData appTheme() {
     splashColor: AppColors.pressSplash,
   );
   return base.copyWith(
-    // Every field's hint in one colour that reads (A11Y-03).
+    // Every field's hint in one colour that reads.
     inputDecorationTheme: const InputDecorationThemeData(hintStyle: hintText),
     // A button filled with nothing said is filled as every other one is.
     filledButtonTheme: FilledButtonThemeData(

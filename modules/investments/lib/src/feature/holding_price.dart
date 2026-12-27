@@ -117,9 +117,9 @@ class HoldingPrice extends StatelessWidget {
 
   /// How a share moved that day, on a tint of red up or green down: 今天
   /// ▲ 5.00 · +0.5%, read 今天 漲 5.00. Neither arrow, sign nor colour
-  /// while amounts are hidden (review 146 LOW-1).
+  /// while amounts are hidden.
   Widget _move() {
-    // The close's own move, whatever was bought since (A56, G31).
+    // The close's own move, whatever was bought since.
     final change = held.move;
     final before = held.price - change;
     final each = priceMove(change);
@@ -131,8 +131,7 @@ class HoldingPrice extends StatelessWidget {
       _ => '',
     };
     final hidden = book.view.amountsHidden;
-    // A space that does not break: the arrow never on a line of its own
-    // (review 143 MED-2).
+    // A space that does not break: the arrow never on a line of its own.
     final arrow = change == 0 || hidden ? '' : '${book.arrow(change)}\u00A0';
     final said = change == 0 || hidden
         ? ''

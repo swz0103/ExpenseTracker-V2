@@ -47,8 +47,8 @@ final class BudgetsLooks {
   /// An amount tapped to change it with the [calculator]: `minor` units
   /// of `currency`, shown as its unit (NT\$) and figure (15,000), which it
   /// fits to its width itself, as `AmountFigure` does; it takes no widget
-  /// to show, so none can overflow it (review 140, R140-9). Read out as
-  /// its label and the amount in words, `spokenAmount` (review 146 MED-3).
+  /// to show, so none can overflow it. Read out as
+  /// its label and the amount in words, `spokenAmount`.
   final Widget Function({
     required String label,
     required VoidCallback? onTap,
@@ -61,7 +61,7 @@ final class BudgetsLooks {
 /// The book as 預算管理 draws it: [reads], what the page reads and
 /// changes; [view], the page's book (what it follows, and whether amounts
 /// are hidden); and [looks]. The page reads each from the one that
-/// answers it: nothing is forwarded (review 101, R101-7).
+/// answers it: nothing is forwarded.
 final class BudgetsBook {
   const BudgetsBook(this.reads, this.view, this.looks);
 

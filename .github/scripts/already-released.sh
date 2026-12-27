@@ -4,7 +4,7 @@
 # leaves it as it is. A draft is not released, even with the APK on it:
 # one left by a run that failed after the upload (release-mark.sh could
 # not tell whether it is newer) is finished by the re-run, marked and
-# made public, rather than left a draft for good (review 127 MED-2).
+# made public, rather than left a draft for good.
 # `gh release view` finds a draft by its tag too.
 #
 # Usage: already-released.sh TAG APK   (env: GITHUB_REPOSITORY).

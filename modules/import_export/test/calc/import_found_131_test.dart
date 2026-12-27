@@ -6,10 +6,9 @@ import 'package:ledger_import_export/src/calc/import_file.dart';
 
 import '../support/fake_book.dart';
 
-// Review 131: what the lines the book holds say of a file's account is
-// of that account's currency only (R131-1); and fixed cases of the
-// merges across imports no random case had caught (R131-3: M6, M13,
-// M15).
+// What the lines the book holds say of a file's account is
+// of that account's currency only; and fixed cases of the
+// merges across imports no random case had caught.
 
 const _head = '日期,類型,金額,帳戶,分類,編號,帳戶編號\n';
 
@@ -45,7 +44,7 @@ Map<String, String> _accountOf(Import found) => {
 };
 
 void main() {
-  test('R131-1: an id of one name in two currencies; the lines the book '
+  test('an id of one name in two currencies; the lines the book '
       'holds of the NT\$ one say nothing of the US\$ one, never read '
       'before, which is added unasked', () {
     final book = _book(
@@ -67,9 +66,9 @@ void main() {
     expect(_accountOf(found), {'f2': added.id, 'f3': 'cash'});
   });
 
-  test('R131-1: a US\$ line an earlier version booked in an NT\$ account '
+  test('a US\$ line an earlier version booked in an NT\$ account '
       'says nothing of the NT\$ account of the same id and name', () {
-    // f1, US\$ 3.00, booked in the NT\$ 玉山 (R123-2); the NT\$ 零用金 of
+    // f1, US\$ 3.00, booked in the NT\$ 玉山; the NT\$ 零用金 of
     // the same id is the book's NT\$ 零用金, by its name, unasked: never
     // "先前匯入的幾行記在帳本的「玉山」".
     final book = _book(
@@ -88,7 +87,7 @@ void main() {
     expect(_accountOf(found), {'f2': 'cash'});
   });
 
-  test('R131-5: a transfer by hand from NT\$ into a US\$ account this '
+  test('a transfer by hand from NT\$ into a US\$ account this '
       'import adds, what it received not written: left out, as the book '
       'refuses it', () {
     final book = _book(const [Account('cash', '現金', AccountKind.cash, 0)]);
@@ -104,7 +103,7 @@ void main() {
     expect(found.problems.single, startsWith('第 3 行：'));
   });
 
-  test('R131-3 (M6): an account of the book holding the lines of two '
+  test('an account of the book holding the lines of two '
       'accounts of the file, one of them with no new line, is asked '
       'about for the other', () {
     // X holds f1 of w1 and f2 of w2 (put together earlier); the file
@@ -127,7 +126,7 @@ void main() {
     expect(_accountOf(_import(book, text, {q.key: 'x'})), {'f3': 'x'});
   });
 
-  test('R131-3 (M13): an account found by its id keeps the other account '
+  test('an account found by its id keeps the other account '
       'the book holds its lines in from an account of the file of that '
       'name', () {
     // w1's lines in its own 現金 and, chosen once, in 玉山; v, new,
@@ -152,7 +151,7 @@ void main() {
     expect(_accountOf(found), {'f3': 'w1', 'f4': added.id});
   });
 
-  test('R131-3 (M15): the accounts the book holds the lines of an account '
+  test('the accounts the book holds the lines of an account '
       'of the file in, more than one, are kept from another account of '
       'the file by name', () {
     // w's lines in 現金 and in 玉山 (asked, both offered); v, new, called

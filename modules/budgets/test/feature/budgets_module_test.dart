@@ -77,7 +77,7 @@ void main() {
     });
   }
 
-  // R116-2: with 隱藏金額 on, neither the button nor a budget's square
+  // With 隱藏金額 on, neither the button nor a budget's square
   // gives a figure away, on screen or to a screen reader.
   testWidgets('with amounts hidden, the button and the squares show and '
       'read out no figure', (tester) async {

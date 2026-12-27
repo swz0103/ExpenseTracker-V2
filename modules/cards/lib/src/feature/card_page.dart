@@ -49,10 +49,10 @@ class CardPage extends StatelessWidget {
       Shown(page.book.amountsHidden).spoken(value, sense: AmountSense.plain);
 
   /// Lets the person move the next close by up to a week, as banks do
-  /// around holidays, and only between the closes before and after it
-  /// (review 96 #2): the days the book allows, from today on. A close
+  /// around holidays, and only between the closes before and after it:
+  /// the days the book allows, from today on. A close
   /// moved to a day gone would close the statement at once, purchases
-  /// already made sliding to the next (review 104 #6). The day marked is
+  /// already made sliding to the next. The day marked is
   /// the one the bank schedules: for a statement joined across a change
   /// of days, its close on the new days.
   Future<void> _moveClose(BuildContext context, CardSummary card) async {

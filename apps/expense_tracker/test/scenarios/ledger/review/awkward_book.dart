@@ -11,7 +11,7 @@ import 'package:storage/storage.dart';
 
 // The kept book of awkward shapes (test/fixtures/awkward_book.json
 // is these records as the app writes them): one of each shape that
-// needs no look (D47), and one of each old shape that does.
+// needs no look, and one of each old shape that does.
 
 DateTime day(int m, int d, [int y = 2026]) => DateTime.utc(y, m, d);
 

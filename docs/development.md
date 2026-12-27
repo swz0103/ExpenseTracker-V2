@@ -52,21 +52,14 @@ clone 之後依序：
 
 ## 套件升級
 
-每個發行版前做一次，記在下表；Dependabot 的更新 PR 合併時也記一列。沒做的版本也寫一列，說明為什麼沒做：
+每個發行版前做一次，換了什麼寫在 PR 說明：
 
 1. 每個有 `pubspec.lock` 的模組跑 `pub upgrade`（只在 `pubspec.yaml` 允許的範圍內動，lockfile 會變）。
-2. 每個模組的 analyze 與測試、App 的全部檢查與截圖比對都通過才留下。
-3. `pub outdated` 裡仍升不上去的，寫下原因；主版本的升級（例如 `flutter_lints` 7）各自一個 PR，看過變更紀錄再做。
-4. 升不上去的套件數只准變少；變多要寫原因。
-5. 刻意固定的套件在 `.github/dependabot.yml` 加 `ignore`（寫原因與重新評估日期），不讓每週的更新 PR 一直開著。目前只有 `sqlite3`：固定 3.8.0，忽略更高版本；3.9.x 的修正（worker 傳 64 位元整數、SQL 含 NUL 字元）要在換版時與 SQLCipher 的建置一起評估，最晚 2027-03-31 重新評估。`dependabot_test.dart` 檢查忽略範圍從各模組固定的版本開始。
+2. 每個模組的 analyze 與測試、App 的全部檢查與截圖比對都通過才留下；各模組直接用的同一個套件要同一版（`lockfile_consistency_test`）。
+3. 主版本的升級（例如 `flutter_lints` 7）各自一個 PR，看過變更紀錄再做。
+4. 刻意固定的套件在 `.github/dependabot.yml` 加 `ignore`（寫原因與重新評估日期），不讓每週的更新 PR 一直開著。目前只有 `sqlite3`：固定 3.8.0，忽略更高版本；3.9.x 的修正（worker 傳 64 位元整數、SQL 含 NUL 字元）要在換版時與 SQLCipher 的建置一起評估，最晚 2027-03-31 重新評估。`dependabot_test.dart` 檢查忽略範圍從各模組固定的版本開始。
 
-| 日期 | 版本 | 升了什麼 | 升不上去的與原因 |
-| --- | --- | --- | --- |
-| 2026-11-19 | 0.18.0 | 架構檢查直接用的 analyzer 14.4 → 14.7（各模組必須同一版，`lockfile_consistency_test`）；全部模組的間接套件小版本：coverage 1.16、crypto 3.0.8、native_toolchain_c 0.19.6、vm_service 15.4、shelf 1.4.3 等；直接依賴都已是最新 | 3 個：`sqlite3` 固定 3.8.0（SQLCipher 的建置設定綁這一版，`infrastructure/storage`、`vault` 一起換）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定，跟著升 Flutter |
-| 2026-11-20～11-21 | 0.18.1～0.22.0 | 沒有升級：這七版距 0.18.0 的升級只有一、兩天，各模組的 `pubspec.lock` 在這段期間沒有任何外部套件的版本變動（git 歷史） | 同 0.18.0 |
-| 2026-12-16 | 0.23.0 之前 | Dependabot #208：`test` 1.33.0 → 1.34.0（連帶 `test_api` 0.7.16、`test_core` 0.6.22，不再需要 `node_preamble`），十二個純 Dart 套件一起換（`lockfile_consistency_test`）；`unorm_dart` 0.3.3 → 0.3.4（`infrastructure/vault`，經它進到 App 的 lockfile）。這次只合併 Dependabot 的 PR，沒有跑整套 `pub upgrade` 與 `pub outdated` | `sqlite3` 仍固定 3.8.0（第 5 點）；其餘在下一列清點 |
-| 2026-12-26 | 0.23.0 | 一次換掉 Dependabot #212、#214、#222 的更新，每個 lockfile 都一致：Gradle 9.9.3 → 9.9.4，`uuid` 4.7.0，`analyzer` 14.8.0，`flutter-action` 2.24.0、`setup-dart` 1.9.0、`osv-scanner-action` 2.8.1。再跑整套 `pub upgrade`：`native_toolchain_c` 0.19.7，以及只有測試用到的 `coverage`、`cli_util`、`http_parser`、`shelf_static`、`shelf_packages_handler` 小版本 | 3 個，和 0.18.0 一樣：`sqlite3` 固定 3.8.0（第 5 點）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定 |
-| 2026-12-27 | 0.24.0 | 沒有升級：距 0.23.0 的升級一天，App 跑 `pub upgrade --dry-run` 沒有可換的 | 同 0.23.0 |
+目前升不上去的有三個：`sqlite3`（上面第 4 點，SQLCipher 的建置設定綁這一版）；`material_color_utilities`、`test_api` 由 Flutter SDK 鎖定，跟著升 Flutter。
 
 ## 工具
 
@@ -96,7 +89,7 @@ clone 之後依序：
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
 | `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile、`.github/` 的工作流程或 action、`tooling/licenses/`、`tooling/ci/` 時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點（它的授權欄對 pub 套件多是 UNKNOWN，只供參考）；`licenses`：讀每個 Dart 套件自己的授權檔，不在 [允許清單](../tooling/licenses/README.md) 上就失敗；`pins`：每個以 SHA 釘住的 action 都要是它自己版本庫某個 release tag 的 commit，而且是旁邊註明的那一版（`tooling/ci/verify_action_pins.py`，要連網，所以不在一般 PR 檢查裡） |
 | `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
-| `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、ADR 都在 `docs/README.md` 的表上 |
+| `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、反引號裡的路徑 |
 | `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
 
 依改到哪裡，PR 跑的工作流程：
@@ -118,19 +111,40 @@ Gradle 從 Maven Central 或 Google 下載失敗（HTTP 429、5xx、逾時）時
 
 要發布時，同一個 PR 做完下面幾項再合併：
 
-1. 改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見 [ADR-0011](adr/0011-version-numbers.md)）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
+1. 改 `apps/expense_tracker/pubspec.yaml` 的版號（規則見下方「版號」）；沒改版號的 PR 合併後不發布，等下一個升版的 PR 一起發。
 2. **`whats_new.txt` 與 `pubspec.yaml` 的版號一起改**：`apps/expense_tracker/whats_new.txt` 寫這一版給使用者看的三行以內，會出現在 App 的更新浮窗；沒改就會顯示上一版的內容。
-3. **[CHANGELOG.md](CHANGELOG.md) 的「未發布」段不為空**：把它改成這一版的標題（版號與一句話），上面留一個空的「未發布」。手機上值得留意的新行為寫進 [acceptance.md](acceptance.md)。
+3. **[CHANGELOG.md](CHANGELOG.md) 的「未發布」段不為空**：把它改成這一版的標題（版號與一句話），上面留一個空的「未發布」。
 4. **README 的截圖不過時**：這一版改到 README 截圖裡的頁面（頁名、文字、版面）時，重產 `docs/images` 的六張圖：在 `apps/expense_tracker` 跑 `SHOTS_ONLY=<頁名,…> flutter test tool/screenshots`，再照 `tool/screenshots/frame_readme.py` 開頭寫的頁面與顏色把它們框起來。
-5. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除，見 [D1](decisions.md#d1)），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
+5. PR 合併到 main：驗證通過後自動建置、簽章（`sign` 在 GitHub Environment `release-signing` 執行；四個 `ANDROID_PREVIEW_*` secret 目前仍在儲存庫層級，不可刪除），版號是新的才發布；GitHub 上保留最近 5 個 release（含 APK）可退回，更早的 release 刪掉、標籤保留；手機在 App 內就能更新。
 
 手機接上電腦時（USB 偵錯，Claude 桌面版的遠端控制分享專案資料夾），可以在真機上跑模擬器的同一套 Android 測試：`cd apps/expense_tracker/android && ./gradlew :app:connectedSideloadDebugAndroidTest`。
 
-**測試版**：同一個 App，第一次打開就有一本假帳（以打開那天為今天，加密方式和正式版一樣，沒有密碼），拿來看畫面、試操作，不動正式版的帳本（[D219](decisions.md#d219)）。在 `apps/expense_tracker` 跑 `flutter build apk --profile --flavor sideload -t lib/main_dev.dart --target-platform android-arm64`，或拿 `Android APK` 每次建置留下 3 天的 artifact `test-app`。簽章每次不同，要換新的一份，先移除手機上的「Extra（測試）」再裝；想重新產生假帳，清除它的資料再打開。
+**測試版**：同一個 App，第一次打開就有一本假帳（以打開那天為今天，加密方式和正式版一樣，沒有密碼），拿來看畫面、試操作，不動正式版的帳本。在 `apps/expense_tracker` 跑 `flutter build apk --profile --flavor sideload -t lib/main_dev.dart --target-platform android-arm64`，或拿 `Android APK` 每次建置留下 3 天的 artifact `test-app`。簽章每次不同，要換新的一份，先移除手機上的「Extra（測試）」再裝；想重新產生假帳，清除它的資料再打開。
 
-**手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「Extra（測試）」），和正式版並存，跑完被移除的是它（[D218](decisions.md#d218)）。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
+**手機上有正式版的帳本時**：debug 與 profile 建置的套件名結尾是 `.dev`（名稱「Extra（測試）」），和正式版並存，跑完被移除的是它。release 建置的套件名和正式版相同，不要對那支手機跑 `flutter run --release` 或 `flutter install`：簽章不同裝不上時，Flutter 會先移除舊的 App，帳本跟著不見。正式版只用 `adb install -r <簽章過的 APK>` 更新。
 
 版本號（versionCode）是 `BUILD_BASE`（`android.yml`，目前 10000）加工作流程的執行次數；工作流程改名或重建會讓執行次數歸零，所以 main 的建置會先確認新版本號大於最新 release 的，否則失敗（見 [android.md](android.md#下載安裝檔)）；`APP_VERSION`、`APP_BUILD`、`APP_COMMIT` 會顯示在「設定 › 關於」。
+
+### 版號
+
+版號寫成 `主.次.修`，只在要發布時升：一次發布可以包含好幾個 PR，照最高的那碼升一次，後面的碼歸零。只升不降，否則驗證失敗。
+
+| 哪一碼 | 什麼時候升 |
+| --- | --- |
+| 主版號 | 舊版 App 讀不了新版寫出的資料，或有人從此不能更新：帳本、備份或加密的格式改版，最低 Android 版本提高，拿掉使用者在用的功能。1.0.0 之前固定是 0，改升次版號並在 CHANGELOG 寫明 |
+| 次版號 | 使用者看得到新的或不一樣的東西：新功能、新畫面或設定、算法或預設值改變、新增權限 |
+| 修訂號 | 使用者看不到刻意的改變：修錯誤、效能、整理程式、更新套件 |
+
+拿不準升哪一碼時取較高的；拿不準要不要發布時先不升，等下一批。
+
+### 手機上才看得到的
+
+模擬器與測試蓋不到、真機上還沒全部看過的，有手機時順手確認（不是發版門檻）：
+
+- 指紋或臉部的確認視窗長什麼樣子；自動上鎖的五種時間。
+- Android 12 以下，多工畫面看不到帳本內容。
+- 桌面小工具過了午夜會換日，−／＋ 按鈕好按；Android 13 以上的主題圖示。
+- 掃發票時沒有送出使用統計（沒有連到 `firebaselogging*.googleapis.com`）。
 
 ## 除錯
 

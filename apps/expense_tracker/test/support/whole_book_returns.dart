@@ -3,7 +3,7 @@ import 'package:core/time/utc_days.dart' show monthsAfter, yearBefore;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:ledger_investments/ledger_investments.dart';
 
-/// The investments' returns as worked out before review 32 1.1, from every
+/// The investments' returns as first worked out, from every
 /// entry each time: what the kept ones must equal (returns_test), and
 /// what the gate measures them against.
 final class WholeBookReturns {
@@ -48,8 +48,8 @@ final class WholeBookReturns {
     for (final h in ledger.holdings.all) {
       if (h.shares <= 0) continue;
       // A dividend is paid off by the later one closest to a year on,
-      // 300 to 430 days after it, not taken by an older one (R108-2,
-      // R108-3, R109-1): here each one's candidates are ranked whole by
+      // 300 to 430 days after it, not taken by an older one:
+      // here each one's candidates are ranked whole by
       // how far from 365 days they fall, then the date, and the first
       // still free is taken.
       final cash = [
@@ -84,7 +84,7 @@ final class WholeBookReturns {
         if (e.type != EntryType.dividend || e.isReduction) continue;
         if (e.dividendNet <= 0 || !e.date.isAfter(since)) continue;
         // Counted 30 days before it is booked, standing in for the
-        // ex-date (R108-6); none then, on its eve (R109-2).
+        // ex-date; none then, on its eve.
         final early = ledger.holdings.sharesOn(
           h.code,
           DateTime.utc(e.date.year, e.date.month, e.date.day - 30),
@@ -109,7 +109,7 @@ final class WholeBookReturns {
     return found..sort((a, b) => a.month.compareTo(b.month));
   }
 
-  /// The first guess of [code], this month's included (D156).
+  /// The first guess of [code], this month's included.
   DividendGuess? nextDividend(String code) =>
       expectedDividends().where((g) => g.code == code).firstOrNull;
 

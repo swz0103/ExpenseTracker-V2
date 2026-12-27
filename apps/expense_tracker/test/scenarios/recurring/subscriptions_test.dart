@@ -69,7 +69,7 @@ void main() {
     );
   });
 
-  test('每月 is one rule, rounded half away from zero (review 81 #2)', () {
+  test('每月 is one rule, rounded half away from zero', () {
     expect(perMonth(1200), 100);
     expect(perMonth(1206), 101);
     expect(perMonth(1205), 100);

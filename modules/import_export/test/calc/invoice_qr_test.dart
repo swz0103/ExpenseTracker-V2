@@ -27,7 +27,7 @@ void main() {
     expect(invoice.items.last.count, 2);
     expect(invoice.items.last.price, 25);
     expect(invoice.wantsMore, isTrue);
-    // D30: until the right code is read, the note says its items are
+    // Until the right code is read, the note says its items are
     // missing and names the seller.
     expect(invoice.note, '乾電池 等 2 項 發票 AB12345678 · 統編 12345678 · 品項未讀到');
 

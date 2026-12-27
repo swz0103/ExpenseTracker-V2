@@ -5,7 +5,7 @@ import 'package:core/money/amount_parser.dart';
 import 'package:core/money/typed_text.dart';
 import 'package:test/test.dart';
 
-/// R12: texts made at random (seeded) read as amounts against an oracle
+/// Texts made at random (seeded) read as amounts against an oracle
 /// of the documented grammar: never thrown, and what is taken is what the
 /// grammar says. A few thousand cases here; `FUZZ_CASES=200000` for a
 /// nightly run.

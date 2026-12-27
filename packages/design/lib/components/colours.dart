@@ -70,7 +70,7 @@ Color _deepOn(Color under, Color color) {
 /// Words on a solid [fill]: white where white reads at 4.5:1, otherwise
 /// whichever of white and near black reads better, as near black does on
 /// the accent in the dark theme. On a mid-tone neither reaches 4.5, and
-/// the better ink is taken, never the worse (review 65 #4).
+/// the better ink is taken, never the worse.
 Color wordsOn(Color fill) {
   const white = Color(0xFFFFFFFF);
   const dark = Color(0xFF0F1A1F);

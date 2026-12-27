@@ -32,7 +32,7 @@ import java.io.File
  * person keeps `photosOnWifi` on, as the app does. An upload cut short
  * goes on from where it stopped at the next run ([DriveUploader]); a run
  * the network cut short is tried again after a growing wait, and only
- * after [BackgroundWork.RETRIES] of them is it noted as failed (AND-05).
+ * after [BackgroundWork.RETRIES] of them is it noted as failed.
  * The upload goes in parts; a run WorkManager stops ends between two, or
  * in the folder copy, and is run again later, having written down only
  * what the places before received (a folder copy made before a stop in
@@ -91,7 +91,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 phonePrefix = it.getString("phonePrefix"),
                 suffix = it.getString("suffix"),
                 driveFolder = it.getString("driveFolder"),
-                // From a ready.json of v5 on (R138-2); none, or none named, as v4 (R145-3).
+                // From a ready.json of v5 on; none, or none named, as v4.
                 readable = BackupPlan.readableOf(
                     if (it.has("readable")) versions(it.getJSONArray("readable")) else null,
                 ),
@@ -131,7 +131,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         val photos = ready.optBoolean("drivePhotos", true)
         val revision = ready.getInt("revision")
         val ledger = ready.getString("ledger")
-        // The history of the book the backup holds (WP4-B3); none from an
+        // The history of the book the backup holds; none from an
         // app before v4, whose backups carried none.
         val lineage = ready.optString("lineage").ifEmpty { null }
         val kept = read(File(outbox, AppFiles.OUTBOX_DELIVERED))
@@ -260,9 +260,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     /**
      * Writes the backup of [mark], its revision and lineage, into the
-     * folder of [folderId], reads it back as that one (PRF-07), and keeps
-     * those of this ledger the plan keeps (COR-06), told apart by the
-     * lineage and revision each holds (COR-02, WP4-B3): those [kept] holds
+     * folder of [folderId], reads it back as that one, and keeps
+     * those of this ledger the plan keeps, told apart by the
+     * lineage and revision each holds: those [kept] holds
      * of the files unchanged since, the others read ([FolderMarks.prune]).
      * Returns what to keep of them for the next run.
      */
@@ -343,7 +343,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             BackupPlan.markIn(leading, readable)
         }
     } catch (e: Exception) {
-        // Unread: never let go for it (review 130 #4).
+        // Unread: never let go for it.
         null
     }
 

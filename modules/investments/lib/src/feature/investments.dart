@@ -148,7 +148,7 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
       padding: const EdgeInsets.only(top: Space.s2),
       // Beside each other, or one under another when both do not fit: a
       // large book's 成本 left the closes' day too little room beside it,
-      // and 10/2 broke (review 143).
+      // and 10/2 broke.
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,

@@ -48,7 +48,7 @@ void main() {
   });
 
   test('the reads and the book of one ledger are the same made anew, so '
-      'a page keeps its report across rebuilds (review 71, 1)', () {
+      'a page keeps its report across rebuilds', () {
     expect(LedgerReports(ledger), LedgerReports(ledger));
     expect(LedgerReports(ledger).hashCode, LedgerReports(ledger).hashCode);
     expect(LedgerReports(demoLedger()), isNot(LedgerReports(ledger)));
@@ -58,7 +58,7 @@ void main() {
   });
 
   test('a kept tally handed out cannot be changed, so no report can '
-      'spoil the next one\'s sums (R107-1)', () {
+      'spoil the next one\'s sums', () {
     final book = demoLedger();
     final reads = LedgerReports(book);
     // One month to today: the kept part itself is handed out.

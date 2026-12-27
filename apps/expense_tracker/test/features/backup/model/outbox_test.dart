@@ -68,7 +68,7 @@ void main() {
     '${folder().path}/delivered.json',
   )..parent.createSync(recursive: true)).writeAsStringSync(jsonEncode(json));
 
-  test('R145-3: no version handed over is a mistake of the app, caught '
+  test('no version handed over is a mistake of the app, caught '
       'where it is made', () {
     expect(() => outbox(readable: const []), throwsA(isA<AssertionError>()));
   });
@@ -92,7 +92,7 @@ void main() {
       'ledger': 'ledger-one',
       'mark': 'ledger',
       'at': DateTime.utc(2026, 10, 28, 9).millisecondsSinceEpoch,
-      // The rules the job follows; it keeps none of its own (review 32).
+      // The rules the job follows; it keeps none of its own.
       'plan': {
         'keepDays': 7,
         'keepWeeks': 4,
@@ -128,12 +128,12 @@ void main() {
     expect(written, 1);
     expect(ready()['v'], 5);
     expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
-    // R138-2: the versions the job reads are handed over too.
+    // The versions the job reads are handed over too.
     expect((ready()['plan']! as Map<String, Object?>)['readable'], [3, 4, 5]);
     expect(ready()['file'], '記帳本-1.etbk');
   });
 
-  test('review 119: a change kept while the backup is written is handed '
+  test('a change kept while the backup is written is handed '
       'over as the revision the backup holds', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final BackupFacts facts = (
@@ -166,7 +166,7 @@ void main() {
     );
     expect(await box.prepare(), isTrue);
     expect(ready()['revision'], 2);
-    // WP4-B3: and its lineage, for the job to mark it with on Drive.
+    // And its lineage, for the job to mark it with on Drive.
     expect(ready()['lineage'], 'k3');
   });
 
@@ -210,7 +210,7 @@ void main() {
     expect(preferences.driveRevision, 1);
   });
 
-  test('COR-02: a delivery the job noted while the clock was set a year on '
+  test('a delivery the job noted while the clock was set a year on '
       'is not taken once it is put right: it would hold the next backups '
       'for that year', () async {
     preferences
@@ -236,7 +236,7 @@ void main() {
   });
 
   test('the revision delivered, as a restore reads it: the highest of the '
-      'preferences, the job\'s notes and the backup waiting (review 28)', () {
+      'preferences, the job\'s notes and the backup waiting', () {
     expect(Outbox.deliveredRevision(directory, preferences), 0);
     preferences
       ..phoneFolderSet('content://tree/backups', name: '備份')
@@ -293,7 +293,7 @@ void main() {
     expect(box.collect().map((p) => '$p'), ['DeliveryFailed(drive offline)']);
   });
 
-  test('R34: a problem in the background is kept with its place, and its '
+  test('a problem in the background is kept with its place, and its '
       'code as the job handed it, never words', () async {
     final box = outbox();
     folder().createSync(recursive: true);
@@ -337,7 +337,7 @@ void main() {
     expect(phone.readAsStringSync(), 'backup 1 with photos');
     expect(json['drivePhotos'], isFalse);
     expect(backups(), hasLength(2));
-    // Both from one read of the book (review 144 R144-2).
+    // Both from one read of the book.
     expect(reads, 1);
 
     revision = 2;
@@ -362,7 +362,7 @@ void main() {
 
   test('emptied after a reset of the keys: the waiting backup and what '
       'says it is ready go, even with nowhere to deliver now; what was '
-      'delivered is kept (review 22 finding 2)', () async {
+      'delivered is kept', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final box = outbox();
     expect(await box.prepare(), isTrue);
@@ -382,8 +382,7 @@ void main() {
   });
 
   test('emptied after a reset, a backup written with the new keys since '
-      'stays with what says it is ready; any other goes (review 141 '
-      'LOW-5)', () async {
+      'stays with what says it is ready; any other goes', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final box = outbox();
     expect(await box.prepare(), isTrue);
@@ -399,7 +398,7 @@ void main() {
   });
 
   test('a backup prepared while the outbox is emptied waits for it: it '
-      'stays, with what says it is ready (review 143 LOW-5)', () async {
+      'stays, with what says it is ready', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final box = outbox();
     expect(await box.prepare(), isTrue);

@@ -1,5 +1,5 @@
 /// A chosen file larger than the most its caller takes ([maxBytes]): the
-/// phone did not copy it in, so nothing of it is read (review 60).
+/// phone did not copy it in, so nothing of it is read.
 final class PickedFileTooLarge implements Exception {
   const PickedFileTooLarge(this.maxBytes);
 

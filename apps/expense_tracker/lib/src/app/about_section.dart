@@ -63,7 +63,7 @@ class AboutSection extends StatelessWidget {
   /// Whether 診斷 has a row of its own.
   final bool diagnostics;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     AboutTopics.version,
     AboutTopics.updates,
@@ -75,7 +75,7 @@ class AboutSection extends StatelessWidget {
 
   /// The [topics] whose cards the section shows with [services]: 自動檢查新版本
   /// only where the app can update itself, 診斷 only in a build that shows
-  /// it, 重設範例資料 only in the preview (review 39 #4).
+  /// it, 重設範例資料 only in the preview.
   static List<SettingTopic> offered(PlatformServices services) => [
     AboutTopics.version,
     if (services.preferences != null && (services.update?.possible ?? false))

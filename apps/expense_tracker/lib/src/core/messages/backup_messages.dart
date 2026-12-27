@@ -18,7 +18,7 @@ abstract final class BackupWords {
   static const folderShort = '資料夾';
 
   /// A way of backing up on the settings card that is not set:
-  /// 「資料夾未設定」 (UX-06: once a bare 「! 資料夾」). One set is ticked.
+  /// 「資料夾未設定」 (once a bare 「! 資料夾」). One set is ticked.
   static String wayOff(String way) => '$way未設定';
 
   /// Asked before a restore from another backup, and its yes.
@@ -47,7 +47,7 @@ abstract final class BackupWords {
   static const driveNoAnswer = 'Google 沒有回應，請再試一次';
 
   /// Drive refused or failed a request: its answer is in the
-  /// diagnostics, never said (D84).
+  /// diagnostics, never said.
   static const driveRefused = 'Google 雲端硬碟沒有接受這次的要求';
 
   /// The Google account a Drive card's backups go to.
@@ -101,7 +101,7 @@ abstract final class BackupWords {
   static const byHand = '手動';
 
   /// Under them: the backups the app keeps on the phone, which grow with
-  /// each restore and go only with the app (review 134 #5).
+  /// each restore and go only with the app.
   static String ownBackups(int count, String size) =>
       '手機裡還自動留著 $count 份（$size）';
 
@@ -159,10 +159,10 @@ abstract final class BackupWords {
   static String daysWithout(String days) => '已經 $days沒備份';
 
   /// 上次備份's card when the last backup was noted after the phone's
-  /// clock (COR-02): how long ago is not known.
+  /// clock: how long ago is not known.
   static const checkClock = '請檢查手機時間';
 
-  /// 首頁's reminder while neither way of backing up is on (UX-02): the
+  /// 首頁's reminder while neither way of backing up is on: the
   /// ledger is only on this phone. A tap opens 備份與還原; it can be
   /// closed for good, and goes once a way is on.
   static const nudgeTitle = '還沒設定雲端硬碟或資料夾備份';
@@ -173,7 +173,7 @@ abstract final class BackupWords {
   static String heroLabel(String small, String big) => '$small，$big';
 }
 
-/// What search finds in BackupSection (N8): each setting's name and the other
+/// What search finds in BackupSection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class BackupTopics {
   static const drive_ = SettingTopic(
@@ -193,7 +193,7 @@ abstract final class BackupTopics {
 
 /// What the person is told of [error], a Drive request that did not go
 /// through, here or as a backup is restored: what to do, or that Drive
-/// refused, its answer kept for the diagnostics rather than said (D84).
+/// refused, its answer kept for the diagnostics rather than said.
 String driveNote(DriveException error) => switch (error.problem) {
   DriveProblem.notAllowed => BackupWords.driveNotAllowed,
   DriveProblem.offline => BackupWords.driveOffline,

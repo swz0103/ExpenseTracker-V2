@@ -9,7 +9,7 @@ import 'package:storage/storage.dart';
 
 import '../review/awkward_book.dart';
 
-/// D174 (ADR-0014 option B): the app keeps no journal of postings. A book
+/// The app keeps no journal of postings. A book
 /// an earlier version kept one beside opens as it was, and that journal
 /// is let go on a worker after the opening, its room given back; opened
 /// again, nothing is left to do.
@@ -36,7 +36,7 @@ void main() {
     ledger.balanceService.netWorthAt(keptClock.today().asUtcMidnight),
   ];
 
-  /// The kept book with the journal a version before D174 kept beside
+  /// The kept book with the journal an older version kept beside
   /// it, an intent for each entry, then closed: as a phone holds it when
   /// this version is installed. Its figures, as opened before.
   Future<Object> keptWithJournal() async {

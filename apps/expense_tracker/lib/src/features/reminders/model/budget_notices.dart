@@ -21,7 +21,7 @@ String budgetTag(String category, NameSalt salt) =>
 
 /// A budget past its warning share, or used up, this month. `key` names
 /// the month, the budget by what it is kept under ([budgetIdOf]) and the
-/// level; `named` is the key as it was written before review 41, by the
+/// level; `named` is the key as it was written by older versions, by the
 /// budget's name, still read so a notice posted then is not posted again.
 /// `level` tells the notice of a budget near its end from the one of it
 /// used up, on the same day.
@@ -34,8 +34,8 @@ typedef BudgetCrossing = ({
   String text,
 });
 
-/// What [b] is known by for good: its category's id, which a rename keeps
-/// (review 41 #5); all spending and a `#` tag budget by their names, as
+/// What [b] is known by for good: its category's id, which a rename keeps;
+/// all spending and a `#` tag budget by their names, as
 /// the book keeps them.
 String budgetIdOf(ReminderBook book, Budget b) {
   if (b.category == allSpending || b.tag != null) return b.category;
@@ -60,7 +60,7 @@ List<BudgetCrossing> budgetCrossings(
   final today = book.today;
   final month = _monthKey(today);
   final left = ReminderMessages.daysLeft(
-    // Today among them, as 預算管理 counts (A56, G18).
+    // Today among them, as 預算管理 counts.
     daysInMonth(today.year, today.month) - today.day + 1,
   );
   final found = <BudgetCrossing>[];
@@ -72,7 +72,7 @@ List<BudgetCrossing> budgetCrossings(
     // The tag Android keeps names the budget by an id, never its name.
     final tag = budgetTag(budget.category, preferences.noticeSalt);
     // Over or near as every screen says it (budgetStatus), not a second
-    // copy of its lines (review 159, R159-8).
+    // copy of its lines.
     switch (budgetStatus(
       spent: spent,
       limit: allowed,
@@ -112,14 +112,12 @@ List<BudgetCrossing> budgetCrossings(
 /// Each budget that allows something this month, with what it allows,
 /// what was spent against it and the id it is known by ([budgetIdOf]):
 /// what [budgetCrossings] reads, worked out once per change and day
-/// ([ReminderBook.keptPerChange]), as it is asked twice per change
-/// (review 113, R113-4).
+/// ([ReminderBook.keptPerChange]), as it is asked twice per change.
 List<({Budget budget, int allowed, int spent, String id})> _budgetsUsed(
   ReminderBook book,
 ) => book.keptPerChange(#budgetsUsed, () {
   final today = book.today;
-  // The budgets that allow something this month, as 預算管理 reads them
-  // (review 158, R158-7).
+  // The budgets that allow something this month, as 預算管理 reads them.
   return List.unmodifiable([
     for (final line in book.budgetService.lines(today.year, today.month))
       (

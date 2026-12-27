@@ -4,17 +4,17 @@ import 'dart:math';
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WP4-B3, WP4-B4: what the keeping rules promise, checked after every
+/// What the keeping rules promise, checked after every
 /// prune of thousands of made-up histories of one folder: backups
 /// written, the book changed, restored to any backup there (once, twice,
 /// many times), the clock set on and back, several backups a day, files
 /// that cannot be read, a book from before backups carried their history,
 /// and two phones writing the same book's backups into one folder
-/// (reviews 119, 122 and 130).
+/// (122 and 130).
 ///
 /// The thousands of histories are tagged `fuzz` (dart_test.yaml): a quick
 /// loop may leave them out with `--exclude-tags fuzz`; CI and the full
-/// run (`--exclude-tags timing`) run them (review 159 R159-7). The cases
+/// run (`--exclude-tags timing`) run them. The cases
 /// written out and the reviews' fixed histories below are not.
 void main() {
   test('thousands of histories: every prune keeps what it promises', () {
@@ -35,7 +35,7 @@ void main() {
     expect(file.readAsStringSync(), cases);
   });
 
-  test('review 122 #1: restored twice, the backups between the two '
+  test('restored twice, the backups between the two '
       'restores are not all let go', () {
     final h = _History.fixed();
     // A backup a day for 60 days, revisions 0 to 590.
@@ -63,7 +63,7 @@ void main() {
     );
   });
 
-  test('review 122 #4: two phones writing one book into one folder each '
+  test('two phones writing one book into one folder each '
       'keep their own days, weeks and months', () {
     final h = _History.fixed();
     final a = h.phones.single;
@@ -86,7 +86,7 @@ void main() {
     expect(ofB, greaterThanOrEqualTo(7), reason: 'B\'s last week at least');
   });
 
-  group('review 130', () {
+  group('the folders once kept wrongly', () {
     final folders = _review130();
     Set<String> left(List<KeptBackup<String>> all, String line) {
       final gone = BackupKeeping.beyond(all, kept: (s) => s == 'LA@600');
@@ -96,7 +96,7 @@ void main() {
       };
     }
 
-    test('#3: A pruning keeps B\'s days, weeks and months whatever B\'s '
+    test('A pruning keeps B\'s days, weeks and months whatever B\'s '
         'clock says', () {
       final b1 = folders['b1']!;
       expect(left(b1, 'LB'), contains('LB@300'));
@@ -107,7 +107,7 @@ void main() {
       );
     });
 
-    test('#3: six more lineages of restores make none of B\'s go', () {
+    test('six more lineages of restores make none of B\'s go', () {
       final b1b = folders['b1b']!;
       expect(left(b1b, 'LB'), left(folders['b1']!, 'LB'));
       for (var k = 0; k < 6; k++) {
@@ -115,14 +115,14 @@ void main() {
       }
     });
 
-    test('#4: every header but the one written unread: none let go', () {
+    test('every header but the one written unread: none let go', () {
       expect(
         BackupKeeping.beyond(folders['b2']!, kept: (s) => s == 'LA@600'),
         isEmpty,
       );
     });
 
-    test('#6: those from before backups carried a lineage stay, the '
+    test('those from before backups carried a lineage stay, the '
         'newest of the history before the upgrade with them', () {
       final gone = BackupKeeping.beyond(
         folders['legacy']!,
@@ -134,7 +134,7 @@ void main() {
   });
 }
 
-/// The folders of review 130's findings, the backup `LA@600` just
+/// The folders once kept wrongly, the backup `LA@600` just
 /// written in each: phone A restored once (LA0 before, LA now) and
 /// phone B writing into the same folder, its clock a year behind (`b1`);
 /// six lineages of restores more (`b1b`); every header but the one
@@ -175,7 +175,7 @@ Map<String, List<KeptBackup<String>>> _review130() {
 /// order let go.
 String _cases() {
   final out = StringBuffer(
-    '# WP4-B4: backup_keeping_property_test.dart writes these; '
+    '# backup_keeping_property_test.dart writes these; '
     'BackupPlanTest.kt keeps them alike.\n',
   );
   var count = 0;
@@ -376,8 +376,7 @@ final class _History {
     // 1. The one just written stays.
     if (!kept.contains(written)) fail('written let go: ${where()}');
     // 2. Those that cannot be told apart by lineage all stay: unread this
-    // time (review 130 #4), or written before backups carried one
-    // (review 130 #6).
+    // time, or written before backups carried one.
     for (final f in before) {
       if ((!f.read || f.lineage == null) && !kept.contains(f)) {
         fail('$f let go: ${where()}');
@@ -385,8 +384,8 @@ final class _History {
     }
     // 3. Each lineage keeps exactly what its days, weeks and months keep
     // of it alone, its newest among them, whichever phone prunes, however
-    // many lineages and whatever the other phones' clocks say (review 130
-    // #3): no lineage's backups ever make another's go.
+    // many lineages and whatever the other phones' clocks say:
+    // no lineage's backups ever make another's go.
     final lineages = <String, List<_File>>{};
     for (final f in before) {
       if (f.read && f.lineage != null) {

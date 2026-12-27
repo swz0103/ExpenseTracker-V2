@@ -14,7 +14,7 @@ import '../support/timing_gate.dart';
 /// book step 9 made: tens of thousands in a long foreign-currency book.
 /// Each fix was matched against every fix marked, twice (the ledger's
 /// copy, then the row as it is written): 2.7 s each at 20,000 fixes on a
-/// computer (review 117, R117-1). Each is now found by its key once;
+/// computer. Each is now found by its key once;
 /// gated, the least of [gateTries] runs, well under a second.
 void main() {
   test('20,000 fixes are marked seen, and written so, in well under a '

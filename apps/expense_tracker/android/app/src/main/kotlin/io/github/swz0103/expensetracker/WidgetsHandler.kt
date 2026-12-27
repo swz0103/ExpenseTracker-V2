@@ -7,7 +7,7 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Shows the home-screen widgets' snapshot again (lib/src/app/android/home_widget_adapter.dart):
  * after every save that changes it, so widget.json is read and the views
- * made off the main thread (AND-07, review 155 R155-7), one refresh after
+ * made off the main thread, one refresh after
  * the other, in the order asked, so an older snapshot never lands last.
  */
 class WidgetsHandler(private val activity: FragmentActivity) : ChannelHandler {

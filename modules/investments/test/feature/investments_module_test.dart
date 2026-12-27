@@ -112,7 +112,7 @@ void main() {
     expect(opened, [InvestmentsPages.investments]);
   });
 
-  testWidgets('R98-4: with 隱藏金額 on, the button neither shows nor says '
+  testWidgets('with 隱藏金額 on, the button neither shows nor says '
       'the gain', (tester) async {
     final hidden = FakeInvestments(
       holdings: const [

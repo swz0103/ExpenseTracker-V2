@@ -25,7 +25,7 @@ final class Due {
 
   /// Whether the book asks for this day: false for a day before the
   /// item's first open month ([RecurringReads.firstOpen]), which nothing
-  /// reminds of or books (R87-1).
+  /// reminds of or books.
   final bool asked;
 
   /// Booked or let go: nothing more to do for it.
@@ -160,6 +160,6 @@ final class MonthAgenda {
 }
 
 /// The next [count] days [item] falls due from [from] on, however far
-/// apart (R3).
+/// apart.
 List<DateTime> nextTimes(Recurring item, DateTime from, {int count = 3}) =>
     item.datesFrom(from, count: count);

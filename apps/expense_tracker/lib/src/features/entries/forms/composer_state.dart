@@ -50,7 +50,7 @@ class ComposerState extends State<Composer>
   final note = TextEditingController();
   late String? shownProblem = widget.note;
 
-  /// Shown first, 編輯 unlocking it; opened with a note (D153), to change.
+  /// Shown first, 編輯 unlocking it; opened with a note, to change.
   @override
   late var viewing =
       widget.entry != null && widget.note == null && widget.start == null;
@@ -118,7 +118,7 @@ class ComposerState extends State<Composer>
   }
 
   /// The form as it opened (a draft taken back included), to ask before
-  /// leaving changes (D83).
+  /// leaving changes.
   late final String _opened;
 
   /// The form differs from how it opened; an entry only looked at never.
@@ -339,7 +339,7 @@ class ComposerState extends State<Composer>
     EditGuard.close(context);
   }
 
-  /// Closes for [gone] to be deleted, or left out of 通知匣 (D82).
+  /// Closes for [gone] to be deleted, or left out of 通知匣.
   void _leaveOut(Entry gone) =>
       EditGuard.close(context, (ComposeOutcome.deleted, gone));
 

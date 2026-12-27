@@ -38,7 +38,7 @@ final class KeptState {
 /// The old file's sealed part (`AppFiles.preferencesSealed`), when moving
 /// it could not open it: each part reads its own fields from it, in place
 /// of a sealed file of its own, until it has one (`StateFolder`).
-/// `waited` when the move noted this part as one of those (R114-3).
+/// `waited` when the move noted this part as one of those.
 typedef SealedElsewhere = ({File file, List<int> context, bool waited});
 
 /// The files one part of the saved choices is kept in, in the settings
@@ -79,8 +79,8 @@ final class StateFiles {
 
   File get sealedFile => File('${folder.path}/${part.name}.sealed');
 
-  /// The sealed file, kept aside when its key was found gone for good
-  /// (review 127 LOW-1): read again at the next start, and put back when
+  /// The sealed file, kept aside when its key was found gone for good:
+  /// read again at the next start, and put back when
   /// it opens; deleted only once the person chooses anew.
   File get lostFile => File('${folder.path}/${part.name}.sealed.lost');
 
@@ -125,7 +125,7 @@ final class StateFiles {
     } on Object catch (error, stack) {
       read = false;
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);
-      // What the plain file said is not known (R114-3): a part the move
+      // What the plain file said is not known: a part the move
       // left to read the old sealed file, with no sealed file of its own
       // since, reads it still, so the pointer is written again with the
       // next change rather than lost.
@@ -177,11 +177,11 @@ final class StateFiles {
       // the next start: the sealed file stays until the person chooses
       // the account or the folder anew, and what it keeps is not known.
       // A key gone for good (invalidated, or the Keystore reset) is never
-      // taken on one reading (review 127 LOW-1): its own sealed file is
+      // taken on one reading: its own sealed file is
       // kept aside ([lostFile]) and read as one refused at this start;
       // only when the copy does not open at a later start either is the
-      // folder to be chosen again, and the backup reminder may say so
-      // (review 124 LOW-4). Nothing but a choice writes over the copy or
+      // folder to be chosen again, and the backup reminder may say so.
+      // Nothing but a choice writes over the copy or
       // the old file's pointer: if the key works again, what they kept
       // comes back. What the plain file had stays.
       if (keyGone(error) && from != 'own') {

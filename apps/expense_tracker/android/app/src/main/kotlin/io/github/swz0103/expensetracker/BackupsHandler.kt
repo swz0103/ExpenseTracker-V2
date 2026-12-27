@@ -9,8 +9,8 @@ import io.flutter.plugin.common.MethodChannel
  * left in the outbox (BackupWorker.kt;
  * lib/src/app/android/background_backup_adapter.dart), and the one that
  * fetches the market's lists while the ledger needs them (MarketWorker.kt;
- * lib/src/app/android/market_cache_adapter.dart). Off the main thread
- * (AND-07, review 155 R155-7): scheduling reads background.json and asks
+ * lib/src/app/android/market_cache_adapter.dart). Off the main thread:
+ * scheduling reads background.json and asks
  * WorkManager, at every leaving of the app; one after the other, in the
  * order asked, so a job turned on then off ends off.
  */

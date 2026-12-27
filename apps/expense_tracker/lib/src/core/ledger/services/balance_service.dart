@@ -83,7 +83,7 @@ final class BalanceService {
 
   /// What the next statement after today bills of the purchase in
   /// instalments [e], its refunds by today having cancelled what they
-  /// did, as [stillToBill] reads them (review 48 #3).
+  /// did, as [stillToBill] reads them.
   int nextBilled(Entry e) => _accounts
       .resolve(e.account)
       .nextBilled(e, _entries.refundsOf(e.id), _today());
@@ -100,10 +100,10 @@ final class BalanceService {
 
   /// The balance of [account] once every entry dated ahead has come: at
   /// the end of the last day an entry may be dated on ([latestEntryDay]),
-  /// or of the day of its last entry when that is later still (review
-  /// 36: a clock set forward and corrected, or a restore, can leave one
-  /// beyond the cap). What archiving a person judges (DEB-01): a lend
-  /// dated next week leaves money owed though today's balance is nothing.
+  /// or of the day of its last entry when that is later still (a clock set
+  /// forward and corrected, or a restore, can leave one beyond the cap). What
+  /// archiving a person judges: a lend dated next week leaves money owed though
+  /// today's balance is nothing.
   int finalBalance(String account) {
     final cap = latestEntryDay(_today());
     final last = _lastDay(account);
@@ -114,8 +114,8 @@ final class BalanceService {
   }
 
   /// The day [account]'s last entry dated ahead is on, however far, or
-  /// today when none is: the day a settlement before archiving is dated
-  /// (D120), so it comes as a planned entry once what is dated ahead has
+  /// today when none is: the day a settlement before archiving is dated,
+  /// so it comes as a planned entry once what is dated ahead has
   /// come and today's balance never shows the opposite of what is left.
   DateTime lastDayAhead(String account) {
     final today = _today();
@@ -141,14 +141,14 @@ final class BalanceService {
   /// The entries paid from or into [account], newest first: from the
   /// index the entries keep by account, rather than a pass over every
   /// entry, and copied once per change of the entries, not on every
-  /// build that asks (review 93, R93-6).
+  /// build that asks.
   List<Entry> entriesOf(String account) => _cache.remember(
     ('entriesOf', account),
     // Exception to as-of-today: the account's list shows 預定 entries marked.
     () => List<Entry>.unmodifiable(_entries.ofAccount(account).reversed),
   );
 
-  /// The day of [loan]'s first payment (D131): as its terms keep it, else
+  /// The day of [loan]'s first payment: as its terms keep it, else
   /// the day of the first payment into it; null without either.
   DateTime? loanStart(Account loan) =>
       _accounts.loanOf(loan.id)?.start ?? loanFirstPaid(loan.id);
@@ -163,20 +163,20 @@ final class BalanceService {
   }
 
   /// The payments into [loan] booked by today with their interest apart
-  /// (D131: the transfer's fee, spent under a category), each its day and the principal it
-  /// paid back, in the loan's currency: what the months left of its term
-  /// are counted from (review 62, 1; review 69, 1; review 73, 1).
+  /// (the transfer's fee, spent under a category), each its day and the
+  /// principal it paid back, in the loan's currency: what the months left of
+  /// its term are counted from.
   List<({DateTime day, int amount})> loanPaid(String loan) =>
       _loanPaid(loan, split: true);
 
   /// The payments into [loan] booked by today with no interest apart, as
-  /// before D131 (review 76, 4): each its day and what it paid in, the
+  /// older versions booked them: each its day and what it paid in, the
   /// interest perhaps inside, which the count estimates from the loan's
   /// schedule.
   List<({DateTime day, int amount})> loanPaidWhole(String loan) =>
       _loanPaid(loan, split: false);
 
-  /// What the book says of [loan] today ([LoanStanding], D144), from
+  /// What the book says of [loan] today ([LoanStanding]), from
   /// which the loans module's `LoanProgress.of` makes the one count its
   /// page, its 每月約, the 記一筆還款 draft, the composer and the
   /// account form read. [terms], [start] and [borrowed] in place of the
@@ -207,7 +207,7 @@ final class BalanceService {
     );
   }
 
-  /// The repayments into [loan] that say which period they paid (D144):
+  /// The repayments into [loan] that say which period they paid:
   /// each its day and that period. Those dated ahead are left to the
   /// count, which passes over them.
   List<({DateTime day, int period})> loanMarks(String loan) => [
@@ -217,9 +217,9 @@ final class BalanceService {
         (day: e.date, period: e.loanPeriod!),
   ];
 
-  /// The repayments into [loan] that say no period (review 82, 1): each
+  /// The repayments into [loan] that say no period: each
   /// its day, what it paid back, and whether it was booked whole, its
-  /// interest inside (no fee apart, review 84, 6); the count reads them
+  /// interest inside (no fee apart); the count reads them
   /// by the month, a period for each period's worth.
   List<({DateTime day, int amount, bool whole})> loanUnmarked(String loan) => [
     // Exception to as-of-today: the count passes over one dated ahead.
@@ -235,7 +235,7 @@ final class BalanceService {
     final today = _today();
     return [
       // Exception to as-of-today: one dated ahead is passed over here.
-      // The amount is the principal paid back (review 73, 1).
+      // The amount is the principal paid back.
       for (final e in _entries.ofAccount(loan))
         if (e.to == loan &&
             !e.date.isAfter(today) &&
@@ -284,7 +284,7 @@ final class BalanceService {
   /// its entries already in date order the first time, then brought up
   /// to date with each change of them ([EntryReader.changesOf]), a change
   /// costing the changes dated after it rather than every entry of the
-  /// account (review 93, R93-1: 36 ms a save at 100,000 entries). Built
+  /// account (36 ms a save at 100,000 entries). Built
   /// again when the changes were not followed, or one of them is a
   /// purchase in instalments or a card's refund, billed apart
   /// ([_buildRunning]).
@@ -372,18 +372,18 @@ final class BalanceService {
   );
 
   /// The balance of [a] in whole NT$, held at the bank's buying rate and
-  /// owed at its selling rate (D59), at the rates of [until], or of today
-  /// (D58: that day's board, else the nearest earlier day's, else
+  /// owed at its selling rate, at the rates of [until], or of today
+  /// (that day's board, else the nearest earlier day's, else
   /// today's, else the latest kept); 0 for a foreign account without a
   /// rate, which [unrated] lists. Today's is what [netWorth] counts the
   /// account at today: one valuation, not a second one at the rates map
   /// alone, which counted 0 for a currency whose rate only the dated
-  /// table still kept (ARC-06).
+  /// table still kept.
   int worthOf(Account a, {DateTime? until}) =>
       ratedWorthOf(a, until: until) ?? 0;
 
   /// [worthOf], null without a rate for [a]'s balance: what a foreign
-  /// account's card shows as 約 NT\$ (ARC-06).
+  /// account's card shows as 約 NT\$.
   int? ratedWorthOf(Account a, {DateTime? until}) {
     final day = until ?? _today();
     return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);
@@ -391,7 +391,7 @@ final class BalanceService {
 
   /// Counted foreign accounts left out of the totals for want of a rate:
   /// those today's [netWorth] finds no rate for; not an archived one
-  /// holding nothing, which leaves nothing out (review 51 5).
+  /// holding nothing, which leaves nothing out.
   List<Account> get unrated => [
     for (final a in _accounts.all)
       if (a.foreign &&
@@ -402,19 +402,18 @@ final class BalanceService {
   ];
 
   /// What the book is worth at the end of [day], and what it is made of:
-  /// the one net worth every screen shows (D63), the accounts' hero, its
+  /// the one net worth every screen shows, the accounts' hero, its
   /// change since last month, the overview's chart and the reports. Each
   /// counted account stands on the side its balance is on, whatever its
   /// kind: a card or a loan paid past what it owed is money held, a bank
   /// account overdrawn is owed, and a foreign one counts at that day's
-  /// rates (D58). The shares then held, those of a stock sold since
-  /// included (D105), count by the one valuation of shares on a day
+  /// rates. The shares then held, those of a stock sold since
+  /// included, count by the one valuation of shares on a day
   /// ([sharesWorth]): at that day's close in that day's shares, else at
-  /// the nearest earlier day's (D58); at today's price in today's shares
-  /// when that is the latest close, or none so early is kept (D109).
+  /// the nearest earlier day's; at today's price in today's shares
+  /// when that is the latest close, or none so early is kept.
   /// What is held and owed today, by kind, is read from it too
-  /// (`netWorth(today).held`, `owedBy`): no other sum of them is kept
-  /// (ARC-06).
+  /// (`netWorth(today).held`, `owedBy`): no other sum of them is kept.
   NetWorth netWorth(DateTime day) {
     var invested = 0;
     for (final h in _holdings.every) {
@@ -541,8 +540,7 @@ final class NetWorth {
 
   /// What each counted account holding money holds, by its id: the
   /// accounts [saved] and [lent] are made of, whatever their kind, a card
-  /// or loan paid past what it owed and an archived account included
-  /// (review 51 2).
+  /// or loan paid past what it owed and an archived account included.
   final Map<String, int> heldBy;
 
   /// What each counted account owing money owes, as a positive amount, by

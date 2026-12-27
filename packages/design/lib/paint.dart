@@ -19,7 +19,7 @@ TextPainter layoutText(String text, TextStyle style, {double? maxWidth}) {
 
 /// Every painter [layoutText] lays out while set: for a test that counts
 /// a chart's text layouts and that each is disposed once painted
-/// (`TextPainter.debugDisposed`; review 155).
+/// (`TextPainter.debugDisposed`).
 @visibleForTesting
 List<TextPainter>? debugLaidOutText;
 

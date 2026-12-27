@@ -1,6 +1,6 @@
 import '../display/amount.dart';
 
-/// What a note says once a change is made (D82): every deletion,
+/// What a note says once a change is made: every deletion,
 /// archive, merge, import and budget taken away is told on screen; one
 /// that can be undone is told with 復原 (`showUndo`), and is not asked
 /// first.
@@ -32,6 +32,6 @@ abstract final class DoneWords {
 }
 
 /// Why removing an account also empties [count] entries of the trash that
-/// still name it (D78); null when none do.
+/// still name it; null when none do.
 String? trashedNamingNote(int count) =>
     count == 0 ? null : '「最近刪除」裡用到它的 $count 筆會一起永久刪除';

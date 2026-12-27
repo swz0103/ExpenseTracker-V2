@@ -10,7 +10,7 @@ import java.io.File
 import java.util.TimeZone
 
 /**
- * AND-02, AND-03: what becomes of a kept alert when the plan is armed
+ * What becomes of a kept alert when the plan is armed
  * again (a restart, an update, a time zone or clock change, alarms on the
  * minute allowed) or its alarm goes off.
  */
@@ -112,7 +112,7 @@ class ReminderGraceTest {
 
     @Test
     fun onlyTheSystemCanArmThePlanAgain() {
-        // Review 21 finding 4: the actions are system broadcasts, which
+        // The actions are system broadcasts, which
         // reach a receiver no other app may call.
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val receiver = manifest.substringAfter("android:name=\".RestartReceiver\"").substringBefore(">")
@@ -121,7 +121,7 @@ class ReminderGraceTest {
 
     @Test
     fun anAlertThatCouldNotBePostedIsNotRememberedAsPosted() {
-        // Review 21 finding 1: notifications off when it was due.
+        // Notifications off when it was due.
         var marked = 0
         assertFalse(ReminderGrace.postOnce(show = { false }, markPosted = { marked++ }))
         assertEquals(0, marked)

@@ -20,7 +20,7 @@ abstract interface class GoalsBook {
   void save(Goal goal);
 
   /// Puts [amount] into the goal [id] today, or takes it out when below
-  /// nothing; what takes it back (D82), or null when nothing was put.
+  /// nothing; what takes it back, or null when nothing was put.
   // Exception to undo rule: a declaration; the pages tell it with 復原.
   void Function()? put(String id, int amount);
 

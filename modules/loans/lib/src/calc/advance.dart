@@ -24,7 +24,7 @@ AdvanceStatus advanceStatus({required int amount, required int left}) {
 /// Whole days from [day] to [today]: how long a sum paid for someone has
 /// waited, 0 on the day itself. Null for a day ahead of [today]: such a
 /// sum has not waited at all, and is not one lent today, which 0 once
-/// made it say (R136-6); its words give it no age, as for a sum with no
+/// made it say; its words give it no age, as for a sum with no
 /// known day. What people owe leaves out sums dated ahead, so none is
 /// expected.
 int? daysSince(DateTime today, DateTime day) {

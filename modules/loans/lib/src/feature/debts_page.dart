@@ -183,7 +183,7 @@ class DebtsPage extends StatelessWidget {
   Widget _bothWays(List<String> people, int loans) {
     final shown = Shown(_book.amountsHidden);
     final lent = debts.owedByPeople();
-    // What someone paid back too much is owed to them (A56, G36).
+    // What someone paid back too much is owed to them.
     final borrowed = debts.owedOnLoans() + debts.owedToPeople();
     final owed = [
       for (final id in people)
@@ -234,7 +234,7 @@ class DebtsPage extends StatelessWidget {
     final person = _book.account(id);
     final balance = _book.balance(id);
     final age = _age([id]);
-    // In the person's own currency (review 41): US$125 is not 12,500.
+    // In the person's own currency: US$125 is not 12,500.
     String owed(String amount) => switch (balance) {
       > 0 => LoansWords.owesAmount(amount),
       < 0 => LoansWords.youOweAmount(amount),

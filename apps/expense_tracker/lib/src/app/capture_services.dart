@@ -22,7 +22,7 @@ final class CaptureServices {
   }) : _intake = CaptureIntake(choices.captures),
        _notices = android ? NoticeFeed(const AndroidNoticePort()) : null {
     // The person's mail is theirs alone to read, so not in the build that
-    // Google Play gives to others (D213).
+    // Google Play gives to others.
     _mail = android && canSelfUpdate
         ? androidMailFeed(choices, ledger, take: _intake.take, told: _told)
         : null;

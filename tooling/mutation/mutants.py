@@ -3,7 +3,7 @@ APP = 'apps/expense_tracker/'
 SVC = APP + 'lib/src/core/ledger/services/'
 T = APP + 'test/'
 def flt(*files): return ('apps/expense_tracker', 'flutter test ' + ' '.join(files))
-# Every read method asked with an entry dated tomorrow (D25).
+# Every read method asked with an entry dated tomorrow.
 ASOF = 'test/scenarios/ledger/as_of_today_test.dart'
 AREAS = {
  'core':    ('packages/core', 'dart test'),
@@ -25,13 +25,13 @@ AREAS = {
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
  # The card page's sums, in the cards module: its own tests (a book and a
- # billing policy that answer what the app's cannot, TST-03) and the app's
+ # billing policy that answer what the app's cannot) and the app's
  # on the real ledger.
  'cardsummary': [('modules/cards', 'flutter test test/calc'),
                  flt('test/scenarios/cards/card_summary_test.dart', ASOF)],
  'amount':  ('packages/design', 'flutter test test/display'),
  # What falls due, kept per change and day for the notifications and the
- # calendar (review 113, R113-4): kept no longer than the change and day.
+ # calendar: kept no longer than the change and day.
  'reminders': flt('test/scenarios/reminders/shared_plan_property_test.dart'),
 }
 # wide pass: for survivors, run a much broader app test set
@@ -48,7 +48,7 @@ def M(area, f, old, new):
 
 # ---------------- core: money ----------------
 C = 'packages/core/lib/money/money.dart'
-# The one rounding (R138-3): Money.quantizeRatio, Fraction.toMinor and
+# The one rounding: Money.quantizeRatio, Fraction.toMinor and
 # every share and cost division round by it; core-01..03 keep their ids.
 RD = 'packages/core/lib/money/rounded_divide.dart'
 M('core',RD,'if (n.remainder(d) * BigInt.two >= d)','if (n.remainder(d) * BigInt.two > d)')  # half-up -> half-down
@@ -87,7 +87,7 @@ M('core',P,'roundHalfAwayFromZero(ratio * 100, 1)','roundHalfAwayFromZero(ratio 
 M('core',P,'bool isOver(int part, int whole) => part > whole;','bool isOver(int part, int whole) => part >= whole;')
 M('core',P,'if (denominator == 0) {','if (denominator == 1) {')
 M('core',P,'int percent(int part, int whole) =>\n    whole == 0 ? 0','int percent(int part, int whole) =>\n    whole < 0 ? 0')
-# rateText moved here from the loans module (review 86, R86-4).
+# rateText moved here from the loans module.
 M('core',P,'cents % 10 == 0','cents % 5 == 0')
 M('core',P,"padLeft(2, '0')}'","padLeft(1, '0')}'")
 M('core',P,'if (cents == 0) return','if (cents == 1) return')
@@ -101,7 +101,7 @@ M('core',F,"padLeft(scale + 1, '0')","padLeft(scale, '0')")
 M('core',F,"return text == '-0' ? '0' : text;","return text;")
 M('core',F,"return RegExp(r'^-[0.,]+$').hasMatch(text) ? text.substring(1) : text;","return text;")
 M('core','packages/core/lib/money/power_of_ten.dart','for (var i = 0; i < exponent; i++) {','for (var i = 0; i <= exponent; i++) {')
-_n['core'] += 1  # core-48 was splitSign's, deleted with it (R116-5); the ids after it keep theirs
+_n['core'] += 1  # core-48 was splitSign's, deleted with it; the ids after it keep theirs
 M('core',F,'final scaled = product.round();','final scaled = product.floor();')
 M('core',F,'final sign = minor < 0 ? \'-\' : \'\';','final sign = minor <= 0 ? \'-\' : \'\';')
 R = 'packages/core/lib/money/price.dart'
@@ -168,7 +168,7 @@ M('trade',BD,".length > 2) {\n    return const DiscountOutOfRange","  .length > 
 M('trade',BD,"number == '.')","number == '..')")
 M('trade',BD,'basisPoints.clamp(lowest, highest)','basisPoints.clamp(lowest + 1, highest)')
 M('trade',BD,"number.isEmpty ||","false ||")
-# R160-6: the board lot is one constant the fee reads.
+# The board lot is one constant the fee reads.
 M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
 
 # ---------------- loans ----------------
@@ -202,11 +202,11 @@ M('loans',RA,'hundredths <= maxLoanRate =>','hundredths < maxLoanRate =>')
 M('loans',RA,'whole * 100 + kept','whole * 10 + kept')
 M('loans',RA,"|| !text.contains(RegExp(r'\\d'))",'|| false')
 M('loans',RA,'decimals.length > 2 ? int.parse(decimals[2]) : 0','decimals.length > 3 ? int.parse(decimals[2]) : 0')
-# D118: a rate past 100% and a rate below nothing are read as typed.
+# A rate past 100% and a rate below nothing are read as typed.
 M('loans',RA,'when hundredths >= 0 &&','when hundredths >= -1 &&')
 M('loans',RA,'RateRead(negative ? -hundredths : hundredths)','RateRead(hundredths)')
 M('loans',RA,"wholeDigits.length > '$_wholeCap'.length","wholeDigits.length > 3")
-# Review 33: below nothing by however little, too small to keep, and the
+# Below nothing by however little, too small to keep, and the
 # spellings read (a trailing %, full-width).
 M('loans',RA,"if (hundredths == 0 && text.contains(RegExp('[1-9]'))) {","if (hundredths == 0 && false) {")
 M('loans',RA,"text.contains(RegExp('[1-9]'))","text.contains(RegExp('[0-9]'))")
@@ -340,7 +340,7 @@ M('domain',CR,'if (left == 0) return BillDueToday(dueOn);','if (left == 1) retur
 M('domain',CR,'if (owed <= 0) return const BillPaid();','if (owed < 0) return const BillPaid();')
 M('domain',CR,'return BillOverdue(dueOn, -left);','return BillOverdue(dueOn, left);')
 M('domain',CR,'final last = payBy ?? dueOn;','final last = dueOn;')
-M('domain',CR,'if (dueOn == null) return const BillNotYetBilled();','if (dueOn == null) return const BillPaid();')  # 36: dropping the line left dueOn nullable below, which does not compile (TST-03)
+M('domain',CR,'if (dueOn == null) return const BillNotYetBilled();','if (dueOn == null) return const BillPaid();')  # 36: dropping the line left dueOn nullable below, which does not compile
 M('domain',CR,'final left = today.daysUntil(last);','final left = today.daysUntil(last) - 1;')  # 38: retargeted
 M('domain',CB,'static const maxShiftDays = 7;','static const maxShiftDays = 6;')
 M('domain',CB,'static const maxJoinedShiftDays = 14;','static const maxJoinedShiftDays = 13;')
@@ -376,7 +376,7 @@ M('balance',RB,'steps.add((day.microsecondsSinceEpoch, -share));','steps.add((da
 M('balance',RB,'(i < days.length && days[i] <= steps[k].$1)','(i < days.length && days[i] < steps[k].$1)')
 M('balance',BS,'if (!a.inNetWorth) continue;\n      final worth = worthOf(a, until: day);','final worth = worthOf(a, until: day);')  # 10
 M('balance',BS,'} else if (a.kind == AccountKind.receivable) {','} else if (a.kind == AccountKind.card) {')  # 11
-M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return a.foreign && _market.rateOf(a.currency) == null ? null : _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);')  # 12 ARC-06: a currency the rates map dropped is unrated, though the dated table keeps it (cardDebt gone; the undated valueAtHome gone, WP9-E2)
+M('balance',BS,'return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);','return a.foreign && _market.rateOf(a.currency) == null ? null : _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);')  # 12 ARC-06: a currency the rates map dropped is unrated, though the dated table keeps it (cardDebt gone; the undated valueAtHome gone)
 M('balance',BS,'owedBy[a.id] = -worth;','owedBy[a.id] = worth;')  # 13
 M('balance',BS,'var value = balance(account, until: from);','var value = balance(account);')  # 14 the trend's first value
 M('balance',BS,').changesIn(from.add(const Duration(days: 1)), today)',').changesIn(from, today)')  # 15 the first day twice
@@ -411,7 +411,7 @@ M('report',RSV,'e.account == account)','e.account != account)')
 M('report',RSV,'for (final m in monthStarts(from, to)) {','for (final m in monthStarts(from, monthStart(to, -1))) {')  # 03
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (e.date.isAfter(from) && !e.date.isAfter(to)) yield e;')
 M('report',RSV,'if (!e.date.isBefore(from) && !e.date.isAfter(to)) yield e;','if (!e.date.isBefore(from) && e.date.isBefore(to)) yield e;')
-M('report','modules/reports/lib/src/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies (R93-3)
+M('report','modules/reports/lib/src/calc/comparison.dart','    tally.expense,\n','    tally.income,\n')  # 06: 比較 from the tallies
 M('report','modules/reports/lib/src/calc/period_tally.dart','_income += e.earning;','_income += e.amount;')  # 07
 M('report',EN,'type == EntryType.expense && merchant.isNotEmpty;','type == EntryType.expense;')
 M('report',RSV,'rows.sort((a, b) => b.$3.compareTo(a.$3));','rows.sort((a, b) => a.$3.compareTo(b.$3));')
@@ -422,19 +422,19 @@ M('report',OWS,'credit += paid;','credit -= paid;')  # 13
 M('report',RSV,'if (countsOn(e.date, _today()) && !without.contains(e.id)) e,','if (!without.contains(e.id)) e,')  # 14 owedBy as of today
 M('report',OWS,'if (id != openingId && left[id]! > 0) (entries[id]!, left[id]!),','if (id != openingId && left[id]! >= 0) (entries[id]!, left[id]!),')  # 15
 M('report',OWS,'for (final id in lent.reversed)','for (final id in lent)')
-M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source (R148-3)
+M('report',MTS,'income += e.earning;','income += e.spending;')  # 17 a month's income, one source
 M('report',NSV,'for (final back in const [0, 1]) {','for (final back in const [0]) {')
 M('report',NSV,'final month = monthStart(_today(), -back);','final month = monthStart(_today(), back);')  # 19
 M('report',NSV,'(counts[b] ?? 0).compareTo(counts[a] ?? 0)','(counts[a] ?? 0).compareTo(counts[b] ?? 0)')
 M('report',MTS,'dividends += e.dividendNet;','dividends += e.settlement;')
-M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time (R152-2)
+M('report',MTS,'EntryType.expense => 0,\n        EntryType.income => 1,','EntryType.expense => 1,\n        EntryType.income => 0,')  # 22 categoriesByUse's sides, kept a month at a time
 M('report',NSV,'_tallies.tagUses(_today())','_tallies.tagUses(DateTime.utc(9999))')  # 23 tagStats as of today: a 預定 entry would count before its day
 M('report',RSV,'countedOn(_entries.inMonth(year, month), _today());','_entries.inMonth(year, month);')
 M('report',RSV,'if (!e.isVisit) continue;','if (e.isVisit) continue;')
 M('report',RSV,'totals[name] = (totals[name] ?? 0) + value;','totals[name] = (totals[name] ?? 0) - value;')
 M('report',RSV,'DateTime get firstDay => _entries.firstDate ?? _today();','DateTime get firstDay => _today();')
 M('report',RSV,'for (final e in countedOn(entries, _today())) {','for (final e in entries) {')  # totalsOf
-M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today (R159-1)
+M('report',RSV,'    for (final e in counted) {','    for (final e in entries) {')  # flowOfEntries as of today
 M('report',RSV,'int spentOn(DateTime day, {DateTime? asOf}) => countedOn(\n    _entries.onDay(day),\n    asOf ?? _today(),\n  ).fold','int spentOn(DateTime day, {DateTime? asOf}) => _entries.onDay(day).fold')
 M('report',NSV,'_tallies.tagUses(_today())..sort((a, b) => b.$2.compareTo(a.$2));','_tallies.tagUses(_today())..sort((a, b) => a.$2.compareTo(b.$2));')  # tagStats order
 M('report',NSV,'final byVisits = b.$2.compareTo(a.$2);','final byVisits = a.$2.compareTo(b.$2);')  # merchantStats order
@@ -483,7 +483,7 @@ M('budget',BU,'int get left => share - spent;','int get left => share;')
 M('budget',BU,'forecast: passed >= forecastFrom ?','forecast: passed > forecastFrom ?')
 M('budget',BU,'saved: total - spent','saved: spent - total')
 M('budget',BU,'bool get overBudget => (forecast ?? 0) > total;','bool get overBudget => (forecast ?? 0) >= total;')
-# Review 158, R158-5/7: what an entry touches is what spentAgainst counts;
+# What an entry touches is what spentAgainst counts;
 # a refund puts nothing over; a bar fills at most all of it.
 M('budget',BU,'if (entry.spending == 0) return false;','if (false) return false;')
 M('budget',BU,'return spendingUnder(entry, budget.category, _book.parentOf) != 0;','return true;')
@@ -751,14 +751,14 @@ M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, close
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
 
 # ---------------- reminders ----------------
-# What falls due shared per change and day (review 113, R113-4).
+# What falls due shared per change and day.
 RM = APP + 'lib/src/features/reminders/model/reminders.dart'
 M('reminders',RM,'final now = (_revision(), today);','final now = (0, today);')
 M('reminders',RM,'final now = (_revision(), today);','final now = (_revision(), windowStart.subtract(windowStart.difference(DateTime.utc(2000))));')
 M('reminders',RM,'      _kept.clear();\n','')
 
 # ---------------- recurring ----------------
-# Rewritten after review 11 (settled days, nearest day): a fresh set.
+# Rewritten (settled days, nearest day): a fresh set.
 RE = SVC + 'recurring_service.dart'
 M('recurring',RE,'item.firstMonth ?? (booked.isEmpty ? _today() : booked.first.date);','item.firstMonth ?? (booked.isEmpty ? _today() : booked.last.date);')
 M('recurring',RE,'if (back != null && back.isBefore(from)) from = back;','if (back != null && back.isAfter(from)) from = back;')
@@ -790,7 +790,7 @@ M('recurring',RE,'type: item.income ? EntryType.income : EntryType.expense,','ty
 M('recurring',RE,'final found when found.isTodays && date != _today() => null,','final found when false => null,')
 M('recurring',RE,'final pending = day ?? pendingDate(item) ?? _today();','final pending = pendingDate(item) ?? _today();')
 M('recurring',RE,"('settled', item, _today()),","('settled', item),")
-# ARC-06 (WP9-E2): an item's worth is at today's rate as net worth finds it.
+# An item's worth is at today's rate as net worth finds it.
 M('recurring',RE,'bool rated(Recurring item) => _atHomeToday(item) != null;','bool rated(Recurring item) => _market.rates.containsKey(_accounts.resolve(item.account).currency);')
 M('recurring',RE,'    _accounts.resolve(item.account).currency,\n    _today(),\n  );','    _accounts.resolve(item.account).currency,\n    _today().subtract(const Duration(days: 30)),\n  );')
 
@@ -813,7 +813,7 @@ M('cardcycle',CY,'final until = _utc(_day(at));','final until = _utc(_day(at.add
 M('cardcycle',CY,'if (kept != null && identical(kept.$1, this)) return kept.$2;','if (kept != null) return kept.$2;')
 M('cardcycle',CY,'if (day.isAfter(at)) left += share;','if (!day.isBefore(at)) left += share;')
 M('cardcycle',CY,'left += share;\n    }\n    for (final r in refunds) {\n      if (r.date.isAfter(at)) continue;','left += share;\n    }\n    for (final r in refunds) {')
-M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18, review 61
+M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) continue;')  # 18
 
 # ---------------- card summary ----------------
 # The card's sums are the cards module's (modules/cards/lib/src/calc), read
@@ -875,12 +875,12 @@ MUTANTS = [x for x in MUTANTS if x is not None]
 # Mutants that cannot change what the code does, with why: left out of the
 # score. Each was checked by hand; a code change can make one live again.
 EQUIVALENT = {
-    # budget-07 (the limit-of-0 return) is live since review 158, R158-7:
+    # budget-07 (the limit-of-0 return) is live:
     # allowanceAsSet takes a limit other than the budget's own, and the
     # month before's leftover is held to that month's limit, not this one.
     # core-45/46 were core-42/43 until three mutants were put before them;
     # the reasons stayed on the old ids, and the rounding mutants now there
-    # went unrun (TST-03). test_mutate.py now checks each reason names the
+    # went unrun. test_mutate.py now checks each reason names the
     # code its mutant changes.
     'core-45': "trimmedDecimals: figures() writes '-' only for a minor "
                "below 0, whose digits keep one that is not 0 (|minor| >= 1), "
@@ -897,10 +897,10 @@ EQUIVALENT = {
                 'past the range anyway and read DiscountOutOfRange; the '
                 'guard only keeps int.parse off huge numbers',
     'loans-21': '_levelPayment: no rate below nothing reaches it, since '
-                 'loanSchedule gives none for one (D116, tested), so '
+                 'loanSchedule gives none for one (tested), so '
                  '<= 0 and == 0 choose alike',
-    # domain-28's reason was installmentCloses', gone in review 106, and
-    # domain-49's was domain-50's (TST-03): both are run again, and killed.
+    # domain-28's reason was installmentCloses', gone since, and
+    # domain-49's was domain-50's: both are run again, and killed.
     'domain-50': 'CardSchedule._closesAround: every month has a scheduled '
                  'close (a day past the month end clamps to it, and each '
                  'change of days starts on a close of its own), and a close '

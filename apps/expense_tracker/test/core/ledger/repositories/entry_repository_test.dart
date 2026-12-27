@@ -670,8 +670,7 @@ void main() {
     }
   });
 
-  test('an account\'s changes since a version, in order, while followed '
-      '(R93-1)', () {
+  test('an account\'s changes since a version, in order, while followed', () {
     Entry at(String id, String account, {String? to, int amount = 100}) =>
         Entry(
           id: id,
@@ -717,7 +716,7 @@ void main() {
     expect(entries.changesOf('a', d), isNull);
   });
 
-  test('R102-5: entries put back out of turn keep the places in order '
+  test('entries put back out of turn keep the places in order '
       'along the list', () {
     final entries = EntryRepository([
       for (var i = 0; i < 12; i++) _entry('e$i', _day(10, 1 + i % 3)),
@@ -749,7 +748,7 @@ void main() {
   });
 
   group('order written', () {
-    test('D75: each entry keeps its place, read as kept or in turn', () {
+    test('each entry keeps its place, read as kept or in turn', () {
       final kept = EntryRepository(
         [_entry('a', _day(10, 1)), _entry('b', _day(10, 1))],
         {'a': 10, 'b': 20},
@@ -762,7 +761,7 @@ void main() {
       expect(plain.orderOf('x'), 0);
     });
 
-    test('D75: an entry taken away comes back to its own place', () {
+    test('an entry taken away comes back to its own place', () {
       final entries = EntryRepository([
         for (final id in ['a', 'b', 'c', 'd']) _entry(id, _day(10, 1)),
       ]);
@@ -780,7 +779,7 @@ void main() {
       expect(entries.all.last.id, 'f');
     });
 
-    test('D75: a place held in the trash is never given to a new entry', () {
+    test('a place held in the trash is never given to a new entry', () {
       final entries = EntryRepository([_entry('a', _day(10, 1))]);
       entries.reserve(7, id: 'trashed');
       expect(entries.orderOf('trashed'), 7);
@@ -791,7 +790,7 @@ void main() {
       expect(copy.orderOf('b'), 8);
     });
 
-    test('D76: newest first by day, then the later written first', () {
+    test('newest first by day, then the later written first', () {
       final entries = EntryRepository(
         [
           _entry('early', _day(10, 2)),

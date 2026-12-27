@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Review 21 finding 7: the data transport the code scanner's libraries
+ * The data transport the code scanner's libraries
  * bring is taken out of the merged manifest, so no usage report is sent.
  */
 class TelemetryManifestTest {

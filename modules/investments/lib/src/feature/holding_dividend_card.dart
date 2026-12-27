@@ -53,7 +53,7 @@ class HoldingDividendCard extends StatelessWidget {
             AmountText.within(
               InvestWords.realized(book.orDots(signed(realized))),
               realized,
-              // Read 賺 or 賠, 金額已隱藏 while hidden (review 146 LOW-5).
+              // Read 賺 or 賠, 金額已隱藏 while hidden.
               sense: AmountSense.gain,
               hidden: book.view.amountsHidden,
               style: TextStyle(fontSize: TextSize.caption, color: ink),

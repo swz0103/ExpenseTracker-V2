@@ -151,7 +151,7 @@ class ReminderChip extends StatelessWidget {
   /// The [FigureFit] of a [CardGrid] of chips whose bold lines are
   /// [bottoms]: one to a row when a figure among them, such as a large
   /// book's 355,859,542, does not fit half the width, rather than shrunk
-  /// below six tenths of its size (review 132). The words around a
+  /// below six tenths of its size. The words around a
   /// figure may wrap; the figure may not ([Unbroken]).
   static FigureFit fitOf(List<String> bottoms) => FigureFit(
     [

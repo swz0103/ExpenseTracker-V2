@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';
 import 'package:vault/ledger_backup.dart';
 
-/// The numbers and names the Kotlin jobs keep as mirrors of the app's
-/// (NAT-1, review 138 R138-2): each is held here to the Dart it mirrors,
+/// The numbers and names the Kotlin jobs keep as mirrors of the app's:
+/// each is held here to the Dart it mirrors,
 /// so one changed alone fails a test, not the background backup, upload,
 /// market fetch or update check on a phone. What can be handed over is
 /// (`BackupRules.handover` hands the versions the app reads); what is a
@@ -126,7 +126,7 @@ void main() {
     );
     expect(text(valueOf(uploader, 'LINEAGE')), DriveBackup.lineageProperty);
     expect(whole(valueOf(uploader, 'MAX_ANSWER')), IoDriveHttp.maxAnswerBytes);
-    // Review 155 R155-8: the waits are named, and the app's own.
+    // The waits are named, and the app's own.
     expect(
       whole(valueOf(uploader, 'CONNECT_WAIT_MS')),
       BoundedHttps.connectionWait.inMilliseconds,
@@ -153,7 +153,7 @@ void main() {
       'reads it', () {
     final worker = read('$main/MarketWorker.kt');
     expect(whole(valueOf(worker, 'LIMIT')), marketResponseLimit);
-    // In bytes, as the app counts it (review 155 R155-8): the one capped
+    // In bytes, as the app counts it: the one capped
     // reader of the native side, on the body's bytes, not its characters.
     expect(body(worker, 'fun readCapped('), contains('InputStream'));
     expect(body(worker, 'fun readCapped('), contains('CappedCopy.answer'));
@@ -180,8 +180,7 @@ void main() {
     });
   });
 
-  test('a handler reads files and JSON only off the main thread (AND-07, '
-      'review 155 R155-7)', () {
+  test('a handler reads files and JSON only off the main thread', () {
     // What reads a file or parses JSON, called from a handler: only inside
     // the work an `OffMain` runs, never on the main thread it answers on.
     final io = RegExp(

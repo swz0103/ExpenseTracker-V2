@@ -4,7 +4,7 @@ import '../persistence/write_batch.dart';
 import '../repositories/book_settings_repository.dart';
 import 'command_context.dart';
 
-/// Changes the settings the book keeps (D146).
+/// Changes the settings the book keeps.
 final class BookSettingsCommands {
   BookSettingsCommands({
     required this._context,
@@ -33,7 +33,7 @@ final class BookSettingsCommands {
   }
 
   /// Keeps [fixes] of the book step seen: the person said 看過了 of them
-  /// on 待檢查紀錄 (D161). Nothing worked out rests on whether a fix is
+  /// on 待檢查紀錄. Nothing worked out rests on whether a fix is
   /// seen but 待檢查紀錄's list, which is kept against the fixes, so the
   /// screens are only told.
   void markSeen(Iterable<AutoFix> fixes) {
@@ -46,9 +46,9 @@ final class BookSettingsCommands {
 
   /// Brings the broker terms kept on the phone, [phone], into the book:
   /// into a book that keeps none, as when first opened with this version
-  /// or restored from a backup made before D146; or over the book's own
-  /// when [changedElsewhere], that is an older app changed the phone's
-  /// copy after the book's was last put there (FIX-R53: the newer change
+  /// or restored from a backup made before books kept them; or over the book's
+  /// own when [changedElsewhere], that is an older app changed the phone's
+  /// copy after the book's was last put there (the newer change
   /// wins). Otherwise the book's own terms win. Whether they were brought
   /// over; safe to ask after every load and restore.
   bool adoptFromPhone(BrokerSettings? phone, {bool changedElsewhere = false}) {

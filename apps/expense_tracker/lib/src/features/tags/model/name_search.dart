@@ -5,7 +5,7 @@ import 'package:core/money/typed_text.dart' show searchKey;
 /// case, spaces left out). None for a blank query.
 ///
 /// [tags]: a # typed before a tag is how it is shown, not its name, so it
-/// is left out; a merchant's is its own (「#1 咖啡」, R97-6).
+/// is left out; a merchant's is its own (「#1 咖啡」).
 List<String> namesHolding(
   String query,
   List<String> names, {

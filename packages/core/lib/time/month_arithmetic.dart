@@ -25,7 +25,7 @@ int monthIndex(int year, int month) => year * 12 + (month - 1);
 
 /// The year and month [months] after [year]/[month] (before when
 /// negative). The year is the index divided by 12 rounded down, never
-/// towards zero, so a month before year 0 is in year -1 (review 28).
+/// towards zero, so a month before year 0 is in year -1.
 (int, int) shiftMonth(int year, int month, int months) {
   final index = monthIndex(year, month) + months;
   // Dart's % is never negative for 12; ~/ rounds towards zero.

@@ -33,7 +33,7 @@ void main() {
   });
 
   test('the premium is taken from NT\$20,000 on at most NT\$10 million, '
-      'in every row (R160-6)', () {
+      'in every row', () {
     for (final rates in TaiwanRates.history) {
       expect(rates.premiumThreshold, 20000, reason: '${rates.from}');
       expect(rates.premiumCap, 10000000, reason: '${rates.from}');

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../baseline/baseline_ledger.dart';
 
 void main() {
-  test('REM-05: a day let go of is not reminded about', () {
+  test('a day let go of is not reminded about', () {
     final gym = Recurring(
       id: 'gym',
       name: '健身房',

@@ -59,7 +59,7 @@ class HoldingFigures extends StatelessWidget {
   }
 
   /// While amounts are hidden, neither the colour, the arrow nor a sign
-  /// tells whether the holding gained or lost (review 143 MED-1).
+  /// tells whether the holding gained or lost.
   FigureColumn _gain() {
     final gain = held.gain;
     final hidden = book.view.amountsHidden;

@@ -55,11 +55,11 @@ class LoanCard extends StatelessWidget {
   final VoidCallback onMonths;
   final VoidCallback onDay;
 
-  /// The 開始日 as shown (D135), and what tapping it opens.
+  /// The 開始日 as shown, and what tapping it opens.
   final String start;
   final VoidCallback onStart;
 
-  /// The periods paid (D144), or left when typed so, as shown.
+  /// The periods paid, or left when typed so, as shown.
   final String periodsLabel;
   final String periods;
   final VoidCallback onPeriods;

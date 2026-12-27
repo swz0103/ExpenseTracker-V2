@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fuzz.dart';
 
-/// Review 152 R152-3: a tag as a project (標籤's card, the tag's page) is
+/// A tag as a project (標籤's card, the tag's page) is
 /// put together from sums kept with each month's list, so a save sums its
 /// month again rather than every entry of the tag. Whatever the book went
 /// through (saves, edits that move a day across months, deletes and undo,
@@ -172,7 +172,7 @@ void main() {
   }
 }
 
-/// The working before review 152: one pass over every entry of the tag.
+/// The working it replaced: one pass over every entry of the tag.
 List<Object>? _before(String tag, List<Entry> entries, DateTime today) {
   if (entries.isEmpty) return null;
   final counted = countedOn(entries, today).toList();

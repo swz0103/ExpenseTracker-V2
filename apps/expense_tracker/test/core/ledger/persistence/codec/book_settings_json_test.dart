@@ -20,7 +20,7 @@ import 'package:vault/ledger_backup.dart';
 
 import '../../../../support/saved_parts.dart';
 
-/// D146: the broker's terms are the book's, kept on its settings shelf,
+/// The broker's terms are the book's, kept on its settings shelf,
 /// so a backup carries them; the phone's old preference is brought in once.
 void main() {
   late Directory directory;
@@ -98,7 +98,7 @@ void main() {
     });
   });
 
-  group('the short names given to stocks (D212)', () {
+  group('the short names given to stocks', () {
     test('codec: the row reads back; what is no name is left out, and a '
         'row that cannot be read keeps none', () {
       const names = {'2330': '護國神山', '0050': '大盤'};
@@ -162,7 +162,7 @@ void main() {
     });
   });
 
-  group('看過了 is kept with the fixes (D161)', () {
+  group('看過了 is kept with the fixes', () {
     final home = AutoFix(
       entry: 'e1',
       kind: AutoFixKind.home,
@@ -226,7 +226,7 @@ void main() {
       expect(third.settings.autoFixes, [home, moved.asSeen]);
     });
 
-    group('R117-1: each fix found by its key, not against every other', () {
+    group('each fix found by its key, not against every other', () {
       /// [count] fixes of every kind, with and without [AutoFix.made] and
       /// [AutoFix.from], some seen already, and each tenth kept twice.
       List<AutoFix> fixesOf(int count) => [
@@ -407,7 +407,7 @@ void main() {
     expect(again.settings.broker, mine);
   });
 
-  group('the phone keeps a copy (FIX-R53)', () {
+  group('the phone keeps a copy', () {
     Future<Preferences> phone([String? kept]) async {
       final prefs = File('${directory.path}/preferences.json');
       if (kept != null) prefs.writeAsStringSync(kept);
@@ -445,7 +445,7 @@ void main() {
       return SqlLedgerDataSource(into, clock: clock()).load();
     }
 
-    test('R80-P1: restoring a backup made before the move keeps the '
+    test('restoring a backup made before the move keeps the '
         "phone's terms, not 6折", () async {
       final ledger = await reopen();
       final prefs = await phone(
@@ -467,7 +467,7 @@ void main() {
 
     test('3.4: terms an older version kept on the phone, moved into the '
         "app's own file, are still taken by a backup restored from before "
-        'D146, at any later start', () async {
+        'at any later start', () async {
       final ledger = await reopen();
       // An older version's file, moved at this version's first start.
       await phone(
@@ -507,7 +507,7 @@ void main() {
       expect(prefs.phoneBroker, mine);
     });
 
-    test('R80 #7: terms an older app changed on the phone win when this '
+    test('terms an older app changed on the phone win when this '
         'version opens again', () async {
       final ledger = await reopen();
       ledger.settingsCommands.setBroker(mine);
@@ -534,7 +534,7 @@ void main() {
       );
     });
 
-    test('R83-5: terms brought in again after a reset once their write '
+    test('terms brought in again after a reset once their write '
         'was kept; a refused write is not tried again', () async {
       final disk = _Disk();
       final ledger = disk.empty();
@@ -562,7 +562,7 @@ void main() {
       expect(ledger.settings.brokerKept, isFalse);
     });
 
-    test('R85-5: terms changed while the first adoption is written are '
+    test('terms changed while the first adoption is written are '
         'kept, and the phone takes them', () async {
       final disk = _Disk();
       final ledger = disk.empty();
@@ -585,7 +585,7 @@ void main() {
       expect(next.settings.broker, mine);
     });
 
-    test("R83-5: an older app's change whose write is refused stays on the "
+    test("an older app's change whose write is refused stays on the "
         'phone', () async {
       final disk = _Disk();
       final ledger = disk.empty(broker: mine);

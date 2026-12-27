@@ -87,7 +87,7 @@ void main() {
     undo();
     expect(ledger.account('other').lastFour, isNull);
     // A phone pays under a number of its own: the card keeps both, and
-    // both name it (A56, G30).
+    // both name it.
     final back = book.endsIn('cube', '9999')!;
     expect(ledger.account('cube').fours, ['1234', '9999']);
     expect(book.cards.first.mayEndIn('1234'), isTrue);

@@ -1,7 +1,7 @@
 package io.github.swz0103.expensetracker
 
 /**
- * The alarms behind the kept alerts and their request codes (D45). An
+ * The alarms behind the kept alerts and their request codes. An
  * alert asked for on the minute gets two alarms at the same time: the
  * exact one, and an inexact twin (setAndAllowWhileIdle) that Android
  * keeps when it cancels the app's exact alarms because their permission
@@ -19,7 +19,7 @@ package io.github.swz0103.expensetracker
  * and [android.content.Intent.filterEquals], not by extras, so the tap and
  * 「確認入帳」 of a notification also carry [alertUri], made from the alert
  * itself: a later alert in the same slot gets PendingIntents of its own
- * rather than rewriting the extras of the older notification's (review 56).
+ * rather than rewriting the extras of the older notification's.
  */
 object ReminderAlarms {
     /** The scheme of [alertUri]. */
@@ -42,7 +42,7 @@ object ReminderAlarms {
     /**
      * The key of an alert in [alertUri]: each of its names, after its
      * length, as `<length>:<name>`, so alerts that differ in any one of
-     * them differ in it, whatever the names hold (review 60: doubling `|`
+     * them differ in it, whatever the names hold (doubling `|`
      * made ("a|", "b") and ("a", "|b") one key).
      */
     fun alertKey(id: String, tag: String, recurring: String, day: String): String =

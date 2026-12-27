@@ -96,7 +96,7 @@ void main() {
     expect(dropped, ['#新']);
   });
 
-  test('R34: restore leaves a key changed since the change as it is', () {
+  test('restore leaves a key changed since the change as it is', () {
     final before = [Budget('飲食', 100), Budget('交通', 50)];
     final budgets = BudgetRepository([Budget('交通', 70), Budget('#新', 10)]);
     final after = budgets.all;

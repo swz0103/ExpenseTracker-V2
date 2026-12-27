@@ -57,7 +57,7 @@ void main() {
   });
 
   testWidgets('what is wrong stands above the buttons, whole, however far '
-      'the fields scroll (A56, G17)', (tester) async {
+      'the fields scroll', (tester) async {
     await show(tester, 360, 1, height: 620, book: demoLedger());
     await go(tester, ['~記一筆', SaveWords.expense]);
     final said = find.text('請輸入金額');

@@ -19,7 +19,7 @@ typedef TrashLook = ({DateTime wall, int boot, Duration up, bool told});
 /// book read on a worker).
 typedef TrashCut = ({int clock, Duration elapsed});
 
-/// The time the trash counts (COR-03, review 137): an entry deleted is
+/// The time the trash counts: an entry deleted is
 /// let go for good only once [trashRetention] has passed for real since,
 /// whatever is done to the phone's clock.
 ///
@@ -34,7 +34,7 @@ typedef TrashCut = ({int clock, Duration elapsed});
 ///   uptime moved on. The uptime is the time that passed, so a clock set
 ///   on, however often, gains nothing.
 /// - Both looks told by the phone (`told`), but not the same
-///   start (review 139, MED-1): an uptime gone back means the phone
+///   start: an uptime gone back means the phone
 ///   started again after the look before, so at least the uptime now has
 ///   passed; one grown, under another name (the phone started again, or
 ///   only its count of starts changed), at least as far as it grew. As
@@ -59,7 +59,7 @@ typedef TrashCut = ({int clock, Duration elapsed});
 /// entry kept by another count, or by none (a backup restored, a book
 /// brought up from a version before this count, one a version that
 /// stamps none wrote), is not let go by it: the book gives it a stamp of
-/// this count as it opens (`decodeBook`, review 139 LOW-4), and it is
+/// this count as it opens (`decodeBook`), and it is
 /// kept its whole time from then.
 final class TrashClock {
   TrashClock({
@@ -150,7 +150,7 @@ final class TrashClock {
   }
 
   /// The stamp of an entry deleted now: the count just looked at. Not
-  /// kept on its own (review 140 R140-8): the entry goes to the trash
+  /// kept on its own: the entry goes to the trash
   /// with the count written in the same write (`BookTrashCount.keepWith`),
   /// one write, not two.
   TrashStamp stamp() {

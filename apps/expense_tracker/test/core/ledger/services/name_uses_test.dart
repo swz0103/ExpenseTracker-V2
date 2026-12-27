@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/book.dart';
 
-/// What a merge or a delete of a name reaches (A56, G27).
+/// What a merge or a delete of a name reaches.
 void main() {
   test('every entry on it counts, split, as a fee, or ahead, and its '
       'recurring items', () {

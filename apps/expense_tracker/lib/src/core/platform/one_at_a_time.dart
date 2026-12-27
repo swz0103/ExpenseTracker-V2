@@ -3,7 +3,7 @@ import 'dart:async';
 /// Runs a piece of work never twice at once: asked for while it runs, it
 /// runs once more after, not beside it, however often it was asked
 /// meanwhile, so what changed in between is still taken. Used for the
-/// backups kept when the app is left (ARC-05).
+/// backups kept when the app is left.
 final class OneAtATime {
   OneAtATime(this._work);
 

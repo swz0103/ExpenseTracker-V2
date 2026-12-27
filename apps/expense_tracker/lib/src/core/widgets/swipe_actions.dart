@@ -22,7 +22,7 @@ final class SwipeAction {
 /// Screen readers get the actions as the row's own actions.
 ///
 /// It slides no further than its buttons: however long the slide, nothing
-/// is deleted by it, as one meant for the next month was (A56, G08).
+/// is deleted by it, as one meant for the next month was.
 class SwipeActions extends StatefulWidget {
   const SwipeActions({
     super.key,

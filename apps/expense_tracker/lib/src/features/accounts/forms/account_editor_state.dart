@@ -40,7 +40,7 @@ class AccountEditorState extends State<AccountEditor> {
   late final accountForm = AccountForm(widget.ledger, old: oldAccount)
     ..kind = oldAccount?.kind ?? widget.kind ?? AccountKind.bank;
 
-  /// Whether 券商手續費折扣 shows (UX-10): on an account with a discount
+  /// Whether 券商手續費折扣 shows: on an account with a discount
   /// of its own or trades on it, else once asked for.
   late bool brokerShown =
       accountForm.discount.trim().isNotEmpty ||
@@ -49,7 +49,7 @@ class AccountEditorState extends State<AccountEditor> {
           // account trades.
           widget.ledger.entryQueryService.tradesOn(oldAccount!.id));
 
-  /// The fields as the form opened, to ask before leaving changes (D83).
+  /// The fields as the form opened, to ask before leaving changes.
   late final List<Object?> _opened;
 
   @override
@@ -144,7 +144,7 @@ class AccountEditorState extends State<AccountEditor> {
     if (accountForm.save()) EditGuard.close(context);
   }
 
-  /// Archives the account, or brings it back, told with 復原 (D82). One
+  /// Archives the account, or brings it back, told with 復原. One
   /// with money left is settled first ([settleAndArchive]): its balance
   /// moves to the account picked, and 復原 takes that back too.
   Future<void> archiveAccount() async {
@@ -163,8 +163,8 @@ class AccountEditorState extends State<AccountEditor> {
   }
 
   /// Deletes the account. Nothing in the trash naming it: not asked
-  /// first, told with 復原 (D82). Deleted entries in the trash that name
-  /// it go for good with it, which cannot be undone: asked first (D78).
+  /// first, told with 復原. Deleted entries in the trash that name
+  /// it go for good with it, which cannot be undone: asked first.
   Future<void> deleteAccount() async {
     final old = oldAccount;
     if (old == null) return;
@@ -241,7 +241,7 @@ class AccountEditorState extends State<AccountEditor> {
     });
   }
 
-  /// The 開始日 from a calendar (D135), no later than the first payment
+  /// The 開始日 from a calendar, no later than the first payment
   /// into the loan; what it changes said under the card.
   Future<void> pickStart() async {
     final ledger = widget.ledger;

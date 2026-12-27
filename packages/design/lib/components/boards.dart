@@ -196,7 +196,7 @@ class RowFigure extends StatelessWidget {
 }
 
 /// Opens the menu of a [DotsMenu] where [at] is, a point on the screen,
-/// such as where a row was long pressed (H2); runs the item picked.
+/// such as where a row was long pressed; runs the item picked.
 Future<void> showDotsMenu(
   BuildContext context,
   Offset at,
@@ -303,8 +303,7 @@ class DotsMenu extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.medium),
             ),
             alignment: Alignment.center,
-            // Named itself: the menu's tooltip alone is not read as its name
-            // (A56, G29).
+            // Named itself: the menu's tooltip alone is not read as its name.
             child: Semantics(
               label: label,
               child: const GlyphIcon(
@@ -336,7 +335,7 @@ class EmptyState extends StatelessWidget {
 
   /// One muted line where a section of a page has nothing yet, with no
   /// glyph and no button: 還沒有新的刷卡 under a card's 本期未出帳, a person
-  /// with no records (review 55 #9).
+  /// with no records.
   const EmptyState.inline(this.message, {super.key})
     : glyph = null,
       color = null,
@@ -420,7 +419,7 @@ class EmptyState extends StatelessWidget {
 
 /// Something is on its way: the accent's spinner, read out as [label]
 /// (載入中 unless told). The one way a page or the app's first frame
-/// waits (review 55 #9).
+/// waits.
 class LoadingState extends StatelessWidget {
   const LoadingState({super.key, this.label = ProgressWords.loading});
 

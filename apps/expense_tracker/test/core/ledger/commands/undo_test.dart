@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/ledger/commands/undo.dart';
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// D82: what a change did to entries, noted so that its undo puts back
+/// What a change did to entries, noted so that its undo puts back
 /// only those still as the change left them.
 void main() {
   Entry lunch(String category) => Entry(

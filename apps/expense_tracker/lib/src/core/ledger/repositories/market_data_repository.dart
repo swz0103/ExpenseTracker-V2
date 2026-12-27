@@ -26,7 +26,7 @@ abstract interface class MarketDataReader {
   Map<String, double> get rates;
 
   /// NT$ for one unit of each foreign currency, what is owed in it is
-  /// valued at (D59): the day's rate, or the selling one of a board kept
+  /// valued at: the day's rate, or the selling one of a board kept
   /// from 臺灣銀行 (before 2026-12). Empty until fetched,
   /// and for a board kept before the selling rates were; the map cannot
   /// be changed.
@@ -52,7 +52,7 @@ abstract interface class MarketDataReader {
   /// latest, or not known.
   DateTime? olderQuote(String code);
 
-  /// The rates and closes kept by day (D58).
+  /// The rates and closes kept by day.
   MarketHistory get history;
 
   /// The codes whose price was typed by hand, no source having a close of
@@ -60,8 +60,8 @@ abstract interface class MarketDataReader {
   Set<String> get typedQuotes;
 
   /// [currency]'s rate on the [side] of the board for [day], by the one
-  /// rule (`DatedFigures.on`, D58): that day's board, else the nearest
-  /// earlier day's no more than [doubtfulMoveKeptDays] older (D123), else
+  /// rule (`DatedFigures.on`): that day's board, else the nearest
+  /// earlier day's no more than [doubtfulMoveKeptDays] older, else
   /// today's; null without any.
   FigureOn? rateOn(
     String currency,
@@ -77,12 +77,12 @@ abstract interface class MarketDataReader {
   /// [minor] units of [currency] in whole NT$ at the buying rate for
   /// [day] ([rateOn]); null without one. There is no conversion at the
   /// rates map alone: a currency only the dated table still keeps would
-  /// be valued apart from net worth (ARC-06).
+  /// be valued apart from net worth.
   int? toHomeOn(int minor, String currency, DateTime day);
 
   /// What a [balance] of [currency] is worth in whole NT$ at the rates
   /// for [day] ([rateOn]): held at the buying rate, owed at the selling
-  /// rate (core's `valuationSide`, D59), the buying rate standing in for
+  /// rate (core's `valuationSide`), the buying rate standing in for
   /// a selling rate not known; null without a rate.
   int? valueAtHomeOn(int balance, String currency, DateTime day);
 
@@ -111,7 +111,7 @@ final class MarketDataRepository implements MarketDataReader {
        _quoteDays = {...quoteDays};
 
   /// The phone's today, when known: a day not before it is valued at the
-  /// latest figure kept (review 39), as the board's day is Taipei's.
+  /// latest figure kept, as the board's day is Taipei's.
   final DateTime Function()? _today;
 
   final Map<String, double> _rates;
@@ -142,8 +142,8 @@ final class MarketDataRepository implements MarketDataReader {
       BoardSide.selling => _history.selling,
     };
     // A rate the last board no longer quotes is kept from the board it
-    // was last on (PKG-02), and written on that board's day: today's
-    // figure is of that day, not today's (review 67 #1).
+    // was last on, and written on that board's day: today's
+    // figure is of that day, not today's.
     final kept = dated.latestOf(currency);
     final board = dated.latestDay;
     return dated.on(
@@ -169,7 +169,7 @@ final class MarketDataRepository implements MarketDataReader {
 
   /// The day [key]'s figure is looked up for when [day] is asked: [day],
   /// or, for the phone's today or later, the latest day kept when that
-  /// is later (review 39). The board's and the exchanges' days are
+  /// is later. The board's and the exchanges' days are
   /// Taipei's: west of it, the phone's today may still be the day
   /// before the latest board, which the screens' today's worth is at.
   BusinessDate _asked(DatedFigures dated, String key, DateTime day) {
@@ -195,7 +195,7 @@ final class MarketDataRepository implements MarketDataReader {
 
   /// [from] at the board's buying rate (the bank buys it of you), into
   /// [to] at its selling rate (the bank sells it to you), the buying rate
-  /// when no selling one is kept (review 50 3).
+  /// when no selling one is kept.
   @override
   int? convertOn(int amount, String from, String to, DateTime day) =>
       fx.convertThroughHome(

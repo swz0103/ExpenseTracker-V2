@@ -30,8 +30,8 @@ const _noted = {
 };
 
 /// The collections an undo puts records back into, at the place they
-/// were taken from (D119): an entry comes back from the trash, where it
-/// keeps its place by being moved (D75).
+/// were taken from: an entry comes back from the trash, where it
+/// keeps its place by being moved.
 const _putBackable = {
   Collection.account,
   Collection.category,
@@ -43,7 +43,7 @@ const _putBackable = {
 /// The rows a [WriteBatch] puts, moves and drops in the store: made by
 /// `SqlLedgerDataSource` for each change it writes, at once or on a
 /// worker. Kept apart from it so that file is the one that reads and
-/// writes (ARC-03, ADR-0015); what is noted here is noted on the screen's
+/// writes; what is noted here is noted on the screen's
 /// isolate, as the rows are made and once they are kept.
 final class BatchRows {
   BatchRows(
@@ -74,14 +74,14 @@ final class BatchRows {
 
   /// Where each record taken away this run stood in the order kept, by
   /// `shelf/id`: put back by an undo ([WriteBatch.putBack]), it goes
-  /// there again (D119), as an entry back from the trash does (D75).
+  /// there again, as an entry back from the trash does.
   final _droppedAt = <String, int>{};
 
   /// The rows [batch] puts in place, moves and drops, handed to [put],
   /// [move] and [drop] in the order they are written, a record at a time:
   /// an entry going to the trash, or coming back from it, is moved, so it
-  /// keeps its place among the entries (D75); a record an undo puts back
-  /// goes to [putAt] the place it was taken from (D119). It yields
+  /// keeps its place among the entries; a record an undo puts back
+  /// goes to [putAt] the place it was taken from. It yields
   /// after each, so a caller may let the screen draw. What to note once
   /// they are kept is added to [after]. [claim] is the writer of a
   /// transaction under way, for the records that named a category by

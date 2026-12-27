@@ -290,7 +290,7 @@ void main() {
     });
 
     test('an answer past the cap or a redirect refused is not said as the '
-        'network, looking or downloading (review 27 finding 4)', () async {
+        'network, looking or downloading', () async {
       final app = update();
       final apk = Uri.parse('https://github.com/x.apk');
       port.fails = AnswerTooLarge(65536, apk);
@@ -388,7 +388,7 @@ void main() {
     );
   });
 
-  test('D85: a download under way can be cancelled: nothing is installed '
+  test('a download under way can be cancelled: nothing is installed '
       'and nothing is said to have gone wrong', () async {
     final app = update();
     await app.check();
@@ -411,7 +411,7 @@ void main() {
     expect(await app.install(), UpdateInstall.started);
   });
 
-  test('review 31: cancelled while the network stalls, 更新 again waits '
+  test('cancelled while the network stalls, 更新 again waits '
       'for the first transfer to stop, and the retry is installed', () async {
     final app = update();
     await app.check();
@@ -439,7 +439,7 @@ void main() {
     expect(port.installed, [('ExpenseTracker-190.apk', _sha)]);
   });
 
-  test('review 31: once the file is complete, 取消下載 goes and stops '
+  test('once the file is complete, 取消下載 goes and stops '
       'nothing: the installer opens', () async {
     final app = update();
     await app.check();

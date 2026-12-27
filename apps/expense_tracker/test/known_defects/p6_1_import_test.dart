@@ -18,26 +18,23 @@ Ledger book(List<Account> accounts, List<Entry> entries) => ledgerOf(
 );
 
 void main() {
-  test(
-    'IMP-01: a positive amount with no type column is not taken as income',
-    () {
-      final ledger = book(const [
-        Account('bank', '銀行', AccountKind.bank, 0),
-      ], const []);
-      final found = importCsv(
-        importBookOf(ledger),
-        '日期,金額\n2026-10-01,120\n',
-        fallback: 'bank',
-      );
-      // The direction is not known: it must not silently become income.
-      // D155: nothing is read until the person says what it is.
-      expect(found.entries.where((e) => e.type == EntryType.income), isEmpty);
-      expect(found.untyped, isTrue);
-      expect(found.reading, isNull);
-    },
-  );
+  test('a positive amount with no type column is not taken as income', () {
+    final ledger = book(const [
+      Account('bank', '銀行', AccountKind.bank, 0),
+    ], const []);
+    final found = importCsv(
+      importBookOf(ledger),
+      '日期,金額\n2026-10-01,120\n',
+      fallback: 'bank',
+    );
+    // The direction is not known: it must not silently become income.
+    // Nothing is read until the person says what it is.
+    expect(found.entries.where((e) => e.type == EntryType.income), isEmpty);
+    expect(found.untyped, isTrue);
+    expect(found.reading, isNull);
+  });
 
-  // IMP-02's book, exported by the app and imported into another book
+  // A book exported by the app and imported into another book
   // that has none of its accounts.
   (Ledger, Account Function(String), Entry Function(int, EntryType))
   roundTrip() {
@@ -102,20 +99,23 @@ void main() {
     return (target, named, byDay);
   }
 
-  test('IMP-02: the app\'s own export imports back with accounts and groups intact', () {
-    final (_, named, byDay) = roundTrip();
-    // The US$ account is still US$.
-    expect(named('美元帳戶').currency, 'USD');
-    // US$12.50 stays 1250 cents worth NT$400.
-    final dollars = byDay(1, EntryType.expense);
-    expect((dollars.amount, dollars.home), (1250, 400));
-    // The dinner and the money lent for it stay one group.
-    expect(byDay(3, EntryType.expense).group, isNotNull);
-    expect(
-      byDay(3, EntryType.expense).group,
-      byDay(3, EntryType.transfer).group,
-    );
-    // The employer is not lost.
-    expect(byDay(4, EntryType.income).merchant, '某公司');
-  });
+  test(
+    'the app\'s own export imports back with accounts and groups intact',
+    () {
+      final (_, named, byDay) = roundTrip();
+      // The US$ account is still US$.
+      expect(named('美元帳戶').currency, 'USD');
+      // US$12.50 stays 1250 cents worth NT$400.
+      final dollars = byDay(1, EntryType.expense);
+      expect((dollars.amount, dollars.home), (1250, 400));
+      // The dinner and the money lent for it stay one group.
+      expect(byDay(3, EntryType.expense).group, isNotNull);
+      expect(
+        byDay(3, EntryType.expense).group,
+        byDay(3, EntryType.transfer).group,
+      );
+      // The employer is not lost.
+      expect(byDay(4, EntryType.income).merchant, '某公司');
+    },
+  );
 }

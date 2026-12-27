@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-/// SEC-09: what is set aside for Google Play stays off, so the sideloaded
+/// What is set aside for Google Play stays off, so the sideloaded
 /// app keeps its id, signing and updates; docs/android.md says what
 /// turning it on takes.
 void main() {
@@ -47,7 +47,7 @@ void main() {
   });
 
   test('what is run from a computer never has the released app\'s id, which '
-      'would uninstall it and its books (D218)', () {
+      'would uninstall it and its books', () {
     final types = gradle.split('buildTypes {')[1];
     final beforeRelease = types.split('release {')[0];
     expect(beforeRelease, contains('listOf("debug", "profile")'));

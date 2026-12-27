@@ -35,7 +35,7 @@ final class ReportService {
   final DateTime Function() _today;
 
   /// The entries of [year]/[month] that count today ([countsOn]): a
-  /// 預定 entry, dated later, counts once its day comes (D25).
+  /// 預定 entry, dated later, counts once its day comes.
   Iterable<Entry> _inMonth(int year, int month) =>
       countedOn(_entries.inMonth(year, month), _today());
 
@@ -44,7 +44,7 @@ final class ReportService {
       _tallies.sumsOf(year, month, _today()).income;
 
   /// Spending of a month, less refunds, with transfer fees; with
-  /// [account], only what was spent from it, as its card says (D20):
+  /// [account], only what was spent from it, as its card says:
   /// transfers out, card payments and money lent are not spending.
   int expense(int year, int month, {String? account}) => account == null
       ? _tallies.sumsOf(year, month, _today()).expense
@@ -54,7 +54,7 @@ final class ReportService {
 
   /// What [entries] earned and spent, of those that count today
   /// ([countedOn]): the sums of a list as shown, where a 預定 entry is
-  /// listed, marked, and counted once its day comes (D25).
+  /// listed, marked, and counted once its day comes.
   ({int income, int expense}) totalsOf(Iterable<Entry> entries) {
     var income = 0;
     var expense = 0;
@@ -70,7 +70,7 @@ final class ReportService {
   /// each one's change of the account's balance ([BalanceService.effect]).
   /// The sums of a list narrowed to one account; for a person paid for,
   /// what is left of the whole book's is what 代墊與借貸 shows, past
-  /// the amount they owed from the start (R159-1).
+  /// the amount they owed from the start.
   ({int inflow, int outflow}) flowOfEntries(
     Iterable<Entry> entries,
     String account,
@@ -96,7 +96,7 @@ final class ReportService {
   /// What [day] spent, of its entries that count today ([countedOn]); with
   /// [asOf], those that count on that day instead: what the book will
   /// show then, a 預定 entry counted once its day comes (the home widget's
-  /// days ahead, R113-1).
+  /// days ahead).
   int spentOn(DateTime day, {DateTime? asOf}) => countedOn(
     _entries.onDay(day),
     asOf ?? _today(),
@@ -121,7 +121,7 @@ final class ReportService {
 
   /// Spending by category name from [from] to [to], summed from every
   /// entry of those days: what the tests check the month tallies the
-  /// screens read against (`ReportReads.tallyBetween`, review 93, R93-3).
+  /// screens read against (`ReportReads.tallyBetween`).
   Map<String, int> spendingBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
     for (final e in _between(from, to)) {
@@ -134,8 +134,8 @@ final class ReportService {
 
   /// Spending by merchant from [from] to [to], largest first, with how
   /// many times each was paid, summed from every entry of those days:
-  /// what the tests check `NameService.merchantStats` against; the screens read that
-  /// (review 86, R86-8).
+  /// what the tests check `NameService.merchantStats` against; the screens read
+  /// that.
   @visibleForTesting
   List<(String, int, int)> merchantsBetween(DateTime from, DateTime to) {
     final amounts = <String, int>{};
@@ -155,7 +155,7 @@ final class ReportService {
 
   /// Spending by tag from [from] to [to], largest first, summed from
   /// every entry of those days: what the tests check `NameService.tagStats` against;
-  /// the screens read that (review 86, R86-8).
+  /// the screens read that.
   @visibleForTesting
   List<(String, int)> tagsBetween(DateTime from, DateTime to) {
     final totals = <String, int>{};
@@ -179,7 +179,7 @@ final class ReportService {
   /// counts today: each entry counts what it does to the balance
   /// ([BalanceService.effect]), so what is listed adds up to the balance
   /// whenever it is owed. The entries in [without] are left out, as a
-  /// payback being changed sees the book without itself (review 62, 2).
+  /// payback being changed sees the book without itself.
   List<(Entry, int)> owedBy(String person, {Set<String> without = const {}}) =>
       without.isEmpty
       ? _cache.remember((

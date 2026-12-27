@@ -24,7 +24,7 @@ void checkRecord(String collection, Map<String, Object?> row) {
     Collection.trash => trashedFromJson(row, refs),
     Collection.goal => goalFromJson(row),
     Collection.capture => captureFromJson(row),
-    // The book's settings (D146): no shape beyond their fields.
+    // The book's settings: no shape beyond their fields.
     _ when collection == settingShelf => brokerSettingsFromJson(row),
     _ => throw FormatException('Unknown collection $collection'),
   });

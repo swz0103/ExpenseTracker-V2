@@ -54,7 +54,7 @@ class _RepeatSheetState extends State<RepeatSheet> {
   );
 
   /// [cells] in as many columns, up to [most], as leave each one
-  /// [Space.target] wide (review 55 #6): seven days across on a wide
+  /// [Space.target] wide: seven days across on a wide
   /// phone, fewer rows of wider cells on a narrow one.
   Widget _fit(int most, List<Widget> cells) => LayoutBuilder(
     builder: (context, box) {
@@ -71,7 +71,7 @@ class _RepeatSheetState extends State<RepeatSheet> {
 
   /// The days of the week, from Sunday, to choose which a weekly item
   /// falls on: always seven across, a week split over two rows reading
-  /// like a calendar (review 68 #3). Each cell is [Space.target] high and
+  /// like a calendar. Each cell is [Space.target] high and
   /// as wide as a seventh of the row, about 37 dp on a 320 dp phone.
   Widget _weekdays() => Row(
     children: [
@@ -155,8 +155,7 @@ class _RepeatSheetState extends State<RepeatSheet> {
       (RepeatUnit.year, '每年'),
     ];
     final next = nextTimes(_f.build(), _f.start);
-    // 完成 stays under the scrolling part, in reach on a short phone
-    // (review 68 #3).
+    // 完成 stays under the scrolling part, in reach on a short phone.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

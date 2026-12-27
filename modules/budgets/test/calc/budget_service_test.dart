@@ -13,7 +13,7 @@ void main() {
     expect(s.daysGone(2026, 9), (30, 30));
   });
 
-  test('a book has one service, the one BudgetService.of keeps (R115-3)', () {
+  test('a book has one service, the one BudgetService.of keeps', () {
     final book = FakeBook();
     final other = FakeBook();
     expect(identical(book.budgetService, book.budgetService), isTrue);
@@ -22,7 +22,7 @@ void main() {
   });
 
   test('a budget counts all spending, its tag or its category, '
-      'subcategories included (D54)', () {
+      'subcategories included', () {
     final s = FakeBook(
       entries: [
         spend('a', 100, tags: ['旅行']),
@@ -38,7 +38,7 @@ void main() {
   });
 
   test('a 預定 entry, dated after today, counts against no budget until '
-      'its day (D25, TST-03)', () {
+      'its day', () {
     final book = FakeBook(
       entries: [
         spend('a', 100, tags: ['旅行']),
@@ -60,8 +60,7 @@ void main() {
     expect(book.service.spentOnTag('旅行', 2026, 10), 100);
   });
 
-  test('what was spent is read once while the book stays as it was '
-      '(review 81 #7)', () {
+  test('what was spent is read once while the book stays as it was', () {
     final book = FakeBook(entries: [spend('a', 100)]);
     const food = Budget('飲食', 1000);
     expect(book.service.spentAgainst(food, 2026, 10), 100);
@@ -109,7 +108,7 @@ void main() {
     expect(book(const [Budget('飲食', 0)]).service.overAfter(entry), isFalse);
   });
 
-  group('a budget counts from its since on (review 81 #2)', () {
+  group('a budget counts from its since on', () {
     final october = DateTime.utc(2026, 10);
     final budgets = [
       Budget('交通', 1000, since: october),
@@ -164,7 +163,7 @@ void main() {
     expect(s.allowance(const Budget('飲食', 0, carry: true), 2026, 10), 0);
   });
 
-  test('a carry turned on this month changes no month before (A56, G13)', () {
+  test('a carry turned on this month changes no month before', () {
     final s = FakeBook(entries: [spend('a', 300, month: 9)]).service;
     final turned = Budget(
       '飲食',
@@ -178,7 +177,7 @@ void main() {
     expect(s.carriedIn(turned, 2026, 9), 0);
   });
 
-  group('the month-end forecast (D64)', () {
+  group('the month-end forecast', () {
     test('keeps the pace so far to the end of the month', () {
       final s = FakeBook().service;
       expect(s.forecast(400, 2026, 10), 3100);
@@ -222,7 +221,7 @@ void main() {
     });
 
     test('a refund of an earlier month dated after today is not taken off '
-        'yet (D25, TST-03)', () {
+        'yet', () {
       final book = FakeBook(
         entries: [
           spend('old', 500, month: 9),
@@ -237,7 +236,7 @@ void main() {
     });
 
     test("a refund of a purchase on the month's first day is the month's "
-        'own: scaled with it (TST-03)', () {
+        'own: scaled with it', () {
       final book = FakeBook(
         entries: [
           spend('first', 500, day: 1),
@@ -252,7 +251,7 @@ void main() {
     });
 
     test("on the month's last day refunds outweighing spending forecast "
-        'nothing, as the day before does (TST-03)', () {
+        'nothing, as the day before does', () {
       FakeBook on(int day) => FakeBook(
         today: DateTime.utc(2026, 10, day),
         entries: [
@@ -286,7 +285,7 @@ void main() {
       expect((s.pace(2000, 3100, 2026, 10) as CurrentPace).overBudget, isTrue);
     });
 
-    test('day 7 is the first with a forecast (TST-03)', () {
+    test('day 7 is the first with a forecast', () {
       FakeBook on(int day) => FakeBook(today: DateTime.utc(2026, 10, day));
       expect(
         (on(6).service.pace(600, 3100, 2026, 10) as CurrentPace).forecast,
@@ -322,7 +321,7 @@ void main() {
     });
   });
 
-  group('touches is what spentAgainst counts (review 158, R158-5)', () {
+  group('touches is what spentAgainst counts', () {
     // A transfer's fee is spending (Entry.spending), under the fee's
     // category (spendingParts): the total, a tag and that category's
     // budget all count it, and a save that puts one over says so.
@@ -476,7 +475,7 @@ void main() {
     });
   });
 
-  group('one reading of what a budget allows (review 158, R158-7)', () {
+  group('one reading of what a budget allows', () {
     // September left 500 of 1000; October spent 1200 of 1000 + 500.
     final book = FakeBook(
       entries: [spend('s', 500, month: 9), spend('o', 1200)],

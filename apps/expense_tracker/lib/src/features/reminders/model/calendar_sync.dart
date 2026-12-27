@@ -162,7 +162,7 @@ abstract interface class CalendarPort {
 final class CalendarSync {
   CalendarSync(this.port, this.directory, {this.failed});
 
-  /// Told when a sync fails, so the person hears of it (D84).
+  /// Told when a sync fails, so the person hears of it.
   final void Function()? failed;
 
   final CalendarPort port;
@@ -193,8 +193,7 @@ final class CalendarSync {
   /// The file, read once, on the first ask: the calendar chosen and
   /// whether amounts show. Every write and delete of the file goes
   /// through this class and drops what was read, for the next ask to read
-  /// it again; a build of 設定 or 通知與提醒 reads no file (review 86,
-  /// R86-9).
+  /// it again; a build of 設定 or 通知與提醒 reads no file.
   ({(int, String)? chosen, bool amounts}) _read() => _kept ??= _readFile();
 
   ({(int, String)? chosen, bool amounts})? _kept;
@@ -211,7 +210,7 @@ final class CalendarSync {
 
   /// What the last sync left the calendar holding: its id, the window's
   /// first day and the events. A sync that would write the same again
-  /// does not ask the calendar (review 41 #6), as `Notifier` does not
+  /// does not ask the calendar, as `Notifier` does not
   /// hand the phone the same plan twice.
   ({int calendar, DateTime from, List<CalendarEvent> events})? _written;
 
@@ -335,7 +334,7 @@ final class CalendarSync {
         for (final r in book.dueReminders())
           CalendarEvent.of(r, amounts: amounts),
       ];
-      // The same window as the notifications (D68): an overdue day still
+      // The same window as the notifications: an overdue day still
       // unbooked stays on the calendar, and leaves it once booked.
       final from = book.windowStart;
       if (_sameAsWritten(calendar, from, wanted)) return wanted.length;

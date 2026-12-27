@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
-/** A chosen file is copied only up to what the app takes (review 56). */
+/** A chosen file is copied only up to what the app takes. */
 class CappedCopyTest {
     @Test
     fun aFileWithinTheLimitIsCopiedWhole() {
@@ -42,7 +42,7 @@ class CappedCopyTest {
 
     @Test
     fun theCapIsInBytesAndAPieceIsNeverWrittenPastIt() {
-        // Review 155 R155-8: one reader for the file copy, the server's
+        // One reader for the file copy, the server's
         // answer and the market's lists.
         val out = ByteArrayOutputStream()
         val input = ByteArrayInputStream(ByteArray(CappedCopy.PIECE * 2 + 1))
@@ -57,7 +57,7 @@ class CappedCopyTest {
 
     @Test
     fun drivesAnswerIsReadUpToItsCap() {
-        // SEC-05: the background upload read Drive's answer whole.
+        // The background upload read Drive's answer whole.
         assertEquals("{}", DriveUploader.body(ByteArrayInputStream("{}".toByteArray())))
         try {
             DriveUploader.body(ByteArrayInputStream(ByteArray(DriveUploader.MAX_ANSWER + 1)))

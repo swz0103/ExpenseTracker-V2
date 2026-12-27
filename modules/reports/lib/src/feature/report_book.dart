@@ -42,8 +42,7 @@ final class ReportsLooks {
 /// The book as the report's page reads and draws it: its [reads], the
 /// shell's [view] of it (to watch it, for the day and whether amounts are
 /// hidden, and to draw an entry's row) and the app's [looks]. The page
-/// reads each from the one that answers it: nothing is forwarded (review
-/// 101, R101-7).
+/// reads each from the one that answers it: nothing is forwarded.
 final class ReportBook {
   const ReportBook(this.reads, this.view, this.looks);
 
@@ -80,7 +79,7 @@ final class ReportBook {
 
   /// The same book as another of equal [reads] and [view] and the same
   /// [looks]: a page's report is kept for it across rebuilds, each of
-  /// which makes the book anew (review 71, 1).
+  /// which makes the book anew.
   @override
   bool operator ==(Object other) =>
       other is ReportBook &&

@@ -41,7 +41,7 @@ permissions:
 
 env:
   # The versionCode (Android's build number, update.json's `build`) is
-  # BUILD_BASE + this workflow's run number (SEC-06, TST-08). The run
+  # BUILD_BASE + this workflow's run number. The run
   # number counts runs of this one workflow file only: renaming or
   # recreating the workflow, or moving the repository, starts it at 1
   # again. The base keeps every build above 0.22.0's, the last published
@@ -111,7 +111,7 @@ jobs:
       - uses: ./.github/actions/sqlite3-prebuilt
       - name: Dependency locks
         # Every Gradle run below checks the Android libraries' versions
-        # against the lockfiles (CI-1, android/app/build.gradle.kts): a
+        # against the lockfiles (android/app/build.gradle.kts): a
         # version or library they do not list fails the build. The
         # lockfiles are committed and gradle-locks.yml keeps them current
         # (its drift check); Gradle checks a lockfile only while it exists,
@@ -169,7 +169,7 @@ jobs:
           # it for main.
           cp build/app/outputs/flutter-apk/app-sideload-release.apk \
             "$RUNNER_TEMP/ExpenseTracker.apk"
-          # The download's size, in the run's summary (SEC-10): docs/android.md
+          # The download's size, in the run's summary: docs/android.md
           # states it, and a jump shows here first.
           size=$(stat -c %s "$RUNNER_TEMP/ExpenseTracker.apk")
           echo "APK: $size bytes ($(( size / 1048576 )) MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -225,8 +225,8 @@ jobs:
         working-directory: apps/expense_tracker/android
         run: ./gradlew --no-daemon --quiet :app:lintSideloadDebug :app:lintPlayDebug
       - name: Build the test app
-        # The app under an id of its own (D218) with a made-up book in it
-        # (lib/main_dev.dart, D219), to look at on a phone beside the app
+        # The app under an id of its own with a made-up book in it
+        # (lib/main_dev.dart), to look at on a phone beside the app
         # people keep their books in. A profile build signed with this
         # runner's debug key, never published. Also for x86_64, so it is
         # opened below on the emulator as it is.
@@ -381,8 +381,7 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           # The same build number in the app as in Android's versionCode,
-          # as the sideload APK has it: 設定 › 關於 shows it (review 142
-          # LOW-3).
+          # as the sideload APK has it: 設定 › 關於 shows it.
           build=$((BUILD_BASE + GITHUB_RUN_NUMBER))
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           flutter build appbundle --release --flavor play \
@@ -562,7 +561,7 @@ jobs:
         # version can be rolled back (the last step; the app reads
         # releases/latest, which is the newest). The books and backups
         # each version writes are kept in the repository
-        # (test/fixtures/books, docs/adr/0010-data-that-lasts.md).
+        # (test/fixtures/books).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -587,10 +586,9 @@ jobs:
         # and marked the latest when its build is newer than the latest
         # release's: the app reads update.json from
         # releases/latest and downloads the APK the version names. Every
-        # PR that ships raises the version (ADR-0011), so a version already
+        # PR that ships raises the version, so a version already
         # released (not a draft, with its APK) is a re-run and is left as
-        # it is; a draft a failed run left is finished (review 127 MED-2,
-        # .github/scripts/already-released.sh).
+        # it is; a draft a failed run left is finished (.github/scripts/already-released.sh).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -621,10 +619,10 @@ jobs:
             "$RUNNER_TEMP/apk/test-ledger.etbk"
           # The latest only when this build is newer than the highest build
           # of the latest release and every other version release kept
-          # (review 56, review 127 MED-1, .github/scripts/release-mark.sh):
+          # (.github/scripts/release-mark.sh):
           # with no release yet this one is; with none naming a build, as
           # in `build`'s check, or a failure to read one, the step fails,
-          # rather than mark this build the latest unchecked (review 60).
+          # rather than mark this build the latest unchecked.
           # The draft stays, with its files: a re-run finishes it.
           build="$(jq -r .build "$RUNNER_TEMP/apk/update.json")"
           bash scripts/.github/scripts/release-mark.sh "$build" "$tag" "$RUNNER_TEMP/mark"
@@ -632,7 +630,7 @@ jobs:
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
       - name: Keep the newest five releases
-        # TST-06: the newest KEEP releases stay, each with its APK, so a
+        # The newest KEEP releases stay, each with its APK, so a
         # version gone wrong can be rolled back to one before; older
         # releases are deleted, their tags kept (the code behind each
         # version). Newest by version number; the release marked the

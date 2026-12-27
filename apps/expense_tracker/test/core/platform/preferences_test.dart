@@ -86,9 +86,9 @@ void main() {
     });
   });
 
-  test("D146: the broker's terms kept on the phone are read, held to "
+  test("the broker's terms kept on the phone are read, held to "
       "range, never forgotten, and marked as the book's copy until an "
-      'older app rewrites them (FIX-R53)', () async {
+      'older app rewrites them', () async {
     expect((await open()).phoneBroker, isNull);
     former.writeAsStringSync(
       '{"brokerDiscount": 2800, "minimumFee": -5, '

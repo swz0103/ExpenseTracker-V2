@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/places.dart';
 import '../../../support/seeded_book.dart' show emptyBook;
 
-/// D117: the recurring editor asks 要捨棄修改嗎？ only when a value differs
+/// The recurring editor asks 要捨棄修改嗎？ only when a value differs
 /// from the one it opened with, not because something was opened or
 /// chosen and taken back.
 void main() {
@@ -66,7 +66,7 @@ void main() {
     expect(asked(), isTrue);
   });
 
-  testWidgets('刪除 takes the item away at once, with 復原 (D82)', (tester) async {
+  testWidgets('刪除 takes the item away at once, with 復原', (tester) async {
     final ledger = gym();
     await show(tester, 360, 1, book: ledger);
     await go(tester, ['更多', '定期交易', '全部項目', '健身房', '~刪除']);
@@ -78,9 +78,7 @@ void main() {
     expect([for (final r in ledger.recurring.all) r.id], ['gym']);
   });
 
-  testWidgets('R43 8: the amount of a US\$ item is typed in US\$', (
-    tester,
-  ) async {
+  testWidgets('the amount of a US\$ item is typed in US\$', (tester) async {
     final book = emptyBook(
       recurring: [
         const Recurring(
@@ -110,7 +108,7 @@ void main() {
     );
   });
 
-  testWidgets('review 146 MED-3: a US\$ item\'s amount is read as shown, '
+  testWidgets('a US\$ item\'s amount is read as shown, '
       '15.00 US dollars, never its 1500 cents', (tester) async {
     final book = emptyBook(
       recurring: [

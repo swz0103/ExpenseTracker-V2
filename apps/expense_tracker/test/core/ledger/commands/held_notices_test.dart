@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/recording_context.dart';
 
-/// R20: what a command tells, at once or held back to the end of a
+/// What a command tells, at once or held back to the end of a
 /// change still under way.
 void main() {
   test('outside a quiet change everything is told at once', () {

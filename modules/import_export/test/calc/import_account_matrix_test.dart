@@ -7,8 +7,8 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 121: every way a file may name its accounts, read into every
-// kind of book, of every kind of account of one name; review 123 adds a
+// Every way a file may name its accounts, read into every
+// kind of book, of every kind of account of one name; added since: a
 // book whose accounts were renamed before a month's export is read, and
 // one holding a line of a foreign account in its NT\$ namesake. Each line's money
 // lands in the account it was written from, in its currency, once; a
@@ -43,13 +43,12 @@ enum _Book {
   later,
 
   /// The file read into an empty book; its accounts renamed in the book;
-  /// then only what was written since exported and read (review 123,
-  /// R123-1).
+  /// then only what was written since exported and read.
   renamed,
 
   /// As [sameNames], the first line of each foreign account booked in
   /// the NT\$ account of its name, as an earlier version did; the file,
-  /// with what was written since, read (review 123, R123-2).
+  /// with what was written since, read.
   misbooked,
 }
 
@@ -307,7 +306,7 @@ void _run(_Format format, _Book kind, _Data data) {
   }
 
   // Read later: first only what the first account had then, the others
-  // with no entry yet (review 121, R121-1).
+  // with no entry yet.
   final written = [
     for (final s in source.entries)
       if (kind != _Book.later ||
@@ -339,7 +338,7 @@ void _run(_Format format, _Book kind, _Data data) {
         archived: a.archived,
       );
     }
-    // A month's export: only what was written since (R123-1); each line
+    // A month's export: only what was written since; each line
     // of either read checked below.
     read(_file(format, source, source.later));
     written.addAll(source.later);

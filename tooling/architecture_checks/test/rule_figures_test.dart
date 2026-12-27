@@ -48,8 +48,8 @@ items:
     });
   });
 
-  test("ADR-0012's figures of the app's ledger: its files, lines and "
-      'those that use Flutter (review 158, R158-10)', () {
+  test("the figures of the app's ledger: its files, lines and "
+      'those that use Flutter', () {
     final ledger = Directory(
       p.join(
         root.path,

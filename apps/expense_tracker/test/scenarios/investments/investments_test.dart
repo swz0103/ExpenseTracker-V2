@@ -6,10 +6,10 @@ import '../../support/places.dart';
 import '../../support/seeded_book.dart' show emptyBook;
 
 /// 投資's holdings, grouped: ETF (codes starting 00) and 個股, none sold
-/// out counted in either (review 16: the 個股／ETF groups).
+/// out counted in either (the 個股／ETF groups).
 void main() {
   test('the returns are kept until the entries, the market or the day '
-      'change, not on hiding the amounts (review 32 1.1)', () {
+      'change, not on hiding the amounts', () {
     var today = DateTime.utc(2026, 10, 20);
     final ledger = emptyBook(today: today, clock: () => today);
     Entry buy(String id) => Entry(

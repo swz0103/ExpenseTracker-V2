@@ -102,9 +102,9 @@ class _AppShellState extends State<AppShell> {
     widget.services.quick?.addListener(_quickAction);
     // An action the app was opened with waits for the first frame; so
     // does answering every stock's holdings, a step between frames, which
-    // the first sale save would otherwise pay for (PERF-3), then the
-    // search text, which the first letter typed would (PRF-03), then the
-    // records 更多 counts, which opening it would (R148-2).
+    // the first sale save would otherwise pay for, then the
+    // search text, which the first letter typed would, then the
+    // records 更多 counts, which opening it would.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _quickAction();
       unawaited(_prepare());
@@ -120,7 +120,7 @@ class _AppShellState extends State<AppShell> {
     await ledger.prepareReview(_betweenFrames.next);
   }
 
-  /// Keeps the book's broker terms and the phone's copy in step (D146).
+  /// Keeps the book's broker terms and the phone's copy in step.
   late final _phoneBroker = PhoneBroker(
     widget.ledger,
     widget.services.preferences?.app,
@@ -128,7 +128,7 @@ class _AppShellState extends State<AppShell> {
   void _bringBrokerIntoBook() => _phoneBroker.keepInStep();
 
   /// Follows the book's settings only: they change, or the book is read
-  /// again; an entry saved does not tell it (FIX-R53e).
+  /// again; an entry saved does not tell it.
   late final _brokerWatch = widget.ledger.settings.changes;
 
   @override

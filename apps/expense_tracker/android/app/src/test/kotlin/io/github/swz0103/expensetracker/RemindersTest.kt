@@ -28,7 +28,7 @@ class RemindersTest {
         assertEquals(0L, Reminders.wallClock(2026, 3, 5, 7, 15, utc) % 60_000)
     }
 
-    // Review 56 finding 2: a plan handed over takes away only reminders.
+    // A plan handed over takes away only reminders.
     @Test
     fun onlyRemindersNoLongerWantedAreTakenAway() {
         val wanted = setOf("due:kept")
@@ -54,7 +54,7 @@ class RemindersTest {
         assertEquals(false, Reminders.answered("due:netflix", "2026-12-26", listOf(tap)))
     }
 
-    // Review 56 finding 1: the tap and 「確認入帳」 are keyed to the alert,
+    // The tap and 「確認入帳」 are keyed to the alert,
     // not to its slot, so a later alert in the same slot cannot rewrite them.
     @Test
     fun twoAlertsInTheSameSlotHaveTheirOwnIntents() {
@@ -75,7 +75,7 @@ class RemindersTest {
         )
     }
 
-    // Review 60: names that hold the separator, or move it between them,
+    // Names that hold the separator, or move it between them,
     // still make another key.
     @Test
     fun alertKeysAreApartWhateverTheNamesHold() {

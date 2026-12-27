@@ -48,7 +48,7 @@ void main() {
     expect(sent.difference(heard), isEmpty);
   });
 
-  // Review 56 finding 6: the keys of each call's arguments and results,
+  // The keys of each call's arguments and results,
   // which fail as silently as a method name when typed differently.
   final adapters = all('lib/src/app/android', '.dart');
   Set<String> quoted(String text) => found(text, [r"'(\w+)'"]);

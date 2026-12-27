@@ -2,7 +2,7 @@ import 'package:core/money/rounded_divide.dart';
 import 'package:core/percent/percent.dart';
 import 'package:test/test.dart';
 
-/// The copies `roundedDivide` replaced (review 138 R138-3), as they were
+/// The copies `roundedDivide` replaced, as they were
 /// written, to show it gives what each gave for what its callers pass.
 BigInt _absThenSign(BigInt n, BigInt d) {
   // Money.quantizeRatio, Fraction.toMinor (d > 0).
@@ -54,7 +54,7 @@ void main() {
     expect(roundedDivide(big, _b(1000)), _halfUp(big, _b(1000)));
   });
 
-  // Review 145 R145-6: the one semantic change. For a negative numerator
+  // The one semantic change. For a negative numerator
   // the copies that assumed n >= 0 gave another answer: the domain's
   // (`Lot.shares`, `reratioLots`) and postings' `sharesHeld` took -7/2
   // toward zero, to -3; the loans' `halfUp` took -3/2 up, to -1. The one

@@ -8,7 +8,7 @@ import 'package:expense_tracker/src/features/tags/model/tag_summary.dart';
 import '../../../support/fuzz.dart';
 import '../../../support/whole_book_reads.dart';
 
-/// Review 32 1.2: the eight reads over the whole book (merchantStats,
+/// The eight reads over the whole book (merchantStats,
 /// merchants, lastUsedOn, tagStats, lastAt, usual, usualTransfers, tags)
 /// are put together from counts kept a month at a time, so a save counts
 /// its month again rather than the whole book. Whatever the book went
@@ -174,7 +174,7 @@ void _expectAsBefore(
     reason: '$reason merchantStats',
   );
   expect(ledger.nameService.tags, before.tags(), reason: '$reason tags');
-  // Review 86, R86-3: 標籤與商家's and the tag page's reads.
+  // 標籤與商家's and the tag page's reads.
   expect(
     ledger.nameService.latestTag,
     before.latestTag(),

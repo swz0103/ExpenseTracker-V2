@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 /// Whether amounts are written as dots: the 隱藏金額 switch. Nothing
 /// worked out from the book rests on it. Shown until the phone's kept
-/// choice is read ([keepIn]): the switch is remembered across a restart
-/// (SEC-03), as the notifications and the home-screen widget written
+/// choice is read ([keepIn]): the switch is remembered across a restart,
+/// as the notifications and the home-screen widget written
 /// again at the next start follow it too.
 final class AmountVisibility extends ChangeNotifier {
   bool get hidden => _hidden;

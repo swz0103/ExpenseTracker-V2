@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/record_menu_messages.dart';
 
-/// What a long press on a record offers (H2, 2026-12-20): its category,
+/// What a long press on a record offers: its category,
 /// its account and its day changed without opening it, 代墊 for someone,
 /// 多選 to pick it among others, and 刪除 last, in red. A choice left
 /// null is not offered: [onCategory] and [onAccount] for spending and

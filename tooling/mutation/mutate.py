@@ -15,7 +15,7 @@ area's tests then run against the changed file:
 An area's score is KILLED / (KILLED + SURVIVED), in whole percent rounded
 down. --check holds each area to baseline.json, which only rises
 (--update never lowers a figure), and fails on a stale mutant, on one
-whose change does not compile (TST-03: domain-36 tested nothing for a
+whose change does not compile (domain-36 tested nothing for a
 week) and on an area of the baseline left with no score: each would let
 an area test less than its baseline was set on without a word (review
 56).
@@ -223,7 +223,7 @@ def misplaced_equivalents(mutants, equivalent, root):
     not begin with the name of the code its mutant changes (`name:`,
     `Type.name:` or `name's ...:`): the reason was written for another
     mutant, as when ids moved under core-42/43 and domain-28/49 and
-    the mutants they named went unrun (TST-03)."""
+    the mutants they named went unrun."""
     by_id = {mu[0]: mu for mu in mutants}
     out = []
     for mid, why in sorted(equivalent.items()):
@@ -252,7 +252,7 @@ def stale(rows):
 
 def broken(rows):
     """The ids of [rows] whose change did not compile: a mutant that
-    tests nothing, to be written so it compiles (domain-36, TST-03)."""
+    tests nothing, to be written so it compiles (domain-36)."""
     return sorted(k for k, (_, result) in rows.items()
                   if result == 'INVALID(compile)')
 

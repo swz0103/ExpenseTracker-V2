@@ -35,14 +35,14 @@ final class RecurringService {
 
   /// The first month whose days [item] can still be due on: that of the
   /// day its first booking settled when it was written
-  /// ([Recurring.firstDue], review 50 2), which an item saved since
-  /// FIX-R60 has from the day it was made and an item kept before is
-  /// given by book step 8 (R90-1), else that of its earliest booking,
+  /// ([Recurring.firstDue]), which an item saved by
+  /// this version has from the day it was made and an item kept before is
+  /// given by book step 8, else that of its earliest booking,
   /// else this month (an item read with neither, as a test's book or
   /// the preview's makes it), or that of a day 恢復 brought back before
   /// them ([Recurring.openFrom]). A day before it was never asked for,
   /// and is not now; every day from it on that is neither booked nor let
-  /// go is, however long ago (a day 恢復 brings back included, D66).
+  /// go is, however long ago (a day 恢復 brings back included).
   DateTime firstOpenMonth(Recurring item) {
     // Exception to as-of-today: a booking written ahead, 預定, still books
     // its day.
@@ -60,7 +60,7 @@ final class RecurringService {
   /// taken by one booking at most. A booking dated on one of them takes
   /// it; then the rest, in order, each the earliest left in its own month,
   /// else the nearest left, none still to come in another month
-  /// (LOG-09: a booking moved to the day before still settles its own
+  /// (a booking moved to the day before still settles its own
   /// period). A booking with none left settles nothing.
   Map<String, DateTime> settled(Recurring item) => _cache.remember(
     ('settled', item, _today()),
@@ -110,7 +110,7 @@ final class RecurringService {
   }
 
   /// How many days into the next month a booking may slip and still
-  /// stand for a day of the month before (review 50 2): a charge taken on
+  /// stand for a day of the month before: a charge taken on
   /// the next business day.
   static const slipDays = 7;
 
@@ -213,14 +213,14 @@ final class RecurringService {
   }
 
   /// The entry written by hand on [day] that stands for [item]'s booking
-  /// of it (F14): linked to no recurring item, on the item's account, of
+  /// of it: linked to no recurring item, on the item's account, of
   /// its kind (spending or income), amount and category, and of its shop
   /// when it names one, dated that very day. The shop is compared as a
   /// search compares words ([ShopMatch.typed]), and an
   /// entry naming no shop stands for an item naming one too, at the
-  /// lowest rank (review 70, 3), as before the shop was compared: a
+  /// lowest rank, as before the shop was compared: a
   /// month written by hand that way still counts. Each entry stands for
-  /// one item's day only (review 66 2): the items due that day and not
+  /// one item's day only: the items due that day and not
   /// yet booked take them in a fixed order, those running before paused
   /// ones, those naming a shop first, then by id; an entry naming no
   /// shop goes to an item naming one only once every item has taken its
@@ -280,7 +280,7 @@ final class RecurringService {
 
   /// The entries written by hand that stand for days of [item] from its
   /// first open month up to [to] ([enteredByHand]), earliest first: what
-  /// `RecurringCommands.bookDue` links to it (review 66 3).
+  /// `RecurringCommands.bookDue` links to it.
   List<Entry> enteredByHandUpTo(Recurring item, DateTime to) => [
     for (final month in monthStarts(firstOpenMonth(item), to))
       for (final d in item.dueIn(month.year, month.month))
@@ -288,7 +288,7 @@ final class RecurringService {
   ];
 
   /// The next day [item] falls due, this month or later: however far
-  /// apart its dates are (R3).
+  /// apart its dates are.
   DateTime? nextDate(Recurring item) {
     final pending = pendingDate(item);
     if (pending != null) return pending;
@@ -326,14 +326,14 @@ final class RecurringService {
   }
 
   /// Whether [item] has a rate to count it in NT$ by: one kept in NT$,
-  /// or in a currency with a rate for today (review 67 5, [worth]).
+  /// or in a currency with a rate for today ([worth]).
   bool rated(Recurring item) => _atHomeToday(item) != null;
 
   /// [item]'s amount in whole NT$ at today's rate; 0 without one. The
   /// rate is the one net worth counts a balance of it at today
-  /// (`MarketDataReader.rateOn`, D58): today's board, else the nearest
+  /// (`MarketDataReader.rateOn`): today's board, else the nearest
   /// earlier day's kept, else the last kept, so a currency only the
-  /// dated table still keeps is counted here as it is there (ARC-06).
+  /// dated table still keeps is counted here as it is there.
   int worth(Recurring item) => _atHomeToday(item) ?? 0;
 
   int? _atHomeToday(Recurring item) => _market.toHomeOn(
@@ -342,13 +342,13 @@ final class RecurringService {
     _today(),
   );
 
-  /// The entry that books [item] on [day] (D66: the day 入帳 was
+  /// The entry that books [item] on [day] (the day 入帳 was
   /// pressed for on the calendar), else on its pending day, or today if
   /// that is later, for the composer to show before it is saved. A
-  /// foreign one is worth at home what the rate of its day makes it
-  /// (D58): that day's board, else the nearest earlier day's kept, else,
+  /// foreign one is worth at home what the rate of its day makes it:
+  /// that day's board, else the nearest earlier day's kept, else,
   /// booked today, today's. A day gone by before any board kept is left
-  /// without, for the person to fill in (R5), and the automatic booking
+  /// without, for the person to fill in, and the automatic booking
   /// leaves it to them.
   Entry booking(Recurring item, {DateTime? day}) {
     final date = _bookedOn(item, day);
@@ -373,7 +373,7 @@ final class RecurringService {
   }
 
   /// How the rate [booking] works [item] out at on [day] was found
-  /// (`MarketDataReader.rateOn`, D58, D123); null for an item in NT\$ or
+  /// (`MarketDataReader.rateOn`); null for an item in NT\$ or
   /// without any rate. [FoundOn.todayEarlierTooOld] for a day gone by
   /// whose nearest earlier board is too old to take: the booking is left
   /// without its worth at home, and why is said.

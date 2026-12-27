@@ -65,7 +65,7 @@ double iconGrowth(BuildContext context) => 1 + (textGrowth(context) - 1) / 2;
 
 /// Whether the phone draws words large, as at 150% and Android's 200%:
 /// a row then gives its words more lines, or another layout, rather
-/// than cutting a name short to 「飲…」 (A11Y-01). It goes by all the phone
+/// than cutting a name short to 「飲…」. It goes by all the phone
 /// asks for, also the part the page itself grew by ([ZoomedText]); and on a
 /// small phone, whose page cannot grow as far, by what is left to the words
 /// alone: from a tenth, they outgrow the rows around them.
@@ -114,13 +114,13 @@ final class ZoomedText extends TextScaler {
 
 /// The lines a field's hint may take: its field's own at the standard
 /// sizes; with [largeText], enough for an example such as 貸款名稱，例如房貸
-/// to be read whole rather than cut to 「貸款名…」 (A11Y-01).
+/// to be read whole rather than cut to 「貸款名…」.
 int? hintLines(BuildContext context) => largeText(context) ? 4 : null;
 
 /// How far words and figures are shrunk to fit their room, and how tall
 /// a line of them is: the one place these ratios are kept, for the
 /// widgets that fit words and for the layout checks of the app that hold
-/// every screen to them (test/support/layout_checks.dart; review 140).
+/// every screen to them (test/support/layout_checks.dart).
 abstract final class FigureScale {
   /// Six tenths: the least words or a figure are drawn at. Below it they
   /// are too small to read, and the layout checks fail a screen.
@@ -149,17 +149,15 @@ abstract final class FigureScale {
 /// 記一筆's split bar do: a large book's figures do not fit two to a row
 /// even at 100% on a small phone. Each width is laid out once and kept
 /// ([_widths]), so a page built again with the same figures, as 總覽 is
-/// on every change, measures nothing (review 140, R140-7).
+/// on every change, measures nothing.
 ///
 /// It is measured as `Text` draws it: in bold where the phone's 粗體文字
 /// is on ([MediaQuery.boldTextOf]), and kept by what sets the width
-/// alone, so the same words in red and in green are one width (review
-/// 146 LOW-2).
+/// alone, so the same words in red and in green are one width.
 ///
 /// [scaler] is for words drawn at a size of their own rather than the
 /// phone's (a `Text` given its own `textScaler`, such as a report block's
-/// change, `TextScaler.noScaling`); kept apart from the same words scaled
-/// (review 155 R155-9).
+/// change, `TextScaler.noScaling`); kept apart from the same words scaled.
 double wordsWidth(
   BuildContext context,
   String words,

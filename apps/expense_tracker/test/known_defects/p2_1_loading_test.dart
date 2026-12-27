@@ -1,5 +1,5 @@
-// Work package 2.1: loading tolerates bad rows and keeps renames on disk.
-// Fixed in 2.1: these run in every test run (STATUS.md).
+// Loading tolerates bad rows and keeps renames on disk. Fixed: these run
+// in every test run (STATUS.md).
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,7 +38,7 @@ void main() {
 
   for (final bad in ['{not json', '{"id":"zz","_v":99}', '[1,2]']) {
     test(
-      'DAT-01: one unreadable row ($bad) does not stop the other 100 loading',
+      'one unreadable row ($bad) does not stop the other 100 loading',
       () async {
         // Let the data source create its first-run records, then add 100
         // good entries and one bad row.
@@ -57,7 +57,7 @@ void main() {
     );
   }
 
-  test('DAT-05: renaming a category is kept for the entries on disk', () async {
+  test('renaming a category is kept for the entries on disk', () async {
     final clock = FixedClock(UtcInstant(DateTime.utc(2026, 10, 4, 4)));
     var ledger = await SqlLedgerDataSource(store, clock: clock).load();
     ledger.entryCommands.add(

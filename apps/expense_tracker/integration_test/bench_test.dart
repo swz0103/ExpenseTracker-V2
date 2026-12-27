@@ -33,7 +33,7 @@ void main() {
   binding.reportData = {};
 
   // First, while the process is as fresh as a bench can have it: the app
-  // started from its own main() (WP9-C).
+  // started from its own main().
   testWidgets('a start from main()', (tester) async {
     await startFromMain(tester, binding.reportData!);
   });
@@ -67,7 +67,7 @@ Future<void> bench(
   final (open, _) = await vault.create('bench password');
   final dataSource = SqlLedgerDataSource(open.store);
   var ledger = await dataSource.load();
-  // The app keeps no journal (D174): what one left is let go after each
+  // The app keeps no journal: what one left is let go after each
   // opening, on a worker; the store is used directly only once that is done.
   await dataSource.journalLetGo;
   final accounts = [
@@ -234,7 +234,7 @@ Future<void> bench(
   report[key('keep_one_p95_us')] = each[47];
   report[key('keep_one_max_us')] = each.last;
   // The same saves while a backup reads the book a page at a time on its
-  // worker, through the same connection (review 160 R160-1, WP12-B): one
+  // worker, through the same connection: one
   // every 2 ms for as long as the backup runs. Not gated yet
   // (thresholds.md, "Saves beside a backup's paged read").
   await keepBesideBackup(
@@ -247,7 +247,7 @@ Future<void> bench(
     entry: () => entries.first.withId(ledger.newId()),
   );
   // Last: its two openings would weigh on the backup's time and the
-  // memory read after it (review 142 LOW-6).
+  // memory read after it.
   await firstScreen(tester, open.store, report, key);
   open.close();
   directory.deleteSync(recursive: true);
@@ -257,8 +257,8 @@ Future<void> bench(
 const _startPassword = 'bench start password';
 
 /// The app started as the phone starts it, from its own `main()`, on a
-/// book of 3,600 entries with a password in the app's own folder
-/// (WP9-C, PRF-10): how long from `main()` until the first
+/// book of 3,600 entries with a password in the app's own folder:
+/// how long from `main()` until the first
 /// frame with the lock screen (`startup_lock_ms`), and from the
 /// password's submission until the first frame with the shell, 首頁
 /// (`startup_overview_ms`: the key made from the password, the book
@@ -370,7 +370,7 @@ Future<void> startFromMain(
 }
 
 /// The words the screen shows, to tell which screen a step of
-/// [startFromMain] stopped on (WP9-C). Never what the book holds: once
+/// [startFromMain] stopped on. Never what the book holds: once
 /// the shell shows, only that it does. Nor the password: a field's text
 /// is not a [Text], and the password is left out besides.
 String _wordsOnScreen() {
@@ -387,7 +387,7 @@ String _wordsOnScreen() {
 }
 
 /// Entries kept one at a time, one every 2 ms, while a backup of [store]
-/// is written to [file] (review 160 R160-1, WP12-B): the backup reads
+/// is written to [file]: the backup reads
 /// the book a page at a time (`pagedReadPage`) on a worker through the
 /// same connection, and a save on this isolate waits for the page being
 /// read. The median, the slowest twentieth and the slowest, in
@@ -425,7 +425,7 @@ Future<void> keepBesideBackup(
   report[key('keep_beside_backup_max_us')] = each.last;
 }
 
-/// The book opened as the app opens it (PRF-10), by a build of the app:
+/// The book opened as the app opens it, by a build of the app:
 /// how long until the shell's first frame (`first_screen_ms`).
 Future<void> firstScreen(
   WidgetTester tester,

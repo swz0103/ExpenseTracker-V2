@@ -11,13 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/places.dart' show loadFonts;
 
-/// The tour over a new book's 總覽, to a screen reader and on screen
-/// (A11Y-04, UX-03): it is a dialog of its own, so the page under the dim
+/// The tour over a new book's 總覽, to a screen reader and on screen:
+/// it is a dialog of its own, so the page under the dim
 /// is not read; what is read is its card, the line first, then the small
 /// one, then 略過 and 下一步; and 略過 sits in the card, not on 下個月
 /// at the page's top right. So from the moment it is laid over the page,
 /// before its card has come in, and while the light moves between stops,
-/// when the card a reader is on stays read (review 128); once it ends,
+/// when the card a reader is on stays read; once it ends,
 /// the page reads again.
 void main() {
   setUpAll(loadFonts);

@@ -71,8 +71,8 @@ final class ReadLine {
 
 /// The head of the line of [cell] ([LineHead]), or why the line is left
 /// out before its account is looked for, by the book's [today]: one rule
-/// for the reading and for the look at every line's accounts before it
-/// (review 121, R121-6), so a line left out asks nothing.
+/// for the reading and for the look at every line's accounts before it,
+/// so a line left out asks nothing.
 (LineHead?, String?) lineHead(LineCell cell, DateTime today) {
   final latest = latestEntryDay(today);
   final read = ExchangeColumn.date.cell.read(
@@ -81,7 +81,7 @@ final class ReadLine {
   );
   if (read case DayRefused(problem: DayProblem.tooLate)) {
     // A transfer the app wrote, 編號 kept, as the settlement before an
-    // account is archived may be dated beyond the limit (review 38 1).
+    // account is archived may be dated beyond the limit.
     final kind = ExchangeColumn.kind.cell.read(cell(ExchangeColumn.kind));
     return (
       null,
@@ -120,7 +120,7 @@ final class ReadLine {
 }
 
 /// The kind of account [name] says, as an imported file names it
-/// ([importAccountKindWords], review 53 7).
+/// ([importAccountKindWords]).
 AccountKind accountKindNamed(String name) {
   for (final (words, kind) in importAccountKindWords) {
     if (words.any(name.contains)) return kind;
@@ -133,11 +133,11 @@ AccountKind accountKindNamed(String name) {
 }
 
 /// The kind of a line the file [named] (null for none) with the amount
-/// [value]: a negative amount turns a named kind round (review 53 5), as
+/// [value]: a negative amount turns a named kind round, as
 /// a bank writes a reversal: spending taken back is a refund (of a
 /// purchase of the same shop, else income), income taken back is
 /// spending. In a [signed] file, whose spending is written negative
-/// ([SpendingSigns.signed], D139), it is a positive 支出 that is
+/// ([SpendingSigns.signed]), it is a positive 支出 that is
 /// spending taken back. Unnamed, a negative amount is spending, a
 /// positive one income; null for no amount.
 LineKind? lineKindRead(LineKind? named, int? value, {bool signed = false}) {
@@ -152,18 +152,18 @@ LineKind? lineKindRead(LineKind? named, int? value, {bool signed = false}) {
   };
 }
 
-/// What a positive amount of a file with no 類型 column is (D155): the
+/// What a positive amount of a file with no 類型 column is: the
 /// person says, in the preview, before anything is imported. As income,
 /// a negative amount is spending, as before; as spending, every line is
-/// read as a 支出 of a plain file (D139): a negative one taken back.
+/// read as a 支出 of a plain file: a negative one taken back.
 enum UntypedReading { income, spending }
 
 /// How many 支出 lines of a file, at least, must be negative for it to
-/// read as [SpendingSigns.signed] (review 70, 2): a small file of one
+/// read as [SpendingSigns.signed]: a small file of one
 /// purchase and its returns typed negative is plain, not a bank's way.
 const signedSpendingAtLeast = 3;
 
-/// How a file writes its 支出 amounts (D139), told in the import preview.
+/// How a file writes its 支出 amounts, told in the import preview.
 enum SpendingSigns {
   /// No 支出 line with an amount.
   none,
@@ -184,7 +184,7 @@ enum SpendingSigns {
       ? signed
       : plain;
 
-  /// The other reading, as the preview's tap switches it (review 70, 2):
+  /// The other reading, as the preview's tap switches it:
   /// plain and signed swap, none stays.
   SpendingSigns get flipped => switch (this) {
     none => none,
@@ -220,5 +220,5 @@ var _keysMade = 0;
 
 /// How many [sameEntryKey]s were made since the program began: the
 /// duplicate check's work, counted for its gate (each book entry's key
-/// made once per import, each line's once or twice; review 155, R155-5).
+/// made once per import, each line's once or twice).
 int get sameEntryKeysMade => _keysMade;

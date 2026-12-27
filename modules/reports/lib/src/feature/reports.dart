@@ -33,7 +33,7 @@ Report reportOf(ReportSource source, ReportPeriod period, DateTime today) =>
     Report.of(period, source: source, today: today);
 
 /// The period's 預定 entries, apart from its sums: how many and what they
-/// will spend once their days come (D25); null when it has none.
+/// will spend once their days come; null when it has none.
 Widget? reportPlannedRow(ReportBook book, Report report) =>
     report.planned.isEmpty
     ? null

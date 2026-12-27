@@ -13,8 +13,7 @@ import 'package:test/test.dart';
 
 /// A paged read (`EncryptedDatabase.readPaged`) beside the other work on
 /// its one connection: writes that read what the connection says of the
-/// statement before, an old journal let go, a transaction left open
-/// (review 153).
+/// statement before, an old journal let go, a transaction left open.
 void main() {
   late Directory dir;
   var n = 0;
@@ -34,7 +33,7 @@ void main() {
 
   test(
     'a move that finds nothing to move puts the record as new while '
-    'paged reads go on beside it: never lost (review 153 R153-1)',
+    'paged reads go on beside it: never lost',
     timeout: const Timeout(Duration(minutes: 2)),
     () async {
       final store = withRows(3000);
@@ -68,8 +67,7 @@ void main() {
   );
 
   test('an old journal let go while a backup reads a page is emptied, its '
-      'tables dropped once the read is done, never failing it (review 153 '
-      'R153-2)', () async {
+      'tables dropped once the read is done, never failing it', () async {
     final store = withRows(3000, pad: ',"pad":"${'x' * 200}"');
     keepOldJournal(store, intents: 100);
     final started = '${dir.path}/started';
@@ -90,7 +88,7 @@ void main() {
   });
 
   test('a read waiting for a transaction left open stops when the store '
-      'closes (review 153 R153-3)', () async {
+      'closes', () async {
     final store = withRows(5);
     // A transaction open on this isolate, never ended here.
     connectionOf(store).execute('BEGIN');
@@ -111,14 +109,14 @@ void main() {
   });
 
   test('the pages are gone through once: a second time is refused, never '
-      'read as the book is now (review 153 R153-7)', () async {
+      'read as the book is now', () async {
     final store = withRows(5);
     expect(await store.readPaged(_twice, page: 2), 'refused after 5');
     store.close();
   });
 
   test('what a paged read waits for beside it has a limit: a transaction '
-      'never ended fails the read (review 153 R153-3)', () async {
+      'never ended fails the read', () async {
     final store = withRows(5);
     connectionOf(store).execute('BEGIN');
     await expectLater(
@@ -137,7 +135,7 @@ void main() {
 
   test('records changed by work apart in pages already read are neither '
       'kept aside nor counted: the read is made once, of the book as it '
-      'started (review 154 R154-1)', () async {
+      'started', () async {
     final store = withRows(3000);
     final told = ReceivePort();
     final apart = File('${dir.path}/apart');
@@ -168,37 +166,39 @@ void main() {
     store.close();
   });
 
-  test('a paged read with nothing written beside it reads every page once '
-      '(review 154 R154-2)', () async {
-    for (final (rows, page) in [(30000, 1000), (3000, 10)]) {
-      final store = withRows(rows);
-      final steps = ReceivePort();
-      final seen = <String, int>{};
-      steps.listen(
-        (step) => seen.update('$step', (n) => n + 1, ifAbsent: () => 1),
-      );
-      final send = steps.sendPort;
-      expect(
-        await readPagedWith(
-          store,
-          _count,
-          page: page,
-          hooks: PagedHooks(steps: (step) => send.send(step.name)),
-        ),
-        rows,
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      steps.close();
-      // Each page about to be read, then read: never twice.
-      expect(seen['page'], rows ~/ page + 1);
-      expect(seen['rows'], seen['page'], reason: 'page $page: $seen');
-      store.close();
-    }
-  });
+  test(
+    'a paged read with nothing written beside it reads every page once',
+    () async {
+      for (final (rows, page) in [(30000, 1000), (3000, 10)]) {
+        final store = withRows(rows);
+        final steps = ReceivePort();
+        final seen = <String, int>{};
+        steps.listen(
+          (step) => seen.update('$step', (n) => n + 1, ifAbsent: () => 1),
+        );
+        final send = steps.sendPort;
+        expect(
+          await readPagedWith(
+            store,
+            _count,
+            page: page,
+            hooks: PagedHooks(steps: (step) => send.send(step.name)),
+          ),
+          rows,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        steps.close();
+        // Each page about to be read, then read: never twice.
+        expect(seen['page'], rows ~/ page + 1);
+        expect(seen['rows'], seen['page'], reason: 'page $page: $seen');
+        store.close();
+      }
+    },
+  );
 
   test('a rollback that stops the look at whether the read was lost '
       '(SQLITE_ABORT_ROLLBACK) has the page read again, never fails the '
-      'read (review 154 R154-3)', () async {
+      'read', () async {
     final store = withRows(30);
     expect(
       await readPagedWith(
@@ -213,13 +213,13 @@ void main() {
     store.close();
   });
 
-  group('the connection is shared by threads (review 153 R153-1)', () {
+  group('the connection is shared by threads', () {
     final lib = Directory('lib');
     String source(String name) => File('${lib.path}/$name').readAsStringSync();
 
     test('nothing in any package reads what the connection says of the '
         'statement before (changes(), the row last put): another thread '
-        'may have run one since (review 154 R154-4)', () {
+        'may have run one since', () {
       final reads = RegExp(
         r'updatedRows|lastInsertRowId|(?<!total_)changes\(\)|'
         r'last_insert_rowid',
@@ -255,7 +255,7 @@ void main() {
     });
 
     test("a paged read's worker only reads: every statement it runs goes "
-        'through the check that it changes nothing (review 154 R154-4)', () {
+        'through the check that it changes nothing', () {
       final worker = source('src/paged_read.dart')
           .split('final class _PagedReader')[1]
           .split('ResultSet pagedSelect(')[0];
@@ -266,7 +266,7 @@ void main() {
     });
 
     test('the check a paged read runs its statements through refuses one '
-        'that writes before it runs (review 154 R154-4)', () {
+        'that writes before it runs', () {
       final db = sqlite3.openInMemory()
         ..execute('CREATE TABLE t (a INTEGER)')
         ..execute('INSERT INTO t VALUES (1)');
@@ -292,7 +292,7 @@ void main() {
 
     test('the check refuses what SQLite counts as read-only but changes the '
         'connection every thread uses: a transaction begun, a database '
-        'attached, a setting (review 156 R156-2)', () {
+        'attached, a setting', () {
       final db = sqlite3.openInMemory()
         ..execute('CREATE TABLE t (a INTEGER)')
         ..execute('INSERT INTO t VALUES (1)');
@@ -347,7 +347,7 @@ void main() {
       }
       expect(exports, contains('hide readPagedWith'));
       // Flagged by the analyzer anywhere but a test, also imported from
-      // `src/` (review 154 R154-4).
+      // `src/`.
       expect(
         source('src/encrypted_database.dart'),
         contains('@visibleForTesting\nFuture<T> readPagedWith<T>('),

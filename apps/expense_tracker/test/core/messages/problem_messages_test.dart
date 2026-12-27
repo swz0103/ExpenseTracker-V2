@@ -1,4 +1,4 @@
-/// D84: an error reaches the person as a sentence, never as itself.
+/// An error reaches the person as a sentence, never as itself.
 library;
 
 import 'dart:io';
@@ -49,7 +49,7 @@ void main() {
     expect(failureNote('沒有存成圖片', shown: false), '沒有存成圖片');
   });
 
-  test('endSentence closes a sentence once, for another to follow (D81)', () {
+  test('endSentence closes a sentence once, for another to follow', () {
     expect(endSentence('帳本無法寫入'), '帳本無法寫入。');
     expect(endSentence('沒有復原。它們留在「最近刪除」。'), '沒有復原。它們留在「最近刪除」。');
   });

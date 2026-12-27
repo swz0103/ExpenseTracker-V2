@@ -62,7 +62,7 @@ Widget entryBadge(Ledger ledger, Entry e, {double size = 34}) {
 /// account's currency, dots while amounts are hidden, read out with its
 /// direction. The one way a row other than [EntryTile] shows an entry's
 /// amount (tag, merchant and trash rows), so a US\$ entry never reads as
-/// NT\$ cents (review 41 #2).
+/// NT\$ cents.
 class EntryFigure extends StatelessWidget {
   const EntryFigure(this.ledger, this.entry, {super.key});
 
@@ -342,7 +342,7 @@ Offset _middle(BuildContext context) {
 
 /// Deletes [entries] as one change, each with the entries written as one
 /// with it (an entry's group goes with it) and a purchase's refunds
-/// (D127, `EntryCommands.removeAll`), and tells it with 復原 (D82):
+/// (`EntryCommands.removeAll`), and tells it with 復原:
 /// the one way an entry is deleted, from its form, a swipe or a pick of
 /// many; it is not asked first. Returns what was deleted; none when the
 /// book refuses (a later sale would be short of shares), which it says
@@ -359,13 +359,13 @@ List<Entry> deleteEntries(
   });
   if (removed.isEmpty) return removed;
   Haptics.medium();
-  // One picked that took its refunds along (D127) is told as how many.
+  // One picked that took its refunds along is told as how many.
   final one =
       picked.length == 1 && !removed.any((e) => e.refundOf == picked.single.id)
       ? picked.single
       : null;
   // Counted as the list shows them: a group as one row, however many
-  // entries it was written as (R159-2); a refund taken along as its own.
+  // entries it was written as; a refund taken along as its own.
   final rows = {
     for (final e in removed) e.group == null ? 'e:${e.id}' : 'g:${e.group}',
   }.length;

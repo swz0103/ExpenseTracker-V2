@@ -8,7 +8,7 @@ import 'package:domain/investments.dart' show takesFetched;
 import 'row_decoding.dart' show decodeBodies;
 
 /// How the row of the rates and closes of one day is named among the
-/// market rows (D58): this, then the day, `day:2026-03-09`.
+/// market rows: this, then the day, `day:2026-03-09`.
 const marketDayPrefix = 'day:';
 
 /// The row id of [day]'s rates and closes.
@@ -27,7 +27,7 @@ enum MarketSeries {
   /// 2026-12), its spot buying one.
   buying('rates'),
 
-  /// What is owed is valued at, by currency (D59): the same rate; of
+  /// What is owed is valued at, by currency: the same rate; of
   /// such a board, its spot selling one.
   selling('sell'),
 
@@ -47,12 +47,12 @@ enum MarketSeries {
 }
 
 /// The field of a day row naming, by code, the later day each of its
-/// closes was fetched on (D123); left out for closes fetched on the day
+/// closes was fetched on; left out for closes fetched on the day
 /// or the next, as no split can fall between.
 const fetchedField = 'fetched';
 
 /// What one day row holds: each series' figures by key, and the later
-/// day each close was fetched on, by code (D123).
+/// day each close was fetched on, by code.
 typedef DayFigures = ({
   Map<MarketSeries, Map<String, double>> figures,
   Map<String, BusinessDate> fetched,
@@ -124,12 +124,12 @@ MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
   return _history(tables, fetched, folded);
 }
 
-/// How many days before today the day rows are kept each by itself
-/// (review 39): a month ended longer ago is folded into one row
+/// How many days before today the day rows are kept each by itself:
+/// a month ended longer ago is folded into one row
 /// ([foldedDays]), so the table grows by twelve rows a year, not 365.
 const marketDaysKeptWhole = 400;
 
-/// The one rule of which days are folded (review 138 R138-5), by
+/// The one rule of which days are folded, by
 /// [today]: a day's month is folded into its first day once that month
 /// ended more than [marketDaysKeptWhole] days before; for such a day it
 /// gives the month's first day, and null for a day still kept by itself.
@@ -141,10 +141,10 @@ BusinessDate? Function(BusinessDate day) foldedMonthBy(BusinessDate today) {
 
 /// The day rows to write (a body) and to take away (null), by id, so
 /// that each month of [days] ended more than [marketDaysKeptWhole] days
-/// before [today] is one row on its first day (review 39). It holds,
+/// before [today] is one row on its first day. It holds,
 /// for each currency and code, the month's last figure taken, which
-/// stands for every day of the month as an earlier day's (D58), within
-/// `doubtfulMoveKeptDays` of each (D123). A close is kept with the day
+/// stands for every day of the month as an earlier day's, within
+/// `doubtfulMoveKeptDays` of each. A close is kept with the day
 /// after its own as the day it was fetched on at the latest, so it stays
 /// a price of the shares of its own day ([MarketHistory.closeFetchedOn]).
 /// A month already one row on its first day is left.
@@ -206,7 +206,7 @@ MarketHistory _history(
   },
 );
 
-/// What a fetch adds to [history] (D58), and the day rows it rewrites.
+/// What a fetch adds to [history], and the day rows it rewrites.
 final class MarketDayWrites {
   MarketDayWrites(MarketHistory history)
     : _tables = {
@@ -223,7 +223,7 @@ final class MarketDayWrites {
   final Map<String, Map<BusinessDate, BusinessDate>> _fetched;
 
   /// The months [history] keeps folded: a fetch adds days of its own, and
-  /// leaves them as they are (review 115).
+  /// leaves them as they are.
   final Set<BusinessDate> _folded;
   final _touched = <BusinessDate>{};
 
@@ -232,11 +232,11 @@ final class MarketDayWrites {
 
   /// Keeps [figure], taken from a fetch, for [key] on [day]. [kept] is
   /// the figure it replaces as the latest, of the day [keptOn]: a book
-  /// kept before D58 has it only in its latest row, so it is kept for its
-  /// day first. A figure the days kept already give for its day (that
-  /// day's, as first fetched, or an earlier day's unchanged, fetched
+  /// kept before days had rows of their own has it only in its latest row, so
+  /// it is kept for its day first. A figure the days kept already give for its
+  /// day (that day's, as first fetched, or an earlier day's unchanged, fetched
   /// alike) is not kept again. A close [fetchedOn] a day more than one after [day] is kept
-  /// with that day (D123): fetched after a split, it is a price of the
+  /// with that day: fetched after a split, it is a price of the
   /// shares since.
   void keep(
     MarketSeries series,
@@ -294,8 +294,8 @@ final class MarketDayWrites {
   }
 
   /// Keeps the closes of [code] a month report gave ([closes], fetched
-  /// on [fetchedOn]) for the days before [before] none is kept for (N3),
-  /// the oldest first, each only if taken by the doubt rules (D95, D101)
+  /// on [fetchedOn]) for the days before [before] none is kept for,
+  /// the oldest first, each only if taken by the doubt rules
   /// against the close kept for the nearest earlier day (the earliest
   /// kept, for a day before it), as a daily fetch is weighed; a day after which the book holds a split or
   /// reduction ([reshapedBy] not null) is left, as whether the report
@@ -352,9 +352,9 @@ final class MarketDayWrites {
   /// [rows], each laid over the row kept now ([stored], by id): the
   /// fields of the [owned] series (with the closes, their fetch days)
   /// as this writes them, the rest as kept. A fetch whose read went
-  /// before another fetch's write keeps what that one wrote (review 39:
-  /// the closes and the board of a day share its row). A row kept that
-  /// cannot be read is written over.
+  /// before another fetch's write keeps what that one wrote (the closes and the
+  /// board of a day share its row). A row kept that cannot be read is written
+  /// over.
   Map<String, String> rowsOver(
     String? Function(String id) stored,
     Set<MarketSeries> owned,
@@ -406,11 +406,11 @@ final class MarketDayWrites {
   };
 }
 
-/// The dated rates and closes of a book (D58): its day rows' [history],
+/// The dated rates and closes of a book: its day rows' [history],
 /// with the latest board ([rates], [sellRates], of [ratesOn], a rate kept
 /// from an earlier board of its day in [rateDays]) and closes
 /// ([prices], each of its day in [days]) on their days where the rows do
-/// not already give them, as for a book kept before D58, whose only days
+/// not already give them, as for a book kept before then, whose only days
 /// are those.
 MarketHistory datedMarket({
   required MarketHistory history,

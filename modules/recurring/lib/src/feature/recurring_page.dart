@@ -53,7 +53,7 @@ class _RecurringPageState extends State<RecurringPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    // The rates too: its sums are worth NT$ at today's rate (R87-3).
+    // The rates too: its sums are worth NT$ at today's rate.
     listenable: scope.watch(market: true),
     builder: (context, _) {
       final header = CenterHeader(
@@ -81,7 +81,7 @@ class _RecurringPageState extends State<RecurringPage> {
             MonthSwitch(month: _month, now: _now, onChanged: _showMonth),
             _figures(plan, totals, monthName),
             if (unrated > 0)
-              // Review 67 5: what the sums above leave out.
+              // What the sums above leave out.
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s2),
                 child: Sentence(

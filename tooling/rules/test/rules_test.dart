@@ -247,7 +247,7 @@ void f(DateTime d, DateTime e, int year) {
     });
   });
 
-  group('B4-calendar-by-hand: a step that keeps its day (R26)', () {
+  group('B4-calendar-by-hand: a step that keeps its day', () {
     const rule = CalendarByHand();
     test('flags a month or year step with a day, in the app, the packages '
         'and infrastructure', () {
@@ -305,7 +305,7 @@ void f(DateTime d, int rocYear, int month, int day, int i) {
     });
   });
 
-  group('B4-calendar-by-hand: steps written another way (R28)', () {
+  group('B4-calendar-by-hand: steps written another way', () {
     const rule = CalendarByHand();
     const step =
         'a month or year stepped by hand with its day: use monthsAfter '
@@ -358,7 +358,7 @@ void f(DateTime d, int y, int m, int rocYear, bool b) {
     });
   });
 
-  group('B4-calendar-by-hand: a BusinessDate by hand (R138-5)', () {
+  group('B4-calendar-by-hand: a BusinessDate by hand', () {
     const rule = CalendarByHand();
     test('flags a month stepped on any day, a month start of a date\'s own '
         'month, a month end and a year step with its day', () {
@@ -415,7 +415,7 @@ void f(BusinessDate d, DateTime t, int y, int m) {
     });
   });
 
-  group('B4-calendar-by-hand: a local midnight compared (R29)', () {
+  group('B4-calendar-by-hand: a local midnight compared', () {
     const rule = CalendarByHand();
     const message =
         'a local midnight compared as a moment with the ledger\'s UTC days: '
@@ -457,7 +457,7 @@ bool f(DateTime d, DateTime from, int y, int m) {
       );
     });
     test('passes a name held in one function and a parameter, loop '
-        'variable or later value of that name elsewhere (review 30)', () {
+        'variable or later value of that name elsewhere', () {
       expect(
         run(rule, {
           '$_feat/a/x.dart': '''
@@ -485,7 +485,7 @@ bool h(DateTime other, List<DateTime> days) {
       );
     });
     test('still flags a name held in the same function, in a closure '
-        'within it, or assigned a local midnight later (review 30)', () {
+        'within it, or assigned a local midnight later', () {
       final v = run(rule, {
         '$_feat/a/x.dart': '''
 bool f(DateTime other, int y, int m) {
@@ -523,7 +523,7 @@ bool f(DateTime other, int y, int m) {
         contains('month_arithmetic.dart'),
       ]);
     });
-    test("the repository's address has one owner (ARC-07)", () {
+    test("the repository's address has one owner", () {
       const repo = 'https://github.com/swz0103/ExpenseTracker-V2';
       final v = run(rule, {
         '$_feat/settings/model/app_update.dart': "const r = '$repo';\n",
@@ -902,7 +902,7 @@ void f() {
         'modules/loans/lib/src/calc/loan_plan.dart': '',
         'modules/loans/lib/src/feature/loans_module.dart': '',
         'modules/loans/test/calc/loan_plan_test.dart': '',
-        // Entry files only export (ADR-0016).
+        // Entry files only export.
         'modules/loans/lib/ledger_loans.dart': '',
         'modules/loans/lib/feature.dart': '',
         'modules/README.md': '',

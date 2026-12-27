@@ -1,4 +1,4 @@
-/// The files of a package's `lib/` that no test loaded (TST-04): an lcov
+/// The files of a package's `lib/` that no test loaded: an lcov
 /// report lists only the libraries the tests loaded, so a file no test
 /// imports at all was left out of the figure instead of counted as
 /// uncovered, and a new file without any test raised nothing.

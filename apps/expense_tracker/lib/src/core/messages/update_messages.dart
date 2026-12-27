@@ -12,7 +12,7 @@ abstract final class UpdateMessages {
   /// The step named in the error log when looking fails.
   static const checkStep = '檢查更新';
 
-  /// Stops the download of an update under way (D85).
+  /// Stops the download of an update under way.
   static const cancelDownload = '取消下載';
 
   /// The step named in the error log when the download fails.
@@ -119,7 +119,7 @@ abstract final class AboutWords {
   static const sampleResetDone = '已重設範例資料';
 }
 
-/// What search finds in AboutSection (N8): each setting's name and the other
+/// What search finds in AboutSection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class AboutTopics {
   static const version = SettingTopic('版本與更新', words: ['新版', '版本']);

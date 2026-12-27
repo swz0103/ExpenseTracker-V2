@@ -105,8 +105,7 @@ class HoldingPriceReading extends StatelessWidget {
   }
 
   /// A day's close, or a month's average while its days are not read, set
-  /// against the average cost: never while amounts are hidden (review 143
-  /// MED-1).
+  /// against the average cost: never while amounts are hidden.
   Widget _day((DateTime, double) close) {
     final (day, price) = close;
     return _pill(
@@ -126,8 +125,7 @@ class HoldingPriceReading extends StatelessWidget {
     final many = picked.length > 1;
     final shares = picked.fold(0, (sum, e) => sum + e.shares);
     final paid = picked.fold(0, (sum, e) => sum + e.amount);
-    // Buys on one real day read that day, not only its month (review 77,
-    // 4).
+    // Buys on one real day read that day, not only its month.
     final oneDay = picked.every((e) => dayOf(e.date) == dayOf(buy.date));
     final dots = Shown(hidden);
     return _pill(
@@ -157,7 +155,7 @@ class HoldingPriceReading extends StatelessWidget {
   /// How far the price moved from [from] to [to], in per cent, red up and
   /// green down; marked rough when [rough]. Its size alone in ink while
   /// amounts are hidden: how a holding moved is the book's own direction
-  /// then (review 146 LOW-1).
+  /// then.
   Widget _change(double from, double to, {required bool rough}) {
     final ratio = (to - from) / from;
     return Text(

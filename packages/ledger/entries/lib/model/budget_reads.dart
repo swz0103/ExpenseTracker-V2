@@ -1,6 +1,6 @@
 /// The port the budgets module's figures read the book through, beside
 /// the [Budget] it reads: shared, so the app's ledger answers it without
-/// knowing the module (review 86, R86-4).
+/// knowing the module.
 library;
 
 import '../model.dart';

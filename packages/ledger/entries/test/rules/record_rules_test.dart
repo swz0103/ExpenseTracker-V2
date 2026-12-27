@@ -9,7 +9,7 @@ List<Type> _types(List<RecordIssue> issues) => [
 ];
 
 void main() {
-  group('recurring items (LOG-07)', () {
+  group('recurring items', () {
     List<Type> recurring({
       int amount = 390,
       int every = 1,
@@ -49,7 +49,7 @@ void main() {
       ]);
       expect(recurring(start: start, end: start), isEmpty);
     });
-    test('an amount above the most kept is refused (R12 F3)', () {
+    test('an amount above the most kept is refused', () {
       // 99,999,999,999 is the most in any currency (US cents).
       expect(
         _types(recurringShapeIssues(amount: 100000000000, every: 1, day: 5)),
@@ -73,7 +73,7 @@ void main() {
     });
   });
 
-  group('archiving (DEB-01)', () {
+  group('archiving', () {
     test('a person who owes, or is owed, is not archived; settled, they '
         'are', () {
       expect(
@@ -97,7 +97,7 @@ void main() {
     });
   });
 
-  group('accounts (LOG-11, F68)', () {
+  group('accounts', () {
     test('a named card on the 25th, due the 10th, limit 80,000 is kept', () {
       expect(
         accountIssues(name: '信用卡', closingDay: 25, dueDay: 10, limit: 80000),
@@ -119,7 +119,7 @@ void main() {
       expect(_types(accountIssues(limit: -1)), [NegativeCreditLimit]);
       expect(accountIssues(limit: 0), isEmpty);
     });
-    test('a credit limit above the most kept is refused (R12 F3)', () {
+    test('a credit limit above the most kept is refused', () {
       // 99,999,999,999 is the most in any currency (US cents).
       expect(_types(accountShapeIssues(limit: 100000000000)), [AmountTooLarge]);
       expect(accountShapeIssues(limit: 99999999999), isEmpty);
@@ -128,14 +128,14 @@ void main() {
       ]);
       expect(accountShapeIssues(opening: -99999999999), isEmpty);
     });
-    test('D116: a loan rate below nothing is refused, written or read back; '
+    test('a loan rate below nothing is refused, written or read back; '
         'no interest is kept', () {
       expect(_types(accountIssues(loanRate: -1)), [NegativeLoanRate]);
       expect(_types(accountShapeIssues(loanRate: -215)), [NegativeLoanRate]);
       expect(accountIssues(loanRate: 0), isEmpty);
       expect(accountShapeIssues(loanRate: 215), isEmpty);
     });
-    test('D118: a loan rate above 100% is taken for a typo and refused, '
+    test('a loan rate above 100% is taken for a typo and refused, '
         'written or read back; 100% itself is kept', () {
       // 100% is 10000 hundredths of a percent; 100.01% is 10001.
       expect(_types(accountIssues(loanRate: 10001)), [LoanRateTooHigh]);
@@ -236,7 +236,7 @@ void main() {
         NegativeBudgetLimit,
       ]);
     });
-    test('a limit above the most kept is refused (R12 F3)', () {
+    test('a limit above the most kept is refused', () {
       expect(_types(budgetIssues(limit: 100000000000, warning: 80)), [
         AmountTooLarge,
       ]);

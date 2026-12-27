@@ -17,8 +17,8 @@ typedef TrashExpiry = TrashCut;
 
 /// Whether a note of a deletion, [note] as read, is let go by [cut]: once
 /// [TrashClock.goneAt] by the count it was written under
-/// (`BookTrashCount.note`), never by the phone's clock (review 139,
-/// LOW-2). One under another count, or none (from a version before the
+/// (`BookTrashCount.note`), never by the phone's clock.
+/// One under another count, or none (from a version before the
 /// count, or a backup restored), is never let go: it is stamped anew as
 /// the book opens ([_noteStampedAnew]) and kept its whole time from then.
 /// One that cannot be read is left as it is.
@@ -31,12 +31,12 @@ bool noteGoneAt(TrashCut cut, Object? note) => switch (note) {
 };
 
 /// [note], a note of a deletion not written under [cut]'s count, stamped
-/// with the count as it stands (review 142, LOW-2): one a version before
+/// with the count as it stands: one a version before
 /// the count wrote (`{'at': ms}`) was written while the same count ran,
 /// perhaps yesterday, and aged from the count's start it would go at
 /// once in a book counted past 30 days. One of [cut]'s count without
 /// its time counted (damaged) is stamped anew too, else it would be
-/// neither let go nor stamped, kept for good (review 145 R145-7). Null
+/// neither let go nor stamped, kept for good. Null
 /// for one of [cut]'s count, or one that cannot be read.
 Map<String, Object?>? _noteStampedAnew(TrashCut cut, Object? note) =>
     switch (note) {
@@ -99,7 +99,7 @@ final class ExpiredAt {
 }
 
 /// The entries of the trash with no stamp of the book's count of time
-/// ([TrashCut]), stamped anew as the book opens (review 139, LOW-4): one
+/// ([TrashCut]), stamped anew as the book opens: one
 /// brought up from a version before the count, of a backup restored, or
 /// written by a version that stamps none. The count never lets such an
 /// entry go ([TrashClock.goneAt]); stamped with the count as it stands,

@@ -152,7 +152,7 @@ void main() {
     );
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     test('a close may move exactly a week, not eight days, and never onto '
         'its due day', () {
       final moved = CardCycleOverride(
@@ -179,8 +179,7 @@ void main() {
       );
     });
 
-    test('a close joined into the next moves two weeks at most (review 104 '
-        '#4)', () {
+    test('a close joined into the next moves two weeks at most', () {
       CardCycleOverride joined(int day) => CardCycleOverride(
         scheduledClose: BusinessDate(2028, 3, 10),
         closesOn: BusinessDate(2028, 3, day),
@@ -232,7 +231,7 @@ void main() {
     });
 
     test('the closes in a row are each the one cycleFor gives the day '
-        'after the one before, from a close day itself (TST-03)', () {
+        'after the one before, from a close day itself', () {
       final terms = CardSchedule(closingDay: 20, dueDay: 5);
       List<BusinessDate> walked(BusinessDate from, int count) {
         final out = <BusinessDate>[];
@@ -264,7 +263,7 @@ void main() {
     });
 
     test('a statement of one day, as a closing day moved one later makes, '
-        'is one of the closes in a row (TST-03)', () {
+        'is one of the closes in a row', () {
       final changed = CardSchedule(
         closingDay: 21,
         dueDay: 5,

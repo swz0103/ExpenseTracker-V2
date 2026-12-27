@@ -5,8 +5,7 @@ import 'package:ledger_entries/model/budget.dart';
 import '../support/fake_book.dart';
 
 void main() {
-  test('the page book keeps its reads and view, and forwards nothing '
-      '(R101-7)', () {
+  test('the page book keeps its reads and view, and forwards nothing', () {
     final fake = FakeBook(
       entries: [spend('a', 300, month: 9)],
       budgets: const [Budget('飲食', 1000)],

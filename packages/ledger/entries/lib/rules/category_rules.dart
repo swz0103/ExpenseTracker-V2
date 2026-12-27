@@ -18,13 +18,13 @@ List<String> lineOf(String name, ParentOf parentOf) {
 
 /// Whether the category [name] is [under] or one of its subcategories,
 /// at any depth: the one meaning of "under category X" that budgets,
-/// reports and the entry filter all ask (D54).
+/// reports and the entry filter all ask.
 bool isUnder(String name, String under, ParentOf parentOf) =>
     lineOf(name, parentOf).contains(under);
 
 /// The category at the top of [name]'s line: what [name]'s spending is
 /// counted under when categories are counted with their subcategories.
-/// On a loop of parents (D103: a book holding one sets it aside as it
+/// On a loop of parents (a book holding one sets it aside as it
 /// opens), every category of the loop has the same top: the first of
 /// its names in code-unit order, whichever is asked about.
 String topOf(String name, ParentOf parentOf) {
@@ -38,7 +38,7 @@ String topOf(String name, ParentOf parentOf) {
 
 /// The categories, of [parents] (each name's parent, null at the top),
 /// that are on a loop of parents: each is, at some depth, its own
-/// parent. No form lets one through (D103); a backup or another app's
+/// parent. No form lets one through; a backup or another app's
 /// file may bring one.
 Set<String> namesOnLoops(Map<String, String?> parents) {
   final looped = <String>{};

@@ -5,9 +5,9 @@ import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 /// The validation's Flutter packages run in two jobs side by side
-/// (review 158 R158-3) behind the one name the branch rules require,
+///  behind the one name the branch rules require,
 /// `flutter-host` (docs/android.md, 分支保護); and the work the review
-/// found done twice stays done once (R158-2, R158-4).
+/// found done twice stays done once.
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
   final workflow = loadYaml(

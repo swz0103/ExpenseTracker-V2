@@ -10,7 +10,7 @@ void main() {
     expect(saleTax('00679B', 100000, 3000, day), 0);
   });
 
-  test('D6: a day-trade sale pays the reduced rate while it lasts', () {
+  test('a day-trade sale pays the reduced rate while it lasts', () {
     // 100,000 of a stock: 0.3% is 300; the day-trade rate 0.15% is 150.
     final lastDay = DateTime.utc(2027, 12, 31);
     expect(saleTax('2330', 100000, 1000, lastDay), 300);
@@ -45,7 +45,7 @@ void main() {
     expect(dividendPremium(100, day, stockShares: 5000), 100);
   });
 
-  test('settlement is T+2 on market days, holidays skipped (D24)', () {
+  test('settlement is T+2 on market days, holidays skipped', () {
     BusinessDate d(int y, int m, int day) => BusinessDate(y, m, day);
     // Wed 2026-10-07: Thu 10-08 is day 1, Fri 10-09 (補假) and the
     // weekend are skipped, Mon 10-12 is day 2.

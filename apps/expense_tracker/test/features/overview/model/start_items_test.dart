@@ -1,4 +1,4 @@
-// N2 (2026-12-20): what 開始使用 says is done is read off the book and the
+// What 開始使用 says is done is read off the book and the
 // backup settings, and only a new book is told how to start.
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';

@@ -12,7 +12,7 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 import '../support/whole_book_reads.dart';
 
-/// Review 86, R86-3: 標籤與商家 read the tag of the latest entry, that
+/// 標籤與商家 read the tag of the latest entry, that
 /// tag as a project and every tag by year with a pass over the whole book
 /// each, on every build (13.5 ms at 100,000 entries on the host). They
 /// are now kept per change of the entries, read from the month counts.

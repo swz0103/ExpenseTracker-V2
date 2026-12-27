@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
-/// The Android build's Gradle dependency locking (CI-1) stays in place:
+/// The Android build's Gradle dependency locking stays in place:
 /// the app's release and debug runtime classpaths and the buildscripts are
 /// locked, the lockfiles are written by a workflow that runs on the pull
 /// requests that can change them (or by hand) and reports drift, and the
@@ -121,7 +121,7 @@ void main() {
         'apps/expense_tracker/android/**',
         'apps/expense_tracker/pubspec.lock',
         // Every workflow, so a Flutter bump (flutter_pin_test.dart) and a
-        // change to this workflow itself are checked too (R114-4).
+        // change to this workflow itself are checked too.
         '.github/workflows/*.yml',
       ]),
       reason: 'a change to the Android build is checked against its locks',
@@ -156,7 +156,7 @@ void main() {
     final w = upload['with'] as YamlMap;
     expect(w['path'], 'apps/expense_tracker/android/**/*.lockfile');
     expect(w['if-no-files-found'], 'error');
-    // Review 120 LOW-6: the license page's notices are read again for the
+    // The license page's notices are read again for the
     // locks written, and kept beside them.
     final write = steps.indexWhere(
       (s) => '${s['run'] ?? ''}'.contains('--write-locks'),
@@ -179,7 +179,7 @@ void main() {
     );
     expect(compare, greaterThan(steps.indexOf(upload)));
     expect('${steps[compare]['run']}', contains('exit 1'));
-    // Review 124 MED-2: the notices ask the network and can fail; the
+    // The notices ask the network and can fail; the
     // locks are kept before them and compared even when they failed.
     expect(steps.indexOf(upload), greaterThan(write));
     expect(steps.indexOf(upload), lessThan(notices));

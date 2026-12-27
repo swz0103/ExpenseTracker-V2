@@ -71,7 +71,7 @@ void main() {
     expect(rated.recurringService.booking(usd).home, 150);
   });
 
-  test('ARC-06: a currency only the dated table still keeps is rated, at '
+  test('a currency only the dated table still keeps is rated, at '
       'its last board', () {
     // The last board dropped USD: the rates map has none, the dated
     // table kept 9/28's. Net worth counts it there; so does recurring.
@@ -91,7 +91,7 @@ void main() {
     expect(book.recurringService.worth(usd), 158);
   });
 
-  test('ARC-06: recurring and net worth value one amount alike', () {
+  test('recurring and net worth value one amount alike', () {
     final history = MarketHistory(
       buying: DatedFigures({
         'USD': {BusinessDate(2026, 9, 28): 31.5, BusinessDate(2026, 10, 4): 32},
@@ -139,7 +139,7 @@ void main() {
 
   // Today is Sunday 2026-10-04 (support/book.dart).
   group('unpostedDates', () {
-    test('REM-05: the days still to book in a range skip a day let go, and '
+    test('the days still to book in a range skip a day let go, and '
         'begin where pendingDate does', () {
       final gym = Recurring(
         id: 'gym',
@@ -236,7 +236,7 @@ void main() {
     });
   });
 
-  // Review 45 (F14). Today is Sunday 2026-10-04; the rent falls due Oct 1.
+  // Today is Sunday 2026-10-04; the rent falls due Oct 1.
   group('a day already entered by hand', () {
     Entry byHand({
       String account = 'bank',
@@ -286,12 +286,12 @@ void main() {
     });
   });
 
-  // CORR-2: recurring items. Today is Sunday 2026-10-04.
+  // Recurring items. Today is Sunday 2026-10-04.
   group('matching bookings to days', () {
     Entry booking(String id, DateTime date) =>
         entry(id, recurring: 'rent', amount: 12000, date: date);
 
-    test('LOG-09: a booking moved to the day before still settles its '
+    test('a booking moved to the day before still settles its '
         'own period', () {
       final book = Book(
         recurring: [_rent],
@@ -362,7 +362,7 @@ void main() {
       expect(near(DateTime.utc(2026, 11, 1), const []), isNull);
     });
 
-    test('D66: a day 恢復 brought back before every booking is due again', () {
+    test('a day 恢復 brought back before every booking is due again', () {
       final back = _rent.copyWith(openFrom: DateTime.utc(2026, 7, 1));
       final book = Book(
         recurring: [back],
@@ -386,7 +386,7 @@ void main() {
   });
 
   group('booking', () {
-    test('D66: on the day asked for, not the pending one', () {
+    test('on the day asked for, not the pending one', () {
       final book = Book(recurring: [_rent]);
       final e = book.recurringService.booking(
         _rent,
@@ -395,7 +395,7 @@ void main() {
       expect(e.date, DateTime.utc(2026, 9, 1));
     });
 
-    test("R5: a foreign day gone by takes no worth at today's rate", () {
+    test("a foreign day gone by takes no worth at today's rate", () {
       final usd = _rent.copyWith(account: 'usd');
       final book = Book(
         accounts: const [
@@ -414,7 +414,7 @@ void main() {
       expect(now.home, 3600);
     });
 
-    test('D58: a foreign day gone by takes the rate kept for its day, or '
+    test('a foreign day gone by takes the rate kept for its day, or '
         'the nearest earlier day\'s', () {
       final usd = _rent.copyWith(account: 'usd');
       final book = Book(
@@ -431,7 +431,7 @@ void main() {
       // October 1: 9/28's board stands for it. 120 dollars x 31.5 = 3780.
       final late = book.recurringService.booking(usd);
       expect((late.date, late.home), (DateTime.utc(2026, 10, 1), 3780));
-      // Before any board kept: none, as before (R5).
+      // Before any board kept: none, as before.
       final early = book.recurringService.booking(
         usd,
         day: DateTime.utc(2026, 9, 1),
@@ -440,7 +440,7 @@ void main() {
     });
   });
 
-  test('R3: the next day of a yearly item every three years is found', () {
+  test('the next day of a yearly item every three years is found', () {
     final rare = Recurring(
       id: 'rare',
       name: '換照',
@@ -458,7 +458,7 @@ void main() {
     expect(service.nextDate(rare.copyWith(active: false)), isNull);
   });
 
-  group('edges review 11 found untested', () {
+  group('edges', () {
     Entry booking(String id, int month, int d) => entry(
       id,
       recurring: 'rent',
@@ -565,7 +565,7 @@ void main() {
   });
 
   test('still to come this month: soonest first; an income item books '
-      'income (mutation review 11)', () {
+      'income', () {
     const tenth = Recurring(
       id: 'tenth',
       name: '保險',

@@ -80,7 +80,7 @@ void main() {
   });
 
   testWidgets('收支 of a book with no records says so, and names no month '
-      'as 支出最高 (UX-04)', (tester) async {
+      'as 支出最高', (tester) async {
     await show(tester, FakeReads(const [], today: d(10, 31)));
     expect(find.text('這段時間沒有紀錄'), findsOneWidget);
     expect(find.text('支出最高'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('R155-4: a drag across the bars builds only the chart and its '
+  testWidgets('a drag across the bars builds only the chart and its '
       'reading', (tester) async {
     await show(tester, year());
     final rebuilt = <String, int>{};
@@ -329,7 +329,7 @@ void main() {
   });
 
   test('a book made anew of the same parts is the same book, so the '
-      'page keeps its report across rebuilds (review 71, 1)', () {
+      'page keeps its report across rebuilds', () {
     final reads = year();
     final view = FakeView(reads);
     final one = ReportBook(reads, view, looks);
@@ -341,8 +341,7 @@ void main() {
 
 /// Waits in real time until [done]: the picture is drawn off the test's
 /// clock, and takes what the host takes, so the test waits on what it
-/// expects rather than for a set time a busy host may overrun (review
-/// 113, R113-7).
+/// expects rather than for a set time a busy host may overrun.
 Future<void> _until(bool Function() done) async {
   final waited = Stopwatch()..start();
   while (!done()) {

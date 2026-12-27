@@ -1,4 +1,4 @@
-// SEC-01, DOC-07, SEC-02: 關於 has the app's license with the third-party
+// 關於 has the app's license with the third-party
 // ones, and what the app does with data, in the app itself.
 import 'dart:io';
 
@@ -112,7 +112,7 @@ void main() {
     expect(PrivacyWords.policyUrl, endsWith('docs/privacy.md'));
   });
 
-  test('MED-1 (review 120): the summary says a code is sent on its own '
+  test('the summary says a code is sent on its own '
       'when its close is missing, not only from its chart', () {
     final market = PrivacyItem.prices.told.join();
     expect(market, contains('抓不到收盤價'));
@@ -122,7 +122,7 @@ void main() {
     expect(market, contains('點進某個幣別的走勢時，會帶著那個幣別'));
   });
 
-  group('HIGH-2 (review 120): how many backups stay', () {
+  group('how many backups stay', () {
     const days = BackupKeeping.days;
     const weeks = BackupKeeping.weeks;
     const months = BackupKeeping.months;
@@ -136,7 +136,7 @@ void main() {
         contains('**有備份的**最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'),
       );
       expect(privacy, contains('每段歷史最多約 $perLine 份'));
-      // WP4-B4 (review 130 #3, #4, #6, #10): each lineage on its own;
+      // Each lineage on its own;
       // those without one, and those unread, never let go.
       expect(privacy, contains('每段歷史各自照上面保留'));
       expect(privacy, contains('最新的一份一定留下'));
@@ -151,7 +151,7 @@ void main() {
       expect(privacy, isNot(contains('App 自己的備份越多，沒有上限')));
     });
 
-    test('WP4-B4: what the policy names is what BackupKeeping keeps, '
+    test('what the policy names is what BackupKeeping keeps, '
         'however many restores and phones', () {
       final now = DateTime(2026, 12, 9, 12);
       final backups = <KeptBackup<int>>[];
@@ -186,7 +186,7 @@ void main() {
       );
     });
 
-    test('HIGH-1 (review 124): no document promises a time limit '
+    test('no document promises a time limit '
         'BackupKeeping does not keep', () {
       // A backup is made only when the book changed, and the days, weeks
       // and months counted are those with a backup: a book changed once a

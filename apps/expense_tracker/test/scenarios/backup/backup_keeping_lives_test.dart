@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 130: the reviewer's simulator, kept as a test with fixed seeds.
+/// The reviewer's simulator, kept as a test with fixed seeds.
 /// Its oracle knows nothing of lineages, revisions' order or tiers: it
 /// follows each book's real history (which state holds which) and asks,
 /// after every prune, whether a backup still holds

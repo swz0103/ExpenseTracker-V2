@@ -6,7 +6,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// Review 118: two accounts of one name and currency in a file, read into
+// Two accounts of one name and currency in a file, read into
 // a book that has none of them by their ids, are two, never one; what
 // is asked is asked once for each, all at once.
 
@@ -50,7 +50,7 @@ Map<String, (String, String?)> _booked(Import found) => {
 };
 
 void main() {
-  test('R118-1: a book of no 現金 gets two, the transfer between them', () {
+  test('a book of no 現金 gets two, the transfer between them', () {
     final found = _import(_book(const []), _file);
     expect(found.asking, isEmpty);
     expect(found.problems, isEmpty);
@@ -64,7 +64,7 @@ void main() {
     });
   });
 
-  group('R118-2: the book has 現金 by other ids', () {
+  group('the book has 現金 by other ids', () {
     test('two of the book: each of the file asked apart', () {
       final book = _book([
         Account('v1', '現金', AccountKind.cash, 0),
@@ -140,7 +140,7 @@ void main() {
     });
   });
 
-  test('R118-3: lines the book holds by their 編號 ask nothing', () {
+  test('lines the book holds by their 編號 ask nothing', () {
     // f1, of w2, was read before; only f2, of w1, is new.
     final file = toCsv(_source.account, [
       _line('f1', 300, 'w2'),
@@ -152,7 +152,7 @@ void main() {
     );
     final found = _import(book, file);
     expect(found.asking, isEmpty);
-    // v1 is w2, as f1 says (review 121, R121-1): w1 is another, added.
+    // v1 is w2, as f1 says: w1 is another, added.
     expect(_booked(found), {'f2': ('w1', null)});
     expect([for (final a in found.accounts) (a.id, a.name)], [('w1', '現金')]);
     // A file of names alone, all of it read before: nothing asked.
@@ -172,7 +172,7 @@ void main() {
     expect(again.skipped, 2);
   });
 
-  test('R118-4: a transfer between two names asked about asks both', () {
+  test('a transfer between two names asked about asks both', () {
     final book = _book([
       Account('a1', '甲', AccountKind.cash, 0),
       Account('a2', '甲', AccountKind.cash, 0),
@@ -194,7 +194,7 @@ void main() {
     expect(_booked(found), {found.entries.single.id: ('a2', 'b1')});
   });
 
-  test('R118-6: an amount of no code and one of NT\$ are one question', () {
+  test('an amount of no code and one of NT\$ are one question', () {
     final book = _book([
       Account('v1', '現金', AccountKind.cash, 0),
       Account('v2', '現金', AccountKind.cash, 0),
@@ -209,7 +209,7 @@ void main() {
     expect([for (final e in found.entries) e.account], ['v2', 'v2']);
   });
 
-  group('R118-7: a name of a NT\$ and a US\$ account, no code written', () {
+  group('a name of a NT\$ and a US\$ account, no code written', () {
     final book = _book([
       Account('a1', '國泰', AccountKind.bank, 0),
       Account('a2', '國泰', AccountKind.bank, 0, currency: 'USD'),
@@ -224,7 +224,7 @@ void main() {
       expect(asked.entries, isEmpty);
     });
 
-    test('a file writing codes (IMP-02): no code is NT\$', () {
+    test('a file writing codes: no code is NT\$', () {
       const file =
           '日期,類型,金額,帳戶,分類,台幣金額\n'
           '2026-10-03,支出,300,國泰,飲食日常,\n'

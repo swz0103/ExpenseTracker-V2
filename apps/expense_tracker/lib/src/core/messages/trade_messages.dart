@@ -15,10 +15,10 @@ abstract final class BrokerDiscountText {
   static const ofAccount = '帳戶自己有設就用它的';
 
   /// The field of an account's own discount, and what it says empty: the
-  /// two ways of writing one, as the same discount (D86).
+  /// two ways of writing one, as the same discount.
   static const accountHint = '例如 6 折或 0.6；空白就用券商手續費的折扣';
 
-  /// On an account form where the field is not shown yet (UX-10): a
+  /// On an account form where the field is not shown yet: a
   /// cash or bank account is seldom where stocks are paid from.
   static const showOnAccount = '這是證券交割戶？設定手續費折扣';
 
@@ -26,7 +26,7 @@ abstract final class BrokerDiscountText {
   static const outOfRange = '折扣要大於 0、最多 1（不打折），例如 6 折或 0.6';
 
   /// A discount typed that is not read as one, such as 0.6 折, which
-  /// mixes the two ways of writing it (D86).
+  /// mixes the two ways of writing it.
   static const unreadable = '看不懂這個折扣，請寫成 6 折或 0.6';
 
   /// Other words it is found by in the settings' search.
@@ -67,7 +67,7 @@ String discountTyped(int? basisPoints) {
   return '0.$digits';
 }
 
-/// The broker's least fees as a setting (D136).
+/// The broker's least fees as a setting.
 abstract final class BrokerMinimumText {
   static const title = '券商最低手續費';
 
@@ -87,7 +87,7 @@ abstract final class BrokerMinimumText {
   /// Other words it is found by in the settings' search.
   static const searchWords = [Words.fee, '最低', '低消', '券商', '零股', '股票'];
 
-  /// The minimums offered, in NT$: the usual first (D136).
+  /// The minimums offered, in NT$: the usual first.
   static const boardLots = [defaultMinimumFee, 10, 1, 0];
   static const oddLots = [defaultOddLotMinimumFee, 0];
 }
@@ -134,7 +134,7 @@ abstract final class AppearanceWords {
   static const sampleUsed = '已用 62%';
 }
 
-/// What search finds in AppearanceSection (N8): each setting's name and the other
+/// What search finds in AppearanceSection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class AppearanceTopics {
   static const look = SettingTopic(
@@ -158,7 +158,7 @@ abstract final class AppearanceTopics {
   );
 }
 
-/// What search finds in BrokerSection (N8).
+/// What search finds in BrokerSection.
 abstract final class BrokerTopics {
   static const discount = SettingTopic(
     BrokerDiscountText.title,

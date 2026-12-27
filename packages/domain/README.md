@@ -16,7 +16,7 @@
 
 | 入口 | 內容 |
 | --- | --- |
-| `investments.dart` | 賣出與增減股數：`sellFromLots`、`reratioLots`、`reratioUnits`、`unitsPerShare`；持股 `Holding`、`Lot` 與持有中或已賣光 `holdingStatus`；一檔的收盤價線 `PriceLine`（把分割前的價格換算過來）；抓回來的價格可不可信 `takesFetched`（[D95](../../docs/decisions.md#d95)） |
+| `investments.dart` | 賣出與增減股數：`sellFromLots`、`reratioLots`、`reratioUnits`、`unitsPerShare`；持股 `Holding`、`Lot` 與持有中或已賣光 `holdingStatus`；一檔的收盤價線 `PriceLine`（把分割前的價格換算過來）；抓回來的價格可不可信 `takesFetched` |
 | `credit_cards.dart` | `CardSchedule`（`cycleFor`、`lastCloseOn`、`datesOf`）、`CardScheduleChange`、`CardCycleOverride`、`installmentShares`、`installmentCloses`、`installmentBillingDays`、`refundedInstalments`；帳單的狀態 `cardBillStatus`（還沒出帳、該繳、今天繳、逾期、已繳清） |
 | `data_exchange.dart` | `readCsv`、`writeCsv`、匯入的儲存格與欄名、文字編碼、日期怎麼讀；`parseEInvoices`（財政部電子發票「消費明細」CSV）；店名 `shopName`（拿掉公司字尾與分公司）與兩個店名是不是同一家 `ShopMatch` |
 

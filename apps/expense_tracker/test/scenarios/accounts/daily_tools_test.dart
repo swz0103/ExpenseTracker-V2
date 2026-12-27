@@ -174,7 +174,7 @@ void main() {
   });
 
   test('常用 leaves what was typed and picked, and one tapped after another '
-      'takes its place (A56, F17)', () {
+      'takes its place', () {
     final ledger = book([
       spend('a', 3, 200, category: '飲食'),
       spend('b', 3, 1280, account: 'card', category: '交通', merchant: '捷運'),

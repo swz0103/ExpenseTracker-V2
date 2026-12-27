@@ -80,7 +80,7 @@ class ReportReadout extends StatelessWidget {
   }
 
   // With large text a nine-digit figure goes onto a line of its own,
-  // never broken in two (review 128).
+  // never broken in two.
   Widget _figure(String label, int value, Color color) => KeepFigures(
     child: Text.rich(
       TextSpan(
@@ -164,7 +164,7 @@ class ReportHero extends StatelessWidget {
     runSpacing: 2,
     children: [
       // Never broken across lines: a nine-digit 結餘 shrinks to fit the
-      // card's width instead (review 132).
+      // card's width instead.
       OneLine(
         book.money(kept),
         style: TextStyle(
@@ -203,7 +203,7 @@ class ReportHero extends StatelessWidget {
     runSpacing: 4,
     children: [
       // The change goes under 支出 when it does not fit beside it, as a
-      // large book's does (R111-4).
+      // large book's does.
       Wrap(
         spacing: Space.s2,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -317,7 +317,7 @@ class ReportBlock extends StatelessWidget {
   /// The [FigureFit] of a [CardGrid] of blocks whose values are
   /// [values]: one to a row when a value does not fit half the width, as
   /// a large book's nine digits on a small phone with large text, rather
-  /// than shrunk below six tenths of its size (review 132).
+  /// than shrunk below six tenths of its size.
   static FigureFit fitOf(List<String> values) =>
       FigureFit(values, _valueStyle, across: _padding.horizontal);
 

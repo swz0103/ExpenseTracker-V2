@@ -13,7 +13,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
-/// D26: a backup (version 5) carries the book's version, so a book
+/// A backup (version 5) carries the book's version, so a book
 /// restored from one taken by this version opens as it was kept: no
 /// upgrade step runs and no copy is kept before an upgrade that would do
 /// nothing. An older backup carries none: the book is brought up

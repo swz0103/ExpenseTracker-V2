@@ -19,7 +19,7 @@ class LockWindowTest {
 
     @Test
     fun belowAndroid13TheWindowIsSecuredWhileAway() {
-        // SEC-07: with 禁止截圖 off, the recent apps list of Android 12 and
+        // With 禁止截圖 off, the recent apps list of Android 12 and
         // below could keep a picture of the ledger taken as the app left.
         assertEquals(true, LockWindow.secure(asked = false, away = true, sdk = 32))
         assertEquals(true, LockWindow.secure(asked = false, away = true, sdk = 24))
@@ -50,7 +50,7 @@ class LockWindowTest {
 
     @Test
     fun leavingIsToldEarlyAndTwiceThenBackLiftsIt() {
-        // Review 133 LOW-4: onUserLeaveHint, then onPause, then onResume.
+        // OnUserLeaveHint, then onPause, then onResume.
         val guard = WindowGuard(sdk = 30)
         guard.asked = false
         assertEquals(true, guard.leaving())

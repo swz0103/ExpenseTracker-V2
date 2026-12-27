@@ -23,7 +23,7 @@ class ChoiceStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = pinned;
     // With large text, a list two to a row, each choice's whole name
-    // beside its mark (A11Y-01); [pinned] the last of it.
+    // beside its mark; [pinned] the last of it.
     if (largeText(context)) {
       return Padding(
         padding: const EdgeInsets.only(top: Space.s2),

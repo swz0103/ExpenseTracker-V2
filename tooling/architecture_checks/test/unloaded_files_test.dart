@@ -2,7 +2,7 @@ import 'package:architecture_checks/coverage_floors.dart';
 import 'package:architecture_checks/unloaded_files.dart';
 import 'package:test/test.dart';
 
-/// TST-04: a file of `lib/` no test loads counts as uncovered.
+/// A file of `lib/` no test loads counts as uncovered.
 void main() {
   test('the lines a file would run: statements, expression bodies, '
       'initializers that are not constant', () {

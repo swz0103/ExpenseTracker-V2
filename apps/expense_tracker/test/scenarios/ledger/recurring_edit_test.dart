@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../baseline/baseline_ledger.dart';
 
-/// Review 50 (findings 1, 2 and 5; probes P1, P5, P6): a recurring
+/// A recurring
 /// booking edited in the composer, wholly lent, made a transfer or moved
 /// across a month's edge, is never booked twice nor leaves a period
 /// unbooked.
@@ -167,7 +167,7 @@ void main() {
       return [for (final e in ledger.entries.all) e.date]..sort();
     }
 
-    test('FIX-R51: booked on 3/1 for 3/23, moved to 2/28: the first month '
+    test('booked on 3/1 for 3/23, moved to 2/28: the first month '
         'moves back and the booking settles February\'s day', () {
       var now = d(2026, 3, 1);
       final ledger = ledgerOf(
@@ -200,7 +200,7 @@ void main() {
       )..date = d(2026, 2, 28);
       ledger.entryCommands.save(form.buildAll(), replacing: form.openedIds);
       expect(ledger.recurring.byId('r')!.firstMonth, d(2026, 2, 1));
-      // The first month the booking was for is kept (FIX-R53).
+      // The first month the booking was for is kept.
       expect(ledger.recurring.byId('r')!.firstDue, d(2026, 3, 1));
       expect(
         ledger.recurringService.dueDayOf(ledger.entries.byId('paid')!),
@@ -216,7 +216,7 @@ void main() {
       ]);
     });
 
-    test('R80-P3: moved to 2/28 and back to 3/1, February is not asked '
+    test('moved to 2/28 and back to 3/1, February is not asked '
         'for and March is not booked twice', () {
       var now = d(2026, 3, 1);
       final ledger = ledgerOf(
@@ -257,7 +257,7 @@ void main() {
       expect(recurringToJson(item).containsKey('movedBack'), isFalse);
     });
 
-    test('R83-1: moved to 2/28, then the item renamed: March is still '
+    test('moved to 2/28, then the item renamed: March is still '
         'booked on 3/25', () {
       var now = d(2026, 3, 1);
       final ledger = ledgerOf(

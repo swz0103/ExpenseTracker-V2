@@ -1,4 +1,4 @@
-// UX-12: a new book starts with every account at 0 and no password; 總覽
+// A new book starts with every account at 0 and no password; 總覽
 // says what to set first, each step gone once done, and the cross closes
 // them for good. A book in use shows none.
 import 'package:design/components.dart' show CenterHeader;
@@ -103,7 +103,7 @@ void main() {
     expect(find.text(FlowWords.startBalances), findsNothing);
   });
 
-  // R136-5: the balances step went with the first entry, whether or not
+  // The balances step went with the first entry, whether or not
   // a balance was set; it goes once one is.
   testWidgets('the balances step stays past the first entry, until a '
       'balance is set', (tester) async {
@@ -137,8 +137,8 @@ void main() {
     expect(find.text(FlowWords.startBalances), findsNothing);
   });
 
-  // R140-2: past an account's first record, 帳戶 sets its balance with a
-  // 對帳調整 dated today, its opening left at 0 (D130); that is a balance
+  // Past an account's first record, 帳戶 sets its balance with a
+  // 對帳調整 dated today, its opening left at 0; that is a balance
   // set too.
   testWidgets('a balance set through 帳戶 on an account with records ends '
       'the step', (tester) async {
@@ -221,7 +221,7 @@ void main() {
     expect(StartSteps.balancesDue(ledger), isFalse);
   });
 
-  // R136-5: a password set on 安全 left the step until 總覽 was built again.
+  // A password set on 安全 left the step until 總覽 was built again.
   testWidgets('the password step goes as soon as a password is set', (
     tester,
   ) async {
@@ -257,7 +257,7 @@ void main() {
     expect(find.text(FlowWords.startPassword), findsNothing);
   });
 
-  // N2 (2026-12-20): 開始使用 at the foot of 首頁, put together from the
+  // 開始使用 at the foot of 首頁, put together from the
   // book and the phone's backups.
   group('開始使用', () {
     Finder button(StartItem item) => find.descendant(

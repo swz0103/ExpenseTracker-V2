@@ -49,8 +49,8 @@ class RecurringMonth extends StatefulWidget {
 class _RecurringMonthState extends State<RecurringMonth> {
   RecurringScope get scope => widget.scope;
 
-  /// Opens the composer on [x]'s booking of its day, the day pressed
-  /// (D66). The composer takes its kind from the draft.
+  /// Opens the composer on [x]'s booking of its day, the day pressed.
+  /// The composer takes its kind from the draft.
   void _book(Due x) => scope.nav.compose(
     type: EntryType.expense,
     draft: scope.book.booking(x.item, day: x.day),
@@ -179,8 +179,8 @@ class _RecurringMonthState extends State<RecurringMonth> {
   String _said(int amount) =>
       scope.shown.spoken(amount, sense: AmountSense.plain);
 
-  /// What a day's several [items] come to, spending and income apart
-  /// (R87-4), each written by [write].
+  /// What a day's several [items] come to, spending and income apart,
+  /// each written by [write].
   String _sums(List<Due> items, String Function(int amount) write) {
     String? sum(bool income) => items.any((x) => x.item.income == income)
         ? write(widget.totals.onDay(items, income: income))

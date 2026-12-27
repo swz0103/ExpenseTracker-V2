@@ -44,11 +44,11 @@ final class DriveSync extends ChangeNotifier {
   final String _ledger;
 
   /// The backup key epoch the backups are sealed with now, marking each
-  /// on Drive so those of keys since replaced can be found (D15).
+  /// on Drive so those of keys since replaced can be found.
   final int Function()? _epoch;
 
   /// How a backup tells the lineage of the book it holds, marked on
-  /// Drive with it so each lineage's newest is kept there (WP4-B3). None
+  /// Drive with it so each lineage's newest is kept there. None
   /// (as in tests of other things): marked with none.
   final BackupFacts? _facts;
 

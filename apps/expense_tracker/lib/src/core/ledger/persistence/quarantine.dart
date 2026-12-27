@@ -111,7 +111,7 @@ String quarantineDetail(Object error) {
       : '${error.runtimeType}: $short';
 }
 
-/// The rows of a notice to tell the person as the book opens (D18), and
+/// The rows of a notice to tell the person as the book opens, and
 /// the fingerprint to remember of the rows a newer version wrote. Rows
 /// that cannot be read are told every opening; rows set aside because a
 /// newer version wrote them are told once per distinct set: not again

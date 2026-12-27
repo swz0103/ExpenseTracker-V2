@@ -115,7 +115,7 @@ final class CategoryCommands {
   }
 
   /// Archives the category [name], or brings it back when [archived] is
-  /// false; the [Undo] sets it as it was (D82). Null when there is none
+  /// false; the [Undo] sets it as it was. Null when there is none
   /// or it already is so.
   Undo? setArchived(String name, {required bool archived}) {
     final before = _categories.all.where((c) => c.name == name).firstOrNull;
@@ -128,16 +128,16 @@ final class CategoryCommands {
     };
   }
 
-  /// Moves everything in [from] to [into] and removes [from] (D60): its
+  /// Moves everything in [from] to [into] and removes [from]: its
   /// entries, deleted entries and recurring items; its budget, added to
   /// the budget of [into] (the limits summed, [into]'s settings kept, the
-  /// earlier start of the two, D103) or moved to it; its subcategories,
+  /// earlier start of the two) or moved to it; its subcategories,
   /// now under [into]. A subcategory merged into a category it sits under
-  /// adds no limit: [into]'s budget already counts its spending (D103). Refused, with
+  /// adds no limit: [into]'s budget already counts its spending. Refused, with
   /// nothing changed, when either is not a category, both are the same,
   /// they are on different sides (spending and income), [into] is
   /// archived, or [into] sits under [from]. A merge can be undone
-  /// ([Merged.undo], D82).
+  /// ([Merged.undo]).
   CategoryMerge mergeCategory(String from, String into) {
     Category? named(String name) {
       for (final c in _categories.all) {

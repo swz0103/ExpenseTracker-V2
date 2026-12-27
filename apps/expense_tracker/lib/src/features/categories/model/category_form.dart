@@ -1,6 +1,6 @@
 // Exception to models take what they use: the form of a category is the
 // page's state; it checks names, places the category and merges or
-// archives it, across most of the ledger's category parts (ADR-0013).
+// archives it, across most of the ledger's category parts.
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/validation_messages.dart'
@@ -67,7 +67,7 @@ final class CategoryForm {
   /// by name: two with one name would be one. The names the book keeps
   /// for itself are refused as the book refuses them
   /// (`CategoryReader.isNameFree`): 轉帳, 全部支出 and a name starting
-  /// with #, a tag's mark (review 43 7).
+  /// with #, a tag's mark.
   String? problemOf(String name) {
     final trimmed = name.trim();
     final book = ledger;
@@ -87,7 +87,7 @@ final class CategoryForm {
   }
 
   /// Whether the form, its name typed as [name], differs from [initial]
-  /// (D83: leaving it then asks first).
+  /// (leaving it then asks first).
   bool changedFrom(String name) =>
       name.trim() != initial.name ||
       icon != initial.icon ||

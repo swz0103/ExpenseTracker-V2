@@ -13,7 +13,7 @@ final class _Nowhere implements LedgerDataSource {
   Future<Ledger> load() => throw UnimplementedError();
 }
 
-/// D131 (review 53, 1): a loan repayment's principal comes off what is
+/// A loan repayment's principal comes off what is
 /// owed and its interest is spending under 利息; the figures follow and
 /// nothing needs review.
 void main() {
@@ -89,7 +89,7 @@ void main() {
     expect(ledger.recordsNeedingReview(), isEmpty);
   });
 
-  test('review 76, 4: a payment with its interest apart is counted by its '
+  test('a payment with its interest apart is counted by its '
       'principal, one booked whole by the schedule\'s principal', () {
     Entry pay(String id, DateTime day, int amount, {int? interest}) => Entry(
       id: id,

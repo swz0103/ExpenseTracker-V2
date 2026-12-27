@@ -12,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Every part of the saved choices spells each of its keys the same way
 /// where it lists, reads and writes it, and has one default for each:
 /// a key misspelt in one of those places, or a default written two ways,
-/// would reset a choice after a restart without a word (review 86,
-/// R86-10).
+/// would reset a choice after a restart without a word.
 void main() {
   late Directory directory;
   setUp(() => directory = Directory.systemTemp.createTempSync('parts-'));

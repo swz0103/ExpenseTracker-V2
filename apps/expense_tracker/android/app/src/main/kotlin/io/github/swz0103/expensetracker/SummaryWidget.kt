@@ -157,7 +157,7 @@ internal object WidgetView {
      * Each kind of widget [placed] (with its ids on the home screen)
      * given the views [draw] makes of what is [shown], with [update]: what
      * is shown worked out once for all of them, and not at all when none
-     * is placed (review 155, R155-7).
+     * is placed.
      */
     fun <K, N, V> drawPlaced(
         placed: List<Pair<K, IntArray>>,
@@ -189,7 +189,7 @@ internal object WidgetView {
 
     /**
      * The month's figures on a day ahead, a 預定 entry counted once its
-     * day comes (review 113, R113-1); null in a snapshot written before
+     * day comes; null in a snapshot written before
      * the app worked them out per day, which then shows them as written.
      */
     data class Figures(

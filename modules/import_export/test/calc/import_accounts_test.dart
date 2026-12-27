@@ -7,7 +7,7 @@ import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
-// COR-01: two accounts of one name, such as a NT$ and a US$ account both
+// Two accounts of one name, such as a NT$ and a US$ account both
 // called 國泰, or two 現金: an export read back books each line to the
 // account it was written from, never to the other one.
 
@@ -127,8 +127,7 @@ void main() {
       expect(question.lines, 3);
       // Answered, every line of the name goes where the person said; the
       // transfer between the two, then of one account into itself, is
-      // said left out, never booked nor dropped unsaid (review 118,
-      // R118-2).
+      // said left out, never booked nor dropped unsaid.
       final found = _import(_emptied(book), text, chosen: {question.key: 'w2'});
       expect(found.asking, isEmpty);
       expect(_booked(found), {'f1': ('w2', 300), 'f2': ('w2', 500)});
@@ -147,7 +146,7 @@ void main() {
     });
   });
 
-  // Review 123, R123-1: an id of the book's of another name is most
+  // An id of the book's of another name is most
   // likely that account renamed; another book's of a like id may be the
   // book's of the name: which, asked, the id's account first, never one
   // taken unasked.
@@ -164,7 +163,7 @@ void main() {
     final q = _import(book, text).asking.single;
     expect([for (final a in q.among) a.id], ['cash', 'x']);
     expect(q.renamed, '現金');
-    // Review 125, R125-7: what was found said, never that it is the same
+    // What was found said, never that it is the same
     // account.
     expect(
       importAccountQuestionWords(

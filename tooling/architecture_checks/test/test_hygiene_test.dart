@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// Every package: a test must say which failure it expects;
-/// `throwsA(anything)` passes for a crash too (health check G1-15).
+/// `throwsA(anything)` passes for a crash too.
 const strictPackages = [
   'apps/expense_tracker',
   'infrastructure/market',

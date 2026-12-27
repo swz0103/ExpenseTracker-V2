@@ -16,7 +16,7 @@ const _password = 'correct horse battery';
 
 /// A new recovery code is never lost to a lock before the person has seen
 /// it, and a reset of the keys the ledger locked during is neither cut
-/// short nor silent (review 135 MED-1, LOW-1).
+/// short nor silent.
 void main() {
   late Directory directory;
   late List<_Timer> timers;
@@ -155,7 +155,7 @@ void main() {
     s.lock();
   });
 
-  group('a lock while the keys are reset (review 135 LOW-1)', () {
+  group('a lock while the keys are reset', () {
     test('waits for it at every step: the reset is done, the ledger '
         'locks on the new keys and the next unlock shows the code', () async {
       for (var n = 0; ; n++) {

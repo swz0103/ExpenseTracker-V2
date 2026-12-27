@@ -17,7 +17,7 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
     /**
      * The pick waiting for its file, and the most bytes it takes; kept
      * until its copy is done or failed, so a second pick is refused as
-     * busy rather than write, or delete, the same copy (review 60).
+     * busy rather than write, or delete, the same copy.
      */
     private var pendingPick: Pair<MethodChannel.Result, Long>? = null
     private val offMain = OffMain.of(activity)

@@ -157,7 +157,7 @@ class AccountCard extends StatelessWidget {
   /// The line at the foot: a card's bill (10/15 繳, or 順延至 10/12 when
   /// the due day is a day off; 今天繳款, 已逾期 2 天 and 已繳清 as the
   /// card's page says them), a foreign balance's worth today as the net
-  /// worth counts it (ARC-06).
+  /// worth counts it.
   String _note() {
     if (account.kind == AccountKind.card) {
       final status = ledger.statementService.billStatus(account);

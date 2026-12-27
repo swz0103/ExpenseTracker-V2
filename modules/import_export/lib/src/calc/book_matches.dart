@@ -5,7 +5,7 @@ import '../model/import_book.dart';
 import 'import_lines.dart';
 import 'same_entries.dart';
 
-/// Which of the book's entries a file's lines are (review 105): each is
+/// Which of the book's entries a file's lines are: each is
 /// one line's at most.
 final class BookMatches {
   BookMatches(this._book);
@@ -13,7 +13,7 @@ final class BookMatches {
   final ImportBook _book;
 
   /// The book's entries by month and [sameEntryKey], each month's made
-  /// once: rule 2 looks a line up, not the month through (R155-5).
+  /// once: rule 2 looks a line up, not the month through.
   late final _same = SameEntries(_book.inMonth);
 
   /// The book's entries a line of the file is.
@@ -34,14 +34,14 @@ final class BookMatches {
   bool claimed(Entry e) => _claimed.contains(e.id);
 
   /// Whether [e] is the spending a positive 支出 was booked as, by the
-  /// book's mark or by a line of this file (review 105, R105-1).
+  /// book's mark or by a line of this file.
   bool readAsSpending(Entry e) =>
       e.mark == EntryMark.readAsSpending || _claimedAsSpending.contains(e.id);
 
   /// Rule 2 for [l], a positive 支出 of a signed file or a line marked
-  /// 改記支出: the book's spending booked from such a line (D148, marked
+  /// 改記支出: the book's spending booked from such a line (marked
   /// [EntryMark.readAsSpending]), the same as it ([sameEntryKey]), not
-  /// given back and not yet another line's (review 80, 1); null for none.
+  /// given back and not yet another line's; null for none.
   Entry? bookedAsSpending(ReadLine l) {
     // The same shop's first, else one where either names none
     // ([ShopMatch.maybe]).
@@ -101,7 +101,7 @@ final class BookMatches {
   /// the file and not in [taken]: spending for income (a refund
   /// included), income for spending, the same day, amount, account and
   /// note, and the same [shop] ([_shopOf]). Never the purchase [made]
-  /// takes back: a refund of the book's purchase is that reading (D139),
+  /// takes back: a refund of the book's purchase is that reading,
   /// not the file read before.
   Entry? heldTheOtherWay(Entry made, String shop, Set<String> taken) {
     final flipped = switch (made.type) {

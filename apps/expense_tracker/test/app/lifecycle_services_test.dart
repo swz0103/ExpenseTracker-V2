@@ -113,7 +113,7 @@ void main() {
     s.dispose();
   });
 
-  test('D174: the app keeps no journal of postings; a save makes none '
+  test('the app keeps no journal of postings; a save makes none '
       'and the book opens with none', () async {
     final s = services();
     final ledger = await s.dataSource.load();
@@ -133,7 +133,7 @@ void main() {
     s.dispose();
   });
 
-  test('review 31: what is told once a run stays told across openings of '
+  test('what is told once a run stays told across openings of '
       'the ledger, and a backup that failed on leaving is told after the '
       'unlock that follows', () async {
     final run = aRun();
@@ -168,7 +168,7 @@ void main() {
   });
 
   test('what each return to the app starts leaves nothing kept once it '
-      'ends (review 27)', () async {
+      'ends', () async {
     final s = services();
     await s.start(await s.dataSource.load());
     await s.settled;
@@ -204,7 +204,7 @@ void main() {
     s.dispose();
   });
 
-  test('HIGH-1 (review 120): a ledger with no shares and no account in '
+  test('a ledger with no shares and no account in '
       'another currency asks the exchanges and the bank nothing', () async {
     final s = services();
     await s.start(await s.dataSource.load());
@@ -261,8 +261,7 @@ void main() {
     },
   );
 
-  test('the market\'s background job fetches only what the ledger needs '
-      '(AND-05)', () {
+  test('the market\'s background job fetches only what the ledger needs', () {
     Ledger book({List<Holding> holdings = const [], String currency = 'TWD'}) =>
         Ledger(
           today: DateTime.utc(2026, 11, 23),

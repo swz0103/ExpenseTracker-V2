@@ -4,7 +4,7 @@ import '../support/places.dart';
 /// 總覽 of [largePlaces]' book, whose record of today has a web address
 /// for its title (`orderNote`): with large text the title takes more
 /// lines on its day card, which grows with it rather than overflowing
-/// its row (review 140), on a small phone and a common one, at 130%,
+/// its row, on a small phone and a common one, at 130%,
 /// 150% and Android's 200%. layout_large_amounts_*_test.dart hold every
 /// page of that book; this one only 總覽, at each size.
 void main() {

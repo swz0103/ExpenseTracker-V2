@@ -78,7 +78,7 @@ final class Account {
   /// The broker's discount on the fee of a trade paid from or into this
   /// account, in basis points of the full fee (6000 for 6折), within
   /// `BrokerDiscountRange`; null takes the phone-wide preference 券商手續費
-  /// 折扣 (D7).
+  /// 折扣.
   final int? brokerDiscount;
 
   /// The last four digits of a card's number as printed (0012 with its

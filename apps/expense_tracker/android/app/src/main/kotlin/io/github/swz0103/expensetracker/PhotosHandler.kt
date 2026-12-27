@@ -120,7 +120,7 @@ class PhotosHandler(private val activity: FragmentActivity) : ChannelHandler {
             // ends the request, so takePhoto is not left busy.
             failed = { e ->
                 // The photo as the camera wrote it, not sealed: not left
-                // in the cache (review 56).
+                // in the cache.
                 if (source == Uri.fromFile(cameraFile)) cameraFile.delete()
                 val result = pendingPhoto
                 pendingPhoto = null

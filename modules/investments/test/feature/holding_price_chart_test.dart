@@ -186,7 +186,7 @@ void main() {
     expect(find.text('2 筆買進 300 股'), findsOneWidget);
   });
 
-  testWidgets('R108-7, review 146 MED-1: with 隱藏金額 on, a finger finds '
+  testWidgets('with 隱藏金額 on, a finger finds '
       'no buy on the line, so reads no shares, price or how it stands', (
     tester,
   ) async {
@@ -275,11 +275,11 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  // Review 146 MED-1: the buys' dots sat on their closes, under or over
+  // The buys' dots sat on their closes, under or over
   // today's: with amounts hidden they told a gain from a loss as the
   // average's line did. A book that bought at a trough and one that
   // bought at a crest of the same closes draw the same chart for 1年.
-  testWidgets('review 146 MED-1: hidden, a book that gained and one that '
+  testWidgets('hidden, a book that gained and one that '
       'lost draw the same chart', (tester) async {
     final start = DateTime.utc(2025, 3, 3);
     // A wave of 120 days: crests at day 30 + 120k, troughs at 90 + 120k.
@@ -336,8 +336,9 @@ void main() {
     );
   });
 
-  testWidgets('a share cut into four since the first buy is no fall (A56, '
-      'F61)', (tester) async {
+  testWidgets('a share cut into four since the first buy is no fall', (
+    tester,
+  ) async {
     // 100 a share, then 26 of a quarter share: up 4%, not down 74%.
     final cut = DateTime.utc(2026, 9, 18);
     final whole = days(DateTime.utc(2026, 7, 1));

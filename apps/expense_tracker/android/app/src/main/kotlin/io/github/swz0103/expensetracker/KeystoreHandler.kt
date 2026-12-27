@@ -25,7 +25,7 @@ class KeystoreHandler(private val activity: FragmentActivity) : ChannelHandler {
     /**
      * The Keystore answers over binder calls, on every password-less open:
      * off the main thread, one at a time, so two first uses never make the
-     * sealing key twice (AND-07). The fingerprint prompt stays on it.
+     * sealing key twice. The fingerprint prompt stays on it.
      */
     private val offMain = OffMain.serial(activity)
 

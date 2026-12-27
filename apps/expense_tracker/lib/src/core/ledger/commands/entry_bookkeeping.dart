@@ -51,7 +51,7 @@ final class EntryBookkeeping {
 
   /// [entries] as the book keeps them: a transfer with no category under
   /// [transferCategory], by the one rule the book is read with
-  /// ([keptCategory], D80).
+  /// ([keptCategory]).
   static List<Entry> kept(List<Entry> entries) => [
     for (final e in entries)
       if (keptCategory(e.type, e.category) case final name
@@ -62,7 +62,7 @@ final class EntryBookkeeping {
   ];
 
   /// [entries] with the refunds of each spending among them that the
-  /// change carries along (D126, `EntryQueryService.refundsAfter`): its
+  /// change carries along (`EntryQueryService.refundsAfter`): its
   /// category, split, tags, account and worth at home; and the ids of
   /// those refunds. Every edit of an entry comes through here, from the
   /// form or across many. A change that takes away what the refunds gave
@@ -83,7 +83,7 @@ final class EntryBookkeeping {
   }
 
   /// [ids] and the refunds of each of them in the book: what goes to the
-  /// trash together (D127).
+  /// trash together.
   Set<String> withRefundIds(Iterable<String> ids) => {
     ...ids,
     for (final id in ids)
@@ -92,9 +92,9 @@ final class EntryBookkeeping {
 
   /// What each deletion of more than one entry took away together, by
   /// the id of each, for the undo of `EntryCommands.remove` to put back
-  /// that and nothing else (review 57 2). The toast of a delete carries
+  /// that and nothing else. The toast of a delete carries
   /// its own list instead (`deleteEntries`, `restoreAll`). A unit is void
-  /// once any member leaves the trash or goes again (review 61 1).
+  /// once any member leaves the trash or goes again.
   final _units = <String, List<Entry>>{};
 
   /// Notes [removed] as taken away together; returns it.
@@ -136,7 +136,7 @@ final class EntryBookkeeping {
   /// What a form's save, putting [entries] in place of those of [was],
   /// lets go, worked out before it: the recurring items whose day an
   /// entry taken away ([gone]), or no longer booking its item, stood for,
-  /// as a deletion lets it go (review 50 1, 5). A purchase refunds still
+  /// as a deletion lets it go. A purchase refunds still
   /// name is not taken away: [RefundedPurchaseGone] is thrown.
   List<Recurring> unbooked(
     List<Entry> entries, {
@@ -160,8 +160,8 @@ final class EntryBookkeeping {
   /// a booking deleted is a period skipped, not one to book again; and
   /// the day each entry of [removed] stood for, by its id. A deleted
   /// entry written by hand and linked by `RecurringCommands.bookDue`
-  /// ([Recurring.byHand]) opens its day again instead, when [reopen]
-  /// (review 70, 4): the link was never the person's choice.
+  /// ([Recurring.byHand]) opens its day again instead, when [reopen]:
+  /// the link was never the person's choice.
   (List<Recurring>, Map<String, DateTime>) skipping(
     List<Entry> removed, {
     bool reopen = true,
@@ -173,14 +173,14 @@ final class EntryBookkeeping {
       if (day == null) continue;
       // dueDayOf found the item, so it is held.
       final item = changed[e.recurring] ?? _recurring.byId(e.recurring!)!;
-      // The day it stood for is kept either way (review 73 #3b): putting
+      // The day it stood for is kept either way: putting
       // the entry back then touches that day and no other.
       days[e.id] = day;
       if (reopen && item.byHand.contains(day)) {
         changed[item.id] = item.copyWith(byHand: {...item.byHand}..remove(day));
         continue;
       }
-      // Let go: no longer a day the hand entry books (review 73 #3c).
+      // Let go: no longer a day the hand entry books.
       changed[item.id] = item.copyWith(
         skipped: {...item.skipped, day},
         byHand: {...item.byHand}..remove(day),
@@ -202,8 +202,8 @@ final class EntryBookkeeping {
   }
 
   /// The recurring items [written], just kept, give their first booking:
-  /// each with [Recurring.firstDue], the month of the day it settles
-  /// (review 50 2), so moving that booking later does not move the
+  /// each with [Recurring.firstDue], the month of the day it settles,
+  /// so moving that booking later does not move the
   /// item's first month. Items given it before keep it, and have their
   /// [Recurring.movedBack] worked out again ([_movedBack]).
   List<Recurring> firstBookings(List<Entry> written) {
@@ -232,8 +232,7 @@ final class EntryBookkeeping {
 
   /// [month], the first month of a booking just written, no later than
   /// this month, the first an item never booked is asked for from: a first
-  /// booking written ahead (預定) leaves the months up to it asked for
-  /// (R90-3).
+  /// booking written ahead (預定) leaves the months up to it asked for.
   DateTime _notAhead(DateTime month) {
     final today = _context.today;
     final latest = DateTime.utc(today.year, today.month);
@@ -241,16 +240,16 @@ final class EntryBookkeeping {
   }
 
   /// The month a booking of [item] dated before its [Recurring.firstDue]
-  /// moves its first month back to (FIX-R51): that of the earliest one
+  /// moves its first month back to: that of the earliest one
   /// not paid early for its first day due from [Recurring.firstDue] on,
   /// that is more than [RecurringService.slipDays] before it, or whose
-  /// first day is already stood for by a booking of the first month on
-  /// (review 85 #1), so it settles its own month's day; null when none
+  /// first day is already stood for by a booking of the first month on,
+  /// so it settles its own month's day; null when none
   /// is. Worked out from the
   /// bookings and [Recurring.firstDue] alone: never from an earlier move
   /// back, so a booking moved before the first month and back again
-  /// leaves no month before it asked for (review 80 #3); nor from today,
-  /// so a booking written later does not move it (review 83 R83-6).
+  /// leaves no month before it asked for; nor from today,
+  /// so a booking written later does not move it.
   DateTime? _movedBack(Recurring item) {
     final first = item.firstDue!;
     DateTime? due;
@@ -260,7 +259,7 @@ final class EntryBookkeeping {
     }
     final bookings = _recurringService.bookingsOf(item);
     // A booking of the first month on stands for [due] already: one paid
-    // before it cannot be paid early for it (review 85 #1).
+    // before it cannot be paid early for it.
     final firstDay = due;
     final taken =
         firstDay != null &&
@@ -331,7 +330,7 @@ final class EntryBookkeeping {
   /// (`EntryCommands.addSettlement`), [back] when they come back from the trash or an
   /// undo on the days the book held them on. A refund among them whose
   /// spending is among them too is checked against that spending as
-  /// written (D126). A refund of [backDated] keeps a day before its
+  /// written. A refund of [backDated] keeps a day before its
   /// spending's. Shares are checked by replaying the trades afterwards.
   void check(
     Iterable<Entry> entries, {
@@ -408,7 +407,7 @@ final class EntryBookkeeping {
   /// [e], just deleted today, stamped [since] by the trash's count
   /// ([CommandContext.stampTrash]), as the trash keeps it: in its place
   /// written, with the day it let go, and for a refund its spending's day
-  /// ([Trashed.spentOn], review 68 #1), the spending found in the book or
+  /// ([Trashed.spentOn]), the spending found in the book or
   /// [among] those deleted with it.
   Trashed trashed(
     Entry e,
@@ -430,7 +429,7 @@ final class EntryBookkeeping {
 
   /// [back] as it may come back: an entry linked to a recurring item
   /// whose day another entry has booked since comes back unlinked, the
-  /// hand entry it was, so the day is not booked twice (review 73 #3a).
+  /// hand entry it was, so the day is not booked twice.
   List<Entry> unlinkedWhereBooked(List<Entry> back) => [
     for (final e in back) _bookedElsewhere(e) ? _unlinked(e) : e,
   ];
@@ -441,7 +440,7 @@ final class EntryBookkeeping {
     // Out of the book, the day it stood for is the one its deletion kept.
     final day = letGoOf({e.id})[e.id] ?? dayOf(e.date);
     // Exception to as-of-today: a booking dated ahead books its day too.
-    // Its item's bookings alone, not the whole book (review 111, R111-1).
+    // Its item's bookings alone, not the whole book.
     return _entries
         .ofRecurring(id)
         .any((o) => o.id != e.id && _recurringService.dueDayOf(o) == day);
@@ -453,8 +452,8 @@ final class EntryBookkeeping {
   /// [check] for [back], coming back from the trash or an undo, telling a
   /// refusal through [CommandContext.report]; false when refused.
   /// A refund comes back on a day before its spending's only when it was
-  /// already so when deleted, or deleted before that was kept (review 68
-  /// #1): one the spending moved past while it was in the trash is
+  /// already so when deleted, or deleted before that was kept:
+  /// one the spending moved past while it was in the trash is
   /// refused with [RefundBeforeSpending].
   bool tryCheck(List<Entry> back) {
     final spentOn = {
@@ -467,7 +466,7 @@ final class EntryBookkeeping {
           if (spentOn[e.id] case final was)
             if (was == null || dayOf(e.date).isBefore(dayOf(was))) e.id,
     };
-    // Not linked again to a day booked since (review 73 #3a).
+    // Not linked again to a day booked since.
     back.setAll(0, unlinkedWhereBooked(back));
     try {
       check(back, back: true, backDated: backDated);
@@ -486,7 +485,7 @@ final class EntryBookkeeping {
   /// one the change left as it was.
   void replayOrUndo(void Function() undo, {bool trades = true}) {
     if (trades) {
-      // Only the stocks whose trades changed (review 93, R93-2).
+      // Only the stocks whose trades changed.
       try {
         _holdings.replayChanged(_entries, today: _context.today);
       } on OversoldTrade catch (short) {

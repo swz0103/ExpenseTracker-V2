@@ -12,7 +12,7 @@
 - 大字：手機字級調大時，整頁連圖示、按鈕、間距、卡片一起放大（`page_zoom.dart`）。
 - 地標與國旗（`places/`）：26 個地方各一張小景和一面旗，全部用程式畫，跟著深淺色換色；`SceneView` 寬的那種把字的位置空出來。
 - 顯示：金額與日期怎麼寫、怎麼念（`display/`），狀態徽章的樣子（`status_look.dart`）。
-- 表單的離開規則 `EditGuard`（[D83](../../docs/decisions.md#d83)：有改動先問「要捨棄修改嗎？」）、設定搜尋的 `SettingTopic` 與 `Findable`、底部提示 `showNoteAnywhere`（`feedback.dart`）、測試找控制項用的 `keys.dart`。
+- 表單的離開規則 `EditGuard`（有改動先問「要捨棄修改嗎？」）、設定搜尋的 `SettingTopic` 與 `Findable`、底部提示 `showNoteAnywhere`（`feedback.dart`）、測試找控制項用的 `keys.dart`。
 - 全 App 共用的用詞：`words/`（狀態、進度、完成提示）。
 
 ## 對外入口

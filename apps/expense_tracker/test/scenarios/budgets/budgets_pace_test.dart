@@ -6,8 +6,8 @@ import '../../support/places.dart';
 import '../../support/seeded_book.dart' show emptyBook, startBudgets;
 
 /// 預算管理's figures: an allowance's ring is read as 已用 and a percent,
-/// and a month gone by says how much of the budget it 用了 (review 16:
-/// progress semantics and percent call sites, the budget pace).
+/// and a month gone by says how much of the budget it 用了 (progress semantics
+/// and percent call sites, the budget pace).
 void main() {
   setUp(
     () => startBudgets = const [Budget(allSpending, 10000), Budget('飲食', 4000)],

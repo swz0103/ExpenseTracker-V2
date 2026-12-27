@@ -61,9 +61,9 @@ void main() {
   });
 
   // Every AppColors colour that words are written in, on every ground
-  // words sit on, both themes: 4.5:1 for body text (review 55 #4). track
-  // is a ground for bars, not words, and faint only waits to be typed
-  // (review 41 #4), so neither is held here.
+  // words sit on, both themes: 4.5:1 for body text. track
+  // is a ground for bars, not words, and faint only waits to be typed,
+  // so neither is held here.
   const words = <String, Shade>{
     'ink': AppColors.ink,
     'muted': AppColors.muted,
@@ -97,7 +97,7 @@ void main() {
       expect(faults, isEmpty, reason: faults.join('\n'));
     });
   }
-  test('wordsOn never takes the worse of its two inks (review 65 #4)', () {
+  test('wordsOn never takes the worse of its two inks', () {
     // Greys, warm and cool tones from black to white: on a mid-tone where
     // neither reaches 4.5, the better ink is taken.
     const dark = Color(0xFF0F1A1F), white = Color(0xFFFFFFFF);

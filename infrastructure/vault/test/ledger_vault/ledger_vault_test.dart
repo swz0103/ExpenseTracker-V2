@@ -128,7 +128,7 @@ void main() {
     },
   );
 
-  group('a damaged database (D94)', () {
+  group('a damaged database', () {
     const damaged = StorageUnavailable(StorageProblem.damaged);
 
     setUp(() {
@@ -226,7 +226,7 @@ void main() {
     }
 
     /// A ledger with records and, beside them, the journal of postings
-    /// a version before D174 kept.
+    /// an older version kept.
     Future<void> withJournal() async {
       final (open, _) = await vault.create(password);
       keepOne(open);
@@ -291,7 +291,7 @@ void main() {
     );
 
     test('a book made again that fails before it is put in place leaves '
-        'the file as it was, to be made again later (D113)', () async {
+        'the file as it was, to be made again later', () async {
       await withJournal();
       await vault.noteJournalDamaged();
       final before = vault.databaseFile.readAsBytesSync();
@@ -330,7 +330,7 @@ void main() {
 
     test('making it again that keeps failing before it is put in place '
         'gives up after salvageTries in a launch, the book set aside as '
-        'damaged (review 28)', () async {
+        'damaged', () async {
       await withJournal();
       await vault.noteJournalDamaged();
       final before = vault.databaseFile.readAsBytesSync();
@@ -358,7 +358,7 @@ void main() {
     });
 
     test('a disk full is not counted against salvageTries: a fourth try, '
-        'once there is room, opens the book (review 29)', () async {
+        'once there is room, opens the book', () async {
       await withJournal();
       await vault.noteJournalDamaged();
       final before = vault.databaseFile.readAsBytesSync();
@@ -390,8 +390,7 @@ void main() {
     });
 
     test('a staging database the disk fills (SQLITE_FULL) is not counted '
-        'against salvageTries either: a fourth try is still made '
-        '(review 30)', () async {
+        'against salvageTries either: a fourth try is still made', () async {
       // The staging database may hold 16 pages of 4096 bytes; the book
       // holds 200 records of 1000 characters, about 50 pages.
       final capped = LedgerVault(
@@ -435,46 +434,43 @@ void main() {
       expect(opened.store.count, 200);
     });
 
-    test(
-      'making the book again as it opens, failed for want of room, is '
-      'told to salvageFailed each time, the opening failing (WP11-E)',
-      () async {
-        // The staging database may hold 16 pages of 4096 bytes; the book
-        // holds 200 records of 1000 characters, about 50 pages.
-        final told = <Object>[];
-        final capped = LedgerVault(
-          vault.directory,
-          codec: codec,
-          stagingPageLimit: 16,
-          salvageFailed: (error, _) => told.add(error),
+    test('making the book again as it opens, failed for want of room, is '
+        'told to salvageFailed each time, the opening failing', () async {
+      // The staging database may hold 16 pages of 4096 bytes; the book
+      // holds 200 records of 1000 characters, about 50 pages.
+      final told = <Object>[];
+      final capped = LedgerVault(
+        vault.directory,
+        codec: codec,
+        stagingPageLimit: 16,
+        salvageFailed: (error, _) => told.add(error),
+      );
+      final (open, _) = await capped.create(password);
+      for (var i = 0; i < 200; i++) {
+        open.store.write((w) => w.put('note', '$i', 'x' * 1000));
+      }
+      open.close();
+      await capped.noteJournalDamaged();
+      for (var i = 1; i <= 2; i++) {
+        await expectLater(
+          capped.unlockWithPassword(password),
+          throwsA(predicate<Object>(isNoSpace, 'no space')),
         );
-        final (open, _) = await capped.create(password);
-        for (var i = 0; i < 200; i++) {
-          open.store.write((w) => w.put('note', '$i', 'x' * 1000));
-        }
-        open.close();
-        await capped.noteJournalDamaged();
-        for (var i = 1; i <= 2; i++) {
-          await expectLater(
-            capped.unlockWithPassword(password),
-            throwsA(predicate<Object>(isNoSpace, 'no space')),
-          );
-          expect(told, hasLength(i));
-          expect(isNoSpace(told.last), isTrue);
-        }
-        // Made again with room: nothing more told.
-        final opened = await LedgerVault(
-          vault.directory,
-          codec: codec,
-          salvageFailed: (error, _) => told.add(error),
-        ).unlockWithPassword(password);
-        addTearDown(opened.close);
-        expect(told, hasLength(2));
-      },
-    );
+        expect(told, hasLength(i));
+        expect(isNoSpace(told.last), isTrue);
+      }
+      // Made again with room: nothing more told.
+      final opened = await LedgerVault(
+        vault.directory,
+        codec: codec,
+        salvageFailed: (error, _) => told.add(error),
+      ).unlockWithPassword(password);
+      addTearDown(opened.close);
+      expect(told, hasLength(2));
+    });
 
     test('a note that cannot be let go of on opening is told to '
-        'noteFailed, and the book opens (review 29)', () async {
+        'noteFailed, and the book opens', () async {
       await withJournal();
       await vault.noteJournalDamaged();
       final told = <(KeptNote, Object)>[];
@@ -494,7 +490,7 @@ void main() {
     });
 
     test('a note that cannot be let go of once the book is made again '
-        'still says Salvaged, and the book opens (review 28)', () async {
+        'still says Salvaged, and the book opens', () async {
       await withJournal();
       await vault.noteJournalDamaged();
       final made = await IOOverrides.runWithIOOverrides(
@@ -520,7 +516,7 @@ void main() {
     });
 
     test('a book whose old journal is found damaged is made again from the '
-        'records, which are all kept, with no journal (D102)', () async {
+        'records, which are all kept, with no journal', () async {
       await withJournal();
       await spoil('posting');
       final spoiled = vault.databaseFile.readAsBytesSync();
@@ -530,55 +526,54 @@ void main() {
       expect(opened.store.rows().single.id, 'cash');
       expect(opened.store.holdsJournal, isFalse, reason: 'made without it');
       expect(opened.store.integrityCheck(), 'ok');
-      // The old file kept as it was, to send for a look (review 18).
+      // The old file kept as it was, to send for a look.
       expect(vault.damagedCopies().single.readAsBytesSync(), spoiled);
     });
 
-    test(
-      'a book made again stands at the revision it had (review 26)',
-      () async {
-        final (open, _) = await vault.create(password);
-        for (var i = 0; i < 4; i++) {
-          open.store.write((w) => w.put('entry', 'n$i', '{}'));
-        }
-        expect(open.store.revision, 4);
-        open.close();
-        expect(await vault.salvage(await keysNow()), isA<Salvaged>());
-        final opened = await vault.unlockWithPassword(password);
-        addTearDown(opened.close);
-        // The same book under the same keys: still 4, not 1.
-        expect(opened.store.revision, 4);
-      },
-    );
-
-    test('books made again keep the newest two old files once the last '
-        'has opened, and every one set aside since the book last opened '
-        '(review 18, review 25)', () async {
-      await withJournal();
-      for (var i = 0; i < 3; i++) {
-        expect(await vault.salvage(await keysNow()), isA<Salvaged>());
+    test('a book made again stands at the revision it had', () async {
+      final (open, _) = await vault.create(password);
+      for (var i = 0; i < 4; i++) {
+        open.store.write((w) => w.put('entry', 'n$i', '{}'));
       }
-      // Not one let go before the book made again has opened.
-      expect(vault.damagedCopies(), hasLength(3));
-      (await vault.unlockWithPassword(password)).close();
-      // All three were set aside since the book last opened: kept.
-      expect(vault.damagedCopies(), hasLength(3));
+      expect(open.store.revision, 4);
+      open.close();
       expect(await vault.salvage(await keysNow()), isA<Salvaged>());
       final opened = await vault.unlockWithPassword(password);
       addTearDown(opened.close);
-      expect(opened.store.rows().single.id, 'cash');
-      // Four; the two oldest, set aside before the last opening, let go.
-      expect(
-        [for (final f in vault.damagedCopies()) f.uri.pathSegments.last],
-        [
-          'ledger-damaged-n000003-2026-11-24T09-58-50.000Z.db',
-          'ledger-damaged-n000004-2026-11-24T09-58-50.000Z.db',
-        ],
-      );
+      // The same book under the same keys: still 4, not 1.
+      expect(opened.store.revision, 4);
     });
 
+    test(
+      'books made again keep the newest two old files once the last '
+      'has opened, and every one set aside since the book last opened',
+      () async {
+        await withJournal();
+        for (var i = 0; i < 3; i++) {
+          expect(await vault.salvage(await keysNow()), isA<Salvaged>());
+        }
+        // Not one let go before the book made again has opened.
+        expect(vault.damagedCopies(), hasLength(3));
+        (await vault.unlockWithPassword(password)).close();
+        // All three were set aside since the book last opened: kept.
+        expect(vault.damagedCopies(), hasLength(3));
+        expect(await vault.salvage(await keysNow()), isA<Salvaged>());
+        final opened = await vault.unlockWithPassword(password);
+        addTearDown(opened.close);
+        expect(opened.store.rows().single.id, 'cash');
+        // Four; the two oldest, set aside before the last opening, let go.
+        expect(
+          [for (final f in vault.damagedCopies()) f.uri.pathSegments.last],
+          [
+            'ledger-damaged-n000003-2026-11-24T09-58-50.000Z.db',
+            'ledger-damaged-n000004-2026-11-24T09-58-50.000Z.db',
+          ],
+        );
+      },
+    );
+
     test('the clock set back never lets go of the newest copy: copies go '
-        'by their number, not their time (review 25)', () async {
+        'by their number, not their time', () async {
       var at = DateTime.utc(2026, 11, 24, 10);
       vault = LedgerVault(
         Directory('${directory.path}/ledger'),
@@ -606,7 +601,7 @@ void main() {
     });
 
     test('copies named before numbers come first, and the next is '
-        'numbered after the highest (review 25)', () async {
+        'numbered after the highest', () async {
       await made();
       final named = Directory('${directory.path}/ledger');
       for (final old in [
@@ -727,7 +722,7 @@ void main() {
   });
 
   test('a ledger adopted leaves no note of a journal found damaged before '
-      'it (review 18)', () async {
+      'it', () async {
     final source = LedgerVault(
       Directory('${directory.path}/source'),
       codec: codec,
@@ -742,7 +737,7 @@ void main() {
   });
 
   test('a write is kept when its note cannot be written; the failure is '
-      'told (review 18)', () async {
+      'told', () async {
     final failed = <(KeptNote, Object)>[];
     final noting = LedgerVault(
       Directory('${directory.path}/noting'),
@@ -777,7 +772,7 @@ void main() {
   });
 
   test('the databases kept beside the ledger are listed and taken away '
-      'one by one, never the ledger itself (review 22 finding 2)', () async {
+      'one by one, never the ledger itself', () async {
     final (open, _) = await vault.create(password);
     addTearDown(open.close);
     final dir = vault.directory.path;
@@ -893,7 +888,7 @@ void main() {
       );
     });
 
-    test('WP4-B3: a restore gives the book a new lineage, each time, kept '
+    test('a restore gives the book a new lineage, each time, kept '
         'as it opens again', () async {
       BookLineage.ensure(source.store);
       final made = source.store.meta(BookLineage.key);
@@ -913,7 +908,7 @@ void main() {
     });
 
     test('a restored book goes on, one further, from the higher of the '
-        'revision it was filled to and the one before it (D115)', () async {
+        'revision it was filled to and the one before it', () async {
       // Filled with one counted write: 1; nothing known before: 1 + 1.
       final fresh = await target.restore(
         source.keys,
@@ -946,8 +941,7 @@ void main() {
     });
 
     test('a restore over the same book goes on from the one it replaces, '
-        'read with the backup\'s keys; another book\'s is not read '
-        '(review 28)', () async {
+        'read with the backup\'s keys; another book\'s is not read', () async {
       final here = await target.restore(
         source.keys,
         (staging) async =>

@@ -19,8 +19,8 @@ import 'package:vault/ledger_vault.dart';
 
 import '../../../scenarios/ledger/review/awkward_book.dart' show keptFile;
 
-/// Book step 9 (D153): a book of version 8 holding the old shapes of
-/// JRN-01, 02, 05 and 09 has those it can put right put right once, at
+/// Book step 9: a book of version 8 holding the old shapes
+/// has those the step can put right put right once, at
 /// the rates of their own day, with what was done kept; those with no
 /// rate of their day, and every other shape, are left as they were.
 void main() {
@@ -70,7 +70,7 @@ void main() {
         row({'id': 'c-food', 'name': '飲食', 'icon': 'food', 'color': 1}),
       );
       for (final e in [
-        // JRN-01: US$100 of spending on a day with a board.
+        // US$100 of spending on a day with a board.
         {
           'id': 'bare',
           'date': '2026-09-13',
@@ -79,7 +79,7 @@ void main() {
           'account': 'usd',
           'categoryId': 'c-food',
         },
-        // JRN-01 on a day with no board: left for the person.
+        // Foreign spending on a day with no board: left for the person.
         {
           'id': 'bare-later',
           'date': '2026-09-14',
@@ -88,7 +88,7 @@ void main() {
           'account': 'usd',
           'categoryId': 'c-food',
         },
-        // JRN-02: NT$32,000 into the US$ account, nothing said arrived.
+        // NT$32,000 into the US$ account, nothing said arrived.
         {
           'id': 'across',
           'date': '2026-09-13',
@@ -97,7 +97,7 @@ void main() {
           'account': 'bank',
           'to': 'usd',
         },
-        // JRN-05: US$10 out with a fee of US$5.
+        // US$10 out with a fee of US$5.
         {
           'id': 'fee',
           'date': '2026-09-13',
@@ -108,7 +108,7 @@ void main() {
           'fee': 500,
           'received': 320,
         },
-        // JRN-09: spending on an account the book does not keep.
+        // Spending on an account the book does not keep.
         {
           'id': 'gone',
           'date': '2026-09-20',
@@ -132,7 +132,7 @@ void main() {
     });
   }
 
-  test('JRN-01, 02, 05 and 09 are put right at their own day\'s rate, '
+  test('05 and 09 are put right at their own day\'s rate, '
       'once, and kept to show', () async {
     writeBook();
     final ledger = await load();
@@ -140,15 +140,15 @@ void main() {
     final market = ledger.marketData;
     final day = DateTime.utc(2026, 9, 13);
 
-    // JRN-01: US$100 at 32 is NT$3,200, as 記一筆 works it out.
+    // US$100 at 32 is NT$3,200, as 記一筆 works it out.
     expect(of('bare').home, 3200);
     expect(of('bare').home, market.toHomeOn(10000, 'USD', day));
     // No board of Sep 14: left as it was, for the person.
     expect(of('bare-later').home, isNull);
-    // JRN-02: what NT$32,000 buys at the selling rate.
+    // What NT$32,000 buys at the selling rate.
     expect(of('across').received, market.convertOn(32000, 'TWD', 'USD', day));
     expect(of('across').received, isNotNull);
-    // JRN-05: the transfer keeps no fee; the US$5 is spending of its own,
+    // The transfer keeps no fee; the US$5 is spending of its own,
     // NT$160, under the fee's category.
     expect(of('fee').fee, 0);
     final fee = of('fee-fee');
@@ -156,8 +156,8 @@ void main() {
       (fee.type, fee.amount, fee.account, fee.home, fee.category),
       (EntryType.expense, 500, 'usd', 160, feeCategory),
     );
-    // JRN-09: on the archived 找不到的帳戶, an empty NT$ bank account
-    // outside net worth (R112-1).
+    // On the archived 找不到的帳戶, an empty NT$ bank account
+    // outside net worth.
     expect(of('gone').account, missingAccountId);
     final missing = ledger.account(missingAccountId);
     expect(
@@ -271,7 +271,7 @@ void main() {
     );
   });
 
-  group('reviews 112 and 114', () {
+  group('what the first releases of step 9 left', () {
     final today = DateTime.utc(2026, 10, 4);
     String row(Map<String, Object?> json, {int v = 2}) =>
         jsonEncode({...json, '_v': v});
@@ -321,8 +321,8 @@ void main() {
         w.put('entry', e['id']! as String, row(e));
 
     /// The kept book of every old shape (awkward_book.dart), the boards
-    /// of their days, and the records of JRN-09 of every kind: income,
-    /// a transfer out of and into an account not kept, one between two
+    /// of their days, and the records naming no kept account of every kind:
+    /// income, a transfer out of and into an account not kept, one between two
     /// such accounts, and records naming an account set aside.
     void everyShape(RowWriter w) {
       final kept =
@@ -359,7 +359,7 @@ void main() {
           'account': 'bank',
           'to': 'closed2',
         },
-        // R114-1: across currencies, into and out of a foreign account,
+        // Across currencies, into and out of a foreign account,
         // on a day with a board; one with a foreign fee.
         {
           'id': 'gone-usd-in',
@@ -409,8 +409,8 @@ void main() {
       );
     }
 
-    test('R112-1, R114-1: net worth is what it was before the steps, on a '
-        'book of every old shape; only what JRN-02 now says arrived between '
+    test('net worth is what it was before the steps, on a '
+        'book of every old shape; only what is now said to have arrived between '
         'two accounts the book keeps changes it, as put right', () async {
       final (before, written) = await openBook(everyShape, bookVersion);
       final (after, _) = await openBook(everyShape, 8);
@@ -421,7 +421,7 @@ void main() {
       expect({
         for (final f in after.settings.autoFixes) f.kind,
       }, AutoFixKind.values.toSet());
-      // A record moved is moved and nothing more (R114-1); every other
+      // A record moved is moved and nothing more; every other
       // fix is of a record naming only accounts the book keeps.
       final moved = {
         for (final f in after.settings.autoFixes)
@@ -446,7 +446,7 @@ void main() {
         {for (final id in received.keys) after.entries.byId(id)!.to},
         {'jpy'},
       );
-      // The book as it was, with only what JRN-02 put right said by hand.
+      // The book as it was, with only what arrived said by hand.
       final (said, _) = await openBook((w) {
         everyShape(w);
         for (final MapEntry(key: id, value: got) in received.entries) {
@@ -471,7 +471,7 @@ void main() {
     });
 
     test(
-      'R112-1: with nothing JRN-02 to put right, net worth is exactly '
+      'with no arrival to put right, net worth is exactly '
       'what it was (the probe: NT\$7,000 out of an account not kept)',
       () async {
         void book(RowWriter w) {
@@ -505,7 +505,7 @@ void main() {
     );
 
     test(
-      'R112-3: an account set aside is not missing, its records left '
+      'an account set aside is not missing, its records left '
       'as they were; one not kept is moved, the account it named kept',
       () async {
         void book(RowWriter w) {
@@ -563,7 +563,7 @@ void main() {
       },
     );
 
-    test('R112-7: a transfer between two accounts not kept is left as it '
+    test('a transfer between two accounts not kept is left as it '
         'was, listed; never a transfer to itself', () async {
       void book(RowWriter w) {
         bank(w);
@@ -602,7 +602,7 @@ void main() {
     });
 
     test(
-      'R112-6: the fee taken out of a transfer takes its category with '
+      'the fee taken out of a transfer takes its category with '
       'it, kept by id or by name alike; a loan\'s repayment keeps it',
       () async {
         void book(RowWriter w) {
@@ -750,7 +750,7 @@ void main() {
       expect(own.account(missingAccountId).inNetWorth, isTrue);
     });
 
-    // Review 114: a record step 9 moves is moved and nothing more, and
+    // A record step 9 moves is moved and nothing more, and
     // step 11 takes off what the releases before said arrived on one.
     void usdBook(RowWriter w) {
       bank(w);
@@ -819,7 +819,7 @@ void main() {
       ('into a kept US\$ account', 'old-usd', 'usd', 724000),
       ('out of a kept US\$ account', 'usd', 'old-usd', 272500),
     ]) {
-      test('R114-1: a transfer $way from or to an account not kept is moved '
+      test('a transfer $way from or to an account not kept is moved '
           'and nothing more: what arrived is not worked out, net worth as '
           'it was (the probe)', () async {
         void book(RowWriter w) {
@@ -859,7 +859,7 @@ void main() {
       });
     }
 
-    test('R114-1: moved records keep their figures, of the same currency '
+    test('moved records keep their figures, of the same currency '
         'and across, with a foreign fee', () async {
       void book(RowWriter w) {
         usdBook(w);
@@ -906,7 +906,7 @@ void main() {
     });
 
     /// A book as step 9 of [release] (1: no account named kept, 找不到的帳戶
-    /// in net worth; 2: as review 112 left it) left it, at the version that
+    /// in net worth; 2: out of it) left it, at the version that
     /// release brought it to: the transfers moved, and what arrived worked
     /// out on [repaired] as if NT\$ had been sent or had arrived.
     void throughStep9(
@@ -950,7 +950,7 @@ void main() {
     }
 
     for (final release in [1, 2]) {
-      test('R114-1 step 11: a book through release $release of step 9 has '
+      test('step 11: a book through release $release of step 9 has '
           'what arrived on its moved records taken off, the fix with it; '
           'net worth as before the step; once', () async {
         // What release $release wrote: US$7,000 into `usd` said to have
@@ -1022,7 +1022,7 @@ void main() {
       });
     }
 
-    test('R114-1 step 11: a record the person changed since, one moved '
+    test('step 11: a record the person changed since, one moved '
         'back, and what arrived between kept accounts are left; one in the '
         'trash is put right there', () async {
       final edited = transfer(
@@ -1057,7 +1057,7 @@ void main() {
         entry(w, reNamed);
         entry(w, kept);
         w.put('trash', 'trashed', row({'on': '2026-10-02', 'entry': trashed}));
-        // JRN-02 put right between kept accounts: no move beside it.
+        // What arrived put right between kept accounts: no move beside it.
         final fixes = autoFixesKept(
           jsonEncode({
             'fixes': [
@@ -1099,7 +1099,7 @@ void main() {
       );
     });
 
-    // Review 115: a month folded between the opening that ran step 9 and
+    // A month folded between the opening that ran step 9 and
     // the one that runs step 11 keeps no board of the record's day.
     /// The board as an opening leaves it: September's days kept, or folded
     /// into one row of its last figure, and today's board.
@@ -1137,7 +1137,7 @@ void main() {
 
     for (final folded in [false, true]) {
       final month = folded ? 'folded since' : 'kept by day';
-      test('R115-1 step 11: what arrived on a moved record of a month '
+      test('step 11: what arrived on a moved record of a month '
           '$month is taken off, the fix with it; net worth 724,000 (the '
           'probe)', () async {
         final closing = transfer(
@@ -1183,7 +1183,7 @@ void main() {
       });
     }
 
-    test('R115-1 step 11: a value the person changed is left while the '
+    test('step 11: a value the person changed is left while the '
         'board of its day is kept; once the month is folded, the fixes '
         'and the account not kept are the mark', () async {
       final edited = transfer(
@@ -1216,7 +1216,7 @@ void main() {
     });
   });
 
-  group('R112-5: a large book is brought up on a worker', () {
+  group('a large book is brought up on a worker', () {
     /// [writeBook]'s book with [plain] more NT\$ entries, so it holds
     /// more rows than a book read here, and one entry whose row reads
     /// but makes no entry (no day): step 9 notes it and leaves it.
@@ -1318,7 +1318,7 @@ void main() {
       expect(rowsOf(s), before);
       expect(s.meta(EncryptedDatabase.bookVersionKey), 8);
       expect(s.isOpen, isTrue);
-      // What the steps before it noted there is not lost with it (R116-6).
+      // What the steps before it noted there is not lost with it.
       expect([
         for (final (_, words) in ErrorLog.instance.entries.take(
           ErrorLog.instance.entries.length - logged,
@@ -1327,10 +1327,10 @@ void main() {
       ], contains(startsWith(ErrorSteps.oldShapes)));
     });
 
-    // Review 117, R117-2: a damaged page met there is told as damage, as
+    // A damaged page met there is told as damage, as
     // it was before what the steps noted came back with a throw, so the
     // book's damage handling runs: here, with no keys to make it again
-    // from its records, it is set aside whole (D94).
+    // from its records, it is set aside whole.
     test('a damaged page met there is told as damage, and the book is set '
         'aside', () async {
       writeLarge(2100);
@@ -1384,7 +1384,7 @@ void main() {
       addTearDown(kept.close);
       expect(rowsOf(kept), before);
       expect(kept.meta(EncryptedDatabase.bookVersionKey), 8);
-      // What the steps before it noted there is kept still (R116-6).
+      // What the steps before it noted there is kept still.
       expect(noted(), greaterThan(notedBefore));
     });
   });

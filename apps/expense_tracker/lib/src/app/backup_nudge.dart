@@ -13,7 +13,7 @@ import '../features/backup/model/phone_backup.dart';
 import '../features/overview/model/overview_settings.dart';
 import 'platform_services.dart';
 
-/// 總覽's reminder that no backup is on (UX-02): the ledger is only on
+/// 總覽's reminder that no backup is on: the ledger is only on
 /// this phone until Google Drive or a folder is chosen. A row as the
 /// cards falling due have, a tap opening 備份與還原 ([onOpen]) and a cross
 /// closing it for good; it goes by itself once either way is on. Not
@@ -59,7 +59,7 @@ class BackupNudge extends StatelessWidget {
   /// told: the app cannot back up (the preview), or the backup settings'
   /// sealed part did not open ([unread]: the Keystore busy at the start),
   /// as the folder chosen is in it, and an unread one is not a folder
-  /// never chosen (review 120 LOW-2).
+  /// never chosen.
   static bool? backupOn({
     DriveSync? drive,
     PhoneBackup? phone,

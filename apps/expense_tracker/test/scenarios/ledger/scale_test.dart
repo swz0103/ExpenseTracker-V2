@@ -138,7 +138,7 @@ void main() {
       for (var k = 0; k < 36; k++) DateTime.utc(today.year, today.month - k),
     ];
     // Each step's time against its limit, judged together; over one, the
-    // steps are timed once more on a book opened afresh (R136-3).
+    // steps are timed once more on a book opened afresh.
     await timingGate('scale', () async {
       final timings = <String, Bound>{};
       T timed<T>(String name, T Function() work, {required int under}) {

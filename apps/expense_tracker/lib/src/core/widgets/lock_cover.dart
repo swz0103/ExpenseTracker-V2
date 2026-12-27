@@ -11,7 +11,7 @@ import 'package:design/theme.dart';
 /// seen (the lock gate says when). What is under it then takes no taps
 /// and is not read out. Put above every route (MaterialApp's builder).
 /// [note], when there is one, says under the mark why it stays (a lock
-/// that waits for a reset of the keys, review 141 LOW-4).
+/// that waits for a reset of the keys).
 class LockCover extends StatelessWidget {
   const LockCover({
     super.key,

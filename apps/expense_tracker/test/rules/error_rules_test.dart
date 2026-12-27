@@ -91,7 +91,7 @@ void main() {
     }
   });
 
-  // D84: no technical words reach the person. An error becomes words only
+  // No technical words reach the person. An error becomes words only
   // in core/messages/problem_messages.dart (describeProblem, problemNote,
   // failureNote), which never say the error itself.
   final source = [...Layout.screenFiles()];
@@ -146,7 +146,7 @@ void main() {
     expect(said, isEmpty, reason: 'Say it with problemNote or failureNote');
   });
 
-  // SEC-04: the log keeps an Error's own words, cleaned of numbers,
+  // The log keeps an Error's own words, cleaned of numbers,
   // quotes, paths and what is not plain ASCII, so an English name put
   // into them (an account, a payee, a stock's code) would stay in what
   // the person copies out of 診斷紀錄. The words of an Error, a fault and
@@ -157,8 +157,7 @@ void main() {
     expect(carried(_allSource()), isEmpty, reason: _carriedReason);
   });
 
-  test('the types whose words the rule reads are those the log keeps '
-      '(review 133 MED-1)', () {
+  test('the types whose words the rule reads are those the log keeps', () {
     // Read from ErrorLog.describe and the classes beneath AppFault and
     // Error, so a fault named otherwise is not missed.
     expect(
@@ -205,7 +204,7 @@ void main() {
   });
 
   test('the finder sees faults named otherwise, words joined with +, and '
-      'what a fault\'s toString puts in (review 133 MED-1)', () {
+      'what a fault\'s toString puts in', () {
     final dir = Directory.systemTemp.createTempSync('r133');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -259,8 +258,7 @@ void main() {
     ]);
   });
 
-  test('the finder sees words handed over in a variable (review 133 '
-      'MED-1)', () {
+  test('the finder sees words handed over in a variable', () {
     final dir = Directory.systemTemp.createTempSync('r133v');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -285,7 +283,7 @@ void main() {
   });
 
   test('the finder sees words handed to the log, to Future.error, to any '
-      'Error and to a kept type in a variable (review 135 LOW-2)', () {
+      'Error and to a kept type in a variable', () {
     final dir = Directory.systemTemp.createTempSync('r135');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -321,7 +319,7 @@ void main() {
 
   test('the finder sees an error handed to completeError or Future.error '
       'in a variable, and a caught error\'s name given to an Error as its '
-      'words (review 141 LOW-6)', () {
+      'words', () {
     final dir = Directory.systemTemp.createTempSync('r141');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -346,7 +344,7 @@ void main() {
   });
 
   test('the finder sees an error handed to a stream\'s addError in a '
-      'variable (review 143 LOW-6)', () {
+      'variable', () {
     final dir = Directory.systemTemp.createTempSync('r143');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -366,7 +364,7 @@ void main() {
   });
 
   test('the finder sees an error handed to Stream.error or a zone\'s '
-      'handleUncaughtError in a variable (review 147 LOW-3)', () {
+      'handleUncaughtError in a variable', () {
     final dir = Directory.systemTemp.createTempSync('r147');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/x.dart')
@@ -424,7 +422,7 @@ const _elsewhere = <String>{
 };
 
 const _carriedReason =
-    "Put no data into an error's words (SEC-04): say a count, or mark the "
+    "Put no data into an error's words: say a count, or mark the "
     'line "// Exception to error data: <why>"';
 
 /// Every Dart file of the app, its modules and its packages.
@@ -488,7 +486,7 @@ Set<String> _beneath(Set<String> roots) {
 }
 
 /// The types whose words the error log keeps, read from what keeps them
-/// (one source, review 133 MED-1): each type `ErrorLog.describe` keeps
+/// (one source): each type `ErrorLog.describe` keeps
 /// words of (`CsvFormatException`'s message, `_ownPackages`'s, `AppFault`,
 /// `Error`), and every class of the source beneath one, whatever it is
 /// named.
@@ -735,7 +733,7 @@ bool _fixedArgument(String argument, {bool caught = true}) {
   // name alone (the rule reads no types): one of these names holding a
   // String would pass, so they are kept for caught errors
   // (docs/conventions.md). An Error is built with words, never with a
-  // caught error: there it counts as words (review 141 LOW-6).
+  // caught error: there it counts as words.
   if (caught && RegExp(r'^(?:error|cause|e|err)$').hasMatch(value)) {
     return true;
   }
@@ -807,9 +805,9 @@ Iterable<int> _carriedIn(String source) sync* {
 /// Words handed over in a variable or a call: an Error (`…Error(`) or a
 /// kept type that takes words ([_takesWords]) built with anything but
 /// fixed words ([_fixedArgument]), the error handed to `completeError`,
-/// a stream's `addError` (review 143 LOW-6), `Future.error` (review 141
-/// LOW-6), `Stream.error` or a zone's `handleUncaughtError` (review 147
-/// LOW-3), and a thrown variable (`throw message;`, `throw (message);`).
+/// a stream's `addError`, `Future.error`,
+/// `Stream.error` or a zone's `handleUncaughtError`,
+/// and a thrown variable (`throw message;`, `throw (message);`).
 final RegExp _passed = RegExp(
   r'''(?<![\w.'"$])(?:(?<error>[A-Z]\w*Error)|'''
   '${(_takesWords.toList()..sort()).join('|')}'

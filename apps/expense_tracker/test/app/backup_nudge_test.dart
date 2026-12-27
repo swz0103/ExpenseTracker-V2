@@ -1,4 +1,4 @@
-// UX-02: a new ledger has no backup, and 總覽 says so until one is set
+// A new ledger has no backup, and 總覽 says so until one is set
 // up or the reminder is closed; nothing promises a backup that is not on.
 import 'dart:io';
 
@@ -114,7 +114,7 @@ void main() {
     expect(find.text(BackupWords.nudgeTitle), findsNothing);
   });
 
-  testWidgets('LOW-2 (review 120): a folder the Keystore could not open at '
+  testWidgets('a folder the Keystore could not open at '
       'the start is not taken for none chosen', (tester) async {
     final folder = Directory.systemTemp.createTempSync('nudge-');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -149,7 +149,7 @@ void main() {
     expect(again.phoneFolder, 'content://tree/backups');
   });
 
-  testWidgets('LOW-4 (review 124): a Keystore key gone for good does not '
+  testWidgets('a Keystore key gone for good does not '
       'hide the reminder: the folder is to be chosen again', (tester) async {
     final folder = Directory.systemTemp.createTempSync('nudge-gone-');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -162,7 +162,7 @@ void main() {
       first.phoneFolderSet('content://tree/backups', name: '備份');
       await first.saved;
       keystore.gone = true;
-      // Review 127 LOW-1: one start with the key gone keeps the file
+      // One start with the key gone keeps the file
       // aside and reads as one refused; the second gives it up.
       final first_ = BackupSettings();
       await first_.keepIn(filesOf(first_));
@@ -193,7 +193,7 @@ void main() {
     });
   });
 
-  test('LOW-4 (review 124): only the Keystore\'s key-invalidated is a key '
+  test('only the Keystore\'s key-invalidated is a key '
       'gone for good', () {
     expect(
       StateFiles.keyGone(PlatformException(code: 'key-invalidated')),
@@ -203,7 +203,7 @@ void main() {
     expect(StateFiles.keyGone(StateError('keystore busy')), isFalse);
   });
 
-  test('LOW-3 (review 120): the reminder says which backups are not set, '
+  test('the reminder says which backups are not set, '
       'not that there is none', () {
     expect(BackupWords.nudgeTitle, '還沒設定雲端硬碟或資料夾備份');
     expect(BackupWords.nudgeTitle, isNot(contains('任何')));

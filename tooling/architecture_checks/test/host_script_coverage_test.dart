@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// A package left out of the host script or the workflow would never be
-/// analyzed or tested (health check G1-15). Kept from the former
+/// analyzed or tested. Kept from the former
 /// workflow_inventory_test; its checks of the workflow's triggers, job
 /// count and timeouts were dropped with the workflow-count rule.
 void main() {

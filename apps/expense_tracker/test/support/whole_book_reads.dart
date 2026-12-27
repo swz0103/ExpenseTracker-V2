@@ -1,6 +1,6 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 
-/// The eight reads over the whole book as worked out before review 32
+/// The eight reads over the whole book as first worked out
 /// 1.2, one pass over every entry each: what the month counts must equal
 /// (month_tallies_test), and what the gate measures them against.
 final class WholeBookReads {
@@ -127,7 +127,7 @@ final class WholeBookReads {
     return [...used, ...known.difference(used.toSet())];
   }
 
-  // Review 86, R86-3: 標籤與商家's and the tag page's reads, one pass over
+  // 標籤與商家's and the tag page's reads, one pass over
   // every entry each on every build before; what the kept reads must
   // equal.
 
@@ -141,7 +141,7 @@ final class WholeBookReads {
   }
 
   List<(int, List<String>)> tagsByYear() {
-    // A refund's day only for a tag on refunds alone (review 88, R88-4).
+    // A refund's day only for a tag on refunds alone.
     final last = <String, DateTime>{};
     final refunded = <String, DateTime>{};
     for (final e in all) {
@@ -155,7 +155,7 @@ final class WholeBookReads {
     for (final tag in last.keys) {
       if (last[tag] == DateTime.utc(0)) last[tag] = refunded[tag]!;
     }
-    // Ties of days in the order first written (review 88, R88-7).
+    // Ties of days in the order first written.
     final written = [...last.keys];
     final tags = last.keys.toList()
       ..sort((a, b) {

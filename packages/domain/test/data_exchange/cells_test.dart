@@ -43,7 +43,7 @@ void main() {
       expect(cell.write(300, 'TWD'), '300');
       expect(cell.write(null, 'TWD'), '');
     });
-    test('review 53 6: an accountant\'s negative, (1,200) or 1,200-', () {
+    test('an accountant\'s negative, (1,200) or 1,200-', () {
       expect(cell.read('(1,200)', 'TWD').minorOrNull, -1200);
       expect(cell.read('1,200-', 'TWD').minorOrNull, -1200);
       // 12.50 dollars is 1250 cents.
@@ -52,7 +52,7 @@ void main() {
       expect(cell.read('5--', 'TWD'), isA<AmountRefused>());
     });
 
-    test('review 66 7: NT\$ inside or outside the brackets', () {
+    test('NT\$ inside or outside the brackets', () {
       for (final text in [
         'NT\$(1,200)',
         '(NT\$1,200)',
@@ -64,7 +64,7 @@ void main() {
       expect(cell.read('(NT\$)', 'TWD'), isA<AmountRefused>());
     });
 
-    test('IMP-02: a coded amount names its currency first, read past it', () {
+    test('a coded amount names its currency first, read past it', () {
       expect(cell.write(1250, 'USD', coded: true), 'USD 12.50');
       expect(cell.write(300, 'JPY', coded: true), 'JPY 300');
       expect(cell.write(null, 'USD', coded: true), '');
@@ -137,12 +137,12 @@ void main() {
     expect(cell.read('出差 台北;家用'), ['出差 台北', '家用']);
     expect(cell.read('家用 早餐'), ['家用', '早餐']);
     expect(cell.read(''), isEmpty);
-    // Each once, where first written (review 88, R88-6).
+    // Each once, where first written.
     expect(cell.read('旅行、家用、旅行'), ['旅行', '家用']);
     expect(cell.read('旅行 旅行'), ['旅行']);
   });
 
-  group('tags holding 、 or ; (COR-05)', () {
+  group('tags holding 、 or ;', () {
     const cell = TagsCell();
     test('read back as written, each whole', () {
       for (final tags in [
@@ -164,7 +164,7 @@ void main() {
     });
   });
 
-  group('categories holding ; or ； (COR-04)', () {
+  group('categories holding ; or ；', () {
     const cell = CategoryCell();
     List<(String, int)>? partsOf(CategoryRead read) =>
         read is SplitCategory ? read.parts : null;
@@ -279,7 +279,7 @@ void main() {
     expect((cell.read('魔法') as KindUnknown).words, '魔法');
   });
 
-  test('marks (D52): 回饋, 年費, 發票, 改記支出, 對帳調整 or none', () {
+  test('marks: 回饋, 年費, 發票, 改記支出, 對帳調整 or none', () {
     const cell = MarkCell();
     expect(
       [for (final m in LineMark.values) cell.write(m)],

@@ -16,12 +16,12 @@ import '../../../../support/layout_checks.dart';
 import '../../../../support/places.dart';
 
 /// 總覽's 投資行情: red is spending's colour on the page as well as a
-/// rise's (紅漲綠跌, D165), so a move carries ▲ 漲 or ▼ 跌 on screen and is
-/// read 漲 or 跌, never 正 or 負 (UX-06, UX-09).
+/// rise's (紅漲綠跌), so a move carries ▲ 漲 or ▼ 跌 on screen and is
+/// read 漲 or 跌, never 正 or 負.
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('UX-09: 當日損益 and each holding say rise or fall in signs '
+  testWidgets('當日損益 and each holding say rise or fall in signs '
       'and words', (tester) async {
     final ledger = demoLedger();
     final change = ledger.holdings.dayChange;
@@ -55,7 +55,7 @@ void main() {
     semantics.dispose();
   });
 
-  // R136-1: a fall once read 當日跌 +0.8%, the sign against the word. One
+  // A fall once read 當日跌 +0.8%, the sign against the word. One
   // holding of 1,000 shares at 1,000 moved 8 a share: 8,000 of the
   // 1,008,000 (a fall) or 992,000 (a rise) it was worth, 0.8% either way.
   for (final (move, words) in [
@@ -63,7 +63,7 @@ void main() {
     (8.0, '當日漲 0.8%'),
     (0.0, '當日 0.0%'),
   ]) {
-    testWidgets('R136-1: a move of $move a share reads 「$words」, on screen '
+    testWidgets('a move of $move a share reads 「$words」, on screen '
         'and to a screen reader', (tester) async {
       final semantics = tester.ensureSemantics();
       await _showMarket(tester, _oneHolding(move));
@@ -84,15 +84,15 @@ void main() {
     });
   }
 
-  // R136-4: the dots hide which way the book moved; the line under them
+  // The dots hide which way the book moved; the line under them
   // once said 當日漲 or 當日跌 and the dots were red or green. The share
   // stays, as every share does with amounts hidden (hidden_amounts_test).
-  // R140-3: with two holdings or more, each row's bar once still went
+  // With two holdings or more, each row's bar once still went
   // left or right in red or green, and the line of the one picked gave
   // its 累計 dots in the gain's colour; one holding draws no bar, so the
   // test holds two, one up and one down, and picks each.
   for (final move in [-8.0, 8.0]) {
-    testWidgets('R136-4: with amounts hidden a move of $move gives no '
+    testWidgets('with amounts hidden a move of $move gives no '
         'direction, in words, colour, bar or to a screen reader', (
       tester,
     ) async {
@@ -147,19 +147,17 @@ void main() {
     expect(colours, contains(AppColors.ofMarket(100000)));
   });
 
-  testWidgets('UX-09: with amounts hidden the move is dots alone', (
-    tester,
-  ) async {
+  testWidgets('with amounts hidden the move is dots alone', (tester) async {
     final ledger = demoLedger()..amounts.toggle();
     await show(tester, 360, 1, book: ledger, everyBlock: true);
     expect(find.textContaining(RegExp(r'^[▲▼]\s')), findsNothing);
     expect(find.byType(Scaffold), findsWidgets);
   });
 
-  // Review 146 LOW-3: the two cards were measured only above 100%, so at
+  // The two cards were measured only above 100%, so at
   // 100% a book worth billions kept them side by side on a small phone,
   // its figure shrunk to fit half the row.
-  testWidgets('LOW-3: at 320 dp and 100% a book worth billions puts its two '
+  testWidgets('at 320 dp and 100% a book worth billions puts its two '
       'cards one under the other', (tester) async {
     final ledger = Ledger(
       today: DateTime.utc(2026, 10, 20),
@@ -247,7 +245,7 @@ void main() {
     }
   });
 
-  // Review 143 MED-2: each holding's move sat in a column of a fixed 50 dp,
+  // Each holding's move sat in a column of a fixed 50 dp,
   // a plain Text: at 100% 「▲ 22,500」 put the arrow on a line of its own,
   // and 「▼ 1,235,000」 broke inside its digits. A large book's moves run
   // to eight digits (withLarge).
@@ -258,7 +256,7 @@ void main() {
       (1.5, null),
       (2.0, const AndroidTextScaler200()),
     ]) {
-      testWidgets('MED-2: at $width dp and ${(text * 100).round()}% each '
+      testWidgets('at $width dp and ${(text * 100).round()}% each '
           'move keeps its arrow and its digits on one line', (tester) async {
         for (final hidden in [false, true]) {
           final ledger = largeLedger();

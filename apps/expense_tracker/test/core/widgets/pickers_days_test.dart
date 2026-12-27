@@ -6,7 +6,7 @@ import 'package:expense_tracker/src/core/widgets/pickers_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Review 50 7: the day picker dots the days with entries of every month
+/// The day picker dots the days with entries of every month
 /// it pages to, not only the one it opens on.
 void main() {
   testWidgets('上個月 shows that month\'s dots', (tester) async {
@@ -54,7 +54,7 @@ void main() {
   });
 
   testWidgets('days before the earliest cannot be picked, nor the month '
-      'before it paged to (review 96 #2)', (tester) async {
+      'before it paged to', (tester) async {
     final picked = <DateTime>[];
     await tester.pumpWidget(
       MaterialApp(

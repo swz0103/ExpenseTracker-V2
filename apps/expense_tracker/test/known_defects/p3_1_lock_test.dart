@@ -1,5 +1,4 @@
-// Work package 3.1: one lock gate above every screen. Fixed in 3.1; kept as
-// regression tests of SEC-05 and SEC-03.
+// One lock gate above every screen: regression tests.
 import 'dart:async';
 import 'dart:io';
 
@@ -19,45 +18,39 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('p3-1-'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  testWidgets(
-    'SEC-05: locking closes a sheet that is open, so no book shows over the '
-    'lock screen',
-    (tester) async {
-      final startup = Startup(
-        LedgerVault(
-          dir,
-          codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
-        ),
+  testWidgets('locking closes a sheet that is open, so no book shows over the '
+      'lock screen', (tester) async {
+    final startup = Startup(
+      LedgerVault(dir, codec: KeyringCodec(kdf: PasswordKdf.insecureForTests)),
+    );
+    await tester.runAsync(() => startup.setUp('correct horse battery'));
+    await tester.pumpWidget(
+      VaultRoot(startup: startup, preferences: SavedChoices()),
+    );
+    // The ledger opens on the real encrypted store.
+    for (var i = 0; i < 50 && find.byType(AppShell).evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      await tester.runAsync(() => startup.setUp('correct horse battery'));
-      await tester.pumpWidget(
-        VaultRoot(startup: startup, preferences: SavedChoices()),
-      );
-      // The ledger opens on the real encrypted store.
-      for (var i = 0; i < 50 && find.byType(AppShell).evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-      expect(find.byType(AppShell), findsOneWidget);
-      // A sheet is open over the book.
-      final context = tester.element(find.byType(AppShell));
-      unawaited(showSheet<void>(context, (_) => const Text('帳務內容')));
-      await tester.pumpAndSettle();
-      expect(find.text('帳務內容'), findsOneWidget);
-      // The phone locks.
-      startup.lock();
-      await tester.pumpAndSettle();
-      expect(find.text('帳務內容'), findsNothing);
-    },
-  );
+      await tester.pump();
+    }
+    expect(find.byType(AppShell), findsOneWidget);
+    // A sheet is open over the book.
+    final context = tester.element(find.byType(AppShell));
+    unawaited(showSheet<void>(context, (_) => const Text('帳務內容')));
+    await tester.pumpAndSettle();
+    expect(find.text('帳務內容'), findsOneWidget);
+    // The phone locks.
+    startup.lock();
+    await tester.pumpAndSettle();
+    expect(find.text('帳務內容'), findsNothing);
+  });
 
   LedgerVault vault() =>
       LedgerVault(dir, codec: KeyringCodec(kdf: PasswordKdf.insecureForTests));
 
   test(
-    'SEC-03: after ten wrong passwords the right one is not accepted at once',
+    'after ten wrong passwords the right one is not accepted at once',
     () async {
       const password = 'correct horse battery';
       final first = Startup(vault());

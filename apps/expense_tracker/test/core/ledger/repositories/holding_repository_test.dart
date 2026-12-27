@@ -32,7 +32,7 @@ void main() {
   final buy = _trade('buy', EntryType.buy, 1, 10, 9000);
   final sell = _trade('sell', EntryType.sell, 3, 4, 4400);
 
-  group('trades an old book dated after today (D70)', () {
+  group('trades an old book dated after today', () {
     final later = _trade('later', EntryType.buy, 20, 5, 5000);
 
     test('one joins the holdings on its day, not before', () {
@@ -100,7 +100,7 @@ void main() {
   });
 
   test('a stock sold out with nothing gained is still found to value '
-      'the days it was held (D105)', () {
+      'the days it was held', () {
     final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
       // 10 bought at 900, all sold at 900 again: nothing realised (the
       // sale's 9000 less the lot's 9000), so the holdings list it not.
@@ -120,7 +120,7 @@ void main() {
     expect(holdings.byCode('2330')?.change, 15);
   });
 
-  test('shares bought after the quote day are not in its change (F25)', () {
+  test('shares bought after the quote day are not in its change', () {
     // The close is Friday 9/4's; 10 more shares are bought Monday 9/7.
     final monday = _trade('monday', EntryType.buy, 7, 10, 10000);
     final holdings = HoldingRepository(
@@ -165,7 +165,7 @@ void main() {
   });
 
   test('a list never changed is answered once, again once the book is '
-      'read anew or the starting positions change (FIX-R34)', () {
+      'read anew or the starting positions change', () {
     final kept = List<Entry>.unmodifiable([sell]);
     final holdings = HoldingRepository(const [], moveOf: (_) => null)
       ..replay(const [], today: _today);
@@ -201,8 +201,7 @@ void main() {
     expect(() => holdings.all.add(_tsmc), throwsUnsupportedError);
   });
 
-  group('the totals count every stock as the investments hero shows it '
-      '(review 42 #3)', () {
+  group('the totals count every stock as the investments hero shows it', () {
     test('a reduction that took the last shares leaves no cost held: the '
         'rest of the cost is realised as lost', () {
       final holdings = HoldingRepository([_tsmc], moveOf: (_) => null)
@@ -211,7 +210,7 @@ void main() {
           _trade('s', EntryType.sell, 2, 500, 70000),
           _trade('r', EntryType.dividend, 3, -500, 10000),
         ], today: _today);
-      // No cost left on no shares (R59 #1).
+      // No cost left on no shares.
       expect(holdings.everByCode('2330')?.cost, 0);
       expect(holdings.marketValue, 0);
       expect(holdings.costBasis, 0);
@@ -249,7 +248,7 @@ void main() {
   });
 
   test('shares that come back after a reduction to nothing carry none of '
-      'the old cost (R59 #1)', () {
+      'the old cost', () {
     // BBB: 1,000 shares at 18,000; a reduction of all of them returns
     // 14,000 on 6/23; a stock dividend gives 34 shares on 9/30.
     final holdings =
@@ -303,7 +302,7 @@ void main() {
     expect(holdings.byCode('2330')?.shares, 11);
   });
 
-  test('R102-3: a code twice among the starting positions is kept once, '
+  test('a code twice among the starting positions is kept once, '
       'the last, spliced or replayed whole', () {
     final today = DateTime.utc(2026, 9, 1);
     const start = [
@@ -340,7 +339,7 @@ void main() {
   });
 
   test('shares bought after the quote day leave a share its move and the '
-      "day's percent (A56, G31)", () {
+      "day's percent", () {
     // 6 shares up 2.5 to 1,000 on Friday, then 10 more on Monday.
     final monday = _trade('monday', EntryType.buy, 7, 10, 10000);
     HoldingRepository of(List<Entry> trades) => HoldingRepository(
@@ -359,8 +358,7 @@ void main() {
     expect(worthBefore(of([buy, sell, monday]).all), 5985);
   });
 
-  test("a split booked after the quote day keeps the day's change (A56, "
-      'F61)', () {
+  test("a split booked after the quote day keeps the day's change", () {
     final split = Entry(
       id: 'split',
       date: DateTime.utc(2026, 9, 7),

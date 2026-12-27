@@ -13,7 +13,7 @@ typedef Uptime = ({String boot, Duration up});
 typedef UptimeSource = Future<Uptime?> Function();
 
 /// Where the app reads the phone's [Uptime] for what must not be hurried
-/// by setting the clock on (the trash, review 134 #1): the phone's, given
+/// by setting the clock on (the trash): the phone's, given
 /// at the composition root ([use]), read again whenever [read]; between
 /// readings, the last one and a stopwatch (which may miss the phone's
 /// sleep, so it only ever says less time passed).
@@ -72,7 +72,7 @@ abstract final class AppUptime {
   };
 
   /// The uptime now ([now]), and whether the phone told it (`told`), or
-  /// this run of the app stands in (review 139, LOW-3): the phone's
+  /// this run of the app stands in: the phone's
   /// never goes back in one start of it.
   static ({String boot, Duration up, bool told}) told() {
     final (:boot, :up) = now();

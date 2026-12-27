@@ -23,11 +23,11 @@ Future<void> bringUpOpened(
 
 /// [bringUpBook] on a worker isolate, through the same connection
 /// ([EncryptedDatabase.writingApart]), so the screen's isolate is never
-/// held still by it (review 112, R112-5: step 9 took 2.2 s at 100,000
+/// held still by it (step 9 took 2.2 s at 100,000
 /// entries on a computer). The same one transaction, rolled back whole
 /// when a step throws, which is thrown here. What the steps noted in the
 /// diagnostics log there is kept in the app's ([ErrorLog.adopt]), when a
-/// step throws too, as it is when the book is brought up here (R116-6).
+/// step throws too, as it is when the book is brought up here.
 /// [steps] are sent to the worker: plain functions, as [bookSteps] are.
 Future<void> bringUpBookApart(
   EncryptedDatabase store, {
@@ -40,8 +40,8 @@ Future<void> bringUpBookApart(
   } on _StepFailed catch (failed) {
     // Thrown on as the step threw it, once what it noted is kept; a
     // damaged page is told as damage, as the store tells it of work
-    // done here or apart, so the book's damage handling (D94, D102)
-    // sees it (review 117, R117-2).
+    // done here or apart, so the book's damage handling
+    // sees it.
     ErrorLog.instance.adopt(failed.noted);
     if (EncryptedDatabase.damageIn(failed.error)) {
       throw const StorageUnavailable(StorageProblem.damaged);

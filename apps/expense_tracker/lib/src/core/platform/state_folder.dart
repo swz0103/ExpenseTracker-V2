@@ -34,8 +34,8 @@ import 'state_files.dart';
 /// and is moved again, as an older version's change is the person's last.
 /// A move that could not be finished (the folder cannot be written) reads
 /// the old file for this run, in memory, and is tried at the next start.
-/// An old file that cannot be read, with no folder yet, is the same
-/// (R114-2): the defaults for this run, in memory, nothing written, and
+/// An old file that cannot be read, with no folder yet, is the same:
+/// the defaults for this run, in memory, nothing written, and
 /// the move tried at the next start; a folder already there is kept.
 final class StateFolder {
   StateFolder._(this.files, this._keystore);
@@ -52,7 +52,7 @@ final class StateFolder {
   Map<String, ({JsonFields plain, JsonFields private})>? _unmoved;
 
   /// The parts whose private fields were still in the old sealed file
-  /// when it was moved, as `moved.json` lists them (R114-3).
+  /// when it was moved, as `moved.json` lists them.
   Set<String> _waited = const {};
 
   /// The note of the move, in [directory].
@@ -129,7 +129,7 @@ final class StateFolder {
     } on Object catch (error, stack) {
       // Not read this time, and the move asked again at the next start.
       // A folder already there is kept as it is. With none, nothing is
-      // written this run (R114-2): a part's file written now, with no
+      // written this run: a part's file written now, with no
       // note of a move beside it, would be cleared by that move, and the
       // jobs' file written with none of the old file's choices.
       ErrorLog.instance.record(ErrorSteps.preferencesRead, error, stack);

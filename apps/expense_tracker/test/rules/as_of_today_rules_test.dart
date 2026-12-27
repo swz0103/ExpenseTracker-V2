@@ -4,7 +4,7 @@ import '../support/layout.dart';
 
 import '../support/rule_exceptions.dart';
 
-/// One "as of today" predicate everywhere (D25, D71): every sum, count,
+/// One "as of today" predicate everywhere: every sum, count,
 /// "latest" or "usual" over the book's entries takes them through
 /// `countedOn` (packages/ledger/entries, model/planned.dart), so a 預定
 /// entry joins on its day and nowhere earlier. This test finds each read

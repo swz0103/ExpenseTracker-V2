@@ -13,7 +13,7 @@ import 'native_messages.dart';
 /// reminder settings say about lateness, the calendar and the battery.
 abstract final class ReminderMessages {
   /// The notification channels, as the phone's settings list them: each
-  /// named as its card ([due], [budget]; review 138 R138-7).
+  /// named as its card ([due], [budget]).
   static const dueChannel = due;
   static const dueChannelAbout = '每天早上一則：扣款、卡費、發票開獎';
   static const nudgeChannel = '每日記帳提醒';
@@ -192,7 +192,7 @@ abstract final class ReminderMessages {
   static const testFailed = '無法傳送測試通知';
 }
 
-/// What search finds in RemindersSection (N8): each setting's name and the other
+/// What search finds in RemindersSection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class ReminderTopics {
   static const due = SettingTopic(

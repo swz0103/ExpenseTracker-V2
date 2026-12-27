@@ -44,7 +44,7 @@ extension StartFields on ComposeForm {
   /// Starts a new expense from [entry], one of `EntryQueryService.usual`: its
   /// category, merchant, account and amount, on today. What the person
   /// typed or picked already stays, but for what the entry is called by:
-  /// its merchant or, without one, its category (A56, F17).
+  /// its merchant or, without one, its category.
   void startFrom(Entry entry) {
     final before = startedFrom, typed = amountTyped;
     startedFrom = entry;
@@ -107,7 +107,7 @@ extension StartFields on ComposeForm {
   }
 
   /// Brings back a form put aside ([entry], its photo), on open accounts,
-  /// what the person [picked] picked again (review 109, R109-4).
+  /// what the person [picked] picked again.
   void restore(Entry entry, String? photo, {Set<DraftPick> picked = const {}}) {
     refunded = ledger.entryQueryService.originalOf(entry) ?? refunded;
     _noteCategoriesGone(entry);

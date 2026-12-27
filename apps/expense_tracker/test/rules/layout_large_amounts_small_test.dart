@@ -4,10 +4,10 @@ import '../support/places.dart';
 /// [largePlaces], the book whose figures run to eight and nine digits, on
 /// a small phone (320 dp) with large text: 130%, 150% and Android's 200%.
 /// The narrowest room for the widest figures, where a figure that would
-/// shrink below six tenths of its size goes under its words instead
-/// (review 132). And the same book with 隱藏金額 on, from 100%: its dots
+/// shrink below six tenths of its size goes under its words instead.
+/// And the same book with 隱藏金額 on, from 100%: its dots
 /// are narrower than its figures, and the blocks of 報表 and the cards
-/// of 信用卡 were laid out tighter for them (review 146 MED-2).
+/// of 信用卡 were laid out tighter for them.
 void main() {
   layoutTests(
     320.0,

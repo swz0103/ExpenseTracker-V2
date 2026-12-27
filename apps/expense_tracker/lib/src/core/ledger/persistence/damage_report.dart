@@ -3,13 +3,13 @@ import 'dart:async';
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 
-/// Tells [tell] of damage found in the book until a telling is acted on
-/// (review 18): one telling at a time, and none after one was acted on.
+/// Tells [tell] of damage found in the book until a telling is acted on:
+/// one telling at a time, and none after one was acted on.
 /// A telling not acted on (no book open just then, as while it locks)
 /// leaves the next damage found to be told again, so it is not missed
 /// until the next launch. A telling that throws counts as acted on, its
 /// error logged: the handling already ran and showed what it could, and
-/// running it again at every fault would only fail again (review 25).
+/// running it again at every fault would only fail again.
 final class DamageReport {
   /// Told of the damage; answers whether it was acted on.
   Future<bool> Function(Object error)? tell;

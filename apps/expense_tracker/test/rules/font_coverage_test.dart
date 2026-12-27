@@ -78,9 +78,9 @@ bool _chinese(int rune) =>
     (rune >= 0xFF00 && rune <= 0xFFEF);
 
 void main() {
-  // The fonts are subsets (tool/subset_fonts.py, PRF-09): Big5's first
-  // level, the most used of its second (tool/subset_extra_chars.txt,
-  // review 142 MED-1) and every character of the app's code. A rarer
+  // The fonts are subsets (tool/subset_fonts.py): Big5's first
+  // level, the most used of its second (tool/subset_extra_chars.txt)
+  // and every character of the app's code. A rarer
   // character typed in a note is drawn by the phone's own Chinese font.
   Map<String, Set<int>> weights() => {
     for (final weight in ['Medium', 'ExtraBold'])
@@ -112,7 +112,7 @@ void main() {
     expect(ideographs.length, greaterThanOrEqualTo(5401));
   });
 
-  test('review 142 MED-1: the most used of Big5\'s second level are drawn, '
+  test('the most used of Big5\'s second level are drawn, '
       'names of people and shops and food among them', () {
     final listed = {
       for (final line in File('tool/subset_extra_chars.txt').readAsLinesSync())

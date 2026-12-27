@@ -250,7 +250,7 @@ final class ErrorLog {
     };
     // SQLite's words are never kept: besides what they may quote, with
     // the connection used by two threads at once they can be another
-    // thread's, or half written over (review 153 R153-6). Its code is the
+    // thread's, or half written over. Its code is the
     // statement's own.
     final sqlite = error is SqliteException
         ? ' (sqlite ${error.extendedResultCode})'

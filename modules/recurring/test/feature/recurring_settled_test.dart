@@ -59,7 +59,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('income and spending apart, never added together (R87-4)', (
+  testWidgets('income and spending apart, never added together', (
     tester,
   ) async {
     big(tester);
@@ -90,7 +90,7 @@ void main() {
     expect(inside('薪水'), findsOneWidget);
   });
 
-  testWidgets('R90-2: an item that ended before it was added, and a start '
+  testWidgets('an item that ended before it was added, and a start '
       'set back, are not said to be before their first period', (tester) async {
     big(tester);
     Recurring item(String id, {DateTime? end}) => Recurring(
@@ -115,13 +115,13 @@ void main() {
     expect(inside('不用記 2 筆'), findsOneWidget);
     expect(find.text('開始記這筆之前，不用記'), findsNWidgets(2));
     expect(find.textContaining('第一期'), findsNothing);
-    // R90-4: nor how long ago, nor what they come to.
+    // Nor how long ago, nor what they come to.
     expect(find.textContaining('過了'), findsNothing);
     expect(inside('支出'), findsNothing);
     expect(inside('合計'), findsNothing);
   });
 
-  testWidgets('R90-4: booked with one not asked for: the booked one\'s words '
+  testWidgets('booked with one not asked for: the booked one\'s words '
       'first, and its sum alone', (tester) async {
     big(tester);
     Recurring item(String id, int amount) => Recurring(

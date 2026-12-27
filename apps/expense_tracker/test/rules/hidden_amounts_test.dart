@@ -14,7 +14,7 @@ import '../support/places.dart';
 import '../support/review_book.dart';
 
 /// 隱藏金額 hides every amount the book holds, on screen and to a screen
-/// reader (R116-2, as R64-4 and R108-7 before it): every place a person
+/// reader: every place a person
 /// reaches (places.dart, on the demo and the review book), and an entry
 /// looked at with each detail that holds an amount, opened with amounts
 /// hidden, writes no run of three digits or more (its commas and decimal
@@ -32,7 +32,7 @@ import '../support/review_book.dart';
 ///
 /// A share stays, but not which way the book's own money moved: the
 /// dots of 當日損益 are not red or green and the line under them says
-/// 當日 0.8%, not 當日漲 or 當日跌 (R136-4, market_section_test).
+/// 當日 0.8%, not 當日漲 or 當日跌 (market_section_test).
 void main() {
   setUpAll(loadFonts);
 
@@ -93,7 +93,7 @@ void main() {
       void check(String what, String words) {
         if (words.isEmpty) return;
         // A screen shows the dots, never the words said for them: the day's
-        // cards once drew 「支出 金…」 (UX-01).
+        // cards once drew 「支出 金…」.
         if (what == _shows && words.contains(hiddenSpoken)) {
           faults.add('$what 「${words.replaceAll('\n', ' ⏎ ')}」');
           return;

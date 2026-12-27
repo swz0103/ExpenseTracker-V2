@@ -18,7 +18,7 @@ pluginManagement {
 }
 
 // The Android, Kotlin and Flutter plugins below resolve on this classpath,
-// which is locked in settings-gradle.lockfile (CI-1; how the locks work is
+// which is locked in settings-gradle.lockfile (how the locks work is
 // in app/build.gradle.kts).
 buildscript {
     configurations.classpath {

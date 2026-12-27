@@ -4,7 +4,7 @@ import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 
 /// A backup reads the book on a worker through the store's own
-/// connection (D41), which SQLite allows only when built with threads
+/// connection, which SQLite allows only when built with threads
 /// and opened serialized. A build without fails as the store opens in
 /// debug and tests; a release build keeps a note of it for 診斷 and goes
 /// on. Whether the build has threads, [serialized] standing in for the

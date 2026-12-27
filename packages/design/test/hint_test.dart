@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A field's hint is what a blank field asks for: it reads at 4.5:1 on
 /// every ground a field sits on, light and dark, whether a field names
-/// its hint's style ([hintText]) or takes the theme's (A11Y-03), and with
-/// large text it is not cut short (A11Y-01).
+/// its hint's style ([hintText]) or takes the theme's, and with
+/// large text it is not cut short.
 void main() {
   const grounds = <String, Shade>{
     'paper': AppColors.paper,

@@ -8,12 +8,12 @@ import '../calc/invoices.dart' show hasInvoice;
 
 /// The parts of the book an import reads: what is there already, to
 /// leave out what it holds and to add what it lacks, new ids, and how the
-/// book's own rules are said (docs/adr/0013-models-take-what-they-use.md).
+/// book's own rules are said (docs/architecture.md).
 /// The app implements it over its ledger, as it does the reports
 /// module's reads; a test, over a few lists.
 abstract interface class ImportBook {
   /// The book's today: a day read later than an entry may be dated on it
-  /// is refused (r13 F6).
+  /// is refused.
   DateTime get today;
 
   /// A new id for an entry or an account read.
@@ -44,8 +44,7 @@ abstract interface class ImportBook {
   /// The entry [id], if the book has it.
   Entry? entry(String id);
 
-  /// Every entry, in the order written (D75), not by day (as of any day;
-  /// review 91, R91-7).
+  /// Every entry, in the order written, not by day (as of any day).
   List<Entry> get entries;
 
   /// Each month's entries in [inMonth] order, the newest month first:

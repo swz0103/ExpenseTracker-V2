@@ -69,7 +69,7 @@ class TimelineRecord extends StatelessWidget {
   final Widget? amount;
   final VoidCallback? onTap;
 
-  /// Opens the row's quick menu (H2); every choice there has a button
+  /// Opens the row's quick menu; every choice there has a button
   /// elsewhere too.
   final VoidCallback? onLongPress;
 

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The signs between a trade's figures carry meaning, so they are drawn in
-/// hint, which reads at 4.5:1, not faint (review 41 #4).
+/// hint, which reads at 4.5:1, not faint.
 void main() {
   testWidgets('the signs of a sale\'s settlement are in hint', (tester) async {
     await tester.pumpWidget(

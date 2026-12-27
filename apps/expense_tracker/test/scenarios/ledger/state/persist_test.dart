@@ -490,7 +490,7 @@ void main() {
         pass(step);
         final id = pool[r.nextInt(pool.length)];
         if (deletedOn.containsKey(id)) continue;
-        // A purchase goes to the trash with its refunds (D127).
+        // A purchase goes to the trash with its refunds.
         final refunds = [for (final x in live.entries.refundsOf(id)) x.id];
         if (live.entryCommands.remove(id) != null) {
           deletedOn[id] = offset;
@@ -501,7 +501,7 @@ void main() {
       }
       await live.settled;
       // the app stays open past midnight to day `end`: the day turning
-      // takes out of the trash what it no longer keeps (D77)
+      // takes out of the trash what it no longer keeps
       final end = offset + r.nextInt(40);
       pass(end - offset);
       await live.settled;
@@ -550,7 +550,7 @@ void main() {
   });
 
   test('T2 restore after account/category/original changed meanwhile: '
-      'each said and decided, never done silently (D78)', () async {
+      'each said and decided, never done silently', () async {
     final out = <String>[];
     final d = disk();
     final l = await seeded(d, 4, count: 80, recurring: false);

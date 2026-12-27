@@ -29,7 +29,7 @@ class ImportExportSection extends StatelessWidget {
   /// without them exports are copied instead.
   final ImportExportBook book;
 
-  // What search finds here (N8): each topic marks its card.
+  // What search finds here: each topic marks its card.
   static const topics = [
     ImportExportTopics.export,
     ImportExportTopics.importCsv,
@@ -107,7 +107,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       exportEntries(_book, span, today: _today, from: _from, to: _to);
 
   /// How many entries [span] covers ([exportCount]): counted on each
-  /// build, none gathered (review 101, R101-10).
+  /// build, none gathered.
   int _count(ExportSpan span) =>
       exportCount(_book, span, today: _today, from: _from, to: _to);
 
@@ -124,7 +124,7 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   /// Writes the file apart ([ImportLooks.writeApart]): the sheet closes
   /// at once, and only the entries and their accounts are taken from the
-  /// book on the screen's isolate (review 86, R86-1).
+  /// book on the screen's isolate.
   Future<void> _export() async {
     final entries = _entries(_span);
     final name = _name(_span);
@@ -140,7 +140,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     if (files == null) {
       // The clipboard, as on the web: written and copied here, in the tap
       // itself, before any wait, as a browser lets a page copy only within
-      // the person's gesture (review 100, R100-4). The web writes the file
+      // the person's gesture. The web writes the file
       // on this isolate either way.
       Future<void> copy() async {
         try {
@@ -162,7 +162,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     }
     Navigator.of(context).pop();
     // The sheet is closed: whatever fails from here on, the writing apart
-    // or the saving, is told (review 91, R91-1).
+    // or the saving, is told.
     try {
       final text = await looks.writeApart(export);
       final saved = await files.exportFile(name, text);

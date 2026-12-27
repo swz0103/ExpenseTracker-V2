@@ -38,7 +38,7 @@ abstract final class InvoiceMessages {
   /// Before the seller's tax id in the note.
   static const seller = '統編';
 
-  /// Said when the form was filled from the left code alone (D30).
+  /// Said when the form was filled from the left code alone.
   static const filledWithoutItems =
       '$itemsUnread：已用左邊的 QR Code 填入金額、日期、賣方統編與發票號碼，可以再修改';
 
@@ -48,8 +48,8 @@ abstract final class InvoiceMessages {
 
 /// Words that tell a merchant's category when the book has not seen it,
 /// by the mark (`Category.icon`) of the starter category they hint at
-/// (`starterCategories`), so a category renamed keeps its hints (review
-/// 86, R86-6). The first that fits is taken: 外送 before 交通, as one
+/// (`starterCategories`), so a category renamed keeps its hints.
+/// The first that fits is taken: 外送 before 交通, as one
 /// company does both, and 訂閱 before all, as a bank names it by its app.
 const merchantHints = [
   ('subscription', ['YouTube', 'Netflix', 'Spotify', 'Disney', 'iCloud']),
@@ -67,7 +67,7 @@ const merchantHints = [
 const invoiceAndMore = '等';
 
 /// The words an account named in an imported file is told by, in the
-/// order they are tried, and the kind each says (review 53 7): a debit
+/// order they are tried, and the kind each says: a debit
 /// card is the bank's, 信用卡 is a card whatever brand is before it; a
 /// name ending in [importCardEnding] is a card; anything else a bank.
 const importAccountKindWords = <(List<String>, AccountKind)>[
@@ -99,7 +99,7 @@ const duplicateRules =
 /// Why a whole file is left out: a quote on [line] cannot be read.
 String unreadableFileWords(int line) => '第 $line 行的引號看不懂，整個檔案沒有匯入';
 
-/// Why a day of an imported file is not taken (D93).
+/// Why a day of an imported file is not taken.
 String dayProblemWords(DayProblem problem) => switch (problem) {
   DayProblem.unreadable => '日期看不懂',
   DayProblem.shortYear => '年份只有兩位數，請寫成西元四位數（例如 2026）或民國三位數（例如 115）',
@@ -108,10 +108,10 @@ String dayProblemWords(DayProblem problem) => switch (problem) {
 };
 
 /// Why a line of an imported file dated after [latest], the last day an
-/// entry may be dated on (D25), is not taken; [transfer] when it is a
+/// entry may be dated on, is not taken; [transfer] when it is a
 /// transfer with its 編號, as the app writes the settlement before an
-/// account is archived, which may be dated beyond it (D121) but is not
-/// brought back this way (review 38 1).
+/// account is archived, which may be dated beyond it but is not
+/// brought back this way.
 String importTooLateWords(DateTime latest, {required bool transfer}) =>
     '日期晚於 ${formatYMd(latest)}，最多只能排到 $maxDaysAhead 天後'
     '${transfer ? '；這類轉帳（例如封存前的結清）不能用匯入帶回' : ''}';
@@ -129,9 +129,8 @@ String invoiceRefusalWords(InvoiceRefusal why) => switch (why) {
 };
 
 /// Under an imported row whose worth in NT\$ is worked out at today's
-/// rate (R5): none of its day or before it is kept ([FoundOn.today]),
-/// or the nearest is too old to take ([FoundOn.todayEarlierTooOld],
-/// D123).
+/// rate: none of its day or before it is kept ([FoundOn.today]),
+/// or the nearest is too old to take ([FoundOn.todayEarlierTooOld]).
 String importEstimatedWords(FoundOn found, {required String oldBoard}) =>
     found == FoundOn.todayEarlierTooOld
     ? '$oldBoard；新台幣金額以今日匯率估算'
@@ -154,7 +153,7 @@ String importRepeatedIdWords(String id) =>
     '檔案裡已經有「${ExchangeColumn.id.name}」是 $id 的一筆';
 
 /// A line whose amount names the currency [read] (`USD 12.50`) for the
-/// [account] of the book kept in another, [kept] (IMP-02).
+/// [account] of the book kept in another, [kept].
 String importCurrencyWords(
   String account, {
   required String kept,
@@ -172,9 +171,9 @@ bool importBlamesAccount(String problem, String account) =>
     problem.contains(_accountNamed(account));
 
 /// A line of a file writing currencies' codes whose amount names none,
-/// so is in NT\$ (IMP-02), for the [account] kept in [kept] (review
-/// 123, R123-3): never read as [kept]. Of the amount a transfer's
-/// receiving end got when [received] (review 125, R125-6).
+/// so is in NT\$, for the [account] kept in [kept]:
+/// never read as [kept]. Of the amount a transfer's
+/// receiving end got when [received].
 String importUncodedWords(
   String account, {
   required String kept,
@@ -187,14 +186,14 @@ String importUncodedWords(
 /// with that much left.
 const importNoOriginalWords = '找不到可以退款的原支出';
 
-/// How the import preview says a file writes its 支出 amounts (D139):
+/// How the import preview says a file writes its 支出 amounts:
 /// most of them positive, a negative one being spending taken back.
 const plainSpendingWords = '支出寫正數：負的支出當作退回，同商家才算退款，否則記收入';
 
 /// ... most of them negative, as many bank exports write every outflow.
 const signedSpendingWords = '這個檔案的支出寫負數：負的支出照記支出，正的支出當作退回';
 
-/// Why the preview leaves a line unticked for the person to decide (D147):
+/// Why the preview leaves a line unticked for the person to decide:
 /// in a file whose spending is written negative, a positive 支出 with no
 /// purchase of the same shop for it to give back.
 const importPositiveSpendingWords = '正數支出，找不到同商家消費';
@@ -206,15 +205,15 @@ const importPositiveSpendingWords = '正數支出，找不到同商家消費';
 const importFewSignedWords = '負數支出，找不到同商家消費，先記為收入；若是支出，請改讀成帶正負號';
 
 /// Such a line when the book would refuse it as spending, saying [why]:
-/// it stays income, with nothing offered (review 80, 6).
+/// it stays income, with nothing offered.
 String importSpendingRefusedWords(String why) =>
     '$importPositiveSpendingWords；不能記成支出：$why';
 
-/// Why the preview asks about a line it starts ticked (R84-9): a positive
+/// Why the preview asks about a line it starts ticked: a positive
 /// 支出 of a signed file the same as [held], a purchase the book holds
 /// with no mark and no refund, which may be that purchase taken back, or
-/// that line booked as spending by a build of D147 that did not mark it.
-/// Unticked, [held] is marked as that line (review 88, R88-1). It is
+/// that line booked as spending by a version that did not mark it.
+/// Unticked, [held] is marked as that line. It is
 /// named by its day and shop; its amount is the line's, shown beside.
 String importMaybeBookedWords(Entry held) =>
     '正數支出，帳上有同一筆消費（${formatMd(held.date)} ${held.merchant}）：'
@@ -222,8 +221,8 @@ String importMaybeBookedWords(Entry held) =>
     '若那筆就是這行改記成的支出，取消勾選，那筆會記下是改記的';
 
 /// The import's button when nothing is ticked but [marked] asked lines
-/// were left out: what tapping it does, keep those answers (review 94,
-/// R94-2). Backing out is the page's back, which keeps nothing.
+/// were left out: what tapping it does, keep those answers.
+/// Backing out is the page's back, which keeps nothing.
 String importMarkOnlyWords(int marked) =>
     '記下 ${countOf(marked, CountUnit.entries)}是改記的';
 
@@ -237,7 +236,7 @@ String importManyAddedAsk(int accounts, int categories) =>
 const importManyAddedYes = '仍要匯入';
 
 /// What the note says once the import is kept: the [entries] added and
-/// the [marked] purchases noted as booked from a line (review 94, R94-2).
+/// the [marked] purchases noted as booked from a line.
 String importDoneWords(int entries, int marked) => switch ((entries, marked)) {
   (_, 0) => DoneWords.imported(entries),
   (0, _) => '已記下 ${countOf(marked, CountUnit.entries)}消費是改記的',
@@ -247,8 +246,8 @@ String importDoneWords(int entries, int marked) => switch ((entries, marked)) {
 };
 
 /// What the note says when an import that only marks found nothing left
-/// to mark at the tap, each purchase gone or marked meanwhile (review
-/// 100, R100-7): nothing changed, and nothing to take back.
+/// to mark at the tap, each purchase gone or marked meanwhile:
+/// nothing changed, and nothing to take back.
 const importNothingMarkedWords = '沒有需要記下的：那幾筆消費已不在帳上，或已有標記';
 
 /// The offer, under such a line, to book it the other way: as spending
@@ -265,8 +264,8 @@ const importSkippedDetail = '這些不會匯入';
 /// ... the lines left out with no reason named.
 const importSkippedOtherWords = '其他的看不懂或是空白行';
 
-/// The preview's tile of what the file's 支出 below zero are read as
-/// (D139): a tap reads them the other way (review 70, 2).
+/// The preview's tile of what the file's 支出 below zero are read as:
+/// a tap reads them the other way.
 const importNegativeSpendingWords = '負的${Words.expense}';
 String importNegativeReadWords(SpendingSigns signs) =>
     signs == SpendingSigns.signed ? '算${Words.expense}' : '算退回';
@@ -277,7 +276,7 @@ String importRefundTargetWords(String id, String why) =>
     '「${ExchangeColumn.refundOf.name}」$id：$why';
 
 /// Why a refund line is left out whose 退款對象 [id] neither the book nor
-/// the file holds (review 100, R100-3): in the trash ([trashed]) or not
+/// the file holds: in the trash ([trashed]) or not
 /// there at all. It is never taken back from another purchase.
 String importRefundTargetMissingWords(String id, {required bool trashed}) =>
     importRefundTargetWords(
@@ -319,7 +318,7 @@ const importInvoicesHint =
     '財政部「消費明細」CSV 或載具的 M／D 行，記過的不會重複。'
     '紙本的用「記一筆」的「掃發票」';
 
-/// What search finds in ImportExportSection (N8): each setting's name and the other
+/// What search finds in ImportExportSection: each setting's name and the other
 /// words a person may type for it, marking the card that section builds.
 abstract final class ImportExportTopics {
   static const export = SettingTopic('匯出紀錄', words: ['匯出', 'CSV', 'Excel']);
@@ -378,17 +377,17 @@ abstract final class ImportLineWords {
 String unreadableColumnWords(String column, String why) => '$column看不懂：$why';
 
 /// What a copy of an export that failed is recorded as, and what the
-/// person is told (review 100, R100-4).
+/// person is told.
 const exportCopyStep = '複製匯出檔';
 const exportCopyFailedWords = '複製失敗';
 
 /// What a download of an export that failed is recorded as, and what the
-/// person is told (review 91, R91-1).
+/// person is told.
 const exportDownloadStep = '下載匯出檔';
 const exportFailedWords = Words.exportFailed;
 
 /// What the preview asks of a file with no 類型 column, before anything
-/// is read (D155), and its two answers.
+/// is read, and its two answers.
 const importUntypedQuestionWords = '檔案裡的正數是';
 String importUntypedAnswerWords(UntypedReading reading) => switch (reading) {
   UntypedReading.income => '正數是收入',
@@ -408,43 +407,43 @@ String importUntypedReadWords(UntypedReading reading) =>
     '沒有「類型」欄：${importUntypedAnswerWords(reading)}';
 
 /// Why the preview asks about a line with no 類型 the book already holds
-/// the other way round (review 110, R110-2): likely this file read before
+/// the other way round: likely this file read before
 /// with the other answer. Unticked, for the person to decide.
 const importOtherWayInBookWords = '帳本裡有一筆相同、方向相反的紀錄：可能是先前用另一個答案匯入過';
 
 /// What the import's card says while the question of a file with no 類型
-/// waits: its [lines], none read yet (review 110, R110-4).
+/// waits: its [lines], none read yet.
 String importUntypedWaitingWords(int lines) => '$lines 行，先回答下面的問題';
 
 /// Under 正數是支出, for a file whose amounts are mostly negative: likely
-/// the other answer (review 110, R110-6).
+/// the other answer.
 const importUntypedCautionWords = '這個檔案大多是負數，正數可能是收入';
 
 /// A line of a file, or an entry of the book, as a question about an
-/// account shows it (review 121, R121-2): its day, amount and what.
+/// account shows it: its day, amount and what.
 String importLineExampleWords(LineExample line) =>
     [line.day, line.amount, line.what].where((w) => w.isNotEmpty).join(' ');
 
 /// What the preview asks of a name of the file that is more than one
-/// account of the book (COR-01): the [name], how many [lines] name it,
+/// account of the book: the [name], how many [lines] name it,
 /// the first of them ([examples]) and how many accounts it may be
 /// ([among]); of one of [several] accounts of the name the file has and
-/// the book has not by their ids (review 118, R118-2), that one, told by
-/// its lines (review 121, R121-2). Of one account of the book, it is
-/// archived (R121-7). Of an account found by the id the file gives it,
+/// the book has not by their ids, that one, told by
+/// its lines. Of one account of the book, it is
+/// archived. Of an account found by the id the file gives it,
 /// or by where the lines the book holds of it are booked when [learned],
-/// the book's of another name, [renamed], or [archived] (review 123,
-/// R123-1, R123-4): what was found said, never that it is the same
-/// account, which an id alike does not make it (review 125, R125-7);
-/// that it was found for another account of the file too when [shared]
-/// (review 129, R129-1, R129-2), which may have no question of its own
-/// (review 131, R131-4); found by those lines, of none of these, that
+/// the book's of another name, [renamed], or [archived]:
+/// what was found said, never that it is the same
+/// account, which an id alike does not make it;
+/// that it was found for another account of the file too when [shared],
+/// which may have no question of its own;
+/// found by those lines, of none of these, that
 /// they are in more than one account. Each asks which one, the one found
-/// first (R131-4: never a yes or no over several answers). Read before,
+/// first (never a yes or no over several answers). Read before,
 /// the lines the book holds of it in no account of its name and
-/// [currency] (null: NT\$) when [lost] (R129-5), its currency said and
+/// [currency] (null: NT\$) when [lost], its currency said and
 /// both causes: renamed, or booked by an earlier version in another
-/// currency (R131-4).
+/// currency.
 String importAccountQuestionWords(
   String name,
   int lines,
@@ -492,14 +491,14 @@ String importAccountQuestionWords(
 }
 
 /// The offer to add an account of [name] for such a name, in place of
-/// one of the book's (review 118, R118-2); the offer to put the lines in
-/// the one this import adds of the name already when [joins] (review
-/// 123, R123-6), an answer of its own ([joinAddedAnswer]).
+/// one of the book's; the offer to put the lines in
+/// the one this import adds of the name already when [joins],
+/// an answer of its own ([joinAddedAnswer]).
 String importAccountAddWords(String name, {bool joins = false}) =>
     joins ? '記到這次新增的「$name」帳戶' : '新增一個「$name」帳戶';
 
 /// Why a transfer is left out whose two ends were found the one account
-/// [name] (review 118, R118-2): two of the file's accounts were said to
+/// [name]: two of the file's accounts were said to
 /// be one of the book's, or a line moves money into its own account.
 String importSameAccountWords(String name) =>
     '轉出與轉入都是「$name」這個帳戶，這筆轉帳沒有匯入；同名帳戶請選不同的帳戶';
@@ -507,7 +506,7 @@ String importSameAccountWords(String name) =>
 /// One account offered for such a name: its [name], the [currency] it is
 /// kept in, whether [archived], where another is all these too, its
 /// [place] among the book's accounts of the name, and [about] it: its
-/// latest entry, or that this import adds it (review 121, R121-2).
+/// latest entry, or that this import adds it.
 String importAccountChoiceWords(
   String name,
   String currency, {
@@ -547,8 +546,7 @@ const importAccountAgainWords = '重選';
 /// What the error log names a failure to read an import file by.
 const importReadingWhatWords = '讀取匯入檔';
 
-/// The words of 匯入與匯出's card and its sheet of 匯出多少 (review 101,
-/// R101-2).
+/// The words of 匯入與匯出's card and its sheet of 匯出多少.
 abstract final class ExportWords {
   static const exportHead = '匯出';
   static const exportCsv = '匯出 CSV';
@@ -589,7 +587,7 @@ abstract final class ExportWords {
 }
 
 /// The words of the import page: how a file comes in, its example, and
-/// what was read of it (review 101, R101-2).
+/// what was read of it.
 abstract final class ImportPageWords {
   static const importInvoices = '匯入電子發票';
   static const importCsv = '匯入 CSV';

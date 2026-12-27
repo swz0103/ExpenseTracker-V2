@@ -13,7 +13,7 @@ import '../../support/fuzz.dart';
 import '../../support/old_worth.dart';
 import '../../support/random_book.dart';
 
-/// ARC-06 (`balance-net-worth`): the one net worth (`netWorth(day)`) and
+/// `balance-net-worth`: the one net worth (`netWorth(day)`) and
 /// the one valuation of shares on a day (`sharesWorth`), every caller
 /// asking them, give what the copies they replaced gave, over random
 /// books: several currencies, rates missing or kept from days before,
@@ -91,11 +91,11 @@ void main() {
     });
   }
 
-  test('ARC-06 wrong-number fix: a currency whose rate only the dated '
+  test('a currency whose rate only the dated '
       'table keeps counts at it everywhere, as in the net worth', () {
     // The board no longer quotes GBP and today's rates have none; the
     // dated table keeps a board of 40 days ago (a book whose rates row
-    // lost it). The net worth counts it at that rate (D58: else the
+    // lost it). The net worth counts it at that rate (else the
     // latest kept), and the accounts page says the rate stopped
     // (`staleRates`). Before, the account's own worth (the debts page,
     // the account's card, the accounts' order, the modules) counted it

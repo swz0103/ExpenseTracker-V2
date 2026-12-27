@@ -83,7 +83,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('R26: a closing day 31 card after a 30 November close counts '
+  testWidgets('a closing day 31 card after a 30 November close counts '
       'the cycle to 31 December', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;
@@ -116,7 +116,7 @@ void main() {
   });
 
   testWidgets('an instalment plan\'s bar is read as 分期已繳 and a percent '
-      '(review 16: progress semantics, instalments)', (tester) async {
+      '(progress semantics, instalments)', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -156,7 +156,7 @@ void main() {
     expect(_bars(tester), contains(('分期已繳', '25%')));
   });
 
-  testWidgets('R28: two closes moved apart count the cycle to the later '
+  testWidgets('two closes moved apart count the cycle to the later '
       'one, and moving the close starts from it', (tester) async {
     tester.view.physicalSize = const Size(420, 2400);
     tester.view.devicePixelRatio = 1;

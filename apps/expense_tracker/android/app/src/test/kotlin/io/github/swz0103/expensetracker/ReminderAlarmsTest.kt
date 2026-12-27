@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** D45: each alarm on the minute has an inexact twin, within Android's limit. */
+/** Each alarm on the minute has an inexact twin, within Android's limit. */
 class ReminderAlarmsTest {
     @Test
     fun alarmsOnTheMinuteTakeTwinsEach() {
@@ -59,7 +59,7 @@ class ReminderAlarmsTest {
 
     @Test
     fun theRequestCodeRangesNeverMeet() {
-        // R138-7: each range ends before the next begins, in order:
+        // Each range ends before the next begins, in order:
         // alarms, the test's, taps, 「確認入帳」, twins.
         val ranges = listOf(
             0 until ReminderAlarms.MOST_ALERTS,

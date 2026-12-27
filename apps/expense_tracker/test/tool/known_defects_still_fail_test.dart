@@ -64,13 +64,13 @@ void main() {
       [_start(7, 10, 'LOG-01: no rate'), _done(7, 'success')].join('\n'),
     );
     expect(staleKnownDefects(_skippedRun, enabled), [
-      'LOG-01: "LOG-01: no rate" passes when enabled; un-skip it and move '
-          'LOG-01 to a "fixed in" section of STATUS.md',
+      'LOG-01: "LOG-01: no rate" passes when enabled; un-skip it and delete '
+          'its row in STATUS.md',
       'F14: "F14: by hand" did not run with RUN_KNOWN_DEFECTS',
     ]);
   });
 
-  // Review 158 R158-2: CI runs the suite with RUN_KNOWN_DEFECTS (about a
+  // CI runs the suite with RUN_KNOWN_DEFECTS (about a
   // minute of compiling) only when `--none-open` fails, i.e. while a test
   // is skipped as a known defect.
   group('--none-open', () {

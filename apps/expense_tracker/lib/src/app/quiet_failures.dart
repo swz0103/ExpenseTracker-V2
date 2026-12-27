@@ -5,9 +5,9 @@ import '../core/messages/problem_messages.dart';
 /// Tells the person, once a run of the app for each kind (once a book,
 /// for a step about the book: [QuietStep.perBook]), that a step
 /// running by itself did not work ([QuietStep]); the step has recorded its
-/// error in the ErrorLog, where the note says the details are (D84). Held
+/// error in the ErrorLog, where the note says the details are. Held
 /// above each opening of the ledger, so a lock and an unlock do not tell
-/// a standing fault again (review 31).
+/// a standing fault again.
 final class QuietFailures {
   /// [book] says which book is open: it changes when a restore or a key
   /// reset puts another in place (`Startup.bookChanges`), not at a plain
@@ -51,7 +51,7 @@ final class QuietFailures {
   int? _book;
 
   /// Once a restore or a key reset put another book in place of the one
-  /// the notes were about (review 33), what was told of the book before
+  /// the notes were about, what was told of the book before
   /// ([QuietStep.perBook]) is told again of this one. What is told of the
   /// run stays told; a plain unlock opens the same book.
   void _follow() {

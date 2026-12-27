@@ -12,7 +12,7 @@ abstract interface class AccountReader {
   /// The account [id], or null when the book has none.
   Account? byId(String id);
 
-  /// The terms kept for loan [id] (D142: by the account's id, not on the
+  /// The terms kept for loan [id] (by the account's id, not on the
   /// account); null when none are kept.
   LoanTerms? loanOf(String id);
 

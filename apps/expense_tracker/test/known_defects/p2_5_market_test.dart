@@ -34,38 +34,35 @@ final class _Offline implements MarketTransport {
 }
 
 void main() {
-  test(
-    'PKG-02: a currency missing from one refresh keeps its last rate',
-    () async {
-      final dir = Directory.systemTemp.createTempSync('p2-5-');
-      final db = EncryptedDatabase.open(
-        File('${dir.path}/l.db'),
-        StorageKey.random(),
-      );
-      addTearDown(() {
-        db.close();
-        dir.deleteSync(recursive: true);
-      });
-      final now = DateTime.utc(2026, 10, 2, 4);
-      MarketDataGateway gateway(String text) =>
-          MarketDataGateway(transport: _Transport(text), clock: () => now);
-      await SqlLedgerDataSource(
-        db,
-        market: gateway(ratePage({'USD': 31.8, 'JPY': 0.2125})),
-      ).refreshRates();
-      await SqlLedgerDataSource(
-        db,
-        market: gateway(ratePage({'USD': 31.9})),
-      ).refreshRates();
-      final rates = SqlLedgerDataSource(db).market().rates;
-      expect(rates['USD'], 31.9);
-      // JPY was not in the second board: its last known rate stays.
-      expect(rates['JPY'], 0.2125);
-    },
-  );
+  test('a currency missing from one refresh keeps its last rate', () async {
+    final dir = Directory.systemTemp.createTempSync('p2-5-');
+    final db = EncryptedDatabase.open(
+      File('${dir.path}/l.db'),
+      StorageKey.random(),
+    );
+    addTearDown(() {
+      db.close();
+      dir.deleteSync(recursive: true);
+    });
+    final now = DateTime.utc(2026, 10, 2, 4);
+    MarketDataGateway gateway(String text) =>
+        MarketDataGateway(transport: _Transport(text), clock: () => now);
+    await SqlLedgerDataSource(
+      db,
+      market: gateway(ratePage({'USD': 31.8, 'JPY': 0.2125})),
+    ).refreshRates();
+    await SqlLedgerDataSource(
+      db,
+      market: gateway(ratePage({'USD': 31.9})),
+    ).refreshRates();
+    final rates = SqlLedgerDataSource(db).market().rates;
+    expect(rates['USD'], 31.9);
+    // JPY was not in the second board: its last known rate stays.
+    expect(rates['JPY'], 0.2125);
+  });
 
   test(
-    'F22: a rate board that cannot be read is written to the diagnostics log',
+    'a rate board that cannot be read is written to the diagnostics log',
     () async {
       final dir = Directory.systemTemp.createTempSync('p2-5-');
       final db = EncryptedDatabase.open(
@@ -92,7 +89,7 @@ void main() {
     },
   );
 
-  test('F22: a maintenance page in place of the board is written to the '
+  test('a maintenance page in place of the board is written to the '
       'diagnostics log, and the rates kept stay', () async {
     final dir = Directory.systemTemp.createTempSync('p2-5-');
     final db = EncryptedDatabase.open(
@@ -119,7 +116,7 @@ void main() {
     expect(SqlLedgerDataSource(db).market().rates['USD'], 31.8);
   });
 
-  test('F22: no board had at all (offline) is not written there', () async {
+  test('no board had at all (offline) is not written there', () async {
     final dir = Directory.systemTemp.createTempSync('p2-5-');
     final db = EncryptedDatabase.open(
       File('${dir.path}/l.db'),
@@ -141,8 +138,7 @@ void main() {
     expect(ErrorLog.instance.count, before);
   });
 
-  test('INV-02: a dividend expected later this month is in the outlook (D156: '
-      'this month and the twelve after it)', () {
+  test('a dividend expected later this month is in the outlook (this month and the twelve after it)', () {
     final today = day(2026, 11, 21);
     final ledger = ledgerOf(
       today: today,

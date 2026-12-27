@@ -15,7 +15,7 @@ List<LoanPayment> tenK(List<DateTime> days) => [
 
 /// [paymentsMade] of such a loan first paid on [start], what it owes by
 /// [today] being 120,000 less what [paid] (10,000 each when days) paid,
-/// of 120,000 taken out (review 76, 1: what tells an early first
+/// of 120,000 taken out (what tells an early first
 /// payment from a late one).
 int made(DateTime start, DateTime today, List<Object> paid) {
   final payments = [
@@ -40,7 +40,7 @@ int made(DateTime start, DateTime today, List<Object> paid) {
 }
 
 void main() {
-  test('R138-3: one monthly divisor and one longest kept term, named', () {
+  test('one monthly divisor and one longest kept term, named', () {
     // A year's rate in hundredths of a percent, a month of it.
     expect(monthlyRateDivisor, BigInt.from(100 * 100 * 12));
     // Fifty years: the most a shortened term is worked out over.
@@ -271,7 +271,7 @@ void main() {
     );
   });
 
-  test('D116: a rate below nothing gives no schedule, whichever the '
+  test('a rate below nothing gives no schedule, whichever the '
       'repayment', () {
     for (final repay in LoanRepay.values) {
       expect(
@@ -285,22 +285,24 @@ void main() {
     );
   });
 
-  test('a payment that would end the loan early pays no more than is owed '
-      '(mutation review 11)', () {
-    final schedule = loanSchedule(
-      amount: 15,
-      rate: 0,
-      months: 10,
-      repay: LoanRepay.even,
-    )!;
-    // 15 / 10 = 1.5 -> a payment of 2: the eighth month pays the 1 left,
-    // never below nothing owed, and the schedule ends there.
-    expect(schedule.length, 8);
-    expect(schedule[6], (payment: 2, interest: 0, principal: 2, balance: 1));
-    expect(schedule[7], (payment: 1, interest: 0, principal: 1, balance: 0));
-  });
+  test(
+    'a payment that would end the loan early pays no more than is owed ',
+    () {
+      final schedule = loanSchedule(
+        amount: 15,
+        rate: 0,
+        months: 10,
+        repay: LoanRepay.even,
+      )!;
+      // 15 / 10 = 1.5 -> a payment of 2: the eighth month pays the 1 left,
+      // never below nothing owed, and the schedule ends there.
+      expect(schedule.length, 8);
+      expect(schedule[6], (payment: 2, interest: 0, principal: 2, balance: 1));
+      expect(schedule[7], (payment: 1, interest: 0, principal: 1, balance: 0));
+    },
+  );
 
-  group('the current period (review 53, 2)', () {
+  group('the current period', () {
     test('months gone from the first payment', () {
       final start = DateTime.utc(2026, 1, 15);
       expect(monthsGone(start, DateTime.utc(2026, 1, 10)), 0);
@@ -398,7 +400,7 @@ void main() {
     });
   });
 
-  test('this month\'s payment split (D131)', () {
+  test('this month\'s payment split', () {
     // Before the first payment: month 1 of the loan as taken out.
     final first = currentLoanPeriod(
       owed: 1200000,
@@ -433,10 +435,10 @@ void main() {
     );
   });
 
-  // Review 62, 1: the months left count the payments booked, so this
+  // The months left count the payments booked, so this
   // period's payment, made on its day or early, is not counted twice.
   // 120,000 at 0% over 12 months, 本金平均攤還, first paid on 1/5.
-  group('months left after this period\'s payment (review 62, 1)', () {
+  group('months left after this period\'s payment', () {
     final start = DateTime.utc(2026, 1, 5);
     LoanPeriod? at(int owed, DateTime today, List<DateTime> days) =>
         currentLoanPeriod(
@@ -511,10 +513,10 @@ void main() {
     });
   });
 
-  // Review 69, 1: a payment booked after its day is that period's, not
+  // A payment booked after its day is that period's, not
   // the next one's as well. 120,000 at 0% over 12 months, 平均攤還,
   // first paid on 1/10; the bank's principal is 10,000 each month.
-  group('a payment booked late (review 69, 1)', () {
+  group('a payment booked late', () {
     DateTime d(int m, int day) => DateTime.utc(2026, m, day);
     LoanPeriod? at(int owed, DateTime today, List<DateTime> days) =>
         currentLoanPeriod(
@@ -526,13 +528,13 @@ void main() {
           today: today,
           paid: tenK(days),
         );
-    test('R69-1a: the 2/10 payment booked on 2/20 counts once', () {
+    test('the 2/10 payment booked on 2/20 counts once', () {
       expect(made(d(1, 10), d(2, 25), [d(1, 10), d(2, 20)]), 2);
     });
-    test('R69-1b: and still once the day before the next is due', () {
+    test('and still once the day before the next is due', () {
       expect(made(d(1, 10), d(3, 9), [d(1, 10), d(2, 20)]), 2);
     });
-    test('R69-1c: the next month, from what is owed, is 10,000', () {
+    test('the next month, from what is owed, is 10,000', () {
       expect(at(100000, d(2, 25), [d(1, 10), d(2, 20)])!.principal, 10000);
       expect(
         currentLoanPlan(
@@ -547,7 +549,7 @@ void main() {
         10000,
       );
     });
-    test('R69-1d: overdue and unpaid, the draft is that month\'s 10,000', () {
+    test('overdue and unpaid, the draft is that month\'s 10,000', () {
       expect(made(d(1, 10), d(2, 25), [d(1, 10)]), 1);
       expect(at(110000, d(2, 25), [d(1, 10)])!.principal, 10000);
     });
@@ -558,7 +560,7 @@ void main() {
         10000,
       );
     });
-    // By amounts (review 73): a month left unpaid stays owed, overdue.
+    // By amounts: a month left unpaid stays owed, overdue.
     test('a month left unpaid before the latest stays overdue', () {
       expect(made(d(1, 10), d(4, 1), [d(1, 10), d(3, 1)]), 2);
       expect(
@@ -578,18 +580,18 @@ void main() {
     });
   });
 
-  // Review 70, 1: a payer late every month is matched period by period,
+  // A payer late every month is matched period by period,
   // not counted one ahead. First paid on 1/10, every payment on the 11th.
-  group('a payer late every month (review 70, 1)', () {
+  group('a payer late every month', () {
     DateTime d(int m, int day) => DateTime.utc(2026, m, day);
     final start = d(1, 10);
-    test('R70-1a: paid 1/11 and 2/11, today 3/9: 2 made', () {
+    test('paid 1/11 and 2/11, today 3/9: 2 made', () {
       expect(made(start, d(3, 9), [d(1, 11), d(2, 11)]), 2);
     });
-    test('R70-1b: paid 1/11, 2/11, 3/11, today 3/15: 3 made', () {
+    test('paid 1/11, 2/11, 3/11, today 3/15: 3 made', () {
       expect(made(start, d(3, 15), [d(1, 11), d(2, 11), d(3, 11)]), 3);
     });
-    test('R70-1c: 每月約, the draft and the form agree on 10,000', () {
+    test('每月約, the draft and the form agree on 10,000', () {
       final late = [d(1, 11), d(2, 11)];
       expect(
         currentLoanPeriod(
@@ -616,7 +618,7 @@ void main() {
         10000,
       );
     });
-    test('R70-1d: one payment split in two transfers counts once', () {
+    test('one payment split in two transfers counts once', () {
       LoanPayment half(DateTime day) => (day: day, amount: 5000);
       expect(
         made(start, d(2, 15), [d(1, 10), half(d(2, 10)), half(d(2, 12))]),
@@ -629,7 +631,7 @@ void main() {
       );
       // A whole second payment within half a month of the next payment
       // day is that day's period; weeks ahead, it is paid ahead and held
-      // until that day (D151).
+      // until that day.
       expect(made(start, d(3, 2), [d(1, 10), d(2, 10), d(3, 1)]), 3);
       expect(made(start, d(2, 25), [d(1, 10), d(2, 10), d(2, 13)]), 2);
       expect(made(start, d(3, 11), [d(1, 10), d(2, 10), d(2, 13)]), 3);
@@ -718,18 +720,18 @@ void main() {
     });
   });
 
-  // Review 73, 1 and 2: periods counted by amounts, not guessed from
+  // Periods counted by amounts, not guessed from
   // days. The first payment is due on 1/10.
-  group('payments counted by amounts (review 73)', () {
+  group('payments counted by amounts', () {
     DateTime d(int m, int day) => DateTime.utc(2026, m, day);
     final start = d(1, 10);
-    test('R73-1a: Jan paid on 1/27, seen on 2/1, is 1 payment', () {
+    test('Jan paid on 1/27, seen on 2/1, is 1 payment', () {
       expect(made(start, d(2, 1), [d(1, 27)]), 1);
     });
-    test('R73-1b: every month on the 26th: 3 paid by 4/1', () {
+    test('every month on the 26th: 3 paid by 4/1', () {
       expect(made(start, d(4, 1), [d(1, 26), d(2, 26), d(3, 26)]), 3);
     });
-    test('R73-1c: the loan page figure, 3 paid, 237 left', () {
+    test('the loan page figure, 3 paid, 237 left', () {
       final schedule = loanSchedule(
         amount: 1000000,
         rate: 200,
@@ -775,16 +777,16 @@ void main() {
         right.first,
       );
     });
-    test('R73-2a: Jan late (1/24), then Feb early (1/31): 2 by 2/20', () {
+    test('Jan late (1/24), then Feb early (1/31): 2 by 2/20', () {
       expect(made(start, d(2, 20), [d(1, 24), d(1, 31)]), 2);
     });
-    test('R73-2b, D151: Jan on time, then Feb paid weeks ahead (1/15): '
+    test('Jan on time, then Feb paid weeks ahead (1/15): '
         'held, and settled on its day: 1 by 2/1, 2 by 2/20', () {
       expect(made(start, d(2, 1), [d(1, 10), d(1, 15)]), 1);
       expect(made(start, d(2, 20), [d(1, 10), d(1, 15)]), 2);
       expect(made(start, d(2, 20), [d(1, 10), d(1, 28)]), 2);
     });
-    test('R73-2c: a split payment (1/10 + 1/12) is still 1 by 1/20', () {
+    test('a split payment (1/10 + 1/12) is still 1 by 1/20', () {
       expect(
         made(start, d(1, 20), [
           (day: d(1, 10), amount: 5000),

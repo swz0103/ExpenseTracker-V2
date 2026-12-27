@@ -142,7 +142,7 @@ void main() {
     });
 
     test('a fault of the isolate is kept from the text the runtime gives: '
-        'its type alone (review 133 LOW-5)', () {
+        'its type alone', () {
       errors(surface: false)
           .onIsolateError(['Bad state: paid 500 to Alice', stack]);
       expect(log.entries.single.$2, '背景執行錯誤：IsolateFault: Bad state');
@@ -157,7 +157,7 @@ void main() {
     });
 
     test('of what the runtime says, a type or the SDK\'s own opening is '
-        'kept; words of anything else are not (review 133 LOW-5)', () {
+        'kept; words of anything else are not', () {
       for (final (said, kept) in [
         ('Invalid argument(s): Alice', 'Invalid argument(s)'),
         ("Instance of 'Held'", 'Held'),
@@ -165,7 +165,7 @@ void main() {
         ('paid to Alice', 'Unknown'),
         ('Paid to Alice', 'Unknown'),
         ('PathNotFoundException: /data/user/0/x', 'PathNotFoundException'),
-        // A word of the book is no type (review 135 LOW-3).
+        // A word of the book is no type.
         ('TSLA', 'Unknown'),
         ('Starbucks', 'Unknown'),
         ('MyBank', 'Unknown'),

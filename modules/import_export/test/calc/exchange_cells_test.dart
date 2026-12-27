@@ -49,7 +49,7 @@ void main() {
     expect(lineKindOf(entry('a', EntryType.dividend)), LineKind.cash);
   });
 
-  test('a mark is written and read back as itself (D52)', () {
+  test('a mark is written and read back as itself', () {
     expect(lineMarkOf(null), isNull);
     expect(entryMarkOf(null), isNull);
     for (final mark in EntryMark.values) {

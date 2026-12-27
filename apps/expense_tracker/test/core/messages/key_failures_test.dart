@@ -28,14 +28,14 @@ void main() {
   String? say(Object error, {bool recovery = false}) =>
       describeUnlockFailure(error, recovery: recovery);
 
-  test('a file too large to be a backup says so (R12)', () {
+  test('a file too large to be a backup says so', () {
     expect(
       say(const BackupException(BackupProblem.tooLarge)),
       '這個檔案超過 4 GB，不是 Extra 記帳的備份',
     );
   });
 
-  test('a damaged ledger file is not a wrong password (D94)', () {
+  test('a damaged ledger file is not a wrong password', () {
     const damaged = StorageUnavailable(StorageProblem.damaged);
     expect(say(damaged), '帳本檔案已損毀，請從備份還原');
     expect(say(damaged, recovery: true), '帳本檔案已損毀，請從備份還原');
@@ -48,8 +48,7 @@ void main() {
     expect(say(wrong, recovery: true), '救援碼不正確');
   });
 
-  test('a recovery code typed wrong is said in words, never invalidFormat '
-      '(F98)', () {
+  test('a recovery code typed wrong is said in words, never invalidFormat', () {
     const malformed = KeyringException(KeyringError.invalidFormat);
     expect(say(malformed, recovery: true), '救援碼的格式不對，請檢查是否少打或打錯字');
     for (final kind in KeyringError.values) {
@@ -99,7 +98,7 @@ void main() {
     expect(say(StateError('at /data/user/0/secret/path 1234')), isNull);
   });
 
-  group('the password rule (SEC-02, SEC-13)', () {
+  group('the password rule', () {
     test('is said from the vault\'s one policy', () {
       // PasswordPolicy.standard: 8 characters, not digits alone.
       expect(passwordRule, '至少 8 個字，不能全是數字');
@@ -152,7 +151,7 @@ void main() {
     });
   });
 
-  group('the backup passphrase rule (review 22 finding 1)', () {
+  group('the backup passphrase rule', () {
     test('is stricter than the password rule', () {
       // PasswordPolicy.passphrase: 12 characters, not digits alone.
       expect(passphraseRule, '至少 12 個字，不能全是數字');
@@ -165,7 +164,7 @@ void main() {
   });
 
   test('a full phone is said as such for a database refused too, and a '
-      'restore says the backup was not restored (review 30)', () {
+      'restore says the backup was not restored', () {
     const file = FileSystemException(
       'write',
       'keyring.json.new',

@@ -1,9 +1,9 @@
 name: Docs
 
 # The repository's Markdown, without the network and in seconds
-# (tooling/docs/check_docs.py, TST-09): every relative link and heading
+# (tooling/docs/check_docs.py): every relative link and heading
 # anchor leads somewhere, every document under docs/ opens with its
-# summary, every ADR is in docs/README.md's table. On every pull request,
+# summary, no decision or review is named by its number. On every pull request,
 # whatever it changes (a code change can move a file a document links to,
 # and a check that runs only on some pull requests cannot be required):
 # `links` is a required check beside `dart` and `flutter-host`, and the

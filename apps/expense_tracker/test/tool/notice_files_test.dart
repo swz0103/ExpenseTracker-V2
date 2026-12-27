@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// tool/notice_files.py (review 124 LOW-7): which files of a library are
+/// tool/notice_files.py: which files of a library are
 /// its NOTICE files, run on archives made here.
 void main() {
   test('only a NOTICE at the root or under META-INF counts, in the AAR, '

@@ -55,9 +55,9 @@ final class KeepFailed extends LedgerProblem implements CarriedFault {
 }
 
 /// An undo could not put back [count] entries: they were emptied from
-/// the trash since, so they are gone for good (review 65 #3).
+/// the trash since, so they are gone for good.
 /// Told with it, in one note, any [also] that kept others of the same
-/// undo out (review 68 #2): a refusal, or a [StayedInTrash].
+/// undo out: a refusal, or a [StayedInTrash].
 final class GoneForGood extends LedgerProblem {
   GoneForGood(this.count, {this.also});
 
@@ -75,7 +75,7 @@ final class GoneForGood extends LedgerProblem {
 
 /// An undo put back only part of what was deleted, or none of it: [count]
 /// entries stay in the trash, because something stands in their way that
-/// the person decides on there, one by one (D78): an account closed since,
+/// the person decides on there, one by one: an account closed since,
 /// or a refund's purchase not in the book.
 final class StayedInTrash extends LedgerProblem {
   StayedInTrash(this.count);
@@ -92,7 +92,7 @@ final class StayedInTrash extends LedgerProblem {
 /// purchase, so taking it away would lose that change or leave the refund
 /// without what it refunds.
 /// With [marks], the purchases it marked as booked from a line that stay
-/// marked, changed since (review 94, R94-3).
+/// marked, changed since.
 final class StayedInBook extends LedgerProblem {
   StayedInBook(this.count, {this.marks = 0});
 

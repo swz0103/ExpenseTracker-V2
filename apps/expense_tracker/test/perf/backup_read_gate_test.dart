@@ -1,5 +1,5 @@
-/// A backup of a book of 100,000 records does not hold the screen still
-/// (D41): the records are read, compressed and sealed on a worker isolate
+/// A backup of a book of 100,000 records does not hold the screen still:
+/// the records are read, compressed and sealed on a worker isolate
 /// (EncryptedDatabase.readApart). Measured as the longest the isolate is
 /// held during the backup, against reading the same records here at once
 /// as the backup did before, so it holds on any machine; judged on

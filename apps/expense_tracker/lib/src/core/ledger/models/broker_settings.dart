@@ -1,11 +1,11 @@
 import 'package:ledger_trade_costs/calc/broker_discount.dart';
 import 'package:ledger_trade_costs/calc/charges.dart';
 
-/// The broker's terms a trade's fee is suggested at, for the whole book
-/// (D146): the discount on the full fee, in basis points ([discount]:
-/// 6000 for 6折), and the least fees ([minimums], D136). Kept in the book,
+/// The broker's terms a trade's fee is suggested at, for the whole book:
+/// the discount on the full fee, in basis points ([discount]:
+/// 6000 for 6折), and the least fees ([minimums]). Kept in the book,
 /// so they go with its backups; an investment account can still set a
-/// discount of its own (D7).
+/// discount of its own.
 final class BrokerSettings {
   const BrokerSettings({
     this.discount = standardDiscount,

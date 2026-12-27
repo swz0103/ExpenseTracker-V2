@@ -26,8 +26,8 @@ final class Trashed {
   /// that count was kept, taken as deleted when the book's count began.
   final TrashStamp? since;
 
-  /// Where the entry stood in the order written, for it to come back to
-  /// (D75); null when not known, and it comes back last.
+  /// Where the entry stood in the order written, for it to come back to;
+  /// null when not known, and it comes back last.
   final int? order;
 
   /// The day of its recurring item the entry settled when it was deleted,
@@ -38,9 +38,8 @@ final class Trashed {
 
   /// For a refund, the day of its spending when the refund was deleted;
   /// null for anything else, or when it was deleted before this was kept.
-  /// A refund already dated before it then may come back as it was
-  /// (review 65 #1); one the spending has since moved past may not
-  /// (review 68 #1).
+  /// A refund already dated before it then may come back as it was;
+  /// one the spending has since moved past may not.
   final DateTime? spentOn;
 
   /// This entry deleted, stamped [since] in place of its own.
@@ -54,11 +53,11 @@ final class Trashed {
   );
 }
 
-/// The ids of the entries of [trash] to let go, of those [due] (D141,
-/// review 139 LOW-1): a purchase waits for its refunds still in the
+/// The ids of the entries of [trash] to let go, of those [due]:
+/// a purchase waits for its refunds still in the
 /// trash, and goes with them once they are due too. So no entry goes
 /// before its own time, and no refund is left with its purchase gone,
-/// which it could not come back without (D127).
+/// which it could not come back without.
 Set<String> dueOfTrash(Iterable<Trashed> trash, bool Function(Trashed t) due) {
   final waiting = {
     for (final t in trash)

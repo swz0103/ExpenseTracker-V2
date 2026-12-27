@@ -193,8 +193,9 @@ void main() {
     expect(find.text('小明'), findsWidgets);
   });
 
-  testWidgets('封存 someone who still owes says why and asks; 保留 keeps them '
-      '(DEB-01)', (tester) async {
+  testWidgets('封存 someone who still owes says why and asks; 保留 keeps them', (
+    tester,
+  ) async {
     await open(tester);
     await go(tester, ['~更多選項', '封存']);
     expect(find.text('還有沒結清的款項，結清後才能封存'), findsOneWidget);
@@ -207,7 +208,7 @@ void main() {
     expect(find.text('還沒收回'), findsOneWidget, reason: 'still on the page');
   });
 
-  testWidgets('review 35: 結清封存 settles what is owed into the account '
+  testWidgets('結清封存 settles what is owed into the account '
       'picked, then archives; 復原 takes both back', (tester) async {
     await open(tester);
     final bank = ledger.balanceService.balance('bank');
@@ -231,7 +232,7 @@ void main() {
     expect(ledger.entries.all.length, count);
   });
 
-  testWidgets('D121: someone lent money dated 400 days ahead is settled on '
+  testWidgets('someone lent money dated 400 days ahead is settled on '
       'that day, beyond the year ahead, and archived; another person is not '
       'offered to settle into', (tester) async {
     final today = DateTime.utc(2026, 10, 4);
@@ -270,7 +271,7 @@ void main() {
     expect(ledger.balanceService.balance('bank'), 100000);
   });
 
-  testWidgets('review 35: with no account of their currency it says so, and '
+  testWidgets('with no account of their currency it says so, and '
       'offers to add one or keep them', (tester) async {
     final start = book();
     for (final a in [...start.accounts.open]) {
@@ -309,7 +310,7 @@ void main() {
   });
 
   testWidgets('封存 someone with entries, all paid back, tucks them away and '
-      'keeps the entries, with 復原 (D82)', (tester) async {
+      'keeps the entries, with 復原', (tester) async {
     await open(tester);
     await go(tester, ['收回']);
     await tester.tap(find.byKey(Keys.save));
@@ -331,7 +332,7 @@ void main() {
     tester,
   ) async {
     await open(tester, start: demoLedger());
-    // The 3,200 owed from the start is still owed (review 58, 1).
+    // The 3,200 owed from the start is still owed.
     expect(find.text('沒有待收回的'), findsNothing);
     expect(find.textContaining('1 筆還沒收回'), findsOneWidget);
     expect(find.text('期初欠款'), findsOneWidget);
@@ -368,7 +369,7 @@ void main() {
     expect(ledger.entries.all.length, count, reason: 'no amount given');
   });
 
-  testWidgets('review 41: a person kept in US\$ is shown in US\$ with its '
+  testWidgets('a person kept in US\$ is shown in US\$ with its '
       'cents, a sum paid in NT\$ for them in NT\$, and how much of it is '
       'back read in their currency', (tester) async {
     final start = demoLedger()

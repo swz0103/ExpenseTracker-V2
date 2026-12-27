@@ -111,7 +111,7 @@ void main() {
     expect(outcomes.single!.$1, ComposeOutcome.saved);
   });
 
-  testWidgets('F03: the untouched 0 waits in hint; a typed amount is not, '
+  testWidgets('the untouched 0 waits in hint; a typed amount is not, '
       'and is read out as spending', (tester) async {
     await open(tester);
     // The amount's own figure, not the keypad's 0.
@@ -286,7 +286,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('+900'), findsNothing);
-    // The tab it is under is marked (A56, F59).
+    // The tab it is under is marked.
     expect(find.bySemanticsLabel('收入，有暫存'), findsOneWidget);
     await go(tester, ['收入']);
     expect(find.text('+900'), findsOneWidget);
@@ -332,7 +332,7 @@ void main() {
   });
 
   testWidgets('an entry looked at is deleted without asking: its note '
-      'offers 復原 (D82)', (tester) async {
+      'offers 復原', (tester) async {
     final lunch = ledger.entries.all.firstWhere(
       (e) => e.type == EntryType.expense,
     );
@@ -432,7 +432,7 @@ void main() {
     expect(owed, greaterThan(0));
   });
 
-  testWidgets('D83: 取消 leaves an untouched form at once; one written in '
+  testWidgets('取消 leaves an untouched form at once; one written in '
       'asks 要捨棄修改嗎？ first, and 繼續編輯 keeps it', (tester) async {
     await open(tester);
     await tester.tap(find.byKey(Keys.cancelEdit));
@@ -455,7 +455,7 @@ void main() {
     expect(outcomes.last!.$1, ComposeOutcome.saved);
   });
 
-  testWidgets('D83: back on a form written in asks, and 捨棄 drops it', (
+  testWidgets('back on a form written in asks, and 捨棄 drops it', (
     tester,
   ) async {
     final count = ledger.entries.length;
@@ -471,9 +471,7 @@ void main() {
     expect(outcomes, [null]);
   });
 
-  testWidgets('R43 7: a new category the book refuses is not taken', (
-    tester,
-  ) async {
+  testWidgets('a new category the book refuses is not taken', (tester) async {
     final names = ['#家用', '其他二'];
     await tester.pumpWidget(
       MaterialApp(
@@ -502,7 +500,7 @@ void main() {
     expect(await state.newCategory(), '其他二');
   });
 
-  testWidgets('R43 10: a refund opened again shows the refund form, no '
+  testWidgets('a refund opened again shows the refund form, no '
       'category of its own', (tester) async {
     final bought = ledger.entries.all.firstWhere(
       (e) =>

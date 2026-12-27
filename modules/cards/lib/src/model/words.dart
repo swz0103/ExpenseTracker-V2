@@ -35,8 +35,7 @@ abstract final class CardWords {
 
   /// The share of the limit taken; past 999%, as a book far larger than
   /// its card's limit has (已用 355891%), only that it is over: a figure
-  /// that long says no more and does not fit a card's line (review 146
-  /// MED-2).
+  /// that long says no more and does not fit a card's line.
   static String used(int? percent) =>
       percent != null && percent > 999 ? overLimit : '已用 $percent%';
   static const overLimit = '已超過額度';
