@@ -142,7 +142,6 @@ Play Console 的「隱私權政策」欄位與 Google Cloud 的 OAuth 同意畫�
 
 - **建議**：`https://github.com/swz0103/ExpenseTracker-V2/blob/main/docs/privacy.md`（GitHub 直接排版顯示，倉庫公開時任何人不必登入就能看；App 內「資料與隱私」連的也是這個網址）。
 - **純文字版**：`https://raw.githubusercontent.com/swz0103/ExpenseTracker-V2/main/docs/privacy.md`（同一份檔，沒有排版）。
-- **GitHub Pages**：若在倉庫的 Settings › Pages 開啟、來源選 main 的 `/docs`，網址是 `https://swz0103.github.io/ExpenseTracker-V2/privacy.html`；開啟前要確認 `docs/` 裡其他文件也可以公開。
 
 要填網址的是作者：確認倉庫是公開的、上面的網址打得開，再貼進 Play Console 與 OAuth 同意畫面。
 

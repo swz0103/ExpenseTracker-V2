@@ -1,7 +1,7 @@
 # ADR-0017：改版要加的資料放哪裡、怎麼升級、怎麼驗
 
 - 狀態：採用（2026-12-21，改版第 0 階段；[D209](../decisions.md#d209)、[D210](../decisions.md#d210)）
-- 相關：ADR-0010（每個次版號留帳本與備份）、ADR-0011（版號）、ADR-0015（資料層哪些搬出 App）；路線圖在 [ui-redesign/decisions.md](../ui-redesign/decisions.md)
+- 相關：ADR-0010（每個次版號留帳本與備份）、ADR-0011（版號）、ADR-0015（資料層哪些搬出 App）；改版的路線圖已做完，剩下的在 [roadmap.md](../roadmap.md)
 
 ## 背景
 

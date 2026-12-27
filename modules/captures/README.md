@@ -10,7 +10,7 @@
 
 ## 加一家銀行
 
-1. 要有那家 App 的通知原文，記在 [auto-import-samples.md](../../docs/ui-redesign/auto-import-samples.md)；沒有樣本的不加。
+1. 要有那家 App 的通知原文，記在 [SAMPLES.md](SAMPLES.md)；沒有樣本的不加。
 2. `NoticeReader` 加一項：App 的套件名、只有刷卡通知才有的標記、怎麼讀。
 3. Android 的 `CardNotices.APPS` 加同一個套件名與標記（`NativeWords`）；`notice_adapter_test` 對照兩邊一致。
 4. 設定裡的說明 `CaptureWords.accessReads` 寫到的銀行、[隱私權政策](../../docs/privacy.md) 一起改。

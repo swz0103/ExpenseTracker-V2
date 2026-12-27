@@ -35,7 +35,7 @@ typedef MailDesk = ({
 });
 
 /// The mails that are read, each with how: a bank's is added once there is
-/// a sample of it (docs/ui-redesign/auto-import-samples.md). Its name is
+/// a sample of it (modules/captures/SAMPLES.md). Its name is
 /// what a purchase read from it keeps ([CaptureSource.from]).
 enum MailReader {
   cathayMail(

@@ -61,14 +61,15 @@ PARAGRAPH_MOST = 400
 
 # The documents the paragraph limit holds: the pages under docs/ and
 # every README, CONTRIBUTING and SECURITY, written to be read through.
-# Left out: the release notes (history, kept as written) and the records
-# a test keeps beside itself (known_defects/STATUS.md, thresholds.md).
-HISTORY = ('docs/CHANGELOG.md',)
+# Left out: the release notes (history, kept as written; the long ones a
+# file each under docs/changelog/) and the records a test keeps beside
+# itself (known_defects/STATUS.md, thresholds.md).
+HISTORY = ('docs/CHANGELOG.md', 'docs/changelog/')
 _READ_THROUGH = ('README.md', 'CONTRIBUTING.md', 'SECURITY.md')
 
 
 def _read_through(path):
-    if path.as_posix() in HISTORY:
+    if path.as_posix().startswith(HISTORY):
         return False
     return path.parts[0] == 'docs' or path.name in _READ_THROUGH
 
