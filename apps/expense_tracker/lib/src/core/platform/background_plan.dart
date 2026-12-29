@@ -8,9 +8,15 @@ import 'app_files.dart';
 import 'replaced_files.dart';
 import 'state_files.dart';
 
-/// Google Drive, when linked: on Wi-Fi only with the photos, and its last
-/// backup.
-typedef DriveHanded = ({bool photosOnWifi, DateTime? at, int? revision});
+/// Google Drive, when linked: with the photos or not, on Wi-Fi only with
+/// them, since when, and its last backup.
+typedef DriveHanded = ({
+  bool photos,
+  bool photosOnWifi,
+  DateTime? since,
+  DateTime? at,
+  int? revision,
+});
 
 /// The phone's folder, when chosen, with its id, its rhythm and its last
 /// backup.
@@ -119,7 +125,9 @@ final class BackgroundPlan {
     'drive': switch (drive) {
       null => null,
       final d => {
+        'photos': d.photos,
         'photosOnWifi': d.photosOnWifi,
+        'since': d.since?.millisecondsSinceEpoch,
         'at': d.at?.millisecondsSinceEpoch,
         'revision': d.revision,
       },

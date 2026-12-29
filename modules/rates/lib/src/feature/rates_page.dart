@@ -63,6 +63,10 @@ class _RatesPageState extends State<RatesPage> {
     if (typed != null && typed > 0 && mounted) _ask(_asked.of(typed));
   }
 
+  /// The line over time of the one chosen: from the row under the ends, or
+  /// its card tapped again.
+  void _openTrend() => scope.nav.open(RatesPages.trend, id: _asked.code);
+
   Future<void> _pick() => pickPlaces(
     context,
     shown: scope.book.shown,
@@ -112,7 +116,9 @@ class _RatesPageState extends State<RatesPage> {
           amount: amount,
           move: move,
           chosen: code == _asked.code,
-          onTap: () => _ask(_asked.into(code)),
+          onTap: code == _asked.code
+              ? _openTrend
+              : () => _ask(_asked.into(code)),
           under: under,
         ),
       AddPlaceCard(onTap: _pick, under: under),
@@ -144,11 +150,7 @@ class _RatesPageState extends State<RatesPage> {
         onSum: _type,
         onSwap: () => _ask(_asked.turned()),
       ),
-      _Line(
-        code: _asked.code,
-        worth: worth,
-        onTap: () => scope.nav.open(RatesPages.trend, id: _asked.code),
-      ),
+      _Line(code: _asked.code, worth: worth, onTap: _openTrend),
       LayoutBuilder(builder: (context, box) => _places(days, box.maxWidth)),
       const SizedBox(height: Space.s3),
       Sentence(RateWords.foot(days.asOf!), style: mutedCaption),

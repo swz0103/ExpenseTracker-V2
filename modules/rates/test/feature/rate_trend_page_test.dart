@@ -37,6 +37,40 @@ void main() {
     expect(frame.asked, ['back']);
   });
 
+  testWidgets('the line ends on the very rate the page gives, and follows '
+      'it', (tester) async {
+    // Read at another time than the days: another rate of the last day,
+    // and a day after it.
+    final read = yearOfRates(to: 0.203);
+    final book = FakeBook(
+      year: RateLine([
+        ...read.days,
+        (latest.add(const Duration(days: 1)), 0.204),
+      ]),
+    );
+    await onScreen(tester, RateTrendPage(scope: scopeOf(book, id: 'JPY')));
+    RateLine drawn() =>
+        tester.widget<RateTrendChart>(find.byType(RateTrendChart)).year;
+    expect(find.text('0.1980'), findsOneWidget);
+    expect(drawn().days.last, (latest, 0.198));
+
+    final before = drawn();
+    book.changed();
+    await tester.pump();
+    expect(drawn(), same(before));
+
+    final next = latest.add(const Duration(days: 1));
+    book
+      ..days = RateDays([
+        ...book.days.days,
+        RatesOn(next, const {'JPY': 0.195}),
+      ])
+      ..changed();
+    await tester.pump();
+    expect(find.text('0.1950'), findsOneWidget);
+    expect(drawn().days.last, (next, 0.195));
+  });
+
   testWidgets('a line of an earlier time says how far it goes', (tester) async {
     final year = yearOfRates();
     for (final old in [false, true]) {

@@ -59,6 +59,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
     _googleBackup = json.flag('googleBackup') ?? true;
     _driveBackedUp = DateTime.tryParse(json.text('driveBackedUp') ?? '');
     _driveRevision = json.whole('driveRevision');
+    _driveSince = DateTime.tryParse(json.text('driveSince') ?? '');
     _drivePhotosWaiting = json.flag('drivePhotosWaiting') ?? false;
     _phoneDaily = json.flag('phoneDaily') ?? false;
     _phoneBackedUp = DateTime.tryParse(json.text('phoneBackedUp') ?? '');
@@ -94,8 +95,9 @@ final class BackupSettings extends SavedState<BackupTopic> {
     'googleBackup': _googleBackup,
     'driveBackedUp': _driveBackedUp?.toUtc().toIso8601String(),
     'driveRevision': _driveRevision,
-    // Written only while it waits: a file of an older version, or one
-    // where nothing waits, reads the same as before.
+    // Written only when known, and only while it waits: a file of an older
+    // version, which had neither, reads the same as before.
+    'driveSince': ?_driveSince?.toUtc().toIso8601String(),
     if (_drivePhotosWaiting) 'drivePhotosWaiting': true,
     'phoneDaily': _phoneDaily,
     'phoneBackedUp': _phoneBackedUp?.toUtc().toIso8601String(),
@@ -131,6 +133,7 @@ final class BackupSettings extends SavedState<BackupTopic> {
       _googleBackup,
       _driveBackedUp,
       _driveRevision,
+      _driveSince,
       _drivePhotosWaiting,
       _driveAccount,
     ],
@@ -165,17 +168,16 @@ final class BackupSettings extends SavedState<BackupTopic> {
   int? _phoneRevision;
 
   /// Keeps backups in the folder [uri] named [name], or stops with null.
+  /// What the folder before received is not in another one.
   void phoneFolderSet(String? uri, {String name = ''}) => change(() {
     privateChosen = true;
     if (uri != _phoneFolder) {
       _phoneFolderId = uri == null ? null : PublicId.generate().value;
-    }
-    _phoneFolder = uri;
-    _phoneFolderName = uri == null ? '' : name;
-    if (uri == null) {
       _phoneBackedUp = null;
       _phoneRevision = null;
     }
+    _phoneFolder = uri;
+    _phoneFolderName = uri == null ? '' : name;
   });
 
   /// Notes a backup of the ledger at [revision] kept in the phone's
@@ -224,13 +226,31 @@ final class BackupSettings extends SavedState<BackupTopic> {
   int? get driveRevision => _driveRevision;
   int? _driveRevision;
 
+  /// When Drive was linked: what went up before went to the account then.
+  /// Null when an older version linked it.
+  DateTime? get driveSince => _driveSince;
+  DateTime? _driveSince;
+
   /// The Google account the backups go to, as Drive names it (its
   /// address); null before it is known. Sealed.
   String? get driveAccount => _driveAccount;
   String? _driveAccount;
 
-  /// Notes the Google account Drive is linked to; null forgets it.
-  void driveAccountIs(String? account) => change(() {
+  /// Links Drive at [at], or unlinks it with null, forgetting the account:
+  /// what the one before received is not on another one.
+  void driveLink(DateTime? at) => change(() {
+    _driveLinked = at != null;
+    _driveSince = at;
+    _driveBackedUp = null;
+    _driveRevision = null;
+    if (at == null) {
+      privateChosen = true;
+      _driveAccount = null;
+    }
+  });
+
+  /// Notes the Google account Drive is linked to.
+  void driveAccountIs(String account) => change(() {
     privateChosen = true;
     _driveAccount = account;
   });
@@ -243,7 +263,6 @@ final class BackupSettings extends SavedState<BackupTopic> {
 
   void update({
     bool? phoneDaily,
-    bool? driveLinked,
     bool? drivePhotos,
     bool? photosOnWifi,
     bool? googleBackup,
@@ -251,7 +270,6 @@ final class BackupSettings extends SavedState<BackupTopic> {
   }) => change(() {
     _drivePhotosWaiting = drivePhotosWaiting ?? _drivePhotosWaiting;
     _phoneDaily = phoneDaily ?? _phoneDaily;
-    _driveLinked = driveLinked ?? _driveLinked;
     _drivePhotos = drivePhotos ?? _drivePhotos;
     _photosOnWifi = photosOnWifi ?? _photosOnWifi;
     _googleBackup = googleBackup ?? _googleBackup;
@@ -263,7 +281,9 @@ final class BackupSettings extends SavedState<BackupTopic> {
   /// linked.
   DriveHanded? get handedDrive => _driveLinked
       ? (
+          photos: _drivePhotos,
           photosOnWifi: _photosOnWifi,
+          since: _driveSince,
           at: _driveBackedUp,
           revision: _driveRevision,
         )

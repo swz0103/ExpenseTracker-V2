@@ -198,7 +198,7 @@ App 的實作是 `app/ledger_book.dart`（`LedgerBook`、`AppShellNav`）。頁�
 
 ### rates
 
-- `lib/src/calc`：`Exchange`（正在換算的那一筆）、`RateDays`（最近幾天的匯率與一週漲跌）與 `RateLine`（一個幣別一年的走勢）。只給人看，帳本的淨值不用這些數字。
+- `lib/src/calc`：`Exchange`（正在換算的那一筆）、`RateDays`（最近幾天的匯率與一週漲跌）與 `RateLine`（一個幣別一年的走勢；最後幾天換成 `RateDays` 的，`endingAs`）。只給人看，帳本的淨值不用這些數字。
 - `lib/src/feature`：匯率頁、選地方的面板、走勢頁與更多頁的按鈕。地標與國旗在 `packages/design` 的 `lib/places/`，價格走勢圖在 `lib/charts/price_chart.dart`（投資模組的持股頁也用它）。
 - App 的實作是 `app/ledger_rates.dart` 的 `LedgerRates`；換算的金額用 App 的計算機輸入（`install` 的 `type`）。
 - 下載與保存留在 App：`features/rates/model/rate_feed.dart` 的 `RateFeed`（什麼時候下載、一年的走勢當天只問一次）、`rates_kept.dart`（最近的匯率與選了哪些地方，存在 `settings/rates.json`，不寫金額、不進備份）與 `app/android/rates_adapter.dart`（連線走 `infrastructure/market` 的 `MarketDataGateway.rateDays`）。

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_rates/ledger_rates.dart';
 
@@ -60,6 +62,15 @@ final class RateFeed extends SyncJob {
   /// once.
   final _years = <String, (DateTime, RateLine)>{};
 
+  /// Looks for the latest days again when [line], just read, has a day
+  /// after them: the page draws it to their last day, not past it.
+  void _follow(RateLine line) {
+    final shown = kept.days.asOf, last = line.days.lastOrNull?.$1;
+    if (shown != null && last != null && last.isAfter(shown)) {
+      unawaited(refresh(force: true));
+    }
+  }
+
   /// What [code] was worth on each day of the last year; null when that
   /// cannot be had now.
   Future<RateLine?> yearOf(String code) async {
@@ -76,6 +87,7 @@ final class RateFeed extends SyncJob {
           if (on.worth[code] case final worth?) (on.day, worth),
       ], old: old);
       if (!old) _years[code] = (today, line);
+      _follow(line);
       return line;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(RateMessages.year, error, stack);
