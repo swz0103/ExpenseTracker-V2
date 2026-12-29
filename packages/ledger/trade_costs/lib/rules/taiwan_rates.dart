@@ -13,6 +13,7 @@ final class TaiwanRates {
     required this.dayTradeTax,
     required this.etfTax,
     required this.bondEtfTax,
+    required this.activeBondEtfTax,
     required this.premiumBasisPoints,
     required this.premiumThreshold,
     required this.premiumCap,
@@ -23,9 +24,13 @@ final class TaiwanRates {
   final int dayTradeTax;
   final int etfTax;
 
-  /// Bond ETFs are exempt from 2017 through 2026 by law; an extension
-  /// (proposed to 2036) changes the 2027 row.
+  /// Bond ETFs that follow an index are exempt from 2017 through 2036 by
+  /// law (證券交易稅條例第 2 條之 1, the extension passed 2026-12-22).
   final int bondEtfTax;
+
+  /// Actively managed bond ETFs are exempt from 2027 through 2036, by the
+  /// same extension; before it they pay what any ETF does.
+  final int activeBondEtfTax;
   final int premiumBasisPoints;
 
   /// In whole New Taiwan dollars.
@@ -38,9 +43,8 @@ final class TaiwanRates {
   /// Oldest first, each row the law as enacted from its date; a date past
   /// the last row takes the last row. Day-trade tax is halved from
   /// 2017-04-28 through 2027-12-31 by law; an extension adds a row here.
-  /// The 2027 and 2028 rows are not forecasts: they are the end dates the
-  /// law in force sets for the bond-ETF exemption and the day-trade
-  /// halving.
+  /// The 2028 and 2037 rows are not forecasts: they are the end dates the
+  /// law sets for the day-trade halving and the bond ETFs' exemption.
   static final history = List<TaiwanRates>.unmodifiable([
     TaiwanRates._(
       from: BusinessDate(2016, 1, 1),
@@ -48,6 +52,7 @@ final class TaiwanRates {
       dayTradeTax: 30,
       etfTax: 10,
       bondEtfTax: 10,
+      activeBondEtfTax: 10,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -58,6 +63,7 @@ final class TaiwanRates {
       dayTradeTax: 30,
       etfTax: 10,
       bondEtfTax: 0,
+      activeBondEtfTax: 10,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -68,6 +74,7 @@ final class TaiwanRates {
       dayTradeTax: 15,
       etfTax: 10,
       bondEtfTax: 0,
+      activeBondEtfTax: 10,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -78,6 +85,7 @@ final class TaiwanRates {
       dayTradeTax: 15,
       etfTax: 10,
       bondEtfTax: 0,
+      activeBondEtfTax: 10,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -87,7 +95,8 @@ final class TaiwanRates {
       stockTax: 30,
       dayTradeTax: 15,
       etfTax: 10,
-      bondEtfTax: 10,
+      bondEtfTax: 0,
+      activeBondEtfTax: 0,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -97,7 +106,19 @@ final class TaiwanRates {
       stockTax: 30,
       dayTradeTax: 30,
       etfTax: 10,
+      bondEtfTax: 0,
+      activeBondEtfTax: 0,
+      premiumBasisPoints: 211,
+      premiumThreshold: 20000,
+      premiumCap: 10000000,
+    ),
+    TaiwanRates._(
+      from: BusinessDate(2037, 1, 1),
+      stockTax: 30,
+      dayTradeTax: 30,
+      etfTax: 10,
       bondEtfTax: 10,
+      activeBondEtfTax: 10,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,

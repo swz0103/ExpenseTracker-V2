@@ -114,6 +114,7 @@ final class TaiwanTradeCharges {
     final perTenThousand = switch (kind) {
       InstrumentKind.etf => rates.etfTax,
       InstrumentKind.bondEtf => rates.bondEtfTax,
+      InstrumentKind.activeBondEtf => rates.activeBondEtfTax,
       InstrumentKind.stock => dayTrade ? rates.dayTradeTax : rates.stockTax,
     };
     return Money(

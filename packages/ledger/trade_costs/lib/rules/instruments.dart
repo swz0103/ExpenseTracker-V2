@@ -17,11 +17,17 @@ String tidyStockCode(String code) => code
 bool isTaiwanSymbol(String code) => _taiwanSymbol.hasMatch(code);
 
 /// What [code] is, for its securities tax: codes starting with 00 are
-/// ETFs, and those ending in B bond ETFs.
+/// ETFs, those ending in B bond ETFs that follow an index, and those
+/// ending in D actively managed bond ETFs. Leveraged and inverse bond ETFs
+/// (L, R) are plain ETFs: the bond ETFs' exemption leaves them out.
 InstrumentKind instrumentKindOf(String code) {
   final tidy = tidyStockCode(code);
   if (!tidy.startsWith('00')) return InstrumentKind.stock;
-  return tidy.endsWith('B') ? InstrumentKind.bondEtf : InstrumentKind.etf;
+  return switch (tidy[tidy.length - 1]) {
+    'B' => InstrumentKind.bondEtf,
+    'D' => InstrumentKind.activeBondEtf,
+    _ => InstrumentKind.etf,
+  };
 }
 
 /// Whether [code] is an ETF of any kind, bond ETFs included: the one rule

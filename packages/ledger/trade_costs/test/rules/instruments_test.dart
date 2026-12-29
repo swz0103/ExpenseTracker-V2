@@ -22,11 +22,17 @@ void main() {
     expect(instrumentKindOf('2330'), InstrumentKind.stock);
     expect(instrumentKindOf('0050'), InstrumentKind.etf);
     expect(instrumentKindOf('00679b'), InstrumentKind.bondEtf);
+    expect(instrumentKindOf('00980d'), InstrumentKind.activeBondEtf);
+    // Leveraged and inverse bond ETFs, active stock ETFs and balanced ones.
+    for (final code in ['00680L', '00681R', '00980A', '00980T']) {
+      expect(instrumentKindOf(code), InstrumentKind.etf, reason: code);
+    }
   });
 
   test('ETFs of every kind, bond ETFs included, are ETFs', () {
     expect(isEtf('0050'), isTrue);
     expect(isEtf('00679B'), isTrue);
+    expect(isEtf('00980D'), isTrue);
     expect(isEtf(' 00631l.tw '), isTrue);
     expect(isEtf('2330'), isFalse);
     expect(isEtf('2881A'), isFalse);

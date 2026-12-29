@@ -97,11 +97,18 @@ void main() {
       // 99999 x 0.001 = 99.999 -> 99.
       expect(saleTax('00713', 99999, 1000, oct), 99);
     });
-    test('a bond ETF is exempt through 2026 and pays 0.1% from 2027', () {
+    test('a bond ETF is exempt through 2036 and pays 0.1% from 2037', () {
       expect(saleTax('00720B', 100000, 1000, oct), 0);
-      expect(saleTax('00720B', 100000, 1000, day(2026, 12, 31)), 0);
+      expect(saleTax('00720B', 100000, 1000, day(2027, 1, 4)), 0);
+      expect(saleTax('00720B', 100000, 1000, day(2036, 12, 31)), 0);
       // 100000 x 0.001 = 100 once the exemption ends.
-      expect(saleTax('00720B', 100000, 1000, day(2027, 1, 4)), 100);
+      expect(saleTax('00720B', 100000, 1000, day(2037, 1, 5)), 100);
+    });
+    test('an active bond ETF is exempt from 2027 through 2036', () {
+      expect(saleTax('00980D', 100000, 1000, day(2026, 12, 31)), 100);
+      expect(saleTax('00980D', 100000, 1000, day(2027, 1, 4)), 0);
+      expect(saleTax('00980D', 100000, 1000, day(2036, 12, 31)), 0);
+      expect(saleTax('00980D', 100000, 1000, day(2037, 1, 5)), 100);
     });
     test('a day trade of a stock pays 0.15%', () {
       final c = TaiwanTradeCharges(discountBasisPoints: 6000);
