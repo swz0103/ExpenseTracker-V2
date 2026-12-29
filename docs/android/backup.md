@@ -50,16 +50,19 @@
 
 **第一段：離開 App 時**（`paused`／`hidden`）：
 
-- 若帳本有變更、而手機資料夾或雲端硬碟還沒有這個版本，`Outbox`（`lib/src/features/backup/model/outbox.dart`）先把加密好的備份（含照片）寫進 `filesDir/outbox/`。
-- 旁邊的 `ready.json` 記檔名、帳本版本、帳本的歷史、帳本 id 與代碼；新的會取代舊的。
+- 手機資料夾或雲端硬碟還沒有這個版本時，`Outbox`（`lib/src/features/backup/model/outbox.dart`）先把加密好的備份寫進 `filesDir/outbox/`：手機資料夾的一律含照片，雲端硬碟的照「收據照片」，要不含照片時另外寫一份。
+- 旁邊的 `ready.json` 記檔名、含不含照片、帳本版本、帳本的歷史、帳本 id 與代碼；新的會取代舊的。
+- 已經有同一個版本在等時，還沒收到的地方都有合用的檔（還在、含不含照片也對）才不重寫：之後才連結雲端硬碟、開關「收據照片」、檔案不見了，都會重寫。每個地方都有了就清掉，免得之後把舊的送出去。
 - App 也寫一份 `background.json`（`BackgroundPlan.plan`）：只有背景工作需要的設定，手機資料夾以 Keystore 封存、以不透露資料夾的 id 記錄。只有 App 會寫它。
+- 換資料夾、換 Google 帳號時清掉「上次備份」：前一個地方收到的，不算新的地方有。背景工作記下的也一樣，資料夾看 id，雲端硬碟看是不是連結之後送的。
 
 **第二段：`BackupWorker.kt`**（WorkManager 週期工作，約每 6 小時、電量不低時；重開機後 WorkManager 自己排回）：
 
 - 照 `background.json` 判斷是否到期：手機資料夾每天或每週、雲端硬碟每天，帳本有變才送。
+- 送哪一份看現在的設定（`BackupPlan.Waiting`）：沒有合用的檔就不送，記下 `CopyMissing` 等 App 重寫，絕不拿含照片的代替不含照片的。
 - 用與 App 相同的檔名與整理規則寫進手機資料夾（`FolderFiles.kt`）；連上不計流量的網路時用不跳畫面的授權上傳雲端硬碟（`DriveUploader.kt`；`AuthorizationClient` 需要再次同意時就跳過）。
-- 結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開或回到前景時併回設定。
-- 每個地方都有這個版本後，`outbox/` 裡的檔就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。
+- 結果與錯誤（只記類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開或回到前景時併回設定。整次執行失敗（例如空間滿了寫不進去）記在 `run`。之後那個地方收到備份、或不再備份到那裡，App 就不再提這個錯誤。
+- 每個地方都有這個版本後，`outbox/` 裡的檔和 `ready.json` 就刪掉。`outbox` 不進雲端備份也不隨裝置轉移。
 
 **讀備份的標頭**（App 與背景工作同一套規則）：
 
@@ -71,7 +74,7 @@
 
 **怎麼測**：
 
-- 規則（到期、檔名、只整理同一本、依歷史保留、錯誤只記類型）由 `BackupPlanTest.kt` 驗證；`FolderMarksTest.kt` 驗證標頭的記憶。
+- 規則（到期、檔名、只整理同一本、依歷史保留、送哪一份、錯誤只記類型）由 `BackupPlanTest.kt` 驗證；`FolderMarksTest.kt` 驗證標頭的記憶。
 - 保留規則與 App 用同一份案例檔（`apps/expense_tracker/test/fixtures/backup_keeping_cases.txt`，由 `test/scenarios/backup/backup_keeping_property_test.dart` 產生）比對結果。
 - Kotlin 這邊鏡像 App 的常數（備份格式、Drive、行情、更新）由 `test/rules/kotlin_mirrors_test.dart` 綁住。
 

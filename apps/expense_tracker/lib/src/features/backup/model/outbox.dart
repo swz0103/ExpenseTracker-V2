@@ -109,9 +109,10 @@ final class Outbox {
   /// [prepare] has just named in `ready.json`.
   final _inTurn = TakeTurns();
 
-  /// Writes the backup for the job to deliver when the ledger changed
-  /// since the one waiting and a place to deliver to does not hold this
-  /// revision yet; starts or stops the job. True when one was written.
+  /// Writes the backup for the job to deliver when a place to deliver to
+  /// does not hold this revision yet, and the one waiting is of another or
+  /// has no file for that place ([_holds]); starts or stops the job. Once
+  /// every place holds it, none is left waiting. True when one was written.
   /// Asked for while one is under way, it answers with that one. [write]
   /// writes them in place of the one it was made with: leaving the app,
   /// the copy for Android's own backup is written with them, from the
@@ -125,26 +126,30 @@ final class Outbox {
     await _schedule?.call(on: on);
     if (!on) return false;
     final revision = _revision();
-    final ready = _read(_ready);
-    if (ready != null &&
-        ready['ledger'] == _ledger &&
-        ready['revision'] == revision) {
-      // One written by a version that handed over no plan is handed this
-      // one's, so the job can deliver it.
-      if (ready['v'] != _version) await _handOver(ready);
-      return false;
-    }
-    final phoneHas =
-        _preferences.phoneFolder == null ||
-        _preferences.phoneRevision == revision;
-    final driveHas =
-        !_preferences.driveLinked || _preferences.driveRevision == revision;
-    if (phoneHas && driveHas) return false;
     // The phone's folder always takes the photos; Drive only when asked,
     // and then it gets its own copy without them.
     final phone = _preferences.phoneFolder != null;
     final drive = _preferences.driveLinked;
     final photos = _preferences.drivePhotos;
+    // What the places without this revision take: a copy with the photos,
+    // one without, or both.
+    final lacking = {
+      if (phone && _preferences.phoneRevision != revision) true,
+      if (drive && _preferences.driveRevision != revision) photos,
+    };
+    if (lacking.isEmpty) {
+      // An older one still waiting would be sent after the newer.
+      await _empty(null);
+      return false;
+    }
+    final ready = _read(_ready);
+    if (ready != null &&
+        ready['v'] == _version &&
+        ready['ledger'] == _ledger &&
+        ready['revision'] == revision &&
+        lacking.every((photos) => _holds(ready, withPhotos: photos))) {
+      return false;
+    }
     // Both from one read of the book.
     final written = await write([
       (folder: _folder, withPhotos: phone || photos),
@@ -157,6 +162,7 @@ final class Outbox {
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
+      'photos': phone || photos,
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
       'revision': mark?.revision ?? revision,
@@ -186,31 +192,22 @@ final class Outbox {
     return true;
   }
 
+  /// Whether the backup waiting has a file for a place that takes it
+  /// [withPhotos] or without: named in [ready] as one that holds them or
+  /// not, and still there. The job reads it the same (`BackupPlan.Waiting`).
+  bool _holds(Map<String, Object?> ready, {required bool withPhotos}) {
+    final own = withPhotos ? null : ready['driveFile'];
+    final name = own ?? (ready['photos'] == withPhotos ? ready['file'] : null);
+    return name is String && File('${_folder.path}/$name').existsSync();
+  }
+
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
-  ///  in place of a count; from 4 on, how many lineages keep
-  /// theirs, and the lineage of the backup waiting; from 5 on,
-  /// the header versions the app reads.
-  static const _version = 5;
-
-  /// Writes [ready] again with this version's plan, taken for the time
-  /// its backup was written.
-  Future<void> _handOver(Map<String, Object?> ready) async {
-    final written = ready['at'];
-    // On the phone's clock, as the backup was named when written.
-    final at = written is int
-        ? DateTime.fromMillisecondsSinceEpoch(written)
-        : _clock();
-    await _save(_ready, {
-      ...ready,
-      'v': _version,
-      'plan': BackupRules.handover(
-        BackupRules.markOf(_ledger),
-        at,
-        readable: _readable,
-      ),
-    });
-  }
+  /// in place of a count; from 4 on, how many lineages keep theirs, and
+  /// the lineage of the backup waiting; from 5 on, the header versions the
+  /// app reads; from 6 on, whether its file holds the photos. One of an
+  /// older version is written again.
+  static const _version = 6;
 
   /// Takes away the backup waiting for the job, and what says it is
   /// ready: after a reset of the keys it is sealed with the old ones. The
@@ -263,6 +260,7 @@ final class Outbox {
     final drive = _delivery(delivered['drive']);
     if (drive != null &&
         _preferences.driveLinked &&
+        _sinceLinked(drive.at) &&
         _newer(drive.at, _preferences.driveBackedUp)) {
       _preferences.driveBackup(drive.at, drive.revision);
     }
@@ -275,7 +273,7 @@ final class Outbox {
         final message = value['message'];
         final place = DeliveryPlace.named(key);
         if (at is! int || message is! String || place == null) continue;
-        if (at <= (_seen[key] ?? 0)) continue;
+        if (at <= (_seen[key] ?? 0) || _putRight(place, at)) continue;
         _seen[key] = at;
         // Exception to error data: DeliveryFailed keeps a code of the
         // job's kind alone (`_code`), else `Unknown`.
@@ -283,6 +281,23 @@ final class Outbox {
       }
     }
     return problems;
+  }
+
+  /// Whether what went wrong at [place] at [at] is put right since: a
+  /// backup reached it, or it is no longer a place to deliver to.
+  bool _putRight(DeliveryPlace place, int at) => [
+    if (place != DeliveryPlace.drive && _preferences.phoneFolder != null)
+      _preferences.phoneBackedUp,
+    if (place != DeliveryPlace.phone && _preferences.driveLinked)
+      _preferences.driveBackedUp,
+  ].every((last) => last != null && last.millisecondsSinceEpoch >= at);
+
+  /// Whether a delivery to Drive noted at [at] went to the account linked
+  /// now, not one linked before. One linked after now was noted by a clock
+  /// set wrong, and holds nothing back (`BackupPlan.sinceLinked`).
+  bool _sinceLinked(DateTime at) {
+    final since = _preferences.driveSince;
+    return since == null || since.isAfter(_clock()) || !at.isBefore(since);
   }
 
   /// The newest problem of each place already reported, this run.
@@ -346,7 +361,11 @@ typedef WriteBackups = Future<List<File>> Function(List<BackupPlace> places);
 /// under in `delivered.json`.
 enum DeliveryPlace {
   phone('手機資料夾'),
-  drive('雲端硬碟');
+  drive('雲端硬碟'),
+
+  /// No one place: the run itself failed, as where what it delivered
+  /// could not be noted.
+  run(ErrorSteps.wholeRun);
 
   const DeliveryPlace(this.label);
 

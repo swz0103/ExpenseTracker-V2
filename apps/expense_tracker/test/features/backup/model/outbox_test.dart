@@ -85,8 +85,9 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 5,
+      'v': 6,
       'file': '記帳本-1.etbk',
+      'photos': true,
       'drivePhotos': false,
       'revision': 1,
       'ledger': 'ledger-one',
@@ -115,22 +116,20 @@ void main() {
     expect(ready()['revision'], 2);
   });
 
-  test('a backup left by a version that handed over no rules is handed '
-      'them, and not written again', () async {
+  test('a backup left by an older version is written again, with the '
+      'rules handed over now', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
     final box = outbox();
     expect(await box.prepare(), isTrue);
     final old = ready()
-      ..['v'] = 1
-      ..remove('plan');
+      ..['v'] = 5
+      ..remove('photos');
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
+    expect(await box.prepare(), isTrue);
+    expect(ready()['v'], 6);
+    expect(ready()['photos'], isTrue);
+    expect(backups(), ['記帳本-2.etbk']);
     expect(await box.prepare(), isFalse);
-    expect(written, 1);
-    expect(ready()['v'], 5);
-    expect((ready()['plan']! as Map<String, Object?>)['keepDays'], 7);
-    // The versions the job reads are handed over too.
-    expect((ready()['plan']! as Map<String, Object?>)['readable'], [3, 4, 5]);
-    expect(ready()['file'], '記帳本-1.etbk');
   });
 
   test('a change kept while the backup is written is handed '
@@ -174,7 +173,7 @@ void main() {
     preferences
       ..phoneFolderSet('content://tree/backups', name: '備份')
       ..phoneBackup(DateTime.utc(2026, 10, 27), 1)
-      ..update(driveLinked: true)
+      ..driveLink(DateTime.utc(2026))
       ..driveBackup(DateTime.utc(2026, 10, 27), 1);
     expect(await outbox().prepare(), isFalse);
     preferences.driveBackup(DateTime.utc(2026, 10, 27), 0);
@@ -184,7 +183,7 @@ void main() {
   test('what the job delivered is noted, for this ledger and folder', () async {
     preferences
       ..phoneFolderSet('content://tree/backups', name: '備份')
-      ..update(driveLinked: true);
+      ..driveLink(DateTime.utc(2026));
     final box = outbox();
     await box.prepare();
     final at = DateTime.utc(2026, 10, 28, 15);
@@ -215,7 +214,7 @@ void main() {
       'for that year', () async {
     preferences
       ..phoneFolderSet('content://tree/backups', name: '備份')
-      ..update(driveLinked: true)
+      ..driveLink(DateTime.utc(2026))
       ..phoneBackup(DateTime.utc(2026, 10, 27), 1)
       ..driveBackup(DateTime.utc(2026, 10, 27), 1);
     final box = outbox();
@@ -275,7 +274,55 @@ void main() {
     expect(preferences.phoneBackedUp, isNull);
   });
 
+  test('what went to the Drive account linked before is not on the one '
+      'linked now', () {
+    preferences.driveLink(DateTime.utc(2026, 10, 28, 8));
+    final box = outbox();
+    void sentAt(DateTime at) => deliver({
+      'drive': {
+        'at': at.millisecondsSinceEpoch,
+        'revision': 1,
+        'ledger': 'ledger-one',
+      },
+    });
+    sentAt(DateTime.utc(2026, 10, 28, 7));
+    box.collect();
+    expect(preferences.driveBackedUp, isNull);
+    sentAt(DateTime.utc(2026, 10, 28, 8, 30));
+    box.collect();
+    expect(preferences.driveRevision, 1);
+    // Linked by a clock set a year on: what comes after is still taken.
+    preferences.driveLink(DateTime.utc(2027, 10, 28));
+    box.collect();
+    expect(preferences.driveRevision, 1);
+  });
+
+  test('a problem put right since is not said again at each start', () {
+    preferences
+      ..phoneFolderSet('content://tree/backups', name: '備份')
+      ..driveLink(DateTime.utc(2026));
+    folder().createSync(recursive: true);
+    final at = DateTime.utc(2026, 10, 28, 7);
+    final problem = {'at': at.millisecondsSinceEpoch, 'message': 'IOException'};
+    deliver({
+      'problems': {'phone': problem, 'drive': problem, 'run': problem},
+    });
+    // Each a new start of the app.
+    List<String> said() => [for (final p in outbox().collect()) p.place.name];
+    expect(said(), ['phone', 'drive', 'run']);
+    preferences.phoneBackup(at.add(const Duration(minutes: 1)), 1);
+    expect(said(), ['drive', 'run']);
+    preferences.driveBackup(at.add(const Duration(minutes: 1)), 1);
+    expect(said(), isEmpty);
+    // Stopped: no place of the person's any more.
+    preferences
+      ..phoneFolderSet(null)
+      ..driveLink(null);
+    expect(said(), isEmpty);
+  });
+
   test('a problem in the background is said once', () async {
+    preferences.driveLink(DateTime.utc(2026));
     final box = outbox();
     folder().createSync(recursive: true);
     deliver({
@@ -295,6 +342,9 @@ void main() {
 
   test('a problem in the background is kept with its place, and its '
       'code as the job handed it, never words', () async {
+    preferences
+      ..phoneFolderSet('content://tree/backups', name: '備份')
+      ..driveLink(DateTime.utc(2026));
     final box = outbox();
     folder().createSync(recursive: true);
     deliver({
@@ -328,7 +378,7 @@ void main() {
   test('Drive gets its own copy without the photos when the folder takes '
       'them; with the photos asked for, one copy serves both', () async {
     preferences.phoneFolderSet('content://tree/backups', name: '備份');
-    preferences.update(driveLinked: true);
+    preferences.driveLink(DateTime.utc(2026));
     expect(await outbox().prepare(), isTrue);
     var json = ready();
     final drive = File('${folder().path}/${json['driveFile']}');
@@ -350,7 +400,7 @@ void main() {
   });
 
   test('Drive alone takes the ledger without the photos', () async {
-    preferences.update(driveLinked: true);
+    preferences.driveLink(DateTime.utc(2026));
     expect(await outbox().prepare(), isTrue);
     final json = ready();
     expect(json.containsKey('driveFile'), isFalse);
@@ -358,6 +408,82 @@ void main() {
       File('${folder().path}/${json['file']}').readAsStringSync(),
       'backup 1',
     );
+  });
+
+  group('the backup waiting is written again', () {
+    String waits(String key) =>
+        File('${folder().path}/${ready()[key]}').readAsStringSync();
+
+    test('for Drive linked since, without the photos the folder was to '
+        'take', () async {
+      preferences.phoneFolderSet('content://tree/backups', name: '備份');
+      final box = outbox();
+      expect(await box.prepare(), isTrue);
+      preferences.driveLink(DateTime.utc(2026));
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1 with photos');
+      expect(waits('driveFile'), 'backup 1');
+      expect(await box.prepare(), isFalse);
+    });
+
+    test('for a folder chosen since, with the photos', () async {
+      preferences.driveLink(DateTime.utc(2026));
+      final box = outbox();
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1');
+      preferences.phoneFolderSet('content://tree/backups', name: '備份');
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1 with photos');
+    });
+
+    test('once the photos are turned off or on for Drive', () async {
+      preferences
+        ..driveLink(DateTime.utc(2026))
+        ..update(drivePhotos: true);
+      final box = outbox();
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1 with photos');
+      preferences.update(drivePhotos: false);
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1');
+      preferences.update(drivePhotos: true);
+      expect(await box.prepare(), isTrue);
+      expect(waits('file'), 'backup 1 with photos');
+      expect(backups(), hasLength(1));
+    });
+
+    test('when a file of it is gone and a place still lacks it', () async {
+      preferences
+        ..phoneFolderSet('content://tree/backups', name: '備份')
+        ..driveLink(DateTime.utc(2026));
+      final box = outbox();
+      for (final gone in ['file', 'driveFile']) {
+        await box.prepare();
+        File('${folder().path}/${ready()[gone]}').deleteSync();
+        expect(await box.prepare(), isTrue, reason: gone);
+        expect(waits('file'), 'backup 1 with photos');
+        expect(waits('driveFile'), 'backup 1');
+      }
+    });
+
+    test('not when every place has it, nor for a file no place still '
+        'takes', () async {
+      preferences
+        ..phoneFolderSet('content://tree/backups', name: '備份')
+        ..driveLink(DateTime.utc(2026));
+      final box = outbox();
+      expect(await box.prepare(), isTrue);
+      preferences.phoneBackup(now, 1);
+      File('${folder().path}/${ready()['file']}').deleteSync();
+      expect(await box.prepare(), isFalse);
+      expect(waits('driveFile'), 'backup 1');
+      // The app itself sent it to Drive: nothing waits any more, so the
+      // job has none to send later, once a newer one went.
+      preferences.driveBackup(now, 1);
+      expect(await box.prepare(), isFalse);
+      expect(backups(), isEmpty);
+      expect(File('${folder().path}/ready.json').existsSync(), isFalse);
+    });
   });
 
   test('emptied after a reset of the keys: the waiting backup and what '

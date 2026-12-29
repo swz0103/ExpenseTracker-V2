@@ -29,6 +29,7 @@ import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
+import 'package:expense_tracker/src/features/lock/ui/views/opening.dart';
 import 'package:flutter/material.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/book_migrations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,14 +52,17 @@ void main() {
   /// Time that only runs forward, as the away clock reads it.
   late Duration running;
 
+  /// The app started on what [directory] holds.
+  void startAgain() => startup = Startup(
+    LedgerVault(
+      directory,
+      codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
+    ),
+  );
+
   setUp(() {
     directory = Directory.systemTemp.createTempSync('gate-');
-    startup = Startup(
-      LedgerVault(
-        directory,
-        codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
-      ),
-    );
+    startAgain();
     preferences = SavedChoices();
     running = Duration.zero;
   });
@@ -107,7 +111,11 @@ void main() {
     ValueNotifier<QuickAction?>? quick,
     ScreenPrivacy? privacy,
     Future<void> Function()? leave,
+    bool opening = false,
   }) async {
+    // Played already, but where it is looked at: the made-up clock hardly
+    // moves while real work is waited for, and the opening with it.
+    if (!opening) startup.takeOpening();
     tester.view.physicalSize = const Size(400, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -157,6 +165,58 @@ void main() {
   const pageWords = '全螢幕頁：郵局儲蓄 320,000';
   const dialogWords = '對話框：停車場 40';
   const noteWords = '提示：已記下 7-ELEVEN 45';
+
+  /// How much of the opening is drawn.
+  double drawn(WidgetTester tester) =>
+      tester.widget<OpeningMark>(find.byType(OpeningMark)).t;
+
+  testWidgets('a ledger open before the opening ends waits for it: it plays '
+      'on from where it was, and then the book comes', (tester) async {
+    await tester.runAsync(startup.setUpWithoutPassword);
+    startup.lock();
+    startAgain();
+    await root(tester, opening: true);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(drawn(tester), closeTo(500 / 1400, 0.02));
+    await until(tester, () => startup.state is Ready);
+    // The recovery code's dialog, and the book, are not laid over it.
+    final before = drawn(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(before, inInclusiveRange(0.5, 0.9));
+    expect(drawn(tester), closeTo(before + 100 / 1400, 0.02));
+    expect(find.byType(AppShell), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(drawn(tester), 1);
+    await untilBook(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(OpeningMark), findsNothing);
+    expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  testWidgets('an opening cut short by a lock is not gone on with after it', (
+    tester,
+  ) async {
+    await setUpLedger(tester);
+    startup.lock();
+    startAgain();
+    await root(tester, opening: true);
+    await tester.runAsync(() => startup.unlockWithPassword(_password));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(drawn(tester), greaterThan(0));
+    startup.lock();
+    await tester.pump();
+    expect(find.byType(OpeningMark), findsNothing);
+    expect(find.text('忘記密碼？'), findsOneWidget);
+    await tester.runAsync(() => startup.unlockWithPassword(_password));
+    await tester.pump();
+    expect(find.byType(OpeningMark), findsNothing);
+    await untilBook(tester);
+  });
 
   testWidgets('locking leaves nothing of the ledger on screen or in the '
       'tree: a sheet, a pushed page, a dialog and a note all go', (

@@ -83,7 +83,13 @@ void main() {
       'one handed over', () {
     final handed = BackgroundPlan.plan(
       updateChecks: true,
-      drive: (photosOnWifi: true, at: DateTime.utc(2026, 10, 28), revision: 1),
+      drive: (
+        photos: false,
+        photosOnWifi: true,
+        since: DateTime.utc(2026, 10, 28),
+        at: DateTime.utc(2026, 10, 28),
+        revision: 1,
+      ),
       phone: (
         folder: 'sealed',
         id: 'f1',
@@ -95,11 +101,11 @@ void main() {
     final drive = handed['drive']! as Map<String, Object?>;
     final phone = handed['phone']! as Map<String, Object?>;
     expect(handed.keys, ['v', 'updateChecks', 'drive', 'phone']);
-    expect(drive.keys, ['photosOnWifi', 'at', 'revision']);
+    expect(drive.keys, ['photos', 'photosOnWifi', 'since', 'at', 'revision']);
     expect(phone.keys, ['folder', 'id', 'daily', 'at', 'revision']);
     // 2026-10-28T00:00:00Z is 1,793,145,600,000 ms after 1970: the job
     // reads milliseconds, and parses no date.
-    expect(drive['at'], 1793145600000);
+    expect((drive['at'], drive['since']), (1793145600000, 1793145600000));
 
     final worker = File('$kotlin/BackupWorker.kt').readAsStringSync();
     expect(worker, isNot(contains('PREFERENCES')));
@@ -110,7 +116,9 @@ void main() {
       'phone.getString("id")',
       'phone.getString("folder")',
       'phone.optBoolean("daily")',
+      'drive.optBoolean("photos", ',
       'drive.optBoolean("photosOnWifi", true)',
+      'drive.optLong("since")',
       'handed.isNull("at")',
       'handed.optLong("at")',
       'handed.isNull("revision")',

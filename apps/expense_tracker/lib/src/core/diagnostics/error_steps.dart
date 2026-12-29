@@ -45,6 +45,10 @@ abstract final class ErrorSteps {
   /// noted it could not deliver one (with the place after it).
   static const backgroundBackup = '背景備份';
 
+  /// What comes after [backgroundBackup] when no one place failed but the
+  /// job's run itself, as where it could not note what it delivered.
+  static const wholeRun = '執行';
+
   /// The backup waiting for the background job could not be taken away
   /// after a reset of the keys: replaced by the next one written.
   static const outboxEmpty = '清空背景備份';

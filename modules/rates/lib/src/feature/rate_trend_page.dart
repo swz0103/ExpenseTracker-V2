@@ -7,6 +7,7 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
+import '../calc/rate_days.dart';
 import '../calc/rate_line.dart';
 import '../model/words.dart';
 import 'rate_trend_chart.dart';
@@ -31,6 +32,20 @@ class _RateTrendPageState extends State<RateTrendPage> {
 
   RateLine? _year;
   var _reading = true;
+
+  /// [_year] ending on the rate over it, laid again only when either is
+  /// another: the line drawn keeps the finger's day until then. One too
+  /// short to draw stays so.
+  RateLine? _line;
+  (RateLine, RateDays)? _lineOf;
+
+  RateLine? _lineOver(RateDays days) {
+    final year = _year;
+    if (year == null || year.days.length < 2) return null;
+    if (_line case final line? when _lineOf == (year, days)) return line;
+    _lineOf = (year, days);
+    return _line = year.endingAs(days, _code);
+  }
 
   @override
   void initState() {
@@ -58,7 +73,7 @@ class _RateTrendPageState extends State<RateTrendPage> {
     builder: (context, _) {
       final name = currencyName(_code);
       final days = scope.book.days;
-      final year = _year;
+      final year = _lineOver(days);
       return HeadedList(
         padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s8),
         header: CenterHeader(name, onBack: scope.nav.back),
@@ -70,7 +85,7 @@ class _RateTrendPageState extends State<RateTrendPage> {
             move: days.moveOf(_code),
           ),
           const SizedBox(height: Space.s4),
-          if (year != null && year.days.length >= 2) ...[
+          if (year != null) ...[
             RateTrendChart(year: year),
             if (year.old)
               Padding(

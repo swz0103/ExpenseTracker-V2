@@ -92,7 +92,7 @@ void main() {
     // without them.
     preferences = BackupSettings()
       ..phoneFolderSet('content://tree/backups', name: '備份')
-      ..update(driveLinked: true);
+      ..driveLink(DateTime.utc(2026));
   });
 
   tearDown(() async {

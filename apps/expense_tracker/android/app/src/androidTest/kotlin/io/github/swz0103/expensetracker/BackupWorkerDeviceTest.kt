@@ -139,6 +139,88 @@ class BackupWorkerDeviceTest {
         assertTrue("kept for the next try", backup.exists())
     }
 
+    /** Runs the job, which never ends as failed. */
+    private fun run() {
+        val worker = TestWorkerBuilder.from(context, BackupWorker::class.java, Executors.newSingleThreadExecutor())
+            .build()
+        assertTrue(worker.doWork() is ListenableWorker.Result.Success)
+    }
+
+    private fun problemOf(place: String): String =
+        JSONObject(File(outbox, "delivered.json").readText())
+            .getJSONObject("problems").getJSONObject(place).getString("message")
+
+    @Test
+    fun aCopyWithThePhotosNeverGoesToDriveInPlaceOfOneWithout() {
+        // Left for the folder alone; Drive linked since, the photos not
+        // asked for.
+        settings.writeText(
+            JSONObject()
+                .put("v", 1)
+                .put("phone", JSONObject.NULL)
+                .put(
+                    "drive",
+                    JSONObject()
+                        .put("photos", false)
+                        .put("photosOnWifi", true)
+                        .put("since", 1L)
+                        .put("at", JSONObject.NULL)
+                        .put("revision", JSONObject.NULL),
+                )
+                .toString(),
+        )
+        val backup = File(outbox, "ready.etbk").apply { writeText("sealed") }
+        val ready = File(outbox, "ready.json").apply {
+            writeText(
+                JSONObject()
+                    .put("file", backup.name)
+                    .put("photos", true)
+                    .put("drivePhotos", false)
+                    .put("revision", 3)
+                    .put("ledger", "L1")
+                    .put("plan", plan)
+                    .toString(),
+            )
+        }
+        run()
+        assertEquals("CopyMissing", problemOf("drive"))
+        assertTrue("kept for the folder", backup.exists() && ready.exists())
+    }
+
+    @Test
+    fun aBackupWhoseFileIsGoneIsNoted() {
+        handFolder()
+        File(outbox, "ready.json").writeText(
+            JSONObject()
+                .put("file", "gone.etbk")
+                .put("photos", true)
+                .put("revision", 3)
+                .put("ledger", "L1")
+                .put("plan", plan)
+                .toString(),
+        )
+        run()
+        assertEquals("CopyMissing", problemOf("phone"))
+    }
+
+    @Test
+    fun aRunThatFailsAsAWholeIsNotedAndForgottenByTheNextThatDoesNot() {
+        handFolder()
+        val ready = File(outbox, "ready.json")
+        // No revision: the job cannot tell what it would deliver.
+        ready.writeText(JSONObject().put("file", "a.etbk").put("ledger", "L1").put("plan", plan).toString())
+        run()
+        assertEquals("JSONException", problemOf("run"))
+        settings.writeText(JSONObject().put("v", 1).put("drive", JSONObject.NULL).put("phone", JSONObject.NULL).toString())
+        ready.writeText(
+            JSONObject().put("file", "a.etbk").put("revision", 3).put("ledger", "L1").put("plan", plan).toString(),
+        )
+        run()
+        assertTrue(!JSONObject(File(outbox, "delivered.json").readText()).getJSONObject("problems").has("run"))
+        // Every place there is holds it: nothing waits any more.
+        assertTrue(!ready.exists())
+    }
+
     @Test
     fun aBackupHandedOverWithoutTheAppsRulesWaitsForTheApp() {
         // Written by a version before the rules were handed over: the

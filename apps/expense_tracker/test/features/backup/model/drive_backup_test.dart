@@ -457,7 +457,7 @@ void main() {
       final second = make();
       addTearDown(first.dispose);
       addTearDown(second.dispose);
-      preferences.update(driveLinked: true);
+      preferences.driveLink(DateTime.utc(2026));
       final going = first.backUpNow();
       expect(second.busy, isTrue);
       expect(await second.backUpIfDue(), isFalse);
@@ -488,7 +488,9 @@ void main() {
       unmetered: () async => wifi,
     );
     addTearDown(sync.dispose);
-    preferences.update(driveLinked: true, drivePhotos: true);
+    preferences
+      ..driveLink(DateTime.utc(2026))
+      ..update(drivePhotos: true);
     expect(await sync.backUpIfDue(), isFalse);
     expect(http.kept, isEmpty);
     wifi = true;
@@ -526,7 +528,7 @@ void main() {
       unmetered: () async => wifi,
     );
     addTearDown(sync.dispose);
-    preferences.update(driveLinked: true);
+    preferences.driveLink(DateTime.utc(2026));
     // Just backed up, the ledger unchanged since: not due by the clock.
     preferences.driveBackup(DateTime.now(), 1);
     expect(preferences.photosOnWifi, isTrue);
@@ -569,7 +571,9 @@ void main() {
       unmetered: () async => false,
     );
     addTearDown(sync.dispose);
-    preferences.update(driveLinked: true, photosOnWifi: false);
+    preferences
+      ..driveLink(DateTime.utc(2026))
+      ..update(photosOnWifi: false);
     expect(await sync.setPhotos(true), PhotosTurnedOn.sent);
     expect(http.kept, hasLength(1));
   });

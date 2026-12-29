@@ -13,7 +13,7 @@ import '../saved_choices.dart';
 import '../../core/messages/preview_messages.dart';
 import '../../core/platform/preference_choices.dart';
 import '../../core/platform/quick_action.dart';
-import '../../features/lock/ui/views/lock_parts.dart';
+import '../../features/lock/ui/views/opening.dart';
 import '../../features/lock/ui/views/unlock_view.dart';
 import '../../features/lock/ui/views/welcome_view.dart';
 import '../../features/overview/model/home_widget.dart';

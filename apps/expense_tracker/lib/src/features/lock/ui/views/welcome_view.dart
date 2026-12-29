@@ -9,6 +9,7 @@ import 'package:design/theme.dart';
 import '../../../../core/messages/lock_messages.dart' show heldIn;
 import '../../../../core/messages/flow_messages.dart' show FlowWords;
 import 'lock_parts.dart';
+import 'opening.dart';
 
 import 'package:design/components/buttons.dart';
 import 'package:design/components/colours.dart';

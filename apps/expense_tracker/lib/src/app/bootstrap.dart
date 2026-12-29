@@ -32,6 +32,7 @@ import '../features/recurring/ui/held_bookings.dart';
 import '../core/platform/restore_sources.dart';
 import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
+import '../features/lock/ui/views/opening.dart';
 import '../core/messages/key_messages.dart';
 import '../core/diagnostics/error_steps.dart';
 
@@ -105,6 +106,9 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
   /// The one owner of leaving and coming back: the gate first, then the
   /// open ledger's session.
   late final _lifecycle = AppLifecycle(_gate);
+
+  /// The opening, begun by the lock screen and ended by the ledger.
+  final _opening = OpeningRun();
 
   /// The navigator of the session now open; a new one for each.
   var _navigator = GlobalKey<NavigatorState>();
@@ -217,12 +221,14 @@ class _VaultRootState extends State<VaultRoot> with WidgetsBindingObserver {
             gate: _gate,
             lifecycle: _lifecycle,
             run: _run,
+            opening: _opening,
             leave: widget.leave,
           ),
           Damaged() => DamagedBookPage.of(startup),
           final state => LockScreen(
             key: ValueKey(state.runtimeType),
             startup: startup,
+            opening: _opening,
             sources: Platform.isAndroid
                 ? RestoreSources(
                     pickFile: androidPickBackup,
@@ -252,6 +258,7 @@ class OpenedLedger extends StatefulWidget {
     required this.gate,
     required this.lifecycle,
     required this.run,
+    required this.opening,
     this.privacy,
     this.leave,
   });
@@ -269,6 +276,9 @@ class OpenedLedger extends StatefulWidget {
 
   /// What the services remember for the whole run of the app.
   final ServicesRun run;
+
+  /// Played to its end before the book is shown or anything is told.
+  final OpeningRun opening;
 
   /// Puts the app in the background without closing it.
   final Future<void> Function()? leave;
@@ -407,10 +417,13 @@ class _OpenedLedgerState extends State<OpenedLedger>
     });
   }
 
-  void _afterFrame(VoidCallback then) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) then();
-      });
+  /// Runs [then] after a frame, and after the opening: a dialog is not
+  /// laid over it.
+  void _afterFrame(VoidCallback then) => widget.opening.whenPlayed(
+    () => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) then();
+    }),
+  );
 
   /// What the automatic booking did and left, told once.
   late final _held = HeldBookings(notice: _notice);
@@ -517,7 +530,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
         onNoPassword: startup.openWithoutPassword,
       );
     }
-    return _book(context);
+    return AfterOpening(run: widget.opening, builder: _book);
   }
 
   Widget _book(BuildContext context) => FutureBuilder(

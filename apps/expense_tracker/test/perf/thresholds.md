@@ -81,6 +81,11 @@ as the `timing` artifact.
 - **Shares, not milliseconds.** A gate times the app's way against the
   plain way on the same machine and limits the ratio, so it holds on any
   host.
+- **A slice's own time is taken off.** Work done a slice at a time holds
+  the isolate for `workSlice` (8 ms) on any host, while the plain way
+  takes half as long on one twice as fast. Over 125 pairs the rename held
+  9.1 ms plus 1.3% of the plain way (320–660 ms), so a share of the whole
+  hold was 0.026 on a slow runner and 0.047 on a fast one.
 - **Holds.** `timeHeld` (test/support/held.dart) is a 1 ms timer whose
   widest gap is how long the screen's isolate was held.
 - **A witness of the host.** The CPU pressure (`/proc/pressure/cpu`) in
@@ -103,7 +108,7 @@ every isolate of the group.
 
 | gate | what | share measured | limit |
 |---|---|---|---|
-| `batch_write_gate_test.dart` | a merchant of 20,000 entries renamed | 0.016–0.043 | 0.045 |
+| `batch_write_gate_test.dart` | a merchant of 20,000 entries renamed, past a slice's 8 ms | 0.009–0.022 | 0.03 |
 | `import_gate_test.dart` | a CSV of 100,000 lines | 0.007–0.048, median 0.013 | 0.045 |
 | `export_gate_test.dart` | 100,000 entries exported | 0.015–0.065, median 0.027 | 0.045 |
 | `backup_read_gate_test.dart` | 100,000 records backed up | 0.023–0.065 | 0.2 |
