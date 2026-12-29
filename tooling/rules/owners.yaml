@@ -115,7 +115,7 @@ items:
       - packages/core/lib/time/holidays/
     target: packages/core/lib/time/
     status: owned
-  # A guard test fails holidayTableLeadDays (60) before the
+  # A nightly guard test fails holidayTableLeadDays (60) before the
   # office or market table runs out, naming the file to extend.
   - id: holiday-table-coverage
     what: 假日表涵蓋期限檢查（到期前 60 天）

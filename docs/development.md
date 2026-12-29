@@ -88,7 +88,7 @@ clone 之後依序：
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
 | `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile、`.github/` 的工作流程或 action、`tooling/licenses/`、`tooling/ci/` 時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點（它的授權欄對 pub 套件多是 UNKNOWN，只供參考）；`licenses`：讀每個 Dart 套件自己的授權檔，不在 [允許清單](../tooling/licenses/README.md) 上就失敗；`pins`：每個以 SHA 釘住的 action 都要是它自己版本庫某個 release tag 的 commit，而且是旁邊註明的那一版（`tooling/ci/verify_action_pins.py`，要連網，所以不在一般 PR 檢查裡） |
-| `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
+| `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`tables`：內建的假日表離用完不到 60 天就失敗（拿真的日期比，所以不放在 PR 檢查，免得年底連急著修的版本都發不出去）；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
 | `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、反引號裡的路徑 |
 | `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
 

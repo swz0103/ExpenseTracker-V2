@@ -6,7 +6,8 @@ export 'package:ledger_trade_costs/calc/charges.dart' show BrokerMinimums;
 import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart';
-import 'package:ledger_trade_costs/rules/taiwan_market_days.dart';
+
+import '../time/app_holidays.dart';
 
 /// The broker's discount on the fee before it is set, in basis points of
 /// the full fee: 6折. The preference 券商手續費折扣 changes it for the
@@ -100,10 +101,10 @@ int dividendPremium(int gross, DateTime paidOn, {int stockShares = 0}) {
 const stockDividendPar = 10;
 
 /// When a trade on [day] settles: two exchange days later (T+2) on
-/// `taiwanMarketDays`, which skips weekends (make-up workdays too, as
+/// [AppHolidays.market], which skips weekends (make-up workdays too, as
 /// the exchanges neither trade nor settle on them), public holidays and
 /// the market's own closures. [WeekendsOnly]
 /// when a day counted is in a year the calendars do not cover: only
 /// weekends were skipped there, for the form to say so.
 BusinessDayAnswer<BusinessDate> settlementDay(DateTime day) =>
-    taiwanSettlementDate(_day(day), taiwanMarketDays);
+    taiwanSettlementDate(_day(day), AppHolidays.market);

@@ -94,12 +94,36 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The holiday tables built in cover more than 60 days ahead. Against the
+  # real date, so it runs at night and opens the issue below: on a pull
+  # request it would hold back every release, an urgent one too, once the
+  # tables come near their end. Phones download the next year by
+  # themselves (`HolidayFeed`); the tables are for a new install and one
+  # without a connection.
+  tables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91
+        with:
+          sdk: '3.13.4'
+      - name: The holiday tables cover more than 60 days ahead
+        run: |
+          set -euo pipefail
+          for package in packages/core packages/ledger/trade_costs; do
+            (cd "$package" && dart pub get --enforce-lockfile > /dev/null &&
+              dart test --run-skipped --tags calendar)
+          done
+
   # The nightly run failed six nights in a row on main and nobody
   # knew. A failed night opens an issue (or comments on the one still
   # open); the first night that passes again closes it. Nightly only: a
   # run by hand is watched by whoever started it. GITHUB_TOKEN alone.
   alarm:
-    needs: [runner, area]
+    needs: [runner, area, tables]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -114,7 +138,7 @@ jobs:
       - name: Open or update the issue of a failed night
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ (needs.runner.result == 'success' && needs.area.result == 'success') && 'passed' || 'failed' }}
+          RESULT: ${{ (needs.runner.result == 'success' && needs.area.result == 'success' && needs.tables.result == 'success') && 'passed' || 'failed' }}
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash .github/scripts/mutation-alarm.sh "$RESULT"

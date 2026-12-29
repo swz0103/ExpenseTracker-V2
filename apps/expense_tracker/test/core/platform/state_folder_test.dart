@@ -119,7 +119,7 @@ void main() {
     // plan was first seen, whether Gmail is read and up to when, the
     // last bill read and what the bills open with, whether purchases
     // heard of are booked by themselves, and 匯率's rates and how that
-    // page was left.
+    // page was left, and the exchange's days off of the next year.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -140,6 +140,8 @@ void main() {
       'ratePlaces',
       'rateCurrency',
       'rateBack',
+      'marketDaysOff',
+      'holidaysTried',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
