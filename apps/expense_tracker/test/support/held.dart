@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -358,8 +359,18 @@ abstract interface class Judged {
 /// Judged on the pairs whose samples were not contended: the median of
 /// their ratios (apart held / whole held) against [limit], and, when
 /// [apartMostUs] is given, the median of their apart holds against it.
+///
+/// Work done a slice at a time holds the isolate for its [slice] on any
+/// machine, however fast, while the work at once takes half as long on
+/// one twice as fast: that much is taken off the apart hold first, or the
+/// share would measure the machine.
 final class ShareResult implements Judged {
-  ShareResult(this.pairs, {required this.limit, this.apartMostUs});
+  ShareResult(
+    this.pairs, {
+    required this.limit,
+    this.apartMostUs,
+    this.slice = Duration.zero,
+  });
 
   @override
   int get cleanCount => clean.length;
@@ -370,11 +381,13 @@ final class ShareResult implements Judged {
   final List<SharePair> pairs;
   final double limit;
   final int? apartMostUs;
+  final Duration slice;
 
   /// The fewest clean pairs a verdict is made on.
   static const leastClean = 3;
 
-  static double _ratio(SharePair p) => p.apart.heldUs / p.whole.heldUs;
+  double _ratio(SharePair p) =>
+      max(0, p.apart.heldUs - slice.inMicroseconds) / p.whole.heldUs;
   static bool _contended(SharePair p) => p.apart.contended || p.whole.contended;
 
   late final List<SharePair> clean = [
@@ -418,6 +431,7 @@ final class ShareResult implements Judged {
           'cores); median '
           '${median?.toStringAsFixed(3) ?? '-'}, least '
           '${least?.toStringAsFixed(3) ?? '-'}, limit $limit'
+          '${slice == Duration.zero ? '' : ', less a slice of ${slice.inMilliseconds} ms'}'
           '${apartMostUs == null ? '' : '; apart held median ${((apartMedianUs ?? 0) / 1000).toStringAsFixed(1)} ms, limit ${apartMostUs! ~/ 1000} ms'}',
       for (final (i, p) in pairs.indexed)
         '  pair ${i + 1}: apart ${p.apart.heldUs ~/ 1000} ms held '
@@ -447,6 +461,7 @@ Future<ShareResult> shareOf({
   required Future<Held<Object?>> Function() whole,
   required double limit,
   int? apartMostUs,
+  Duration slice = Duration.zero,
   int pairs = sharePairs,
   int most = shareMostPairs,
 }) async {
@@ -466,8 +481,12 @@ Future<ShareResult> shareOf({
   for (var i = 0; i < pairs; i++) {
     await take();
   }
-  ShareResult judged() =>
-      ShareResult(List.of(taken), limit: limit, apartMostUs: apartMostUs);
+  ShareResult judged() => ShareResult(
+    List.of(taken),
+    limit: limit,
+    apartMostUs: apartMostUs,
+    slice: slice,
+  );
   var result = judged();
   if (result.verdict != ShareVerdict.pass &&
       result.contended * 2 >= result.pairs.length) {

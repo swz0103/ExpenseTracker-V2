@@ -1,15 +1,16 @@
 /// A merchant renamed on 20,000 entries does not hold the screen still:
 /// the rows are made a slice at a time and kept on a worker
-/// isolate. Measured as the longest the isolate is held, against the
-/// same rename written at once, so it holds on any machine; judged on
-/// interleaved pairs the host did not stall (held.dart, `shareOf`); the
-/// limit and how it was measured are in thresholds.md
-/// (`batch_write_block`).
+/// isolate. Measured as the longest the isolate is held past a slice's
+/// own time ([workSlice], the same on any machine), against the same
+/// rename written at once; judged on interleaved pairs the host did not
+/// stall (held.dart, `shareOf`); the limit and how it was measured are in
+/// thresholds.md.
 @Tags(['timing'])
 library;
 
 import 'dart:io';
 
+import 'package:core/time/work_slice.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_source.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
@@ -20,9 +21,9 @@ import '../support/held.dart';
 import '../support/timing_gate.dart';
 
 void main() {
-  /// The longest the isolate may be held, as a share of the whole rename
-  /// written at once: twice the worst of the measured runs.
-  const limit = 0.045;
+  /// The longest the isolate may be held past a slice, as a share of the
+  /// whole rename written at once: 0.022 at the worst of the measured runs.
+  const limit = 0.03;
 
   /// A book of [count] entries at 全聯, on [source].
   Future<Ledger> book(SqlLedgerDataSource source, int count) async {
@@ -89,6 +90,7 @@ void main() {
         apart: () => rename(writeApartFrom),
         whole: () => rename(1 << 30),
         limit: limit,
+        slice: workSlice,
       ),
     );
   }, timeout: const Timeout(Duration(minutes: 10)));
