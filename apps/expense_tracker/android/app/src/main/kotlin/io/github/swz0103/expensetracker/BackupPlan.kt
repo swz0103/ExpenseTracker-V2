@@ -55,10 +55,11 @@ internal object BackupPlan {
      * the backup, so it is not copied there again. It is
      * written only when it changed since the last write, [written] being
      * what is there already (null for nothing): a run that delivers
-     * nothing writes nothing. A failure to write down after a
-     * place that already failed, or was stopped, never takes that one's
-     * place: it is added to it as suppressed, so a stop still ends the
-     * run as a stop.
+     * nothing writes nothing. A failure to write down after a place
+     * keeps none of the later ones from the backup: it is tried again at
+     * the end, and thrown only when that fails too. After a place that
+     * failed, or was stopped, it never takes that one's place: it is
+     * added to it as suppressed, so a stop still ends the run as a stop.
      */
     fun inTurn(
         places: List<() -> Unit>,
@@ -77,7 +78,11 @@ internal object BackupPlan {
         try {
             for (place in places) {
                 place()
-                keep()
+                try {
+                    keep()
+                } catch (e: Exception) {
+                    // Tried again at the end, which throws it.
+                }
             }
         } catch (e: Throwable) {
             failure = e
@@ -97,6 +102,41 @@ internal object BackupPlan {
 
     /** The code of [FolderDenied]; the app has the words for it (BackgroundProblem). */
     const val FOLDER_DENIED = "FolderDenied"
+
+    /** No backup waits as the settings now ask for it, or its file is gone: the app writes one when next left. */
+    class CopyMissing : IllegalStateException("CopyMissing")
+
+    /** What was delivered could not be written down ([inTurn]). */
+    class NotNoted : IllegalStateException("NotNoted")
+
+    /**
+     * The backup waiting, as ready.json names its files: [file], holding
+     * the receipt photos or not ([photos]; null from an app before v6,
+     * which did not say), and [driveFile], Drive's own copy without them
+     * when the phone's folder takes [file].
+     */
+    data class Waiting(val file: String?, val photos: Boolean?, val driveFile: String?) {
+        /**
+         * The file for a place that takes the backup [withPhotos] or
+         * without; null when none is so: a copy with the photos never
+         * goes where they were not asked for, nor one without where they
+         * were (`Outbox._holds`). One that did not say is taken as with
+         * them.
+         */
+        fun copy(withPhotos: Boolean): String? = when {
+            withPhotos -> file.takeIf { photos != false }
+            driveFile != null -> driveFile
+            else -> file.takeIf { photos == false }
+        }
+    }
+
+    /**
+     * Whether what was noted at [at] went to the Drive account linked now,
+     * at [since], not to one before (null: linked by an older app, which
+     * did not say when). One linked after [now] was noted by a clock set
+     * wrong, and holds nothing back.
+     */
+    fun sinceLinked(now: Long, since: Long?, at: Long): Boolean = since == null || since > now || at >= since
 
     /** The code of a failure with no name of its own to give. */
     const val UNKNOWN = "Unknown"

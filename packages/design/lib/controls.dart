@@ -205,6 +205,7 @@ class TapArea extends StatelessWidget {
     required this.child,
     this.label,
     this.selected,
+    this.tapHint,
   });
 
   final VoidCallback? onTap;
@@ -213,6 +214,10 @@ class TapArea extends StatelessWidget {
   /// What a screen reader says; the words inside when null.
   final String? label;
   final bool? selected;
+
+  /// What a screen reader says a tap does, where that is not plain from
+  /// its [label], such as on the choice already made.
+  final String? tapHint;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +235,7 @@ class TapArea extends StatelessWidget {
       selected: selected,
       label: label,
       onTap: label == null ? null : press,
+      onTapHint: tapHint,
       excludeSemantics: label != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

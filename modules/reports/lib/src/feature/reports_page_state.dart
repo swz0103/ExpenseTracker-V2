@@ -26,6 +26,7 @@ import 'package:design/words/words.dart';
 
 import '../model/words.dart';
 import 'reports.dart';
+import 'spent_under.dart';
 
 class ReportsPageState extends State<ReportsPage> {
   late var _period = ReportPeriod.of(ReportSpan.year, widget.book.view.today);
@@ -49,6 +50,28 @@ class ReportsPageState extends State<ReportsPage> {
     (Glyph.swap, ReportWords.compareTab, Palette.indigo),
     (Glyph.calendar, ReportWords.habitsTab, Palette.orange),
   ];
+
+  final _tabsKey = GlobalKey();
+
+  void _open(int tab) => setState(() => _tab = tab);
+
+  /// The tab before or after this one, opened from its top: a swipe far
+  /// down one would else land in the middle of the next.
+  VoidCallback? _beside(int by) {
+    final to = _tab + by;
+    if (to < 0 || to >= _tabs.length) return null;
+    return () {
+      _open(to);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tabs = _tabsKey.currentContext;
+        if (tabs == null || !tabs.mounted) return;
+        Scrollable.ensureVisible(
+          tabs,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+      });
+    };
+  }
 
   /// The sums for a period, kept until the book's data changes (its
   /// `ReportReads.revision` moves on) or the day turns: picking a stretch or a
@@ -203,66 +226,85 @@ class ReportsPageState extends State<ReportsPage> {
         final period = _period;
         final today = report.today;
         final to = period.to;
+        // Swiped sideways, the period over the tabs is the one before or
+        // after; from the tabs down, the tab beside.
         return SidewaysSteps(
-          onPrevious: _step(-1),
-          onNext: _step(1),
+          onPrevious: _beside(-1),
+          onNext: _beside(1),
           child: HeadedList(
             padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s4),
             header: _header(period),
             children: [
-              Segments(
-                labels: ReportWords.spans,
-                selected: period.span.index,
-                onChanged: (i) {
-                  if (i == ReportSpan.custom.index) {
-                    _pickRange();
-                  } else {
-                    _choose(i);
-                  }
-                },
-              ),
-              PeriodSwitch(
-                label: period.name,
-                beside: period.beside,
-                spoken: period.title,
-                previousLabel: ReportWords.previous,
-                nextLabel: ReportWords.next,
+              SidewaysSteps(
                 onPrevious: _step(-1),
                 onNext: _step(1),
-                onPick: _pickPeriod,
-                pickHint: ReportWords.choosePeriod,
-                back: _back,
-              ),
-              // What 存成圖片 saves: the period's sums, on the page's own
-              // background.
-              RepaintBoundary(
-                key: _picture,
-                child: ColoredBox(
-                  color: AppColors.paper,
-                  child: ReportHero(
-                    book: book,
-                    income: report.income,
-                    expense: report.expense,
-                    dividends: report.dividends,
-                    lastExpense: report.lastExpense,
-                    until: to.isAfter(today) ? today : null,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._choices(period),
+                    // What 存成圖片 saves: the period's sums, on the page's
+                    // own background.
+                    RepaintBoundary(
+                      key: _picture,
+                      child: ColoredBox(
+                        color: AppColors.paper,
+                        child: ReportHero(
+                          book: book,
+                          income: report.income,
+                          expense: report.expense,
+                          dividends: report.dividends,
+                          lastExpense: report.lastExpense,
+                          until: to.isAfter(today) ? today : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: Space.s3),
+                  ],
                 ),
               ),
-              const SizedBox(height: Space.s3),
-              BigSegments(
-                items: _tabs,
-                selected: _tab,
-                onChanged: (i) => setState(() => _tab = i),
+              // One block, so the tabs are there to come back to from far
+              // down it.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BigSegments(
+                    key: _tabsKey,
+                    items: _tabs,
+                    selected: _tab,
+                    onChanged: _open,
+                  ),
+                  const SizedBox(height: Space.s3),
+                  _tabBody(report, period),
+                ],
               ),
-              const SizedBox(height: Space.s3),
-              _tabBody(report, period),
             ],
           ),
         );
       },
     );
   }
+
+  /// 月, 季, 年 or 自訂, and which one of them.
+  List<Widget> _choices(ReportPeriod period) => [
+    Segments(
+      labels: ReportWords.spans,
+      selected: period.span.index,
+      onChanged: (i) =>
+          i == ReportSpan.custom.index ? _pickRange() : _choose(i),
+    ),
+    PeriodSwitch(
+      label: period.name,
+      beside: period.beside,
+      spoken: period.title,
+      previousLabel: ReportWords.previous,
+      nextLabel: ReportWords.next,
+      onPrevious: _step(-1),
+      onNext: _step(1),
+      onPick: _pickPeriod,
+      pickHint: ReportWords.choosePeriod,
+      back: _back,
+    ),
+  ];
 
   /// 財務報表's header, with 存成圖片 where the phone can save files.
   Widget _header(ReportPeriod period) => CenterHeader(
@@ -536,55 +578,11 @@ class ReportsPageState extends State<ReportsPage> {
     ];
   }
 
-  /// The period's entries spent under [name], in a sheet; each opens.
-  Future<void> _showCategory(String name) {
-    final book = widget.book;
-    final (entries, total) = reportSpentUnder(book, name, _period);
-    return showSheet<void>(
-      context,
-      (context) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
-          children: [
-            Text(
-              name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: TextSize.heading,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              '${_period.title} · ${countOf(entries.length, CountUnit.entries)} · ${book.money(total)}',
-              textAlign: TextAlign.center,
-              style: mutedSmall,
-            ),
-            const SizedBox(height: Space.s3),
-            GroupBox(
-              // None: a row's 編輯 and 刪除 reach the card's edges.
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (final e in entries)
-                    book.looks.entryRow(
-                      book.view,
-                      e,
-                      onOpen: (entry) {
-                        Navigator.of(context).pop();
-                        widget.nav.showEntry(entry);
-                      },
-                      divider: !identical(e, entries.last),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<void> _showCategory(String name) => showSpentUnder(
+    context,
+    book: widget.book,
+    nav: widget.nav,
+    name: name,
+    period: _period,
+  );
 }

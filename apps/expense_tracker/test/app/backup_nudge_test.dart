@@ -93,7 +93,7 @@ void main() {
     );
     await show(tester, with_: phone, drive: drive);
     expect(find.text(BackupWords.nudgeTitle), findsOneWidget);
-    backup.update(driveLinked: true);
+    backup.driveLink(DateTime.utc(2026));
     await tester.pump();
     expect(find.text(BackupWords.nudgeTitle), findsNothing);
   });

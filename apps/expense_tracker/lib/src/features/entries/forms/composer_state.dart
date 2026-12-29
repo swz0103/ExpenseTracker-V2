@@ -82,6 +82,10 @@ class ComposerState extends State<Composer>
   /// The tab whose form put aside was taken up: done with once kept.
   ComposeMode? _taken;
 
+  /// What was typed on the tabs left, while the form is open: a swipe too
+  /// many loses nothing. Without the photo, which goes along.
+  final _left = <ComposeMode, ComposeDraft>{};
+
   /// A choice open in place of the form, if any.
   ComposerPage? _page;
 
@@ -97,7 +101,7 @@ class ComposerState extends State<Composer>
     note
       ..text = form.note
       ..addListener(() => form.note = note.text);
-    _opened = formPrint(form);
+    _noteOpened();
     if (widget.start case final start?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_begin(start));
@@ -117,12 +121,23 @@ class ComposerState extends State<Composer>
     }
   }
 
-  /// The form as it opened (a draft taken back included), to ask before
-  /// leaving changes.
-  late final String _opened;
+  /// The form and its photo as this tab opened (a draft taken back
+  /// included), to ask before leaving changes.
+  late String _opened;
+  String? _photo;
 
-  /// The form differs from how it opened; an entry only looked at never.
-  bool get _changed => !viewing && formPrint(form) != _opened;
+  void _noteOpened() {
+    _opened = formPrint(form);
+    _photo = form.receipt;
+  }
+
+  /// Whether this tab, or one left, differs from how it opened; an entry
+  /// only looked at never.
+  bool get _changed =>
+      !viewing &&
+      (_left.isNotEmpty ||
+          form.receipt != _photo ||
+          formPrint(form) != _opened);
 
   /// Fills the form from [draft], and what it paid for others.
   void _takeDraft(ComposeDraft draft) {
@@ -204,24 +219,48 @@ class ComposerState extends State<Composer>
   @override
   void pickCategoryName(String name) => update(() => form.pickCategory(name));
 
-  /// Moves to another tab: the fields start afresh, or as that tab's
-  /// draft left them. A receipt photo already chosen stays, unless the
-  /// draft brings its own: the photo is of what was bought or paid,
-  /// whichever kind of entry it turns out to be.
+  /// Moves to another tab: the fields start afresh, as that tab's draft
+  /// left them, or as they were typed before it was left. A receipt photo
+  /// already chosen stays, unless the draft brings its own: the photo is
+  /// of what was bought or paid, whichever kind of entry it turns out to
+  /// be.
   void _switch(ComposeMode mode) {
     if (mode == form.mode) return;
+    final photo = form.receipt;
+    if (mode != form.tab && formPrint(form) != _opened) {
+      final ComposeDraft(:entry, :lent, :savedOn, :picked) = _asDraft;
+      _left[form.tab] = ComposeDraft(entry, null, lent, savedOn, picked);
+    }
     setState(() {
-      form.switchTo(mode);
+      form
+        ..switchTo(mode)
+        ..receipt = null;
       final draft = _drafts[mode];
-      if (draft != null && widget.entry == null) {
-        final photo = form.receipt;
-        _takeDraft(draft);
-        form.receipt ??= photo;
+      if (draft != null && widget.entry == null) _takeDraft(draft);
+      _noteOpened();
+      if (_left.remove(mode) case final typed?) {
+        final taken = _taken;
+        _takeDraft(typed);
+        _taken = taken;
+        form.receipt = photo;
       }
+      form.receipt ??= photo;
       shownProblem = null;
       _showNote();
     });
   }
+
+  /// The tab before or after this one, by a swipe across the form; none at
+  /// either end, nor where there are no tabs.
+  VoidCallback? _beside(int by) {
+    final to = ComposeForm.tabs.indexOf(form.tab) + by;
+    return !_tabbed || to < 0 || to >= ComposeForm.tabs.length
+        ? null
+        : () => _switch(ComposeForm.tabs[to]);
+  }
+
+  /// Whether the kinds of entry stand along the top: on a new entry.
+  bool get _tabbed => form.refunded == null && !viewing && !_changing;
 
   @override
   Color get color {
@@ -334,6 +373,8 @@ class ComposerState extends State<Composer>
 
   void _putAside() {
     _keptAway = false;
+    // With what was typed on the tabs left, each on its own.
+    _left.forEach((tab, typed) => _drafts[tab] = typed);
     _drafts[form.tab] = _asDraft;
     showNote(context, draftKeptNote(form.tab.label));
     EditGuard.close(context);
@@ -358,15 +399,8 @@ class ComposerState extends State<Composer>
       );
     }
     final entry = widget.entry;
-    final gone = entry ?? (_heard == null ? null : widget.draft);
-    final refunded = form.refunded;
-    final canRefund =
-        viewing &&
-        entry != null &&
-        entry.type == EntryType.expense &&
-        composerLedger.entryQueryService.refundable(entry) > 0;
     // An entry looked at shows its own card, not the form, until 編輯.
-    final looked = viewing && entry != null && refunded == null;
+    final looked = viewing && entry != null && form.refunded == null;
     final fields = looked ? const <Widget>[] : kindFields();
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -392,38 +426,59 @@ class ComposerState extends State<Composer>
             ),
           )
         else
-          ...formOf(_top(entry), fields),
-        // At the foot of the sheet, in reach however long the form is.
-        if (viewing)
-          FormFooter(
-            discard: Words.delete,
-            discardColor: AppColors.danger,
-            onDiscard: () => _leaveOut(gone!),
-            onRefund: canRefund
-                ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
-                : null,
-            action: Words.edit,
-            actionColor: AppColors.accent,
-            onAction: () => setState(() => viewing = false),
-          )
-        else
-          FormFoot(
-            fold: fields.whereType<FieldsFold>().lastOrNull,
-            discard: entry != null
-                ? Words.delete
-                : _heard != null
-                ? CaptureWords.skip
-                : '暫存',
-            glyph: entry != null
-                ? Glyph.trash
-                : _heard != null
-                ? Glyph.skip
-                : Glyph.archive,
-            danger: entry != null,
-            onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
+          Flexible(
+            child: SidewaysSteps(
+              onPrevious: _beside(-1),
+              onNext: _beside(1),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: formOf(_top(entry), fields),
+              ),
+            ),
           ),
+        // In reach however long the form is.
+        _foot(entry, fields),
         if (padShown) lowerPanel(actionWord, _submit),
       ],
+    );
+  }
+
+  /// The foot of the sheet: what an entry looked at offers, or what is
+  /// done with the form other than keeping it.
+  Widget _foot(Entry? entry, List<Widget> fields) {
+    final gone = entry ?? (_heard == null ? null : widget.draft);
+    if (viewing) {
+      final canRefund =
+          entry != null &&
+          entry.type == EntryType.expense &&
+          composerLedger.entryQueryService.refundable(entry) > 0;
+      return FormFooter(
+        discard: Words.delete,
+        discardColor: AppColors.danger,
+        onDiscard: () => _leaveOut(gone!),
+        onRefund: canRefund
+            ? () => EditGuard.close(context, (ComposeOutcome.refund, entry))
+            : null,
+        action: Words.edit,
+        actionColor: AppColors.accent,
+        onAction: () => setState(() => viewing = false),
+      );
+    }
+    return FormFoot(
+      fold: fields.whereType<FieldsFold>().lastOrNull,
+      discard: entry != null
+          ? Words.delete
+          : _heard != null
+          ? CaptureWords.skip
+          : '暫存',
+      glyph: entry != null
+          ? Glyph.trash
+          : _heard != null
+          ? Glyph.skip
+          : Glyph.archive,
+      danger: entry != null,
+      onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
     );
   }
 
@@ -443,7 +498,7 @@ class ComposerState extends State<Composer>
             )
           else if (viewing)
             Center(child: Pill(form.mode.label, color: form.mode.color))
-          else if (!_changing)
+          else if (_tabbed)
             EntryTypeTabs(
               labels: [for (final m in ComposeForm.tabs) m.label],
               selected: ComposeForm.tabs.indexOf(form.tab),
@@ -459,6 +514,7 @@ class ComposerState extends State<Composer>
                 _drafts.remove(form.tab);
                 form.mode = form.tab;
                 _fresh();
+                _noteOpened();
               }),
             ),
           if (_marks.isNotEmpty) FormMarks(_marks),

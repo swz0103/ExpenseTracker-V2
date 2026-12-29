@@ -14,7 +14,7 @@ import 'package:expense_tracker/src/core/messages/problem_messages.dart'
 import 'package:expense_tracker/src/app/composer_editors.dart';
 import 'package:expense_tracker/src/features/entries/forms/choice_strip.dart';
 import 'package:expense_tracker/src/features/entries/forms/compose_widgets.dart'
-    show AmountHero, ChoiceStripItem;
+    show AmountHero, ChoiceStripItem, EntryTypeTabs;
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:flutter/material.dart';
@@ -295,6 +295,101 @@ void main() {
     expect((made.type, made.amount), (EntryType.income, 900));
     // Recorded, the form put aside is gone.
     expect(ledger.drafts.of('income'), isNull);
+  });
+
+  /// The tab chosen along the top.
+  String tab(WidgetTester tester) {
+    final tabs = tester.widget<EntryTypeTabs>(find.byType(EntryTypeTabs));
+    return tabs.labels[tabs.selected];
+  }
+
+  /// Swipes across the form to the tab [by] on: 1 for the next one.
+  Future<void> swipe(WidgetTester tester, int by, {Finder? from}) async {
+    await tester.fling(
+      from ?? find.byType(AmountHero),
+      Offset(-200.0 * by, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a swipe across the form moves to the tab beside it, and '
+      'nowhere past the last', (tester) async {
+    await open(tester);
+    await swipe(tester, -1);
+    expect(tab(tester), '支出');
+    for (final next in ['收入', '轉帳', '投資', '投資']) {
+      await swipe(tester, 1);
+      expect(tab(tester), next);
+    }
+    await swipe(tester, -1);
+    expect(tab(tester), '轉帳');
+    // Nothing was written: nothing to ask about.
+    await tester.tap(find.byKey(Keys.cancelEdit));
+    await tester.pumpAndSettle();
+    expect(find.text('要捨棄修改嗎？'), findsNothing);
+    expect(outcomes, [null]);
+  });
+
+  testWidgets('what was typed is there again on the way back, and is asked '
+      'about from another tab', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester);
+    await amount(tester, '250');
+    await go(tester, ['全部', '購物休閒']);
+    await swipe(tester, 1);
+    expect(tester.widget<AmountHero>(find.byType(AmountHero)).empty, isTrue);
+    await tester.tap(find.byKey(Keys.cancelEdit));
+    await tester.pumpAndSettle();
+    expect(find.text('要捨棄修改嗎？'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.confirmCancel));
+    await tester.pumpAndSettle();
+    await swipe(tester, -1);
+    await save(tester);
+    final made = added(count).single;
+    expect((made.amount, made.category), (250, '購物休閒'));
+  });
+
+  testWidgets('put aside from another tab, what was typed on the one left '
+      'is kept too', (tester) async {
+    await open(tester);
+    await amount(tester, '250');
+    await swipe(tester, 1);
+    await amount(tester, '900');
+    await tester.tap(find.byKey(Keys.discard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('−250'), findsOneWidget);
+    await swipe(tester, 1);
+    expect(find.text('+900'), findsOneWidget);
+  });
+
+  testWidgets('a row of choices slid sideways stays on its tab, and an entry '
+      'opened has no tab to swipe to', (tester) async {
+    await open(tester, type: EntryType.buy);
+    final row = find
+        .byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        )
+        .first;
+    await swipe(tester, 1, from: row);
+    await swipe(tester, -1, from: row);
+    expect(tab(tester), '投資');
+
+    await tester.tap(find.byKey(Keys.cancelEdit));
+    await tester.pumpAndSettle();
+    final lunch = ledger.entries.all.lastWhere(
+      (e) => e.type == EntryType.expense && !e.isRefund,
+    );
+    await open(tester, entry: lunch);
+    await go(tester, ['編輯']);
+    final before = tester.widget<AmountHero>(find.byType(AmountHero)).value;
+    await swipe(tester, 1);
+    expect(tester.widget<AmountHero>(find.byType(AmountHero)).value, before);
+    expect(find.text('編輯中'), findsOneWidget);
   });
 
   testWidgets('a form half written is kept as the app leaves, and let go '

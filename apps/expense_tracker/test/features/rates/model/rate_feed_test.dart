@@ -89,6 +89,19 @@ void main() {
     expect(port.asked, hasLength(2));
   });
 
+  test('a year with a day after those shown looks for them again', () async {
+    await feed.refresh();
+    port.asked.clear();
+    await feed.yearOf('JPY');
+    expect(port.asked, hasLength(1), reason: 'to the same day');
+
+    port.days = [...port.days, DateTime.utc(2026, 12, 26)];
+    await feed.yearOf('USD');
+    await pumpEventQueue();
+    expect(port.asked.last.$2, RatePlaces.all);
+    expect(feed.kept.days.asOf, DateTime.utc(2026, 12, 26));
+  });
+
   test(
     'a year of an earlier time is shown as one, and asked for again',
     () async {

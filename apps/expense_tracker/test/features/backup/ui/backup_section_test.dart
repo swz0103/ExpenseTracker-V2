@@ -431,7 +431,9 @@ void main() {
 
     testWidgets('with the photos, backups wait for Wi-Fi unless the person '
         'turns that off', (tester) async {
-      preferences.update(driveLinked: true, drivePhotos: true);
+      preferences
+        ..driveLink(DateTime.utc(2026))
+        ..update(drivePhotos: true);
       var onWifi = false;
       var sent = 0;
       final sync = DriveSync(

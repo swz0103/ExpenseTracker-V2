@@ -1,5 +1,6 @@
 import 'package:design/words/words.dart';
 import 'package:design/charts/bubble_chart.dart' show BubbleChart;
+import 'package:design/design_system.dart' show BigSegments;
 import 'package:design/period_picker.dart' show PeriodCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:ledger_reports/src/feature/category_bubbles.dart'
     show CategoryBubble;
 import 'package:ledger_reports/src/feature/period_charts.dart' show PeriodBars;
 import 'package:ledger_reports/src/feature/report_book.dart' show ReportBook;
+import 'package:ledger_reports/src/feature/report_blocks.dart' show ReportHero;
 import 'package:ledger_reports/src/feature/reports.dart';
 
 import '../support/fake_reads.dart';
@@ -118,6 +120,62 @@ void main() {
     expect(find.text('平均每月支出'), findsOneWidget);
     await turnPeriod(tester, 1);
     expect(shownPeriod('2026 年'), findsOneWidget);
+  });
+
+  /// The tab chosen under the sums.
+  int tabOpen(WidgetTester tester) =>
+      tester.widget<BigSegments>(find.byType(BigSegments)).selected;
+
+  testWidgets('a swipe from the tabs down moves to the tab beside, and '
+      'nowhere past the last; the period stays', (tester) async {
+    await show(tester, year());
+    final tabs = find.text('比較').first;
+    Future<void> swipe(int by, Finder from) async {
+      await tester.fling(from, Offset(-200.0 * by, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    await swipe(-1, tabs);
+    expect(tabOpen(tester), 0);
+    await swipe(1, find.text('平均每月支出'));
+    expect(tabOpen(tester), 1);
+    await swipe(1, find.byType(BubbleChart));
+    expect(tabOpen(tester), 2);
+    await swipe(1, tabs);
+    await swipe(1, tabs);
+    expect(tabOpen(tester), 3);
+    await swipe(-1, tabs);
+    expect(tabOpen(tester), 2);
+    expect(shownPeriod('2026 年'), findsOneWidget);
+    // The sums over them are the period's: a swipe there turns that.
+    await swipe(-1, find.byType(ReportHero));
+    expect(shownPeriod('2025 年'), findsOneWidget);
+    expect(tabOpen(tester), 2);
+    // The bars are read by a finger, not turned by it.
+    await swipe(-1, tabs);
+    await swipe(-1, tabs);
+    await swipe(1, find.byType(PeriodBars).first);
+    expect(tabOpen(tester), 0);
+  });
+
+  testWidgets('swiped from far down a tab, the next is shown from its '
+      'top', (tester) async {
+    await show(tester, year());
+    tester.view.physicalSize = const Size(360, 480);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ReportHero), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final page = tester.getRect(find.byType(Scrollable).first);
+    final tabs = find.byType(BigSegments, skipOffstage: false);
+    expect(tester.getRect(tabs).bottom, lessThan(page.top));
+    await tester.flingFrom(
+      Offset(page.center.dx, page.bottom - 12),
+      const Offset(-200, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(tabOpen(tester), 1);
+    expect(tester.getRect(tabs).top, closeTo(page.top, 0.5));
   });
 
   testWidgets('存成圖片 where the phone can save', (tester) async {

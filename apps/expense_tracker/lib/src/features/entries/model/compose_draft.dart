@@ -142,13 +142,12 @@ final class ComposeDrafts {
 }
 
 /// What [form] holds, as text to tell whether it changed since it opened:
-/// the entry without the ids each building gives anew, its photo
-/// and what it paid for others.
+/// the entry without the ids each building gives anew, and what it paid for
+/// others. Its photo is not in it: that goes along from tab to tab.
 String formPrint(ComposeForm form) {
   final entry = entryToJson(form.build())..remove('id');
   return jsonEncode([
     entry,
-    form.receipt,
     [
       for (final (person, share) in form.lent ?? const <(String, int)>[])
         [person, share],

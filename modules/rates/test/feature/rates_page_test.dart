@@ -91,6 +91,21 @@ void main() {
     expect(frame.asked.last, 'back');
   });
 
+  testWidgets('a card tapped again, once chosen, opens its line', (
+    tester,
+  ) async {
+    final book = FakeBook();
+    final frame = await open(tester, book);
+    await tester.tap(onCardOf('美元', '美元'));
+    await tester.pump();
+    expect(book.asked.code, 'USD');
+    expect(frame.asked, isEmpty);
+    await tester.tap(onCardOf('美元', '美元'));
+    await tester.pump();
+    expect(frame.asked.single, contains('USD'));
+    expect(book.asked, const Exchange(code: 'USD'));
+  });
+
   testWidgets('opened from an account in another currency, that one is '
       'turned into NT\$, and among the cards from then on', (tester) async {
     final book = FakeBook();

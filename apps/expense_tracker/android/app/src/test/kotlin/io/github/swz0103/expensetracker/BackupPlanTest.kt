@@ -483,6 +483,75 @@ class BackupPlanTest {
     }
 
     @Test
+    fun aFailureToWriteDownKeepsNoLaterPlaceFromTheBackup() {
+        val noted = mutableMapOf<String, Int>()
+        val kept = mutableListOf<String>()
+        var fails = true
+        // Writes again by the end: nothing was lost.
+        inTurn(
+            listOf({ noted["phone"] = 3 }, { noted["drive"] = 3 }),
+            noted,
+            kept,
+            write = { if (fails) throw IOException("busy").also { fails = false } else kept.add(it) },
+        )
+        assertEquals(listOf("{drive=3, phone=3}"), kept)
+        // Never again: the later place still had its turn, and it is said.
+        val full = IOException("No space left on device")
+        noted.clear()
+        try {
+            inTurn(
+                listOf({ noted["phone"] = 3 }, { noted["drive"] = 3 }),
+                noted,
+                mutableListOf(),
+                write = { throw full },
+            )
+            fail("the failure goes on to the worker")
+        } catch (e: IOException) {
+            assertEquals(full, e)
+        }
+        assertEquals(setOf("phone", "drive"), noted.keys)
+    }
+
+    @Test
+    fun aPlaceTakesTheCopyWithThePhotosOrWithoutAsAskedOrNone() {
+        // The folder's with the photos, and Drive's own without.
+        val both = BackupPlan.Waiting("a.etbk", true, "b.etbk")
+        assertEquals("a.etbk", both.copy(withPhotos = true))
+        assertEquals("b.etbk", both.copy(withPhotos = false))
+        // Written for the folder alone, or before the photos were turned
+        // off: never sent to Drive in place of one without them.
+        val whole = BackupPlan.Waiting("a.etbk", true, null)
+        assertEquals("a.etbk", whole.copy(withPhotos = true))
+        assertNull(whole.copy(withPhotos = false))
+        // Written for Drive alone, without them: not the folder's.
+        val bare = BackupPlan.Waiting("a.etbk", false, null)
+        assertNull(bare.copy(withPhotos = true))
+        assertEquals("a.etbk", bare.copy(withPhotos = false))
+        // An older app did not say: taken as with them.
+        val untold = BackupPlan.Waiting("a.etbk", null, null)
+        assertEquals("a.etbk", untold.copy(withPhotos = true))
+        assertNull(untold.copy(withPhotos = false))
+        assertEquals("b.etbk", BackupPlan.Waiting("a.etbk", null, "b.etbk").copy(withPhotos = false))
+        assertNull(BackupPlan.Waiting(null, true, null).copy(withPhotos = true))
+    }
+
+    @Test
+    fun whatTheAccountBeforeReceivedIsNotOnTheOneLinkedNow() {
+        assertFalse(BackupPlan.sinceLinked(now = 100, since = 50, at = 49))
+        assertTrue(BackupPlan.sinceLinked(now = 100, since = 50, at = 50))
+        // An older app did not say when.
+        assertTrue(BackupPlan.sinceLinked(now = 100, since = null, at = 1))
+        // Linked by a clock set ahead: nothing is held back for it.
+        assertTrue(BackupPlan.sinceLinked(now = 100, since = 200, at = 49))
+    }
+
+    @Test
+    fun aCopyMissingOrNotNotedIsHandedAsItsCode() {
+        assertEquals("CopyMissing", BackupPlan.problemOf(BackupPlan.CopyMissing()))
+        assertEquals("NotNoted", BackupPlan.problemOf(BackupPlan.NotNoted()))
+    }
+
+    @Test
     fun theLogIsToldTheTypeAndStatusNeverTheWords() {
         // A server's sentence or a file's name never goes to
         // the app's error log.
