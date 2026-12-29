@@ -13,7 +13,7 @@ final class InvestmentException implements Exception {
   String toString() => 'InvestmentException(${code.name})';
 }
 
-enum InstrumentKind { stock, etf, bondEtf }
+enum InstrumentKind { stock, etf, bondEtf, activeBondEtf }
 
 /// What a trade does with money: a buy pays, a sale and a cash dividend
 /// bring in, a capital reduction returns capital.
