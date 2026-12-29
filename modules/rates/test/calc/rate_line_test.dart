@@ -33,6 +33,28 @@ void main() {
     expect(line.on(null), isNull);
   });
 
+  test('it ends as the latest days say, whatever it was read with', () {
+    DateTime day(int d) => DateTime.utc(2026, 12, d);
+    final line = RateLine([
+      (day(15), 0.21),
+      (day(18), 0.205),
+      (day(24), 0.204),
+      (day(25), 0.203),
+      (day(26), 0.202),
+    ], old: true);
+    // The days in it as they say, one it has not, and none after them.
+    final days = weekOfRates();
+    final ended = line.endingAs(days, 'JPY');
+    expect(ended.days, [(day(15), 0.21), (day(18), 0.2), (day(25), 0.198)]);
+    expect(ended.last, days.worthOf('JPY'));
+    expect(ended.old, isTrue);
+    // Days read before today's came: today's are added.
+    final early = RateLine([(day(15), 0.21), (day(17), 0.209)]);
+    expect(early.endingAs(days, 'JPY').days.last, (day(25), 0.198));
+    // Nothing known of it: the line as it is.
+    expect(line.endingAs(days, 'EUR'), same(line));
+  });
+
   test('a rate keeps its figures, a small currency by the thousand', () {
     (int, int) of(double worth) {
       final scale = RateScale.of(worth);

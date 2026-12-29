@@ -119,7 +119,7 @@ void main() {
     expect(find.text(StartWords.heading(2, 4)), findsOneWidget);
     expect(button(StartItem.budget), findsNothing);
 
-    backup.update(driveLinked: true);
+    backup.driveLink(DateTime.utc(2026));
     await tester.pump();
     expect(find.text(StartWords.heading(3, 4)), findsOneWidget);
     expect(button(StartItem.backup), findsNothing);

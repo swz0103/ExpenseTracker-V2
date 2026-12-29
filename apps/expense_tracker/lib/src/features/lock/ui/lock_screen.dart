@@ -16,7 +16,7 @@ import '../model/picked_copy.dart';
 import '../model/unlock_countdown.dart';
 import 'backup_reading.dart';
 import 'views/backup_choosers.dart';
-import 'views/lock_parts.dart';
+import 'views/opening.dart';
 import 'views/recovery_view.dart';
 import 'views/restore_view.dart';
 import 'views/unlock_view.dart';
@@ -35,6 +35,7 @@ class LockScreen extends StatefulWidget {
     required this.startup,
     this.sources = const RestoreSources(),
     this.diagnostics,
+    this.opening,
   });
 
   final Startup startup;
@@ -44,6 +45,9 @@ class LockScreen extends StatefulWidget {
 
   /// Saves 匯出診斷 under a failure that sends to it.
   final SaveText? diagnostics;
+
+  /// Where the opening played here goes on once the ledger is open.
+  final OpeningRun? opening;
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -164,14 +168,16 @@ class _LockScreenState extends State<LockScreen> {
   @override
   void initState() {
     super.initState();
+    // One cut short, as by a lock, is not gone on with here.
+    widget.opening?.stop();
     _password.addListener(_typed);
     // Asked for in settings: restore a backup in place of this ledger.
     _restoring = widget.startup.takeRestore();
     if (_welcome) unawaited(_lookForBroughtBack());
     unawaited(_countdown.refresh());
-    if (_restoring || _welcome) return;
-    // The opening plays once per start, with a password or without.
+    // The opening plays once per start, on whichever screen comes first.
     final opening = widget.startup.takeOpening();
+    if (_restoring || _welcome) return;
     if (_quiet) {
       // Opened at once, while the opening plays: it never holds it up.
       _busy = true;
@@ -198,8 +204,7 @@ class _LockScreenState extends State<LockScreen> {
     });
     try {
       final opened = await widget.startup.unlockWithDevice();
-      // Turned down for the password: the person's choice, so nothing is
-      // said and nothing noted.
+      // Turned down for the password: nothing is said, nothing noted.
       if (!opened && mounted) setState(() => _busy = false);
     } on Object catch (error, stack) {
       // Said to the person by its kind; a fault of the fingerprint is kept.
@@ -211,8 +216,7 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  /// The opening has played: the password form; the fingerprint was
-  /// asked for as it began.
+  /// The opening has played: the password form comes.
   void _opened() {
     setState(() {
       _splash = false;
@@ -426,6 +430,8 @@ class _LockScreenState extends State<LockScreen> {
   /// Says [problem] on the form, until the person types or tries again.
   void _fail(String problem) {
     if (!mounted) return;
+    // The form takes the place of a quiet opening.
+    widget.opening?.stop();
     setState(() {
       _busy = false;
       _problem = problem;
@@ -517,10 +523,9 @@ class _LockScreenState extends State<LockScreen> {
         }),
       );
     }
-    if (_quiet && _problem == null) {
-      return const LockSplash();
+    if (_splash || _quiet && _problem == null) {
+      return LockSplash(run: widget.opening, onDone: _splash ? _opened : null);
     }
-    if (_splash) return LockSplash(onDone: _opened);
     final Widget form;
     if (_restoring) {
       final chosen = _chosen;

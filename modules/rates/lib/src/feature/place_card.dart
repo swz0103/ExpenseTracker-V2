@@ -15,7 +15,8 @@ import 'rate_move.dart';
 
 /// A place's card: a postcard of it with its currency, what the sum is in
 /// it, and at the right how far it moved over the week. The [chosen] one,
-/// which the two ends over the cards show, is the place at dusk.
+/// which the two ends over the cards show, is the place at dusk, and says
+/// that a tap goes on to its line over time.
 class PlaceCard extends StatelessWidget {
   const PlaceCard({
     super.key,
@@ -100,6 +101,8 @@ class PlaceCard extends StatelessWidget {
         onTap: onTap,
         selected: chosen,
         label: RateWords.spokenCard(name, amount, move),
+        // Chosen already, a tap opens its line over time.
+        tapHint: chosen ? RateLineWords.title : null,
         child: SizedBox(
           height: heightOf(context, under: under),
           child: ClipRRect(

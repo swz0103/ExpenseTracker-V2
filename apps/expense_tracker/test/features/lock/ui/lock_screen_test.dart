@@ -9,6 +9,7 @@ import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_steps.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/lock_parts.dart';
+import 'package:expense_tracker/src/features/lock/ui/views/opening.dart';
 import 'package:expense_tracker/src/app/production_startup.dart'
     show noteSalvageFailed;
 import 'package:expense_tracker/src/core/platform/startup.dart';

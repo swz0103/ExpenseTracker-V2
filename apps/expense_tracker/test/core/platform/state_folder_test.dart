@@ -718,7 +718,7 @@ void main() {
       keystore.refuse = false;
       final read = await open(keystore: keystore);
       read.backup
-        ..driveAccountIs(null)
+        ..driveLink(null)
         ..phoneFolderSet(null);
       await read.saved;
       expect(await sealed('backup'), {
@@ -741,7 +741,7 @@ void main() {
       final c = await open();
       expect(await sealed('backup'), isNotNull);
       c.backup
-        ..driveAccountIs(null)
+        ..driveLink(null)
         ..phoneFolderSet(null);
       await c.saved;
       expect(settings('backup.sealed').existsSync(), isFalse);

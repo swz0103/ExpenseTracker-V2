@@ -319,7 +319,7 @@ void main() {
         (null, null),
       );
       unread.backup
-        ..driveAccountIs(null)
+        ..driveLink(null)
         ..phoneFolderSet(null);
       await unread.saved;
       expect(settings('backup.sealed').existsSync(), isFalse);
@@ -380,7 +380,7 @@ void main() {
       choices.backup.driveAccountIs('alice@example.com');
       await choices.saved;
       expect(settings('backup.sealed').existsSync(), isTrue);
-      choices.backup.driveAccountIs(null);
+      choices.backup.driveLink(null);
       await choices.saved;
       expect(settings('backup.sealed').existsSync(), isFalse);
     });
@@ -463,6 +463,24 @@ void main() {
       backup.phoneFolderSet(null);
       expect(backup.phoneFolderId, isNull);
     });
+
+    test('another folder or Drive account has none of the backups of the '
+        'one before; the same folder again keeps them', () {
+      final at = DateTime.utc(2026, 10, 28);
+      final backup = BackupSettings()
+        ..phoneFolderSet(folder, name: 'a')
+        ..phoneBackup(at, 7)
+        ..driveLink(at)
+        ..driveBackup(at, 7)
+        ..driveAccountIs('alice@example.com');
+      backup.phoneFolderSet(folder, name: 'a');
+      expect((backup.phoneBackedUp, backup.phoneRevision), (at, 7));
+      backup.phoneFolderSet('content://tree/other', name: 'b');
+      expect((backup.phoneBackedUp, backup.phoneRevision), (null, null));
+      backup.driveLink(null);
+      expect((backup.driveBackedUp, backup.driveRevision), (null, null));
+      expect((backup.driveLinked, backup.driveAccount), (false, null));
+    });
   });
 
   group('the background jobs are handed what they need, and no more', () {
@@ -473,7 +491,8 @@ void main() {
       () async {
         await change((c) {
           c.backup
-            ..update(driveLinked: true, photosOnWifi: false, phoneDaily: true)
+            ..driveLink(DateTime.utc(2026))
+            ..update(photosOnWifi: false, phoneDaily: true)
             ..driveBackup(DateTime.utc(2026, 10, 28, 3, 4, 5, 123), 7)
             ..phoneFolderSet('content://tree/backups', name: '備份')
             ..phoneBackup(DateTime.utc(2026, 10, 28, 3, 4, 5, 123), 6)
@@ -490,7 +509,14 @@ void main() {
         expect(plan, {
           'v': 1,
           'updateChecks': true,
-          'drive': {'photosOnWifi': false, 'at': 1793156645123, 'revision': 7},
+          'drive': {
+            'photos': false,
+            'photosOnWifi': false,
+            // 2026-01-01T00:00:00Z.
+            'since': 1767225600000,
+            'at': 1793156645123,
+            'revision': 7,
+          },
           'phone': {
             'folder': phone['folder'],
             'id': choices.backup.phoneFolderId,

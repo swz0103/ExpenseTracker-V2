@@ -115,7 +115,7 @@ final class DriveSync extends ChangeNotifier {
   /// the person did not allow it.
   Future<bool> link() async {
     if (!await _drive.signIn()) return false;
-    _preferences.update(driveLinked: true);
+    _preferences.driveLink(_clock());
     await _learnAccount(interactive: true);
     await backUpNow();
     return true;
@@ -123,8 +123,7 @@ final class DriveSync extends ChangeNotifier {
 
   /// Stops sending backups; those on Drive stay there.
   Future<void> unlink() async {
-    _preferences.update(driveLinked: false);
-    _preferences.driveAccountIs(null);
+    _preferences.driveLink(null);
     await _drive.signOut(keepLeave: _leaveShared?.call() ?? false);
     notifyListeners();
   }

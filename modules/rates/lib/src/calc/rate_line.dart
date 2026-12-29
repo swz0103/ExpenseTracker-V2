@@ -1,6 +1,8 @@
 import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:core/time/utc_days.dart';
 
+import 'rate_days.dart';
+
 /// How far back a line goes: [months] before its last day.
 enum RateSpan {
   month(1),
@@ -30,6 +32,23 @@ final class RateLine {
     if (last == null) return this;
     final from = monthsAfter(last.$1, -span.months);
     return RateLine(days.where((d) => !d.$1.isBefore(from)));
+  }
+
+  /// This line of [code], ending as [latest] says: its days where it has
+  /// them, and none after its last. The two are downloaded apart, and a
+  /// day's rate is still filled in while it lasts: without this the line
+  /// ended on another rate than the page before it shows.
+  RateLine endingAs(RateDays latest, String code) {
+    final shown = [
+      for (final on in latest.days)
+        if (on.worth[code] case final worth?) (on.day, worth),
+    ];
+    if (shown.isEmpty) return this;
+    final from = shown.first.$1;
+    return RateLine([
+      ...days.where((d) => d.$1.isBefore(from)),
+      ...shown,
+    ], old: old);
   }
 
   double get last => days.last.$2;

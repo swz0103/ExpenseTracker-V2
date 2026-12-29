@@ -57,7 +57,12 @@ void main() {
     await show(tester, chosen: true);
     expect(
       tester.getSemantics(find.bySemanticsLabel('日圓 4,897，比上週跌 0.8%')),
-      isSemantics(isButton: true, isSelected: true, hasTapAction: true),
+      isSemantics(
+        isButton: true,
+        isSelected: true,
+        hasTapAction: true,
+        onTapHint: '走勢',
+      ),
     );
     expect(tester.widget<SceneView>(find.byType(SceneView)).chosen, isTrue);
   });
