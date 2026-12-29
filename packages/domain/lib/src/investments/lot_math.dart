@@ -136,6 +136,36 @@ BigInt? reratioUnits(BigInt units, int newShares, int oldShares) {
   return expanded ~/ divisor;
 }
 
+/// [units] of every lot after [newShares] for [oldShares]: their total
+/// exactly, spread over the lots in proportion to what each held. A lot
+/// whose own share is not a whole number of units is rounded down, and
+/// the units that leaves go one each to the lots rounded down the most,
+/// the oldest first among equals: no lot is off by a whole unit
+/// (10^-12 of a share). Null when the total itself is not whole.
+List<BigInt>? reratioEach(List<BigInt> units, int newShares, int oldShares) {
+  final total = reratioUnits(
+    units.fold(BigInt.zero, (sum, u) => sum + u),
+    newShares,
+    oldShares,
+  );
+  if (total == null) return null;
+  final divisor = BigInt.from(oldShares);
+  final expanded = [for (final u in units) u * BigInt.from(newShares)];
+  final after = [for (final e in expanded) e ~/ divisor];
+  final left = total - after.fold(BigInt.zero, (sum, u) => sum + u);
+  final order = [for (var i = 0; i < units.length; i++) i]
+    ..sort((a, b) {
+      final byRest = expanded[b]
+          .remainder(divisor)
+          .compareTo(expanded[a].remainder(divisor));
+      return byRest != 0 ? byRest : a.compareTo(b);
+    });
+  for (final i in order.take(left.toInt())) {
+    after[i] += BigInt.one;
+  }
+  return after;
+}
+
 /// Lots after the company changes shares by [newShares] for [oldShares].
 final class LotReratio {
   const LotReratio({
@@ -159,13 +189,15 @@ final class LotReratio {
   final BigInt basisLowered;
 }
 
-/// Every lot's shares re-ratioed by [newShares] for [oldShares], each lot
-/// keeping its cost. With [wholeSharesOnly] the fraction of a share left
+/// Every lot's shares re-ratioed by [newShares] for [oldShares]
+/// ([reratioEach]), each lot keeping its day and its cost, so the oldest
+/// is still the first sold. With [wholeSharesOnly] the fraction of a share left
 /// over is dropped from the newest lots, their cost going with it.
 /// [capitalReturned] then comes off the cost in proportion to each lot's
 /// cost, no further than the cost.
 ///
-/// Returns null when a lot's units cannot be re-ratioed exactly.
+/// Returns null when the shares of all lots together cannot be re-ratioed
+/// exactly.
 LotReratio? reratioLots(
   List<LotPosition> lots, {
   required int newShares,
@@ -181,12 +213,12 @@ LotReratio? reratioLots(
     lots.every((l) => l.units >= BigInt.zero && l.cost >= BigInt.zero),
     'a lot of units or cost below zero',
   );
-  final units = <BigInt>[];
-  for (final lot in lots) {
-    final after = reratioUnits(lot.units, newShares, oldShares);
-    if (after == null) return null;
-    units.add(after);
-  }
+  final units = reratioEach(
+    [for (final lot in lots) lot.units],
+    newShares,
+    oldShares,
+  );
+  if (units == null) return null;
   final costs = [for (final lot in lots) lot.cost];
 
   final total = units.fold(BigInt.zero, (sum, u) => sum + u);

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:core/foundation_values.dart';
 import 'package:domain/investments.dart';
 import 'package:test/test.dart';
@@ -221,6 +223,69 @@ void main() {
       )!;
       expect(none.lots, [lot(2, 0)]);
       expect(none.basisLowered, BigInt.zero);
+    });
+  });
+
+  test('lots that do not divide evenly keep their own day and cost, and '
+      'together hold the shares exactly', () {
+    // 1,000 + 337 shares with 37 more: 1,374 for 1,337.
+    final after = reratioLots(
+      [lot(1000, 500000), lot(337, 200000)],
+      newShares: 1374,
+      oldShares: 1337,
+      currency: twd,
+      wholeSharesOnly: true,
+    )!;
+    // 1000 x 1374/1337 = 1027.67389678384442..., rounded to 10^-12.
+    expect(after.lots, [
+      LotPosition(BigInt.parse('1027673896783844'), BigInt.from(500000)),
+      LotPosition(BigInt.parse('346326103216156'), BigInt.from(200000)),
+    ]);
+    expect(after.droppedCost, BigInt.zero);
+  });
+
+  group('reratioEach', () {
+    List<BigInt>? each(List<int> units, int to, int from) =>
+        reratioEach([for (final u in units) BigInt.from(u)], to, from);
+    List<BigInt> big(List<int> units) => [
+      for (final u in units) BigInt.from(u),
+    ];
+
+    test('gives what is left over to the lots rounded down the most', () {
+      // 5, 5, 4 at 3 for 7: 2.14, 2.14, 1.71 of 6 in all.
+      expect(each([5, 5, 4], 3, 7), big([2, 2, 2]));
+      // 1, 1, 1 at 4 for 3: 1.33 each of 4: the oldest takes the one left.
+      expect(each([1, 1, 1], 4, 3), big([2, 1, 1]));
+    });
+
+    test('is exact where each lot is, and null where the total is not', () {
+      expect(each([2, 4], 3, 2), big([3, 6]));
+      expect(each([1, 1, 2], 1, 3), isNull);
+      expect(each([], 1, 3), isEmpty);
+    });
+
+    test('keeps every total, whatever the lots and the ratio', () {
+      final random = Random(7);
+      for (var run = 0; run < 2000; run++) {
+        final units = [
+          for (var i = random.nextInt(6); i >= 0; i--)
+            BigInt.from(random.nextInt(5000)) * unitsPerShare,
+        ];
+        final total = units.fold(BigInt.zero, (sum, u) => sum + u);
+        final from = (total ~/ unitsPerShare).toInt();
+        if (from == 0) continue;
+        final to = 1 + random.nextInt(9000);
+        final after = reratioEach(units, to, from)!;
+        expect(
+          after.fold(BigInt.zero, (sum, u) => sum + u),
+          BigInt.from(to) * unitsPerShare,
+        );
+        for (final (i, u) in units.indexed) {
+          final exact = u * BigInt.from(to);
+          final off = (after[i] * BigInt.from(from) - exact).abs();
+          expect(off < BigInt.from(from), isTrue, reason: 'a unit or more off');
+        }
+      }
     });
   });
 

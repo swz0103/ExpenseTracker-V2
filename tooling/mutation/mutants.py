@@ -364,6 +364,11 @@ M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','
 M('domain',CB,'closingDay < 1 || closingDay > 31 || dueDay < 1 || dueDay > 31','closingDay < 1 || closingDay > 30 || dueDay < 1 || dueDay > 31')
 HR = 'packages/domain/lib/src/investments/holding_rules.dart'
 M('domain',HR,'shares > 0 ? HoldingStatus.held','shares >= 0 ? HoldingStatus.held')
+# What a change of shares leaves over goes to the lots rounded down the most.
+M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return a.compareTo(b);')
+M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return byRest != 0 ? -byRest : a.compareTo(b);')
+M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return byRest != 0 ? byRest : b.compareTo(a);')
+M('domain',LM,'for (final i in order.take(left.toInt())) {','for (final i in order.take(0)) {')
 
 # ---------------- app: balance ----------------
 # Retargeted to the code of 2026-11 where the review-11 text is gone; the
