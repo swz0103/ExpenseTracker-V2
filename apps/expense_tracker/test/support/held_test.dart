@@ -1,3 +1,4 @@
+import 'package:core/time/work_slice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'held.dart';
@@ -278,6 +279,35 @@ void main() {
     expect(result.median, closeTo(0.383, 0.001));
     expect(result.apartMedianUs, 230000);
     expect(result.verdict, ShareVerdict.fail);
+  });
+
+  test('a slice\'s own time is taken off the apart hold, so a faster host '
+      'is judged as a slower one is', () {
+    ShareResult of(int apartUs, int wholeUs, {Duration slice = workSlice}) =>
+        ShareResult(
+          [for (var i = 0; i < 3; i++) _pair(apartUs, wholeUs)],
+          limit: 0.03,
+          slice: slice,
+        );
+    // A slice of 8 ms and 2% of the work at once, on hosts of 330 and 660.
+    final fast = of(14600, 330000);
+    final slow = of(21200, 660000);
+    expect(fast.median, closeTo(0.02, 1e-9));
+    expect(slow.median, closeTo(0.02, 1e-9));
+    expect(fast.verdict, ShareVerdict.pass);
+    expect(fast.describe('gate'), contains('less a slice of 8 ms'));
+    // Without it the share is the host's: 0.044 on one, 0.032 on the other.
+    expect(
+      of(14600, 330000, slice: Duration.zero).median,
+      closeTo(0.044, 0.001),
+    );
+    expect(
+      of(21200, 660000, slice: Duration.zero).median,
+      closeTo(0.032, 0.001),
+    );
+    // Slices twice as long are over it; a hold under a slice is none.
+    expect(of(20600, 330000).verdict, ShareVerdict.fail);
+    expect(of(5000, 330000).median, 0);
   });
 
   test('shareOf interleaves the pairs, and takes more only when the host '
