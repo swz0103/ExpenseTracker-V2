@@ -1,11 +1,12 @@
 /// The guard that keeps the office holiday table from running out.
 ///
-/// It reads the REAL date on purpose (`SystemClock`): run on CI, it starts
+/// It reads the REAL date on purpose (`SystemClock`): run every night, it starts
 /// to fail 60 days (`holidayTableLeadDays`) before the last day the table
 /// covers, so the next year's rows are added in time and business days
 /// never silently fall back to weekends only. When it fails, extend the
 /// file it names. The guard's own logic is tested with fixed days in
 /// coverage_test.dart.
+@Tags(['calendar'])
 library;
 
 import 'package:core/time/time.dart';

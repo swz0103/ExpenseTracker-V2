@@ -10,6 +10,7 @@ import 'package:vault/ledger_backup.dart' show BackupHeader;
 import 'package:vault/ledger_vault.dart';
 
 import 'android/background_backup_adapter.dart';
+import 'android/holidays_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
 import 'android/rates_adapter.dart';
@@ -25,6 +26,7 @@ import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../core/time/app_clock.dart';
+import '../core/time/holiday_feed.dart';
 import '../core/platform/distribution.dart';
 import '../core/platform/one_at_a_time.dart';
 import '../core/platform/startup.dart';
@@ -242,6 +244,12 @@ final class LifecycleServices {
     port: GatewayRatePort(MarketDataGateway(transport: _transport)),
   );
 
+  /// The exchange's days off of the year after the tables built in.
+  late final holidays = HolidayFeed(
+    preferences.holidays,
+    port: ExchangeHolidayPort(_transport),
+  );
+
   /// What hears of purchases for 通知匣 (自動帶入).
   late final captures = CaptureServices(
     preferences,
@@ -266,6 +274,8 @@ final class LifecycleServices {
   /// look for a newer version go on after this returns.
   Future<void> start(Ledger ledger) async {
     _ledger = ledger;
+    // The years kept are given to the app before a screen counts a day.
+    _beside(holidays.refresh());
     // 隱藏金額 as last chosen on this phone, before anything
     // writes a notification or the widget.
     final overview = preferences.overview;
