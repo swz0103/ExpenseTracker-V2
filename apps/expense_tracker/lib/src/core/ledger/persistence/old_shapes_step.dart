@@ -63,8 +63,15 @@ const missingAccount = Account(
 /// Only a rate kept for the record's very day is taken: one of an earlier
 /// day, or today's standing in, is a guess the person makes in the form.
 /// Records in the trash are left as they are.
-void putOldShapesRight(RowStore store, RowWriter w, DateTime today) {
-  final step = _PutRight(store, w, today);
+void putOldShapesRight(RowStore store, RowWriter w, DateTime today) =>
+    _putRight(store, w, _PutRight(store, w, today));
+
+/// The first of what [putOldShapesRight] does, alone: for a book restored
+/// without some of its records, of which accounts may be some.
+void moveFromLostAccounts(RowStore store, RowWriter w, DateTime today) =>
+    _putRight(store, w, _PutRight(store, w, today, onlyMoved: true));
+
+void _putRight(RowStore store, RowWriter w, _PutRight step) {
   for (final row in store.rows(shelf: Collection.entry.name)) {
     step.entry(row);
   }
@@ -80,7 +87,8 @@ void putOldShapesRight(RowStore store, RowWriter w, DateTime today) {
 /// [putOldShapesRight] as it goes through the book's entries: the
 /// accounts and categories read, the rates kept, and the fixes made.
 final class _PutRight {
-  _PutRight(RowStore store, this._w, this._today) : _rates = _ratesOf(store) {
+  _PutRight(RowStore store, this._w, this._today, {this.onlyMoved = false})
+    : _rates = _ratesOf(store) {
     for (final row in store.rows(shelf: _accountShelf)) {
       _kept.add(row.id);
       if (_read(row.body, accountFromJson) case final a?) {
@@ -97,6 +105,8 @@ final class _PutRight {
   static final _accountShelf = Collection.account.name;
   static final _entryShelf = Collection.entry.name;
 
+  /// Whether nothing but the records of accounts not kept is changed.
+  final bool onlyMoved;
   final RowWriter _w;
   final DateTime _today;
   final MarketDataRepository _rates;
@@ -154,7 +164,7 @@ final class _PutRight {
     // foreign account multiplied by a rate. Its figures stay as they were.
     if (missing case [(final key, final id)]) {
       _move(row, json, e, key, id);
-    } else {
+    } else if (!onlyMoved) {
       _putRight(row, json, e);
     }
   }

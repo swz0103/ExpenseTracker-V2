@@ -18,6 +18,7 @@ const List<Rule> allRules = [
   GroupDigitsByHand(),
   NoPart(),
   FunctionLength(),
+  FunctionBranches(),
   CatchHandled(),
   ErrorRecords(),
   TestsExist(),

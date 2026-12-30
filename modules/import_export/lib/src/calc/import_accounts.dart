@@ -215,12 +215,36 @@ final class ImportAccounts {
     // the file's accounts too; and whether found by the lines the book
     // holds, not by its id.
     final asking = <String, FoundAccount>{};
-    // 1. An id the book has as an account of that currency, whatever it
-    // is called now, unless the book holds its lines
-    // in others only. Of an id the file gives two names: the
-    // one whose lines the book holds in it, else any; of those,
-    // the one of the account's name, whatever the order written;
-    // none of it, each asked.
+    _settleById(asking);
+    _settleByLearning(asking);
+    // The rest, by name and currency: the one account of the book of
+    // the name for one account of the file taken before any account
+    // found by its id is asked about, so never offered for it too, two
+    // accounts of the file then merged unasked.
+    final groups = <(String, String?), List<String>>{};
+    for (final MapEntry(:key, value: noted) in _noted.entries) {
+      if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;
+      (groups[(noted.name, noted.currency)] ??= []).add(key);
+    }
+    for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
+      final among = _among(name, code);
+      if (among.length == 1 && ids.length == 1 && !among.single.archived) {
+        _byFileAccount[ids.single] = among.single.id;
+        _taken.add(among.single.id);
+      }
+    }
+    for (final MapEntry(key: id, value: found) in asking.entries) {
+      _settleFound(id, found);
+    }
+    for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
+      if (ids.any(_byFileAccount.containsKey)) continue;
+      _settleGroup(name, code, ids);
+    }
+  }
+
+  /// 1. An id the book has as an account of that currency, whatever it is
+  /// called now, unless the book holds its lines in others only.
+  void _settleById(Map<String, FoundAccount> asking) {
     final byId = <String, List<String>>{};
     for (final MapEntry(:key, value: noted) in _noted.entries) {
       if (!book.holdsAccount(noted.fileId)) continue;
@@ -228,45 +252,57 @@ final class ImportAccounts {
       if (account.currency != (noted.currency ?? homeCode)) continue;
       (byId[noted.fileId] ??= []).add(key);
     }
-    for (final MapEntry(key: id, value: keys) in byId.entries) {
-      final account = book.account(id);
-      final now = accountNameOf(account);
-      final booked = [
-        for (final k in keys)
-          if (_bookedOf(_noted[k]!).contains(id)) k,
-      ];
-      final free = [
-        for (final k in keys)
-          if (_bookedOf(_noted[k]!).isEmpty) k,
-      ];
-      final claim = booked.isEmpty ? free : booked;
-      final named = claim.where((k) => _noted[k]!.name == now).firstOrNull;
-      _taken.add(id);
-      // Of the account's name, the book holding none of its lines: asked
-      // too, never given another account of the name unasked.
-      final ask = named == null
-          ? {...claim, ...free.where((k) => _noted[k]!.name == now)}
-          : {named, ...booked};
-      for (final key in ask) {
-        if (key == named && !account.archived) {
-          _byFileAccount[key] = id;
-        } else {
-          final shared = ask.length > 1;
-          asking[key] = (account: account, learned: false, shared: shared);
-        }
-        // Where the lines the book holds of it are booked: its too, never
-        // another account's of the file unasked.
-        _taken.addAll(_bookedOf(_noted[key]!));
+    byId.forEach((id, keys) => _settleOneId(id, keys, asking));
+  }
+
+  /// Finds or asks about the file's accounts [keys] of the id [id], the
+  /// book's own. Of an id the file gives two names: the one whose lines
+  /// the book holds in it, else any; of those, the one of the account's
+  /// name, whatever the order written; none of it, each asked.
+  void _settleOneId(
+    String id,
+    List<String> keys,
+    Map<String, FoundAccount> asking,
+  ) {
+    final account = book.account(id);
+    final now = accountNameOf(account);
+    final booked = [
+      for (final k in keys)
+        if (_bookedOf(_noted[k]!).contains(id)) k,
+    ];
+    final free = [
+      for (final k in keys)
+        if (_bookedOf(_noted[k]!).isEmpty) k,
+    ];
+    final claim = booked.isEmpty ? free : booked;
+    final named = claim.where((k) => _noted[k]!.name == now).firstOrNull;
+    _taken.add(id);
+    // Of the account's name, the book holding none of its lines: asked
+    // too, never given another account of the name unasked.
+    final ask = named == null
+        ? {...claim, ...free.where((k) => _noted[k]!.name == now)}
+        : {named, ...booked};
+    for (final key in ask) {
+      if (key == named && !account.archived) {
+        _byFileAccount[key] = id;
+      } else {
+        final shared = ask.length > 1;
+        asking[key] = (account: account, learned: false, shared: shared);
       }
+      // Where the lines the book holds of it are booked: its too, never
+      // another account's of the file unasked.
+      _taken.addAll(_bookedOf(_noted[key]!));
     }
-    // 2. What the lines the book holds say: one account of the book of
-    // the account's currency, whatever it is called now,
-    // for one account of the file. Of the file's account's
-    // own name only: what lines of another name of its id say is not its.
-    // Asked about, it first, when renamed or archived; and when
-    // found for another account of the file too, by its id or by its
-    // lines, never passed over for an
-    // account of the name, nor given to a third account by its name.
+  }
+
+  /// 2. What the lines the book holds say: one account of the book of the
+  /// account's currency, whatever it is called now, for one account of
+  /// the file. Of the file's account's own name only: what lines of
+  /// another name of its id say is not its. Asked about, it first, when
+  /// renamed or archived; and when found for another account of the file
+  /// too, by its id or by its lines, never passed over for an account of
+  /// the name, nor given to a third account by its name.
+  void _settleByLearning(Map<String, FoundAccount> asking) {
     final byLearning = <String, ({List<String> keys, int heldOnly})>{};
     void learnt(String id, String? key) {
       final was = byLearning[id];
@@ -310,29 +346,6 @@ final class ImportAccounts {
           _byFileAccount[key] = id;
         }
       }
-    }
-    // 3. The rest, by name and currency: the one account of the book of
-    // the name for one account of the file taken before any account
-    // found by its id is asked about, so never offered for it too, two
-    // accounts of the file then merged unasked.
-    final groups = <(String, String?), List<String>>{};
-    for (final MapEntry(:key, value: noted) in _noted.entries) {
-      if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;
-      (groups[(noted.name, noted.currency)] ??= []).add(key);
-    }
-    for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
-      final among = _among(name, code);
-      if (among.length == 1 && ids.length == 1 && !among.single.archived) {
-        _byFileAccount[ids.single] = among.single.id;
-        _taken.add(among.single.id);
-      }
-    }
-    for (final MapEntry(key: id, value: found) in asking.entries) {
-      _settleFound(id, found);
-    }
-    for (final MapEntry(key: (name, code), value: ids) in groups.entries) {
-      if (ids.any(_byFileAccount.containsKey)) continue;
-      _settleGroup(name, code, ids);
     }
   }
 
@@ -455,19 +468,31 @@ final class ImportAccounts {
     if (name.isEmpty) return fallback;
     _settle();
     final code = keyedCurrency(currency);
-    if (fileId.isNotEmpty) {
-      final key = _fileKey(fileId, name, code);
-      if (_byFileAccount[key] case final id?) return id;
-      if (_noted.containsKey(key)) return null;
-      // A line not noted, as one read on its own: found as it is read.
-      final noted = _noted[key] = FileAccount(fileId, name, code)
-        ..lines.add(line);
-      if (cell case final cell?) {
-        noted.examples.add(lineExampleOf(cell, into: into));
-      }
-      _settleGroup(name, code, [key]);
-      return _byFileAccount[key];
+    return fileId.isEmpty
+        ? _findByName(name, code, into: into)
+        : _findById(fileId, name, code, into: into);
+  }
+
+  String? _findById(
+    String fileId,
+    String name,
+    String? code, {
+    required bool into,
+  }) {
+    final key = _fileKey(fileId, name, code);
+    if (_byFileAccount[key] case final id?) return id;
+    if (_noted.containsKey(key)) return null;
+    // A line not noted, as one read on its own: found as it is read.
+    final noted = _noted[key] = FileAccount(fileId, name, code)
+      ..lines.add(line);
+    if (cell case final cell?) {
+      noted.examples.add(lineExampleOf(cell, into: into));
     }
+    _settleGroup(name, code, [key]);
+    return _byFileAccount[key];
+  }
+
+  String? _findByName(String name, String? code, {required bool into}) {
     final key = (name: name, currency: code, fileId: null);
     // An answer to add one, kept whatever else is answered, though the
     // name be asked about no more.
@@ -475,52 +500,64 @@ final class ImportAccounts {
       _used.add(key);
       return _addedFor[key] ??= _made(name, code, '');
     }
-    // What is found unasked, an answer to it kept only when the same.
-    String found(String id) {
-      final answer = chosen[key];
-      if (answer == id || answer == joinAddedAnswer && _unsteady.contains(id)) {
-        _used.add(key);
-      }
-      return id;
-    }
-
     final all = _named[name] ?? const <Account>[];
-    if (all.isEmpty) return found(_made(name, code, ''));
-    // The currency of the line's amount: of a file writing codes, one of
-    // none in NT\$, never read in a foreign account's own, the
-    // book's or one this import adds alike; null of
-    // a file writing none, read in its account's own.
-    final says = code ?? (_codes && !into ? homeCode : null);
-    // Only accounts this import adds, none of the currency the line
-    // names: one added in it, never the line refused.
+    // Only accounts this import adds (or none), none of the currency the
+    // line names: one added in it, never the line refused.
     final added = all.every((a) => !book.holdsAccount(a.id));
+    // The currency of the line's amount: of a file writing codes, one of
+    // none in NT\$, never read in a foreign account's own, the book's or
+    // one this import adds alike; null of a file writing none, read in
+    // its account's own.
+    final says = code ?? (_codes && !into ? homeCode : null);
     if (all.length == 1 &&
         !all.single.archived &&
         (says == null || all.single.currency == says || !added)) {
-      return found(all.single.id);
+      return _foundUnasked(key, all.single.id);
     }
     final same = [
       for (final a in all)
         if (a.currency == (code ?? homeCode)) a,
     ];
-    if (same.isEmpty && code != null && added) {
-      return found(_made(name, code, ''));
+    if (same.isEmpty) {
+      if (all.isEmpty || code != null && added) {
+        return _foundUnasked(key, _made(name, code, ''));
+      }
+      // Of another currency than the line's: refused, said why.
+      if (says != null) return all.first.id;
     }
-    // Of another currency than the line's: refused, said why.
-    if (same.isEmpty && says != null) return all.first.id;
     final among = same.isEmpty || code == null && !_codes ? all : same;
     if (among.length == 1 && !among.single.archived) {
-      return found(among.single.id);
+      return _foundUnasked(key, among.single.id);
     }
+    return _askByName(key, among, into: into);
+  }
+
+  /// [id], found for [key] unasked: an answer to it is kept only when the
+  /// same.
+  String _foundUnasked(AccountKey key, String id) {
+    final answer = chosen[key];
+    if (answer == id || answer == joinAddedAnswer && _unsteady.contains(id)) {
+      _used.add(key);
+    }
+    return id;
+  }
+
+  /// Asks which of [among] the line's name alone, [key], is: the answer,
+  /// null without one.
+  ///
+  /// One this import adds of the name by an id made anew each read is not
+  /// offered: the lines may be put in it, an answer of its own, so to add
+  /// one adds one, whatever is answered before or after. Which one, as
+  /// the question's first line is read.
+  String? _askByName(
+    AccountKey key,
+    List<Account> among, {
+    required bool into,
+  }) {
     final offered = [
       for (final a in among)
         if (!_unsteady.contains(a.id)) a,
     ];
-    // One this import adds of the name by an id made anew each read, so
-    // not offered: the lines may be put in it, an answer of its own, so
-    // to add one adds one, whatever is answered before or after.
-    // Which one, as the question's
-    // first line is read.
     final asked = _asked[key] ??= AskedAccount(
       offered,
       several: false,

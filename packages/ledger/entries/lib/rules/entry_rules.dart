@@ -121,119 +121,152 @@ final class RefundFacts {
 /// Everything the ledger has to say about keeping [e]: errors, which
 /// refuse it, first in the order a form asks for its fields, then
 /// warnings.
-List<RecordIssue> entryIssues(Entry e, EntryFacts facts) {
-  final found = <RecordIssue>[];
-  final from = facts.account;
-  final currency = from?.currency ?? homeCode;
-  final trade = e.type == EntryType.buy || e.type == EntryType.sell;
-  final stock = e.type == EntryType.dividend && e.shares != 0;
-  final transfer = e.type == EntryType.transfer;
-  final cash = e.type == EntryType.expense || e.type == EntryType.income;
-  final to = transfer ? facts.to : null;
+List<RecordIssue> entryIssues(Entry e, EntryFacts facts) => [
+  ..._dateIssues(e, facts),
+  ..._amountIssues(e, facts),
+  if (facts.account == null) const UnknownAccount(),
+  if (e.type == EntryType.transfer) ..._transferIssues(e, facts),
+  if (e.type == EntryType.expense || e.type == EntryType.income)
+    if (_currencyOf(facts) != homeCode && e.home == null)
+      const MissingHomeAmount(),
+  if (e.isInvestment) ..._investmentIssues(e, facts),
+  ..._sharesIssues(e, facts),
+  if (facts.refunded case final refunded?)
+    ..._refundIssues(e, facts.account, refunded),
+  ..._splitIssues(e),
+  ..._installmentIssues(e, facts.account),
+  if (e.type == EntryType.buy) ..._balanceIssues(facts),
+];
 
-  if (!_isMidnight(e.date)) found.add(const DateNotMidnight());
+String _currencyOf(EntryFacts facts) => facts.account?.currency ?? homeCode;
+
+/// A trade of shares: bought or sold, as a dividend's are not.
+bool _isTrade(Entry e) => e.type == EntryType.buy || e.type == EntryType.sell;
+
+/// The day of [e]: a whole one, and within reach of today.
+List<RecordIssue> _dateIssues(Entry e, EntryFacts facts) {
   final today = facts.today;
+  return [
+    if (!_isMidnight(e.date)) const DateNotMidnight(),
+    if (today != null)
+      if (e.date.isAfter(latestEntryDay(today)) && !_mayBeFarAhead(e, facts))
+        const DateTooFarAhead(maxDaysAhead)
+      else if (e.isInvestment && isPlanned(e, today))
+        const InvestmentPlanned(),
+  ];
+}
+
+/// Whether [e] may be dated beyond [latestEntryDay]: the settlement of an
+/// account through the day of its last entry
+/// ([EntryFacts.settlesThrough]), or an entry that keeps the day the book
+/// holds it on ([EntryFacts.heldOn]).
+bool _mayBeFarAhead(Entry e, EntryFacts facts) {
   final settles = facts.settlesThrough;
-  final settlementInReach =
-      transfer && settles != null && !e.date.isAfter(settles);
-  final keepsItsDay = facts.heldOn?.isAtSameMomentAs(e.date) ?? false;
-  if (today != null &&
-      e.date.isAfter(latestEntryDay(today)) &&
-      !settlementInReach &&
-      !keepsItsDay) {
-    found.add(const DateTooFarAhead(maxDaysAhead));
-  } else if (today != null && e.isInvestment && isPlanned(e, today)) {
-    found.add(const InvestmentPlanned());
-  }
-  if (e.amount <= 0 && !stock) found.add(MissingAmount(trade: trade));
-  if (e.amount > maxAmountOf(currency)) {
-    found.add(AmountTooLarge(maxAmountOf(currency)));
-  } else if (_amountsOf(e).any((amount) => amount > maxAmountAnyCurrency)) {
+  return (facts.heldOn?.isAtSameMomentAs(e.date) ?? false) ||
+      e.type == EntryType.transfer &&
+          settles != null &&
+          !e.date.isAfter(settles);
+}
+
+/// The amount of [e], none too large, and its charges.
+List<RecordIssue> _amountIssues(Entry e, EntryFacts facts) {
+  final most = maxAmountOf(_currencyOf(facts));
+  // Shares given or taken back for nothing.
+  final stock = e.type == EntryType.dividend && e.shares != 0;
+  return [
+    if (e.amount <= 0 && !stock) MissingAmount(trade: _isTrade(e)),
+    if (e.amount > most)
+      AmountTooLarge(most)
     // A charge, a worth at home or an amount received beyond what any
     // currency keeps, as a record read back is refused for.
-    found.add(AmountTooLarge(maxAmountAnyCurrency));
-  }
-  if (e.fee < 0 || e.tax < 0) found.add(const NegativeCharge());
-  if (from == null) found.add(const UnknownAccount());
-  if (transfer && e.account == e.to) {
-    found.add(const SameAccountTransfer());
-  } else if (transfer && to == null) {
-    found.add(const MissingDestination());
-  }
-  if (cash && currency != homeCode && e.home == null) {
-    found.add(const MissingHomeAmount());
-  }
-  if (transfer && from?.kind == AccountKind.card) {
-    found.add(const CardTransferOut());
-  }
-  if (transfer && e.fee > 0 && currency != homeCode) {
-    found.add(const ForeignTransferFee());
-  }
-  if (to != null && to.kind == AccountKind.card && e.fee > 0) {
-    found.add(const CardPaymentFee());
-  }
-  if (to != null && to.currency != currency && e.received == null) {
-    found.add(const MissingReceivedAmount());
-  }
-  if (to != null && currency != homeCode && to.kind == AccountKind.card) {
-    found.add(const ForeignCardPayment());
-  }
-  if (e.isInvestment && currency != homeCode) {
-    found.add(const ForeignInvestment());
-  }
-  if (e.isInvestment && (from?.kind.isDebt ?? false)) {
-    found.add(const InvestmentFromDebt());
-  }
-  final held = facts.heldBefore;
-  if (e.isReduction && held != null && -e.shares > held) {
-    found.add(ReductionExceedsHolding(held));
-  }
-  if (e.type == EntryType.dividend && !e.isReduction && e.tax > e.amount) {
-    found.add(const TaxExceedsDividend());
-  }
-  if (e.isInvestment && e.holding == null) found.add(const MissingHolding());
-  if (trade && e.shares <= 0) found.add(const MissingShares());
-  if (e.shares.abs() > maxShares) found.add(const SharesTooLarge(maxShares));
-  if (e.dayTrade && e.type != EntryType.sell) {
-    found.add(const DayTradeNotSale());
-  }
-  if ((e.type == EntryType.sell || e.isReduction) && facts.oversells) {
-    found.add(const SaleExceedsHolding());
-  }
-  final refunded = facts.refunded;
-  // As the composer offers it: a refund goes back in the spending's
-  // currency, and card spending back to the card it was paid with.
-  if (refunded != null && from != null && from.currency != refunded.currency) {
-    found.add(const RefundOtherCurrency());
-  } else if (refunded != null &&
-      refunded.kind == AccountKind.card &&
-      e.account != refunded.account) {
-    found.add(const RefundToOtherAccount());
-  }
-  if (refunded != null && e.amount > refunded.left + refunded.own) {
-    found.add(RefundExceedsRemaining(refunded.left));
-  }
-  final spentOn = refunded?.spentOn;
-  if (spentOn != null && dayOf(e.date).isBefore(dayOf(spentOn))) {
-    found.add(const RefundBeforeSpending());
-  }
-  found.addAll(_splitIssues(e));
-  if (e.installments < 0 || e.installments > maxInstallments) {
-    found.add(const InstallmentsOutOfRange(maxInstallments));
-  }
-  if (e.installments > 1 &&
-      (e.type != EntryType.expense || from?.kind != AccountKind.card)) {
-    found.add(const InstallmentsOffCard());
-  }
-  final after = facts.balanceAfter;
-  if (e.type == EntryType.buy &&
-      after != null &&
-      after < 0 &&
-      !(from?.kind.isDebt ?? false)) {
-    found.add(NegativeBalanceAfter(after));
-  }
-  return found;
+    else if (_amountsOf(e).any((amount) => amount > maxAmountAnyCurrency))
+      AmountTooLarge(maxAmountAnyCurrency),
+    if (e.fee < 0 || e.tax < 0) const NegativeCharge(),
+  ];
 }
+
+/// Where the transfer [e] goes, and what the accounts at both ends allow.
+List<RecordIssue> _transferIssues(Entry e, EntryFacts facts) {
+  final to = facts.to;
+  final foreign = _currencyOf(facts) != homeCode;
+  final toCard = to?.kind == AccountKind.card;
+  return [
+    if (e.account == e.to)
+      const SameAccountTransfer()
+    else if (to == null)
+      const MissingDestination(),
+    if (facts.account?.kind == AccountKind.card) const CardTransferOut(),
+    if (e.fee > 0 && foreign) const ForeignTransferFee(),
+    if (e.fee > 0 && toCard) const CardPaymentFee(),
+    if (to != null && to.currency != _currencyOf(facts) && e.received == null)
+      const MissingReceivedAmount(),
+    if (foreign && toCard) const ForeignCardPayment(),
+  ];
+}
+
+/// The account of the investment [e], what a reduction and a dividend
+/// take, and which holding it is of.
+List<RecordIssue> _investmentIssues(Entry e, EntryFacts facts) {
+  final held = facts.heldBefore;
+  return [
+    if (_currencyOf(facts) != homeCode) const ForeignInvestment(),
+    if (facts.account?.kind.isDebt ?? false) const InvestmentFromDebt(),
+    if (e.isReduction && held != null && -e.shares > held)
+      ReductionExceedsHolding(held),
+    if (e.type == EntryType.dividend && !e.isReduction && e.tax > e.amount)
+      const TaxExceedsDividend(),
+    if (e.holding == null) const MissingHolding(),
+  ];
+}
+
+/// The shares of [e]: some for a trade, no more than may be kept or, for
+/// a sale or a reduction, than are held.
+List<RecordIssue> _sharesIssues(Entry e, EntryFacts facts) => [
+  if (_isTrade(e) && e.shares <= 0) const MissingShares(),
+  if (e.shares.abs() > maxShares) const SharesTooLarge(maxShares),
+  if (e.dayTrade && e.type != EntryType.sell) const DayTradeNotSale(),
+  if ((e.type == EntryType.sell || e.isReduction) && facts.oversells)
+    const SaleExceedsHolding(),
+];
+
+/// The refund [e] of [refunded] into [account]. As the composer offers
+/// it: a refund goes back in the spending's currency, and card spending
+/// back to the card it was paid with.
+List<RecordIssue> _refundIssues(
+  Entry e,
+  AccountFacts? account,
+  RefundFacts refunded,
+) {
+  final spentOn = refunded.spentOn;
+  return [
+    if (account != null && account.currency != refunded.currency)
+      const RefundOtherCurrency()
+    else if (refunded.kind == AccountKind.card && e.account != refunded.account)
+      const RefundToOtherAccount(),
+    if (e.amount > refunded.left + refunded.own)
+      RefundExceedsRemaining(refunded.left),
+    if (spentOn != null && dayOf(e.date).isBefore(dayOf(spentOn)))
+      const RefundBeforeSpending(),
+  ];
+}
+
+/// How many instalments [e] is paid in: a number the ledger keeps, and
+/// for card spending alone.
+List<RecordIssue> _installmentIssues(Entry e, AccountFacts? account) => [
+  if (e.installments < 0 || e.installments > maxInstallments)
+    const InstallmentsOutOfRange(maxInstallments),
+  if (e.installments > 1 &&
+      (e.type != EntryType.expense || account?.kind != AccountKind.card))
+    const InstallmentsOffCard(),
+];
+
+/// A purchase that takes its account below nothing, one that owes by
+/// nature aside: a warning.
+List<RecordIssue> _balanceIssues(EntryFacts facts) => [
+  if (facts.balanceAfter case final after?)
+    if (after < 0 && !(facts.account?.kind.isDebt ?? false))
+      NegativeBalanceAfter(after),
+];
 
 /// What a record read back from elsewhere, such as a backup, must be
 /// before the ledger can work with it at all, whatever the book around
