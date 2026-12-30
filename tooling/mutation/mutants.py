@@ -144,7 +144,7 @@ M('trade',RT,'BusinessDate(2017, 1, 1)','BusinessDate(2017, 1, 2)')
 M('trade',RT,'BusinessDate(2027, 1, 1)','BusinessDate(2027, 1, 2)')
 M('trade',RT,'BusinessDate(2028, 1, 1)','BusinessDate(2028, 1, 2)')
 M('trade',RT,'premiumBasisPoints: 211,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027','premiumBasisPoints: 191,\n      premiumThreshold: 20000,\n      premiumCap: 10000000,\n    ),\n    TaiwanRates._(\n      from: BusinessDate(2027')
-M('trade',RT,'stockTax: 30,\n      dayTradeTax: 30,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,','stockTax: 30,\n      dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 10,\n      premiumBasisPoints: 211,')
+M('trade',RT,'from: BusinessDate(2028, 1, 1),\n      stockTax: 30,\n      dayTradeTax: 30','from: BusinessDate(2028, 1, 1),\n      stockTax: 30,\n      dayTradeTax: 15')
 ST = 'packages/ledger/trade_costs/lib/calc/settlement.dart'
 M('trade',ST,'TradeKind.buy => -(gross + fee)','TradeKind.buy => -(gross - fee)')
 M('trade',ST,'TradeKind.sell => gross - fee - tax','TradeKind.sell => gross - fee + tax')
@@ -170,6 +170,11 @@ M('trade',BD,'basisPoints.clamp(lowest, highest)','basisPoints.clamp(lowest + 1,
 M('trade',BD,"number.isEmpty ||","false ||")
 # The board lot is one constant the fee reads.
 M('trade',CH,'const boardLotShares = 1000;','const boardLotShares = 100;')
+IN = 'packages/ledger/trade_costs/lib/rules/instruments.dart'
+M('trade',RT,'BusinessDate(2037, 1, 1)','BusinessDate(2037, 1, 2)')
+M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 10,\n      activeBondEtfTax: 0')
+M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 10')
+M('trade',IN,"'D' => InstrumentKind.activeBondEtf","'D' => InstrumentKind.bondEtf")
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/src/calc/loan_plan.dart'
