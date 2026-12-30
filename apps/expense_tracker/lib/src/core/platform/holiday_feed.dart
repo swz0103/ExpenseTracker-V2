@@ -1,8 +1,8 @@
 import 'package:core/foundation_values.dart' show BusinessDate, HolidayCalendar;
 
-import '../platform/sync_job.dart';
-import 'app_clock.dart';
-import 'app_holidays.dart';
+import 'sync_job.dart';
+import '../time/app_clock.dart';
+import '../ledger/app_holidays.dart';
 import 'holidays_kept.dart';
 
 /// Where the exchange's days off come from.

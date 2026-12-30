@@ -19,7 +19,9 @@ void main() {
         final folder = places.single.folder..createSync(recursive: true);
         written++;
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        return [File('${folder.path}/b-$written.etbk')..writeAsStringSync('x')];
+        final file = File('${folder.path}/b-$written.etbk')
+          ..writeAsStringSync('x');
+        return [(file: file, photos: const [])];
       },
       revision: () => 1,
       ledger: 'l',

@@ -10,7 +10,7 @@ import '../core/platform/memory_keystore.dart';
 import '../core/platform/preferences.dart';
 import '../core/platform/saved_state.dart';
 import '../core/platform/state_folder.dart';
-import '../core/time/holidays_kept.dart';
+import '../core/platform/holidays_kept.dart';
 import '../features/accounts/model/account_settings.dart';
 import '../features/backup/model/backup_settings.dart';
 import '../features/captures/model/capture_settings.dart';

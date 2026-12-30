@@ -293,12 +293,7 @@ class _LockScreenState extends State<LockScreen> {
     });
     try {
       if (_restoring) {
-        await startup.restore(
-          path,
-          recovery ? secret.trim() : secret,
-          recovery: recovery,
-          revisionAtLeast: widget.sources.deliveredRevision?.call() ?? 0,
-        );
+        await _restore(path, recovery ? secret.trim() : secret, recovery);
         _forgetPicked();
         return;
       }
@@ -319,6 +314,21 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
+  /// Restores the backup at [path]; one that opens but is damaged inside
+  /// is restored without what is lost, once the person says so.
+  Future<void> _restore(String path, String secret, bool recovery) =>
+      restoreAskingForTheRest(
+        ({required salvage}) => widget.startup.restore(
+          path,
+          secret,
+          recovery: recovery,
+          revisionAtLeast: widget.sources.deliveredRevision?.call() ?? 0,
+          salvage: salvage,
+        ),
+        chosen: _chosen != null,
+        ask: () async => mounted && await restoreTheRest(context),
+      );
+
   /// Opens the system's file chooser; the chosen backup is copied where
   /// the app can read it. Busy until the copy is in: a second pick, or a
   /// download from Drive, would write the same copy.
@@ -326,25 +336,12 @@ class _LockScreenState extends State<LockScreen> {
     final pick = widget.sources.pickFile;
     if (pick == null || _busy) return;
     setState(() => _busy = true);
-    final String? picked;
-    try {
-      picked = await pick();
-    } on Object catch (error, stack) {
-      // A file over the largest backup is said as too large;
-      // anything else is kept, and said as a file that could not be read.
-      final words = describeUnlockFailure(error, recovery: false);
-      const what = LockWords.notPicked;
-      if (words == null) ErrorLog.instance.record(what, error, stack);
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = words ?? problemNote(what, error);
-      });
-      return;
-    }
+    final (:path, :problem) = await pickBackupFile(pick);
     if (!mounted) return;
-    setState(() => _busy = false);
-    final path = picked;
+    setState(() {
+      _busy = false;
+      _problem = problem ?? _problem;
+    });
     if (path == null) return;
     if (path != _picked) _forgetPicked();
     _picked = path;

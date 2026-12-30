@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""Reads a backup of the app (.etbk) without the app, for the day the app
+is gone or a backup is damaged. Needs Python 3 and nothing else; with the
+`cryptography` package installed it is faster, and also opens a backup by
+its passphrase (Argon2id). docs/architecture/backup-format.md is the
+format.
+
+    python3 tooling/backup_reader/read_backup.py 記帳本.etbk out/
+
+It asks for the recovery code (or the backup passphrase), and writes to
+the folder: `records.json` (every record, by kind), `entries.csv` (the
+entries, for a spreadsheet) and the receipt photos. Those files are not
+encrypted: keep them safe, and delete them when done.
+
+A damaged part is left out and told; the rest is read.
+"""
+
+import argparse
+import base64
+import csv
+import getpass
+import gzip
+import hashlib
+import hmac
+import json
+import pathlib
+import struct
+import sys
+import unicodedata
+
+MAGIC = b'ETV2BK3\n'
+FILE_MAGIC = b'ETFB1\n'
+READABLE = (3, 4, 5, 6)
+LARGEST_FRAME = 64 * 1024 * 1024
+DIGITS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+
+class Damaged(Exception):
+    """A part that is not what was written, or the wrong key for it."""
+
+
+# --- AES-256-GCM, by the standard library alone ---------------------------
+
+def _tables():
+    exp, log, x = [0] * 512, [0] * 256, 1
+    for i in range(255):
+        exp[i], log[x] = x, i
+        x ^= (x << 1) ^ (0x11b if x & 0x80 else 0)
+        x &= 0xff
+    exp[255:510] = exp[:255]
+    sbox = []
+    for i in range(256):
+        inverse = 0 if i == 0 else exp[255 - log[i]]
+        value = 0x63
+        for shift in range(5):
+            value ^= ((inverse << shift) | (inverse >> (8 - shift))) & 0xff
+        sbox.append(value)
+    rounds = []
+    for turn in range(4):
+        table = []
+        for s in sbox:
+            double = (s << 1) ^ (0x11b if s & 0x80 else 0)
+            column = bytes((double, s, s, double ^ s))
+            table.append(int.from_bytes(column[-turn:] + column[:-turn]
+                                        if turn else column, 'big'))
+        rounds.append(table)
+    return sbox, rounds
+
+
+_SBOX, _ROUNDS = _tables()
+
+
+def _expand(key):
+    words = list(struct.unpack('>8I', key))
+    power = 1
+    for i in range(8, 60):
+        t = words[-1]
+        if i % 8 == 0:
+            t = ((t << 8) | (t >> 24)) & 0xffffffff
+        if i % 4 == 0:
+            t = int.from_bytes(bytes(_SBOX[b] for b in t.to_bytes(4, 'big')),
+                               'big')
+        if i % 8 == 0:
+            t ^= power << 24
+            power <<= 1
+        words.append(words[i - 8] ^ t)
+    return words
+
+
+def _block(words, block):
+    a, b, c, d = (x ^ k for x, k in zip(struct.unpack('>4I', block), words))
+    t0, t1, t2, t3 = _ROUNDS
+    for i in range(4, 56, 4):
+        a, b, c, d = (
+            t0[a >> 24] ^ t1[b >> 16 & 255] ^ t2[c >> 8 & 255] ^ t3[d & 255]
+            ^ words[i],
+            t0[b >> 24] ^ t1[c >> 16 & 255] ^ t2[d >> 8 & 255] ^ t3[a & 255]
+            ^ words[i + 1],
+            t0[c >> 24] ^ t1[d >> 16 & 255] ^ t2[a >> 8 & 255] ^ t3[b & 255]
+            ^ words[i + 2],
+            t0[d >> 24] ^ t1[a >> 16 & 255] ^ t2[b >> 8 & 255] ^ t3[c & 255]
+            ^ words[i + 3])
+    out = bytearray()
+    for (w, x, y, z), k in zip(((a, b, c, d), (b, c, d, a), (c, d, a, b),
+                                (d, a, b, c)), words[56:]):
+        out += (k ^ (_SBOX[w >> 24] << 24 | _SBOX[x >> 16 & 255] << 16
+                     | _SBOX[y >> 8 & 255] << 8 | _SBOX[z & 255])
+                ).to_bytes(4, 'big')
+    return bytes(out)
+
+
+def _ghash(h, data):
+    # Multiplication by h of each byte in each place, worked out once.
+    powers, v = [], int.from_bytes(h, 'big')
+    for _ in range(128):
+        powers.append(v)
+        v = (v >> 1) ^ (0xe1 << 120 if v & 1 else 0)
+    places = []
+    for place in range(16):
+        table = [0] * 256
+        for bit in range(8):
+            table[0x80 >> bit] = powers[place * 8 + bit]
+        for i in range(256):
+            low = i & -i
+            if i != low:
+                table[i] = table[i ^ low] ^ table[low]
+        places.append(table)
+    y = 0
+    for at in range(0, len(data), 16):
+        y ^= int.from_bytes(data[at:at + 16].ljust(16, b'\0'), 'big')
+        total = 0
+        for table, byte in zip(places, y.to_bytes(16, 'big')):
+            total ^= table[byte]
+        y = total
+    return y
+
+
+def _open_slowly(key, nonce, sealed, aad):
+    words, text, tag = _expand(key), sealed[:-16], sealed[-16:]
+    pad = lambda b: b.ljust(-(-len(b) // 16) * 16, b'\0')  # noqa: E731
+    lengths = struct.pack('>QQ', len(aad) * 8, len(text) * 8)
+    y = _ghash(_block(words, bytes(16)), pad(aad) + pad(text) + lengths)
+    counter = lambda n: nonce + struct.pack('>I', n)  # noqa: E731
+    mine = y ^ int.from_bytes(_block(words, counter(1)), 'big')
+    if not hmac.compare_digest(mine.to_bytes(16, 'big'), tag):
+        raise Damaged('not opened')
+    stream = b''.join(_block(words, counter(n + 2))
+                      for n in range(-(-len(text) // 16)))
+    return (int.from_bytes(text, 'big')
+            ^ int.from_bytes(stream[:len(text)], 'big')
+            ).to_bytes(len(text), 'big')
+
+
+def open_sealed(key, sealed, aad):
+    """[sealed]: the 12-byte nonce, the text, the 16-byte tag."""
+    if len(sealed) < 28:
+        raise Damaged('too short')
+    nonce, body = sealed[:12], sealed[12:]
+    try:
+        from cryptography.exceptions import InvalidTag
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        return _open_slowly(key, nonce, body, aad)
+    try:
+        return AESGCM(key).decrypt(nonce, body, aad)
+    except InvalidTag:
+        raise Damaged('not opened') from None
+
+
+# --- The keys --------------------------------------------------------------
+
+def recovery_key(code):
+    """The 32 bytes of a recovery code as typed: ETR1-XXXX-…"""
+    text = ''.join(c for c in code.upper() if not c.isspace() and c != '-')
+    text = text[4:].replace('O', '0').replace('I', '1').replace('L', '1')
+    if len(text) != 56 or any(c not in DIGITS for c in text):
+        raise SystemExit('救援碼的格式不對，請檢查是否少打或打錯字')
+    value = 0
+    for c in text:
+        value = value << 5 | DIGITS.index(c)
+    raw = value.to_bytes(35, 'big')
+    if hashlib.sha256(raw[:32]).digest()[:3] != raw[32:]:
+        raise SystemExit('救援碼的格式不對，請檢查是否少打或打錯字')
+    return raw[:32]
+
+
+def stretched(secret, slot, kdf):
+    """The key of a passphrase, or of the app password (version 3)."""
+    try:
+        from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
+    except ImportError:
+        raise SystemExit('用密碼打開需要 cryptography 44 以上：'
+                         'pip install cryptography；或改用救援碼') from None
+    # argon2id-v19-m65536-t2-p1-k32
+    memory, passes = (int(p[1:]) for p in kdf.split('-')[2:4])
+    return Argon2id(salt=base64.b64decode(slot['salt']), length=32,
+                    iterations=passes, lanes=1, memory_cost=memory).derive(
+                        unicodedata.normalize('NFC', secret).encode())
+
+
+class Keys:
+    """What the keyring in a header holds, once [secret] opens it."""
+
+    def __init__(self, header, secret):
+        ring = json.loads(header['keyring'])
+
+        def box(key, slot, purpose):
+            sealed = b''.join(base64.b64decode(slot[k])
+                              for k in ('nonce', 'box'))
+            aad = f"{ring['format']}/1/{ring['id']}/{purpose}".encode()
+            return open_sealed(key, sealed, aad)
+
+        if ''.join(secret.upper().split()).startswith('ETR1'):
+            master = box(recovery_key(secret), ring['recovery'], 'recovery')
+        elif ring.get('passphrase'):
+            slot = ring['passphrase']
+            master = box(stretched(secret, slot, slot['kdf']), slot,
+                         'passphrase')
+        elif ring.get('password'):
+            slot = ring['password']
+            master = box(stretched(secret, slot, ring['kdf']), slot,
+                         'password')
+        else:
+            raise SystemExit('這份備份要用救援碼打開（ETR1- 開頭）')
+        epoch = header['backupEpoch']
+        slot = next(k for k in ring['backupKeys'] if k['epoch'] == epoch)
+        self.backup = box(master, slot, f'backup:{epoch}')
+        database = box(master, ring['database'], 'database')
+        # HKDF-SHA256 of one block, for the files beside the records.
+        pseudo = hmac.digest(b'ExpenseTracker file box', database, 'sha256')
+        self.receipts = hmac.digest(pseudo, b'receipts\x01', 'sha256')
+
+
+# --- The file --------------------------------------------------------------
+
+def frames_of(data):
+    """The frames, and whether the file ends in the middle of one."""
+    if data[:8] != MAGIC:
+        raise SystemExit('這個檔案不是 Extra 記帳的備份')
+    at, frames = 8, []
+    while at + 4 <= len(data):
+        length, = struct.unpack('>I', data[at:at + 4])
+        if length > LARGEST_FRAME or at + 4 + length > len(data):
+            break
+        frames.append(data[at + 4:at + 4 + length])
+        at += 4 + length
+    return frames, at != len(data)
+
+
+def headers_of(frames):
+    """The header, and the spare copy after the last chunk, where each can
+    be read: (its text, what it says)."""
+    found = []
+    for i, frame in enumerate(frames):
+        if i and not frame.startswith(b'{"format":"ExpenseTracker-backup"'):
+            continue
+        try:
+            header = json.loads(frame)
+            json.loads(header['keyring'])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if header.get('version') not in READABLE:
+            raise SystemExit('這份備份是較新版本的 App 做的，請用較新的這支程式')
+        if all(frame != text for text, _ in found):
+            found.append((frame, header))
+    return found
+
+
+def open_file(keys, name, sealed):
+    if not sealed.startswith(FILE_MAGIC):
+        raise Damaged('not a sealed file')
+    return open_sealed(keys.receipts, sealed[len(FILE_MAGIC):],
+                       FILE_MAGIC + name.encode())
+
+
+class Backup:
+    """A backup read with [secret]: `records` ({kind: {id: value}}), the
+    `files` as kept in the app, opened, and what was `lost`, in words."""
+
+    def __init__(self, data, secret):
+        self.records, self.files, self.lost = {}, {}, []
+        frames, cut = frames_of(data)
+        if cut:
+            self.lost.append('檔案的最後一段不完整')
+        headers = headers_of(frames)
+        if not headers:
+            raise SystemExit('標頭讀不出來，備份沒有別的地方記著它的鑰匙')
+        for text, header in headers:
+            try:
+                keys = Keys(header, secret)
+            except Damaged:
+                continue
+            if self._read(frames, text, header, keys):
+                return
+        raise SystemExit('救援碼或密碼不對，或整份都損壞了')
+
+    def _read(self, frames, text, header, keys):
+        digest = hashlib.sha256(text).digest()
+        after, rows, sealed, pieces = None, 0, {}, {}
+        for i, frame in enumerate(frames[1:], 1):
+            if after is not None:
+                after.append(frame)
+                continue
+            aad = b'ETV2BK/3/' + digest + struct.pack('>I', i)
+            try:
+                chunk = json.loads(gzip.decompress(
+                    open_sealed(keys.backup, frame, aad)))
+            except (Damaged, OSError, ValueError, EOFError):
+                if frame != text and not frame.startswith(FILE_MAGIC):
+                    self.lost.append(f'第 {i} 段打不開')
+                continue
+            if chunk['type'] == 'rows':
+                for kind, name, body in chunk['items']:
+                    rows += 1
+                    self.records.setdefault(kind, {})[name] = _value(body)
+            elif chunk['type'] == 'file':
+                # Up to version 5: in chunks, a large one in pieces.
+                name = chunk['name']
+                pieces[name] = (pieces.get(name, b'')
+                                + base64.b64decode(chunk['data']))
+                if not chunk.get('more'):
+                    sealed[name] = pieces.pop(name)
+            elif chunk['type'] == 'end':
+                named = chunk.get('files')
+                after = []
+        if not rows and header['rows']:
+            self.lost.clear()
+            return False
+        if rows < header['rows']:
+            self.lost.append(f"少了 {header['rows'] - rows} 筆資料")
+        if after is None:
+            self.lost.append('最後一段不在，少了幾張照片不知道')
+        elif isinstance(named, list):
+            # From version 6: after the spare header, one frame each.
+            for n, (name, _) in enumerate(named, 1):
+                sealed[name] = after[n] if n < len(after) else b''
+        for name in [*sealed, *pieces]:
+            try:
+                self.files[name] = open_file(keys, name, sealed.get(name, b''))
+            except Damaged:
+                self.lost.append(f'照片 {name} 打不開')
+        return True
+
+
+def _value(body):
+    try:
+        return json.loads(body)
+    except ValueError:
+        return body
+
+
+# --- What is written -------------------------------------------------------
+
+KINDS = {'expense': '支出', 'income': '收入', 'transfer': '轉帳', 'buy': '買進',
+         'sell': '賣出', 'dividend': '股息'}
+
+
+def entry_rows(records):
+    """The entries as a table, the oldest first; amounts as kept, in the
+    account's own currency."""
+    def names(kind):
+        return {k: v.get('name', k) for k, v in records.get(kind, {}).items()
+                if isinstance(v, dict)}
+    accounts, categories = names('account'), names('category')
+    entries = [e for e in records.get('entry', {}).values()
+               if isinstance(e, dict)]
+    for e in sorted(entries, key=lambda e: str(e.get('date'))):
+        yield {
+            '日期': e.get('date'),
+            '類型': KINDS.get(e.get('type'), e.get('type')),
+            '金額': e.get('amount'),
+            '帳戶': accounts.get(e.get('account'), e.get('account')),
+            '轉入': accounts.get(e.get('to'), e.get('to')),
+            '分類': categories.get(e.get('categoryId'), e.get('category')),
+            '店家': e.get('merchant'),
+            '備註': e.get('note'),
+            '標籤': ' '.join(map(str, e.get('tags') or [])),
+            '股票': e.get('holding'),
+            '股數': e.get('shares'),
+        }
+
+
+def picture(data):
+    """The ending of a photo's name, by how its bytes start."""
+    for start, ending in ((b'\xff\xd8', '.jpg'), (b'\x89PNG', '.png'),
+                          (b'RIFF', '.webp')):
+        if data.startswith(start):
+            return ending
+    return '.bin'
+
+
+def write(backup, out):
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'records.json').write_text(
+        json.dumps(backup.records, ensure_ascii=False, indent=1), 'utf-8')
+    rows = list(entry_rows(backup.records))
+    if rows:
+        with open(out / 'entries.csv', 'w', encoding='utf-8-sig',
+                  newline='') as f:
+            table = csv.DictWriter(f, rows[0].keys())
+            table.writeheader()
+            table.writerows(rows)
+    for name, data in backup.files.items():
+        # The name alone: never a path out of the folder.
+        safe = pathlib.PurePath(name.replace('\\', '/')).name or 'file'
+        (out / (safe.removesuffix('.etr') + picture(data))).write_bytes(data)
+    return len(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='不靠 App 讀出 Extra 記帳的加密備份（.etbk）')
+    parser.add_argument('backup', type=pathlib.Path)
+    parser.add_argument('out', type=pathlib.Path, help='寫到哪個資料夾')
+    args = parser.parse_args()
+    secret = getpass.getpass('救援碼（ETR1-…）或備份密碼：')
+    backup = Backup(args.backup.read_bytes(), secret.strip())
+    entries = write(backup, args.out)
+    total = sum(map(len, backup.records.values()))
+    print(f'讀出 {total} 筆資料（{entries} 筆紀錄）、'
+          f'{len(backup.files)} 張照片，寫在 {args.out}')
+    for lost in backup.lost:
+        print(f'損壞：{lost}')
+    print('寫出的檔案沒有加密，用完請刪掉')
+    return 1 if backup.lost else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart' show ratesStoppedWords;
-import '../../../core/time/app_holidays.dart';
+import '../../../core/ledger/app_holidays.dart';
 
 /// How many business days may pass with no newer board before the
 /// accounts page says where a kept rate stopped: a week of business days.

@@ -6,6 +6,7 @@
 | --- | --- |
 | App 能做什麼、已知限制、刻意不做 | [product.md](product.md) |
 | 模組、分層、帳本、資料流、備份、外部資料、由測試守住的規則 | [architecture.md](architecture.md) |
+| 備份檔的格式，不靠 App 怎麼讀出來 | [architecture/backup-format.md](architecture/backup-format.md) |
 | 顏色、字級、元件、版面規則 | [design.md](design.md) |
 | 某一頁為什麼長這樣 | [design/pages.md](design/pages.md) |
 | 怎麼加功能、命名、寫測試、寫文件、發版 | [conventions.md](conventions.md) |

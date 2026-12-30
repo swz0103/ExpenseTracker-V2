@@ -2,7 +2,7 @@ import 'package:core/foundation_values.dart' show HolidayCalendar;
 import 'package:ledger_trade_costs/rules/market_schedule.dart';
 import 'package:market/market_data.dart';
 
-import '../../core/time/holiday_feed.dart';
+import '../../core/platform/holiday_feed.dart';
 
 /// [HolidayPort] on the phone: the stock exchange's 市場開休市日期 of a year,
 /// one small file, the same for everyone.

@@ -4,9 +4,9 @@ import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart' show payByOf;
 import 'package:expense_tracker/src/core/ledger/trading.dart';
 import 'package:expense_tracker/src/core/time/app_clock.dart';
-import 'package:expense_tracker/src/core/time/app_holidays.dart';
-import 'package:expense_tracker/src/core/time/holiday_feed.dart';
-import 'package:expense_tracker/src/core/time/holidays_kept.dart';
+import 'package:expense_tracker/src/core/ledger/app_holidays.dart';
+import 'package:expense_tracker/src/core/platform/holiday_feed.dart';
+import 'package:expense_tracker/src/core/platform/holidays_kept.dart';
 import 'package:expense_tracker/src/core/formatting/json_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 

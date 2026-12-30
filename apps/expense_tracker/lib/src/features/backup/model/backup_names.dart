@@ -8,6 +8,12 @@ import 'backup_rules.dart';
 /// Where a backup is written, and whether it carries the receipt photos.
 typedef BackupPlace = ({Directory folder, bool withPhotos});
 
+/// A backup written to be delivered later: its file, and the receipt
+/// photos it names but does not hold, in the order it names them, each
+/// with its length. Whoever delivers it adds them at its end
+/// (`BackupTarget.filesLater`), read from where the app keeps them.
+typedef BackupLeft = ({File file, List<({String name, int length})> photos});
+
 /// Where a backup taken at [now] is written in each of [folders], named
 /// [name] and the time it was taken: the file it will be, and the part
 /// file it is written as beside it, renamed once whole. A write cut

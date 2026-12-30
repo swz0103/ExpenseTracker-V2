@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 
@@ -53,7 +52,7 @@ internal object FolderFiles {
     }
 
     /**
-     * Copies [file] into [tree] as [name] and waits until it is on the
+     * Copies what [open] opens into [tree] as [name] and waits until it is on the
      * disk where the folder lets it; the new file's id. A copy
      * [stopped] on the way ends with [BackgroundWork.Stopped], and the
      * half copy is taken away.
@@ -61,8 +60,8 @@ internal object FolderFiles {
     fun write(
         resolver: ContentResolver,
         tree: Uri,
-        file: File,
         name: String,
+        open: () -> InputStream,
         stopped: () -> Boolean = { false },
     ): String {
         val folder = DocumentsContract.buildDocumentUriUsingTree(
@@ -79,7 +78,7 @@ internal object FolderFiles {
             val output = resolver.openOutputStream(made)
                 ?: throw IllegalStateException("The folder cannot be written.")
             output.use { out ->
-                file.inputStream().use { input ->
+                open().use { input ->
                     val buffer = ByteArray(COPY_BUFFER)
                     while (true) {
                         if (stopped()) throw BackgroundWork.Stopped()

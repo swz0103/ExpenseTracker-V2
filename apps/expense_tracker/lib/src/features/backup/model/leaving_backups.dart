@@ -2,7 +2,7 @@ import 'dart:io';
 
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
-import 'backup_names.dart' show BackupPlace;
+import 'backup_names.dart' show BackupLeft, BackupPlace;
 import 'outbox.dart';
 
 /// What leaving the app writes its backups through
@@ -14,8 +14,9 @@ abstract interface class LeavingCopies {
   /// Whether the copy for Android's own backup is behind the ledger.
   Future<bool> cloudCopyDue();
 
-  /// A backup into each of [places], from one read of the book.
-  Future<List<File>> writeInto(List<BackupPlace> places);
+  /// A backup into each of [places], from one read of the book, the
+  /// photos where asked only named in it.
+  Future<List<BackupLeft>> writeInto(List<BackupPlace> places);
 
   /// Takes [file], written without the photos in [exports], as the copy
   /// for Android's own backup.
@@ -65,7 +66,7 @@ Future<bool> keepOnLeaving(
           if (withCopy) {
             due = false;
             try {
-              await backups.placeCloudCopy(files.last);
+              await backups.placeCloudCopy(files.last.file);
             } on Object catch (error, stack) {
               ErrorLog.instance.record(ErrorSteps.cloudCopy, error, stack);
               failed = true;

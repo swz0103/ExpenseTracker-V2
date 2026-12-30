@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -67,16 +68,36 @@ final class FileBox {
     ]);
   }
 
+  /// Whether [bytes] start as a sealed file does.
+  static bool sealed(List<int> bytes) {
+    if (bytes.length < _magic.length) return false;
+    for (var i = 0; i < _magic.length; i++) {
+      if (bytes[i] != _magic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Whether [sealed] is the file [name] whole, sealed with this box;
+  /// found out on a worker, so the screen keeps moving.
+  Future<bool> opens(String name, List<int> sealed) async {
+    final key = await _key.extractBytes();
+    return Isolate.run(() async {
+      try {
+        await FileBox._(SecretKey(key)).open(name, sealed);
+        return true;
+      } on SecretBoxAuthenticationError {
+        return false;
+      } on FormatException {
+        return false;
+      }
+    });
+  }
+
   /// The plain bytes; throws [SecretBoxAuthenticationError] when [sealed]
   /// was changed or belongs to another name or ledger.
   Future<Uint8List> open(String name, List<int> sealed) async {
-    if (sealed.length < _magic.length + 28) {
+    if (sealed.length < _magic.length + 28 || !FileBox.sealed(sealed)) {
       throw const FormatException('Not a sealed file.');
-    }
-    for (var i = 0; i < _magic.length; i++) {
-      if (sealed[i] != _magic[i]) {
-        throw const FormatException('Not a sealed file.');
-      }
     }
     final body = sealed.sublist(_magic.length);
     final plain = await _cipher.decrypt(

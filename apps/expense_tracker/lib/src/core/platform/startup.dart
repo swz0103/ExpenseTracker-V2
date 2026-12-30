@@ -8,6 +8,7 @@ import 'package:vault/ledger_vault.dart';
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
+import 'backup_restoring.dart';
 import 'book_damage.dart';
 import 'device_enrolment.dart';
 import 'key_reset.dart';
@@ -145,9 +146,9 @@ final class Startup extends ChangeNotifier {
   final void Function(String collection, String id, String body)? check;
 
   /// Throws for a book restored, read whole, that the app cannot keep
-  /// though each record reads (categories on a loop of parents),
-  /// so it is refused rather than put in place.
-  final void Function(EncryptedDatabase restored)? checkRestored;
+  /// though each record reads (categories on a loop of parents). One
+  /// restored `partly`, some records lost, is put right there first.
+  final void Function(EncryptedDatabase restored, {bool partly})? checkRestored;
   late StartupState _state;
 
   /// The new recovery code until the person has seen it.
@@ -290,11 +291,9 @@ final class Startup extends ChangeNotifier {
   /// the settings suggest changing it.
   bool get passwordBelowRule => _belowRule;
 
-  /// Restores the backup at [path] as this device's ledger. With
-  /// [recovery], [secret] is its recovery code or backup passphrase;
-  /// otherwise the password a version 3 backup still carries, or the
-  /// backup passphrase. A backup opened by anything but the password
-  /// leaves this phone's ledger asking for a new password
+  /// Restores the backup at [path] as this device's ledger, opened with
+  /// [secret] ([BackupRestoring.of]). One opened by anything but the
+  /// password leaves this phone's ledger asking for a new password
   /// ([needsNewPassword]). Wrong ones count as wrong passwords do.
   ///
   /// [revisionAtLeast] is the most the app layer knows a backup of this
@@ -302,27 +301,23 @@ final class Startup extends ChangeNotifier {
   /// Drive's, the outbox's): the restored book goes on from above it and
   /// from above what [LedgerFolder.revisionBefore] reads, so it passes every
   /// delivered revision and a new backup is due.
+  ///
+  /// A backup with a damaged record is refused, unless [salvage]: then
+  /// the rest of it is restored. What was lost either way, such as a
+  /// photo, is told once ([takeRestoreLoss]).
   Future<void> restore(
     String path,
     String secret, {
     bool recovery = false,
     int revisionAtLeast = 0,
+    bool salvage = false,
   }) async {
     // From settings, the closed ledger (kept first) is replaced. Read before
     // any wait: a lock meanwhile lets go of [_resume].
     final replacing = _state is Locked;
     final current = replacing ? _resume : null;
-    final file = File(path);
-    final header = await LedgerBackup.readHeader(file);
-    final keyring = header.keyring;
-    final byPassword = !recovery && keyring.hasPassword;
-    final keys = await _counted(
-      () => byPassword
-          ? codec.unlockWithPassword(keyring, secret)
-          : looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
-          ? codec.unlockWithRecovery(keyring, secret)
-          : codec.unlockWithPassphrase(keyring, secret),
-    );
+    final backup = await BackupRestoring.of(path, recovery: recovery);
+    final keys = await _counted(() => backup.open(codec, secret));
     final photos = StagedPhotos(_vault.stagedFiles);
     await _unseen.settled();
     final open = await _vault.restore(
@@ -335,28 +330,36 @@ final class Startup extends ChangeNotifier {
       // Photos the backup does not carry are sealed again under its keys,
       // also for a backup taken before a reset of the keys.
       current: current,
-      (staging) async {
-        await LedgerBackup.restore(
-          file: file,
-          keys: keys,
-          into: staging,
-          accept: check,
-          onFile: photos.add,
-        );
-        checkRestored?.call(staging);
-      },
+      (staging) => backup.into(
+        staging,
+        keys: keys,
+        photos: photos,
+        salvage: salvage,
+        check: check,
+        checkRestored: checkRestored,
+      ),
     );
     photos.noteSkipped();
+    _restoreLoss = backup.lost;
     // The restored ledger opens with the backup's own keys.
     await forgetQuickKey();
     _replacedLedger = null;
-    if (!byPassword) {
+    if (!backup.byPassword) {
       // The code was just typed: the person has it.
       await _unseen.markGiven();
       _newPassword = true;
     }
     await _devices.afterPassword(open);
     await _opened(open, newBook: true);
+  }
+
+  BackupLoss? _restoreLoss;
+
+  /// What the backup last restored had lost, once; null for nothing.
+  BackupLoss? takeRestoreLoss() {
+    final loss = _restoreLoss;
+    _restoreLoss = null;
+    return loss;
   }
 
   /// Opens the ledger with its recovery code, or its backup passphrase.
@@ -499,8 +502,7 @@ final class Startup extends ChangeNotifier {
   UnlockedKeyring? _resume;
 
   /// Whether a restore from settings can be given up without unlocking
-  /// again: the ledger was closed for it and the app has not locked
-  /// since.
+  /// again: closed for it, the app has not locked since.
   bool get canResume => _resume != null && _state is Locked;
 
   /// The restore from settings is given up: the ledger opens again as it
