@@ -16,12 +16,18 @@ on:
       - 'packages/**'
   pull_request:
     branches: [main]
+    # The same list as integration-validation.yml: `build` is required to
+    # merge like the checks there, and a required check that never starts
+    # is waited for for ever (a manual run does not count).
     paths:
-      - '.github/workflows/web-preview.yml'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/scripts/**'
       - 'apps/**'
       - 'infrastructure/**'
       - 'modules/**'
       - 'packages/**'
+      - 'tooling/**'
   workflow_dispatch:
 
 permissions:
