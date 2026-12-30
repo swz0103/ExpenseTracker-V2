@@ -102,6 +102,12 @@ final class _Port implements UpdatePort {
     installed.add((apk.uri.pathSegments.last, sha256));
     return outcome;
   }
+
+  /// How the install handed to Android ended; never when not completed.
+  var ended = Completer<InstallEnd?>();
+
+  @override
+  Future<InstallEnd?> installEnd() => ended.future;
 }
 
 void main() {
@@ -360,6 +366,61 @@ void main() {
     port.outcome = UpdateInstall.rejected;
     expect(await app.install(), UpdateInstall.rejected);
     expect(app.problem, contains('不會安裝'));
+  });
+
+  test('an update Android did not install says why, once it ends', () async {
+    for (final (end, says) in const [
+      (InstallEnd.unverified, '還沒向 Google 登記'),
+      (InstallEnd.unchecked, '連上網路'),
+      (InstallEnd.blocked, '防護功能'),
+      (InstallEnd.noSpace, '空間不足'),
+      (InstallEnd.failed, '沒有裝上'),
+    ]) {
+      final app = update();
+      await app.check();
+      port.ended = Completer();
+      expect(await app.install(), UpdateInstall.started);
+      expect(app.problem, isNull, reason: 'the installer is still open');
+      var said = 0;
+      app.addListener(() => said++);
+      ErrorLog.instance.clear();
+      port.ended.complete(end);
+      await pumpEventQueue();
+      expect(app.problem, contains(says));
+      expect(said, 1);
+      expect(
+        ErrorLog.instance.entries.single.$2,
+        contains('not installed: ${end.failure!.name}'),
+      );
+      // Tried again, the failure of before is gone.
+      port.ended = Completer();
+      await app.install();
+      expect(app.problem, isNull);
+    }
+  });
+
+  test('a person who said no, or who tried again, is told nothing', () async {
+    final app = update();
+    await app.check();
+    ErrorLog.instance.clear();
+    for (final end in [InstallEnd.cancelled, null]) {
+      port.ended = Completer()..complete(end);
+      await app.install();
+      await pumpEventQueue();
+      expect(app.problem, isNull);
+    }
+    expect(ErrorLog.instance.entries, isEmpty);
+  });
+
+  test('an answer that never comes right is noted, not thrown', () async {
+    final app = update();
+    await app.check();
+    ErrorLog.instance.clear();
+    await app.install();
+    port.ended.completeError(StateError('no channel'));
+    await pumpEventQueue();
+    expect(app.problem, isNull);
+    expect(ErrorLog.instance.entries.single.$2, contains('安裝更新'));
   });
 
   test('an update of an absurd size is not downloaded', () async {

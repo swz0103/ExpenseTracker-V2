@@ -2,6 +2,38 @@ import 'dart:io';
 
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
+import '../../../core/platform/startup_state.dart' show BackupFacts;
+import 'backup_keeping.dart' show KeptBackup;
+
+/// What each of [files], the app's own backups, says it holds and when it
+/// was taken, read by [headerOf]. One that cannot be read, noted, holds no
+/// revision: no backup to wait for, and let go as the others.
+Future<List<KeptBackup<File>>> readBackups(
+  List<File> files,
+  Future<BackupFacts> Function(File file) headerOf,
+) async {
+  final read = <KeptBackup<File>>[];
+  for (final file in files) {
+    try {
+      final header = await headerOf(file);
+      read.add((
+        item: file,
+        revision: header.revision,
+        at: header.createdAt,
+        lineage: header.lineage,
+      ));
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
+      read.add((
+        item: file,
+        revision: null,
+        at: file.lastModifiedSync(),
+        lineage: null,
+      ));
+    }
+  }
+  return read;
+}
 
 /// How many files of [folders] (each a folder and the end of the names
 /// of the files counted in it) there are, and their size in bytes, read

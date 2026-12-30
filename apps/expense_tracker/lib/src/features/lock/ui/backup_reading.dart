@@ -8,6 +8,7 @@ import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/key_failures.dart';
 import '../../../core/messages/key_messages.dart';
 import '../../../core/messages/lock_messages.dart';
+import '../../../core/messages/problem_messages.dart';
 import '../../../core/platform/app_files.dart';
 import '../../../core/platform/ledger_folder.dart';
 import '../../../core/platform/startup_state.dart';
@@ -35,6 +36,23 @@ Future<({String? about, BackupFacts? facts})> readBackupAbout(
   }
 }
 
+/// The backup [pick] has the person choose; without one, none chosen, or
+/// why it could not be read (`problem`). A file over the largest backup is
+/// said as too large; anything else is kept in the log, and said as a file
+/// that could not be read.
+Future<({String? path, String? problem})> pickBackupFile(
+  Future<String?> Function() pick,
+) async {
+  try {
+    return (path: await pick(), problem: null);
+  } on Object catch (error, stack) {
+    final words = describeUnlockFailure(error, recovery: false);
+    const what = LockWords.notPicked;
+    if (words == null) ErrorLog.instance.record(what, error, stack);
+    return (path: null, problem: words ?? problemNote(what, error));
+  }
+}
+
 /// Asks before [backup] takes the place of [current], this phone's own
 /// ledger, when it holds less; both are shown.
 Future<bool> replaceWithOlder(
@@ -48,6 +66,31 @@ Future<bool> replaceWithOlder(
   danger: true,
   body: olderBackupWarning,
   facts: backupsCompared(backup, current),
+);
+
+/// Has [restore] restore a backup; one [chosen] here that opens but is
+/// damaged inside is restored without what is lost, once [ask] says so.
+Future<void> restoreAskingForTheRest(
+  Future<void> Function({required bool salvage}) restore, {
+  required bool chosen,
+  required Future<bool> Function() ask,
+}) async {
+  try {
+    await restore(salvage: false);
+  } on Object catch (error, stack) {
+    if (!chosen || !isDamagedInside(error)) rethrow;
+    ErrorLog.instance.record(ErrorSteps.restore, error, stack);
+    if (!await ask()) rethrow;
+    await restore(salvage: true);
+  }
+}
+
+/// Asks whether to restore the rest of a damaged backup.
+Future<bool> restoreTheRest(BuildContext context) => confirm(
+  context,
+  KeyWords.damagedBackup,
+  KeyWords.restoreTheRest,
+  body: KeyWords.damagedBackupBody,
 );
 
 /// Has [write] write the restore copy into [cache] (a backup downloaded

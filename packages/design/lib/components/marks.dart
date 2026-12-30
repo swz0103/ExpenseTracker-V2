@@ -206,7 +206,7 @@ class RoundIcon extends StatelessWidget {
               fontSize: across * 0.44,
               height: 1,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: deepOf(color),
             ),
           ),
         ),

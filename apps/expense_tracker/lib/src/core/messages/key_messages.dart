@@ -54,6 +54,14 @@ abstract final class KeyWords {
   static const passphraseRemoved = '已停用備份密碼';
   static const remove = '停用';
 
+  /// A backup that opens but is damaged inside.
+  static const damagedBackup = '這個備份有損壞';
+  static const damagedBackupBody = '有些紀錄讀不出來，可以先還原其餘的';
+  static const restoreTheRest = '還原其餘的';
+
+  /// Over what was lost of a backup restored (`lossOf`).
+  static const restoredInPart = '已還原，但少了一些';
+
   static const reset = '重設金鑰';
   static const resetDetail = '密碼或救援碼外流時';
   static const resetWhy =

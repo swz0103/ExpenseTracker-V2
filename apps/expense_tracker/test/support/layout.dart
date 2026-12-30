@@ -121,6 +121,7 @@ abstract final class Layout {
   ];
   static const ledgerHelpers = [
     'amount_visibility.dart',
+    'app_holidays.dart',
     'portfolio.dart',
     'trading.dart',
   ];

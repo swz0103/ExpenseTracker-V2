@@ -27,6 +27,10 @@ void main() {
       YearMonth(2026, 12),
       YearMonth(2027, 1),
     ]);
+    // One month apart is not the same.
+    expect(YearMonth(2026, 1).compareTo(YearMonth(2026, 2)), -1);
+    expect(YearMonth(2027, 1).compareTo(YearMonth(2026, 12)), 1);
+    expect(YearMonth(2026, 2).compareTo(YearMonth(2026, 2)), 0);
     expect(YearMonth(2026, 2).contains(BusinessDate(2026, 2, 28)), isTrue);
     expect(YearMonth(2026, 2).contains(BusinessDate(2026, 3, 1)), isFalse);
     expect(YearMonth(2026, 2).toString(), '2026-02');

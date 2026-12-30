@@ -9,6 +9,13 @@ internal data class PackageFacts(
     val versionCode: Long,
     /** SHA-256 of each signing certificate, hex, lower case. */
     val signers: Set<String>,
+    /**
+     * The certificates the signing key was passed on from, oldest first,
+     * the one now included: what the APK proves with each key's own
+     * signature (APK Signature Scheme v3), checked by Android as it reads
+     * them. Empty before Android 9 and for a package of several signers.
+     */
+    val history: Set<String> = emptySet(),
 )
 
 /** Reads [PackageFacts] from an APK file; null when it cannot be read. */
@@ -34,7 +41,7 @@ internal enum class UpdateVerdict {
     /** Not a newer version than the one installed. */
     NOT_NEWER,
 
-    /** Signed with another key than the installed app's. */
+    /** Signed with another key than the installed app's, and none it was passed on to. */
     WRONG_SIGNER,
 }
 
@@ -46,7 +53,8 @@ internal enum class UpdateVerdict {
  * all of it first, in this order, and installs only on [UpdateVerdict.OK]:
  * the size (before reading the file), the SHA-256, then, from the APK
  * itself, the package name, a strictly higher version code, and the same
- * signing certificates as the running app. Kept apart from Android to be
+ * signing certificates as the running app, or one its key was passed on
+ * to (docs/android.md, 換金鑰), as Android itself accepts. Kept apart from Android to be
  * tested: [inspector] is the only part that touches the platform.
  */
 internal class UpdateGate(
@@ -61,10 +69,15 @@ internal class UpdateGate(
         val found = inspector.inspect(apk) ?: return UpdateVerdict.UNREADABLE
         if (found.packageName != installed.packageName) return UpdateVerdict.WRONG_PACKAGE
         if (found.versionCode <= installed.versionCode) return UpdateVerdict.NOT_NEWER
-        if (found.signers.isEmpty() || found.signers != installed.signers) {
-            return UpdateVerdict.WRONG_SIGNER
-        }
+        if (found.signers.isEmpty() || !sameKey(found)) return UpdateVerdict.WRONG_SIGNER
         return UpdateVerdict.OK
+    }
+
+    /** Whether [found] is signed as the running app is, or with a key that one was passed on to. */
+    private fun sameKey(found: PackageFacts): Boolean {
+        if (found.signers == installed.signers) return true
+        val mine = installed.signers.singleOrNull() ?: return false
+        return found.signers.size == 1 && mine in found.history
     }
 
     companion object {

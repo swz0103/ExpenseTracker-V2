@@ -19,6 +19,8 @@ void main() {
     final q = ShareQuantity.parse('1.500');
     expect((q.coefficient, q.scale), (BigInt.from(15), 1));
     expect(q.isWhole, isFalse);
+    // 1.1 is 11 tenths, which eleven goes into and ten does not.
+    expect(ShareQuantity.parse('1.1').isWhole, isFalse);
     expect(q, ShareQuantity.parse('1.5'));
     expect(q.hashCode, ShareQuantity.parse('1.5').hashCode);
   });

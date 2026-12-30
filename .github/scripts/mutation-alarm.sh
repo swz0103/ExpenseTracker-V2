@@ -55,7 +55,9 @@ ${failed_jobs:-(the jobs could not be read: see the run)}
 Each failing area lists the mutants that survived (\`survived: ...\`) and
 any \`::error::\` in its log; the results are kept as the run's
 \`mutation-<area>\` artifacts. See tooling/mutation/README.md for what to do
-with a survivor: a test that kills it, a fix, or a reason in EQUIVALENT."
+with a survivor: a test that kills it, a fix, or a reason in EQUIVALENT.
+\`tables\` fails 60 days before a holiday table built in runs out: its log
+names the file to add the next year to."
 
 {
   echo "## The nightly mutation run failed"

@@ -1,0 +1,7 @@
+tags:
+  # Checks against the real date: a holiday table that runs out within 60
+  # days. Skipped here, so no pull request or release waits for it; the
+  # nightly workflow runs it (`tables` in mutation.yml, with
+  # --run-skipped) and opens an issue when it fails.
+  calendar:
+    skip: 'Run at night, against the real date (mutation.yml).'

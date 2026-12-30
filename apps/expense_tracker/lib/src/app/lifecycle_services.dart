@@ -10,6 +10,7 @@ import 'package:vault/ledger_backup.dart' show BackupHeader;
 import 'package:vault/ledger_vault.dart';
 
 import 'android/background_backup_adapter.dart';
+import 'android/holidays_adapter.dart';
 import 'android/home_widget_adapter.dart';
 import 'android/lottery_adapter.dart';
 import 'android/rates_adapter.dart';
@@ -25,6 +26,7 @@ import '../core/ledger/ledger.dart';
 import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../core/time/app_clock.dart';
+import '../core/platform/holiday_feed.dart';
 import '../core/platform/distribution.dart';
 import '../core/platform/one_at_a_time.dart';
 import '../core/platform/startup.dart';
@@ -52,6 +54,7 @@ import '../features/settings/model/app_update.dart';
 import '../core/platform/app_files.dart';
 import 'module_registry.dart';
 import 'saved_choices.dart';
+import 'services_run.dart';
 import '../core/messages/backup_messages.dart';
 
 /// What runs beside an open ledger for as long as the app is: closing
@@ -242,6 +245,12 @@ final class LifecycleServices {
     port: GatewayRatePort(MarketDataGateway(transport: _transport)),
   );
 
+  /// The exchange's days off of the year after the tables built in.
+  late final holidays = HolidayFeed(
+    preferences.holidays,
+    port: ExchangeHolidayPort(_transport),
+  );
+
   /// What hears of purchases for 通知匣 (自動帶入).
   late final captures = CaptureServices(
     preferences,
@@ -266,6 +275,8 @@ final class LifecycleServices {
   /// look for a newer version go on after this returns.
   Future<void> start(Ledger ledger) async {
     _ledger = ledger;
+    // The years kept are given to the app before a screen counts a day.
+    _beside(holidays.refresh());
     // 隱藏金額 as last chosen on this phone, before anything
     // writes a notification or the widget.
     final overview = preferences.overview;
@@ -566,28 +577,4 @@ final class LifecycleServices {
     captures.dispose();
     _update?.dispose();
   }
-}
-
-/// What [LifecycleServices] remembers for the whole run of the app, not
-/// one opening of the ledger: held above every opening (VaultRoot), so a
-/// lock after a while away and the unlock that follows start none of it
-/// again. Each of these is meant per run: none is per unlock.
-final class ServicesRun {
-  ServicesRun(this.quiet);
-
-  /// What ran by itself and failed, told once a run.
-  final QuietFailures quiet;
-
-  /// The phone's folder could not be backed up to, and that was said: not
-  /// again this run ([LifecycleServices.phoneBackup]).
-  var phoneWarned = false;
-
-  /// The newer build offered this run, offered once; then it waits in
-  /// 設定 › 關於 ([LifecycleServices.checkUpdate]).
-  int? offered;
-
-  /// A backup left on leaving failed: told when the app is back
-  /// ([LifecycleServices.collectOutbox]), not while it is away, even when
-  /// it locked meanwhile and the ledger was opened again.
-  var backupFailed = false;
 }

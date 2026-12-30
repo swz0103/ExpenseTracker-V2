@@ -117,6 +117,40 @@ class UpdateGateTest {
     }
 
     @Test
+    fun aKeyTheInstalledOneWasPassedOnToIsAllowed() {
+        val one = PackageFacts("io.github.swz0103.expensetracker", 100, setOf("aa"), setOf("aa"))
+        fun verdict(signers: Set<String>, history: Set<String>) = UpdateGate(
+            one,
+            { newer(signers = signers).copy(history = history) },
+            1000,
+        ).check(apk, abcSha)
+        assertEquals(UpdateVerdict.OK, verdict(setOf("cc"), setOf("aa", "cc")))
+        // Passed on twice since the version installed.
+        assertEquals(UpdateVerdict.OK, verdict(setOf("dd"), setOf("aa", "cc", "dd")))
+        // Another app's history, or none.
+        assertEquals(UpdateVerdict.WRONG_SIGNER, verdict(setOf("cc"), setOf("bb", "cc")))
+        assertEquals(UpdateVerdict.WRONG_SIGNER, verdict(setOf("cc"), emptySet()))
+        assertEquals(UpdateVerdict.WRONG_SIGNER, verdict(setOf("cc", "dd"), setOf("aa", "cc")))
+    }
+
+    @Test
+    fun aHistoryDoesNotStandInForSeveralSigners() {
+        // The app installed has two signers: only the same two will do.
+        assertEquals(
+            UpdateVerdict.WRONG_SIGNER,
+            gate(newer(signers = setOf("cc")).copy(history = setOf("aa", "bb", "cc"))).check(apk, abcSha),
+        )
+    }
+
+    @Test
+    fun anOlderKeyIsNotAllowedBack() {
+        // The app installed has gone on to the new key.
+        val moved = PackageFacts("io.github.swz0103.expensetracker", 100, setOf("cc"), setOf("aa", "cc"))
+        val gate = UpdateGate(moved, { newer(signers = setOf("aa")).copy(history = setOf("aa")) }, 1000)
+        assertEquals(UpdateVerdict.WRONG_SIGNER, gate.check(apk, abcSha))
+    }
+
+    @Test
     fun anApkWithoutSignersIsRefused() {
         assertEquals(UpdateVerdict.WRONG_SIGNER, gate(newer(signers = emptySet())).check(apk, abcSha))
     }

@@ -455,13 +455,16 @@ class _ItemChoice extends StatelessWidget {
     child: InkWell(
       borderRadius: BorderRadius.circular(Radii.large),
       onTap: onTap,
-      child: Padding(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Space.target),
         padding: const EdgeInsets.symmetric(
           horizontal: Space.s4,
-          vertical: Space.s3,
+          vertical: Space.s2,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
@@ -470,7 +473,11 @@ class _ItemChoice extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (detail case final detail?) Text(detail, style: mutedSmall),
+            if (detail case final detail?)
+              Text(
+                detail,
+                style: mutedSmall.copyWith(color: PressColors.quiet),
+              ),
           ],
         ),
       ),

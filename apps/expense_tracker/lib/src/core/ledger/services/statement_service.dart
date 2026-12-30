@@ -1,8 +1,9 @@
 import 'package:core/foundation_values.dart'
-    show BusinessDate, BusinessDayAnswer, taiwanHolidays;
+    show BusinessDate, BusinessDayAnswer;
 import 'package:domain/credit_cards.dart' show CardBillStatus, cardBillStatus;
 import 'package:ledger_accounts/billing.dart' show BillingPolicy;
 
+import '../app_holidays.dart';
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
 import '../cache/topic.dart';
@@ -164,7 +165,7 @@ final class StatementService {
 /// business day on Taiwan's calendar when it falls on a day off (banks
 /// take payment then without a late fee). Late is counted from here.
 BusinessDayAnswer<BusinessDate> payByOf(DateTime due) =>
-    taiwanHolidays.onOrAfter(BusinessDate.of(due));
+    AppHolidays.office.onOrAfter(BusinessDate.of(due));
 
 /// The entries of [byDate], a list in date order such as
 /// `EntryReader.ofAccount`, dated after [end]: the days before found by

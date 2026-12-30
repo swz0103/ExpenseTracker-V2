@@ -30,6 +30,7 @@ void main() {
       choices.updates,
       choices.accounts,
       choices.lottery,
+      choices.holidays,
       choices.rates,
       choices.mail,
       choices.captures,

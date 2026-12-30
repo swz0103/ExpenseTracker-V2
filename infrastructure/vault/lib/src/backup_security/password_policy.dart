@@ -1,5 +1,7 @@
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'common_passwords.dart';
+
 /// Decimal digits of any script, such as ０-９ typed full width.
 final _digits = RegExp(r'^\p{Nd}+$', unicode: true);
 
@@ -10,6 +12,9 @@ enum PasswordProblem {
 
   /// Only digits, such as a PIN: a small space to guess from.
   allDigits,
+
+  /// One of those guessed first ([isCommonPassword]), such as `qwer1234`.
+  common,
 }
 
 /// What a password must be to be set: [standard] for the app password and
@@ -20,19 +25,16 @@ enum PasswordProblem {
 /// Length counts Unicode code points after NFC normalization, the form a
 /// password is stretched in.
 final class PasswordPolicy {
-  const PasswordPolicy({
-    this.minimumLength = 8,
-    this.digitsOnlyAllowed = false,
-  });
+  const PasswordPolicy({this.minimumLength = 8, this.lengthAlone = false});
 
   /// The rule every password the person sets is held to.
   ///
-  /// 8 characters at least, and not digits alone: it keeps out
-  /// the easiest to guess.
+  /// 8 characters at least, not digits alone and not one of those guessed
+  /// first: it keeps out the easiest to guess.
   static const standard = PasswordPolicy();
 
   /// The rule a backup passphrase is held to: 12 characters at least, and
-  /// not digits alone. Stricter than [standard] because the passphrase
+  /// the rest as [standard]. Stricter than [standard] because the passphrase
   /// opens every backup, which anyone holding the file can try offline
   /// with no wait between guesses.
   static const passphrase = PasswordPolicy(minimumLength: 12);
@@ -40,8 +42,9 @@ final class PasswordPolicy {
   /// The fewest code points a password may have.
   final int minimumLength;
 
-  /// Whether a password of digits alone may be set.
-  final bool digitsOnlyAllowed;
+  /// Whether length is all that counts, as in the first versions, whose
+  /// passwords the tools and tests still make.
+  final bool lengthAlone;
 
   /// The NFC form of [password], as it is stretched.
   static String normalize(String password) => unorm.nfc(password);
@@ -52,9 +55,9 @@ final class PasswordPolicy {
     if (normalized.runes.length < minimumLength) {
       return PasswordProblem.tooShort;
     }
-    if (!digitsOnlyAllowed && _digits.hasMatch(normalized)) {
-      return PasswordProblem.allDigits;
-    }
+    if (lengthAlone) return null;
+    if (_digits.hasMatch(normalized)) return PasswordProblem.allDigits;
+    if (isCommonPassword(normalized)) return PasswordProblem.common;
     return null;
   }
 

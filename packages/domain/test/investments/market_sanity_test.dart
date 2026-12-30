@@ -22,6 +22,12 @@ void main() {
     expect(doubtfulMove(kept: 31.5, fetched: 0.00001), isTrue);
   });
 
+  test('a price under one is a price', () {
+    // 0.5 to 50 is a hundred times; 0.5 to 0.9 is not twice.
+    expect(doubtfulMove(kept: 0.5, fetched: 50), isTrue);
+    expect(takesFetched(kept: 0.5, fetched: 0.9), isTrue);
+  });
+
   test('a figure that is no price is doubted, kept or not', () {
     for (final fetched in [0.0, -5.0, double.nan, double.infinity]) {
       expect(doubtfulMove(kept: 10, fetched: fetched), isTrue);

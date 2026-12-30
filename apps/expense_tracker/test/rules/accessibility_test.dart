@@ -10,7 +10,7 @@ import '../support/word_checks.dart';
 /// a screen reader, and no words drawn in Flutter's warning style, the
 /// yellow double underline of text with no Material above it
 /// ([tapTargetFaults]); and words on their grounds at 4.5:1, on both
-/// themes ([contrastFaults]); and no page that says too much
+/// themes (`faintWords`); and no page that says too much
 /// ([wordFaults]; what is built where it stands, a ledger that does not
 /// open or keys being changed, may explain at length). How each page holds with large text is
 /// layout_*_test.dart's.
@@ -31,11 +31,7 @@ void main() {
       (tester) async {
         final semantics = tester.ensureSemantics();
         await place.open(tester, const Look(400, 1, height: 2600));
-        final faults = await tapTargetFaults(
-          tester,
-          width: 400,
-          place: place.name,
-        );
+        final faults = await tapTargetFaults(tester);
         faults.addAll(
           wordFaults(place.name, explains: builtPlaces.contains(place)),
         );

@@ -516,8 +516,8 @@ final class Portfolio {
   }
 
   /// [lots] after [newShares] for [oldShares], by the ledger's own rule.
-  /// Lots that cannot be re-ratioed exactly are pooled into one first,
-  /// which always can.
+  /// The lots hold [oldShares] together, so the change always comes out
+  /// exact for them all.
   static (List<Lot>, LotReratio) _reratio(
     List<Lot> lots,
     int newShares,
@@ -525,29 +525,20 @@ final class Portfolio {
     bool wholeShares = true,
     int capitalReturned = 0,
   }) {
-    LotReratio? change(List<Lot> from) => reratioLots(
-      _positions(from),
+    final result = reratioLots(
+      _positions(lots),
       newShares: newShares,
       oldShares: oldShares,
       currency: _twd,
       wholeSharesOnly: wholeShares,
       capitalReturned: BigInt.from(capitalReturned),
     );
-    var from = lots;
-    var result = change(from);
     if (result == null) {
-      from = [
-        Lot.units(
-          lots.last.date,
-          lots.fold(BigInt.zero, (sum, l) => sum + l.units),
-          lots.fold(0, (sum, l) => sum + l.cost),
-        ),
-      ];
-      result = change(from)!;
+      throw StateError('The lots do not hold the shares of the holding.');
     }
     return (
       [
-        for (final (i, l) in from.indexed)
+        for (final (i, l) in lots.indexed)
           if (result.lots[i].units > BigInt.zero)
             Lot.units(
               l.date,

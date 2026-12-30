@@ -18,7 +18,7 @@
 | 類別 | 名稱 | 用在 |
 | --- | --- | --- |
 | 底與面 | `AppColors.paper` `dialog` `white` `surface` `group` `tile` `button` `pad` `padKey` `hero` `line` `track` | 頁面底、中間的面板、底部面板與輸入框、選項與表單卡、清單分組、小卡、頁面上的按鈕與搜尋框、數字鍵盤的底與鍵、主卡、分隔線、長條的空軌 |
-| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給裝飾與分隔，不寫字）、待填與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
+| 文字 | `AppColors.ink` `muted` `faint` `hint` | 主要、次要、停用（只給圖示與分隔，不寫字）、不能按的與輸入框提示字（主題的 `hintStyle`＝`hintText`，各底色至少 4.5:1，`hint_test`） |
 | 意義 | `AppColors.accent` `positive` `negative` `transfer` `investment` | 介面主色、收入、支出、轉帳、投資 |
 | 漲跌 | `AppColors.rise` `fall`、`AppColors.ofMarket` | 股價與持股損益，照台股習慣漲紅跌綠（與收支的紅綠相反），持平用 `muted`；不提供換色設定。和支出同畫面（如首頁）時，數字帶 ▲▼（`marketMove`）並寫出「漲／跌」，不只靠顏色；螢幕閱讀器念「漲／跌」（`AmountSense.market`）或「賺／賠」（`AmountSense.gain`），不念「正／負」 |
 | 帳戶類型 | `AppColors.cash` `bank` `wallet` `card` `holdings` `receivable` | 帳戶卡與分組 |
@@ -32,7 +32,8 @@
 | --- | --- |
 | `tintOf(c, a)` | 色塊卡的淡底：淺色把 `c` 混進底色 `a` 成；深色每個色相一樣亮、一樣濃（見下） |
 | `trackOf(c, a)` | 長條、圓環還沒填到的部分；深色比所在的卡片暗，像一道凹槽 |
-| `deepOf(c)` | 淡色塊上的字，自動調到 4.5:1（淺色加深、深色加亮） |
+| `deepOf(c)` | 淡色塊上的字，自動調到 4.5:1（淺色加深、深色加亮）；色塊比 `tintOf(c, 0.3)` 濃時給它那個濃度：`deepOf(c, 0.4)` |
+| `wordsOver(底, c)` | 字的顏色已經定了（漲跌、收支）、底是別的顏色時：夠清楚就用原色，不夠才調到 4.5:1 |
 | `wordsOn(c)` `marksOn(c)` | 實色底上的字、圖形（白或黑） |
 | `solidFill` `solidInk` `solidMark` | 主要按鈕、打開的開關、方塊圖示：淺色是那個顏色本身；深色是同色相的中間亮度，上面一律同一種淺色字與圖形 |
 | `markOf(c)` `pastMarkOf(c)` | 圖表的長條與線、圖例、進度條；深色和按鈕同一個亮度，`pastMarkOf` 是旁邊「上一期」的淡色 |
@@ -45,8 +46,8 @@
 - **灰只有四階**，同一個色相，每階比它下面那層亮一點：頁面 #252D31（`paper`）→ 面板與卡片裡的凹格 #2F373C（`white`、`panel`、`dialog`、`track`）→ 卡片 #384045（`surface`、`group`、`tile`、`field`）→ 線 #4B5459（`line`）。層次靠這四階，不靠陰影；要新的灰，先從這四個挑。
 - **顏色只有三種亮度**（`components/tones.dart` 的 `Tone`，用 OKLCH 算），每個色相都一樣亮、一樣濃：`card` 色塊卡的底、`solid` 填滿的（按鈕、方塊圖示、選中的、圖表的長條）、`words` 寫的與細線（有顏色的字、圖示）。不把顏色混進深底：那樣橘、磚紅會變成混濁的褐灰，金色偏綠，藍色卻還很藍。
 - **選中只有一種畫法**：`solidFill` 填滿、`solidInk` 的字，不加外框，也不另外加重。卡片裡放的是縮圖、不能填滿的（外觀預覽、桌面小工具的選項），用打開的 `TickSwitch` 表示。
-- **能按的比底色亮一階**（`PressColors`）：頁面與面板上的按鈕、選項、鍵盤的鍵是 #3E4D54；放在彩色卡片裡的按鈕是一層薄薄的亮光（`raised`），留著卡片的顏色。反過來，標籤、空的軌道這些不能按的，比卡片暗。按鈕上的字用主要文字色，灰字與彩色字在上面不到 4.5:1。
-- **字不超過需要的亮度**：主要文字 #B9C3C7、次要文字 #A6B0B4、彩色字都是同一階，剛好在每種卡片上有 4.5:1；實心底上的字是 #E7ECEE，不用純白。「高對比」打開時才再亮。
+- **能按的比底色亮一階**（`PressColors`）：頁面與面板上的按鈕、選項、鍵盤的鍵是 #3E4D54；放在彩色卡片裡的按鈕是一層薄薄的亮光（`raised`），留著卡片的顏色。反過來，標籤、空的軌道這些不能按的，比卡片暗。按鈕上的字用主要文字色；次要的字用 `PressColors.quiet`、彩色的用 `pressInk`（一般的灰字與彩色字在上面不到 4.5:1）。
+- **字不超過需要的亮度**：主要文字 #B9C3C7、次要文字 #A6B0B4、彩色字都是同一階，在頁面與卡片上都有 4.5:1；實心底上的字是 #E7ECEE，不用純白。「高對比」打開時才再亮。
 - 桌面小工具用同一組值（`widget_colors.dart` 與 `res/values-night/colors.xml` 兩邊一起改）。
 
 `packages/design/test/theme_test.dart` 檢查每種文字在每種底色上讀得清楚，`components/tones_test.dart` 檢查三種亮度每個色相一致、色相沒跑掉、選中的只有一種畫法、能按的比底色亮、字沒有過亮，以及灰的四階。
@@ -98,8 +99,8 @@
 | 頁面數字下的動作鈕（記一筆、對帳、買進…） | `ActionButton` | `components/action_button.dart` |
 | 不換行的短字 | `OneLine` | `components/one_line.dart` |
 | 說明用的長句 | `Sentence`：靠左，不置中 | `components/one_line.dart` |
-| 列裡的名稱與說明（一般字級以…結尾，大字級換行） | `WholeText` | `components/one_line.dart` |
-| 會換行的句子裡有數字或日期（大字級不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
+| 列裡的名稱與說明（一般字級以…結尾，字一放大就先縮一點再換行） | `WholeText` | `components/one_line.dart` |
+| 會換行的句子裡有數字或日期（字放大時不把數字斷開） | `KeepFigures` 包住 `Text`／`Text.rich` | `components/one_line.dart` |
 | 報價列、空狀態、⋯ 選單 | `QuoteBoard`、`EmptyState`、`DotsMenu` | `components/boards.dart` |
 | 圖示 | `GlyphIcon`；卡片與色塊用方形 `SquareIcon`，清單列與選單用圓形 `RoundIcon`；新圖示加在 `tool/glyphs.py` 再產生 | `glyphs.dart`、`components/marks.dart` |
 | 小標記；字旁邊帶一個小圖示（✓ 資料夾） | `Pill`、`LegendKey`；`MarkedWords`，不寫表情符號或字型裡的符號 | `components/marks.dart` |
@@ -113,16 +114,16 @@
 
 ## 版面規則
 
-- 每一頁在 320／360／412 dp、字級 100／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）360 dp 分成淺色（`layout_common_test`）與深色加 200%（`layout_common_dark_test`）兩個檔，讓它們並行。
+- 每一頁在 320／360／412 dp、字級 100／115／130／150% 與 Android 的 200%、淺深色下都要：不溢位、字不重疊、不縮到六成以下；150% 以下 12 字以內不換行，數字在任何字級都不換行（`test/rules/layout_*_test.dart`）360 dp 分成淺色（`layout_common_test`）與深色加 200%（`layout_common_dark_test`）兩個檔，讓它們並行。
 - 數字（連同正負號與幣別，如 −1,250、NT$1,250、USD 1,250.00、52.5%）與日期（2025/3/12、3/15）是不可拆的一塊（`Unbroken`）：
-  - 大字級時 `OneLine`、`WholeText`、`KeepFigures` 只在數字之間換行，整句縮到最寬的那塊放得下為止，但最多縮到六成。
+  - 字放大時 `OneLine`、`WholeText`、`KeepFigures` 只在數字之間換行，整句縮到最寬的那塊放得下為止，但最多縮到六成。
   - 再放不下時，那一塊照換行演算法自己的規則斷開，不會縮成小到讀不了的字；版面測試會抓到數字斷開，要換排法（金額移到名稱下面、兩欄改一欄）。
   - 版面測試的 `wrapped` 以每個字的中線分行，檢查每段數字與日期，含句中與帶幣別的。
   - `Unbroken` 的一塊連同換行演算法黏在數字上的字一起量（`(`、`（`、`「`、`¥`、`£`、`#`、`x`、結尾的括號、2026-10-01），但只到換行演算法可以斷開的地方為止：`/` 之後、`-` 接字母之前、空白、中文字。所以 https://shop.example.com/orders/12345 只量 12345、Costco-Taichung-Store2 只量 Store2（`one_line_test` 直接問換行演算法核對）。
-- 放大字級是整頁一起放大（`PageZoom`，在 `package:design/page_zoom.dart`）：頁面照比例排窄一點再放大，字、圖示、按鈕、間距、卡片的比例不變，排到 288 dp 寬為止；剩下的倍數才只給字（`textGrowth`）與圖示（`iconGrowth`，一半）。大數字至少跟圖示長一樣多（`ZoomedText`），因為 Android 對大字幾乎不放大。要在玻璃上維持固定大小的（鍵盤的鍵）除以 `PageZoom.over`。
-- 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改。
-- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）在大字級（`largeText`）不得被省略號截斷：
-  - `OneLine` 縮到 75% 仍放不下就換行、`WholeText` 換行、輸入框提示字給 `hintMaxLines: hintLines(context)`。
+- 放大字級是整頁一起放大（`PageZoom`，在 `package:design/page_zoom.dart`）：頁面照比例排窄一點再放大，字、圖示、按鈕、間距、卡片的比例不變，排到 288 dp 寬為止；剩下的倍數才只給字（`textGrowth`）與圖示（`iconGrowth`，一半）。大數字至少跟圖示長一樣多（`ZoomedText`），因為 Android 對大字幾乎不放大。要在玻璃上維持固定大小的（鍵盤的鍵）除以 `pageGrowth`。
+- 130% 與 100% 同一個排法，只是字大：為了大字級加寬、加高的區塊只在 `largeText`（150% 以上）才改。例外是放大後排得比 320 dp 還窄的頁面（360 dp 的手機開 130%）：並排太擠的地方用 `crowdedPage` 改成少一欄或上下排（匯率選國家、轉帳的兩個帳戶、報表常去商家、到期提醒），首頁三張卡仍是三欄，只拿掉標題前的小圖示。
+- 主要名稱（分類名、帳戶名、日期、按鈕文字、頁標題）只要手機的字級比標準大（`grownText`，115% 就算）就不得被省略號截斷：
+  - `OneLine` 與一行的 `WholeText` 先縮到 75%（放大過的頁面可以再縮，但不小於沒放大時、也不低於六成），仍放不下就換行；輸入框提示字給 `hintMaxLines: hintLines(context)`。
   - 排不下就換排法：記一筆的分類改兩欄清單、帳戶與日期上下各一整列、帳戶選單一個一列。
   - 版面測試的 `cutShort` 檢查：以…截斷、超過行數，或不換行的字被外框裁掉（`softWrap: false` 配 clip／fade）都算。
 - 放不下時先換排法（上下排、移到下一行，`wordsWidth` 量得出放不放得下），不要縮小；只差一點的短數字（月份、日期、按鍵）才用 `FittedBox` 縮一點。
@@ -139,6 +140,8 @@
   - 可點的大金額用 `AmountFigure`（幣別移到數字上面，還放不下才小一級字）；要打開計算機的金額用 `AmountTap`，它只收幣別和數字、自己排成 `AmountFigure`，不收任意 widget。
 - 大字級下數字裡的空白換成不換行空白（U+00A0）：螢幕閱讀器念原字；畫面上沒有可選取的數字（`design_rules_test`），測試用 `find.text` 找大字級的這種數字要寫 ` `，或用 `find.bySemanticsLabel`。
 - 整張卡不當成按鈕：卡裡可按的東西（例如結餘卡的眼睛）自己是有名稱的按鈕節點（`Semantics(container: true, button: true, label: …)`），卡片本身只念內容。蓋住整個畫面的層（導覽）用 `BlockSemantics`，從蓋上那一刻起（卡片還沒出現、淡入時）底下就不被念到，卡片標 `scopesRoute`／`namesRoute`；換站時同一張卡淡出淡入、一直留在閱讀器念的內容裡，閱讀器停在「下一步」不會失去位置。
-- 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱：400 dp 在 `accessibility_test`，320／360 dp 在 `layout_small_test`、`layout_common_test` 字級 100% 那一輪（同一個樣子只打開一次，版面與無障礙一起檢查）；圖示選項念出圖示的名稱；文字與底色至少 4.5:1（`colour_contrast_test`；每個畫面在 360 dp 淺色與深色的實際像素，由 `layout_common_test`、`layout_common_dark_test` 的 100% 那一輪檢查）。
+- 每個畫面（`places.dart` 的全部）的點擊範圍至少 48 dp 且有名稱：400 dp 在 `accessibility_test`，320／360 dp 在 `layout_small_test`、`layout_common_test` 字級 100% 那一輪（同一個樣子只打開一次，版面與無障礙一起檢查）；圖示選項念出圖示的名稱。唯一的例外是日期與星期，一週七天排一列：高 48，寬是那一列的七分之一（360 dp 的手機約 39–47，不小於 WCAG 的 24）。
+- 每個畫面的字與底色至少 4.5:1（24 dp 以上、或 18.66 dp 以上的粗體 3:1），停用的也一樣：`faintWords` 逐字拿它的顏色比它底下實際畫出來的顏色，360 dp 淺色與深色各一輪（`layout_common_test`、`layout_common_dark_test`）。色票本身由 `colour_contrast_test` 檢查。
+- 字級 100% 起就不能截斷：放不下先縮一點（`OneLine`），再換行（`whole`），不用刪節號；使用者自己取的長名稱除外。
 - 標題固定在上；內容放得下（只差底部留白）時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。

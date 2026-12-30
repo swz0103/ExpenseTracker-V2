@@ -309,6 +309,14 @@ final class _Declarations extends RecursiveAstVisitor<void> {
       found.add((node, node.name?.lexeme ?? 'the constructor'));
 }
 
+/// The top-level functions, methods and constructors of [unit], each with
+/// its name.
+List<(AnnotatedNode, String)> _declarationsOf(CompilationUnit unit) {
+  final declarations = _Declarations();
+  unit.accept(declarations);
+  return declarations.found;
+}
+
 /// D3: a function, method or constructor of the code (any `lib/`) is at
 /// most [functionGuide] lines, from its signature to its closing brace,
 /// unless a comment right above it (or among its doc comment and
@@ -336,7 +344,7 @@ final class FunctionLength extends FileRule {
   List<Violation> checkFile(SourceFile file) {
     final lines = file.content.split('\n');
     final found = <Violation>[];
-    for (final (node, name) in _declarations(file.unit)) {
+    for (final (node, name) in _declarationsOf(file.unit)) {
       final start = file.lineOf(node.firstTokenAfterCommentAndMetadata.offset);
       final length = file.lineOf(node.end) - start + 1;
       if (length <= functionGuide) continue;
@@ -354,14 +362,6 @@ final class FunctionLength extends FileRule {
     return found;
   }
 
-  /// The top-level functions, methods and constructors of [unit], each
-  /// with its name.
-  static List<(AnnotatedNode, String)> _declarations(CompilationUnit unit) {
-    final declarations = _Declarations();
-    unit.accept(declarations);
-    return declarations.found;
-  }
-
   /// Whether the comment lines right above line [from] (1-based), or the
   /// lines from it to the signature's line [to], hold the excuse.
   static bool _excused(List<String> lines, int from, int to) {
@@ -372,5 +372,118 @@ final class FunctionLength extends FileRule {
       first--;
     }
     return lines.sublist(first, to).any(excuse.hasMatch);
+  }
+}
+
+/// The ways a function's body may go: one, and one more for each branch,
+/// loop, catch and `&&`, `||` or `??` in it. A switch is one, however many
+/// cases it has: a table read at a glance, whose length D3 looks at; what
+/// its cases hold is counted.
+final class _Branches extends RecursiveAstVisitor<void> {
+  var count = 1;
+
+  @override
+  void visitIfStatement(IfStatement node) {
+    count++;
+    super.visitIfStatement(node);
+  }
+
+  @override
+  void visitIfElement(IfElement node) {
+    count++;
+    super.visitIfElement(node);
+  }
+
+  @override
+  void visitForStatement(ForStatement node) {
+    count++;
+    super.visitForStatement(node);
+  }
+
+  @override
+  void visitForElement(ForElement node) {
+    count++;
+    super.visitForElement(node);
+  }
+
+  @override
+  void visitWhileStatement(WhileStatement node) {
+    count++;
+    super.visitWhileStatement(node);
+  }
+
+  @override
+  void visitDoStatement(DoStatement node) {
+    count++;
+    super.visitDoStatement(node);
+  }
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    count++;
+    super.visitCatchClause(node);
+  }
+
+  @override
+  void visitConditionalExpression(ConditionalExpression node) {
+    count++;
+    super.visitConditionalExpression(node);
+  }
+
+  @override
+  void visitSwitchStatement(SwitchStatement node) {
+    count++;
+    super.visitSwitchStatement(node);
+  }
+
+  @override
+  void visitSwitchExpression(SwitchExpression node) {
+    count++;
+    super.visitSwitchExpression(node);
+  }
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    if (const {'&&', '||', '??'}.contains(node.operator.lexeme)) count++;
+    super.visitBinaryExpression(node);
+  }
+}
+
+/// D4: a function, method or constructor of the code (any `lib/`) goes at
+/// most [branchGuide] ways ([_Branches]), so what it decides can be read,
+/// and tested, a step at a time. Split it by what each part decides.
+///
+/// Known noise: a list of checks side by side, each on its own, counts as
+/// much as ones nested in each other; local functions and closures are
+/// counted inside the one that holds them, not apart.
+final class FunctionBranches extends FileRule {
+  const FunctionBranches();
+
+  @override
+  String get id => 'D4-function-branches';
+
+  @override
+  String get purpose => 'a function that may go more than $branchGuide ways';
+
+  @override
+  bool appliesTo(SourceFile file) => file.path.contains('/lib/');
+
+  @override
+  List<Violation> checkFile(SourceFile file) {
+    final found = <Violation>[];
+    for (final (node, name) in _declarationsOf(file.unit)) {
+      final branches = _Branches();
+      node.accept(branches);
+      if (branches.count <= branchGuide) continue;
+      found.add(
+        Violation(
+          id,
+          file.path,
+          file.lineOf(node.firstTokenAfterCommentAndMetadata.offset),
+          '$name may go ${branches.count} ways: split it by what it decides',
+        ),
+      );
+    }
+    return found;
   }
 }

@@ -7,7 +7,6 @@
 library;
 
 import '../percent/percent.dart' show divideRounded;
-import 'power_of_ten.dart';
 import 'rounded_divide.dart' show roundedDivide;
 
 /// Steps of a price as a quote shows it: 1/10,000 of the currency's
@@ -53,5 +52,5 @@ int timesPrice(int count, double price) {
   final decimals = fraction.length - exponent;
   return decimals >= 0
       ? (digits, decimals)
-      : (digits * BigInt.from(powerOfTen(-decimals)), 0);
+      : (digits * BigInt.from(10).pow(-decimals), 0);
 }

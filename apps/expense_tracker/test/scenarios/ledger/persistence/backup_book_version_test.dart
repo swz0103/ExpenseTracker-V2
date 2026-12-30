@@ -48,7 +48,7 @@ void main() {
       backupId: 'b',
       createdAt: DateTime.utc(2026, 11, 23, 4),
     );
-    expect(header.version, 5);
+    expect(header.version, 6);
     expect(header.book, bookVersion);
 
     final into = open();

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/messages/key_failures.dart'
-    show describeUnlockFailure;
+    show describeUnlockFailure, lossOf;
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter/foundation.dart';
@@ -210,7 +210,12 @@ void startupKeyTests() {
       code = await from.setUp('the other password');
       final open = (from.state as Ready).vault;
       open.store.write((w) => w.put('entry', 'e1', '{"amount":1}'));
-      final photo = File('${source.path}/r1.etr')..writeAsStringSync('photo');
+      for (var i = 2; i <= 40; i++) {
+        open.store.write((w) => w.put('entry', 'e$i', '{"amount":$i}'));
+      }
+      final box = await FileBox.derive(open.keys, FileBox.receipts);
+      final photo = File('${source.path}/r1.etr')
+        ..writeAsBytesSync(await box.seal('r1.etr', utf8.encode('photo')));
       await LedgerBackup.write(
         store: open.store,
         keys: await open.keys.setPassphrase('a passphrase for backups'),
@@ -218,6 +223,7 @@ void startupKeyTests() {
         backupId: 'b1',
         createdAt: DateTime.utc(2026, 11, 3, 13, 3),
         files: {'r1.etr': photo},
+        chunkSize: 10,
       );
       from.lock();
     });
@@ -234,8 +240,13 @@ void startupKeyTests() {
       await phone.restore(backup.path, code, recovery: true);
       expect(phone.state, isA<Ready>());
       expect(phone.needsNewPassword, isTrue);
+      final box = await FileBox.derive(
+        (phone.state as Ready).vault.keys,
+        FileBox.receipts,
+      );
+      final photo = File('${directory.path}/receipts/r1.etr');
       expect(
-        File('${directory.path}/receipts/r1.etr').readAsStringSync(),
+        utf8.decode(await box.open('r1.etr', photo.readAsBytesSync())),
         'photo',
       );
       await phone.setNewPassword('a password for this phone');
@@ -345,24 +356,51 @@ void startupKeyTests() {
       },
     );
 
+    /// Where each frame of the backup begins, the header's first, and
+    /// where the last ends.
+    List<int> frames() {
+      final bytes = backup.readAsBytesSync();
+      final at = [8];
+      while (at.last < bytes.length) {
+        final here = at.last;
+        at.add(
+          here + 4 + ByteData.sublistView(bytes, here, here + 4).getUint32(0),
+        );
+      }
+      return at;
+    }
+
     test('photos of a restore that fails stay as they were', () async {
-      final phone = startup();
+      final phone = Startup(
+        vault,
+        quickKey: keystore,
+        // Read whole, its photo staged, and then refused.
+        checkRestored: (_, {partly = false}) =>
+            throw const BackupException(BackupProblem.invalidContent),
+      );
       await phone.setUp(password);
       phone.lock();
       final mine = File('${directory.path}/receipts/r1.etr')
         ..parent.createSync(recursive: true)
         ..writeAsStringSync('mine');
-      // The backup cut short after its photo: read up to there, then
-      // refused.
-      final bytes = backup.readAsBytesSync();
-      var at = 8;
-      var last = at;
-      while (at < bytes.length) {
-        last = at;
-        at += 4 + ByteData.sublistView(bytes, at, at + 4).getUint32(0);
-      }
+      await expectLater(
+        phone.restore(backup.path, code, recovery: true),
+        throwsA(isA<BackupException>()),
+      );
+      expect(mine.readAsStringSync(), 'mine');
+      expect(
+        Directory('${directory.path}/files.restore').existsSync(),
+        isFalse,
+      );
+    });
+
+    test('a backup cut short is refused in words, and the ledger here stays; '
+        'asked for the rest, it is restored and says what was lost', () async {
+      final phone = startup();
+      await phone.setUp(password);
+      phone.lock();
       final cut = File('${source.path}/cut.etbk')
-        ..writeAsBytesSync(bytes.sublist(0, last));
+        ..writeAsBytesSync(backup.readAsBytesSync().sublist(0, frames()[3]));
       final refused = await phone
           .restore(cut.path, code, recovery: true)
           .then<Object?>((_) => null, onError: (Object error) => error);
@@ -380,11 +418,55 @@ void startupKeyTests() {
         describeUnlockFailure(refused!, recovery: true),
         '這個檔案不是完整的備份，可能沒有下載完',
       );
-      expect(mine.readAsStringSync(), 'mine');
-      expect(
-        Directory('${directory.path}/files.restore').existsSync(),
-        isFalse,
+      expect(phone.state, isA<Locked>());
+      expect(phone.takeRestoreLoss(), isNull);
+
+      await phone.restore(cut.path, code, recovery: true, salvage: true);
+      expect((phone.state as Ready).vault.store.count, 20);
+      final loss = phone.takeRestoreLoss()!;
+      // How many photos it carried was told at its end, which is gone.
+      expect((loss.rows, loss.files), (20, null));
+      expect(lossOf(loss), '20 筆資料、收據照片讀不出來');
+      // Told once.
+      expect(phone.takeRestoreLoss(), isNull);
+      phone.lock();
+    });
+
+    test('a backup whose photo is damaged is restored, and says so', () async {
+      final bytes = backup.readAsBytesSync();
+      backup.writeAsBytesSync(bytes.sublist(0, frames()[frames().length - 2]));
+      final phone = startup();
+      await phone.restore(backup.path, code, recovery: true);
+      expect((phone.state as Ready).vault.store.count, 40);
+      expect(lossOf(phone.takeRestoreLoss()!), '1 張收據照片讀不出來');
+      phone.lock();
+    });
+
+    test('a damaged keyring in the header does not pass for a wrong code: '
+        'the spare copy of the header opens', () async {
+      // One letter of a wrapped key in the first header, which still
+      // reads as one.
+      final bytes = backup.readAsBytesSync();
+      final header = latin1.decode(bytes.sublist(12, frames()[1]));
+      const box = r'\"box\":\"';
+      final at =
+          12 + header.indexOf(box, header.indexOf('recovery')) + box.length + 5;
+      bytes[at] = bytes[at] == 0x41 ? 0x42 : 0x41;
+      backup.writeAsBytesSync(bytes);
+      final phone = startup();
+      await expectLater(
+        phone.restore(backup.path, 'not it'),
+        throwsA(const KeyringException(KeyringError.wrongSecret)),
       );
+      // It opens: what is altered is refused, then the rest restored.
+      await expectLater(
+        phone.restore(backup.path, code, recovery: true),
+        throwsA(isA<BackupException>()),
+      );
+      await phone.restore(backup.path, code, recovery: true, salvage: true);
+      expect((phone.state as Ready).vault.store.count, 40);
+      expect(phone.takeRestoreLoss(), isNull);
+      phone.lock();
     });
   });
 

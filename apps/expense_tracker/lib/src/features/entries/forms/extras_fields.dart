@@ -154,6 +154,7 @@ final class ExtrasFields {
                     controller: _a.note,
                     viewing: false,
                     fill: _key,
+                    hintInk: PressColors.quiet,
                   ),
                 ),
                 if (photos != null) ...[

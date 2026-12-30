@@ -245,7 +245,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   /// 全部, 支出, 收入 and the other kinds side by side, the chosen one
-  /// marked; with large text three to a row, so each name is whole.
+  /// marked; three to a row where six leave each less than 48 dp, or with
+  /// large text, so each name is whole.
   Widget _kinds() {
     final tiles = [
       for (final kind in KindFilter.values)
@@ -255,22 +256,19 @@ class _FilterSheetState extends State<_FilterSheet> {
           onTap: () => setState(() => _kind = kind),
         ),
     ];
-    if (largeText(context)) {
-      return Column(
-        children: CardGrid.rowsOf(tiles, columns: 3, gap: Space.s2),
-      );
-    }
-    return _kindsInRow(tiles);
+    final large = largeText(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = Space.s1;
+        final each = (box.maxWidth + gap) / tiles.length - gap;
+        return CardGrid(
+          columns: large || each < Space.target ? 3 : tiles.length,
+          gap: gap,
+          tiles,
+        );
+      },
+    );
   }
-
-  Widget _kindsInRow(List<Widget> tiles) => Row(
-    children: [
-      for (final (i, tile) in tiles.indexed) ...[
-        if (i > 0) const SizedBox(width: Space.s2),
-        Expanded(child: tile),
-      ],
-    ],
-  );
 
   /// The account and the category chosen, each opening its choices and
   /// cleared back to 全部.

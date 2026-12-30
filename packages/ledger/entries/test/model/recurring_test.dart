@@ -35,6 +35,22 @@ void main() {
     expect(item.fallsOn(DateTime.utc(2027, 1, 1)), isFalse);
   });
 
+  test('a daily item falls on each day from its start, every other day on '
+      'every other', () {
+    final start = DateTime.utc(2026, 11, 28);
+    expect(_item(unit: RepeatUnit.day, start: start).datesIn(2026, 11), [
+      for (var day = 28; day <= 30; day++) DateTime.utc(2026, 11, day),
+    ]);
+    expect(
+      _item(unit: RepeatUnit.day, start: start).datesIn(2026, 12),
+      hasLength(31),
+    );
+    // 28, 30, then 2, 4 … 30.
+    final other = _item(unit: RepeatUnit.day, every: 2, start: start);
+    expect(other.datesIn(2026, 12).first, DateTime.utc(2026, 12, 2));
+    expect(other.datesIn(2026, 12), hasLength(15));
+  });
+
   test('how far apart its dates may lie', () {
     expect(_item(unit: RepeatUnit.day, every: 9).monthsApart, 1);
     expect(_item(unit: RepeatUnit.week, every: 2).monthsApart, 1);

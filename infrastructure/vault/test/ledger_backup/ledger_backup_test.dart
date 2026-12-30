@@ -38,6 +38,12 @@ void writeFrames(File file, List<List<int>> parts) {
   file.writeAsBytesSync(builder.toBytes());
 }
 
+/// Where frame [n] of [parts] starts in the file, past its length.
+int frameStart(List<List<int>> parts, int n) =>
+    [for (final p in parts.sublist(1, n)) p.length + 4]
+        .fold(8, (a, b) => a + b) +
+    4;
+
 /// The records [countingAccept] saw on this isolate: each isolate has its
 /// own, so the test's stays 0 when they are seen on a worker.
 var acceptedHere = 0;
@@ -118,8 +124,11 @@ void main() {
   }
 
   test('files ride along and come back by name', () async {
+    final box = await FileBox.derive(keys.unlocked, FileBox.receipts);
     final photo = File('${directory.path}/photo.bin')
-      ..writeAsBytesSync(List.generate(5000, (i) => i % 251));
+      ..writeAsBytesSync(
+        await box.seal('lunch.etr', List.generate(5000, (i) => i % 251)),
+      );
     final file = File('${directory.path}/with-files.etb');
     await LedgerBackup.write(
       store: source,
@@ -216,7 +225,9 @@ void main() {
     writeFrames(file, [
       original[0],
       header.replaceFirst('"revision":2', '"revision":-1').codeUnits,
-      ...original.skip(2),
+      ...original.sublist(2, original.length - 1),
+      // Its spare copy says the same.
+      header.replaceFirst('"revision":2', '"revision":-1').codeUnits,
     ]);
     await expectLater(
       LedgerBackup.readHeader(file),
@@ -327,7 +338,8 @@ void main() {
     writeFrames(file, swapped);
     await expectLater(restore(file), fails(BackupProblem.authenticationFailed));
 
-    writeFrames(file, original.sublist(0, original.length - 1));
+    // Without its last chunk (the spare header is after it).
+    writeFrames(file, original.sublist(0, original.length - 2));
     await expectLater(restore(file), fails(BackupProblem.invalidFormat));
 
     final header = String.fromCharCodes(original[1]);
@@ -382,11 +394,13 @@ void main() {
     final file = await backup();
     final original = frames(file);
     final header = String.fromCharCodes(original[1]);
-    expect(header, contains('"version":5'));
+    expect(header, contains('"version":6'));
     writeFrames(file, [
       original[0],
-      header.replaceFirst('"version":5', '"version":6').codeUnits,
-      ...original.skip(2),
+      header.replaceFirst('"version":6', '"version":7').codeUnits,
+      // Its spare header says the same.
+      ...original.sublist(2, original.length - 1),
+      header.replaceFirst('"version":6', '"version":7').codeUnits,
     ]);
     await expectLater(
       LedgerBackup.readHeader(file),
@@ -481,15 +495,17 @@ void main() {
     final file = await backup();
     final header = await LedgerBackup.verify(file, keys.unlocked);
     expect(header.rows, 31);
-    // Cut before its end chunk: every frame left whole, so only the end
-    // the totals are in tells it.
+    // Cut before its spare header, then before its end chunk too: every
+    // frame left whole, so only what the end states tells it.
     final cut = File('${directory.path}/cut.etb');
     final parts = frames(file);
-    writeFrames(cut, parts.sublist(0, parts.length - 1));
-    await expectLater(
-      LedgerBackup.verify(cut, keys.unlocked),
-      fails(BackupProblem.invalidFormat),
-    );
+    for (final short in [1, 2]) {
+      writeFrames(cut, parts.sublist(0, parts.length - short));
+      await expectLater(
+        LedgerBackup.verify(cut, keys.unlocked),
+        fails(BackupProblem.invalidFormat),
+      );
+    }
     // Nothing after its header.
     writeFrames(cut, parts.sublist(0, 2));
     await expectLater(
@@ -502,6 +518,12 @@ void main() {
     await expectLater(
       LedgerBackup.verify(cut, keys.unlocked),
       fails(BackupProblem.invalidFormat),
+    );
+    // One bit of a chunk in its middle: its end alone would not tell.
+    cut.writeAsBytesSync([...bytes]..[frameStart(parts, 4) + 40] ^= 1);
+    await expectLater(
+      LedgerBackup.verify(cut, keys.unlocked),
+      fails(BackupProblem.authenticationFailed),
     );
     final other = await codec.create(password);
     await expectLater(

@@ -51,6 +51,9 @@ final class _Port implements UpdatePort {
   @override
   Future<UpdateInstall> install(File apk, String sha256) async =>
       UpdateInstall.started;
+
+  @override
+  Future<InstallEnd?> installEnd() => Completer<InstallEnd?>().future;
 }
 
 void main() {

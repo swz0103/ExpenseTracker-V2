@@ -135,7 +135,9 @@ class CategoryChoiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        for (final c in choices) ...[
+        // No gap between them, only the room around each icon: it is part
+        // of what is pressed, 48 dp across even on a phone 320 dp wide.
+        for (final c in choices)
           Expanded(
             child: CategoryChoice(
               category: c,
@@ -143,8 +145,6 @@ class CategoryChoiceRow extends StatelessWidget {
               onTap: () => onChosen(c.name),
             ),
           ),
-          const SizedBox(width: Space.s2),
-        ],
         Expanded(
           child: Semantics(
             button: true,
@@ -246,12 +246,20 @@ class CategoryChoice extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Space.s1),
-            WholeText(
-              category.name,
-              style: TextStyle(
-                fontSize: TextSize.caption,
-                fontWeight: chosen ? FontWeight.w800 : FontWeight.w400,
-                color: chosen ? pressInk(deepOf(color)) : AppColors.muted,
+            // Apart from the names beside it when grown to fill its square;
+            // at the standard size four characters just fit a phone 320 dp
+            // wide.
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: grownText(context) ? Space.half : 0,
+              ),
+              child: WholeText(
+                category.name,
+                style: TextStyle(
+                  fontSize: TextSize.caption,
+                  fontWeight: chosen ? FontWeight.w800 : FontWeight.w400,
+                  color: chosen ? pressInk(deepOf(color)) : AppColors.muted,
+                ),
               ),
             ),
           ],

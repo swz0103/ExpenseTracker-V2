@@ -271,9 +271,12 @@ void main() {
       final bytes = File(path).readAsBytesSync();
       // The header names its version after the magic and frame length.
       final text = String.fromCharCodes(bytes);
-      final at = text.indexOf('"version":5');
-      expect(at, greaterThan(0));
-      bytes[at + '"version":'.length] = '9'.codeUnitAt(0);
+      final named = '"version":${BackupHeader.current}'.allMatches(text);
+      // The header, and its spare copy.
+      expect(named, hasLength(2));
+      for (final version in named) {
+        bytes[version.end - 1] = '9'.codeUnitAt(0);
+      }
       File(path).writeAsBytesSync(bytes);
       await failsAndKeeps(
         path,

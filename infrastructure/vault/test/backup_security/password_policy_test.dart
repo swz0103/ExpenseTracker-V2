@@ -6,18 +6,18 @@ void main() {
 
   test('the standard policy: 8 characters at least, not digits alone', () {
     expect(policy.minimumLength, 8);
-    expect(policy.digitsOnlyAllowed, isFalse);
+    expect(policy.lengthAlone, isFalse);
   });
 
   test('length is counted in characters after NFC normalization', () {
     expect(policy.check('abcdefg'), PasswordProblem.tooShort);
-    expect(policy.check('abcdefgh'), isNull);
+    expect(policy.check('abdcfegh'), isNull);
     // 7 Chinese characters are 7, not their 21 UTF-8 bytes.
     expect(policy.check('我的記帳本密碼'), PasswordProblem.tooShort);
     expect(policy.check('我的記帳本的密碼'), isNull);
     // "e" + combining acute (2 code points) is 1 after NFC: 7 in all.
-    expect(policy.check('caféabc'), PasswordProblem.tooShort);
-    expect(policy.check('caféabcd'), isNull);
+    expect(policy.check('cafébun'), PasswordProblem.tooShort);
+    expect(policy.check('cafébuns'), isNull);
   });
 
   test('digits alone are refused, of any script and any length', () {
@@ -25,9 +25,59 @@ void main() {
     expect(policy.check('123456789012'), PasswordProblem.allDigits);
     // Full-width digits typed on a Chinese keyboard.
     expect(policy.check('１２３４５６７８'), PasswordProblem.allDigits);
-    expect(policy.check('1234567a'), isNull);
+    expect(policy.check('8305172a'), isNull);
     // Too short is said first.
     expect(policy.check('123456'), PasswordProblem.tooShort);
+  });
+
+  group('those guessed first are refused:', () {
+    for (final (what, passwords) in [
+      ('a word everyone picks', ['password', 'iloveyou', 'PassWord1']),
+      ('one with signs for letters', ['P@ssw0rd!', 'passw0rd', r'pa$$w0rd']),
+      ('a run of the keyboard', ['qwertyui', 'asdfghjkl', '1qaz2wsx']),
+      ('two runs', ['qwer1234', '1234asdf', 'zxcv0987']),
+      ('a run and one more', ['a1234567', '1234567a', 'abcdefgh']),
+      ('one key again and again', ['aaaaaaaa', 'aaaa1111', '1111aaaa!']),
+      ('a word and a year', ['taiwan2024', 'dragon1988']),
+      ('a word with digits after', ['iphone123', 'extra12345']),
+      ('Chinese typed as English', ['ji32k7au4a83', 'ji394su3', 'woaini1314']),
+    ]) {
+      test(what, () {
+        for (final password in passwords) {
+          expect(
+            policy.check(password),
+            PasswordProblem.common,
+            reason: password,
+          );
+          expect(policy.isBelow(password), isTrue);
+        }
+      });
+    }
+
+    test('not one with anything of a person\'s own', () {
+      for (final password in [
+        'correct horse',
+        'apple pie',
+        'taiwan rain 7',
+        'mjk7qzp2',
+        'love my cat',
+        '我的記帳本的密碼',
+        'password of mine',
+        '早餐要吃蛋餅喔',
+      ]) {
+        expect(
+          const PasswordPolicy(minimumLength: 1).check(password),
+          isNull,
+          reason: password,
+        );
+      }
+    });
+
+    test('and for a backup passphrase as well', () {
+      const rule = PasswordPolicy.passphrase;
+      expect(rule.check('password1234'), PasswordProblem.common);
+      expect(rule.check('qwertyuiop12345'), PasswordProblem.common);
+    });
   });
 
   test('a password in use can be checked against today\'s rule', () {
@@ -69,7 +119,7 @@ void main() {
   test('the backup passphrase rule: 12 characters at least', () {
     const rule = PasswordPolicy.passphrase;
     expect(rule.minimumLength, 12);
-    expect(rule.digitsOnlyAllowed, isFalse);
+    expect(rule.lengthAlone, isFalse);
     // 11 characters ("correct hor") are refused, 12 ("correct hors") pass.
     expect(rule.check('correct hor'), PasswordProblem.tooShort);
     expect(rule.check('correct hors'), isNull);

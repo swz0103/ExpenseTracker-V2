@@ -440,7 +440,7 @@ class _CalculatorState extends State<_Calculator> {
         : done
         ? solidInk(AppColors.accent)
         : operator || key == 'C' || key == '⌫'
-        ? AppColors.accent
+        ? PressColors.accent
         : AppColors.ink;
     return Pressable(
       key: Keys.calc(key),
@@ -463,7 +463,7 @@ class _CalculatorState extends State<_Calculator> {
                   ? GlyphIcon(
                       Glyph.backspace,
                       size: 24,
-                      color: AppColors.accent,
+                      color: PressColors.accent,
                     )
                   // 000 on a narrow phone with its largest text shrinks a
                   // little rather than wraps.

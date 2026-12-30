@@ -64,9 +64,12 @@ class LoanCard extends StatelessWidget {
   final String periods;
   final VoidCallback onPeriods;
 
+  /// The card's tint where it is strongest.
+  static const _tint = 0.4;
+
   @override
   Widget build(BuildContext context) {
-    final ink = deepOf(color);
+    final ink = deepOf(color, _tint);
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
@@ -79,14 +82,13 @@ class LoanCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [tintOf(color, 0.4), tintOf(color, 0.2)],
+          colors: [tintOf(color, _tint), tintOf(color, 0.2)],
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _nameRow(context),
-          const SizedBox(height: Space.s1),
           _figures(ink),
           _blocks(ink, [
             ('年利率', rate, onRate),
@@ -122,12 +124,10 @@ class LoanCard extends StatelessWidget {
               fontSize: TextSize.heading,
               fontWeight: FontWeight.w800,
             ),
-            decoration: InputDecoration(
+            decoration: bareField.copyWith(
               hintText: '貸款名稱，例如房貸',
+              hintStyle: TextStyle(color: deepOf(color, _tint)),
               hintMaxLines: hintLines(context),
-              isDense: true,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: Space.s2),
             ),
           ),
         ),
@@ -262,7 +262,7 @@ class LoanBlock extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WholeText(
+                  OneLine(
                     label,
                     style: TextStyle(
                       fontSize: TextSize.caption,

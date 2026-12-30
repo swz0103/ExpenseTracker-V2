@@ -74,69 +74,70 @@ final class OldShapes {
       _accounts[id] ?? Account(id, id, AccountKind.bank, 0);
 
   /// The old shapes [e] has, in the order they are found.
-  Set<OldShape> of(Entry e) {
-    final shapes = <OldShape>{};
-    void money(String id) {
-      if (!_accounts.containsKey(id)) shapes.add(OldShape.missingAccount);
-    }
-
-    void category(String name, {required bool income}) {
-      final own = income ? _income : _spending;
-      final other = income ? _spending : _income;
-      if (own.contains(name) || !other.contains(name)) return;
-      shapes.add(
-        income
-            ? OldShape.incomeUnderSpendingCategory
-            : OldShape.spendingUnderIncomeCategory,
-      );
-    }
-
-    final from = _account(e.account);
-    void worth() {
-      if (from.foreign && e.home == null) {
-        shapes.add(OldShape.foreignWithoutHome);
-      }
-    }
-
-    money(e.account);
+  Set<OldShape> of(Entry e) => {
+    ?_missing(e.account),
     // A reconciliation adjustment, the shape old books hold too,
     // moves the balance against equity, never a category.
-    if (e.isReconciliation) return shapes;
-    switch (e.type) {
-      case EntryType.expense:
-        if (e.installments > 1 && from.kind != AccountKind.card) {
-          shapes.add(OldShape.instalmentsOffCard);
-        }
-        for (final (name, _) in e.amountParts) {
-          category(name, income: false);
-        }
-        worth();
-      case EntryType.income:
-        category(e.category, income: !e.isRefund);
-        // A refund gives back by its purchase's split.
-        if (e.isRefund && e.amountParts.length > 1) {
-          for (final (name, _) in e.amountParts) {
-            category(name, income: false);
-          }
-        }
-        worth();
-      case EntryType.transfer:
-        money(e.to ?? '');
-        if (e.fee > 0) category(e.feeAs ?? feeCategory, income: false);
-        if (e.fee > 0 && from.foreign) {
-          shapes.add(OldShape.foreignTransferFee);
-        }
-        if (from.currency != _account(e.to ?? '').currency &&
-            e.received == null) {
-          shapes.add(OldShape.crossCurrencyWithoutReceived);
-        }
-      case EntryType.buy || EntryType.sell || EntryType.dividend:
-        if (from.foreign) shapes.add(OldShape.foreignTrade);
-        if (e.holding == null &&
-            (e.type != EntryType.dividend || e.isReduction)) {
-          shapes.add(OldShape.tradeWithoutStock);
-        }
-    }
-    return shapes;
+    if (!e.isReconciliation)
+      ...switch (e.type) {
+        EntryType.expense => _ofSpending(e),
+        EntryType.income => _ofIncome(e),
+        EntryType.transfer => _ofTransfer(e),
+        EntryType.buy || EntryType.sell || EntryType.dividend => _ofTrade(e),
+      },
+  };
+
+  Iterable<OldShape> _ofSpending(Entry e) => [
+    if (e.installments > 1 && _account(e.account).kind != AccountKind.card)
+      OldShape.instalmentsOffCard,
+    ..._parts(e),
+    ?_worth(e),
+  ];
+
+  Iterable<OldShape> _ofIncome(Entry e) => [
+    ?_category(e.category, income: !e.isRefund),
+    // A refund gives back by its purchase's split.
+    if (e.isRefund && e.amountParts.length > 1) ..._parts(e),
+    ?_worth(e),
+  ];
+
+  Iterable<OldShape> _ofTransfer(Entry e) {
+    final from = _account(e.account);
+    final to = e.to ?? '';
+    return [
+      ?_missing(to),
+      if (e.fee > 0) ?_category(e.feeAs ?? feeCategory, income: false),
+      if (e.fee > 0 && from.foreign) OldShape.foreignTransferFee,
+      if (from.currency != _account(to).currency && e.received == null)
+        OldShape.crossCurrencyWithoutReceived,
+    ];
   }
+
+  Iterable<OldShape> _ofTrade(Entry e) => [
+    if (_account(e.account).foreign) OldShape.foreignTrade,
+    if (e.holding == null && (e.type != EntryType.dividend || e.isReduction))
+      OldShape.tradeWithoutStock,
+  ];
+
+  OldShape? _missing(String account) =>
+      _accounts.containsKey(account) ? null : OldShape.missingAccount;
+
+  /// The shape of [name] standing on the other side than [income] says,
+  /// and not on its own.
+  OldShape? _category(String name, {required bool income}) {
+    final own = income ? _income : _spending;
+    final other = income ? _spending : _income;
+    if (own.contains(name) || !other.contains(name)) return null;
+    return income
+        ? OldShape.incomeUnderSpendingCategory
+        : OldShape.spendingUnderIncomeCategory;
+  }
+
+  Iterable<OldShape> _parts(Entry e) => [
+    for (final (name, _) in e.amountParts) ?_category(name, income: false),
+  ];
+
+  OldShape? _worth(Entry e) => _account(e.account).foreign && e.home == null
+      ? OldShape.foreignWithoutHome
+      : null;
 }

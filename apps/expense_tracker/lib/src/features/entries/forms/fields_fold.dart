@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:design/components.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/shape.dart';
 import 'package:design/sizes.dart';
@@ -119,11 +120,9 @@ class FoldPill extends StatelessWidget {
               const GlyphIcon(Glyph.note, size: 16, color: AppColors.muted),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: Text(
+                child: OneLine(
                   largeText(context) ? fold.brief : fold.closed,
                   semanticsLabel: fold.closed,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: TextSize.body,
                     fontWeight: FontWeight.w600,

@@ -18,9 +18,9 @@
   "modules/investments": 99,
   "packages/ledger/trade_costs": 99,
   "packages/shell": 97,
-  "packages/design": 60,
+  "packages/design": 86,
   "infrastructure/storage": 93,
   "infrastructure/vault": 96,
   "infrastructure/market": 85,
-  "apps/expense_tracker": 90
+  "apps/expense_tracker": 94
 }

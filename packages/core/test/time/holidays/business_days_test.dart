@@ -132,4 +132,28 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('years of another calendar are added, those known stay as they are', () {
+    final known = HolidayCalendar.parse(
+      'years:2027\n2027-01-01,holiday,元旦\n2027-01-09,workday,補班',
+    );
+    final more = HolidayCalendar.parse(
+      'years:2027,2028\n2027-01-04,holiday,別的\n2027-01-16,workday,別的\n'
+      '2028-01-03,holiday,補假\n2028-01-08,workday,補班',
+    );
+    final all = known.withYearsOf(more);
+    expect(all.years, {2027, 2028});
+    expect(all.holidays, {
+      BusinessDate(2027, 1, 1): '元旦',
+      BusinessDate(2028, 1, 3): '補假',
+    });
+    expect(all.workdays, {
+      BusinessDate(2027, 1, 9): '補班',
+      BusinessDate(2028, 1, 8): '補班',
+    });
+    expect(
+      all.addBusinessDays(BusinessDate(2027, 12, 31), 1),
+      isA<Verified<BusinessDate>>(),
+    );
+  });
 }

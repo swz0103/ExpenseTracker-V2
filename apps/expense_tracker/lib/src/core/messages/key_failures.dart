@@ -6,6 +6,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_backup.dart';
 import 'package:vault/ledger_vault.dart';
 
+import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/display/date.dart';
 import 'package:design/words/words.dart';
 
@@ -44,12 +45,15 @@ String? _refusal(PasswordProblem? problem, int minimumLength) =>
     switch (problem) {
       PasswordProblem.tooShort => _tooShort(minimumLength),
       PasswordProblem.allDigits => _allDigits,
+      PasswordProblem.common => _common,
       null => null,
     };
 
 String _tooShort(int minimumLength) => '至少要 $minimumLength 個字';
 
 const _allDigits = '不能全是數字，請加上文字或符號';
+
+const _common = '太多人用，很容易猜到，請換一個';
 
 /// What a password, passphrase or key change that failed says, by its
 /// kind: the current password typed wrong, or a new one against the rule.
@@ -64,6 +68,7 @@ String describeKeyProblem(Object error) => switch (error) {
   ) =>
     switch (problem) {
       PasswordProblem.allDigits => _allDigits,
+      PasswordProblem.common => _common,
       _ => _tooShort(minimum ?? _policy.minimumLength),
     },
   _ => KeyWords.notDoneTryAgain,
@@ -84,7 +89,7 @@ String? describeUnlockFailure(Object error, {required bool recovery}) =>
       BackupException(:final problem) => switch (problem) {
         BackupProblem.invalidFormat => '這個檔案不是完整的備份，可能沒有下載完',
         BackupProblem.unsupportedVersion => '這個備份是較新版本的 App 做的，請先更新 App',
-        BackupProblem.authenticationFailed => '救援碼或密碼不對，或檔案被改過',
+        BackupProblem.authenticationFailed => '備份檔有損壞，沒有還原',
         BackupProblem.targetNotEmpty => '這台手機上已經有帳本了',
         BackupProblem.invalidContent => '這個備份裡有 App 讀不懂的資料，沒有還原',
         BackupProblem.tooLarge =>
@@ -165,6 +170,32 @@ String? describeLocked(StartupState state) => switch (state) {
 /// When a backup was taken and how much it holds.
 String describeBackup(BackupHeader header) =>
     '${formatYMdHm(header.createdAt.toLocal())} 的備份 · ${heldIn(header.rows)}';
+
+/// Whether [error] is of a backup that opened but is damaged inside, so
+/// the rest of it may still be restored (`Startup.restore`'s `salvage`).
+bool isDamagedInside(Object error) => switch (error) {
+  BackupException(:final problem) => switch (problem) {
+    BackupProblem.authenticationFailed ||
+    BackupProblem.invalidFormat ||
+    BackupProblem.invalidContent => true,
+    _ => false,
+  },
+  _ => false,
+};
+
+/// What a backup restored had lost: 「3 筆資料、2 張收據照片讀不出來」. How
+/// many photos is not known when the part that lists them is lost itself.
+String lossOf(BackupLoss loss) {
+  final photos = loss.files;
+  final lost = [
+    if (loss.rows > 0) '${countOf(loss.rows, CountUnit.entries)}資料',
+    if (photos == null)
+      '收據照片'
+    else if (photos > 0)
+      '${countOf(photos, CountUnit.sheets)}收據照片',
+  ];
+  return '${lost.join('、')}讀不出來';
+}
 
 /// What opens the backup [header] describes, said on the restore form.
 String restoreNeeds(BackupHeader header) => header.keyring.hasPassword

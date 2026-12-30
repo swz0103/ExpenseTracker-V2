@@ -8,7 +8,6 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -62,7 +61,7 @@ internal class DriveUploader(
         url: String,
         headers: Map<String, String> = emptyMap(),
         text: String? = null,
-        file: File? = null,
+        parcel: BackupParcel? = null,
         from: Long = 0,
         length: Long = 0,
         also: Set<Int> = emptySet(),
@@ -86,14 +85,11 @@ internal class DriveUploader(
                 connection.setRequestProperty("Authorization", "Bearer $bearer")
                 headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
                 when {
-                    file != null -> {
+                    parcel != null -> {
                         connection.doOutput = true
                         connection.setFixedLengthStreamingMode(length)
                         connection.outputStream.use { out ->
-                            file.inputStream().use { input ->
-                                ResumableUpload.skip(input, from)
-                                ResumableUpload.copy(input, out, length)
-                            }
+                            parcel.open(from).use { ResumableUpload.copy(it, out, length) }
                         }
                     }
                     method == "PUT" -> {
@@ -160,19 +156,19 @@ internal class DriveUploader(
     }
 
     /**
-     * Uploads [file] into the folder marked as a backup of [ledger] and of
+     * Uploads [parcel] into the folder marked as a backup of [ledger] and of
      * the book's history [lineage], then moves that ledger's
      * backups beyond those the plan keeps ([BackupPlan.beyond]) to the
      * Drive trash; pruning is best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
      * time the same file is uploaded, rather than from the start.
      */
-    fun upload(file: File, ledger: String, lineage: String?, sessions: UploadSession.Store) {
+    fun upload(parcel: BackupParcel, ledger: String, lineage: String?, sessions: UploadSession.Store) {
         val parent = folder()
-        val size = file.length()
+        val size = parcel.size
         var location: String? = null
         var from = 0L
-        val saved = sessions.read()?.takeIf { it.fits(file) && isGoogleUpload(it.location) }
+        val saved = sessions.read()?.takeIf { it.fits(parcel) && isGoogleUpload(it.location) }
         if (saved != null) {
             // Asks how much Drive has: 308 with the bytes it holds, or 2xx
             // when it has it all; an upload it no longer knows starts anew.
@@ -201,8 +197,8 @@ internal class DriveUploader(
             }
         }
         if (stopped()) throw BackgroundWork.Stopped()
-        val target = location ?: start(file, ledger, lineage, parent).also {
-            sessions.write(UploadSession(it, file.name, size))
+        val target = location ?: start(parcel, ledger, lineage, parent).also {
+            sessions.write(UploadSession(it, parcel.name, size))
         }
         // In parts, each a request of its own, so a run WorkManager stops
         // ends between two; the next goes on from what Drive holds.
@@ -214,7 +210,7 @@ internal class DriveUploader(
                     "Content-Type" to "application/octet-stream",
                     "Content-Range" to ResumableUpload.part(first, last, size),
                 ),
-                file = file,
+                parcel = parcel,
                 from = first,
                 length = last - first + 1,
                 also = setOf(ResumableUpload.INCOMPLETE),
@@ -229,8 +225,8 @@ internal class DriveUploader(
         }
     }
 
-    /** Asks Drive for an upload address of [file] into [parent]. */
-    private fun start(file: File, ledger: String, lineage: String?, parent: String): String {
+    /** Asks Drive for an upload address of [parcel] into [parent]. */
+    private fun start(parcel: BackupParcel, ledger: String, lineage: String?, parent: String): String {
         val marks = JSONObject().put("ledger", ledger)
         if (lineage != null) marks.put(LINEAGE, lineage)
         val start = send(
@@ -239,10 +235,10 @@ internal class DriveUploader(
             mapOf(
                 "Content-Type" to "application/json; charset=utf-8",
                 "X-Upload-Content-Type" to "application/octet-stream",
-                "X-Upload-Content-Length" to file.length().toString(),
+                "X-Upload-Content-Length" to parcel.size.toString(),
             ),
             JSONObject()
-                .put("name", file.name)
+                .put("name", parcel.name)
                 .put("parents", JSONArray().put(parent))
                 .put("mimeType", "application/octet-stream")
                 .put("appProperties", marks)
