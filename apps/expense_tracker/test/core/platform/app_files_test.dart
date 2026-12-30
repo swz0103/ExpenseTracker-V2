@@ -51,6 +51,7 @@ void main() {
     expect(names.keys.toSet(), {
       'BACKGROUND',
       'WIDGET',
+      'RECEIPTS',
       'OUTBOX',
       'OUTBOX_READY',
       'OUTBOX_DELIVERED',

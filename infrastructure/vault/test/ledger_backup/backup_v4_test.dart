@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:storage/storage.dart';
@@ -60,7 +59,6 @@ void main() {
   Future<File> write({
     UnlockedKeyring? using,
     Map<String, File> files = const {},
-    int pieceBytes = LedgerBackup.pieceBytes,
     int chunkBytes = LedgerBackup.chunkBytes,
   }) async {
     final file = File('${directory.path}/backup-${n++}.etbk');
@@ -71,7 +69,6 @@ void main() {
       backupId: 'b',
       createdAt: DateTime.utc(2026, 11, 22, 9),
       files: files,
-      pieceBytes: pieceBytes,
       chunkBytes: chunkBytes,
     );
     return file;
@@ -80,7 +77,7 @@ void main() {
   test('a backup carries no app password slot', () async {
     final file = await write();
     final header = await LedgerBackup.readHeader(file);
-    expect(header.version, 5);
+    expect(header.version, 6);
     expect(header.keyring.hasPassword, isFalse);
     final plain = utf8.decode(frames(file).first);
     final keyring = jsonDecode(
@@ -122,7 +119,8 @@ void main() {
       ..add(file.readAsBytesSync().sublist(0, 8))
       ..add(_length(utf8.encode(jsonEncode(forged))))
       ..add(utf8.encode(jsonEncode(forged)));
-    for (final frame in parts.skip(1)) {
+    // Without its spare copy, which would be read in its place.
+    for (final frame in parts.sublist(1, parts.length - 1)) {
       bytes
         ..add(_length(frame))
         ..add(frame);
@@ -134,45 +132,12 @@ void main() {
     );
   });
 
-  test('a large file is split into pieces and comes back whole', () async {
-    final random = Random(7);
-    // 100,000 random bytes in pieces of 16,384: 6 whole pieces (98,304)
-    // and one of 1,696.
-    final photo = File(
-      '${directory.path}/photo.bin',
-    )..writeAsBytesSync([for (var i = 0; i < 100000; i++) random.nextInt(256)]);
-    final small = File('${directory.path}/small.bin')
-      ..writeAsBytesSync([1, 2, 3]);
-    final file = await write(
-      files: {'big.etr': photo, 'small.etr': small},
-      pieceBytes: 16384,
-    );
-    // Header, 1 chunk of records, 7 + 1 pieces, the end.
-    expect(frames(file), hasLength(1 + 1 + 8 + 1));
-    final header = await LedgerBackup.readHeader(file);
-    final opened = await codec.unlockWithRecovery(
-      header.keyring,
-      keys.recoveryCode,
-    );
-    final into = open();
-    addTearDown(into.close);
-    final back = <String, List<int>>{};
-    await LedgerBackup.restore(
-      file: file,
-      keys: opened,
-      into: into,
-      onFile: (name, bytes) async => back[name] = bytes,
-    );
-    expect(back.keys, ['big.etr', 'small.etr']);
-    expect(back['big.etr'], photo.readAsBytesSync());
-    expect(back['small.etr'], [1, 2, 3]);
-  });
-
   test('records are cut into chunks by their size too', () async {
     // A record is 5 (entry) + 2 (e1) + 1,011 (the body) = 1,018 units,
     // e10 1,019. At most 3,100 a chunk: 3 records (3,054), 3, 3, then 1.
     final file = await write(chunkBytes: 3100);
-    expect(frames(file), hasLength(1 + 4 + 1));
+    // The header, 4 chunks, the end, the spare header.
+    expect(frames(file), hasLength(1 + 4 + 1 + 1));
     final header = await LedgerBackup.readHeader(file);
     final opened = await codec.unlockWithRecovery(
       header.keyring,
@@ -185,9 +150,8 @@ void main() {
   });
 
   test('the writer keeps every frame within what the reader takes', () {
-    // A piece of 16 MiB is 21.3 MiB of base64, and 8 Mi units of record
-    // text at most 48 MiB of JSON: under the 64 MiB a frame may hold.
-    expect(LedgerBackup.pieceBytes * 4 ~/ 3, lessThan(LedgerBackup.maxFrame));
+    // 8 Mi units of record text are at most 48 MiB of JSON: under the
+    // 64 MiB a frame may hold.
     expect(LedgerBackup.chunkBytes * 6, lessThan(LedgerBackup.maxFrame));
   });
 

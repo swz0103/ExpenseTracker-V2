@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show Tristate;
 
 import 'package:core/app_core.dart' show FixedClock;
@@ -858,10 +859,16 @@ void main() {
     /// The recovery code of the ledger [backedUp] made.
     late String code;
 
-    /// A ledger with a password backed up to [backup], then locked.
-    Future<Startup> backedUp(WidgetTester tester) async {
+    /// A ledger with a password and [records] of its own backed up to
+    /// [backup], then locked.
+    Future<Startup> backedUp(WidgetTester tester, {int records = 0}) async {
       final startup = Startup(vault);
       await tester.runAsync(() async => code = await startup.setUp(password));
+      (startup.state as Ready).vault.store.write((w) {
+        for (var i = 0; i < records; i++) {
+          w.put('entry', 'e$i', '{"amount":$i,"note":"${'x' * 900}"}');
+        }
+      });
       await backUp(tester, startup, backup);
       startup.lock();
       return startup;
@@ -908,6 +915,43 @@ void main() {
       await settle(tester, () => startup.state is Ready);
       expect(startup.state, isA<Ready>());
       expect(startup.needsNewPassword, isTrue);
+      startup.lock();
+    });
+
+    testWidgets('a backup damaged inside is said so; the rest is restored '
+        'once asked for, and not before', (tester) async {
+      final startup = await backedUp(tester, records: 3000);
+      // Cut short after its first record chunk.
+      final bytes = backup.readAsBytesSync();
+      var at = 8;
+      for (var i = 0; i < 2; i++) {
+        at += 4 + ByteData.sublistView(bytes, at, at + 4).getUint32(0);
+      }
+      backup.writeAsBytesSync(bytes.sublist(0, at));
+      startup.lockToRestore();
+      await show(tester, startup);
+      await tester.enterText(find.byType(TextField).first, backup.path);
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester, () => find.text('這個備份有損壞').evaluate().isNotEmpty);
+      expect(find.text('有些紀錄讀不出來，可以先還原其餘的'), findsOneWidget);
+      // Not asked for: why it was not restored is said, the book as it was.
+      await tester.tap(find.byKey(Keys.confirmCancel));
+      await settle(
+        tester,
+        () => find.text('這個檔案不是完整的備份，可能沒有下載完').evaluate().isNotEmpty,
+      );
+      expect(startup.state, isA<Locked>());
+      // The question gone from the screen.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('這個備份有損壞'), findsNothing);
+
+      await tester.showKeyboard(find.byType(TextField).last);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester, () => find.text('這個備份有損壞').evaluate().isNotEmpty);
+      await tester.tap(find.byKey(Keys.confirm));
+      await settle(tester, () => startup.state is Ready);
+      expect(startup.takeRestoreLoss(), isNotNull);
       startup.lock();
     });
 

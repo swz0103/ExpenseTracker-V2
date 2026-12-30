@@ -108,7 +108,7 @@ class FolderHandler(private val activity: FragmentActivity) : ChannelHandler {
                     // The new file's id: the folder may name it apart
                     // from one of the same name.
                     background(result) {
-                        FolderFiles.write(activity.contentResolver, tree, File(path), name)
+                        FolderFiles.write(activity.contentResolver, tree, name, File(path)::inputStream)
                     }
                 }
             }

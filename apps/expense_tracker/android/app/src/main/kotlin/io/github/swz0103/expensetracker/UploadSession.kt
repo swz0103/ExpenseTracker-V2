@@ -8,13 +8,13 @@ import java.io.OutputStream
 
 /**
  * An upload to Google Drive under way: where Drive takes it ([location],
- * one of Google's upload addresses, good for a week) and the file it is
+ * one of Google's upload addresses, good for a week) and the backup it is
  * of, by [name] and [size], so an upload cut short goes on from where it
- * stopped, and only for that same file ([DriveUploader]).
+ * stopped, and only for that same one ([DriveUploader]).
  */
 internal data class UploadSession(val location: String, val name: String, val size: Long) {
-    /** Whether this upload is of [file]. */
-    fun fits(file: File): Boolean = file.name == name && file.length() == size
+    /** Whether this upload is of [parcel]. */
+    fun fits(parcel: BackupParcel): Boolean = parcel.name == name && parcel.size == size
 
     /** Three lines: the address, the name, the size. */
     fun encode(): String = "$location\n$name\n$size"

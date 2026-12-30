@@ -3,7 +3,7 @@ import 'package:core/foundation_values.dart' show BusinessDate, HolidayCalendar;
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 import '../formatting/json_fields.dart';
-import '../platform/saved_state.dart';
+import 'saved_state.dart';
 
 /// The part of [HolidaysKept] to follow.
 enum HolidaysTopic {
@@ -52,7 +52,7 @@ final class HolidaysKept extends SavedState<HolidaysTopic> {
     if (kept == null) return;
     var days = _none;
     for (final key in kept.json.keys) {
-      final year = int.tryParse(key);
+      final year = _dayOf('$key-01-01')?.year;
       final listed = kept.object(key)?.json;
       if (year == null || listed == null) continue;
       final off = {

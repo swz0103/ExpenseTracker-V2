@@ -28,11 +28,11 @@ class UploadSessionTest {
             store.write(UploadSession(address, backup.name, 10))
             val read = store.read()!!
             assertEquals(UploadSession(address, backup.name, 10), read)
-            assertTrue(read.fits(backup))
+            assertTrue(read.fits(BackupParcel(backup)))
             // Another backup, or this one written again larger: not it.
-            assertFalse(read.fits(File(dir, "other.etbk").apply { writeBytes(ByteArray(10)) }))
+            assertFalse(read.fits(BackupParcel(File(dir, "other.etbk").apply { writeBytes(ByteArray(10)) })))
             backup.writeBytes(ByteArray(11))
-            assertFalse(read.fits(backup))
+            assertFalse(read.fits(BackupParcel(backup)))
             store.clear()
             assertNull(store.read())
         } finally {

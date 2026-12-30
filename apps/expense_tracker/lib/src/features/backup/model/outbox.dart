@@ -4,7 +4,7 @@ import 'dart:math';
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_steps.dart';
-import 'backup_names.dart' show BackupPlace;
+import 'backup_names.dart' show BackupLeft, BackupPlace;
 import 'backup_settings.dart';
 import 'backup_rules.dart';
 import 'phone_backup.dart' show BackupFacts, markOfFile;
@@ -23,6 +23,11 @@ import '../../../core/platform/replaced_files.dart';
 /// the chosen rhythm, and notes each delivery in `delivered.json`, which
 /// the app reads back into [BackupSettings] when it is next opened. The job
 /// never needs the key, and never sees anything but the sealed backup.
+///
+/// The receipt photos a backup carries are not written here again: it
+/// names them, `ready.json` lists them, and the job adds them, sealed as
+/// the app keeps them, as it delivers it (BackupParcel.kt). Leaving the
+/// app writes as much as the records are, however many photos there are.
 ///
 /// The folder is this phone's own: it stays out of Android's cloud backup
 /// and the move to a new phone (res/xml).
@@ -50,8 +55,8 @@ final class Outbox {
   final Directory directory;
   final BackupSettings _preferences;
 
-  /// Writes an encrypted backup into each folder asked, with the receipt
-  /// photos where asked, from one read of the book.
+  /// Writes an encrypted backup into each folder asked, the receipt
+  /// photos named in it where asked, from one read of the book.
   final WriteBackups _write;
   final int Function() _revision;
   final String _ledger;
@@ -155,14 +160,17 @@ final class Outbox {
       (folder: _folder, withPhotos: phone || photos),
       if (phone && drive && !photos) (folder: _folder, withPhotos: false),
     ]);
-    final file = written.first;
-    final driveFile = written.length > 1 ? written[1] : null;
+    final (:file, photos: photoFiles) = written.first;
+    final driveFile = written.length > 1 ? written[1].file : null;
     final at = _clock();
     final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
       'photos': phone || photos,
+      'photoFiles': [
+        for (final (:name, :length) in photoFiles) [name, length],
+      ],
       'driveFile': ?driveFile?.uri.pathSegments.last,
       'drivePhotos': photos,
       'revision': mark?.revision ?? revision,
@@ -205,9 +213,10 @@ final class Outbox {
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
   /// in place of a count; from 4 on, how many lineages keep theirs, and
   /// the lineage of the backup waiting; from 5 on, the header versions the
-  /// app reads; from 6 on, whether its file holds the photos. One of an
-  /// older version is written again.
-  static const _version = 6;
+  /// app reads; from 6 on, whether its file holds the photos; from 7 on,
+  /// the photos its file names, for the job to add (before, the file held
+  /// them). One of an older version is written again.
+  static const _version = 7;
 
   /// Takes away the backup waiting for the job, and what says it is
   /// ready: after a reset of the keys it is sealed with the old ones. The
@@ -354,8 +363,10 @@ final class Outbox {
 }
 
 /// Writes an encrypted backup into each of the places asked, from one
-/// read of the book: the files, in the same order.
-typedef WriteBackups = Future<List<File>> Function(List<BackupPlace> places);
+/// read of the book: what was left, in the same order.
+typedef WriteBackups = Future<List<BackupLeft>> Function(
+  List<BackupPlace> places,
+);
 
 /// Where the background job delivers a backup, by the name it notes it
 /// under in `delivered.json`.

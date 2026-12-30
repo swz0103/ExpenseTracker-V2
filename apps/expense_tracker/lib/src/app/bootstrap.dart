@@ -12,6 +12,7 @@ import '../features/captures/model/self_booked.dart';
 import 'inbox_told.dart';
 import 'ledger_session.dart';
 import 'lifecycle_services.dart';
+import 'services_run.dart';
 import 'load_failed_page.dart';
 import 'quarantine_notices.dart';
 import 'quiet_failures.dart';
@@ -33,6 +34,7 @@ import '../core/platform/restore_sources.dart';
 import '../features/lock/ui/lock_screen.dart';
 import '../features/lock/ui/views/new_password_view.dart';
 import '../features/lock/ui/views/opening.dart';
+import '../core/messages/key_failures.dart' show lossOf;
 import '../core/messages/key_messages.dart';
 import '../core/diagnostics/error_steps.dart';
 
@@ -458,7 +460,12 @@ class _OpenedLedgerState extends State<OpenedLedger>
     // A reset of the keys the ledger locked during, that failed: the
     // screen that asked is gone, so it is said here.
     final undone = widget.startup.takeResetUndone();
+    // Of a backup restored, what was damaged.
+    final loss = widget.startup.takeRestoreLoss();
     _afterFrame(() {
+      if (loss != null) {
+        unawaited(_notice(KeyWords.restoredInPart, lossOf(loss)));
+      }
       if (undone) unawaited(_notice(KeyWords.reset, KeyWords.resetUndone));
       if (code == null) return;
       unawaited(

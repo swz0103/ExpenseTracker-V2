@@ -1,3 +1,4 @@
+import 'package:core/app_core.dart' show Clock, SystemClock;
 import 'package:storage/storage.dart';
 
 import '../models/models.dart' show Category, isReceiptName;
@@ -10,6 +11,7 @@ import 'codec/record_json.dart';
 import 'codec/record_shape.dart';
 import 'codec/row_decoding.dart';
 import 'market_rows.dart';
+import 'old_shapes_step.dart' show moveFromLostAccounts;
 import 'record_version.dart';
 import 'write_batch.dart';
 
@@ -21,7 +23,23 @@ import 'write_batch.dart';
 /// Throws a [FormatException] for a book restored into [staging] whose
 /// categories are on a loop of parents: records that each read
 /// alone ([checkRow]) but no book could be made of.
-void checkRestoredBook(EncryptedDatabase staging) {
+///
+/// One restored [partly], without the records that were damaged, is put
+/// right first: a record of an account lost is moved to 找不到的帳戶, as
+/// one of an account not kept always was ([moveFromLostAccounts]), so its
+/// amount still shows.
+void checkRestoredBook(
+  EncryptedDatabase staging, {
+  bool partly = false,
+  Clock clock = const SystemClock(),
+}) {
+  if (partly) {
+    final today = clock.today().asUtcMidnight;
+    staging.writeWith(
+      (w) => moveFromLostAccounts(staging, w, today),
+      counts: false,
+    );
+  }
   final rows = staging.rows(shelf: Collection.category.name);
   final json = decodeBodies([for (final r in rows) r.body]).values;
   final refs = CategoryRefs()
