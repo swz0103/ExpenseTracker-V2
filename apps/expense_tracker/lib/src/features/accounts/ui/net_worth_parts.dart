@@ -116,7 +116,10 @@ class WorthParts extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w700,
-              color: movedColor(moved * part.sign),
+              color: wordsOver(
+                tintOf(part.color),
+                movedColor(moved * part.sign),
+              ),
             ),
           ),
         ],

@@ -81,6 +81,33 @@ void main() {
     });
   });
 
+  test('words read at 4.5:1 on a stronger tint, told how strong', () {
+    everyHue((color) {
+      final read = contrastOf(deepOf(color, 0.4), tintOf(color, 0.4));
+      return read >= 4.5 ? null : 'words $read';
+    });
+  });
+
+  test('a loss, a gain or the accent reads at 4.5:1 on a card of any '
+      'colour, and keeps its own colour where that does', () {
+    const said = [AppColors.negative, AppColors.positive, AppColors.accent];
+    everyHue((color) {
+      final ground = tintOf(color);
+      for (final words in said) {
+        final shown = wordsOver(ground, words);
+        final read = contrastOf(shown, ground);
+        if (read < 4.5) return '$words reads at $read';
+        if (contrastOf(words, ground) >= 4.5 && shown != words) {
+          return '$words changed for nothing';
+        }
+      }
+      return null;
+    });
+    for (final words in said) {
+      expect(wordsOver(AppColors.paper, words), words);
+    }
+  });
+
   test('a small mark shows on a card of its own colour and on the page, its '
       'words reading at 4.5:1', () {
     everyHue((color) {

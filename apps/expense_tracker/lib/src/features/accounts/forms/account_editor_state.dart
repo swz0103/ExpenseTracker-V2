@@ -257,10 +257,10 @@ class AccountEditorState extends State<AccountEditor> {
     setState(() => accountForm.start = picked);
   }
 
-  /// The six marks shown for the kind, with the account's own in the
-  /// last place when it is not one of them.
-  List<String> get _usual {
-    final usual = usualAccountIcons(accountForm.kind);
+  /// The marks shown for the kind, [most] of them, with the account's own
+  /// in the last place when it is not one of them.
+  List<String> _usualOf(int most) {
+    final usual = usualAccountIcons(accountForm.kind).take(most).toList();
     final own = accountForm.icon;
     if (usual.isEmpty) return own == null ? const [] : [own];
     if (own == null || usual.contains(own)) return usual;
@@ -397,51 +397,60 @@ class AccountEditorState extends State<AccountEditor> {
     final shownIcon = accountForm.icon ?? kindIcon(accountForm.kind).name;
     return FormGroup(
       title: '圖示',
-      child: Row(
-        children: [
-          for (final key in _usual)
-            Expanded(
-              child: IconChoiceButton(
-                icon: accountMark(key) ?? kindIcon(accountForm.kind),
-                label: IconWords.mark(accountIconName(key)),
-                color: color,
-                selected: key == shownIcon,
-                size: 40,
-                onTap: () => setState(() => accountForm.icon = key),
-              ),
+      child: LayoutBuilder(
+        builder: (context, box) => _iconRow(
+          color,
+          shownIcon,
+          // 更多 beside them, and each at least 48 dp across.
+          _usualOf((box.maxWidth / Space.target).floor() - 1),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconRow(Color color, String shownIcon, List<String> usual) => Row(
+    children: [
+      for (final key in usual)
+        Expanded(
+          child: IconChoiceButton(
+            icon: accountMark(key) ?? kindIcon(accountForm.kind),
+            label: IconWords.mark(accountIconName(key)),
+            color: color,
+            selected: key == shownIcon,
+            size: 40,
+            onTap: () => setState(() => accountForm.icon = key),
+          ),
+        ),
+      Expanded(
+        child: TapArea(
+          label: '更多圖示',
+          onTap: _moreIcons,
+          child: Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: PressColors.pill,
+              borderRadius: BorderRadius.circular(Radii.medium),
             ),
-          Expanded(
-            child: TapArea(
-              label: '更多圖示',
-              onTap: _moreIcons,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: PressColors.pill,
-                  borderRadius: BorderRadius.circular(Radii.medium),
-                ),
-                padding: const EdgeInsets.all(Space.half),
-                // As large as the phone's text, until the square is full.
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '更多',
-                    style: TextStyle(
-                      fontSize: TextSize.caption,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.muted,
-                    ),
-                  ),
+            padding: const EdgeInsets.all(Space.half),
+            // As large as the phone's text, until the square is full.
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '更多',
+                style: TextStyle(
+                  fontSize: TextSize.caption,
+                  fontWeight: FontWeight.w700,
+                  color: PressColors.quiet,
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
-    );
-  }
+    ],
+  );
 
   /// 幣別: the usual currencies, and 更多 for every one.
   Widget _currencyGroup() {

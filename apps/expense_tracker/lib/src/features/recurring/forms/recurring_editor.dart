@@ -276,7 +276,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
               fontWeight: FontWeight.w800,
               color: ink,
             ),
-            decoration: InputDecoration.collapsed(
+            decoration: bareField.copyWith(
               hintText: '點這裡取個名字',
               hintMaxLines: hintLines(context),
               hintStyle: hintText.copyWith(fontSize: TextSize.heading),

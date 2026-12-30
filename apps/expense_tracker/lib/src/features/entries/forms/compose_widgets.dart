@@ -567,7 +567,11 @@ class ChoiceStripItem extends StatelessWidget {
           children: [
             mark,
             const SizedBox(height: Space.s1),
-            WholeText(label, style: style),
+            // Apart from the names beside it when each fills its square.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.half),
+              child: WholeText(label, style: style),
+            ),
             ?figure,
           ],
         ),

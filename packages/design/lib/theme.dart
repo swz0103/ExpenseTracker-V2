@@ -5,6 +5,7 @@ import 'components/colours.dart';
 import 'components/tones.dart';
 import 'type.dart';
 import 'shape.dart';
+import 'spacing.dart';
 
 import 'package:core/constants/category_colors.dart';
 
@@ -371,6 +372,14 @@ const hintText = TextStyle(color: AppColors.hint);
 
 /// Words that warn, at the size around them.
 const dangerText = TextStyle(color: AppColors.danger);
+
+/// The look of a field drawn as bare text on a card, with no line or fill:
+/// 48 dp high to tap, its words in the middle. An outline with no line, as
+/// Flutter centres the words of an outlined field alone.
+const bareField = InputDecoration(
+  border: OutlineInputBorder(borderSide: BorderSide.none, gapPadding: 0),
+  contentPadding: EdgeInsets.symmetric(vertical: Space.s2),
+);
 
 /// Words in 13 px in the interface colour that do something, such as a
 /// small link or 調整 on a tile. Words that only label stay [mutedSmall].

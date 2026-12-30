@@ -261,7 +261,8 @@ class _YearRowState extends State<YearRow> {
 }
 
 /// A month, a quarter or a draw to pick, one solid block when [chosen]; one
-/// that may not be picked ([onTap] null) is faint. [under] says something
+/// that may not be picked ([onTap] null) is quiet, thin and not raised as a
+/// button is. [under] says something
 /// of it, such as how much of its budget went, in [underTone].
 class PeriodCard extends StatelessWidget {
   const PeriodCard(
@@ -285,7 +286,7 @@ class PeriodCard extends StatelessWidget {
     final ink = chosen
         ? solidInk(AppColors.accent)
         : onTap == null
-        ? AppColors.faint
+        ? AppColors.hint
         : AppColors.ink;
     return ReadAsButton(
       selected: chosen,
@@ -294,7 +295,11 @@ class PeriodCard extends StatelessWidget {
       value: under?.trim(),
       onTap: onTap,
       child: Material(
-        color: chosen ? solidFill(AppColors.accent) : PressColors.choice,
+        color: chosen
+            ? solidFill(AppColors.accent)
+            : onTap == null
+            ? AppColors.track
+            : PressColors.choice,
         borderRadius: BorderRadius.circular(Radii.large),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -311,7 +316,9 @@ class PeriodCard extends StatelessWidget {
                     alignment: Alignment.center,
                     style: TextStyle(
                       fontSize: TextSize.title,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: onTap == null
+                          ? FontWeight.w500
+                          : FontWeight.w800,
                       color: ink,
                     ),
                   ),
@@ -322,7 +329,7 @@ class PeriodCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: TextSize.small,
                         fontWeight: FontWeight.w700,
-                        color: chosen ? ink : underTone,
+                        color: chosen ? ink : pressInk(underTone),
                       ),
                     ),
                 ],

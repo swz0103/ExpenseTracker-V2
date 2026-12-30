@@ -143,10 +143,10 @@ List<Widget> merchantsSection(ReportBook book, Report report) {
       ),
       child: Builder(
         builder: (context) {
-          // With large text the donut above the list, and each total
+          // On a crowded page the donut above the list, and each total
           // under its merchant's words: beside them, on a small phone,
           // they leave 每次約 2,793 no room.
-          final whole = largeText(context);
+          final whole = crowdedPage(context);
           final donut = Donut(
             size: 96,
             thickness: 20,
@@ -219,8 +219,9 @@ Widget _merchantRow(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WholeText(
+              OneLine(
                 name,
+                whole: true,
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               KeepFigures(

@@ -128,7 +128,7 @@ class _PlacePickerState extends State<_PlacePicker> {
                         ),
                       ),
                       CardGrid(
-                        columns: largeText(context) ? 2 : 3,
+                        columns: crowdedPage(context) ? 2 : 3,
                         gap: Space.s2,
                         [for (final code in codes) _place(code)],
                       ),

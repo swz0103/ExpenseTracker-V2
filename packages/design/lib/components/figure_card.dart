@@ -88,7 +88,10 @@ class FigureCard extends StatelessWidget {
             child: Text(
               figure,
               semanticsLabel: spokenValue,
-              style: figureStyle(size: size, color: valueColor),
+              style: figureStyle(
+                size: size,
+                color: wordsOver(tintOf(color), valueColor),
+              ),
             ),
           ),
         if (note != null) OneLine(note, style: mutedSmall),
