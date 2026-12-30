@@ -7,7 +7,7 @@ import '../type.dart';
 
 /// Words of a row, such as a name or the line of details under it: on
 /// `lines` lines, cut short with an ellipsis past them, at the standard
-/// sizes; whole, on as many lines as they take, with [largeText], where a
+/// sizes; whole, on as many lines as they take, with [grownText], where a
 /// name cut to 「飲…」 is a guess. A figure or a date among
 /// them, such as 177,641, −NT$1,250 or 2025/3/12, is never broken: it
 /// goes onto a line of its own, and the words shrink until it fits there
@@ -28,7 +28,7 @@ class WholeText extends Text {
     // a second within it, as a row's words are many on 總覽 and are built
     // again on every change there (test/perf/rebuild_gate_test), and
     // nothing is measured (test/perf/save_frame_gate_test).
-    if (!largeText(context)) return super.build(context);
+    if (!grownText(context)) return super.build(context);
     final runs = Unbroken.runs(data!);
     // Its limits set, not left to a DefaultTextStyle above that may cut
     // it to one line again.
@@ -41,15 +41,26 @@ class WholeText extends Text {
       overflow: TextOverflow.visible,
       maxLines: _noLimit,
     ).build(context);
-    if (runs.isEmpty) return words;
+    // A name of one line a little too long for it is drawn a little
+    // smaller, before it goes onto a second.
+    final least = maxLines == 1 && !largeText(context)
+        ? _leastOn(context, FigureScale.beside)
+        : 1.0;
+    if (runs.isEmpty && least == 1) return words;
     return _Fit(
       alignment: _start(textAlign, Directionality.of(context)),
-      least: 1,
+      least: least,
       unbroken: true,
       child: words,
     );
   }
 }
+
+/// How far words that may shrink to [least] do on this page: on one that
+/// grew, to no smaller than on one that did not, and never below
+/// [FigureScale.least].
+double _leastOn(BuildContext context, double least) =>
+    math.max(math.min(least, FigureScale.least), least / pageGrowth(context));
 
 /// A sentence standing alone, such as why a page is empty or what went
 /// wrong: in the middle while it fits on one line, its lines from the left
@@ -66,7 +77,7 @@ class Sentence extends StatelessWidget {
 }
 
 /// [child], words that wrap as they will, such as a line of figures in a
-/// [Wrap] or a sentence with an amount in it; with [largeText], a figure
+/// [Wrap] or a sentence with an amount in it; with [grownText], a figure
 /// or a date among them is never broken ([Unbroken]): it goes onto a line
 /// of its own, and the words shrink until it fits there. At the standard
 /// sizes [child] as it is: nothing is measured.
@@ -79,7 +90,7 @@ class KeepFigures extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!largeText(context)) return child;
+    if (!grownText(context)) return child;
     return _Fit(
       alignment: _start(textAlign, Directionality.of(context)),
       least: 1,
@@ -109,7 +120,7 @@ Alignment _start(TextAlign? align, TextDirection direction) {
 /// and currency, such as −1,250, +52,000, 52.5%, NT$1,250 or
 /// USD 1,250.00, and a date or a time, such as 2025/3/12 or 3/15. Half of
 /// 52,000 on each line reads as two numbers, and 20 above 25/3/12 as a
-/// year of 25. Found only with [largeText]: at the standard
+/// year of 25. Found only with [grownText]: at the standard
 /// sizes words stay on their one line and nothing is measured.
 ///
 /// A run is as wide as the line breaker's own unit around the figure:
@@ -300,9 +311,10 @@ abstract final class Unbroken {
 /// Words that stay on one line, never broken onto a second, which reads
 /// badly and makes a block taller than the ones beside it: shrunk to fit
 /// their room down to [least] of their size, and past that cut short with
-/// an ellipsis, so they are never too small to read. With [largeText],
+/// an ellipsis, so they are never too small to read. With [grownText],
 /// past [least] they go onto more lines instead: a name cut to 「飲…」
-/// is a guess. A figure or a date among them is never broken
+/// is a guess; and on a page that grew they may shrink that much further,
+/// to no smaller than on a page that did not. A figure or a date among them is never broken
 /// ([Unbroken]): it goes onto a line of its own, and shrinks until it
 /// fits there; a bare figure, such as −1,390 or 52.5%, stays on its line.
 class OneLine extends StatelessWidget {
@@ -339,7 +351,7 @@ class OneLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alignment = this.alignment.resolve(Directionality.of(context));
-    if (!whole && !largeText(context)) {
+    if (!whole && !grownText(context)) {
       return _Fit(
         alignment: alignment,
         least: least,
@@ -358,7 +370,7 @@ class OneLine extends StatelessWidget {
     final runs = Unbroken.runs(text);
     return _Fit(
       alignment: alignment,
-      least: least,
+      least: largeText(context) ? least : _leastOn(context, least),
       unbroken: true,
       child: Text(
         Unbroken.joined(text, runs),

@@ -300,7 +300,8 @@ class _VisitsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = nameColor(name);
-    final ink = deepOf(color);
+    const tint = 0.4;
+    final ink = deepOf(color, tint);
     final been = [
       for (final e in visits)
         if (e.type == EntryType.expense && countsOn(e.date, today)) e,
@@ -322,7 +323,7 @@ class _VisitsCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [tintOf(color, 0.4), tintOf(color, 0.2)],
+          colors: [tintOf(color, tint), tintOf(color, 0.2)],
         ),
       ),
       child: Row(
@@ -480,13 +481,7 @@ class _RenameSheetState extends State<_RenameSheet> {
                       fontWeight: FontWeight.w800,
                       color: ink,
                     ),
-                    // With this much over and under the words, 48 dp to tap.
-                    decoration: const InputDecoration.collapsed(hintText: '')
-                        .copyWith(
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: Space.s3,
-                          ),
-                        ),
+                    decoration: bareField,
                   ),
                 ),
               ],

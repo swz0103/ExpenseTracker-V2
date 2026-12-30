@@ -89,4 +89,23 @@ void main() {
     final shown = tester.getRect(find.text('2026 年'));
     expect(shown.right, lessThanOrEqualTo(row.right));
   });
+
+  testWidgets('a period that cannot be picked still reads', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: PeriodCard('12 月', chosen: false, onTap: null)),
+      ),
+    );
+    final words = tester.widget<Text>(find.text('12 月'));
+    final ground = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(PeriodCard),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(
+      contrastOf(words.style!.color!, ground.color!),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
 }

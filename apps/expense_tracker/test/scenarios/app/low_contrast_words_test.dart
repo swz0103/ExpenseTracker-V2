@@ -1,7 +1,7 @@
 /// As regression tests: the seven places the
 /// pixel contrast check once skipped. Each word it flagged, in its own
 /// colour on its own ground, reads at 4.5:1, so the places now run the
-/// check (contrastFaults, in layout_common_test.dart and
+/// check (faintWords, in layout_common_test.dart and
 /// layout_common_dark_test.dart) with nothing skipped.
 library;
 
@@ -33,7 +33,7 @@ void main() {
       addTearDown(() => Shade.dark = false);
       final place = allPlaces.firstWhere((p) => p.name == name);
       await place.open(tester, const Look(360, 1, height: 2600));
-      final inks = inksOf(tester, words: words);
+      final inks = await inksOf(tester, words: words);
       expect(inks, isNotEmpty, reason: '「$words」 is drawn');
       for (final ink in inks) {
         expect(contrast(ink.ink, ink.ground), greaterThanOrEqualTo(4.5));

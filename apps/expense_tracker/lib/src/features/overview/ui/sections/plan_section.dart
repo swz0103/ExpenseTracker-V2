@@ -341,8 +341,16 @@ class PlanSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            GlyphIcon(glyph, size: _mark, tinted: false, color: deepOf(color)),
-            const SizedBox(width: Space.s1),
+            // A third of a crowded page is the title's alone.
+            if (!crowdedPage(context)) ...[
+              GlyphIcon(
+                glyph,
+                size: _mark,
+                tinted: false,
+                color: deepOf(color),
+              ),
+              const SizedBox(width: Space.s1),
+            ],
             Expanded(
               child: _line(
                 context,
@@ -353,7 +361,11 @@ class PlanSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Space.s1),
-        _figure(context, figure, _figureStyle.copyWith(color: tone)),
+        _figure(
+          context,
+          figure,
+          _figureStyle.copyWith(color: wordsOver(tintOf(color), tone)),
+        ),
         const SizedBox(height: Space.s1),
         ...under,
       ],

@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A row's words with large text: [OneLine] and [WholeText]
 /// cut a name short at the standard sizes where there is no room, and
-/// with [largeText] put it on more lines instead, never 「飲…」.
+/// with [grownText] put it on more lines instead, never 「飲…」.
 void main() {
   Future<RenderParagraph> lay(
     WidgetTester tester,
@@ -48,6 +48,99 @@ void main() {
       expect(large.size.height, greaterThan(TextSize.body * 1.5 * 1.5));
     });
   }
+
+  // The one step a phone offers past the standard size is enough: a page
+  // that grew by it is as narrow as a smaller phone's.
+  for (final (what, words) in [
+    ('OneLine', const OneLine(name, style: style)),
+    ('WholeText', const WholeText(name, style: style)),
+  ]) {
+    testWidgets('$what: never cut short once the text is any larger', (
+      tester,
+    ) async {
+      final grown = await lay(tester, words, text: 1.15);
+      expect(grown.didExceedMaxLines, isFalse);
+      expect(grown.size.height, greaterThan(TextSize.body * 1.15 * 1.5));
+    });
+  }
+
+  /// [words] in 60 dp of a page drawn [zoom] times larger for a phone at
+  /// [text]: how far they are shrunk there, and their lines.
+  Future<(double, int)> onPage(
+    WidgetTester tester,
+    Widget words, {
+    required double text,
+    required double zoom,
+    double room = 60,
+  }) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: Size(400 / zoom, 800),
+          textScaler: ZoomedText(TextScaler.linear(text), zoom),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(width: room, child: words),
+          ),
+        ),
+      ),
+    );
+    final box = tester.renderObject<RenderParagraph>(find.byType(RichText));
+    final lines = box
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: 0,
+            extentOffset: box.text.toPlainText().length,
+          ),
+        )
+        .map((b) => b.top.round())
+        .toSet();
+    return (box.getTransformTo(null).entry(0, 0), lines.length);
+  }
+
+  testWidgets('a name a little too long is drawn smaller before it goes onto a '
+      'second line, to no smaller than on a page that did not grow', (
+    tester,
+  ) async {
+    // Four letters of 15 dp and a room for 2.8 of them: seven tenths.
+    const four = '飲食日常';
+    const room = TextSize.body * 2.8;
+    for (final words in const [
+      OneLine(four, style: style),
+      WholeText(four, style: style),
+    ]) {
+      final (shrunk, lines) = await onPage(
+        tester,
+        words,
+        text: 1.25,
+        zoom: 1.25,
+        room: room,
+      );
+      expect(lines, 1, reason: '$words');
+      expect(shrunk, closeTo(0.7, 0.01), reason: '$words');
+      // On a page that hardly grew, no smaller than three quarters.
+      final (whole, more) = await onPage(
+        tester,
+        words,
+        text: 1.01,
+        zoom: 1.01,
+        room: room,
+      );
+      expect(more, 2, reason: '$words');
+      expect(whole, 1, reason: '$words');
+    }
+    // Never below six tenths, however much the page grew.
+    final (_, lines) = await onPage(
+      tester,
+      const OneLine(four, style: style),
+      text: 1.4,
+      zoom: 1.4,
+      room: TextSize.body * 2.3,
+    );
+    expect(lines, 2);
+  });
 
   testWidgets('OneLine shrinks a little before it wraps', (tester) async {
     // A tenth too wide: shrunk to fit on its line, not broken.
@@ -535,6 +628,37 @@ void main() {
       );
       expect(largeText(seen), large, reason: '$text');
     }
+  });
+
+  testWidgets('a page is crowded with large text, or once it is laid out '
+      'narrower than the smallest phone', (tester) async {
+    late BuildContext seen;
+    Future<(bool, bool)> on(double width, double text) async {
+      final scaler = TextScaler.linear(text);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: Size(width, 800), textScaler: scaler),
+          child: PageZoom(
+            child: Builder(
+              builder: (context) {
+                seen = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      return (grownText(seen), crowdedPage(seen));
+    }
+
+    expect(await on(320, 1), (false, false));
+    expect(await on(360, 1), (false, false));
+    expect(await on(360, 1.15), (true, true));
+    expect(await on(412, 1.15), (true, false));
+    expect(await on(360, 1.3), (true, true));
+    expect(await on(600, 1.5), (true, true));
+    // Words set smaller than usual are not grown.
+    expect(await on(360, 0.85), (false, false));
   });
 
   test('on a page that grew, words are large as the phone asks for them, or '

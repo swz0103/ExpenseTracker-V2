@@ -81,6 +81,23 @@ bool asksLarge(TextScaler scaler) {
       : growth(scaler) > 1.4;
 }
 
+/// Whether the phone draws words any larger than the app sets them: from
+/// then on a name is never cut short to 「飲…」, whatever the layout. A page
+/// that grew ([ZoomedText]) is as narrow as a smaller phone's, so what just
+/// fits at the standard size no longer does, well before [largeText].
+bool grownText(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final asked = scaler is ZoomedText ? scaler.whole : scaler;
+  return asked.scale(TextSize.body) > TextSize.body;
+}
+
+/// Whether what stands side by side has too little room there: with
+/// [largeText], or on a page that grew ([ZoomedText]) until it is laid out
+/// narrower than the smallest phone, 320, as a phone of 360 at 130% is.
+/// Fewer then go across, or one goes under the other.
+bool crowdedPage(BuildContext context) =>
+    largeText(context) || MediaQuery.sizeOf(context).width < 320;
+
 /// What [whole], the phone's own scaler, still asks of the words on a page
 /// drawn [zoom] times larger (`PageZoom`). A phone grows large words much
 /// less than small ones, an amount hardly at all beside a name twice its
@@ -113,9 +130,9 @@ final class ZoomedText extends TextScaler {
 }
 
 /// The lines a field's hint may take: its field's own at the standard
-/// sizes; with [largeText], enough for an example such as 貸款名稱，例如房貸
+/// sizes; with [grownText], enough for an example such as 貸款名稱，例如房貸
 /// to be read whole rather than cut to 「貸款名…」.
-int? hintLines(BuildContext context) => largeText(context) ? 4 : null;
+int? hintLines(BuildContext context) => grownText(context) ? 4 : null;
 
 /// How far words and figures are shrunk to fit their room, and how tall
 /// a line of them is: the one place these ratios are kept, for the

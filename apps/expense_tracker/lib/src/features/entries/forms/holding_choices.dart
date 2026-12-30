@@ -75,7 +75,6 @@ class _HoldingChoicesState extends State<HoldingChoices> {
           decoration: InputDecoration(
             hintText: '搜尋代號或名稱',
             hintMaxLines: hintLines(context),
-            isDense: true,
             filled: true,
             fillColor: AppColors.surface,
             border: OutlineInputBorder(

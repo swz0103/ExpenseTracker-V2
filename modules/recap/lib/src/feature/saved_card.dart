@@ -157,7 +157,7 @@ class _Day extends StatelessWidget {
             style: TextStyle(
               fontSize: TextSize.caption,
               fontWeight: kept ? FontWeight.w700 : FontWeight.w400,
-              color: kept ? mark.words : AppColors.faint,
+              color: kept ? mark.words : AppColors.hint,
             ),
           ),
         ),

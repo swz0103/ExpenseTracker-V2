@@ -122,8 +122,10 @@ class QuoteRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // On a narrow phone a second line, not a sentence cut short.
         OneLine(
           title,
+          whole: true,
           style: const TextStyle(
             fontSize: TextSize.title,
             fontWeight: FontWeight.w700,
@@ -134,6 +136,7 @@ class QuoteRow extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.half),
             child: OneLine(
               detail!,
+              whole: true,
               style: mutedSmall,
               semanticsLabel: spokenDetail,
             ),
