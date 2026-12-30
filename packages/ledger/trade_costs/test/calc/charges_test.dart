@@ -41,13 +41,19 @@ void main() {
     expect(tax(InstrumentKind.stock, dayTrade: true), ntd(150));
     expect(tax(InstrumentKind.etf), ntd(100));
     expect(tax(InstrumentKind.etf, dayTrade: true), ntd(100));
-    // Bond ETFs are exempt through 2026.
+    // Bond ETFs are exempt from 2017 through 2036.
     expect(tax(InstrumentKind.bondEtf), ntd(0));
     expect(
       tax(InstrumentKind.bondEtf, on: BusinessDate(2016, 12, 30)),
       ntd(100),
     );
-    expect(tax(InstrumentKind.bondEtf, on: BusinessDate(2027, 1, 4)), ntd(100));
+    expect(tax(InstrumentKind.bondEtf, on: BusinessDate(2027, 1, 4)), ntd(0));
+    expect(tax(InstrumentKind.bondEtf, on: BusinessDate(2037, 1, 5)), ntd(100));
+    // Actively managed ones only from 2027.
+    const active = InstrumentKind.activeBondEtf;
+    expect(tax(active), ntd(100));
+    expect(tax(active, on: BusinessDate(2027, 1, 4)), ntd(0));
+    expect(tax(active, on: BusinessDate(2037, 1, 5)), ntd(100));
   });
 
   test('rates follow the trade date, not today', () {
