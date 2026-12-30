@@ -69,6 +69,7 @@ flowchart TB
 | [帳本](architecture/ledger.md) | `core/ledger` 的分層、一筆寫入與一次讀取怎麼走、舊形狀紀錄的檢查、舊版分錄的清除、帳本在記憶體裡、最近刪除的計時 |
 | [匯入](architecture/import.md) | CSV 的每一行怎麼對應帳本、怎麼找帳戶、分隔字、沒有類型的檔案 |
 | [資料、金鑰與備份](architecture/storage.md) | 資料格式與升級、加密與備份、外部資料的來源 |
+| [備份檔的格式](architecture/backup-format.md) | 一份 `.etbk` 裡有什麼、怎麼不靠 App 打開 |
 | [Android](android.md) | 平台那一側：權限、背景工作、建置與發布 |
 
 ## App 內部分層
@@ -149,6 +150,6 @@ flowchart TB
 | 每個套件的行覆蓋率不低於 `tooling/coverage_floors.json`；沒有任何測試載入的 `lib/` 檔案以 0 計入並列出 | `tooling/architecture_checks/bin/check_coverage.dart`（CI） |
 | 被排除在分析之外的路徑都有 PR 檢查 | `exclusions_test` |
 | 程式的工作流程（整合驗證、Android 建置、網頁預覽）的 `paths` 涵蓋磁碟上每個有套件的頂層資料夾 | `tooling/architecture_checks/test/workflow_paths_test.dart` |
-| 文件的相對連結、`#` 標題錨點、摘要行、反引號裡的 repo 路徑都存在；段落不超過 400 字 | `tooling/docs/check_docs.py`（`.github/workflows/docs.yml`） |
+| 文件的相對連結、`#` 標題錨點、摘要行、反引號裡的 repo 路徑與程式名稱都存在；段落不超過 400 字 | `tooling/docs/check_docs.py`（`.github/workflows/docs.yml`） |
 
 規則的違規總數（B9、D3 的基線等）不寫在這裡：CI 每次量出來寫在摘要（`tooling/architecture_checks/bin/status.dart`）。

@@ -15,6 +15,11 @@ Checks, and names each failure as `file:line: why`:
   `test/rules/layers_test.dart`, `layers_test`) names a file or folder
   that is there, so a document cannot keep naming a test that was
   deleted: see [code_paths] for what is read as a path;
+- every name of the code written as one (`largeText`, `OneLine`,
+  `coverage_floors`, `ANDROID_PREVIEW_KEY_ALIAS`) is somewhere in the
+  code, so a document cannot keep naming what was renamed or removed:
+  see [code_names]; the few of something not made yet, or left out on
+  purpose, are in [NOT_IN_CODE];
 - no paragraph, list item or table cell of a document read through
   (docs/, the READMEs) is longer than [PARAGRAPH_MOST] characters:
   a longer one is split into a list;
@@ -310,6 +315,67 @@ def check_code_paths(root, files):
     return problems
 
 
+# Names the documents give of what is not in the code, on purpose: the
+# secrets a Google Play release will need, and a permission the app does
+# not ask for.
+NOT_IN_CODE = {
+    'ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64',
+    'ANDROID_PLAY_UPLOAD_KEY_ALIAS',
+    'ANDROID_PLAY_UPLOAD_KEY_PASSWORD',
+    'ANDROID_PLAY_UPLOAD_STORE_PASSWORD',
+    'USE_EXACT_ALARM',
+}
+# What a name is looked for in: the kinds of file that hold code, and
+# the names of every file.
+_CODE_KINDS = _FILE_KINDS[:4] + _FILE_KINDS[5:] + (
+    '.xml', '.json', '.pro', '.properties', '.lock', '.lockfile', '.sql',
+)
+_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+# Two words run together (camelCase, PascalCase) or joined by a _, or a
+# suffix (_data_source).
+_MADE_NAME = re.compile(r'[a-z][A-Z]|[A-Za-z0-9]{2}_[A-Za-z0-9]{2}')
+
+
+def code_names(text):
+    """(line number, name) of each name in a code span of [text] that
+    only code would hold: of two words or more, run together or joined
+    by a `_`. A plain word (`publish`, `Unbroken`) may be anything; a
+    path or a test is [code_paths]' to look for."""
+    for number, line in prose_lines(text, blank_code=False):
+        for match in _CODE_SPAN.finditer(line):
+            if '/' in match.group(0):
+                continue
+            for name in _NAME.findall(match.group(0)):
+                if _MADE_NAME.search(name) and not _TEST_NAME.match(name):
+                    yield number, name
+
+
+def check_code_names(root, files):
+    wanted = {
+        (path, number, name)
+        for path in files if _read_through(path)
+        for number, name in code_names((root / path).read_text(encoding='utf-8'))
+        if name not in NOT_IN_CODE
+    }
+    if not wanted:
+        return []
+    paths = repository_paths(root)
+    known = {name for path in paths for name in _NAME.findall(path)}
+    for path in paths:
+        if path.endswith(_CODE_KINDS) and (root / path).is_file():
+            known.update(_NAME.findall(
+                (root / path).read_text(encoding='utf-8', errors='replace')
+            ))
+    return [
+        f'{path}:{number}: `{name}`: no such name in the code'
+        for path, number, name in sorted(wanted)
+        # A suffix, as `_data_source`, is what some name ends with.
+        if name not in known and not (
+            name.startswith('_') and any(k.endswith(name) for k in known)
+        )
+    ]
+
+
 def paragraphs(text):
     """(line number, text) of each paragraph, list item and table cell
     of [text] outside fenced code; headings, quotes' marks and links'
@@ -417,7 +483,8 @@ def check(root, files):
     ]
     return (
         check_links(root, files) + check_summaries(root, files)
-        + check_code_paths(root, files) + check_paragraphs(root, files)
+        + check_code_paths(root, files)
+        + check_code_names(root, files) + check_paragraphs(root, files)
         + check_numbers(root, files)
         + check_privacy_date(root, files)
     )
@@ -430,7 +497,7 @@ def main():
         print(problem)
     if problems:
         sys.exit(f'{len(problems)} problems in {len(files)} Markdown files')
-    print(f'{len(files)} Markdown files: every link and path leads somewhere, every document opens with its summary, no paragraph is too long, no decision or review is named by its number, the privacy policy is dated.')
+    print(f'{len(files)} Markdown files: every link, path and name of the code leads somewhere, every document opens with its summary, no paragraph is too long, no decision or review is named by its number, the privacy policy is dated.')
 
 
 if __name__ == '__main__':

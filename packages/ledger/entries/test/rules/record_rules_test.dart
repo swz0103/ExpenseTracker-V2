@@ -31,6 +31,9 @@ void main() {
     });
     test('an amount of nothing is refused', () {
       expect(recurring(amount: 0), [MissingAmount]);
+      // An amount, not a trade's shares or price.
+      final issue = recurringIssues(amount: 0, every: 1, day: 15).single;
+      expect((issue as MissingAmount).trade, isFalse);
     });
     test('every 0 or fewer is refused, every 1 kept', () {
       expect(recurring(every: 0), [IntervalTooSmall]);

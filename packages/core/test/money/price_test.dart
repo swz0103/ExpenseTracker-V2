@@ -35,6 +35,10 @@ void main() {
     expect(timesPrice(3, 0.00005), 0);
     // 1e-7 is written in exponent form: 20,000,000 x 1e-7 = 2.
     expect(timesPrice(20000000, 1e-7), 2);
+    // 1e22 is written so too; no int holds it, and the most one holds
+    // stands for it rather than a figure gone round.
+    expect(timesPrice(1, 1e22), 0x7FFFFFFFFFFFFFFF);
+    expect(timesPrice(0, 1e22), 0);
     expect(() => timesPrice(1, double.nan), throwsArgumentError);
   });
 }

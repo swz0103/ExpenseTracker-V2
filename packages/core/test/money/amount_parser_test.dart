@@ -115,6 +115,8 @@ void main() {
     });
     test('a comma for the decimals', () {
       expect(usd('1.234,50'), no(AmountProblem.ambiguous));
+      // A comma out of place before the dot is a slip, not another's way.
+      expect(usd('1,23.50'), no(AmountProblem.notANumber));
       expect(twd('1.234,50', Decimals.round), no(AmountProblem.ambiguous));
       expect(usd('12,50'), no(AmountProblem.ambiguous));
       expect(twd('1,2345'), no(AmountProblem.ambiguous));
