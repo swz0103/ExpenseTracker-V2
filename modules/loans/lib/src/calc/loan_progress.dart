@@ -241,11 +241,13 @@ final class LoanProgress extends LoanStanding {
       repayments: repayments,
       due: _dueBy,
       today: day,
-      rate: rate,
-      months: months ?? 0,
-      repay: repay,
-      keepFrom: prepay?.on,
-      keep: shortened ? prepay!.keep : null,
+      terms: CountTerms(
+        rate: rate,
+        months: months ?? 0,
+        repay: repay,
+        keepFrom: prepay?.on,
+        keep: shortened ? prepay!.keep : null,
+      ),
       paidOff: paidOff,
     );
   }

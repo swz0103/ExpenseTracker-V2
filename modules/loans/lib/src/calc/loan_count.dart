@@ -70,167 +70,233 @@ typedef LoanCount = ({int settled, int ahead, int held, int prepaid});
 ///
 /// Returns the count from [count], what was owed then being [owing], by
 /// [repayments] in the order of their days, by [today]; [due] gives the
-/// periods due by a day, inclusive. [keep] is the payment kept for a
-/// shortened term from [keepFrom] on.
+/// periods due by a day, inclusive, and [terms] what each asks.
 LoanCount settledPeriods({
   required int count,
   required int owing,
   required Iterable<LoanRepayment> repayments,
   required int Function(DateTime day) due,
   required DateTime today,
-  required int? rate,
-  required int months,
-  required LoanRepay repay,
-  DateTime? keepFrom,
-  int? keep,
+  required CountTerms terms,
   bool paidOff = false,
 }) {
-  var settled = count;
-  var owed = owing;
-  // Principal paid toward the next period, and its interest paid, of a
-  // payment that fell short.
-  var credit = 0;
-  var interestPaid = 0;
-  // The principal of each period paid ahead, held for its payment day.
-  final ahead = <int>[];
-  // What the repayment that last paid periods ahead paid beyond them.
-  var beside = 0;
-  LoanPeriod? next(DateTime day) {
-    final kept =
-        keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
+  final walk = _CountWalk(count, owing, due, terms);
+  final all = repayments.toList();
+  for (final (i, r) in all.indexed) {
+    walk.take(r, paysOff: paidOff && i == all.length - 1);
+  }
+  return walk.countBy(dayOf(today));
+}
+
+/// What a loan's periods are worked out on, as they are counted.
+final class CountTerms {
+  const CountTerms({
+    required this.rate,
+    required this.months,
+    required this.repay,
+    this.keepFrom,
+    this.keep,
+  });
+
+  final int? rate;
+  final int months;
+  final LoanRepay repay;
+
+  /// The payment kept for a shortened term, from [keepFrom] on.
+  final int? keep;
+  final DateTime? keepFrom;
+
+  /// The period after [gone] of them, [owing] being owed then, as it is
+  /// asked on [day].
+  LoanPeriod? after(int gone, {required int owing, required DateTime day}) {
+    final from = keepFrom;
+    final kept = keep != null && from != null && !day.isBefore(dayOf(from));
+    final left = months - gone;
     return loanFirstPeriod(
-      amount: owed + credit,
+      amount: owing,
       rate: rate,
-      months: kept ? max(months - settled, longestKeptTerm) : months - settled,
+      months: kept ? max(left, longestKeptTerm) : left,
       repay: repay,
       keep: kept ? keep : null,
     );
   }
+}
 
-  // The periods paid ahead whose payment days have come by [day].
-  void takeAhead(DateTime day) {
-    while (ahead.isNotEmpty && settled < due(day)) {
-      owed -= ahead.removeAt(0);
-      settled++;
+/// [settledPeriods] as it goes through the repayments.
+final class _CountWalk {
+  _CountWalk(this._settled, this._owed, this._due, this._terms);
+
+  final int Function(DateTime day) _due;
+  final CountTerms _terms;
+  int _settled;
+  int _owed;
+
+  /// Principal paid toward the next period, and its interest paid, of a
+  /// payment that fell short.
+  var _credit = 0;
+  var _interestPaid = 0;
+
+  /// The principal of each period paid ahead, held for its payment day.
+  final _ahead = <int>[];
+
+  /// What the repayment that last paid periods ahead paid beyond them.
+  var _beside = 0;
+
+  /// The count once the periods held for the days up to [day] are paid.
+  LoanCount countBy(DateTime day) {
+    _takeAheadBy(day);
+    return (
+      settled: _settled,
+      ahead: _ahead.length,
+      held: _heldAhead,
+      prepaid: _ahead.isEmpty ? 0 : _beside,
+    );
+  }
+
+  int get _heldAhead => _ahead.fold(0, (sum, p) => sum + p);
+
+  /// Settles the first period held with what was held for it.
+  void _takeOneAhead() {
+    _owed -= _ahead.removeAt(0);
+    _settled++;
+  }
+
+  /// The periods paid ahead whose payment days have come by [day].
+  void _takeAheadBy(DateTime day) {
+    while (_ahead.isNotEmpty && _settled < _due(day)) {
+      _takeOneAhead();
     }
   }
 
-  final all = repayments.toList();
-  for (final (i, r) in all.indexed) {
+  LoanPeriod? _next(DateTime day) =>
+      _terms.after(_settled, owing: _owed + _credit, day: day);
+
+  /// Counts [r], after those before it; [paysOff] for the last one of a
+  /// loan paid off.
+  void take(LoanRepayment r, {required bool paysOff}) {
     final day = dayOf(r.day);
-    takeAhead(day);
+    _takeAheadBy(day);
     if (r.period case final said?) {
-      // The periods held ahead up to the one it says are paid by what was
-      // held for them, not again by this.
-      while (ahead.isNotEmpty && settled < said) {
-        owed -= ahead.removeAt(0);
-        settled++;
-      }
-      // Its interest, for each period it settles, when booked whole.
-      final period = next(day);
-      final periods = max(1, said - settled);
-      final interest = r.whole
-          ? min(r.amount, (period?.interest ?? 0) * periods)
-          : 0;
-      owed -= r.amount - interest;
-      if (said > settled) {
-        settled = said;
-        credit = 0;
-        interestPaid = 0;
-      }
-      continue;
+      _settleTo(said, r, day);
+      return;
     }
     var money = r.amount;
-    if (repay != LoanRepay.interest) {
-      final dueBy = due(day.add(settleAhead));
-      while (settled + ahead.length < dueBy && money > 0) {
-        if (ahead.isNotEmpty) {
-          // Due within half a month: what was held pays it now.
-          owed -= ahead.removeAt(0);
-          settled++;
-          continue;
-        }
-        final period = next(day);
-        // A period that asks no principal (a kept payment below the
-        // interest) is settled by none.
-        if (period == null || period.principal <= 0) break;
-        if (r.whole && interestPaid < period.interest) {
-          final take = min(money, period.interest - interestPaid);
-          interestPaid += take;
-          money -= take;
-          if (interestPaid < period.interest) break;
-        }
-        final need = period.principal - credit;
-        if (money + period.principal ~/ 10 >= need) {
-          final used = min(money, max(0, need));
-          money -= used;
-          owed -= used;
-          credit = 0;
-          interestPaid = 0;
-          settled++;
-        } else {
-          credit += money;
-          owed -= money;
-          money = 0;
-        }
-      }
-      // Whole periods left, paid ahead: held, up to [holdAhead]. Each is
-      // measured as [next] measures a period: against what is owed beyond
-      // the periods already held, at the payment kept for a
-      // shortened term, and only whole: a fraction of a
-      // period is the prepayment's, but for a slack of
-      // NT$10 or a hundredth of the payment. Past [holdAhead] the
-      // rest is a prepayment whatever it holds, so the walk stops there.
-      final held = <int>[];
-      var rest = money;
-      var base = owed - ahead.fold<int>(0, (sum, p) => sum + p);
-      final kept =
-          keep != null && keepFrom != null && !day.isBefore(dayOf(keepFrom));
-      while (rest > 0 && ahead.length + held.length <= holdAhead) {
-        final left = months - settled - ahead.length - held.length;
-        final period = loanFirstPeriod(
-          amount: base,
-          rate: rate,
-          months: kept ? max(left, longestKeptTerm) : left,
-          repay: repay,
-          keep: kept ? keep : null,
-        );
-        if (period == null || period.principal <= 0) break;
-        final worth = r.whole ? period.payment : period.principal;
-        // A few dollars short of the app's estimate is still the period:
-        // the bank's own figure rounds apart from ours.
-        final slack = max(10, period.payment ~/ 100);
-        if (rest + slack < worth) break;
-        final paidHere = min(rest, worth);
-        final principal = r.whole ? paidHere - period.interest : paidHere;
-        held.add(min(period.principal, max(0, principal)));
-        rest -= paidHere;
-        base -= period.principal;
-      }
-      if (held.isNotEmpty && ahead.length + held.length <= holdAhead) {
-        ahead.addAll(held);
-        money = rest;
-        beside = rest;
-      }
+    if (_terms.repay != LoanRepay.interest) {
+      money = _settleDue(money, day, whole: r.whole);
+      money = _payAhead(money, day, whole: r.whole);
     }
     // The last repayment of a loan paid off pays its last period, what
     // the count reckoned owed then aside.
-    if (paidOff &&
-        i == all.length - 1 &&
-        settled < due(day.add(settleAhead)) &&
-        money + credit > 0) {
-      settled++;
-      credit = 0;
+    if (paysOff &&
+        _settled < _due(day.add(settleAhead)) &&
+        money + _credit > 0) {
+      _settled++;
+      _credit = 0;
       money = 0;
     }
     // A prepayment: principal paid ahead, no period.
-    owed -= money;
+    _owed -= money;
   }
-  takeAhead(dayOf(today));
-  return (
-    settled: settled,
-    ahead: ahead.length,
-    held: ahead.fold(0, (sum, p) => sum + p),
-    prepaid: ahead.isEmpty ? 0 : beside,
-  );
+
+  /// Settles every period up to the one [r] says it paid.
+  void _settleTo(int said, LoanRepayment r, DateTime day) {
+    // The periods held ahead up to the one it says are paid by what was
+    // held for them, not again by this.
+    while (_ahead.isNotEmpty && _settled < said) {
+      _takeOneAhead();
+    }
+    // Its interest, for each period it settles, when booked whole.
+    final each = _next(day)?.interest ?? 0;
+    final int interest = r.whole
+        ? min(r.amount, each * max(1, said - _settled))
+        : 0;
+    _owed -= r.amount - interest;
+    if (said > _settled) {
+      _settled = said;
+      _credit = 0;
+      _interestPaid = 0;
+    }
+  }
+
+  /// Settles, in order, each period whose payment day has come by [day]
+  /// or comes within half a month of it, with [money]: what is left.
+  int _settleDue(int money, DateTime day, {required bool whole}) {
+    var left = money;
+    final dueBy = _due(day.add(settleAhead));
+    while (_settled + _ahead.length < dueBy && left > 0) {
+      if (_ahead.isNotEmpty) {
+        // Due within half a month: what was held pays it now.
+        _takeOneAhead();
+        continue;
+      }
+      final period = _next(day);
+      // A period that asks no principal (a kept payment below the
+      // interest) is settled by none.
+      if (period == null || period.principal <= 0) break;
+      if (whole) {
+        left -= _payInterest(period, left);
+        if (_interestPaid < period.interest) break;
+      }
+      left = _payPrincipal(period, left);
+    }
+    return left;
+  }
+
+  /// Pays what is left of the interest of [period] with [money]: how much
+  /// that took.
+  int _payInterest(LoanPeriod period, int money) {
+    final take = min(money, max(0, period.interest - _interestPaid));
+    _interestPaid += take;
+    return take;
+  }
+
+  /// Settles [period] with [money], a tenth short of it still the period,
+  /// or carries it to the next payment: what is left.
+  int _payPrincipal(LoanPeriod period, int money) {
+    final need = period.principal - _credit;
+    if (money + period.principal ~/ 10 < need) {
+      _credit += money;
+      _owed -= money;
+      return 0;
+    }
+    final used = min(money, max(0, need));
+    _owed -= used;
+    _credit = 0;
+    _interestPaid = 0;
+    _settled++;
+    return money - used;
+  }
+
+  /// Holds the whole periods [money] still pays, up to [holdAhead]: what
+  /// is left; past [holdAhead] all of it, a prepayment whatever it holds,
+  /// so the walk stops there.
+  ///
+  /// Each is measured as [_next] measures a period: against what is owed
+  /// beyond the periods already held, at the payment kept for a shortened
+  /// term, and only whole: a fraction of a period is the prepayment's, but
+  /// for a slack of NT$10 or a hundredth of the payment.
+  int _payAhead(int money, DateTime day, {required bool whole}) {
+    final held = <int>[];
+    var rest = money;
+    var base = _owed - _heldAhead;
+    while (rest > 0 && _ahead.length + held.length <= holdAhead) {
+      final gone = _settled + _ahead.length + held.length;
+      final period = _terms.after(gone, owing: base, day: day);
+      if (period == null || period.principal <= 0) break;
+      final worth = whole ? period.payment : period.principal;
+      // A few dollars short of the app's estimate is still the period:
+      // the bank's own figure rounds apart from ours.
+      final slack = max(10, period.payment ~/ 100);
+      if (rest + slack < worth) break;
+      final paid = min(rest, worth);
+      final principal = whole ? paid - period.interest : paid;
+      held.add(min(period.principal, max(0, principal)));
+      rest -= paid;
+      base -= period.principal;
+    }
+    if (held.isEmpty || _ahead.length + held.length > holdAhead) return money;
+    _ahead.addAll(held);
+    _beside = rest;
+    return rest;
+  }
 }

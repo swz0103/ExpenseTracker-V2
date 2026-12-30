@@ -7,7 +7,7 @@ import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 import 'package:ledger_trade_costs/rules/instruments.dart';
 
-import '../time/app_holidays.dart';
+import 'app_holidays.dart';
 
 /// The broker's discount on the fee before it is set, in basis points of
 /// the full fee: 6折. The preference 券商手續費折扣 changes it for the

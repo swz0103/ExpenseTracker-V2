@@ -3,7 +3,7 @@ import 'package:core/foundation_values.dart'
 import 'package:domain/credit_cards.dart' show CardBillStatus, cardBillStatus;
 import 'package:ledger_accounts/billing.dart' show BillingPolicy;
 
-import '../../time/app_holidays.dart';
+import '../app_holidays.dart';
 import '../cache/query_cache.dart';
 import 'tracked_readers.dart';
 import '../cache/topic.dart';

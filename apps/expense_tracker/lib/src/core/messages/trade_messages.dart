@@ -16,7 +16,7 @@ abstract final class BrokerDiscountText {
 
   /// The field of an account's own discount, and what it says empty: the
   /// two ways of writing one, as the same discount.
-  static const accountHint = '例如 6 折或 0.6；空白就用券商手續費的折扣';
+  static const accountHint = '例如 6 折或 0.6，空白照券商設定';
 
   /// On an account form where the field is not shown yet: a
   /// cash or bank account is seldom where stocks are paid from.

@@ -16,14 +16,14 @@ const walletKinds = [
 /// places ([Account.place]), then the others by kind ([accountsByKind]).
 List<Account> walletOrder(Iterable<Account> open) {
   final wallet = accountsByKind(open);
-  final order = {for (final (i, a) in wallet.indexed) a.id: i};
-  return wallet..sort((a, b) {
-    final pa = a.place, pb = b.place;
-    if (pa != null && pb != null && pa != pb) return pa.compareTo(pb);
-    if (pa != null && pb == null) return -1;
-    if (pa == null && pb != null) return 1;
-    return order[a.id]!.compareTo(order[b.id]!);
-  });
+  return [
+    ..._by([
+      for (final a in wallet)
+        if (a.place != null) a,
+    ], (a, b) => a.place!.compareTo(b.place!)),
+    for (final a in wallet)
+      if (a.place == null) a,
+  ];
 }
 
 /// Of [open], those of [walletKinds] a kind after another, each kind's in

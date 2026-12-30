@@ -13,9 +13,9 @@ List<Violation> run(Rule rule, Map<String, String> sources) =>
     rule.check(Project(sources));
 
 void main() {
-  test('the registry has the fifteen rules with unique ids', () {
+  test('the registry has the sixteen rules with unique ids', () {
     final ids = [for (final r in allRules) r.id];
-    expect(ids.toSet(), hasLength(15));
+    expect(ids.toSet(), hasLength(16));
     expect(
       ids,
       containsAll([
@@ -31,6 +31,7 @@ void main() {
         'B10-group-digits',
         'D2-no-part',
         'D3-function-length',
+        'D4-function-branches',
         'E1-catch-handled',
         'E2-error-records',
         'C1-tests-exist',
@@ -695,6 +696,44 @@ void f(int n) {
     });
     test('passes a plain library', () {
       expect(run(rule, {'$_app/src/a.dart': "import 'b.dart';\n"}), isEmpty);
+    });
+  });
+
+  group('D4-function-branches', () {
+    const rule = FunctionBranches();
+    String ifs(int count) => '  if (a) f();\n' * count;
+    test('counts a function or method that goes too many ways', () {
+      final v = run(rule, {
+        '$_app/src/a.dart':
+            'void top(bool a) {\n${ifs(30)}}\n'
+            'class A {\n'
+            '  /// Doc.\n'
+            '  void m(bool a, bool b, int? c) {\n${ifs(20)}'
+            '  while (a && b || a) { for (;;) {} }\n'
+            '  do { a ? f() : g(c ?? 1); } while (b);\n'
+            '  try { f(); } catch (e) { rethrow; }\n'
+            '  final l = [if (a) 1, for (;;) if (b) 2];\n'
+            '  }\n'
+            '}\n',
+      });
+      expect(v.map((e) => e.message), [
+        startsWith('top may go 31 ways'),
+        // 1 + 20 + (while, &&, ||, for) + (do, ?:, ??) + catch + 3.
+        startsWith('m may go 32 ways'),
+      ]);
+      expect(v[1].line, 35);
+    });
+    test('passes the guide itself, a table of cases and tests', () {
+      final cases = [for (var i = 0; i < 90; i++) '    $i => $i,\n'].join();
+      expect(
+        run(rule, {
+          '$_app/src/a.dart':
+              'void top(bool a) {\n${ifs(29)}}\n'
+              'int table(int i) => switch (i) {\n$cases    _ => 0,\n  };\n',
+          'packages/x/test/a_test.dart': 'void top(bool a) {\n${ifs(60)}}\n',
+        }),
+        isEmpty,
+      );
     });
   });
 
