@@ -54,7 +54,7 @@
 - 每則提醒帶標籤（`nudge`、`due:<日期>`、`budget:<代碼>`），重排時把已跳出但不再適用的通知收回：當天記過帳的每日提醒、裡面的事都做完的早上那則（測試通知除外）。
 - 還適用、但內容變了的（三件事做完一件）在原地改寫，不再響。同一個預算先後兩則（快用完、超支）只留後面那則。
 - 「傳送測試通知」用另一個鬧鐘在一分鐘後跳出。
-- 設定頁的狀態列讀 `areNotificationsEnabled`、`canScheduleExactAlarms`、`isIgnoringBatteryOptimizations`，並可開 `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`、`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`。
+- 設定頁的狀態列讀 `areNotificationsEnabled`、`canScheduleExactAlarms`、`isIgnoringBatteryOptimizations`，並可開「鬧鐘與提醒」（`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`）與 App 自己的資訊頁（`ACTION_APPLICATION_DETAILS_SETTINGS`，電池用量在那裡選）。
 
 **文字怎麼存**：
 

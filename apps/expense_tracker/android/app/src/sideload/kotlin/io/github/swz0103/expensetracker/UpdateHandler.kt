@@ -20,12 +20,18 @@ import java.security.MessageDigest
  * opened, [UpdateGate] checks the file: its size against the most Dart
  * allows, the SHA-256 published with it, and, read from the APK itself,
  * that it is this app, a higher version code and signed with the same
- * certificates as the running app. Then the person confirms in the
- * installer, which installs it only when it is signed with the same key,
- * and the app's data stays.
+ * certificates as the running app, or with a key they passed on to. Then
+ * the person confirms in the installer, which installs it only when it is
+ * signed so, and the app's data stays. `installEnd` answers once an
+ * install handed over ended with nothing installed, and why
+ * ([InstallSession]).
  */
 class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
+        if (call.method == "installEnd") {
+            InstallEnds.ask(result)
+            return true
+        }
         if (call.method != "installApk") return false
         val path = call.argument<String>("path")
         val expected = call.argument<String>("sha256")
@@ -34,6 +40,7 @@ class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
             result.error("bad-arguments", "path, sha256 and maxBytes are required", null)
             return true
         }
+        InstallEnds.forget()
         OffMain.of(activity).answer(result, "update") { install(File(path), expected, maxBytes) }
         return true
     }
@@ -62,12 +69,21 @@ class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
             }
             return "needsPermission"
         }
+        try {
+            if (InstallEnds.opensFile) open(apk) else InstallSession.begin(activity, apk)
+        } catch (e: Exception) {
+            open(apk)
+        }
+        return "started"
+    }
+
+    /** Opens the installer with the file itself, where no session can be had: how it ends is not heard. */
+    private fun open(apk: File) {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", apk)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         activity.runOnUiThread { activity.startActivity(intent) }
-        return "started"
     }
 }
 
@@ -91,13 +107,24 @@ internal object PlatformApks {
         val certificates: Array<Signature> =
             (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures)
                 ?: emptyArray()
+        // Only a package with one signer can have passed its key on.
+        val history =
+            if (Build.VERSION.SDK_INT >= 28 && info.signingInfo?.hasMultipleSigners() == false) {
+                info.signingInfo?.signingCertificateHistory
+            } else {
+                null
+            }
         val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         return PackageFacts(
             info.packageName ?: return null,
             code,
-            certificates.map { UpdateGate.digestOf(it.toByteArray()) }.toSet(),
+            digests(certificates),
+            digests(history ?: emptyArray()),
         )
     }
+
+    private fun digests(certificates: Array<Signature>) =
+        certificates.map { UpdateGate.digestOf(it.toByteArray()) }.toSet()
 }
 
 /** The SHA-256 of a file, as hex; kept apart from Android to be tested. */

@@ -110,4 +110,10 @@ final class AndroidUpdatePort implements UpdatePort {
       orElse: () => throw StateError('Unknown install outcome: $outcome'),
     );
   }
+
+  @override
+  Future<InstallEnd?> installEnd() async {
+    final end = await platformChannel.invokeMethod<String>('installEnd');
+    return end == null ? null : InstallEnd.values.byName(end);
+  }
 }

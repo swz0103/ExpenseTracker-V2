@@ -57,11 +57,17 @@ final class _Port implements UpdatePort {
     _installed = null;
     return outcome;
   }
+
+  /// Completed with how the install handed to Android ended.
+  final ended = Completer<InstallEnd?>();
+
+  @override
+  Future<InstallEnd?> installEnd() => ended.future;
 }
 
 void main() {
   testWidgets('a newer version shows what it changes; 更新 installs it and '
-      'closes; only its own choices close it', (tester) async {
+      'stays for how it ends; only its own choices close it', (tester) async {
     final cache = Directory.systemTemp.createTempSync('update-panel-');
     addTearDown(() => cache.deleteSync(recursive: true));
     final port = _Port();
@@ -123,8 +129,27 @@ void main() {
       await installing;
     });
     await tester.pumpAndSettle();
-    expect(find.text('新版 0.9.6'), findsNothing);
+    // Android's installer is open over it. Installed, the app is gone.
     expect(port.installs, 2);
+    expect(find.text('新版 0.9.6'), findsOneWidget);
+    expect(find.textContaining('請允許'), findsNothing);
+    // Not installed: why, in the same place.
+    await tester.runAsync(() async {
+      port.ended.complete(InstallEnd.unverified);
+      await pumpEventQueue();
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('還沒向 Google 登記'), findsOneWidget);
+    // It can be tried again, or put off.
+    expect(find.byKey(Keys.install), findsOneWidget);
+    await tester.tap(find.byKey(Keys.later));
+    await tester.pumpAndSettle();
+    expect(find.text('新版 0.9.6'), findsNothing);
+
+    // Opened anew, it does not begin with the failure of before.
+    showUpdatePanel(page, update).ignore();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('還沒向 Google 登記'), findsNothing);
   });
 
   testWidgets('a download under way shows 取消下載, which stops it and '

@@ -1,6 +1,6 @@
 # Android
 
-> Android 端的建置與發布、App 內更新、兩個建置版本、函式庫與授權、簽章、上架 Google Play 前要做的事與分支保護；手機上的功能（權限、通知、小工具、解鎖、日曆）與備份各有一頁。
+> Android 端的建置與發布、App 內更新、兩個建置版本、函式庫與授權、簽章與換金鑰、Google 的開發者驗證、上架 Google Play 前要做的事與分支保護；手機上的功能（權限、通知、小工具、解鎖、日曆）與備份各有一頁。
 
 `apps/expense_tracker/android/` 由 Flutter 3.47.5 的範本產生，再加上下面幾項。
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | [手機上的功能](android/device.md) | application ID、權限、收件匣、通知、收據照片、桌面小工具、生物辨識解鎖與自動上鎖、Google 日曆 |
 | [備份與還原](android/backup.md) | 雲端硬碟、手機資料夾、不打開 App 的背景備份、從設定還原、Android 自動備份 |
-| 這一頁 | 下載安裝檔、App 內更新、兩個建置版本、函式庫與授權、正式簽章、上架 Google Play 前、分支保護、本機建置 |
+| 這一頁 | 下載安裝檔、App 內更新、兩個建置版本、函式庫與授權、正式簽章、開發者驗證、上架 Google Play 前、分支保護、本機建置 |
 
 ## 下載安裝檔
 
@@ -72,8 +72,9 @@
 
 - App（`lib/src/features/settings/model/app_update.dart`）從 `github.com/swz0103/ExpenseTracker-V2/releases/latest/download/update.json` 讀最新版的資訊（repo 是公開的，不需登入），再到那個版號的 release 下載 `v<版號>/ExpenseTracker-<版號>.apk`。
 - 背景的 `UpdateWorker.kt` 也讀同一個 `update.json`，下載到快取 `updates/`（啟動時清掉）。
-- `UpdateHandler.kt` 先核對（`UpdateGate.kt`）：大小不超過 150 MiB（`maxApkBytes`，Dart 端也在下載時擋）、SHA-256、APK 內的套件名等於本 App、版本碼嚴格大於已安裝的、簽章憑證的 SHA-256 與正在執行的 App 相同。任何一項不符就刪掉檔案不安裝。
+- `UpdateHandler.kt` 先核對（`UpdateGate.kt`）：大小不超過 150 MiB（`maxApkBytes`，Dart 端也在下載時擋）、SHA-256、APK 內的套件名等於本 App、版本碼嚴格大於已安裝的、簽章憑證的 SHA-256 與正在執行的 App 相同（或是由那把金鑰交接出來的新金鑰，見[換金鑰](#換金鑰)）。任何一項不符就刪掉檔案不安裝。
 - 通過才以 `FileProvider` 交給系統安裝程式（`REQUEST_INSTALL_PACKAGES`；Android 8 以上第一次會開「安裝不明應用程式」設定）。Android 只在簽章相同時才覆蓋安裝，資料保留；側載的 App 不能在背景自動更新，每次都要使用者確認。
+- Android 沒有裝上時，App 說得出原因：還沒向 Google 登記、查不到開發者（沒有網路）、被手機的防護擋下、空間不足（`InstallSession.kt`）；原因也記在診斷裡。
 
 **退回舊版**：
 
@@ -142,6 +143,54 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
    ```
 
 4. Google 雲端硬碟登入用的 Android OAuth 用戶端要填發佈簽章的 SHA-1：`keytool -list -v -keystore ~/expense-tracker.jks -alias expense-tracker`（設定步驟見 [備份與還原](android/backup.md#google-雲端硬碟備份)）。
+
+### 離線備份
+
+GitHub 的 Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交出來。repo 是公開的，產出的檔案別人也下載得到，**一定要先用只有擁有者解得開的憑證加密**。
+
+1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不要離開這台電腦：
+
+   ```bash
+   openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=backup" \
+     -keyout backup-key.pem -out backup-cert.pem
+   ```
+
+2. 用一個手動執行、`environment: release-signing`（要擁有者按核准）的一次性工作流程，把 keystore 用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`）後存成保留 1 天的 artifact。做完就把這個工作流程與 artifact 刪掉；四個 Secrets 都不動。
+3. 下載後在同一台電腦解開，並確認憑證的 SHA-256 與發布的 APK 相同（`apksigner verify --print-certs`）：
+
+   ```bash
+   openssl cms -decrypt -inform DER -in release.jks.enc -inkey backup-key.pem -out release.jks
+   keytool -list -v -keystore release.jks
+   ```
+
+4. keystore 與兩個密碼分開放在兩個不同的地方（例如密碼管理員與一支收起來的隨身碟）。
+
+### 換金鑰
+
+金鑰外洩或要換新時，用 APK 簽章 v3 的「交接」：舊金鑰簽名證明新金鑰是自己人，手機照樣覆蓋更新、資料保留。
+
+- **先決條件**：手機上的 App 已經是認得交接的版本（0.26.0 起，`UpdateGate.kt`）；更早的版本會在 App 內拒絕新金鑰，只能從 GitHub 下載 APK 自己安裝。所以發布 0.26.0 後，等大家都更新過再換。
+- **舊金鑰仍要留著**：Android 13 以上用新金鑰，12 以下仍然看舊金鑰，所以每次簽章兩把都要用。
+
+```bash
+apksigner rotate --out lineage --old-signer --ks old.jks --new-signer --ks new.jks
+apksigner sign --ks old.jks --next-signer --ks new.jks --lineage lineage app.apk
+apksigner verify --verbose --print-certs app.apk   # 13 以上是新憑證，12 以下是舊憑證
+```
+
+之後要跟著改的：`sign` 工作多一組新金鑰的 Secrets 與 `lineage`、Google Cloud 的 Android OAuth 用戶端加上新的 SHA-1、[開發者驗證](#開發者驗證)登記新的 SHA-256。
+
+## 開發者驗證
+
+Google 從 2027 年起，在通過認證的 Android 手機上只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)；各地上路的時間以 Google 公告為準）。已經裝好的 App 照常能用，只是沒登記就更新不了。
+
+**登記**（只有持有正式金鑰的人做得到）：
+
+1. 選帳號：自己與親友用，選[有限散布](https://developer.android.com/developer-verification/guides/limited-distribution)（免費、不用交證件，要 Google 帳號與兩步驟驗證，最多 50 台裝置）；要給任何人下載，選完整散布（一次 25 美元，要驗證身分）。
+2. 到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 填套件名 `io.github.swz0103.expensetracker` 與正式簽章的 SHA-256（`apksigner verify --print-certs ExpenseTracker-<版號>.apk`）。
+3. 照畫面指示，把 Google 給的內容包進一個 APK，用正式金鑰簽好上傳，證明金鑰是自己的。
+
+**還沒登記的手機**：App 會說「還沒向 Google 登記」，帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
 
 ## 上架 Google Play 前（預留，現在不啟用）
 
