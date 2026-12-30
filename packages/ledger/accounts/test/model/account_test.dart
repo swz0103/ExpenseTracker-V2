@@ -160,6 +160,7 @@ void main() {
 
   test('the last four of a card are four digits and nothing else', () {
     expect(['0012', '9999'].every(LastFour.holds), isTrue);
+    expect('0012', hasLength(LastFour.length));
     for (final not in ['', '123', '12345', '12a4', ' 123', '１２３４', '1234\n']) {
       expect(LastFour.holds(not), isFalse, reason: '「$not」');
     }

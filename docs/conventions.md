@@ -67,7 +67,7 @@
 ### 命名與註解
 
 - 名稱用業界通用詞，不自創：依序查 Dart／Flutter、Android 官方、DDD（Evans）、PoEAA（Fowler）、會計與證券用語。名稱說它是什麼，不說怎麼做；不用縮寫（`Id`、`Json`、`Csv` 除外）；同一概念程式、資料夾、檔名同一個詞。改名用 `tool/reroute.py`（依分析器錯誤改寫呼叫處）或 `tool/move.py`，不用文字取代。
-- 檔名後綴：`_page` 整頁、`_sheet` 底部面板、`_dialog` 中央面板、`_section` 頁面一段、`_form` 表單狀態（不含畫面）、`_editor` 編輯表單畫面、`_card`／`_tile` 清單一項、`_repository` 擁有狀態、`_service` 只讀計算、`_commands` 寫入指令、`_adapter` 平台轉接、`_data_source` 資料實際存放處。
+- 檔名後綴：`_page` 整頁、`_sheet` 底部面板、`_section` 頁面一段、`_form` 表單狀態（不含畫面）、`_editor` 編輯表單畫面、`_card`／`_tile` 清單一項、`_repository` 擁有狀態、`_service` 只讀計算、`_commands` 寫入指令、`_adapter` 平台轉接、`_data_source` 資料實際存放處。
 - 檔名小寫底線，名稱說明內容（`loan_blocks.dart`），不用 `_2`、`utils`、`helpers`。
 - 公開的類別、函式都有 `///` 文件註解，用英文寫「它是什麼、什麼時候用」；畫面上的中文字直接寫在註解裡對照（例：`/// 定期交易: …`）。
 - 註解說「為什麼」，不重述程式在做什麼。
@@ -77,7 +77,7 @@
 ### 畫面
 
 - 顏色、字級、按鈕只從設計系統 `packages/design` 拿，頁面裡不寫色碼、字級數字、`styleFrom`（`app_syntax_test`、`app_design_syntax_test` 讀語法樹檢查，註解與字串不會誤判）。
-- 短標籤用 `OneLine`（放不下先縮到 75%，再放不下以…結尾；大字級改成換行；數字如 −1,390 大字級時先縮到六成再換行），不讓它斷成兩行（版面測試檢查 12 字以內的文字）。列裡的名稱與說明用 `WholeText`，不要自己寫 `maxLines: 1` 加省略號：大字級時名稱被截成「飲…」就是錯（版面測試的 `cutShort`，A11Y-01）。
+- 短標籤用 `OneLine`（放不下先縮到 75%，再放不下以…結尾；字級比標準大時改成換行；數字如 −1,390 先縮到六成再換行），不讓它斷成兩行（版面測試檢查 12 字以內的文字）。列裡的名稱與說明用 `WholeText`，不要自己寫 `maxLines: 1` 加省略號：字放大時名稱被截成「飲…」就是錯（版面測試的 `cutShort`，A11Y-01）。
 - 有標題的頁面用 `HeadedList`，標題固定、內容捲動；內容放得下時不能拖動。
 
 ## 三、測試
@@ -119,7 +119,7 @@
 - 能用表格就用表格，能用條列就不寫長段落；一段不超過三句。一段、一個條列項或一格表格最多 400 字，太長就拆成條列。
 - 提到檔案或測試時寫成反引號裡的 repo 路徑（`docs/architecture.md`、`layers_test`），它必須存在；舉例用的路徑寫成 `<名稱>` 的樣子（`modules/<名稱>/lib/`）。
 - 規則旁邊寫一句為什麼，不寫決策或審查的編號（`tooling/docs/check_docs.py` 擋下），也不寫哪一天改的。
-- 以上（摘要、相對連結與 `#` 標題、反引號裡的路徑、段落長度）由 `tooling/docs/check_docs.py` 檢查（段落長度不查 CHANGELOG）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
+- 以上（摘要、相對連結與 `#` 標題、反引號裡的路徑與程式名稱、段落長度）由 `tooling/docs/check_docs.py` 檢查（段落長度不查 CHANGELOG）；只改文件的 PR 也會跑（`.github/workflows/docs.yml`）。
 - 寫現在的狀態，不寫歷史；歷史在 CHANGELOG 與 git。
 - 同一件事只寫在一個地方，其他地方連結過去。
 - 提到程式時寫檔名或識別字（`HeadedList`），不貼大段程式碼。

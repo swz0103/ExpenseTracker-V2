@@ -32,6 +32,10 @@ void main() {
     },
   );
 
+  test('a name of two characters is a name', () {
+    expect(shopName('統一股份有限公司'), '統一');
+  });
+
   test('a name already short stays as it is', () {
     const told = '新加坡商美商山田股份有限公司';
     expect(shopName(shopName(told)), shopName(shopName(shopName(told))));

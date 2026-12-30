@@ -47,6 +47,21 @@ void main() {
     expect(_ids(walletOrder([bank, cash])), ['cash', 'bank']);
   });
 
+  test('two in one place, and the many not placed, stay as their kinds go', () {
+    final wallet = [
+      for (var i = 0; i < 40; i++) ...[
+        _account('card$i', AccountKind.card, place: i.isEven ? 7 : null),
+        _account('cash$i', AccountKind.cash, place: i.isOdd ? 7 : null),
+      ],
+    ];
+    expect(_ids(walletOrder(wallet)), [
+      for (var i = 1; i < 40; i += 2) 'cash$i',
+      for (var i = 0; i < 40; i += 2) 'card$i',
+      for (var i = 0; i < 40; i += 2) 'cash$i',
+      for (var i = 1; i < 40; i += 2) 'card$i',
+    ]);
+  });
+
   test('by worth and by last use, the most and the latest first; alike or '
       'never used stay as they were', () {
     final listed = accountsByKind(open);

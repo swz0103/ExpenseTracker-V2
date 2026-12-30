@@ -107,6 +107,26 @@ class CheckDocsTest(unittest.TestCase):
             'README.md:5: `tooling/gone/`: no such file in the repository',
         ])
 
+    def test_a_name_written_as_code_must_be_in_the_code(self):
+        got = self.problems({
+            'README.md': '# R\n\n'
+                         '`OneLine` `Page.zoomOver` `SOME_SECRET` `_data_source`\n'
+                         '`PageZoom.over(context)` and `goneName`, `GONE_TOO`,\n'
+                         '`_gone_suffix`, `publish`, `Plain`, `USE_EXACT_ALARM`\n\n'
+                         '```\nnotRead\n```\n',
+            'docs/CHANGELOG.md': '# C\n\n> s\n\n`oldName` was here\n',
+            'lib/a.dart': 'class OneLine { var zoomOver; }\n',
+            'lib/sql_ledger_data_source.dart': '',
+            '.github/workflows/b.yml': 'x: ${{ secrets.SOME_SECRET }}\n',
+            'docs/b.md': '# B\n\n> goneName is no code here.\n',
+        })
+        self.assertEqual(got, [
+            'README.md:4: `GONE_TOO`: no such name in the code',
+            'README.md:4: `PageZoom`: no such name in the code',
+            'README.md:4: `goneName`: no such name in the code',
+            'README.md:5: `_gone_suffix`: no such name in the code',
+        ])
+
     def test_a_path_from_the_top_is_not_found_deeper_down(self):
         self.assertEqual(self.problems({
             'README.md': '# R\n\n`modules/x/lib/a.dart` `lib/a.dart`\n',

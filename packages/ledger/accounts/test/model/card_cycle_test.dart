@@ -112,6 +112,18 @@ void main() {
       expect(card.closesJoinedInto(_on(9, 15), _on(9, 25), _week), joined);
     });
 
+    test('take one just as far from them as may be', () {
+      // 9/20 to 9/25 is five days.
+      expect(
+        _changed().closesJoinedInto(
+          _on(9, 15),
+          _on(9, 25),
+          const Duration(days: 5),
+        ),
+        {_on(9, 20): _on(9, 25)},
+      );
+    });
+
     test('leave a statement closed, or too far from them, as it was', () {
       expect(
         _changed().closesJoinedInto(_on(9, 21), _on(9, 25), _week),
@@ -200,6 +212,7 @@ void main() {
   group('instalments', () {
     test('split evenly, what is left over in the first', () {
       expect(installmentAmounts(1000, 3), [334, 333, 333]);
+      expect(installmentAmounts(1001, 2), [501, 500]);
       expect(installmentAmounts(1000, 1), [1000]);
     });
 
@@ -218,6 +231,8 @@ void main() {
       );
       expect(_card.billed(bought, _on(10, 20)), 667);
       expect(_card.stillToBill(bought, const [], _on(10, 20)), 333);
+      // The first holds what is left over, those after it do not.
+      expect(_card.nextBilled(bought, const [], _on(9, 19)), 334);
       expect(_card.nextBilled(bought, const [], _on(9, 20)), 333);
       expect(_card.nextBilled(bought, const [], _on(11, 20)), 0);
     });
@@ -227,6 +242,9 @@ void main() {
       expect(_card.billedPeriods(bought, _on(9, 19)), 0);
       expect(_card.billedPeriods(bought, _on(9, 20)), 1);
       expect(_card.billed(bought, _on(9, 10)), 1000);
+      // One not marked as bought in parts has none to count.
+      final plain = _bought(1000, _on(9, 10), installments: 0);
+      expect(_card.billedPeriods(plain, _on(12, 31)), 0);
     });
 
     test('a refund of all of it leaves nothing to bill, and changes come to '
