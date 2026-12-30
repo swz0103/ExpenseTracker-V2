@@ -445,7 +445,7 @@ final class KeyringCodec {
            : _older(minimumPassword);
 
   static PasswordPolicy _older(int minimumLength) =>
-      PasswordPolicy(minimumLength: minimumLength, digitsOnlyAllowed: true);
+      PasswordPolicy(minimumLength: minimumLength, lengthAlone: true);
 
   /// The parameters a password is set with.
   final PasswordKdf kdf;
