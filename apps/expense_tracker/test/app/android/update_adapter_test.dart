@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:expense_tracker/src/app/android/platform_channel.dart';
 import 'package:expense_tracker/src/app/android/update_adapter.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,5 +81,37 @@ void main() {
       throwsA(isA<HttpException>()),
     );
     expect(File('${into.path}.part').existsSync(), isFalse);
+  });
+
+  test('how an install ended is read by its name', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    String? answers;
+    messenger.setMockMethodCallHandler(platformChannel, (call) async {
+      expect(call.method, 'installEnd');
+      return answers;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(platformChannel, null),
+    );
+    expect(await const AndroidUpdatePort().installEnd(), isNull);
+    for (final end in InstallEnd.values) {
+      answers = end.name;
+      expect(await const AndroidUpdatePort().installEnd(), end);
+    }
+    // Every word the Android side says is one of them.
+    final kotlin = File(
+      'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+      'InstallSession.kt',
+    ).readAsStringSync();
+    final words = kotlin.substring(
+      kotlin.indexOf('fun installEnd('),
+      kotlin.indexOf('internal object InstallEnds'),
+    );
+    expect(
+      {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
+      {for (final end in InstallEnd.values) end.name},
+    );
   });
 }

@@ -81,6 +81,23 @@ enum UpdateFailure {
   /// The file is not a newer version of this app signed with its key.
   notThisApp,
 
+  /// Android did not install it, its developer not being registered with
+  /// Google (from 2027 on; docs/android.md).
+  unverified,
+
+  /// Android did not install it, as it could not ask Google about its
+  /// developer: offline, or no answer.
+  unchecked,
+
+  /// The phone's own protection did not let it be installed.
+  blocked,
+
+  /// The phone has no room to install it.
+  noSpace,
+
+  /// Android did not install it for another reason.
+  notInstalled,
+
   /// Downloading or installing failed in a way nobody foresaw; the error
   /// log has it.
   installUnforeseen,

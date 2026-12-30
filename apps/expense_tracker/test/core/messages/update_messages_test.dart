@@ -40,6 +40,11 @@ void main() {
         UpdateFailure.downloadCut: '下載中斷，請稍後再試',
         UpdateFailure.damaged: '下載的檔案不完整，請再試一次',
         UpdateFailure.notThisApp: '這個檔案不是「Extra 記帳」的新版，已刪除，不會安裝',
+        UpdateFailure.unverified: 'Android 擋下了更新：App 還沒向 Google 登記。帳本不變，可以照常使用',
+        UpdateFailure.unchecked: 'Android 查不到 App 的開發者，請連上網路再試一次',
+        UpdateFailure.blocked: '手機的防護功能擋下了更新',
+        UpdateFailure.noSpace: '手機空間不足，沒有更新。請清出空間再試',
+        UpdateFailure.notInstalled: 'Android 沒有裝上新版，請再試一次',
         UpdateFailure.installUnforeseen: '更新時發生未預期的錯誤，請稍後再試',
       },
     );

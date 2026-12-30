@@ -18,6 +18,9 @@ abstract final class UpdateMessages {
   /// The step named in the error log when the download fails.
   static const downloadStep = '下載更新';
 
+  /// The step named in the error log when Android does not install it.
+  static const installStep = '安裝更新';
+
   /// update.json gives a size above the most an update may weigh.
   static const absurdSize = '更新檔大小不合理，已取消下載';
 
@@ -39,6 +42,11 @@ abstract final class UpdateMessages {
     UpdateFailure.downloadCut => '下載中斷，請稍後再試',
     UpdateFailure.damaged => '下載的檔案不完整，請再試一次',
     UpdateFailure.notThisApp => notThisApp,
+    UpdateFailure.unverified => 'Android 擋下了更新：App 還沒向 Google 登記。帳本不變，可以照常使用',
+    UpdateFailure.unchecked => 'Android 查不到 App 的開發者，請連上網路再試一次',
+    UpdateFailure.blocked => '手機的防護功能擋下了更新',
+    UpdateFailure.noSpace => '手機空間不足，沒有更新。請清出空間再試',
+    UpdateFailure.notInstalled => 'Android 沒有裝上新版，請再試一次',
     UpdateFailure.installUnforeseen => '更新時發生未預期的錯誤，請稍後再試',
   };
 
@@ -52,7 +60,6 @@ abstract final class UpdateMessages {
   static const later = '晚一點再說';
   static const skip = '略過這一版';
   static const allowInstall = '請允許「${Words.appName}」安裝應用程式，回來後再按一次更新';
-  static const downloadFailed = '下載失敗，請稍後再試';
 
   /// A download under way, [share] of it done.
   static String downloading(double share) => '下載中 ${ratioWholePercent(share)}';

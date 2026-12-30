@@ -107,6 +107,24 @@ enum UpdateInstall {
   rejected,
 }
 
+/// How an update handed to Android ended with nothing installed
+/// (`installEnd` in InstallSession.kt). One installed is never heard of:
+/// it takes the running app's place.
+enum InstallEnd {
+  /// The person said no in Android's installer.
+  cancelled(null),
+  unverified(UpdateFailure.unverified),
+  unchecked(UpdateFailure.unchecked),
+  blocked(UpdateFailure.blocked),
+  noSpace(UpdateFailure.noSpace),
+  failed(UpdateFailure.notInstalled);
+
+  const InstallEnd(this.failure);
+
+  /// Why, to be said; null when there is nothing to say.
+  final UpdateFailure? failure;
+}
+
 /// The most an update may weigh, in bytes: the APK is about 28 MB, so
 /// 150 MiB stops a download that fills the phone. Checked before it is
 /// downloaded (against `update.json`'s size), while it arrives, and again
@@ -139,6 +157,11 @@ abstract interface class UpdatePort {
   /// signing certificate against the running app's) and opens Android's
   /// installer with it.
   Future<UpdateInstall> install(File apk, String sha256);
+
+  /// Completes once the install last [UpdateInstall.started] ended with
+  /// nothing installed; null when another began meanwhile. It may never
+  /// complete: installed, the app is gone.
+  Future<InstallEnd?> installEnd();
 }
 
 /// Asks a download under way to stop ([UpdatePort.download]).
@@ -339,6 +362,23 @@ final class AppUpdate extends ChangeNotifier {
     await _ended?.future;
   }
 
+  /// Waits for how the install handed to Android ended, and says why when
+  /// Android did not install it: [failure], as of any other step.
+  Future<void> _hearEnd() async {
+    try {
+      final failure = (await _port.installEnd())?.failure;
+      if (failure == null) return;
+      ErrorLog.instance.record(
+        UpdateMessages.installStep,
+        _NotInstalled(failure),
+      );
+      _failure = failure;
+      notifyListeners();
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(UpdateMessages.installStep, error, stack);
+    }
+  }
+
   /// Downloads the newer build, checks it and hands it to Android's
   /// installer. Null when there was nothing to install, it was cancelled
   /// ([cancelDownload]) or it failed ([failure] says why).
@@ -387,6 +427,8 @@ final class AppUpdate extends ChangeNotifier {
         _failure = UpdateFailure.damaged;
       } else if (outcome == UpdateInstall.rejected) {
         _failure = UpdateFailure.notThisApp;
+      } else if (outcome == UpdateInstall.started) {
+        unawaited(_hearEnd());
       }
       return outcome;
     } on Object catch (error, stack) {
@@ -428,6 +470,16 @@ final class _UnreadableFeed implements AppFault {
 
   @override
   String toString() => 'update.json is not an update feed';
+}
+
+/// An update Android did not install.
+final class _NotInstalled implements AppFault {
+  const _NotInstalled(this._why);
+
+  final UpdateFailure _why;
+
+  @override
+  String toString() => 'not installed: ${_why.name}';
 }
 
 /// A download the person stopped ([AppUpdate.cancelDownload]).

@@ -22,8 +22,9 @@ import 'package:design/words/progress_words.dart';
 /// 更新, and 晚一點再說 or 略過這一版 under it. Only these close it: not a
 /// tap beside it nor back, so it is not lost by a slip on opening the
 /// app. 更新 downloads it in the same panel, a bar filling, and hands it
-/// to Android's installer; nothing else is asked or said unless
-/// something goes wrong.
+/// to Android's installer, which takes the app's place; the panel is
+/// still there for one who said no, or where Android did not install it,
+/// with why. Nothing else is asked or said.
 Future<void> showUpdatePanel(BuildContext context, AppUpdate update) async {
   final info = update.newer;
   if (info == null) return;
@@ -48,28 +49,28 @@ class _UpdatePanel extends StatefulWidget {
 }
 
 class _UpdatePanelState extends State<_UpdatePanel> {
+  /// Whether an install was tried here: a failure of before, of a look
+  /// say, is not this panel's to tell.
+  var _tried = false;
+
+  /// Whether Android asks for its permission to install apps first.
+  var _permission = false;
+
   /// What went wrong, in place of the notes' end; null while all is well.
-  String? _problem;
+  String? get _problem => _permission
+      ? UpdateMessages.allowInstall
+      : _tried
+      ? widget.update.problem
+      : null;
 
   Future<void> _install() async {
-    setState(() => _problem = null);
+    setState(() {
+      _tried = true;
+      _permission = false;
+    });
     final outcome = await widget.update.install();
     if (!mounted) return;
-    switch (outcome) {
-      case UpdateInstall.started:
-        Navigator.of(context).pop();
-      case UpdateInstall.needsPermission:
-        setState(() => _problem = UpdateMessages.allowInstall);
-      case UpdateInstall.damaged:
-      case UpdateInstall.rejected:
-        setState(
-          () =>
-              _problem = widget.update.problem ?? UpdateMessages.downloadFailed,
-        );
-      case null:
-        // Cancelled, or nothing to install: only a failure is said.
-        setState(() => _problem = widget.update.problem);
-    }
+    setState(() => _permission = outcome == UpdateInstall.needsPermission);
   }
 
   @override
