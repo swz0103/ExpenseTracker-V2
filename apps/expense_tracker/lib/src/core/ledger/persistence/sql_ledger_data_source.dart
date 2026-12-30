@@ -122,6 +122,10 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// preview.
   MarketDataGateway? get gateway => _gateway;
 
+  /// How long the closes and rates fetched stand before the exchanges are
+  /// asked again.
+  static const marketGap = MarketDataGateway.refreshGap;
+
   DateTime _today() => _clock.today().asUtcMidnight;
 
   @override
@@ -447,8 +451,8 @@ final class SqlLedgerDataSource implements LedgerDataSource {
 
   /// Throws a [FormatException] for a book restored into [staging] whose
   /// categories are on a loop of parents ([checkRestoredBook]).
-  static void checkRestored(EncryptedDatabase staging) =>
-      checkRestoredBook(staging);
+  static void checkRestored(EncryptedDatabase staging, {bool partly = false}) =>
+      checkRestoredBook(staging, partly: partly);
 
   /// The shelves this version reads ([knownShelves]).
   static Set<String> get shelvesRead => knownShelves;

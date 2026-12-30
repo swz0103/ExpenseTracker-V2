@@ -272,6 +272,7 @@ class _RemindersSectionState extends State<RemindersSection>
                         bottom: about,
                       ),
                   ],
+                  columns: crowdedPage(context) ? 1 : 2,
                   gap: 10,
                   fit: ReminderChip.fitOf([
                     for (final (_, (_, about)) in chips) about,

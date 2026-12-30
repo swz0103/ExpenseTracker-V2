@@ -35,13 +35,13 @@
 - 下次打開時（`_settle`）依留下的檔案收尾：暫存與資料庫都在就丟掉暫存（連同暫存的檔案），只剩暫存就換上，新 keyring 完整就把檔案換完並採用。任何一步之間當機都開得回一本完整、照片也屬於它的帳本。
 - `OpenVault.updateKeys`：換密碼、加裝置、輪替備份金鑰後存回。
 
-備份格式 v5：帳本的每一筆資料（`EncryptedDatabase` 的每一列）分塊、gzip、用 keyring 的備份金鑰以 AES-256-GCM 加密，之後可附帶收據照片等檔案。v3、v4 仍可讀取（`test/ledger_backup/fixtures/v4.etbk` 是 v4 寫的備份，`fixtures/v5-whole.etbk` 是分頁讀取之前寫的 v5 備份）。
+備份格式 v6：帳本的每一筆資料（`EncryptedDatabase` 的每一列）分塊、gzip、用 keyring 的備份金鑰以 AES-256-GCM 加密；最後一塊之後是標頭的備用副本，再來是收據照片等檔案，照它們在帳本旁邊的加密（`FileBox`）原樣放進去。整份規格與不靠 App 的讀法在 [備份檔的格式](../../docs/architecture/backup-format.md)。v3 到 v5 仍可讀取（`test/ledger_backup/fixtures/v4.etbk` 是 v4 寫的備份，`fixtures/v5-whole.etbk` 是分頁讀取之前寫的 v5 備份，`fixtures/v5-pieces.etbk` 帶著分段的照片）。
 
 - 檔案開頭是明文標頭：備份 ID、時間、帳本的 `revision`、筆數、keyring（`Keyring.exported`：不含 App 密碼與裝置的 slot，只能用救援碼或備份密碼打開；v3 還帶著密碼 slot）、備份金鑰 epoch；v5 起還有帳本版本（`book`）與 layout（`layout`）。
 - 標頭刻意不加密：每個欄位都要在拿到金鑰之前讀（選金鑰、還原前列出時間與筆數並比新舊、背景工作沒有金鑰也要依 `revision` 與歷史整理資料夾），拿到檔案的人看得到哪些寫在 [privacy.md](../../docs/privacy.md#資料存在哪裡)。
 - 每個版本的標頭欄位固定，多一個少一個都拒絕。每週備份用 `revision` 判斷帳本有沒有變動；`revision` 小於 0 的標頭拒絕。
 - 只讀檔案開頭的位元組時用 `LedgerBackup.headerOf`（`headerReach` 以內必含標頭），例如手機資料夾裡的備份。分兩步讀：先讀 `headerStart`（12 bytes），`headerExtent` 從中算出標頭到哪裡，再剛好讀那麼多，不讀滿 1 MiB。
-- 寫入與讀取用同一個區塊上限（`maxFrame`）：資料依大小分塊，大檔案切成多段（`more`），寫得出來的備份一定讀得回來。
+- 寫入與讀取用同一個區塊上限（`maxFrame`）：資料依大小分塊，寫得出來的備份一定讀得回來。
 - 每一塊的 AAD 綁定標頭雜湊與塊的順序，換塊、刪塊、截斷、改標頭都會被拒絕。
 
 ### 備份怎麼讀帳本
@@ -64,16 +64,18 @@
 - 每讀完一頁就告訴 trigger 讀到哪裡（`reached`），已經讀過的記錄再被改到時不留舊內容、也不算進上限。
 - 留下的還沒讀到的舊記錄超過 2,000 筆（例如備份途中匯入或還原整本帳）才放棄這次、等那個寫入做完再從頭寫，最後一次不設上限。
 - 標頭的筆數取開始時的筆數，最後一塊的 `rows` 是實際寫出的筆數，兩者不同就不寫出。
-- 格式與以前完全相同：同樣的標頭、同樣的分塊與塊序，任何讀得了 v5 的版本都照讀（`test/ledger_backup/backup_paged_test.dart` 與分頁讀取之前寫的 `fixtures/v5-whole.etbk` 比對每一塊）。
+- 紀錄的分塊與塊序和分頁讀取之前相同（`test/ledger_backup/backup_paged_test.dart` 與那時寫的 `fixtures/v5-whole.etbk` 比對每一塊）。
 - 同一條連線上多個執行緒時要守的規則（不讀 `changes()`、worker 只跑唯讀語句、登記不在交易裡做）見 [資料、金鑰與備份](../../docs/architecture/storage.md#備份怎麼讀帳本)。
 
 ### 寫出與還原
 
-- `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片。
+- `LedgerBackup.writeAll` 一次讀帳本寫出多個檔案（`BackupTarget`）：每頁的分塊只做一次 JSON 與 gzip，再依各檔自己的標頭（各自的備份 ID、AAD 綁各自的標頭雜湊）分別加密，各帶各的照片。`filesLater` 的檔只在最後一塊記照片的檔名與長度，照片由送出的人依序接在後面（Android 的 `BackupParcel.kt`，不需金鑰）。
+- `LedgerBackup.verify` 把寫好的檔整份讀回：每一塊解得開、筆數與總數相符、備用副本與標頭一致、照片都在。
 - 還原時把標頭的帳本版本寫回，同版本的備份還原後不會再跑一次升級，也不會多存一份升級前備份；layout 比這版新的備份拒絕還原（`unsupportedVersion`）。
 - 還原時 `accept` 先看每一筆，App 讀不懂的一筆會讓還原失敗（`invalidContent`），不會換上一本打不開的帳。
 - 還原的每一塊整條流程都在背景 isolate 上做（`EncryptedDatabase.writingApart`，透過暫存資料庫的同一個連線）：解密、gunzip、JSON 解碼、`accept` 逐筆檢查、寫入（一塊一個交易）。
 - 主 isolate 只讀檔取出一個 frame，拿回的只有這塊的筆數、照片的一段或最後一塊的總數；同時只有一塊在記憶體裡。`accept` 會送到背景 isolate，必須可以傳送（static 函式，或只帶純值的 closure）。
+- 有一塊壞掉就拒絕還原；呼叫的人問過之後以 `salvage: true` 重來，只少讀不出來的紀錄，少了幾筆在回傳的 `BackupLoss`。照片壞了或不在，不擋還原，也記在 `BackupLoss`。標頭讀不出來就讀備用副本；一份都救不回紀錄時仍然拒絕。
 - 錯誤一律回報為 `BackupProblem`：格式錯、版本較新、驗證失敗、目標非空、內容無效。
 
 ## 對外入口

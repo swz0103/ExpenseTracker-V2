@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
@@ -36,7 +37,7 @@ final class _Counted implements LeavingCopies {
   Future<bool> cloudCopyDue() => copies.cloudCopyDue();
 
   @override
-  Future<List<File>> writeInto(List<BackupPlace> places) async {
+  Future<List<BackupLeft>> writeInto(List<BackupPlace> places) async {
     reads++;
     written.add(places);
     if (failing) throw const FileSystemException('no room');
@@ -65,6 +66,7 @@ void main() {
   late OpenVault vault;
   late EncryptedBackupManager backups;
   late BackupSettings preferences;
+  var n = 0;
 
   setUp(() async {
     directory = Directory.systemTemp.createTempSync('leaving-');
@@ -87,7 +89,9 @@ void main() {
     );
     await ledger.settled;
     Directory('${directory.path}/receipts').createSync();
-    File('${directory.path}/receipts/r1.etr').writeAsBytesSync([1, 2, 3]);
+    final box = await FileBox.derive(vault.keys, FileBox.receipts);
+    File('${directory.path}/receipts/r1.etr')
+        .writeAsBytesSync(await box.seal('r1.etr', List.filled(100000, 7)));
     // The folder on the phone takes the photos; Drive its own copy
     // without them.
     preferences = BackupSettings()
@@ -111,21 +115,32 @@ void main() {
     facts: EncryptedBackupManager.facts,
   );
 
-  /// The photos [file] carries, by name.
-  Future<List<String>> photosIn(File file) async {
+  /// The photos [file] names; those there are read as the background job
+  /// adds them (`BackupParcel.kt`), one frame each at the end.
+  Future<int> photosIn(File file, {bool added = false}) async {
     final into = EncryptedDatabase.open(
-      File('${directory.path}/check-${file.hashCode}.db'),
+      File('${directory.path}/check-${n++}.db'),
       StorageKey.random(),
     );
+    final whole = File('${directory.path}/check-${n++}.etbk');
     try {
-      final names = <String>[];
-      await LedgerBackup.restore(
-        file: file,
+      final photo = File('${directory.path}/receipts/r1.etr').readAsBytesSync();
+      whole.writeAsBytesSync([
+        ...file.readAsBytesSync(),
+        if (added) ...[
+          ...(ByteData(4)..setUint32(0, photo.length)).buffer.asUint8List(),
+          ...photo,
+        ],
+      ]);
+      var there = 0;
+      final loss = await LedgerBackup.restore(
+        file: whole,
         keys: vault.keys,
         into: into,
-        onFile: (name, _) async => names.add(name),
+        onFile: (_, _) async => there++,
       );
-      return names;
+      expect(there, added ? 1 : 0);
+      return there + loss.files!;
     } finally {
       into.close();
     }
@@ -152,16 +167,23 @@ void main() {
       isEmpty,
       reason: 'the copy is moved into place, nothing left beside',
     );
-    // All three of the book at one revision, each whole and its own.
+    // The photo stays where it is kept: named in the backup, not in it.
+    for (final f in [...files, copy]) {
+      expect(f.lengthSync(), lessThan(50000));
+    }
+    // All three of the book at one revision, each its own.
     final headers = [
-      for (final f in [...files, copy])
-        await LedgerBackup.verify(f, vault.keys),
+      for (final f in [...files, copy]) await LedgerBackup.readHeader(f),
     ];
+    await LedgerBackup.verify(copy, vault.keys);
     expect(headers.map((h) => h.revision).toSet(), {backups.revision});
     expect(headers.map((h) => h.backupId).toSet(), hasLength(3));
-    final photos = [for (final f in files) (await photosIn(f)).length]..sort();
-    expect(photos, [0, 1], reason: 'the folder\'s with, Drive\'s without');
-    expect(await photosIn(copy), isEmpty);
+    files.sort((a, b) => b.lengthSync().compareTo(a.lengthSync()));
+    final [phone, drive] = files;
+    expect(await photosIn(phone), 1, reason: 'the folder\'s with');
+    expect(await photosIn(phone, added: true), 1);
+    expect(await photosIn(drive), 0, reason: 'Drive\'s without');
+    expect(await photosIn(copy), 0);
 
     // Left again, nothing changed: nothing is read.
     expect(await keepOnLeaving(counted, cloud: true, outbox: outbox), isFalse);

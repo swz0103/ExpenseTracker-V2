@@ -147,10 +147,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             driveFile = ready.optString("driveFile").ifEmpty { null },
         )
 
-        // The file of it a place takes; written again by the app when
+        // The photos its file names, for this job to add; none from an app
+        // before v7, whose file held them.
+        val photoFiles = ready.optJSONArray("photoFiles") ?: JSONArray()
+        val photos = (0 until photoFiles.length()).map(photoFiles::getJSONArray).map {
+            BackupParcel.Photo(it.getString(0), it.getLong(1))
+        }
+
+        // The backup a place takes; written again by the app when
         // there is none.
-        fun copy(withPhotos: Boolean): File =
-            waiting.copy(withPhotos)?.let { File(outbox, it) }?.takeIf { it.exists() } ?: throw BackupPlan.CopyMissing()
+        fun copy(withPhotos: Boolean): BackupParcel {
+            val file = waiting.copy(withPhotos)?.let { File(outbox, it) }?.takeIf { it.exists() }
+                ?: throw BackupPlan.CopyMissing()
+            return BackupParcel(file, if (withPhotos) photos else emptyList(), File(files, AppFiles.RECEIPTS))
+        }
 
         val revision = ready.getInt("revision")
         val ledger = ready.getString("ledger")
@@ -220,14 +230,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             val (at, made) = last("drive", drive) { BackupPlan.sinceLinked(now, since, it.getLong("at")) }
             // As chosen now; handed over by an app before that, as it was
             // when the backup was written.
-            val photos = drive.optBoolean("photos", ready.optBoolean("drivePhotos", true))
+            val withPhotos = drive.optBoolean("photos", ready.optBoolean("drivePhotos", true))
             // On unless turned off.
             val onWifi = drive.optBoolean("photosOnWifi", true)
             if (!BackupPlan.due(now, at, made, revision, plan.drive)) {
                 driveHas = made == revision
-            } else if (photos && onWifi && !unmetered()) {
+            } else if (withPhotos && onWifi && !unmetered()) {
                 driveHas = false
-            } else if (waiting.photos == null && waiting.copy(photos) == null) {
+            } else if (waiting.photos == null && waiting.copy(withPhotos) == null) {
                 // Left by an older app, which did not say whether it holds
                 // the photos: written again when the app is next left.
                 driveHas = false
@@ -235,7 +245,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 stopIfAsked()
                 try {
                     DriveUploader(applicationContext, plan) { isStopped }
-                        .upload(copy(photos), ledger, lineage, UploadSession.In(File(outbox, UploadSession.FILE)))
+                        .upload(copy(withPhotos), ledger, lineage, UploadSession.In(File(outbox, UploadSession.FILE)))
                     delivered.put("drive", entry(now, revision, ledger))
                     problems.remove("drive")
                 } catch (e: Exception) {
@@ -303,7 +313,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
      */
     private fun toFolder(
         tree: Uri,
-        backup: File,
+        backup: BackupParcel,
         plan: BackupPlan.Handed,
         mark: Pair<Int, String?>,
         folderId: String,
@@ -311,7 +321,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     ): FolderMarks.Kept {
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
-        val written = FolderFiles.write(resolver, tree, backup, plan.phoneName) { isStopped }
+        val written = FolderFiles.write(resolver, tree, plan.phoneName, backup::open) { isStopped }
         return FolderMarks.prune(
             written,
             mark,

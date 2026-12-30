@@ -28,11 +28,12 @@ List<List<int>> frames(File file) {
   return out;
 }
 
-/// [file] with its header frame replaced by [header].
+/// [file] with its header replaced by [header], the spare copy too.
 void withHeader(File file, Map<String, Object?> header) {
   final parts = frames(file);
   final builder = BytesBuilder()..add(parts.first);
-  for (final frame in [utf8.encode(jsonEncode(header)), ...parts.skip(2)]) {
+  final text = utf8.encode(jsonEncode(header));
+  for (final frame in [text, ...parts.sublist(2, parts.length - 1), text]) {
     builder
       ..add((ByteData(4)..setUint32(0, frame.length)).buffer.asUint8List())
       ..add(frame);
@@ -43,7 +44,7 @@ void withHeader(File file, Map<String, Object?> header) {
 Map<String, Object?> headerOf(File file) =>
     jsonDecode(utf8.decode(frames(file)[1])) as Map<String, Object?>;
 
-/// Version 5 carries the book's version and the store's
+/// Since version 5 a backup carries the book's version and the store's
 /// layout, and the records are read in one read on a worker.
 void main() {
   late Directory directory;
@@ -92,7 +93,7 @@ void main() {
     );
     final file = await write();
     final header = await LedgerBackup.readHeader(file);
-    expect(header.version, 5);
+    expect(header.version, 6);
     expect(header.book, 2);
     expect(header.layout, 1);
     expect(header.rows, 3);
@@ -120,7 +121,7 @@ void main() {
   test('the key set is exact for each version', () async {
     final file = await write();
     final header = headerOf(file);
-    // Version 5 without its layout, or with a key more: refused.
+    // Without its layout, or with a key more: refused.
     withHeader(file, {...header}..remove('layout'));
     await expectLater(
       LedgerBackup.readHeader(file),

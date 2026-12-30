@@ -1,24 +1,17 @@
-import 'package:core/foundation_values.dart' show YearMonth;
-
-import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:flutter/foundation.dart' show Listenable;
-import 'package:market/market_data.dart';
 
-import '../../../core/diagnostics/error_log.dart';
-import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/repositories/market_data_repository.dart'
     show TypesCloses;
 import '../../../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../../../core/messages/market_messages.dart';
+import 'price_history.dart';
 import 'price_months.dart';
 
-import 'package:core/time/utc_days.dart';
-
 /// Closing prices and exchange rates for a ledger, fetched at most every
-/// [MarketDataGateway.refreshGap]: when the ledger opens, when the app comes back, and at
-/// once when a stock without a close is bought, or the first account in
+/// [SqlLedgerDataSource.marketGap]: when the ledger opens, when the app
+/// comes back, and at once when a stock without a close is bought, or the first account in
 /// another currency is kept. A stock the exchanges do not quote is named
 /// rather than left to look like it has a value. Only what the ledger
 /// needs is asked: no stock list without shares held, and the rates only
@@ -38,7 +31,7 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
     required this._ratesWanted,
     super.clock,
     this.kept,
-  }) : super('收盤價與匯率', gap: MarketDataGateway.refreshGap) {
+  }) : super('收盤價與匯率', gap: SqlLedgerDataSource.marketGap) {
     _changes.addListener(_changed);
   }
 
@@ -63,33 +56,8 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   /// none in tests.
   final PriceMonths? kept;
 
-  /// Each code's months of closes, by `yyyy-mm`: those [kept] and those
-  /// read this run.
-  final _months = <String, Map<String, List<(DateTime, double)>>>{};
-
-  /// Each code's month figures from TWSE's year report, by `yyyy-mm`:
-  /// drawn where a month's days are not yet read, never a close.
-  final _figures = <String, Map<String, double>>{};
-
-  /// Each code's months, by `yyyy-mm`, its year report answered with no
-  /// trade: that report is not asked for them again.
-  final _noTrade = <String, Set<String>>{};
-
-  /// [kept] read into [_months], [_figures], [_noTrade] and [_otc], once.
-  Future<void>? _loaded;
-
-  Future<void> _load() async {
-    final codes = await kept?.read() ?? const <String, CodeMonths>{};
-    for (final MapEntry(:key, :value) in codes.entries) {
-      _months.putIfAbsent(key, () => {...value.months});
-      _figures.putIfAbsent(key, () => {...value.figures});
-      _noTrade.putIfAbsent(key, () => {...value.noTrade});
-      if (value.otc) _otc.add(key);
-    }
-  }
-
-  /// Codes found on TPEx rather than TWSE.
-  final _otc = <String>{};
+  /// What is known of the charted stocks' past months, [kept] and read.
+  late final _known = KnownMonths(kept);
 
   /// The codes held at the last fetch, so a new one is fetched at once.
   var _asked = <String>{};
@@ -174,15 +142,10 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
     if (!_disposed) _publish();
   }
 
-  /// The newest months a chart reads day by day before any older one;
-  /// the older months are drawn first from TWSE's year report, one
-  /// request a year, as one figure a month.
-  static const dailyMonths = 3;
-
   /// [code]'s closes from [from] to today, oldest first, for its chart.
   ///
   /// What is kept on the phone is drawn first ([onPartial]); then, newest
-  /// first: the last [dailyMonths] months day by day (TWSE's month
+  /// first: the last [PriceHistoryRun.dailyMonths] months day by day (TWSE's month
   /// report, or TPEx's for a stock traded over the counter); then each
   /// older year not yet seen from TWSE's year report, as one point a
   /// month at the month's start: its weighted average price, the one
@@ -214,190 +177,25 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
   }) async {
     final gateway = _source.gateway;
     if (gateway == null) return PriceLine.none;
-    await (_loaded ??= _load());
-    final kept = _months[code] ??= {};
-    final figures = _figures[code] ??= {};
-    final noTrade = _noTrade[code] ??= {};
-    final last = monthStart(_today());
-    final months = monthStarts(from, last).toList();
-    final newest = months.reversed.toList();
-    // This run's months of days, this month's among them.
-    final read = <String, List<(DateTime, double)>>{};
-    String keyOf(DateTime month) => YearMonth.of(month).toString();
-    PriceLine line() {
-      final points = <(DateTime, double)>[];
-      final averages = <DateTime>{};
-      for (final month in months) {
-        final key = keyOf(month);
-        if (read[key] ?? (month == last ? null : kept[key]) case final days?) {
-          points.addAll(days);
-        } else if (figures[key] case final figure?) {
-          points.add((month, figure));
-          averages.add(month);
-        }
-      }
-      return PriceLine(points, averages: averages);
-    }
-
-    var changed = false;
-
-    /// Reads [month] day by day, kept or fetched; false when it could
-    /// not be read.
-    Future<bool> daily(DateTime month) async {
-      final key = keyOf(month);
-      final current = month == last;
-      var days = current ? null : kept[key];
-      // An empty month kept is asked again once a run: an older version
-      // kept a busy reply as one; not one the year report
-      // found with no trade. Kept empty, both exchanges
-      // were asked (`_fetchMonth`), so the mark is then trusted.
-      if (days != null &&
-          days.isEmpty &&
-          !noTrade.contains(key) &&
-          _rechecked.add('$code $key')) {
-        days = null;
-      }
-      if (days == null) {
-        days = await _fetchMonth(gateway, code, month.year, month.month);
-        if (days == null) return false;
-        if (!current) {
-          kept[key] = days;
-          changed = true;
-        }
-        // Days found: the month had trade after all, on the exchange the
-        // year report does not cover (TPEx), so its mark goes.
-        if (days.isNotEmpty && noTrade.remove(key)) changed = true;
-        read[key] = days;
-        onPartial?.call(line());
-      }
-      read[key] = days;
-      return true;
-    }
-
-    onPartial?.call(line());
-    var going = true;
-    for (final month in newest.take(dailyMonths)) {
-      if (!(going = await daily(month))) break;
-    }
-    // The older years, a request each, where a month has neither its
-    // days nor its figure, nor was found with no trade; TWSE's alone has a
-    // year report.
-    final older = newest.skip(dailyMonths).map(keyOf).toSet();
-    final years = <int>{
-      for (final month in newest.skip(dailyMonths))
-        if (kept[keyOf(month)] == null &&
-            figures[keyOf(month)] == null &&
-            !noTrade.contains(keyOf(month)))
-          month.year,
-    };
-    for (final year in going && !_otc.contains(code) ? years : const <int>{}) {
-      final result = await gateway.yearFigures(code, year);
-      final value = result.value;
-      if (value == null && result.state != MarketState.missing) {
-        // The run stops here, as at a month that cannot be read;
-        // noted, so a year report that keeps
-        // failing is seen rather than quietly costing a request a month.
-        ErrorLog.instance.record(
-          ErrorSteps.priceHistory,
-          // Exception to error data: a MarketState's name.
-          StateError('A TWSE year report could not be read: ${result.state}'),
-          StackTrace.current,
-        );
-        going = false;
-        break;
-      }
-      for (final figure in value ?? const <MonthFigure>[]) {
-        if (parseDecimal(figure.decimalPrice) case final price?) {
-          figures[YearMonth(figure.year, figure.month).toString()] = price;
-          changed = true;
-        }
-      }
-      // The year's older months it gave no figure for had no trade, such
-      // as those before the stock was listed: kept, so they are not asked
-      // again next run. Only from a report read now (or found missing),
-      // never from a stale copy standing in for one.
-      final current =
-          result.state == MarketState.available ||
-          result.state == MarketState.missing;
-      for (var m = 1; current && m <= 12; m++) {
-        final key = YearMonth(year, m).toString();
-        if (older.contains(key) && figures[key] == null && noTrade.add(key)) {
-          changed = true;
-        }
-      }
-      onPartial?.call(line());
-    }
-    if (going) {
-      for (final month in newest.skip(dailyMonths)) {
-        // A month TWSE's year report found with no trade is still asked
-        // once, as every month is: the month's fetch is what asks TPEx too,
-        // so a stock that moved from 上櫃 to 上市 keeps its older closes.
-        // Once kept empty, both exchanges said so,
-        // and it is not asked again. A mark an earlier
-        // build wrote without the month's fetch has no month kept, so it
-        // is asked here and mended.
-        final key = keyOf(month);
-        if (noTrade.contains(key) && (kept[key]?.isEmpty ?? false)) continue;
-        if (!await daily(month)) break;
-      }
-    }
-    final closes = [for (final month in months) ...?read[keyOf(month)]];
-    if (changed) await _write();
+    await _known.load();
+    final run = PriceHistoryRun(
+      gateway,
+      _known,
+      code,
+      from: from,
+      today: _today(),
+      onPartial: onPartial,
+    );
+    await run.read();
+    if (run.changed) await _known.write();
     if (await _source.keepPastCloses(
       code,
-      closes,
+      run.closes,
       reshapedBy: _holdings.reshapedBy,
     )) {
       _publish();
     }
-    return line();
-  }
-
-  Future<List<(DateTime, double)>?> _fetchMonth(
-    MarketDataGateway gateway,
-    String code,
-    int year,
-    int month,
-  ) async {
-    for (final otc in _otc.contains(code) ? [true, false] : [false, true]) {
-      final result = await gateway.monthCloses(code, year, month, otc: otc);
-      final value = result.value;
-      if (value != null && value.isNotEmpty) {
-        if (otc) _otc.add(code);
-        return [
-          for (final c in value)
-            if (parseDecimal(c.decimalPrice) case final price?)
-              (c.date.asUtcMidnight, price),
-        ];
-      }
-      // Only an exchange's own "no such data" lets the other be asked; a
-      // failure, or an old copy standing in for one, is no answer.
-      if (result.state != MarketState.missing) return null;
-    }
-    // Both exchanges said they have no trade of it that month: an empty
-    // month, kept.
-    return const [];
-  }
-
-  /// The empty months kept that this run has asked again, by code and
-  /// month.
-  final _rechecked = <String>{};
-
-  /// Keeps every code's finished months, sealed. A month whose days are
-  /// kept draws them, never its figure: the figure goes.
-  Future<void> _write() async {
-    for (final MapEntry(:key, :value) in _months.entries) {
-      _figures[key]?.removeWhere((month, _) => value.containsKey(month));
-    }
-    await kept?.write({
-      for (final MapEntry(:key, :value) in _months.entries)
-        key: (
-          otc: _otc.contains(key),
-          months: value,
-          figures: _figures[key] ?? const {},
-          noTrade: _noTrade[key] ?? const {},
-        ),
-    });
+    return run.line;
   }
 
   @override

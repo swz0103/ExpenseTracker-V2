@@ -29,6 +29,7 @@ void main() {
       'told to change', () {
     const unknown = Category.unknown('舊分類');
     expect((unknown.id, unknown.icon, unknown.place), ('', 'other', null));
+    expect((unknown.income, unknown.archived), (false, false));
     final c = Category('午餐', 'food', 1, id: 'c1', parent: 'p', place: 2);
     final moved = c.copyWith(name: '早餐', archived: true, place: 3);
     expect(
@@ -38,6 +39,20 @@ void main() {
     expect(c.copyWith(clearParent: true).parent, isNull);
     expect(c.withId('c2').id, 'c2');
     expect(c.withId('c2').name, '午餐');
+  });
+
+  test('a loan\'s own latest interest decides, though another loan\'s is '
+      'newer', () {
+    final entries = [
+      _paid('other', DateTime.utc(2026, 4, 20), '別的'),
+      _paid('mine', DateTime.utc(2026, 4, 10), '房貸利息'),
+    ];
+    Category? spending(String name) => Category(name, 'coins', 1);
+    String? under(String loan) =>
+        loanInterestCategory(spending, entries, loan: loan, today: today).name;
+    expect(under('mine'), '房貸利息');
+    expect(under('other'), '別的');
+    expect(under('third'), '別的');
   });
 
   test('a loan\'s interest goes under the category its latest interest '

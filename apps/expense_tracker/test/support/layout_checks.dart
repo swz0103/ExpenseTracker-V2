@@ -6,16 +6,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'accessibility_checks.dart';
+import 'ink_contrast.dart';
 import 'android_text_scale.dart';
 import 'places.dart';
 
+/// The places that show the start of a long message on purpose: 記一筆 with
+/// its other fields folded away, where a tap shows the note whole.
+const _excerpts = {'通知匣 讀不懂的'};
+
 /// Every page and tab, the panels in the middle of the screen and each
 /// page of 記一筆, on a small phone (320 dp), a common one (360 dp) and a
-/// large one (412 dp), with the text at 100%, 130% and 150%, and at
+/// large one (412 dp), with the text at 100%, 115%, 130% and 150%, and at
 /// Android's own 200% (AndroidTextScaler200), and in dark
 /// at 360 dp: nothing overflows, no words are drawn over other words, and
-/// none are shrunk to fit below six tenths of their size; and from
-/// 150% up, no word is cut short ([cutShort]); and no figure or date is
+/// none are shrunk to fit below six tenths of their size; and
+/// no word is cut short ([cutShort]); and no figure or date is
 /// broken across lines at any size ([wrapped]). Words
 /// running into each other, or a block too small for what it holds, is
 /// how a page breaks on a real phone though it looked right at one size.
@@ -28,12 +33,12 @@ import 'places.dart';
 /// accessibility_test.dart's rules as well, so the same look is not
 /// opened again for them: with [tapTargets], in
 /// light, its tap targets ([tapTargetFaults]); with [contrast], in each
-/// theme, its words on their grounds ([contrastFaults]). Each fault
+/// theme, its words on their grounds ([faintWords]). Each fault
 /// names the place and the rule.
 void layoutTests(
   double width, {
   List<bool> dark = const [false],
-  List<double> texts = const [1.0, 1.3, 1.5],
+  List<double> texts = const [1.0, 1.15, 1.3, 1.5],
   bool android200 = true,
   List<Place>? at,
   String what = '',
@@ -45,7 +50,7 @@ void layoutTests(
   for (final (text, dark) in [
     for (final dark in dark)
       for (final text in texts)
-        if (!dark || text != 1.3) (text, dark),
+        if (!dark || text == 1.0 || text == 1.5) (text, dark),
     // Android's own 200%, the largest the phone offers.
     if (android200) (2.0, false),
   ]) {
@@ -86,10 +91,10 @@ void layoutTests(
         for (final words in cutOff(tester)) {
           faults.add('$name: 「$words」 cut off by a box too small for it');
         }
-        // With large text a name, a date or a button's word read as
-        // 「飲…」 is a guess: the person who needs the text large reads
-        // by the words.
-        if (large) {
+        // A name, a date or a button's word read as 「飲…」 is a guess,
+        // most of all to the person who needs the text large. At the usual
+        // size the names and amounts [at] stretches may be cut.
+        if (large || at == null && !_excerpts.contains(name)) {
           for (final words in cutShort(tester)) {
             faults.add('$name: 「$words」 cut short with an ellipsis');
           }
@@ -103,16 +108,12 @@ void layoutTests(
           faults.add('$name: 「$words」 wraps onto a second line');
         }
         if (targets) {
-          for (final fault in await tapTargetFaults(
-            tester,
-            width: width,
-            place: name,
-          )) {
+          for (final fault in await tapTargetFaults(tester)) {
             faults.add('$name: tap targets: $fault');
           }
         }
         if (inks) {
-          for (final fault in await contrastFaults(tester)) {
+          for (final fault in await faintWords(tester)) {
             faults.add('$name: words below 4.5:1: $fault');
           }
         }

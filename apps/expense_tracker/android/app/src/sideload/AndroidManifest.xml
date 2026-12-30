@@ -5,4 +5,11 @@
          Google Play does not allow an app to update itself, so the play
          build carries neither this nor the update code. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <application>
+        <!-- How an update handed to Android ended (InstallSession.kt): only
+             the app's own PendingIntent reaches it. -->
+        <receiver
+            android:name=".InstallReceiver"
+            android:exported="false" />
+    </application>
 </manifest>

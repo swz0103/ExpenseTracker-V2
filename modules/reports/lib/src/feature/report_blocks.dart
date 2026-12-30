@@ -347,7 +347,8 @@ class ReportBlock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s1),
-          OneLine(value, style: _valueStyle),
+          // A shop's name too, on two lines rather than cut short.
+          OneLine(value, whole: true, style: _valueStyle),
           if (sub.isNotEmpty)
             OneLine(
               sub,

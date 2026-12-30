@@ -1,20 +1,16 @@
 import 'dart:async' show FutureOr;
-import 'dart:convert';
 
 import 'package:core/app_core.dart';
 import 'package:core/foundation_values.dart';
 import 'package:core/money/amount_parser.dart' show parseDecimal;
-import 'package:flutter/foundation.dart' show mapEquals;
-import 'package:domain/investments.dart'
-    show DoubtedFigure, doubtsStanding, takesFetched;
-import 'package:core/fx/dated_figures.dart'
-    show DatedFigures, FoundOn, MarketHistory;
+import 'package:core/fx/dated_figures.dart' show MarketHistory;
 import 'package:market/market_data.dart';
 import 'package:storage/storage.dart';
 
 import 'market_rows.dart';
 import '../models/models.dart';
 import 'codec/market_days.dart';
+import 'fetched_figures.dart';
 import 'rate_board_note.dart';
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
@@ -112,163 +108,30 @@ final class MarketSync {
     if (gateway == null) return false;
     final board = boardOrNoted(await gateway.rates());
     if (board == null) return false;
-    final quoted = {
-      for (final MapEntry(key: code, value: rate) in board.rates.entries)
-        code: rate.numerator / rate.denominator,
-    };
-    final boardDay = board.asOf.asUtcMidnight;
     return _whenQuiet(() {
       final kept = readMarketRows(marketRowsOf(_store));
-      // A rate too far from the one kept is doubted unless there is
-      // reason to take it (found again, or the one kept old): the
-      // one kept stays, the doubted one is kept to weigh the next fetch
-      // by, and the doubt is noted; buying and selling alike.
-      final doubted = <String>{};
-      final dated = datedOfMarket(kept);
-      final days = MarketDayWrites(kept.history);
-      final onBoard = BusinessDate.of(boardDay);
-      (Map<String, double>, Map<String, DoubtedFigure>) sane(
-        MarketSeries series,
-        Map<String, double> quotes,
-        Map<String, double> before,
-        Map<String, DoubtedFigure> doubtedBefore,
-      ) {
-        final taken = <String, double>{};
-        // As for closes: a doubt of a code not on this board is kept to
-        // weigh its next fetch by, until it is too old to.
-        final held = doubtsStanding(doubtedBefore, boardDay);
-        for (final MapEntry(key: code, value: rate) in quotes.entries) {
-          final was = before[code];
-          // Weighed against the rate kept for the board's day, or the
-          // nearest day before it, else the latest kept.
-          final against = _weighedAgainst(
-            series.of(dated),
-            code,
-            onBoard,
-            latest: was,
-            latestOn: kept.ratesOn,
-          );
-          if (takesFetched(
-            kept: against.figure,
-            fetched: rate,
-            keptDaysAgo: switch (against.on) {
-              final on? => boardDay.difference(on).inDays,
-              null => null,
-            },
-            doubtedBefore: held[code]?.figure,
-          )) {
-            taken[code] = rate;
-            held.remove(code);
-            // Kept for the board's day; the rate it replaces is
-            // kept for its own day first.
-            days.keep(
-              series,
-              code,
-              onBoard,
-              rate,
-              kept: was,
-              keptOn: switch (kept.ratesOn) {
-                final on? => BusinessDate.of(on),
-                null => null,
-              },
-            );
-          } else {
-            doubted.add(code);
-            if (rate.isFinite && rate > 0) {
-              held[code] = (figure: rate, day: boardDay);
-            }
-            if (was != null) taken[code] = was;
-          }
-        }
-        return (taken, held);
-      }
-
-      final (fetched, heldBuying) = sane(
-        MarketSeries.buying,
-        quoted,
-        kept.rates,
-        kept.doubtedRates,
-      );
-      final (selling, heldSelling) = sane(
-        MarketSeries.selling,
-        quoted,
-        kept.sellRates,
-        kept.doubtedSellRates,
-      );
-      doubtfulRates = List.unmodifiable(doubted);
-      if (doubted.isNotEmpty) {
-        ErrorLog.instance.record(
-          ErrorSteps.doubtfulQuote,
-          StateError('${doubted.length} rates set aside'),
-        );
-      }
-      final keptDays = carryLeftOut(kept, quoted, quoted, fetched, selling);
-      final ratesMoved =
-          !mapEquals(fetched, kept.rates) ||
-          !mapEquals(selling, kept.sellRates);
-      final dayRows = days.rows;
-      if (fetched.isEmpty ||
-          (!ratesMoved &&
-              dayRows.isEmpty &&
-              mapEquals(heldBuying, kept.doubtedRates) &&
-              mapEquals(heldSelling, kept.doubtedSellRates))) {
-        return false;
-      }
+      final fetched = FetchedRates(kept, board);
+      doubtfulRates = List.unmodifiable(fetched.doubted);
+      _noteDoubted(fetched.doubted.length, 'rates');
+      if (!fetched.changed) return false;
       // Fetched, not changed by the person: no new backup is due for it.
-      // The board's day moves only with a rate taken: the day the rates
-      // kept are of.
       // Each day's rates beside them, in the same write.
       _store.write((w) {
-        w.put(
-          _market,
-          'rates',
-          jsonEncode({
-            'asOf': ratesMoved || kept.ratesOn == null
-                ? '${board.asOf}'
-                : '${BusinessDate.of(kept.ratesOn!)}',
-            'rates': fetched,
-            'sell': selling,
-            if (keptDays.isNotEmpty) 'days': keptDays,
-            ..._doubtsJson('doubted', heldBuying),
-            ..._doubtsJson('doubtedSell', heldSelling),
-          }),
-        );
-        dayRows.forEach((id, body) => w.put(_market, id, body));
+        w.put(_market, 'rates', fetched.ratesRow);
+        fetched.dayRows.forEach((id, body) => w.put(_market, id, body));
       }, counts: false);
-      return ratesMoved;
+      return fetched.moved;
     });
   }
 
-  /// What a figure fetched for [day] is weighed against:
-  /// the one [dated] keeps for that day or the nearest day before it,
-  /// with its day, else the [latest] kept, of [latestOn]; and the
-  /// day after whose splits it is a price of the shares before
-  /// (`sharesAfter`): its own day, or, fetched on a later day as
-  /// [fetched] names it, the day before that.
-  static ({double? figure, DateTime? on, DateTime? sharesAfter})
-  _weighedAgainst(
-    DatedFigures dated,
-    String key,
-    BusinessDate day, {
-    required double? latest,
-    required DateTime? latestOn,
-    Map<BusinessDate, BusinessDate> fetched = const {},
-  }) => switch (dated.on(key, day)) {
-    (
-      :final figure,
-      of: final of?,
-      found: FoundOn.theDay || FoundOn.earlierDay,
-    ) =>
-      (
-        figure: figure,
-        on: of.asUtcMidnight,
-        sharesAfter: switch (fetched[of]) {
-          final later? => later.addDays(-1).asUtcMidnight,
-          null => of.asUtcMidnight,
-        },
-      ),
-    _ => (figure: latest, on: latestOn, sharesAfter: latestOn),
-  };
+  void _noteDoubted(int count, String what) {
+    if (count == 0) return;
+    ErrorLog.instance.record(
+      ErrorSteps.doubtfulQuote,
+      // Exception to error data: how many, and this file's own word.
+      StateError('$count $what set aside'),
+    );
+  }
 
   /// The codes the last [refreshQuotes] found no close for, with none
   /// kept from before: quoted by neither exchange. One with a close kept
@@ -282,23 +145,6 @@ final class MarketSync {
   /// No splits, stock dividends or reductions after any day: shares as
   /// they were (the default of [refreshQuotes] and [keepPastCloses]).
   static double? neverReshaped(String code, DateTime? day) => null;
-
-  /// [doubts] as kept in a market row: the figures under [field], their
-  /// days under [field]`On` (marketFrom); nothing when there are none.
-  static Map<String, Object> _doubtsJson(
-    String field,
-    Map<String, DoubtedFigure> doubts,
-  ) => {
-    if (doubts.isNotEmpty) ...{
-      field: {
-        for (final MapEntry(:key, :value) in doubts.entries) key: value.figure,
-      },
-      '${field}On': {
-        for (final MapEntry(:key, :value) in doubts.entries)
-          key: value.day.toIso8601String(),
-      },
-    },
-  };
 
   /// The codes whose close the last [refreshQuotes] doubted: more
   /// than `doubtfulMoveFactor` times away from the one kept. The one kept
@@ -414,172 +260,44 @@ final class MarketSync {
     final gateway = _gateway;
     if (gateway == null) return false;
     final kept = await _whenQuiet(() => readMarketRows(marketRowsOf(_store)));
-    final prices = {...kept.prices};
-    final moves = {...kept.moves};
-    final names = {...kept.names};
-    final days = {...kept.days};
-    final dated = datedOfMarket(kept).closes;
-    final closesByDay = MarketDayWrites(kept.history);
-    final today = _today();
-    // The market's day: a close is ahead of Taipei's today, not the
-    // phone's, so one fetched abroad west of Taipei is not refused.
-    final marketToday = _marketDay().asUtcMidnight;
-    // A doubt too old to weigh a fetch by is let go of.
-    final doubtedBefore = doubtsStanding(kept.doubtedCloses, today);
-    var quotedOn = kept.quotedOn;
-    var changed = doubtedBefore.length != kept.doubtedCloses.length;
-    final missed = <String>[];
-    final doubted = <String>[];
-    var offline = false;
+    final fetched = FetchedCloses(
+      kept,
+      today: _today(),
+      marketToday: _marketDay().asUtcMidnight,
+      reshapedBy: reshapedBy,
+    );
     // Every code asked at once: the exchanges' day lists are fetched once
     // and shared, and a code looked for on TPEx or in the month report
     // does not hold up the others.
     final asked = codes.toList();
     final closes = await Future.wait([
-      for (final code in asked) _closeOf(gateway, code, prices),
+      for (final code in asked) _closeOf(gateway, code, kept.prices),
     ]);
     for (final (i, code) in asked.indexed) {
       final (:close, :failed) = closes[i];
-      final price = close == null ? null : parseDecimal(close.decimalPrice);
-      if (close == null || price == null) {
-        // The exchanges out of reach: said once for all, not per code.
-        // No trade today with a close kept: the kept one stands, nothing
-        // to say. Only a code with neither is not found.
-        if (failed) {
-          offline = true;
-        } else if (!prices.containsKey(code)) {
-          missed.add(code);
-        }
-        continue;
-      }
-      final day = close.asOf.asUtcMidnight;
-      // A close dated after today is no close; one too far from the one
-      // kept is doubted. Either way the one kept stays, with its
-      // day, and the day the holdings are quoted on does not move for it.
-      if (day.isAfter(marketToday)) {
-        missed.add(code);
-        continue;
-      }
-      final keptOn = days[code];
-      // Weighed against the close kept for its day, or the nearest day
-      // before it, else the latest kept.
-      final against = _weighedAgainst(
-        dated,
-        code,
-        BusinessDate.of(day),
-        latest: prices[code],
-        latestOn: keptOn,
-        fetched: kept.history.closesFetched[code] ?? const {},
-      );
-      if (!takesFetched(
-        kept: against.figure,
-        fetched: price,
-        keptDaysAgo: switch (against.on) {
-          final on? => day.difference(on).inDays,
-          null => null,
-        },
-        doubtedBefore: doubtedBefore[code]?.figure,
-        reshapedBy: reshapedBy(code, against.sharesAfter),
-      )) {
-        doubted.add(code);
-        // Kept to weigh the next fetch by, with its day.
-        final doubt = (figure: price, day: day);
-        if (doubtedBefore[code] != doubt && price.isFinite && price > 0) {
-          doubtedBefore[code] = doubt;
-          changed = true;
-        }
-        continue;
-      }
-      if (doubtedBefore.remove(code) != null) changed = true;
-      // Kept for its day; the close it replaces is kept for its own
-      // day first.
-      closesByDay.keep(
-        MarketSeries.closes,
-        code,
-        BusinessDate.of(day),
-        price,
-        kept: prices[code],
-        keptOn: keptOn == null ? null : BusinessDate.of(keptOn),
-        fetchedOn: BusinessDate.of(marketToday),
-      );
-      if (quotedOn == null || day.isAfter(quotedOn)) {
-        quotedOn = day;
-        changed = true;
-      }
-      if (days[code] != day) {
-        days[code] = day;
-        changed = true;
-      }
-      final move = parseDecimal(close.decimalChange ?? '');
-      final name = close.name;
-      if (prices[code] == price &&
-          moves[code] == move &&
-          (name == null || names[code] == name)) {
-        continue;
-      }
-      prices[code] = price;
-      if (move == null) {
-        moves.remove(code);
-      } else {
-        moves[code] = move;
-      }
-      if (name != null) names[code] = name;
-      changed = true;
+      fetched.take(code, close, failed: failed);
     }
-    unquoted = List.unmodifiable(missed);
-    exchangesUnreachable = offline;
-    doubtfulCloses = List.unmodifiable(doubted);
-    if (doubted.isNotEmpty) {
-      ErrorLog.instance.record(
-        ErrorSteps.doubtfulQuote,
-        StateError('${doubted.length} closes set aside'),
-      );
+    fetched.settled();
+    unquoted = List.unmodifiable(fetched.missed);
+    exchangesUnreachable = fetched.offline;
+    doubtfulCloses = List.unmodifiable(fetched.doubted);
+    _noteDoubted(fetched.doubted.length, 'closes');
+    if (fetched.changed || fetched.byDay.rows.isNotEmpty) {
+      await _whenQuiet(() => _store.write(_closesInto(fetched), counts: false));
     }
-    // A day kept from before that is after today (written by an earlier
-    // version) is let go of: the holdings are quoted on no day ahead.
-    if (quotedOn != null && quotedOn.isAfter(marketToday)) {
-      quotedOn = null;
-      for (final day in days.values) {
-        if (!day.isAfter(marketToday) &&
-            (quotedOn == null || day.isAfter(quotedOn))) {
-          quotedOn = day;
-        }
-      }
-      changed = true;
-    }
-    final typed = typedLeft(kept.typed, prices, days);
-    final typedGone = typed.length != kept.typed.length;
-    if (typedGone) changed = true;
-    final dayRows = closesByDay.rows;
-    if (changed || dayRows.isNotEmpty) {
-      await _whenQuiet(
-        () => _store.write((w) {
-          if (typedGone) w.put(typedShelf, typedRow, typedJson(typed));
-          // Each day's closes beside them, in the same write, over
-          // the rows as kept now: a board kept since this read stays.
-          closesByDay
-              .rowsOver((id) => _store.row(_market, id)?.body, {
-                MarketSeries.closes,
-              })
-              .forEach((id, body) => w.put(_market, id, body));
-          w.put(
-            _market,
-            'quotes',
-            jsonEncode({
-              'prices': prices,
-              'moves': moves,
-              'names': names,
-              'days': {
-                for (final MapEntry(:key, :value) in days.entries)
-                  key: value.toIso8601String(),
-              },
-              'on': ?quotedOn?.toIso8601String(),
-              ..._doubtsJson('doubted', doubtedBefore),
-            }),
-          );
-        }, counts: false),
-      );
-    }
-    return changed;
+    return fetched.changed;
   }
+
+  /// Writes the latest closes of [fetched], each day's beside them in the
+  /// same write, over the rows as kept now: a board kept since this read
+  /// stays.
+  void Function(RowWriter w) _closesInto(FetchedCloses fetched) => (w) {
+    if (fetched.typedGone) {
+      w.put(typedShelf, typedRow, typedJson(fetched.typed));
+    }
+    fetched.byDay
+        .rowsOver((id) => _store.row(_market, id)?.body, {MarketSeries.closes})
+        .forEach((id, body) => w.put(_market, id, body));
+    w.put(_market, 'quotes', fetched.quotesRow);
+  };
 }

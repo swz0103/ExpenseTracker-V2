@@ -42,11 +42,20 @@ void main() {
       reads++;
       return [
         for (final (:folder, :withPhotos) in places)
-          (File('${folder.path}/記帳本-${++written}.etbk')
-              ..parent.createSync(recursive: true))
-            ..writeAsStringSync(
-              'backup $revision${withPhotos ? ' with photos' : ''}',
-            ),
+          (
+            file:
+                (File('${folder.path}/記帳本-${++written}.etbk')
+                    ..parent.createSync(recursive: true))
+                  ..writeAsStringSync(
+                    'backup $revision${withPhotos ? ' with photos' : ''}',
+                  ),
+            photos: [
+              if (withPhotos) ...[
+                (name: 'r1.etr', length: 40),
+                (name: 'r2.etr', length: 7),
+              ],
+            ],
+          ),
       ];
     },
     revision: () => revision,
@@ -85,9 +94,14 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 6,
+      'v': 7,
       'file': '記帳本-1.etbk',
       'photos': true,
+      // For the job to add: the file only names them.
+      'photoFiles': [
+        ['r1.etr', 40],
+        ['r2.etr', 7],
+      ],
       'drivePhotos': false,
       'revision': 1,
       'ledger': 'ledger-one',
@@ -105,7 +119,7 @@ void main() {
         'phonePrefix': '記帳本-ledger-',
         'suffix': '.etbk',
         'driveFolder': '記帳本備份',
-        'readable': [3, 4, 5],
+        'readable': [3, 4, 5, 6],
       },
     });
     // Unchanged: not written again.
@@ -122,12 +136,12 @@ void main() {
     final box = outbox();
     expect(await box.prepare(), isTrue);
     final old = ready()
-      ..['v'] = 5
-      ..remove('photos');
+      ..['v'] = 6
+      ..remove('photoFiles');
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isTrue);
-    expect(ready()['v'], 6);
-    expect(ready()['photos'], isTrue);
+    expect(ready()['v'], 7);
+    expect(ready()['photoFiles'], hasLength(2));
     expect(backups(), ['記帳本-2.etbk']);
     expect(await box.prepare(), isFalse);
   });
@@ -153,8 +167,11 @@ void main() {
         // An edit kept between asking the revision and writing.
         revision++;
         return [
-          File('${folder.path}/記帳本-$revision.etbk')
-            ..writeAsStringSync('backup $revision'),
+          (
+            file: File('${folder.path}/記帳本-$revision.etbk')
+              ..writeAsStringSync('backup $revision'),
+            photos: const [],
+          ),
         ];
       },
       revision: () => revision,
@@ -408,6 +425,7 @@ void main() {
       File('${folder().path}/${json['file']}').readAsStringSync(),
       'backup 1',
     );
+    expect(json['photoFiles'], isEmpty);
   });
 
   group('the backup waiting is written again', () {

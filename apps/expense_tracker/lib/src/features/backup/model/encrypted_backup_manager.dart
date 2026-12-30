@@ -148,13 +148,16 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     }
   }
 
-  /// Writes a backup into each folder of [places], with the receipt
-  /// photos where asked, from one read of the book,
-  /// and leaves them there: for the background job to deliver
-  /// (outbox.dart), the copy for Android's own backup among them.
+  /// Writes a backup into each folder of [places] from one read of the
+  /// book, and leaves them there: for the background job to deliver
+  /// (outbox.dart), the copy for Android's own backup among them. The
+  /// receipt photos, where asked, are only named in it: they stay as they
+  /// are kept, and are read as it is delivered, so leaving the app never
+  /// writes them again.
   @override
-  Future<List<File>> writeInto(List<BackupPlace> places) =>
-      _oneAtATime(() => _writeNow(places, name: _backupName));
+  Future<List<BackupLeft>> writeInto(List<BackupPlace> places) => _oneAtATime(
+    () => _writeNow(places, name: _backupName, photosLater: true),
+  );
 
   @override
   Future<bool> exportFile(String name, String text) =>
@@ -213,13 +216,15 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     String name = _backupName,
   }) async => (await _oneAtATime(
     () => _writeNow([(folder: folder, withPhotos: withPhotos)], name: name),
-  )).single;
+  )).single.file;
 
   /// A backup into each of [places] from one read of the book, to be
-  /// called only while no other backup is written.
-  Future<List<File>> _writeNow(
+  /// called only while no other backup is written; the photos in it, or
+  /// only named ([photosLater]).
+  Future<List<BackupLeft>> _writeNow(
     List<BackupPlace> places, {
     required String name,
+    bool photosLater = false,
   }) async {
     final now = AppClock.now();
     final named = await backupFilesIn(
@@ -234,21 +239,36 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     while (store.busyApart) {
       await store.idle;
     }
+    final photos = [
+      for (final place in places)
+        place.withPhotos ? _receipts() : const <String, File>{},
+    ];
     try {
       await LedgerBackup.writeAll(
         store: store,
         keys: _vault.keys,
         targets: [
-          for (final (i, place) in places.indexed)
+          for (final (i, n) in named.indexed)
             BackupTarget(
-              file: named[i].part,
+              file: n.part,
               backupId: PublicId.generate().value,
-              files: place.withPhotos ? _receipts() : const {},
+              files: photos[i],
+              filesLater: photosLater,
             ),
         ],
         createdAt: now,
       );
-      return [for (final n in named) await n.part.rename(n.file.path)];
+      return [
+        for (final (i, n) in named.indexed)
+          (
+            file: await n.part.rename(n.file.path),
+            photos: [
+              if (photosLater)
+                for (final MapEntry(:key, :value) in photos[i].entries)
+                  (name: key, length: value.lengthSync()),
+            ],
+          ),
+      ];
     } on Object {
       for (final (:part, file: _) in named) {
         if (part.existsSync()) part.deleteSync();
@@ -313,33 +333,12 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   /// when none was due.
   Future<String?> backUpIfDue({Duration every = BackupRules.own}) async {
     final now = AppClock.now();
-    final kept = <KeptBackup<File>>[];
-    // The last taken, of those not taken after now.
+    final kept = await readBackups(_backups(), LedgerBackup.readHeader);
+    // The last taken, of those read and not taken after now.
     KeptBackup<File>? last;
-    for (final file in _backups()) {
-      try {
-        final header = await LedgerBackup.readHeader(file);
-        final backup = (
-          item: file,
-          revision: header.revision,
-          at: header.createdAt,
-          lineage: header.lineage,
-        );
-        kept.add(backup);
-        if (!backup.at.isAfter(now) &&
-            (last == null || backup.at.isAfter(last.at))) {
-          last = backup;
-        }
-      } on Object catch (error, stack) {
-        // Unreadable: no backup to wait for, and let go as the others.
-        ErrorLog.instance.record(ErrorSteps.backupHeader, error, stack);
-        kept.add((
-          item: file,
-          revision: null,
-          at: file.lastModifiedSync(),
-          lineage: null,
-        ));
-      }
+    for (final backup in kept) {
+      if (backup.revision == null || backup.at.isAfter(now)) continue;
+      if (last == null || backup.at.isAfter(last.at)) last = backup;
     }
     final due = BackupRules.due(
       last?.at,
@@ -392,7 +391,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     final written = await _writeNow([
       (folder: exports, withPhotos: false),
     ], name: _backupName);
-    await placeCloudCopy(written.single);
+    await placeCloudCopy(written.single.file);
     return true;
   });
 

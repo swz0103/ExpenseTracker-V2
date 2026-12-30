@@ -133,6 +133,10 @@ jobs:
       - name: The SQLite prebuilt fetcher
         # Offline: a file whose sha256 does not match is never kept.
         run: python3 tooling/sqlite3_prebuilt/test_prefetch.py
+      - name: The backup reader that does without the app
+        # On the backup each version kept, by the standard library alone: a
+        # change of the format this program does not follow fails here.
+        run: python3 tooling/backup_reader/test_read_backup.py
       - name: Coverage floors
         # Line coverage the tests above wrote (coverage/lcov.info of each
         # package) must not fall below tooling/coverage_floors.json.

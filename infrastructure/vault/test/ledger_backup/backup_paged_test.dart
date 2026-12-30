@@ -10,9 +10,10 @@ import 'package:vault/ledger_backup.dart';
 
 final codec = KeyringCodec(kdf: PasswordKdf.insecureForTests);
 
-/// The header and every chunk of [file], opened with [keys]: what a
-/// reader of any version reads.
-Future<(Map<String, Object?>, List<Object?>)> opened(
+/// The header and every chunk of [file], opened with [keys], as a reader
+/// made without this app would; and the frames left in the plain after
+/// the last chunk (version 6).
+Future<(Map<String, Object?>, List<Object?>, List<Uint8List>)> opened(
   File file,
   UnlockedKeyring keys,
 ) async {
@@ -28,7 +29,9 @@ Future<(Map<String, Object?>, List<Object?>)> opened(
   final digest = (await Sha256().hash(frames.first)).bytes;
   final key = SecretKey(keys.backupKey(header['backupEpoch']! as int));
   final chunks = <Object?>[];
-  for (final (i, frame) in frames.skip(1).indexed) {
+  final spare = frames.indexWhere((f) => '$f' == '${frames.first}', 1);
+  final sealed = frames.sublist(1, spare == -1 ? null : spare);
+  for (final (i, frame) in sealed.indexed) {
     final plain = await AesGcm.with256bits().decrypt(
       SecretBox(
         frame.sublist(12, frame.length - 16),
@@ -44,12 +47,11 @@ Future<(Map<String, Object?>, List<Object?>)> opened(
     );
     chunks.add(jsonDecode(utf8.decode(gzip.decode(plain))));
   }
-  return (header, chunks);
+  return (header, chunks, frames.sublist(1 + sealed.length));
 }
 
-/// A backup read a page at a time,
-/// and written to several files from one read, is the format every
-/// version since 5 reads, and a backup written before it still restores.
+/// A backup read a page at a time, and written to several files from one
+/// read; and one written by an older version still restores.
 void main() {
   late Directory directory;
   late UnlockedKeyring keys;
@@ -114,12 +116,13 @@ void main() {
     });
   });
 
-  test('a backup read a page at a time holds the same chunks as one read '
-      'whole before: an older version reads it as it read its own', () async {
+  test('a backup holds the chunks of records an older version wrote; its '
+      'last chunk names the files, which follow a spare header', () async {
     final store = fixtureBook();
     addTearDown(store.close);
+    final box = await FileBox.derive(keys, FileBox.receipts);
     final photo = File('${directory.path}/r1.etr')
-      ..writeAsBytesSync([5, 6, 7, 8]);
+      ..writeAsBytesSync(await box.seal('r1.etr', [5, 6, 7, 8]));
     final file = File('${directory.path}/now.etbk');
     await LedgerBackup.write(
       store: store,
@@ -130,20 +133,64 @@ void main() {
       chunkSize: 3,
       files: {'r1.etr': photo},
     );
-    final (before, beforeChunks) = await opened(fixture, keys);
-    final (now, nowChunks) = await opened(file, keys);
-    // The header: the same keys, version 5 (read by every version since
-    // 5, BackupHeader.readable), the same facts of the book; only the
-    // book's lineage, at the end of the id, is its own.
+    final (before, beforeChunks, _) = await opened(fixture, keys);
+    final (now, nowChunks, plain) = await opened(file, keys);
+    // The header: the same keys and facts of the book; only the book's
+    // lineage, at the end of the id, is its own.
     expect(now.keys, before.keys);
-    expect(now['version'], 5);
+    expect(now['version'], 6);
     for (final key in ['rows', 'revision', 'book', 'layout', 'createdAt']) {
       expect(now[key], before[key], reason: key);
     }
     expect('${now['backupId']}', startsWith('fixture~'));
-    // Every chunk the same, in the same order: records, photo, totals.
-    expect(nowChunks, beforeChunks);
-    expect(nowChunks, hasLength(5));
+    // Nine records in three chunks, the same as before, then the totals;
+    // the magic, nonce and tag of a sealed file add 34 to its 4 bytes.
+    expect(nowChunks.sublist(0, 3), beforeChunks.sublist(0, 3));
+    expect(nowChunks.sublist(3), [
+      {
+        'type': 'end',
+        'chunks': 3,
+        'rows': 9,
+        'files': [
+          ['r1.etr', 38],
+        ],
+      },
+    ]);
+    // The spare header, and the photo as it is kept.
+    expect(plain, hasLength(2));
+    expect(jsonDecode(utf8.decode(plain.first)), now);
+    expect(plain.last, photo.readAsBytesSync());
+  });
+
+  test('a file an older version cut into pieces comes back whole', () async {
+    // Nine records, and two photos sealed again in pieces of 1,500 bytes:
+    // 5,034 bytes in four, 37 in one.
+    final pieces = File('test/ledger_backup/fixtures/v5-pieces.etbk');
+    final header = await LedgerBackup.readHeader(pieces);
+    expect(header.version, 5);
+    final own = await codec.unlockWithPassphrase(
+      header.keyring,
+      'fixture passphrase',
+    );
+    final into = open();
+    addTearDown(into.close);
+    final files = <String, List<int>>{};
+    final loss = await LedgerBackup.restore(
+      file: pieces,
+      keys: own,
+      into: into,
+      onFile: (name, bytes) async => files[name] = bytes,
+    );
+    expect(loss.isNone, isTrue);
+    expect(into.count, 9);
+    expect(files.map((name, bytes) => MapEntry(name, bytes.length)), {
+      'big.etr': 5034,
+      'small.etr': 37,
+    });
+    final box = await FileBox.derive(own, FileBox.receipts);
+    for (final MapEntry(:key, :value) in files.entries) {
+      expect(await box.opens(key, value), isTrue, reason: key);
+    }
   });
 
   test('records across pages are cut into chunks as before, and come '
@@ -165,7 +212,7 @@ void main() {
       chunkSize: 300,
     );
     expect(header.rows, 2500);
-    final (_, chunks) = await opened(file, keys);
+    final (_, chunks, _) = await opened(file, keys);
     // Pages of 1,000 read, chunks of 300 made across them: nine chunks,
     // the last of 100, then the totals.
     expect(
@@ -175,7 +222,12 @@ void main() {
       ],
       [...List.filled(8, 300), 100],
     );
-    expect(chunks.last, {'type': 'end', 'chunks': 9, 'rows': 2500});
+    expect(chunks.last, {
+      'type': 'end',
+      'chunks': 9,
+      'rows': 2500,
+      'files': <Object?>[],
+    });
     final into = open();
     addTearDown(into.close);
     await LedgerBackup.restore(file: file, keys: keys, into: into);
@@ -189,8 +241,9 @@ void main() {
       'each with its own photos, the same records in each', () async {
     final store = fixtureBook();
     addTearDown(store.close);
+    final box = await FileBox.derive(keys, FileBox.receipts);
     final photo = File('${directory.path}/r1.etr')
-      ..writeAsBytesSync([5, 6, 7, 8]);
+      ..writeAsBytesSync(await box.seal('r1.etr', [5, 6, 7, 8]));
     final withPhotos = File('${directory.path}/with.etbk');
     final without = File('${directory.path}/without.etbk');
     final headers = await LedgerBackup.writeAll(

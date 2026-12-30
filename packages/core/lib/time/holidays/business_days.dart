@@ -109,6 +109,25 @@ final class HolidayCalendar {
     },
   );
 
+  /// This calendar with the years of [more] it does not know itself: a
+  /// year both know stays as it is here.
+  HolidayCalendar withYearsOf(HolidayCalendar more) {
+    bool unknown(BusinessDate day) => !years.contains(day.year);
+    return HolidayCalendar(
+      years: {...years, ...more.years},
+      holidays: {
+        ...holidays,
+        for (final MapEntry(:key, :value) in more.holidays.entries)
+          if (unknown(key)) key: value,
+      },
+      workdays: {
+        ...workdays,
+        for (final MapEntry(:key, :value) in more.workdays.entries)
+          if (unknown(key)) key: value,
+      },
+    );
+  }
+
   BusinessDayAnswer<BusinessDate> _walk(
     BusinessDate date,
     int step,

@@ -56,6 +56,7 @@ dart run tooling/rules/bin/check.dart --update
 | `B10-group-digits` | 在顯示層（`design_system/display/`、`shown_amounts.dart`）以外用 `groupDigits(` 自己排數字，而不是用 `money`／`moneyIn`／`shares` |
 | `D2-no-part` | 使用 `part`／`part of` 把一個函式庫拆成多個檔 |
 | `D3-function-length` | 程式（任何 `lib/`）的函式、方法或建構子超過 80 行，旁邊又沒寫 `// Exception to function length: <原因>`（導入時已超過的記在基線，只准變少） |
+| `D4-function-branches` | 程式（任何 `lib/`）的函式、方法或建構子有超過 30 條路：1 加上每個 `if`、迴圈、`catch`、`?:`、`&&`、`||`、`??`；一個 `switch` 不管幾個 case 都只算 1（那是對照表，長度由 D3 管） |
 | `E1-catch-handled` | `catch` 之後既沒重拋、也沒記錄，把錯誤吞掉 |
 | `E2-error-records` | 錯誤紀錄（`ErrorLog.instance.record`、`log.record`、模組的 `looks.record`）的標籤直接寫字串，而不是用 `ErrorSteps` 或模組自己的常數；或在 `catch` 裡記錄卻沒帶上 `catch (error, stack)` 的 stack |
 | `C1-tests-exist` | core／domain 的檔案、`packages/ledger/*/lib` 的每個檔案、或某個功能，完全沒有對應的測試檔 |

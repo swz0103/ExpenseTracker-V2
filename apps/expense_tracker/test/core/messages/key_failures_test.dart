@@ -104,6 +104,7 @@ void main() {
       expect(passwordRule, '至少 8 個字，不能全是數字');
       expect(passwordRefusal('1234567'), '至少要 8 個字');
       expect(passwordRefusal('12345678'), '不能全是數字，請加上文字或符號');
+      expect(passwordRefusal('qwer1234'), '太多人用，很容易猜到，請換一個');
       expect(passwordRefusal('apple pie'), isNull);
     });
 

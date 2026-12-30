@@ -100,6 +100,12 @@ void main() {
       expect(merged.parts, isEmpty);
       expect(merged.category, '食');
     });
+    test('a split under another category keeps its other parts', () {
+      final split = _entry(EntryType.expense, parts: [('餐飲', 600), ('衣', 400)]);
+      final moved = split.withCategory('食');
+      expect(moved.category, '食');
+      expect(moved.parts, [('食', 600), ('衣', 400)]);
+    });
     test('a group, an id and an amount of its own', () {
       final e = _entry(EntryType.expense).inGroup('g', id: 'f', amount: 1);
       expect((e.group, e.id, e.amount), ('g', 'f', 1));

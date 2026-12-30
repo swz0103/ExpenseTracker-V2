@@ -1,8 +1,12 @@
+import 'package:design/components.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'accessibility_checks.dart';
+import 'ink_contrast.dart';
 import 'layout_checks.dart';
 import 'places.dart';
 
@@ -101,5 +105,128 @@ void main() {
   testWidgets('a short word on one line in two fonts does not', (tester) async {
     await lay(tester, const Text('餘額 12'), width: 200);
     expect(wrapped(tester), isEmpty);
+  });
+
+  group('what is too small to tap', () {
+    Future<List<String>> small(WidgetTester tester, List<Widget> rows) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Material(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: Space.s8),
+              children: rows,
+            ),
+          ),
+        ),
+      );
+      final found = smallTargets(tester);
+      semantics.dispose();
+      return found;
+    }
+
+    Widget cell(String name, {double? width, double height = 48}) => InkWell(
+      onTap: () {},
+      child: SizedBox(width: width, height: height, child: Text(name)),
+    );
+
+    testWidgets('a row as wide as its list counts, though Flutter\'s own '
+        'check leaves out what touches an edge', (tester) async {
+      expect(await small(tester, [cell('太矮', height: 43)]), [
+        '「太矮」 (800.0 × 43.0)',
+      ]);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    });
+
+    testWidgets('48 dp does not', (tester) async {
+      expect(await small(tester, [cell('剛好')]), isEmpty);
+    });
+
+    Widget week(List<String> names, double width, {double height = 48}) => Row(
+      children: [
+        for (final name in names) cell(name, width: width, height: height),
+      ],
+    );
+
+    testWidgets('a day of a week seven across may be narrower, not lower, and '
+        'nothing else may', (tester) async {
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      expect(await small(tester, [week(days, 40)]), isEmpty);
+      expect(await small(tester, [week(days, 40, height: 44)]), hasLength(7));
+      expect(await small(tester, [week(days, 20)]), hasLength(7));
+      expect(
+        await small(tester, [
+          week(['現金', '銀行', '支付', '信用', '證券', '貸款', '更多'], 40),
+        ]),
+        hasLength(7),
+      );
+    });
+  });
+
+  group('words too faint to read', () {
+    Future<List<String>> faint(WidgetTester tester, Widget child) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Material(
+            color: AppColors.paper,
+            child: Center(child: child),
+          ),
+        ),
+      );
+      // A button fades from one look to the next.
+      await tester.pumpAndSettle();
+      return faintWords(tester);
+    }
+
+    const grey = TextStyle(color: AppColors.faint);
+
+    testWidgets('one line of a card read out as a whole counts', (
+      tester,
+    ) async {
+      final found = await faint(
+        tester,
+        MergeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Text('餘額 12,500'),
+              Text('看不清楚', style: grey),
+            ],
+          ),
+        ),
+      );
+      expect(found, hasLength(1));
+      expect(found.single, contains('看不清楚'));
+    });
+
+    testWidgets('so do the words of a button that cannot be pressed', (
+      tester,
+    ) async {
+      final found = await faint(
+        tester,
+        FilledButton(
+          onPressed: null,
+          style: FilledButton.styleFrom(
+            disabledForegroundColor: AppColors.faint,
+            disabledBackgroundColor: AppColors.surface,
+          ),
+          child: const Text('儲存'),
+        ),
+      );
+      expect(found, hasLength(1));
+      expect(
+        await faint(
+          tester,
+          FilledButton(
+            onPressed: null,
+            style: solidButton(AppColors.accent),
+            child: const Text('儲存'),
+          ),
+        ),
+        isEmpty,
+      );
+    });
   });
 }

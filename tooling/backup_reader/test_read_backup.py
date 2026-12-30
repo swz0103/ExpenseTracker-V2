@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Tests of the backup reader, on the backups each version of the app kept:
+
+    python3 tooling/backup_reader/test_read_backup.py
+"""
+
+import json
+import pathlib
+import struct
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import read_backup  # noqa: E402
+
+FIXTURES = (HERE.parent.parent / 'apps' / 'expense_tracker' / 'test'
+            / 'fixtures')
+
+# No cryptography package: a reader years from now may have none.
+ALONE = {'cryptography.exceptions': None,
+         'cryptography.hazmat.primitives.ciphers.aead': None}
+
+
+def kept():
+    """The backups with a recovery code beside them, by version."""
+    return {d.name: (d / 'backup.etbk', (d / 'recovery.txt').read_text())
+            for d in sorted((FIXTURES / 'books').iterdir())
+            if (d / 'recovery.txt').exists()}
+
+
+def frames(data):
+    at, starts = 8, [8]
+    while at < len(data):
+        at += 4 + struct.unpack('>I', data[at:at + 4])[0]
+        starts.append(at)
+    return starts
+
+
+class ReaderTest(unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.dict(sys.modules, ALONE)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_every_backup_kept_is_read_with_its_recovery_code(self):
+        books = kept()
+        self.assertGreaterEqual(len(books), 3)
+        for version, (path, code) in books.items():
+            with self.subTest(version):
+                backup = read_backup.Backup(path.read_bytes(), code)
+                # The photo in the books kept up to 0.25.0 was a line of text,
+                # never sealed as the app seals one: carried, not opened.
+                old = 'r1.etr' not in backup.files
+                self.assertEqual(backup.lost,
+                                 ['照片 r1.etr 打不開'] if old else [])
+                self.assertLessEqual(old, version in
+                                     ('0.23.0', '0.24.0', '0.25.0'))
+                written = json.loads(
+                    (path.parent / 'records.json').read_text('utf-8'))
+                self.assertEqual(
+                    sorted(backup.records['entry']),
+                    sorted(json.loads(e)['id'] for e in written['entries']))
+                lunch = backup.records['entry']['lunch']
+                self.assertEqual(lunch['amount'], 120)
+                self.assertEqual(lunch['merchant'], '早餐店')
+
+    def test_photos_after_the_chunks_are_opened(self):
+        whole, code, photos = self.parcel()
+        backup = read_backup.Backup(whole, code)
+        self.assertEqual(sorted(backup.files), sorted(photos))
+        self.assertTrue(all(backup.files.values()))
+        # One was gone before the backup was delivered: its frame is empty.
+        self.assertEqual(backup.lost, ['照片 gone.etr 打不開'])
+
+    def test_a_damaged_header_is_read_from_its_spare_copy(self):
+        whole, code, _ = self.parcel()
+        at = whole.index(b'"keyring"')
+        backup = read_backup.Backup(
+            whole[:at] + b'?' + whole[at + 1:], code)
+        self.assertEqual(len(backup.files), 2)
+
+    def test_a_damaged_chunk_costs_its_own_records_alone(self):
+        whole, code, _ = self.parcel()
+        starts = frames(whole)
+        for chunk, left in ((1, ['e3']), (2, ['e1', 'e2'])):
+            data = bytearray(whole)
+            data[(starts[chunk] + starts[chunk + 1]) // 2] ^= 1
+            backup = read_backup.Backup(bytes(data), code)
+            self.assertEqual(sorted(backup.records['entry']), left)
+            self.assertIn(f'第 {chunk} 段打不開', backup.lost)
+            self.assertIn(f'少了 {3 - len(left)} 筆資料', backup.lost)
+            self.assertEqual(len(backup.files), 2)
+
+    def test_a_file_cut_short_says_what_is_missing(self):
+        whole, code, _ = self.parcel()
+        starts = frames(whole)
+        backup = read_backup.Backup(whole[:starts[-2] + 9], code)
+        self.assertIn('檔案的最後一段不完整', backup.lost)
+        self.assertEqual(len(backup.files), 1)
+
+    def test_a_wrong_code_and_a_file_that_is_no_backup_are_refused(self):
+        path, code = kept()['0.25.0']
+        other = kept()['0.24.0'][1]
+        with self.assertRaises(SystemExit):
+            read_backup.Backup(path.read_bytes(), other)
+        with self.assertRaises(SystemExit):
+            read_backup.Backup(path.read_bytes(), code[:-1])
+        with self.assertRaises(SystemExit):
+            read_backup.Backup(b'not a backup', code)
+
+    def test_a_table_and_the_photos_are_written_inside_the_folder(self):
+        path, code = kept()['0.25.0']
+        backup = read_backup.Backup(path.read_bytes(), code)
+        backup.files = {'../../r1.etr': b'\xff\xd8 a photo'}
+        with tempfile.TemporaryDirectory() as folder:
+            out = pathlib.Path(folder) / 'out'
+            entries = read_backup.write(backup, out)
+            self.assertEqual(sorted(p.name for p in out.iterdir()),
+                             ['entries.csv', 'r1.jpg', 'records.json'])
+            lines = (out / 'entries.csv').read_text('utf-8-sig').splitlines()
+            self.assertEqual(len(lines), entries + 1)
+            self.assertIn('支出,120,銀行,,早餐,早餐店',
+                          '\n'.join(lines))
+
+    def parcel(self):
+        """The backup with photos the app and Android's job are held to."""
+        folder = FIXTURES / 'backup_parcel'
+        return ((folder / 'whole.etbk').read_bytes(),
+                (folder / 'recovery.txt').read_text().strip(),
+                ['p1.etr', 'p2.etr'])
+
+
+class WithCryptographyTest(unittest.TestCase):
+    """The same with the package, where it is installed."""
+
+    def setUp(self):
+        try:
+            import cryptography.hazmat.primitives.kdf.argon2  # noqa: F401
+        except ImportError:
+            self.skipTest('no cryptography package')
+
+    def test_it_reads_the_same(self):
+        path, code = kept()['0.25.0']
+        whole = read_backup.Backup(path.read_bytes(), code)
+        with mock.patch.dict(sys.modules, ALONE):
+            alone = read_backup.Backup(path.read_bytes(), code)
+        self.assertEqual(whole.records, alone.records)
+        self.assertEqual(whole.files, alone.files)
+
+    def test_a_passphrase_opens_too(self):
+        whole = (FIXTURES / 'backup_parcel' / 'whole.etbk').read_bytes()
+        backup = read_backup.Backup(whole, 'fixture passphrase')
+        self.assertEqual(len(backup.files), 2)
+        with self.assertRaises(SystemExit):
+            read_backup.Backup(whole, 'not the passphrase')
+
+    def test_a_photo_in_pieces_of_version_5_is_put_together(self):
+        path = (HERE.parent.parent / 'infrastructure' / 'vault' / 'test'
+                / 'ledger_backup' / 'fixtures' / 'v5-pieces.etbk')
+        backup = read_backup.Backup(path.read_bytes(), 'fixture passphrase')
+        self.assertEqual(backup.lost, [])
+        self.assertEqual(len(backup.files['big.etr']), 5000)
+
+
+if __name__ == '__main__':
+    unittest.main()

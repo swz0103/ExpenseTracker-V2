@@ -172,6 +172,12 @@ void main() {
     expect(derived.denominator, BigInt.from(3));
     expect(derived.convert(from), to);
     expect(derived.inverse().convert(to), from);
+    // Into a currency with decimals: 300 yen for US$2.00 is 1/150.
+    final yen = Money.parse(jpy, '300');
+    final dollars = Money.parse(usd, '2.00');
+    final back = FxRate.fromAmounts(yen, dollars);
+    expect((back.numerator, back.denominator), (BigInt.one, BigInt.from(150)));
+    expect(back.convert(yen), dollars);
     expect(
       () => FxRate.fromAmounts(Money.parse(usd, '0'), to),
       error(FxError.invalidInput),

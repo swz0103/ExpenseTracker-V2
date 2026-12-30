@@ -172,7 +172,7 @@ class _RangePanelState extends State<_RangePanel> {
             days: MonthGrid(
               year: month.year,
               month: month.month,
-              blank: 44,
+              blank: Space.target,
               day: (d) => _cell(_make(month.year, month.month, d)),
             ),
           ),
@@ -215,14 +215,14 @@ class _RangePanelState extends State<_RangePanel> {
         behavior: HitTestBehavior.opaque,
         onTap: out ? null : () => _tap(day),
         child: SizedBox(
-          height: 44,
+          height: Space.target,
           child: Stack(
             alignment: Alignment.center,
             children: [
               if (band)
                 Positioned.fill(
-                  top: 4,
-                  bottom: 4,
+                  top: 6,
+                  bottom: 6,
                   left: day == start ? 22 : 0,
                   right: day == end ? 22 : 0,
                   child: ColoredBox(color: tintOf(color, 0.22)),

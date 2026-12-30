@@ -10,6 +10,7 @@ import '../core/platform/memory_keystore.dart';
 import '../core/platform/preferences.dart';
 import '../core/platform/saved_state.dart';
 import '../core/platform/state_folder.dart';
+import '../core/platform/holidays_kept.dart';
 import '../features/accounts/model/account_settings.dart';
 import '../features/backup/model/backup_settings.dart';
 import '../features/captures/model/capture_settings.dart';
@@ -37,6 +38,7 @@ final class SavedChoices {
       updates = UpdateSettings(),
       accounts = AccountSettings(),
       lottery = LotteryNumbers(),
+      holidays = HolidaysKept(),
       rates = RatesKept(),
       mail = MailSettings(),
       captures = CaptureSettings();
@@ -66,6 +68,9 @@ final class SavedChoices {
   /// The winning numbers of the invoice lottery.
   final LotteryNumbers lottery;
 
+  /// The exchange's days off of the years downloaded.
+  final HolidaysKept holidays;
+
   /// The latest rates of 匯率, and how that page was left.
   final RatesKept rates;
 
@@ -85,6 +90,7 @@ final class SavedChoices {
     updates,
     accounts,
     lottery,
+    holidays,
     rates,
     mail,
     captures,
@@ -101,6 +107,7 @@ final class SavedChoices {
     UpdateSettings.savedAs,
     AccountSettings.savedAs,
     LotteryNumbers.savedAs,
+    HolidaysKept.savedAs,
     RatesKept.savedAs,
     MailSettings.savedAs,
     CaptureSettings.savedAs,

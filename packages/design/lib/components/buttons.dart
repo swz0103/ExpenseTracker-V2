@@ -21,6 +21,7 @@ ButtonStyle solidButton(
     backgroundColor: quiet ? fill : solidFill(fill),
     foregroundColor: ink ?? solidInk(fill),
     disabledBackgroundColor: AppColors.surface,
+    disabledForegroundColor: AppColors.hint,
     minimumSize: minimumSize,
     padding: padding,
     textStyle: words,
@@ -41,6 +42,7 @@ ButtonStyle wordButton(
 }) {
   return TextButton.styleFrom(
     foregroundColor: ink,
+    disabledForegroundColor: AppColors.hint,
     backgroundColor: fill,
     minimumSize: minimumSize,
     padding: padding,

@@ -125,7 +125,11 @@ class AmountPad extends StatelessWidget {
         onKey(key);
       },
       child: key == '⌫'
-          ? const GlyphIcon(Glyph.backspace, size: 24, color: AppColors.accent)
+          ? const GlyphIcon(
+              Glyph.backspace,
+              size: 24,
+              color: PressColors.accent,
+            )
           : FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
@@ -133,7 +137,7 @@ class AmountPad extends StatelessWidget {
                 style: TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w500,
-                  color: side ? AppColors.accent : AppColors.ink,
+                  color: side ? PressColors.accent : AppColors.ink,
                 ),
               ),
             ),

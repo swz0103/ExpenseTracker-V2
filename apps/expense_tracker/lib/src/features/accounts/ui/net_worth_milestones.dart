@@ -102,7 +102,9 @@ class MilestoneRuler extends StatelessWidget {
                         semanticsLabel: NetWorthWords.left(
                           _shown.spoken(m.next, sense: AmountSense.plain),
                         ),
-                        style: accentLabel,
+                        style: accentLabel.copyWith(
+                          color: deepOf(AppColors.accent),
+                        ),
                       ),
                     ),
                     OneLine(

@@ -159,7 +159,19 @@ void main() {
       if (market != null) expect(_marketLines(into), market);
       expect(into.meta(EncryptedDatabase.bookVersionKey), bookVersion);
       expect(canonicalRecords(bookRecords(await _load(into))), expected);
-      expect(files, {'r1.etr': _receipt});
+      // Since version 6 a photo is carried as the app keeps it, sealed.
+      expect(
+        {
+          for (final MapEntry(:key, :value) in files.entries)
+            key: header.version < 6
+                ? value
+                : await (await FileBox.derive(
+                    keys,
+                    FileBox.receipts,
+                  )).open(key, value),
+        },
+        {'r1.etr': _receipt},
+      );
     });
   }
 
@@ -208,7 +220,9 @@ void main() {
         _marketKey: _marketLines(open.store),
       }),
     );
-    final receipt = File('${scratch.path}/r1.etr')..writeAsBytesSync(_receipt);
+    final box = await FileBox.derive(open.keys, FileBox.receipts);
+    final receipt = File('${scratch.path}/r1.etr')
+      ..writeAsBytesSync(await box.seal('r1.etr', _receipt));
     await LedgerBackup.write(
       store: open.store,
       keys: open.keys,

@@ -69,6 +69,7 @@ clone 之後依序：
 | `tool/reroute.py` | 成員搬家或改名後，依分析器的錯誤逐一改寫呼叫處（不靠文字比對） |
 | `tool/glyphs.py` | 定義所有圖示，產生 `packages/design/lib/glyphs.dart`（不要手改產生的檔） |
 | `tool/test_ledger.py` | 產生五年份（2021-11～2026-11）、約 8,000 筆的測試帳本 `test-ledger.etbk`（密碼 `test1234`）：多家銀行、三張信用卡、外幣、車貸、代墊、十檔股票與每年配息、每年旅行、分期與退款、預算與定期。產生時自己檢查：除了信用卡與車貸，任何帳戶任何一天都不會變負；賣出不超過持股、配息時有持股；日期不超過今天；到期的卡費都繳了。不對就停下並說出哪一天、哪個帳戶，CI 打包時就會擋下 |
+| `tooling/backup_reader/read_backup.py` | 不靠 App 讀出一份備份（`.etbk`），只用 Python 標準程式庫；格式見 [備份檔的格式](architecture/backup-format.md) |
 | `tool/subset_fonts.py` | 把 Noto Sans TC 縮成 App 用得到的字（需要 `fontTools`；改了常用字清單或畫面用到新字時重跑） |
 | `tool/google_notices.py`、`tool/notice_files.py` | 依 Android 的 Gradle lockfile 收集 Google 程式庫與 Apache NOTICE 的授權聲明，寫進 `assets/licenses/`（「開源授權」頁讀它）；`Gradle locks` 工作流程也會產生 |
 | `tool/check_bench.dart` | 比較模擬器量到的時間與 `test/perf/thresholds.json` 的門檻 |
@@ -82,14 +83,14 @@ clone 之後依序：
 
 | 工作流程（檔案） | 什麼時候 | 做什麼 |
 | --- | --- | --- |
-| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
+| `V2 integration validation`（`integration-validation.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/`、`tooling/`、`.github/` 時；可手動 | `dart`：版號不得下降、純 Dart 套件的格式、analyze、測試（含 `tooling/rules` 的 `repo_test.dart`：規則檢查器對整個 repo）、覆蓋率下限、變異測試錨點、備份讀取程式；`flutter-modules`：`shell`、`design`、每個模組的檢查與覆蓋率下限；`flutter-app`（與 `flutter-modules` 同時跑）：已知缺陷（有略過的才開旗標重跑）、其他時區、App 的檢查與計時關卡、記憶體關卡、狀態摘要與宣告覆蓋率與 App 的覆蓋率下限（`after_app_tests.dart`，一個行程）、截圖；`flutter-host`：兩者都通過才通過（分支規則要的必過檢查）；`baseline-protection`（只在 PR）：既有的基線檔不能刪改，除非 commit 寫明理由 |
 | `Android APK`（`android.yml`） | PR 改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 或建置設定時；main 上 `V2 integration validation` 通過後；可手動 | `build`：檢查 Gradle lockfile、版本號大於最新 release、建 APK、Kotlin 單元測試、Android Lint（兩個版本；有錯誤就失敗）、在模擬器上打開、16 KB 頁對齊，另建測試版（artifact `test-app`）並在模擬器打開；`play`：建 Play 版 App Bundle，確認它不能自我更新；只在 main：`sign`（Environment `release-signing`，換正式簽章並附建置來源證明）→ `publish`（每個版號一個 release `v<版號>`，保留最近 5 個 release） |
 | `V2 web preview`（`web-preview.yml`） | PR 與 push 到 main，改到 `apps/`、`modules/`、`packages/`、`infrastructure/` 時；可手動 | `build` 以唯讀權限建網頁預覽並存成 artifact；main 的由不建置、只有寫入權的 `store` 推到 `refs/previews/web` |
 | `Emulator timings`（`emulator.yml`） | PR 改到 Android 端、整合測試、效能門檻、帳本的儲存或 `infrastructure/storage` 時；push 到 main 改到帳本、Android 端、`packages/`、`infrastructure/` 時；可手動 | 在模擬器上量載入、捲動、存檔時間並比門檻，跑 Android 端的裝置測試（Keystore、通知、相片等） |
 | `Gradle locks`（`gradle-locks.yml`） | 任何 PR 改到 `apps/expense_tracker/android/`、App 的 `pubspec.lock` 或任一工作流程時；可手動 | 重新產生 Android 的 Gradle lockfile 與授權聲明（artifact `gradle-lockfiles`、`license-notices`），和已提交的不同就失敗 |
 | `Supply chain`（`supply-chain.yml`） | PR 改到任一 `pubspec.lock`、Gradle lockfile、`.github/` 的工作流程或 action、`tooling/licenses/`、`tooling/ci/` 時；每週一 03:17 UTC；可手動 | `osv`：OSV 掃描所有鎖住的相依的已知弱點（它的授權欄對 pub 套件多是 UNKNOWN，只供參考）；`licenses`：讀每個 Dart 套件自己的授權檔，不在 [允許清單](../tooling/licenses/README.md) 上就失敗；`pins`：每個以 SHA 釘住的 action 都要是它自己版本庫某個 release tag 的 commit，而且是旁邊註明的那一版（`tooling/ci/verify_action_pins.py`，要連網，所以不在一般 PR 檢查裡） |
-| `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
-| `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、反引號裡的路徑 |
+| `Mutation score (nightly)`（`mutation.yml`） | 每天 02:43 UTC；可手動 | `runner`：變異測試工具與錨點的自我測試；`area`：每一區把計算改壞一處，看測試抓不抓得到，分數不得低於 `tooling/mutation/baseline.json`；`tables`：內建的假日表離用完不到 60 天就失敗（拿真的日期比，所以不放在 PR 檢查，免得年底連急著修的版本都發不出去）；`alarm`（只在排程執行）：失敗時開或更新 issue「Nightly mutation score failed」，之後第一個通過的晚上留言並關閉 |
+| `Docs`（`docs.yml`） | 每個 PR；push 到 main 改到 Markdown 或 `tooling/docs/` 時；可手動 | `links`：`check_docs.py` 的自我測試，再不連網檢查每個相對連結與錨點、`docs/` 每份的摘要行、反引號裡的路徑與程式名稱 |
 | `Flutter tools`（`flutter-tools.yml`） | push 到 `tools/*` 分支（`-done` 除外） | 代為更新 lockfile 與排版，推到 `tools/<名稱>-done` |
 
 依改到哪裡，PR 跑的工作流程：

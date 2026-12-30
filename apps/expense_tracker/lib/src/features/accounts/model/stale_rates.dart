@@ -1,7 +1,8 @@
-import 'package:core/foundation_values.dart' show BusinessDate, taiwanHolidays;
+import 'package:core/foundation_values.dart' show BusinessDate;
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/amount_messages.dart' show ratesStoppedWords;
+import '../../../core/ledger/app_holidays.dart';
 
 /// How many business days may pass with no newer board before the
 /// accounts page says where a kept rate stopped: a week of business days.
@@ -18,7 +19,7 @@ const staleRateBusinessDays = 5;
 /// ([MarketDataReader.rateOn]), else the latest day kept. A rate has
 /// stopped when a later board is kept without it, or when no board came
 /// for more than [staleRateBusinessDays] business days after it
-/// ([taiwanHolidays]; a year it does not cover counts weekends only).
+/// ([AppHolidays]; a year it does not cover counts weekends only).
 List<(String, BusinessDate)> staleRates(
   Iterable<Account> accounts,
   MarketDataReader market,
@@ -29,7 +30,7 @@ List<(String, BusinessDate)> staleRates(
   final latest = boards.latestDay;
   bool stopped(BusinessDate of) =>
       (latest != null && latest.isAfter(of) && !latest.isAfter(day)) ||
-      taiwanHolidays
+      AppHolidays.office
           .addBusinessDays(of, staleRateBusinessDays)
           .value
           .isBefore(day);

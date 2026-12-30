@@ -120,6 +120,9 @@ const dataFolders = [
 /// without an excuse beside it (rule D3).
 const functionGuide = 80;
 
+/// How many ways a function may go before it should be split (D4).
+const branchGuide = 30;
+
 /// Imports forbidden in the pure packages (rule A4).
 const impurePrefixes = ['package:flutter/', 'dart:io', 'dart:ui', 'dart:ffi'];
 

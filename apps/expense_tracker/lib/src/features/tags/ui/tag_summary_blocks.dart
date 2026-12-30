@@ -48,7 +48,8 @@ class TagSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = nameColor(project.tag);
-    final ink = deepOf(color);
+    const tint = 0.4;
+    final ink = deepOf(color, tint);
     final parts = project.byCategory;
     final spent = project.spent;
     final card = Container(
@@ -63,7 +64,7 @@ class TagSummaryCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [tintOf(color, 0.4), tintOf(color, 0.2)],
+          colors: [tintOf(color, tint), tintOf(color, 0.2)],
         ),
       ),
       child: Column(

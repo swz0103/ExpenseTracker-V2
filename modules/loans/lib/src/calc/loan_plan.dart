@@ -378,6 +378,13 @@ LoanCount loanCount(
   // What was paid ahead before the change and held for a payment day
   // after it: carried in, to be measured again on the terms
   // of now, from the change day.
+  final asked = CountTerms(
+    rate: terms.rate,
+    months: terms.months,
+    repay: terms.repay,
+    keepFrom: prepaidOn,
+    keep: keep,
+  );
   final carried = fromChange
       ? settledPeriods(
           count: _firstPeriod(
@@ -393,12 +400,8 @@ LoanCount loanCount(
               if (p.day.isBefore(changed)) p,
           ],
           due: (on) => dueDaysBy(first, on),
-          rate: terms.rate,
-          months: terms.months,
-          repay: terms.repay,
+          terms: asked,
           today: changed.subtract(const Duration(days: 1)),
-          keepFrom: prepaidOn,
-          keep: keep,
         ).held
       : 0;
   if (carried > 0) {
@@ -428,12 +431,8 @@ LoanCount loanCount(
     owing: terms.owed + back,
     repayments: counted,
     due: (on) => dueDaysBy(first, on),
-    rate: terms.rate,
-    months: terms.months,
-    repay: terms.repay,
+    terms: asked,
     today: day,
-    keepFrom: prepaidOn,
-    keep: keep,
     paidOff: off,
   );
   return (

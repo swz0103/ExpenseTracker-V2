@@ -235,7 +235,7 @@ class TransferEndCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        WholeText(
+                        OneLine(
                           after,
                           style: const TextStyle(
                             fontSize: TextSize.caption,
@@ -336,9 +336,9 @@ class TransferEnds extends StatelessWidget {
       onTap: onPickTo,
     );
     final swap = SwapButton(onPressed: onSwap);
-    // With large text one above the other, each as wide as the page: side
+    // On a crowded page one above the other, each as wide as it: side
     // by side, half a phone leaves a nine-digit balance no room.
-    if (largeText(context)) {
+    if (crowdedPage(context)) {
       return Padding(
         padding: const EdgeInsets.only(top: Space.s3),
         child: Column(

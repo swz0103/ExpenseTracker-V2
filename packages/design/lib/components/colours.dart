@@ -35,9 +35,16 @@ Color pastMarkOf(Color color) =>
     Shade.dark ? toneOf(color, light: 0.45, most: 0.045) : tintOf(color, 0.4);
 
 /// [color] a step deeper for words on its own tint, as little as reads at
-/// 4.5:1 on a tint of up to 0.3; on the dark theme lighter, and as light
+/// 4.5:1 on a tint of up to [tint]; on the dark theme lighter, and as light
 /// in every hue.
-Color deepOf(Color color) => _deepOn(tintOf(color, 0.3), color);
+Color deepOf(Color color, [double tint = 0.3]) =>
+    _deepOn(tintOf(color, tint), color);
+
+/// [color] for words on [ground]: itself where it reads at 4.5:1 there,
+/// else [deepOf]'s way by as little as does, such as a loss in red on a
+/// card tinted another colour.
+Color wordsOver(Color ground, Color color) =>
+    contrastOf(color, ground) >= 4.5 ? color : _deepOn(ground, color, 0.05);
 
 /// The ground of a small mark in [color] such as `Pill`, and its words: a
 /// strong tint; on the dark theme a step lighter and with more colour than
@@ -51,21 +58,24 @@ Color deepOf(Color color) => _deepOn(tintOf(color, 0.3), color);
 }
 
 /// [color] deeper, or on the dark theme lighter, by as little as reads at
-/// 4.5:1 [under] it.
-Color _deepOn(Color under, Color color) {
+/// 4.5:1 [under] it, and a little over: a painted colour is rounded.
+/// [from] is how much deeper it is to begin with on the light theme.
+Color _deepOn(Color under, Color color, [double from = 0.3]) {
   if (Shade.dark) {
     for (var light = Tone.words.light; light < 1; light += 0.01) {
       final words = toneOf(color, light: light, most: Tone.words.most);
-      if (contrastOf(words, under) >= 4.5) return words;
+      if (contrastOf(words, under) >= _reads) return words;
     }
     return const Color(0xFFFFFFFF);
   }
-  for (var amount = 0.3; amount < 1; amount += 0.05) {
+  for (var amount = from; amount < 1; amount += 0.05) {
     final words = Color.lerp(color, _darkWords, amount)!;
-    if (contrastOf(words, under) >= 4.5) return words;
+    if (contrastOf(words, under) >= _reads) return words;
   }
   return _darkWords;
 }
+
+const _reads = 4.55;
 
 /// Words on a solid [fill]: white where white reads at 4.5:1, otherwise
 /// whichever of white and near black reads better, as near black does on

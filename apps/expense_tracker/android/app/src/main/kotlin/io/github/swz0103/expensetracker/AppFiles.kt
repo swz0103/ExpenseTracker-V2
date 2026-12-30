@@ -12,6 +12,7 @@ package io.github.swz0103.expensetracker
 internal object AppFiles {
     const val BACKGROUND = "background.json"
     const val WIDGET = "widget.json"
+    const val RECEIPTS = "receipts"
     const val OUTBOX = "outbox"
     const val OUTBOX_READY = "ready.json"
     const val OUTBOX_DELIVERED = "delivered.json"

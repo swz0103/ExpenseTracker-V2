@@ -57,7 +57,7 @@ class AccountEditCard extends StatelessWidget {
           Space.s4,
           Space.s2,
           Space.s2,
-          Space.s2,
+          Space.s1,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +90,7 @@ class AccountEditCard extends StatelessWidget {
               fontSize: TextSize.title,
               fontWeight: FontWeight.w700,
             ),
-            decoration: _plain.copyWith(
+            decoration: bareField.copyWith(
               hintText: '帳戶名稱',
               hintMaxLines: hintLines(context),
             ),
@@ -138,7 +138,7 @@ class AccountEditCard extends StatelessWidget {
               fontSize: TextSize.large,
               fontWeight: FontWeight.w700,
             ),
-            decoration: _plain.copyWith(
+            decoration: bareField.copyWith(
               hintText: '0',
               errorText: balanceError,
               errorMaxLines: 2,
@@ -152,13 +152,6 @@ class AccountEditCard extends StatelessWidget {
     );
   }
 }
-
-/// A field drawn as bare text on the card, with no line or fill.
-const _plain = InputDecoration(
-  isDense: true,
-  border: InputBorder.none,
-  contentPadding: EdgeInsets.symmetric(vertical: Space.s2),
-);
 
 class AccountField extends StatelessWidget {
   const AccountField({
@@ -195,7 +188,6 @@ class AccountField extends StatelessWidget {
         hintMaxLines: hintLines(context),
         errorText: error,
         errorMaxLines: 2,
-        isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Space.s3,
           vertical: Space.s3,
