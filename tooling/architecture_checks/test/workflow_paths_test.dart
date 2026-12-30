@@ -16,6 +16,10 @@ import 'package:yaml/yaml.dart';
 /// - The Android build (pull request) and the web preview (push and pull
 ///   request) build the app: every top-level directory the app reaches
 ///   through path dependencies is in their lists.
+/// - `build` is a required check like the validation's `dart` and
+///   `flutter-host`, and GitHub waits for a required check that never
+///   starts for ever: on a pull request the web preview's `build` runs
+///   for exactly what the validation runs for.
 ///
 /// emulator.yml is left out on purpose: it runs only for the ledger, its
 /// store and the bench.
@@ -124,5 +128,13 @@ void main() {
         expect(listed, contains('$dir/**'), reason: '$name: $dir');
       }
     });
+  });
+
+  test('a pull request that runs the validation gets a build too: both are '
+      'required to merge', () {
+    expect(
+      paths('web-preview.yml', 'pull_request'),
+      unorderedEquals(paths('integration-validation.yml', 'pull_request')),
+    );
   });
 }
