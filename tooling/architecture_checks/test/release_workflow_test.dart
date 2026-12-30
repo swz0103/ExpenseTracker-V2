@@ -697,13 +697,11 @@ void main() {
     });
   }, skip: Platform.isWindows ? 'the release scripts run in bash' : null);
 
-  test('the docs say the same about the releases kept', () {
-    for (final path in const ['docs/android.md', 'docs/development.md']) {
-      final text = read(path);
-      expect(text, contains('最近 5 個 release'), reason: path);
-      expect(text, isNot(contains('只留最新一版的 release')), reason: path);
-      expect(text, isNot(contains('舊版的 release 與標籤都保留')), reason: path);
-    }
+  test('docs/release.md says the same about the releases kept', () {
+    final text = read('docs/release.md');
+    expect(text, contains('最近 5 個 release'));
+    expect(text, isNot(contains('只留最新一版的 release')));
+    expect(text, isNot(contains('舊版的 release 與標籤都保留')));
   });
 
   test('SECURITY.md verifies the file as it is published', () {

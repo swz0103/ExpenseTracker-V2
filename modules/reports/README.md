@@ -4,22 +4,16 @@
 
 ## 做什麼
 
-- `calc/report_period.dart`：期間 `ReportPeriod`（月、季、年、自訂）與圖上的每一段。
-- `calc/report.dart`、`calc/period_tally.dart`：`Report` 由 App 每月記住的合計 `PeriodTally` 加總而成（存一筆只重算那個月）；每個分類一份 `ReportShare`，「其他」有自己的身分，不與名為「其他」的分類混在一起。
-- `calc/comparison.dart`：兩段期間逐分類比較 `compare`。
-- `model/`：`ReportSource`、`ReportReads` 是報表讀帳本的窄介面，由 App 實作；`ReportWords` 是用詞。
-- `feature/`：報表頁的四個分頁：收支（長條圖）、分類（泡泡，大小照金額；下面是比去年多最多的與每個月的走勢）、比較、習慣；`ReportsModule.install` 加頁面與「更多」的按鈕。
+- `calc/`：`ReportPeriod` 是期間（月、季、年、自訂）與圖上的每一段；`Report` 是一段期間的報表，每個分類一份 `ReportShare`；`compare` 逐分類比較兩段期間。
+- `model/`：`ReportSource`、`ReportReads` 是讀帳本的窄介面，由 App 實作；`ReportWords` 是用詞。
+- `feature/`：報表頁的四個分頁：收支（長條圖）、分類（泡泡，大小照金額）、比較、習慣。
 
-## 對外入口
+## 規則
 
-程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔，由 `package_dependencies_test` 守住。
-
-| 入口 | 給誰 | 匯出（`lib/src/` 下） |
-| --- | --- | --- |
-| `lib/ledger_reports.dart` | App 的 `lib` | `calc/period_tally.dart`、`model/report_reads.dart` |
-| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/report_book.dart`、`feature/reports_module.dart` |
-| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/comparison.dart`、`calc/report.dart`、`calc/report_period.dart`、`feature/category_bubbles.dart`、`feature/category_trends.dart`、`feature/report_blocks.dart`、`feature/reports.dart` |
+- 期間由每月的合計 `PeriodTally` 加總而成，存一筆只重算那個月。
+- 「其他」有自己的身分，不與名為「其他」的分類混在一起。
+- 預定紀錄到日期才計入。
 
 ## 不做什麼
 
-- 預定紀錄（未來日期）到日期才計入，判斷在 App；淨資產的算法在 App 的帳本，報表只讀結果。
+- 不算每月的合計與淨資產：由 App 的帳本算好交過來。

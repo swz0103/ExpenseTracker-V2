@@ -267,7 +267,7 @@ String _digest(List<String> lines) {
   return half(hash >>> 32) + half(hash & 0xffffffff);
 }
 
-/// Each batch's digest, taken from the entry kept whole (3ed0f03).
+/// Each batch's digest, taken while an entry was still kept whole.
 const _golden = [
   'cf9582955cfb8535',
   '3ac3d15ab54af72b',

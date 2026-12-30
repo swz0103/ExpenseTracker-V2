@@ -80,7 +80,7 @@ android {
         create("sideload") { dimension = "distribution" }
         create("play") {
             dimension = "distribution"
-            // Reserved for Google Play (docs/android.md "上架
+            // Reserved for Google Play (docs/release.md "上架
             // Google Play 前"): an id of its own, so the Play build and
             // the sideloaded one (signed with different keys) install side
             // by side instead of refusing each other. Off unless asked

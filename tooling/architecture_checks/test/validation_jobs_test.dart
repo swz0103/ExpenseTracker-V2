@@ -6,7 +6,7 @@ import 'package:yaml/yaml.dart';
 
 /// The validation's Flutter packages run in two jobs side by side
 ///  behind the one name the branch rules require,
-/// `flutter-host` (docs/android.md, 分支保護); and the work the review
+/// `flutter-host` (docs/release.md, 分支保護); and the work the review
 /// found done twice stays done once.
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));

@@ -82,7 +82,7 @@ enum UpdateFailure {
   notThisApp,
 
   /// Android did not install it, its developer not being registered with
-  /// Google (from 2027 on; docs/android.md).
+  /// Google (from 2027 on; docs/release.md).
   unverified,
 
   /// Android did not install it, as it could not ask Google about its

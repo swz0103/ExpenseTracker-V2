@@ -227,8 +227,7 @@ print(json.dumps(out))
   });
 
   test('every failure says why on stderr and exits 1, never silently; an '
-      'archive spoiled in transit is fetched once more, and only once '
-      '(CI locks job on ee6040e)', () async {
+      'archive spoiled in transit is fetched once more, and only once', () async {
     Future<ProcessResult> python(String body) => Process.run('python3', [
       '-c',
       'import sys, urllib.error\nsys.path.insert(0, "tool")\n'

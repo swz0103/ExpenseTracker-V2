@@ -8,7 +8,7 @@ name: Docs
 # and a check that runs only on some pull requests cannot be required):
 # `links` is a required check beside `dart` and `flutter-host`, and the
 # one a pull request that changes only documents gets
-# (integration-validation.yml runs only on code; docs/android.md, 分支保護).
+# (integration-validation.yml runs only on code; docs/release.md, 分支保護).
 on:
   push:
     branches: [main]

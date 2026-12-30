@@ -40,9 +40,9 @@ void main() {
     (f) => f.uri.pathSegments.last.startsWith('recovery-unseen'),
   );
 
-  // 20 times: on 9f4e6c0 every run left C in
-  // effect, unseen, its sealed copy deleted, and the opening on A. A test
-  // each: all in one, a busy runner took them past a test's 30 seconds.
+  // 20 times: while this was broken, every run left C in effect, unseen,
+  // its sealed copy deleted, and the opening on A. A test each: all in one,
+  // a busy runner took them past a test's 30 seconds.
   for (var run = 0; run < 20; run++) {
     test('locked and unlocked while a new code is made, $run of 20', () async {
       final s = Startup(vault());

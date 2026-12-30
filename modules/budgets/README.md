@@ -4,20 +4,17 @@
 
 ## 做什麼
 
-- `calc/`：一個月的預算 `BudgetMonth`（總預算、各分類與標籤的預算 `BudgetLine`，範圍 `BudgetScope`，分類一律含子分類）；`BudgetService` 算已花、每天可以花、月底預估（只依本月實際的速度、下限 0）；狀態 `budgetStatus`（未超、接近提醒比例、超支，以金額判斷不以取整後的百分比）。
-- `model/`：`BudgetBook` 是頁面讀寫帳本的窄介面（可設預算的分類與標籤、設定或移除預算），由 App 實作；`BudgetWords` 是模組的全部用詞。
-- `feature/`：預算管理頁、月份選擇、預算表單（`editBudget`）、進度卡；`BudgetsModule.install` 把頁面與「更多」的按鈕加到 `ShellPoints`。
+- `calc/`：`BudgetMonth` 是一個月的預算（總預算，與各分類、標籤的 `BudgetLine`）；`BudgetService` 算已花、結轉、每天可以花、月底預估；`budgetStatus` 說未超、接近提醒比例或超支。
+- `model/`：`BudgetBook` 是頁面讀寫帳本的窄介面，由 App 實作；`BudgetWords` 是用詞。
+- `feature/`：預算管理頁、月份選擇、預算表單（`editBudget`）、進度卡。
 
-## 對外入口
+## 規則
 
-程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔，由 `package_dependencies_test` 守住。
-
-| 入口 | 給誰 | 匯出（`lib/src/` 下） |
-| --- | --- | --- |
-| `lib/ledger_budgets.dart` | App 的 `lib` | `calc/budget_service.dart`、`calc/budget_status.dart`、`model/budget_book.dart`、`model/words.dart` |
-| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/budgets_book.dart`、`feature/budgets_module.dart` |
-| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/budget_month.dart` |
+- 預算只有一種算法：預算頁、首頁、提醒、桌面小工具都讀 `BudgetService`。
+- 分類的預算含子分類；轉帳手續費算支出，對帳調整不算。
+- 超支以金額判斷，不以取整後的百分比；退款不會觸發超支提醒。
+- 月底預估只照本月實際的速度，最低是 0。額度改變只影響當月起。
 
 ## 不做什麼
 
-- 不保存預算：`Budget` 型別在 `ledger_entries`，寫入走 App 的指令；額度改變只影響當月起。
+- 不保存預算：`Budget` 型別在 `ledger_entries`，寫入走 App 的指令。

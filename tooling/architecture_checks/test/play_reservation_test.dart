@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// What is set aside for Google Play stays off, so the sideloaded
-/// app keeps its id, signing and updates; docs/android.md says what
+/// app keeps its id, signing and updates; docs/release.md says what
 /// turning it on takes.
 void main() {
   final root = p.normalize(p.join(Directory.current.path, '..', '..'));
@@ -62,7 +62,7 @@ void main() {
   test('signing still reads key.properties only, and the docs say what '
       'Google Play needs', () {
     expect(gradle, isNot(contains('ANDROID_PLAY')));
-    final android = read('docs/android.md');
+    final release = read('docs/release.md');
     for (final words in [
       '## 上架 Google Play 前',
       '-PplayApplicationIdSuffix=.play',
@@ -70,7 +70,7 @@ void main() {
       'ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64',
       'shortcuts.xml',
     ]) {
-      expect(android, contains(words));
+      expect(release, contains(words));
     }
   });
 }

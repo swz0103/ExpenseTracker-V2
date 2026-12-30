@@ -4,20 +4,15 @@
 
 ## 做什麼
 
-- `calc/card_summary.dart`：`CardSummary` 從帳本算出信用卡頁的每個數字；回饋、年費以固定的種類辨識，不看標籤文字；已用額度在結帳日當天也只算一次。
-- `model/`：`CardBook` 是信用卡頁讀帳本的窄介面（帳單、繳款日、未出帳、分期、餘額），每個答案在 App 只有一個出處；`CardWords` 是用詞。
-- `feature/`：`CardPage`；`CardsModule.install` 把頁面加到 `ShellPoints.pages`，並登記為信用卡帳戶的專屬頁（`accountPages`）。
+- `calc/card_summary.dart`：`CardSummary` 從帳本算出信用卡頁的每個數字。
+- `model/`：`CardBook` 是讀帳本的窄介面（帳單、繳款日、未出帳、分期、餘額），由 App 實作；`CardWords` 是用詞。
+- `feature/`：`CardPage`，登記為信用卡帳戶的專屬頁（`accountPages`）。
 
-## 對外入口
+## 規則
 
-程式都在 `lib/src/`（`calc/`、`model/`、`feature/`）；模組外只 import 下面的入口檔，由 `package_dependencies_test` 守住。
-
-| 入口 | 給誰 | 匯出（`lib/src/` 下） |
-| --- | --- | --- |
-| `lib/ledger_cards.dart` | App 的 `lib` | `model/card_book.dart` |
-| `lib/feature.dart` | App 的組裝點 `app/modules.dart` | `feature/cards_looks.dart`、`feature/cards_module.dart` |
-| `lib/testing.dart` | 模組外的測試（App 的 `lib` 不用） | `calc/card_summary.dart` |
+- 回饋與年費以固定的種類辨識，不看標籤文字；已用額度在結帳日當天也只算一次。
+- 卡片怎麼出帳只問 `ledger_accounts` 的 `BillingPolicy`，和帳單、帳戶頁同一個答案。
 
 ## 不做什麼
 
-- 卡片怎麼出帳是 `ledger_accounts` 的 `BillingPolicy`（由 App 提供）；繳卡費與分期入帳在 App 的記一筆。
+- 繳卡費與分期入帳在 App 的記一筆。
