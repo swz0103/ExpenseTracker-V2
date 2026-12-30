@@ -1,0 +1,107 @@
+name: Release key backup (once)
+
+# Used once, then deleted (docs/android.md, 離線備份). GitHub's secrets can be
+# written but not read, so the only way to keep a copy of the release key
+# elsewhere is a job that hands it out encrypted. The repository is public
+# and so is every artifact: what leaves this job is encrypted to the
+# certificate below, whose private key only the owner has, on their own
+# computer. Nothing is checked out and nothing from the repository runs. The
+# secrets are only read.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release-signing
+    steps:
+      - name: Encrypt the release key for its owner
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_PREVIEW_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_PREVIEW_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_PREVIEW_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_PREVIEW_KEY_PASSWORD }}
+          # The certificate of every APK published so far: what is backed up
+          # is the key that signed them.
+          RELEASE_CERT: 8053fcd94ec2e556d1bf8b240f0a2e58430a5338a1c29e4a88b2eb2f283a704d
+          # SHA-256 of the owner's certificate below.
+          OWNER_CERT: bc20f4f52bd2e560f296dc64a69250087e87b00bb7cb38c993a3229aeaeb4c6c
+          CERTIFICATE: |
+            -----BEGIN CERTIFICATE-----
+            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
+            -----END CERTIFICATE-----
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/key.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          fail() { echo "::error::$1"; exit 1; }
+          sha256_of() { openssl x509 "$@" -noout -fingerprint -sha256 |
+            cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f'; }
+
+          printf '%s' "$CERTIFICATE" > "$work/owner.pem"
+          if [ "$(sha256_of -in "$work/owner.pem")" != "$OWNER_CERT" ]; then
+            fail 'This is not the certificate the owner made.'
+          fi
+
+          printf '%s' "$KEYSTORE" | base64 -d > "$work/release.jks"
+          keytool -exportcert -keystore "$work/release.jks" \
+            -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD \
+            > "$work/release.der" 2> /dev/null ||
+            fail 'The keystore does not open with its password and alias.'
+          if [ "$(sha256_of -inform DER -in "$work/release.der")" != "$RELEASE_CERT" ]; then
+            fail 'This is not the key that signed the published APKs.'
+          fi
+          # Uses the private key itself: the key's password is right too.
+          keytool -certreq -keystore "$work/release.jks" \
+            -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD \
+            -keypass:env KEY_PASSWORD > /dev/null 2>&1 ||
+            fail 'The key does not open with its password.'
+
+          # The passwords go along: they too are nowhere but in the secrets.
+          printf 'alias: %s\nstore password: %s\nkey password: %s\n' \
+            "$KEY_ALIAS" "$STORE_PASSWORD" "$KEY_PASSWORD" > "$work/passwords.txt"
+          tar -C "$work" -cf "$work/backup.tar" release.jks passwords.txt
+          openssl cms -encrypt -aes-256-cbc -binary -outform DER \
+            -in "$work/backup.tar" -out "$RUNNER_TEMP/release-key.enc" \
+            -recip "$work/owner.pem" \
+            -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          echo "Encrypted to certificate $OWNER_CERT; the key is the published one."
+      - name: Hand over the encrypted file
+        # v7.0.2.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-key-backup
+          path: ${{ runner.temp }}/release-key.enc
+          if-no-files-found: error
+          retention-days: 1

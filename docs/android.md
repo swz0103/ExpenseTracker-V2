@@ -146,24 +146,25 @@ Android 有兩個 product flavor（`android/app/build.gradle.kts`；`pubspec.yam
 
 ### 離線備份
 
-GitHub 的 Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交出來。repo 是公開的，產出的檔案別人也下載得到，**一定要先用只有擁有者解得開的憑證加密**。
+GitHub 的 Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交出來。repo 是公開的，產出的檔案別人也下載得到，**一定要先用只有擁有者解得開的憑證加密**。keystore 的兩個密碼與別名也只存在 Secrets，要一起備份：少了密碼，keystore 打不開。
 
-1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不要離開這台電腦：
+1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不要離開這台電腦。Windows 在 PowerShell 用 Git 附的 `& "C:\Program Files\Git\usr\bin\openssl.exe"` 代替 `openssl`（不要在 Git Bash 做，`/CN=` 會被當成路徑改掉）：
 
    ```bash
    openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=backup" \
      -keyout backup-key.pem -out backup-cert.pem
    ```
 
-2. 用一個手動執行、`environment: release-signing`（要擁有者按核准）的一次性工作流程，把 keystore 用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`）後存成保留 1 天的 artifact。做完就把這個工作流程與 artifact 刪掉；四個 Secrets 都不動。
-3. 下載後在同一台電腦解開，並確認憑證的 SHA-256 與發布的 APK 相同（`apksigner verify --print-certs`）：
+2. 用一個手動執行、`environment: release-signing` 的一次性工作流程，把 keystore 與寫著別名、密碼的 `passwords.txt` 包成一個 tar，用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`）後存成保留 1 天的 artifact。加密前先核對 keystore 的憑證就是已發布 APK 的那一張。做完就把這個工作流程與 artifact 刪掉；四個 Secrets 都不動。
+3. 下載後在同一台電腦解開，用 `passwords.txt` 裡的密碼打得開，而且憑證的 SHA-256 與發布的 APK 相同（`apksigner verify --print-certs`）才算備份好：
 
    ```bash
-   openssl cms -decrypt -inform DER -in release.jks.enc -inkey backup-key.pem -out release.jks
+   openssl cms -decrypt -binary -inform DER -in release-key.enc -inkey backup-key.pem -out backup.tar
+   tar -xf backup.tar
    keytool -list -v -keystore release.jks
    ```
 
-4. keystore 與兩個密碼分開放在兩個不同的地方（例如密碼管理員與一支收起來的隨身碟）。
+4. keystore 與密碼分開放在兩個不同的地方（例如一支收起來的隨身碟與密碼管理員），再把電腦上解開的檔案刪掉。
 
 ### 換金鑰
 
@@ -229,7 +230,7 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 4. **Rules** 勾選：
    - Restrict deletions、Block force pushes（預設已勾）。
    - Require a pull request before merging：Required approvals 設 0（只有一個人時，作者不能核准自己的 PR），其餘子選項不勾。
-   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`、`baseline-protection`（名字要 CI 跑過才搜得到；`baseline-protection` 只在 PR 跑，擋住沒寫 `Baseline-Change:` 就改基準測試或放寬棘輪的 PR；`build` 有 App 與網頁預覽兩個，都要過；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
+   - Require status checks to pass：不勾「Require branches to be up to date」；Add checks 加入 `dart`、`flutter-host`、`build`、`links`、`baseline-protection`（名字要 CI 跑過才搜得到；`baseline-protection` 只在 PR 跑，擋住沒寫 `Baseline-Change:` 就改基準測試或放寬棘輪的 PR；`build` 有 App 與網頁預覽兩個，有跑的都要過，網頁預覽的在同樣的範圍都會跑，所以改到程式的 PR 一定有；手動啟動的檢查不算數；`flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過，所以這兩個不必另加）。
 5. 不要勾 Restrict creations／updates（會擋到 CI 與工作分支）、Require linear history（合併 commit 會被擋）、Require signed commits、Require deployments、code scanning 與 Copilot 審查。
 6. 按 Create。之後 PR 頁會列出這幾項必過的檢查，沒全綠前合併按鈕不能按。
 7. 不列為必要的檢查：`osv`（`supply-chain.yml`）與 `locks`（`gradle-locks.yml`）只在改到鎖檔時才跑，列為必要會讓沒改鎖檔的 PR 永遠等不到它們；它們失敗時 PR 頁照樣是紅的，不要在紅燈時合併。`emulator` 與夜間的變異測試不在 PR 上跑。
