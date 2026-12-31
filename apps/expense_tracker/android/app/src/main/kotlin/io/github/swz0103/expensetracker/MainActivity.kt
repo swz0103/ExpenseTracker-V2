@@ -169,7 +169,8 @@ class MainActivity : FlutterFragmentActivity() {
 
         /**
          * Opens the app, on what [quick] names (`expense` or `income`, the
-         * composer; `budgets`, 預算管理); [code] keeps each one's PendingIntent apart.
+         * composer; `budgets`, 預算管理; `figures`, 桌面小工具's choice of
+         * figures); [code] keeps each one's PendingIntent apart.
          */
         fun opening(context: Context, quick: String, code: Int, data: String? = null): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)

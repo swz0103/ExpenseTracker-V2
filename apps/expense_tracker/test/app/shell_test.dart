@@ -1,12 +1,16 @@
 import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/app/settings_page.dart';
 import 'package:expense_tracker/src/app/shell.dart';
+import 'package:expense_tracker/src/app/saved_choices.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/messages/trade_messages.dart';
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
+import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
+import 'package:expense_tracker/src/features/overview/ui/overview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +138,28 @@ void main() {
     await show(tester, PlatformServices(quick: quick));
     expect(find.byKey(Keys.save), findsOneWidget);
     expect(quick.value, isNull, reason: 'taken');
+  });
+
+  testWidgets('a widget with no figure opens the choice of them; with one '
+      'chosen, the first screen, where the amounts are hidden', (tester) async {
+    final quick = ValueNotifier<QuickAction?>(QuickAction.figures);
+    addTearDown(quick.dispose);
+    final preferences = SavedChoices();
+    await show(
+      tester,
+      PlatformServices(quick: quick, preferences: preferences),
+    );
+    expect(quick.value, isNull, reason: 'taken');
+    final page = tester.widget<SettingsPage>(find.byType(SettingsPage));
+    expect(page.part, SettingsDestination.appearance);
+    expect(page.sought, AppearanceTopics.homeWidget);
+    expect(find.text(AppearanceWords.homeWidget), findsOneWidget);
+
+    preferences.overview.update(widgetFigures: WidgetFigures.amounts);
+    quick.value = QuickAction.figures;
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.byType(OverviewPage), findsOneWidget);
   });
 
   testWidgets('an entry saved tells nothing that follows the '

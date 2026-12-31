@@ -77,6 +77,12 @@ class KeystoreHandler(private val activity: FragmentActivity) : ChannelHandler {
         words: Prompt,
         result: MethodChannel.Result,
     ) {
+        // Once the app is off the screen BiometricPrompt shows nothing and
+        // calls nothing back: the app is told here, or it waits for good.
+        if (activity.supportFragmentManager.isStateSaved) {
+            result.error(DeviceKeyBlob.INTERRUPTED, "The app is not on the screen.", null)
+            return
+        }
         val cipher: Cipher
         try {
             cipher = Cipher.getInstance(DeviceKeyBlob.TRANSFORMATION)

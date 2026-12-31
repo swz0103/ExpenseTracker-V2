@@ -78,6 +78,7 @@ class DeviceKeyBlobTest {
     fun onlyThePersonTurningItDownIsDeclined() {
         assertEquals("declined", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_USER_CANCELED))
         assertEquals("declined", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_NEGATIVE_BUTTON))
+        assertEquals("interrupted", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_CANCELED))
         assertEquals("cancelled", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_LOCKOUT))
         assertEquals("cancelled", DeviceKeyBlob.refusal(BiometricPrompt.ERROR_TIMEOUT))
     }

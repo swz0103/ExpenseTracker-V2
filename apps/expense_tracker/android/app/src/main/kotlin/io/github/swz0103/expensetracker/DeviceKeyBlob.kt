@@ -63,14 +63,18 @@ object DeviceKeyBlob {
         return "key-invalidated"
     }
 
+    /** A prompt the phone took away or could not show: the app left the screen. */
+    const val INTERRUPTED = "interrupted"
+
     /**
      * The app's word for a prompt that ended without a fingerprint:
-     * "declined" only when the person turned it down themselves.
+     * "declined" only when the person turned it down themselves,
+     * [INTERRUPTED] when the phone took it away, "cancelled" for the rest
+     * (too many tries, no answer in time).
      */
-    fun refusal(code: Int): String =
-        if (code == BiometricPrompt.ERROR_USER_CANCELED || code == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
-            "declined"
-        } else {
-            "cancelled"
-        }
+    fun refusal(code: Int): String = when (code) {
+        BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON -> "declined"
+        BiometricPrompt.ERROR_CANCELED -> INTERRUPTED
+        else -> "cancelled"
+    }
 }

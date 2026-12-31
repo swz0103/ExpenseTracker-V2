@@ -29,6 +29,9 @@ final class PromptedKey implements DeviceKeyWrapper {
   /// The prompt ended another way (too many tries, the phone's own stop).
   static final cancelled = PlatformException(code: 'cancelled');
 
+  /// The app was off the screen: no prompt was shown, or it was taken away.
+  static final interrupted = PlatformException(code: 'interrupted');
+
   void _ask() {
     prompts++;
     if (answer case final error?) {
@@ -226,7 +229,7 @@ void startupGateTests() {
         final device = DeviceUnlock('phone', key);
         final startup = await locked(device: device);
         await wrongPasswords(startup, 5);
-        expect(await startup.unlockWithDevice(), isTrue);
+        expect(await startup.unlockWithDevice(), DeviceAnswer.opened);
         expect(startup.state, isA<Ready>());
         startup.lock();
         expect(await startup.unlockWait(), Duration.zero);
@@ -250,7 +253,7 @@ void startupGateTests() {
       final startup = await locked(device: device);
       final before = noted();
       key.answer = PromptedKey.declined;
-      expect(await startup.unlockWithDevice(), isFalse);
+      expect(await startup.unlockWithDevice(), DeviceAnswer.declined);
       expect(startup.state, isA<Locked>());
       expect(noted(), before);
     });
@@ -260,6 +263,38 @@ void startupGateTests() {
       key.answer = PromptedKey.cancelled;
       await expectLater(startup.unlockWithDevice(), throwsA(_wrong));
       expect(startup.state, isA<Locked>());
+    });
+
+    test('a prompt the app was off the screen for is neither a choice nor '
+        'a wrong key', () async {
+      final startup = await locked(device: device);
+      final before = noted();
+      key.answer = PromptedKey.interrupted;
+      expect(await startup.unlockWithDevice(), DeviceAnswer.interrupted);
+      expect(startup.state, isA<Locked>());
+      expect(noted(), before);
+      key.answer = null;
+      expect(await startup.unlockWithDevice(), DeviceAnswer.opened);
+      startup.lock();
+    });
+
+    test('the app left as the fingerprint is offered after the password: the '
+        'ledger opens, nothing is noted, and it is offered again', () async {
+      final first = Startup(vault);
+      await first.setUp(_password);
+      first.lock();
+      final before = noted();
+      key.answer = PromptedKey.interrupted;
+      final startup = Startup(vault, device: device);
+      await startup.unlockWithPassword(_password);
+      expect(startup.state, isA<Ready>());
+      expect(await startup.enrolDevice(), isFalse, reason: 'as in settings');
+      expect(noted(), before);
+      startup.lock();
+      key.answer = null;
+      await startup.unlockWithPassword(_password);
+      expect(startup.deviceEnrolled, isTrue);
+      startup.lock();
     });
 
     test('turned down when offered after the password, the ledger opens, '
@@ -326,7 +361,7 @@ void startupGateTests() {
       final state = startup.state as Locked;
       expect(state.deviceUnlock, isTrue);
       expect(state.askFirst, isTrue);
-      expect(await startup.unlockWithDevice(), isTrue);
+      expect(await startup.unlockWithDevice(), DeviceAnswer.opened);
       startup.lock();
     });
 

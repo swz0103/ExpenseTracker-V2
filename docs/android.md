@@ -74,7 +74,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 
 - **時區**：每則提醒記手機當地的日期與時、分。重開機、改時間或改時區時重新算出時間點，所以 8:00 到了別的時區仍是當地 8:00；過了寬限時間的取消。
 - **安靜時段**（22:00–08:00）：落在這段時間的改到 8:00 發。每日記帳提醒是使用者自己選的時間，與測試通知一樣不受限。
-- **準不準時**：預設用 `setAndAllowWhileIdle`，手機休眠時可能晚幾分鐘；打開「準時提醒」且系統允許時改用 `setExactAndAllowWhileIdle`。
+- **準不準時**：預設用 `setAndAllowWhileIdle`，手機休眠時可能晚幾分鐘；三星會把鎖著時的 App 凍結，要等到解鎖才跳。打開「準時提醒」且系統允許時改用 `setExactAndAllowWhileIdle`。
 - **收回**：每則帶標籤（`nudge`、`due:<日期>`、`budget:<代碼>`）。重排時收回已跳出但不再適用的；還適用、只是內容變了的在原地改寫，不再響。同一個預算只留最新的那一則。
 - **存在手機上的文字**：標題、內文與按鈕存在 SharedPreferences（`reminders`），重開機後才能重排；用 Keystore 裡一把不需生物辨識的金鑰加密（`ReminderStore.kt`）。鬧鐘只帶編號，響的時候才解開。關掉通知後，下次同步就清空。
 
@@ -94,6 +94,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 
 - **資料**：小工具只顯示 App 寫在 `filesDir/widget.json` 的文字，不讀帳本，所以帳本鎖著也能顯示。App 在帳本變動後 1 秒、改了設定或回到 App 時重寫並通知小工具（`lib/src/features/overview/model/home_widget.dart`）。這個檔不進系統備份。
 - **寫多少進去**：選「只顯示百分比」時只有百分比；選「不顯示數字」時沒有數字。常記的店名只有「一鍵記」或「今天和本月」放在桌面上時才寫，寫之前先問手機（`placedWidgets`）。
+- **沒有數字時**寫「已隱藏金額」，點它開到「外觀與操作 › 桌面小工具」選要顯示什麼；已經選過、是 App 裡「隱藏金額」藏起來的，就開首頁。
 - **放不下時**：整塊收起來，不切掉半行字。Android 12 起一次給桌面好幾種大小的版面，由桌面挑；每種要多高、多寬寫在 `WidgetRoom.kt`，跟著手機的字級變大。
 - **加到桌面**：走 `requestPinAppWidget`（Android 8 起），桌面不支援時 App 改說怎麼手動放。
 - **一鍵記**（`WidgetTaps.kt`）：把「再記一次這筆」放進收件匣，不用解鎖，打開 App 時才進帳本。小工具靠檔名說「記好了」、算筆數，「復原」刪掉那個檔。同一筆 1 秒內再按算同一下。
@@ -105,6 +106,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 
 - `KeystoreHandler.kt` 在 Android Keystore 建立一把 AES-256-GCM 金鑰，每次使用都要指紋或臉部確認（`BIOMETRIC_STRONG`）。新增或刪除指紋後它就失效，改用密碼或救援碼打開。
 - 第一次用密碼打開帳本時請使用者確認一次；拒絕後不再詢問，之後想用，在解鎖畫面點它。
+- **App 在前景才問指紋**：解鎖畫面出現時問一次，之後每次回到 App 再問一次；密碼打到一半時不問。剛開 App 時等開場動畫播完，圖示停住才問；沒有用指紋打開，才出現輸入密碼的畫面。App 不在畫面上時，`BiometricPrompt` 不顯示也不回呼，所以 `KeystoreHandler` 自己回 `interrupted`，不讓 App 一直等。系統收走視窗也算這一種：不說失敗、不記錯誤，回來再問。
 
 ## 自動上鎖
 

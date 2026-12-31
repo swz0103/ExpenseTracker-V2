@@ -51,6 +51,5 @@ void main() {
     expect(ReminderTiming.mostLines, 6);
     expect(ReminderTiming.mostUsual, 3);
     expect(ReminderTiming.cardWarnDays, 2);
-    expect(ReminderTiming.inexactLateness, const Duration(hours: 1));
   });
 }

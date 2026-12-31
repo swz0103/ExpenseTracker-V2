@@ -612,6 +612,24 @@ void main() {
     semantics.dispose();
   });
 
+  void phases(WidgetTester tester, List<AppLifecycleState> states) {
+    for (final state in states) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  }
+
+  void leave(WidgetTester tester) => phases(tester, const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]);
+
+  void back(WidgetTester tester) => phases(tester, const [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]);
+
   group('with a fingerprint', () {
     late _DeviceKey key;
 
@@ -634,18 +652,120 @@ void main() {
       expect(startup.state, isA<Locked>());
     });
 
-    testWidgets('once enrolled, the fingerprint asked for as the opening '
-        'begins opens the ledger while it plays', (tester) async {
-      final enrol = Startup(vault, device: DeviceUnlock('phone', key));
-      await tester.runAsync(() => enrol.setUp(password));
-      enrol.lock();
-      final startup = Startup(vault, device: DeviceUnlock('phone', key));
-      await show(tester, startup);
-      // No time passes: the opening is still playing when it opens.
-      await settle(tester, () => startup.state is Ready);
-      expect(startup.state, isA<Ready>());
-      expect(find.byType(LockSplash), findsOneWidget);
-      startup.lock();
+    group('as the app starts', () {
+      late _Prompt prompt;
+
+      setUp(() => prompt = _Prompt(key));
+
+      /// The app started on a ledger the fingerprint opens.
+      Future<Startup> started(WidgetTester tester) async {
+        final enrol = Startup(vault, device: DeviceUnlock('phone', key));
+        await tester.runAsync(() => enrol.setUp(password));
+        enrol.lock();
+        final startup = Startup(vault, device: DeviceUnlock('phone', prompt));
+        await show(tester, startup);
+        return startup;
+      }
+
+      /// Time enough for a prompt asked for now to show, files read first.
+      Future<void> whateverComes(WidgetTester tester) async {
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+        }
+      }
+
+      double drawn(WidgetTester tester) =>
+          tester.widget<OpeningMark>(find.byType(OpeningMark)).t;
+
+      testWidgets('the opening plays to its end before the fingerprint is '
+          'asked for, over its still mark, and it opens the ledger', (
+        tester,
+      ) async {
+        final startup = await started(tester);
+        await tester.pump(const Duration(milliseconds: 1300));
+        await whateverComes(tester);
+        expect(drawn(tester), lessThan(1));
+        expect(prompt.asked, 0, reason: 'not over the opening');
+        await tester.pump(const Duration(milliseconds: 200));
+        await settle(tester, () => prompt.asked == 1);
+        // Nothing moves under the prompt: neither the mark nor the form.
+        expect(drawn(tester), 1);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(find.text('忘記密碼？'), findsNothing);
+        prompt.confirm();
+        await settle(tester, () => startup.state is Ready);
+        expect(startup.state, isA<Ready>());
+        expect(find.byType(LockSplash), findsOneWidget);
+        startup.lock();
+      });
+
+      testWidgets('turned down, the password form comes in the place of the '
+          'mark', (tester) async {
+        await started(tester);
+        await tester.pump(const Duration(milliseconds: 1500));
+        await settle(tester, () => prompt.asked == 1);
+        prompt.end('declined');
+        await settle(tester, () => find.text('忘記密碼？').evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(find.byType(LockSplash), findsNothing);
+        expect(find.byKey(Keys.fingerprint), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        expect(prompt.asked, 1);
+      });
+
+      testWidgets('one that fails says so on the form', (tester) async {
+        await started(tester);
+        await tester.pump(const Duration(milliseconds: 1500));
+        await settle(tester, () => prompt.asked == 1);
+        prompt.end('cancelled');
+        await settle(
+          tester,
+          () => find.text('生物辨識解鎖失敗，請改用密碼').evaluate().isNotEmpty,
+        );
+        expect(find.text('生物辨識解鎖失敗，請改用密碼'), findsOneWidget);
+        expect(find.text('忘記密碼？'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 700));
+      });
+
+      testWidgets('the app left meanwhile, it is asked for once the opening '
+          'has played and the app is back', (tester) async {
+        final startup = await started(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        leave(tester);
+        back(tester);
+        await whateverComes(tester);
+        expect(prompt.asked, 0, reason: 'the opening still plays');
+        await tester.pump(const Duration(milliseconds: 1500));
+        await settle(tester, () => prompt.asked == 1);
+        // And left with the prompt up: the mark stays for the next one.
+        leave(tester);
+        prompt.end('interrupted');
+        await whateverComes(tester);
+        back(tester);
+        await settle(tester, () => prompt.asked == 2);
+        expect(find.byType(LockSplash), findsOneWidget);
+        prompt.confirm();
+        await settle(tester, () => startup.state is Ready);
+        startup.lock();
+      });
+
+      testWidgets('with less motion asked for, it is asked for at once', (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final startup = await started(tester);
+        await settle(tester, () => prompt.asked == 1);
+        prompt.confirm();
+        await settle(tester, () => startup.state is Ready);
+        startup.lock();
+      });
     });
 
     testWidgets('a fingerprint that does not open the ledger says to use '
@@ -824,6 +944,114 @@ void main() {
       );
       expect(find.text('生物辨識解鎖已取消，可以改用密碼'), findsOneWidget);
       expect(startup.state, isA<Locked>());
+    });
+
+    group('leaving and coming back', () {
+      late _Prompt prompt;
+
+      setUp(() => prompt = _Prompt(key));
+
+      /// The lock screen of a ledger the fingerprint opens, past the opening.
+      Future<Startup> locked(WidgetTester tester) async {
+        final enrol = Startup(vault, device: DeviceUnlock('phone', key));
+        await tester.runAsync(() => enrol.setUp(password));
+        enrol.lock();
+        final startup = Startup(vault, device: DeviceUnlock('phone', prompt));
+        startup.takeOpening();
+        await show(tester, startup);
+        return startup;
+      }
+
+      Future<void> untilAsked(WidgetTester tester, int times) =>
+          settle(tester, () => prompt.asked == times);
+
+      Future<void> untilFree(WidgetTester tester) => settle(
+        tester,
+        () => find.byKey(Keys.fingerprint).evaluate().isNotEmpty,
+      );
+
+      testWidgets('a prompt the phone takes away as the app is left is asked '
+          'for again when it is back, and nothing is said or noted', (
+        tester,
+      ) async {
+        final noted = ErrorLog.instance.entries.length;
+        final startup = await locked(tester);
+        await untilAsked(tester, 1);
+        leave(tester);
+        prompt.end('interrupted');
+        await untilFree(tester);
+        expect(prompt.asked, 1, reason: 'not while away');
+        back(tester);
+        await untilAsked(tester, 2);
+        prompt.confirm();
+        await settle(tester, () => startup.state is Ready);
+        expect(ErrorLog.instance.entries.length, noted);
+        startup.lock();
+      });
+
+      testWidgets('taken away only once the app is back, it is asked for '
+          'again as well', (tester) async {
+        final startup = await locked(tester);
+        await untilAsked(tester, 1);
+        leave(tester);
+        back(tester);
+        await tester.pump();
+        expect(prompt.asked, 1);
+        prompt.end('interrupted');
+        await untilAsked(tester, 2);
+        prompt.confirm();
+        await settle(tester, () => startup.state is Ready);
+        startup.lock();
+      });
+
+      testWidgets('turned down, it is asked for again only after the app was '
+          'left: not as the prompt itself goes', (tester) async {
+        await locked(tester);
+        await untilAsked(tester, 1);
+        // The prompt lies over the app, which stays on the screen.
+        phases(tester, const [AppLifecycleState.inactive]);
+        prompt.end('declined');
+        phases(tester, const [AppLifecycleState.resumed]);
+        await untilFree(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(prompt.asked, 1);
+        leave(tester);
+        back(tester);
+        await untilAsked(tester, 2);
+        // One turned down with the app away behind it is a choice too.
+        leave(tester);
+        prompt.end('declined');
+        await untilFree(tester);
+        back(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(prompt.asked, 2);
+      });
+
+      testWidgets('taken away with the app on the screen, it waits for a '
+          'tap', (tester) async {
+        await locked(tester);
+        await untilAsked(tester, 1);
+        prompt.end('interrupted');
+        await untilFree(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(prompt.asked, 1);
+        await tester.tap(find.byKey(Keys.fingerprint));
+        await untilAsked(tester, 2);
+        prompt.end('declined');
+        await untilFree(tester);
+      });
+
+      testWidgets('a password half typed is not covered by it', (tester) async {
+        await locked(tester);
+        await untilAsked(tester, 1);
+        prompt.end('declined');
+        await untilFree(tester);
+        await tester.enterText(find.byType(TextField), 'corr');
+        leave(tester);
+        back(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(prompt.asked, 1);
+      });
     });
 
     testWidgets('a fingerprint whose key the phone dropped asks for the '
@@ -1469,6 +1697,31 @@ final class _TurnedDown implements DeviceKeyWrapper {
       turnedDown++;
       throw PlatformException(code: 'declined');
     }
+    return _key.unwrap(wrapped, context);
+  }
+}
+
+/// A fingerprint key whose prompt stays up until [confirm] or [end].
+final class _Prompt implements DeviceKeyWrapper {
+  _Prompt(this._key);
+
+  final DeviceKeyWrapper _key;
+  Completer<void>? _up;
+  var asked = 0;
+
+  void confirm() => _up!.complete();
+
+  /// Ends without a fingerprint, as `DeviceKeyBlob.refusal` words it.
+  void end(String code) => _up!.completeError(PlatformException(code: code));
+
+  @override
+  Future<List<int>> wrap(List<int> secret, List<int> context) =>
+      _key.wrap(secret, context);
+
+  @override
+  Future<List<int>> unwrap(List<int> wrapped, List<int> context) async {
+    asked++;
+    await (_up = Completer<void>()).future;
     return _key.unwrap(wrapped, context);
   }
 }

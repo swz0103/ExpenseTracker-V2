@@ -395,13 +395,15 @@ class _HomeScreen extends StatelessWidget {
   Widget _widgets(Map<String, Object?>? snapshot) {
     void expense() => onOpen(quick: QuickAction.expense);
     void income() => onOpen(quick: QuickAction.income);
+    // With no figure to show, where they are chosen.
+    void open() => onOpen(quick: snapshot == null ? QuickAction.figures : null);
     return ListView(
       padding: EdgeInsets.zero,
       children: [
         CombinedFace(
           snapshot: snapshot,
           tapped: tapped,
-          onOpen: onOpen,
+          onOpen: open,
           onExpense: expense,
           onIncome: income,
           onRecord: onRecord,
@@ -409,7 +411,7 @@ class _HomeScreen extends StatelessWidget {
         const SizedBox(height: Space.s4),
         WidgetFace(
           snapshot: snapshot,
-          onOpen: onOpen,
+          onOpen: open,
           onExpense: expense,
           onIncome: income,
         ),
@@ -418,7 +420,7 @@ class _HomeScreen extends StatelessWidget {
         const SizedBox(height: Space.s4),
         WidgetRow(
           snapshot: snapshot,
-          onOpen: onOpen,
+          onOpen: open,
           onExpense: expense,
           onIncome: income,
         ),
@@ -428,7 +430,11 @@ class _HomeScreen extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TodayFace(
             snapshot: snapshot,
-            onOpen: () => onOpen(quick: QuickAction.budgets),
+            onOpen: () => onOpen(
+              quick: snapshot == null
+                  ? QuickAction.figures
+                  : QuickAction.budgets,
+            ),
           ),
         ),
       ],

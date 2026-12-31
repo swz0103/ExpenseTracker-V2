@@ -76,6 +76,18 @@ void main() {
     expect(set, isEmpty);
   });
 
+  testWidgets('what was wrong is no longer said once the fields change', (
+    tester,
+  ) async {
+    await show(tester);
+    await type(tester, '12345678', '12345678');
+    await press(tester);
+    expect(find.text('不能全是數字，請加上文字或符號'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '');
+    await tester.pump();
+    expect(find.text('不能全是數字，請加上文字或符號'), findsNothing);
+  });
+
   testWidgets('a failure to set it is told, and the form can be used again', (
     tester,
   ) async {

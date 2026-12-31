@@ -36,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
+import '../core/platform/startup_gate.dart' show PromptedKey;
 import '../support/places.dart' show go;
 
 const _password = 'correct horse battery';
@@ -53,11 +54,12 @@ void main() {
   late Duration running;
 
   /// The app started on what [directory] holds.
-  void startAgain() => startup = Startup(
+  void startAgain({DeviceUnlock? device}) => startup = Startup(
     LedgerVault(
       directory,
       codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
     ),
+    device: device,
   );
 
   setUp(() {
@@ -648,6 +650,42 @@ void main() {
       lifecycle(tester, AppLifecycleState.resumed);
       await tester.pump();
       expect(find.byType(LockScreen), findsOneWidget);
+    });
+
+    testWidgets('locked while away, the fingerprint is asked for once the '
+        'app is back, not before, and opens the ledger', (tester) async {
+      final key = PromptedKey();
+      startAgain(device: DeviceUnlock('phone', key));
+      await setUpLedger(tester);
+      await root(tester);
+      await untilBook(tester);
+      preferences.lock.update(autoLock: AutoLock.oneMinute);
+      final prompts = key.prompts;
+      lifecycle(tester, AppLifecycleState.inactive);
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 61));
+      await until(tester, () => startup.state is Locked);
+      // Drawn while away, as on a phone, where the cover's own frame comes
+      // only once the ledger has closed.
+      tester.binding.scheduleForcedFrame();
+      await tester.pump();
+      expect(shown(find.byType(LockScreen)), isTrue);
+      // Time enough for a prompt asked for now to show, files read first.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(key.prompts, prompts, reason: 'the phone would never answer');
+      lifecycle(tester, AppLifecycleState.hidden);
+      lifecycle(tester, AppLifecycleState.inactive);
+      expect(key.prompts, prompts);
+      lifecycle(tester, AppLifecycleState.resumed);
+      await untilBook(tester);
+      expect(key.prompts, prompts + 1);
+      expect(startup.state, isA<Ready>());
     });
   });
 

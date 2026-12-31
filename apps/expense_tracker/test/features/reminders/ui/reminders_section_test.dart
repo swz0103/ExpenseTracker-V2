@@ -251,10 +251,10 @@ void main() {
       'card', (tester) async {
     await put(tester);
     // Without 準時提醒 the card says how late it may come.
-    expect(find.text('每天 21:00 · 最多晚 1 小時'), findsOneWidget);
-    await go(tester, ['每天 21:00 · 最多晚 1 小時']);
+    expect(find.text('每天 21:00 · 可能會晚'), findsOneWidget);
+    await go(tester, ['每天 21:00 · 可能會晚']);
     expect(find.text('21 : 00'), findsOneWidget);
-    expect(find.text('未開啟時可能延後，最多晚 1 小時'), findsOneWidget);
+    expect(find.text('未開啟時，可能等到解鎖手機才提醒'), findsOneWidget);
     await go(tester, ['提醒時間：21:00']);
     expect(find.text('每天幾點提醒'), findsOneWidget);
     await go(tester, ['08:00', Words.done]);
@@ -266,12 +266,12 @@ void main() {
       'settings, and the card says 準時 once they are', (tester) async {
     phone.allowed = (notifications: true, exact: false, battery: true);
     await put(tester);
-    await go(tester, ['每天 21:00 · 最多晚 1 小時', '準時提醒']);
+    await go(tester, ['每天 21:00 · 可能會晚', '準時提醒']);
     expect(preferences.exactReminders, isTrue);
     expect(phone.opened, ['exact']);
     expect(find.text('請在接下來的畫面允許「鬧鐘與提醒」'), findsOneWidget);
     // Asked for but not allowed yet: still as late as before.
-    expect(find.text('每天 21:00 · 最多晚 1 小時'), findsOneWidget);
+    expect(find.text('每天 21:00 · 可能會晚'), findsOneWidget);
 
     // Allowed in the system settings, read again on coming back.
     phone.allowed = (notifications: true, exact: true, battery: true);

@@ -74,6 +74,11 @@ class _SecretPanelState extends State<SecretPanel> {
     super.dispose();
   }
 
+  /// What was wrong was said of what was typed then.
+  void _typed() {
+    if (_problem != null) setState(() => _problem = null);
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
     if (widget.askNew) {
@@ -109,7 +114,11 @@ class _SecretPanelState extends State<SecretPanel> {
     final color = widget.color;
     Widget field(TextEditingController controller, String label) => Padding(
       padding: const EdgeInsets.only(bottom: Space.s2),
-      child: PasswordField(controller: controller, hint: label),
+      child: PasswordField(
+        controller: controller,
+        hint: label,
+        onChanged: _typed,
+      ),
     );
     final extra = widget.extra;
     return CenterPanel(

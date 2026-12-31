@@ -234,7 +234,7 @@ class _RemindersSectionState extends State<RemindersSection>
   String _nudgeTiming(ReminderSettings preferences) =>
       preferences.exactReminders && _status?.exact != false
       ? ReminderMessages.onTime
-      : ReminderMessages.lateTiming(ReminderTiming.inexactLateness);
+      : ReminderMessages.lateTiming;
 
   // The details of each card.
 
@@ -397,9 +397,7 @@ class _RemindersSectionState extends State<RemindersSection>
               title: ReminderMessages.exact,
               detail: preferences.exactReminders
                   ? ReminderMessages.exactNeedsAlarm
-                  : ReminderMessages.lateWithout(
-                      ReminderTiming.inexactLateness,
-                    ),
+                  : ReminderMessages.lateWithout,
               value: preferences.exactReminders,
               onChanged: (on) => _exact(notifier, on),
             ),

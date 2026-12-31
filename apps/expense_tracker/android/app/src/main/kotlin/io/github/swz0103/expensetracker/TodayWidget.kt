@@ -12,7 +12,7 @@ import android.widget.RemoteViews
  * month's budget, as the app worked it out for each day (`todayFace` in
  * widget_today.dart). One row high it is that figure alone; higher, what
  * today has spent, and how much of today's share that is. A tap opens
- * 預算管理, or the app where it shows no figure.
+ * 預算管理, or, with no figure to show, where the figures are chosen.
  */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
@@ -45,7 +45,7 @@ class TodayWidget : AppWidgetProvider() {
             SummaryWidget.fillBar(views, R.id.today_bar, shown.dayState)
             views.setOnClickPendingIntent(
                 R.id.today_body,
-                if (shown.hidden) MainActivity.opening(context, "", 8) else MainActivity.opening(context, "budgets", 9),
+                if (shown.hidden) SummaryWidget.bodyTap(context, shown, 8) else MainActivity.opening(context, "budgets", 9),
             )
             return views
         }
