@@ -170,6 +170,22 @@ jobs:
             echo "::notice::The emulator booted in $(( $(date +%s) - BOOT_START )) s (snapshot kept: ${{ steps.avd.outputs.cache-hit == 'true' }})."
             flutter drive --profile --flavor sideload --driver=test_driver/integration_test.dart --target=integration_test/bench_test.dart --no-dds
             cd android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
+      - name: Failed tests
+        # Gradle says only that a test failed and names a report left on this
+        # runner: which one and why, from the results it wrote.
+        if: failure()
+        working-directory: apps/expense_tracker
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as xml
+          for path in pathlib.Path('build/app/outputs/androidTest-results').rglob('*.xml'):
+              for case in xml.parse(path).iter('testcase'):
+                  for fault in [*case.findall('failure'), *case.findall('error')]:
+                      print(f"{case.get('classname')}.{case.get('name')}")
+                      print((fault.text or fault.get('message') or '')[:4000])
+          PY
+
       - name: Timings
         if: always()
         working-directory: apps/expense_tracker

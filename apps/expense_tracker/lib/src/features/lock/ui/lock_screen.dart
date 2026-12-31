@@ -72,6 +72,10 @@ class _LockScreenState extends State<LockScreen> {
   /// just started; the password form comes after it.
   var _splash = false;
 
+  /// The opening has played and the fingerprint is asked for over its still
+  /// mark: the form comes only once that did not open the ledger.
+  var _still = false;
+
   /// The password form follows the opening at once: it carries the mark
   /// on from where the opening left it.
   var _arrive = false;
@@ -96,17 +100,12 @@ class _LockScreenState extends State<LockScreen> {
       widget.startup.passwordless &&
       !_restoring;
 
-  /// This phone can open the ledger with a fingerprint or face.
-  bool get _biometric => switch (widget.startup.state) {
-    Locked(:final deviceUnlock) => deviceUnlock,
-    _ => false,
-  };
-
   /// Asks for the fingerprint without a tap, on the password form alone.
   late final _asking = FingerprintAsking(
     state: () => widget.startup.state,
     free: () =>
-        !(_busy || _quiet || _restoring || _recovery) && _password.text.isEmpty,
+        !(_splash || _busy || _quiet || _restoring || _recovery) &&
+        _password.text.isEmpty,
     ask: _unlockWithDevice,
   );
 
@@ -188,8 +187,7 @@ class _LockScreenState extends State<LockScreen> {
       unawaited(_openQuietly());
       return;
     }
-    // The password form follows the opening (see _opened); the
-    // fingerprint is asked for at once, over the opening when it plays.
+    // The fingerprint, or the password form, follows it (see _opened).
     _splash = opening;
   }
 
@@ -205,8 +203,9 @@ class _LockScreenState extends State<LockScreen> {
       final answer = await _asking.during(widget.startup.unlockWithDevice());
       if (answer == DeviceAnswer.opened || !mounted) return;
       // Turned down or taken away: nothing is said, nothing noted.
-      setState(() => _busy = false);
-      _asking.ended(answer);
+      final again = _asking.ended(answer);
+      setState(() => again ? _busy = false : _free());
+      _asking.askIfDue();
     } on Object catch (error, stack) {
       // Said to the person by its kind; a fault of the fingerprint is kept.
       final (:words, :kept) = describeDeviceFailure(error);
@@ -217,12 +216,20 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  /// The opening has played: the password form comes.
+  /// The opening has played: the fingerprint is asked for over the still
+  /// mark, or the password form comes.
   void _opened() {
-    setState(() {
-      _splash = false;
-      _arrive = true;
-    });
+    _splash = false;
+    final asked = _asking.askIfDue();
+    setState(() => asked ? _still = true : _arrive = true);
+  }
+
+  /// Nothing under way any more: the form shows, in the still mark's place
+  /// when that is what showed.
+  void _free() {
+    _busy = false;
+    if (_still) _arrive = true;
+    _still = false;
   }
 
   Future<void> _openQuietly() async {
@@ -432,7 +439,7 @@ class _LockScreenState extends State<LockScreen> {
     // The form takes the place of a quiet opening.
     widget.opening?.stop();
     setState(() {
-      _busy = false;
+      _free();
       _problem = problem;
       _problemAt = _password.text;
     });
@@ -522,7 +529,7 @@ class _LockScreenState extends State<LockScreen> {
         }),
       );
     }
-    if (_splash || _quiet && _problem == null) {
+    if (_splash || _still || _quiet && _problem == null) {
       return LockSplash(run: widget.opening, onDone: _splash ? _opened : null);
     }
     final Widget form;
@@ -573,25 +580,16 @@ class _LockScreenState extends State<LockScreen> {
         waiting: _waiting,
         onSubmit: _submit,
         onRecovery: _toggleRecovery,
-        onDevice: _biometric ? _unlockWithDevice : null,
+        onDevice: _asking.offered ? _unlockWithDevice : null,
         onBack: _back,
         arrive: _arrive,
       );
     }
-    // Back from the backup form returns to the first screen.
+    // Back from the backup form goes where its own way back does.
     return PopScope(
       canPop: !_restoring,
       onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
-        if (widget.startup.state is Locked) {
-          unawaited(_keepLedger());
-          return;
-        }
-        setState(() {
-          _restoring = false;
-          _recovery = false;
-          _problem = null;
-        });
+        if (!popped) _back?.call();
       },
       child: form,
     );

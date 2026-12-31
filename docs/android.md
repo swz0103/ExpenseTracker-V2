@@ -106,7 +106,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 
 - `KeystoreHandler.kt` 在 Android Keystore 建立一把 AES-256-GCM 金鑰，每次使用都要指紋或臉部確認（`BIOMETRIC_STRONG`）。新增或刪除指紋後它就失效，改用密碼或救援碼打開。
 - 第一次用密碼打開帳本時請使用者確認一次；拒絕後不再詢問，之後想用，在解鎖畫面點它。
-- **App 在前景才問指紋**：解鎖畫面出現時問一次，之後每次回到 App 再問一次；密碼打到一半時不問。App 不在畫面上時，`BiometricPrompt` 不顯示也不回呼，所以 `KeystoreHandler` 自己回 `interrupted`，不讓 App 一直等。系統收走視窗也算這一種：不說失敗、不記錯誤，回來再問。
+- **App 在前景才問指紋**：解鎖畫面出現時問一次，之後每次回到 App 再問一次；密碼打到一半時不問。剛開 App 時等開場動畫播完，圖示停住才問；沒有用指紋打開，才出現輸入密碼的畫面。App 不在畫面上時，`BiometricPrompt` 不顯示也不回呼，所以 `KeystoreHandler` 自己回 `interrupted`，不讓 App 一直等。系統收走視窗也算這一種：不說失敗、不記錯誤，回來再問。
 
 ## 自動上鎖
 
