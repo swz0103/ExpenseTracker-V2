@@ -46,10 +46,10 @@ final class DeviceEnrolment {
   }
 
   /// Asks for the fingerprint or face and opens the ledger with [open],
-  /// given the device's id and its key. Null when the person turned the
-  /// prompt down themselves (改用密碼, or back): their choice, not a
-  /// failure, so nothing is thrown or noted.
-  Future<OpenVault?> unlock(
+  /// given the device's id and its key. The person turning the prompt down,
+  /// or leaving the app, is an answer, not a failure: nothing is thrown or
+  /// noted.
+  Future<({DeviceAnswer answer, OpenVault? opened})> unlock(
     Future<OpenVault> Function(String id, DeviceKeyWrapper key) open,
   ) async {
     final device = this.device;
@@ -62,9 +62,16 @@ final class DeviceEnrolment {
     }
     final asked = _AskedKey(device.wrapper);
     try {
-      return await open(device.id, asked);
+      final opened = await open(device.id, asked);
+      return (answer: DeviceAnswer.opened, opened: opened);
     } on KeyringException {
-      if (asked.declined) return null;
+      final refused = asked.refused;
+      if (refused != null && declined(refused)) {
+        return (answer: DeviceAnswer.declined, opened: null);
+      }
+      if (refused != null && interrupted(refused)) {
+        return (answer: DeviceAnswer.interrupted, opened: null);
+      }
       rethrow;
     }
   }
@@ -79,7 +86,7 @@ final class DeviceEnrolment {
 
   /// Turns the fingerprint on for [open], asked for in settings: the
   /// phone asks for it once to make its key. False when the person turned
-  /// that prompt down; any other failure is thrown.
+  /// that prompt down or left the app; any other failure is thrown.
   Future<bool> enrol(OpenVault open) async {
     final device = this.device;
     if (device == null) throw StateError('No device key.');
@@ -88,7 +95,7 @@ final class DeviceEnrolment {
       final current = known ? open.keys.removeDevice(device.id) : open.keys;
       await open.updateKeys(await current.addDevice(device.id, device.wrapper));
     } on Object catch (error) {
-      if (declined(error)) return false;
+      if (declined(error) || interrupted(error)) return false;
       rethrow;
     }
     _reEnrol = false;
@@ -126,11 +133,11 @@ final class DeviceEnrolment {
       _reEnrol = false;
     } on Object catch (error, stack) {
       // Only turning the prompt down stops it, and that is the person's
-      // choice, not a fault to note; a failure is noted and asks next
-      // time.
+      // choice, not a fault to note; nor is leaving the app, which asks
+      // next time; a failure is noted and asks next time.
       if (declined(error)) {
         await _noDevice.writeAsString('', flush: true);
-      } else {
+      } else if (!interrupted(error)) {
         ErrorLog.instance.record(ErrorSteps.deviceEnrolment, error, stack);
       }
     }
@@ -140,16 +147,20 @@ final class DeviceEnrolment {
   /// (`DeviceKeyBlob.refusal` on Android), rather than a failure.
   static bool declined(Object error) =>
       error is PlatformException && error.code == 'declined';
+
+  /// Whether [error] is the phone taking the prompt away, or not showing
+  /// it, as the app was off the screen (`DeviceKeyBlob.INTERRUPTED`).
+  static bool interrupted(Object error) =>
+      error is PlatformException && error.code == 'interrupted';
 }
 
-/// The fingerprint key while it is asked to open the ledger, noting
-/// whether the person turned the prompt down: the vault says only that
-/// the key did not open.
+/// The fingerprint key while it is asked to open the ledger, noting why
+/// it did not: the vault says only that it did not open.
 final class _AskedKey implements DeviceKeyWrapper {
   _AskedKey(this._key);
 
   final DeviceKeyWrapper _key;
-  var declined = false;
+  Object? refused;
 
   @override
   Future<List<int>> wrap(List<int> secret, List<int> context) =>
@@ -160,7 +171,7 @@ final class _AskedKey implements DeviceKeyWrapper {
     try {
       return await _key.unwrap(wrapped, context);
     } on Object catch (error) {
-      declined = DeviceEnrolment.declined(error);
+      refused = error;
       rethrow;
     }
   }

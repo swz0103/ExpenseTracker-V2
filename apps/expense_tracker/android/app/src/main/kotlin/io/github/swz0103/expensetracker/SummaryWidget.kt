@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -19,8 +20,8 @@ import org.json.JSONObject
  * ledger. What may be shown on the home screen, locked or not, is the
  * app's decision alone: it writes only that, and the widget draws what is
  * written. With nothing written (no figures chosen in 設定 › 外觀, or
- * amounts hidden in the app) it says amounts are hidden and that a tap
- * opens the app; 支出 and 收入 open the app's composer, behind its lock.
+ * amounts hidden in the app) it says amounts are hidden, and a tap opens
+ * the app where they are chosen; 支出 and 收入 open the app's composer, behind its lock.
  */
 class SummaryWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
@@ -90,7 +91,7 @@ class SummaryWidget : AppWidgetProvider() {
                     views.setTextColor(labels[i], if (today) accent else day)
                 }
             }
-            views.setOnClickPendingIntent(R.id.summary_body, MainActivity.opening(context, "", 6))
+            views.setOnClickPendingIntent(R.id.summary_body, bodyTap(context, shown, 6))
             views.setOnClickPendingIntent(R.id.summary_expense, MainActivity.opening(context, "expense", 4))
             views.setOnClickPendingIntent(R.id.summary_income, MainActivity.opening(context, "income", 5))
             return views
@@ -102,11 +103,18 @@ class SummaryWidget : AppWidgetProvider() {
             views.setTextColor(R.id.short_label, stateColor(context, shown.state))
             views.setTextViewText(R.id.short_figure, shown.shortFigure)
             bar(views, R.id.short_bar, shown)
-            views.setOnClickPendingIntent(R.id.short_body, MainActivity.opening(context, "", 3))
+            views.setOnClickPendingIntent(R.id.short_body, bodyTap(context, shown, 3))
             views.setOnClickPendingIntent(R.id.short_expense, MainActivity.opening(context, "expense", 1))
             views.setOnClickPendingIntent(R.id.short_income, MainActivity.opening(context, "income", 2))
             return views
         }
+
+        /**
+         * A tap on the widget's own face opens the app; with no figure to
+         * show, where its figures are chosen (外觀與操作 › 桌面小工具).
+         */
+        fun bodyTap(context: Context, shown: WidgetView.Shown, code: Int): PendingIntent =
+            MainActivity.opening(context, if (shown.hidden) "figures" else "", code)
 
         /** The month's budget bar in the view [id], with its pace mark. */
         fun bar(views: RemoteViews, id: Int, shown: WidgetView.Shown) {

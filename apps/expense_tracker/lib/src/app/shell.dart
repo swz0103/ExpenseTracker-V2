@@ -9,6 +9,8 @@ import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
 import '../core/ledger/ledger.dart';
 import '../core/widgets/problem_note.dart';
+import '../core/messages/trade_messages.dart' show AppearanceTopics;
+import '../core/platform/preference_choices.dart' show WidgetFigures;
 import '../core/platform/quick_action.dart';
 import '../core/widgets/tour.dart';
 import 'phone_broker.dart';
@@ -141,20 +143,42 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// Opens what a shortcut, the widget or a notification asked for, once:
-  /// the composer, or 預算管理.
+  /// the composer, 預算管理, or 桌面小工具's choice of figures.
   void _quickAction() {
     final quick = widget.services.quick;
     final asked = quick?.value;
     if (quick == null || asked == null || !mounted) return;
     quick.value = null;
     Navigator.of(context).popUntil((route) => route.isFirst);
-    if (asked == QuickAction.budgets) {
-      _open(AppRoutes.budgets);
+    switch (asked) {
+      case QuickAction.expense:
+        _compose().ignore();
+      case QuickAction.income:
+        _compose(type: EntryType.income).ignore();
+      case QuickAction.budgets:
+        _open(AppRoutes.budgets);
+      case QuickAction.figures:
+        _widgetFigures();
+    }
+  }
+
+  /// From a widget that shows no figure: to the choice of them, marked;
+  /// with one chosen, it is 隱藏金額 that hides them, and its eye is on 首頁.
+  void _widgetFigures() {
+    final chosen = widget.services.preferences?.overview.widgetFigures;
+    if (chosen != WidgetFigures.off) {
+      setState(() {
+        _page = null;
+        _tab = HomeTab.overview;
+      });
       return;
     }
-    _compose(
-      type: asked == QuickAction.income ? EntryType.income : EntryType.expense,
-    ).ignore();
+    _open(
+      AppRoutes.settingsPart(
+        SettingsDestination.appearance,
+        sought: AppearanceTopics.homeWidget,
+      ),
+    );
   }
 
   /// Says why the ledger refused a change; the screens already show what

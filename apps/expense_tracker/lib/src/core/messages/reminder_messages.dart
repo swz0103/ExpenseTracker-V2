@@ -89,14 +89,10 @@ abstract final class ReminderMessages {
   static const recordedText = '下次打開 App 就會寫進帳本';
   static const takeBack = Words.undo;
 
-  /// How late a reminder may come when alarms on the minute are off or
-  /// not allowed: 「最多晚 1 小時」.
-  static String lateBy(Duration lateness) =>
-      '最多晚 ${countOf(lateness.inHours, CountUnit.hours)}';
-
-  /// Under 準時提醒 while it is off: what to expect without it.
-  static String lateWithout(Duration lateness) =>
-      '未開啟時可能延後，${lateBy(lateness)}';
+  /// Under 準時提醒 while it is off: what to expect without it. No limit is
+  /// named: a phone that puts the app to sleep holds the alarm back until
+  /// it is unlocked.
+  static const lateWithout = '未開啟時，可能等到解鎖手機才提醒';
 
   /// 到期提醒's details with nothing coming: 「62 天內沒有到期的項目」.
   static String nothingDueWithin(int days) =>
@@ -172,7 +168,7 @@ abstract final class ReminderMessages {
   static const exact = '準時提醒';
   static const exactNeedsAlarm = '需要允許鬧鐘';
   static const onTime = ' · 準時';
-  static String lateTiming(Duration lateness) => ' · ${lateBy(lateness)}';
+  static const lateTiming = ' · 可能會晚';
   static const allowAlarms = '請在接下來的畫面允許「鬧鐘與提醒」';
 
   /// The calendar's card once linked, [amounts] when it writes them.

@@ -524,7 +524,7 @@ void main() {
       expect(await again.turnFingerprint(on: true), isTrue);
       expect(again.fingerprintOn, isTrue);
       startup.lock();
-      expect(await startup.unlockWithDevice(), isTrue);
+      expect(await startup.unlockWithDevice(), DeviceAnswer.opened);
       startup.lock();
     });
 

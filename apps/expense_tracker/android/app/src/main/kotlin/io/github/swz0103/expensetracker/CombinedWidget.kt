@@ -64,7 +64,7 @@ class CombinedWidget : AppWidgetProvider() {
             views.visible(R.id.usual_box, usual)
             views.visible(R.id.usual_head, line || told)
             UsualWidget.fill(views, context, now.usual, UsualWidget.PLACES.take(USUAL), most)
-            views.setOnClickPendingIntent(R.id.combined_body, MainActivity.opening(context, "", 10))
+            views.setOnClickPendingIntent(R.id.combined_body, SummaryWidget.bodyTap(context, month, 10))
             views.setOnClickPendingIntent(R.id.combined_expense, MainActivity.opening(context, "expense", 11))
             views.setOnClickPendingIntent(R.id.combined_income, MainActivity.opening(context, "income", 12))
             return views

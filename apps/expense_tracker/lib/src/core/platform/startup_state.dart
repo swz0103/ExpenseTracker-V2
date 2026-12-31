@@ -73,6 +73,19 @@ final class Ready extends StartupState {
   final OpenVault vault;
 }
 
+/// How asking for the fingerprint or face ended, when nothing failed.
+enum DeviceAnswer {
+  /// It opened the ledger.
+  opened,
+
+  /// The person turned the prompt down themselves (改用密碼, or back).
+  declined,
+
+  /// The phone took the prompt away, or never showed it, as the app was off
+  /// the screen: nobody's choice.
+  interrupted,
+}
+
 /// A password or recovery code was not tried: too many wrong ones came
 /// before it, and the next may be tried after [wait].
 final class UnlockDelayed implements AppFault {

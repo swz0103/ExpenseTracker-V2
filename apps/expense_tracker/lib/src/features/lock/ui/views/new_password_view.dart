@@ -42,6 +42,11 @@ class _NewPasswordViewState extends State<NewPasswordView> {
     super.dispose();
   }
 
+  /// What was wrong was said of what was typed then.
+  void _typed() {
+    if (_problem != null) setState(() => _problem = null);
+  }
+
   Future<void> _run(Future<void> Function() step) async {
     setState(() {
       _busy = true;
@@ -92,11 +97,16 @@ class _NewPasswordViewState extends State<NewPasswordView> {
         title: KeyWords.newPasswordTitle,
         hint: passwordRule,
         fields: [
-          PasswordField(controller: _next, hint: KeyWords.newPassword),
+          PasswordField(
+            controller: _next,
+            hint: KeyWords.newPassword,
+            onChanged: _typed,
+          ),
           PasswordField(
             controller: _again,
             hint: KeyWords.again,
             onSubmitted: _submit,
+            onChanged: _typed,
           ),
         ],
         action: KeyWords.setPassword,

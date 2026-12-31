@@ -153,6 +153,7 @@ class PasswordField extends StatefulWidget {
     required this.hint,
     this.hidden = true,
     this.onSubmitted,
+    this.onChanged,
     this.enabled = true,
   });
 
@@ -166,6 +167,9 @@ class PasswordField extends StatefulWidget {
 
   /// What the keyboard's done key does; none leaves it to move on.
   final VoidCallback? onSubmitted;
+
+  /// The person typed or deleted something.
+  final VoidCallback? onChanged;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -205,6 +209,7 @@ class _PasswordFieldState extends State<PasswordField> {
             enableIMEPersonalizedLearning: SecretKeyboard.personalizedLearning,
             keyboardType: SecretKeyboard.type,
             onSubmitted: submit == null ? null : (_) => submit(),
+            onChanged: (_) => widget.onChanged?.call(),
             style: hidden && !_shown
                 ? SecretBox.typed.copyWith(letterSpacing: 2)
                 : SecretBox.typed,

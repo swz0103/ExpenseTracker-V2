@@ -104,9 +104,4 @@ abstract final class ReminderTiming {
 
   /// How many days before a card payment it is told as well.
   static const cardWarnDays = 2;
-
-  /// How late Android may post a reminder when alarms on the minute are
-  /// off or not allowed: its window for inexact alarms, as measured on a
-  /// phone (an alarm set for 00:21 came at 00:26; the window is an hour).
-  static const inexactLateness = Duration(hours: 1);
 }

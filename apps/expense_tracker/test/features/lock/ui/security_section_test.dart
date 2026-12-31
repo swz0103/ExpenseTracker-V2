@@ -237,6 +237,10 @@ void main() {
     expect(find.text('兩次輸入的新密碼不一樣'), findsOneWidget);
     expect(typed(tester), ['apple pie 1', 'apple pie 2']);
     expect(backupManager.calls, 0);
+    // Said of what was typed then: gone as it is typed again.
+    await tester.enterText(find.byType(TextField).last, '');
+    await tester.pump();
+    expect(find.text('兩次輸入的新密碼不一樣'), findsNothing);
   });
 
   testWidgets('each field of the panel is named to a screen reader', (

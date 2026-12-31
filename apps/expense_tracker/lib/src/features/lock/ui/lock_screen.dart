@@ -15,6 +15,7 @@ import '../../../core/widgets/diagnostics_export.dart';
 import '../model/picked_copy.dart';
 import '../model/unlock_countdown.dart';
 import 'backup_reading.dart';
+import 'fingerprint_asking.dart';
 import 'views/backup_choosers.dart';
 import 'views/opening.dart';
 import 'views/recovery_view.dart';
@@ -101,11 +102,13 @@ class _LockScreenState extends State<LockScreen> {
     _ => false,
   };
 
-  /// Whether to ask for the fingerprint as the screen opens.
-  bool get _askFirst => switch (widget.startup.state) {
-    Locked(:final askFirst) => askFirst,
-    _ => false,
-  };
+  /// Asks for the fingerprint without a tap, on the password form alone.
+  late final _asking = FingerprintAsking(
+    state: () => widget.startup.state,
+    free: () =>
+        !(_busy || _quiet || _restoring || _recovery) && _password.text.isEmpty,
+    ask: _unlockWithDevice,
+  );
 
   /// The backup last read ([_describe]) at `path`: when it was taken and
   /// what it holds, and what it says of itself before any key (`facts`,
@@ -168,6 +171,7 @@ class _LockScreenState extends State<LockScreen> {
   @override
   void initState() {
     super.initState();
+    _asking.open();
     // One cut short, as by a lock, is not gone on with here.
     widget.opening?.stop();
     _password.addListener(_typed);
@@ -187,11 +191,6 @@ class _LockScreenState extends State<LockScreen> {
     // The password form follows the opening (see _opened); the
     // fingerprint is asked for at once, over the opening when it plays.
     _splash = opening;
-    if (_biometric && _askFirst) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_unlockWithDevice());
-      });
-    }
   }
 
   /// Asks for the fingerprint or face. The first time, before this phone's
@@ -203,9 +202,11 @@ class _LockScreenState extends State<LockScreen> {
       if (_problem != describeLocked(widget.startup.state)) _problem = null;
     });
     try {
-      final opened = await widget.startup.unlockWithDevice();
-      // Turned down for the password: nothing is said, nothing noted.
-      if (!opened && mounted) setState(() => _busy = false);
+      final answer = await _asking.during(widget.startup.unlockWithDevice());
+      if (answer == DeviceAnswer.opened || !mounted) return;
+      // Turned down or taken away: nothing is said, nothing noted.
+      setState(() => _busy = false);
+      _asking.ended(answer);
     } on Object catch (error, stack) {
       // Said to the person by its kind; a fault of the fingerprint is kept.
       final (:words, :kept) = describeDeviceFailure(error);
@@ -249,6 +250,7 @@ class _LockScreenState extends State<LockScreen> {
 
   @override
   void dispose() {
+    _asking.close();
     _countdown.close();
     _password.dispose();
     _file.dispose();

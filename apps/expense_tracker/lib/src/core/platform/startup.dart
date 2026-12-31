@@ -449,16 +449,15 @@ final class Startup extends ChangeNotifier {
 
   late final _reset = KeyReset(_vault, _quick, _unseen);
 
-  /// Asks for the fingerprint or face and opens the ledger with it. False
-  /// when the person turned the prompt down themselves (改用密碼, or
-  /// back): their choice, not a failure, so nothing is thrown or noted.
-  Future<bool> unlockWithDevice() async {
-    final open = await _devices.unlock(
+  /// Asks for the fingerprint or face and opens the ledger with it. The
+  /// person turning the prompt down, or leaving the app, is told by the
+  /// answer: nothing is thrown or noted.
+  Future<DeviceAnswer> unlockWithDevice() async {
+    final (:answer, :opened) = await _devices.unlock(
       (id, key) => _watchDamage(() => _vault.unlockWithDevice(id, key)),
     );
-    if (open == null) return false;
-    await _opened(open);
-    return true;
+    if (opened != null) await _opened(opened);
+    return answer;
   }
 
   /// Whether this phone's fingerprint opens the ledger now open.
@@ -469,7 +468,7 @@ final class Startup extends ChangeNotifier {
 
   /// Turns the fingerprint on for the open ledger, asked for in settings:
   /// the phone asks for it once to make its key. False when the person
-  /// turned that prompt down; any other failure is thrown.
+  /// turned that prompt down or left the app; any other failure is thrown.
   Future<bool> enrolDevice() async {
     if (!await _devices.enrol((_state as Ready).vault)) return false;
     notifyListeners();

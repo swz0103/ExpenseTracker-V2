@@ -9,5 +9,11 @@
          build.gradle.kts): told apart by its name. -->
     <application
         android:label="Extra（測試）"
-        tools:replace="android:label" />
+        tools:replace="android:label">
+        <!-- An empty screen for the tests on the emulator
+             (KeystoreHandlerDeviceTest.kt). -->
+        <activity
+            android:name="androidx.fragment.app.FragmentActivity"
+            android:exported="false" />
+    </application>
 </manifest>
