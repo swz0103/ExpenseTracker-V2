@@ -1,5 +1,6 @@
 import 'package:design/keys.dart';
 import 'package:design/spacing.dart';
+import 'package:expense_tracker/src/features/lock/ui/views/password_dots.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/unlock_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -246,5 +247,92 @@ void main() {
     final box = tester.getRect(find.byKey(Keys.typePassword));
     expect(box.contains(tester.getCenter(find.byType(TextField))), isTrue);
     handle.dispose();
+  });
+
+  group('the caret says the keyboard types into the box', () {
+    /// Whether the caret is lit; null while none shows.
+    bool? lit(WidgetTester tester) {
+      final caret = find.byType(TypingCaret);
+      if (caret.evaluate().isEmpty) return null;
+      final drawn = tester.widget<Container>(
+        find.descendant(of: caret, matching: find.byType(Container)),
+      );
+      return (drawn.decoration! as BoxDecoration).color!.a > 0;
+    }
+
+    setUp(password.clear);
+    tearDown(password.clear);
+
+    testWidgets('it blinks before the words, then after the last dot', (
+      tester,
+    ) async {
+      await show(tester, view());
+      final caret = find.byType(TypingCaret);
+      final words = tester.getRect(find.text('輸入密碼'));
+      expect(tester.getRect(caret).right, lessThanOrEqualTo(words.left));
+      expect(words.left - tester.getRect(caret).left, lessThan(10));
+      final first = lit(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(lit(tester), isNot(first));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(lit(tester), first);
+
+      final before = tester.getRect(caret).left;
+      password.text = 'abc';
+      await tester.pump();
+      expect(lit(tester), isTrue, reason: 'lit as each letter comes');
+      expect(tester.getRect(caret).left, closeTo(before + 60, 1));
+      password.text = 'x' * 40;
+      await tester.pump();
+      final box = tester.getRect(find.byKey(UnlockView.openKey));
+      expect(tester.getRect(caret).right, lessThanOrEqualTo(box.left));
+    });
+
+    testWidgets('a tap on the box lights it, the keyboard already up', (
+      tester,
+    ) async {
+      await show(tester, view());
+      while (lit(tester)!) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.byKey(Keys.typePassword));
+      await tester.pump();
+      expect(lit(tester), isTrue);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(lit(tester), isTrue);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(lit(tester), isFalse);
+    });
+
+    testWidgets('none shows while the box takes nothing, and the words stay '
+        'where they were', (tester) async {
+      await show(tester, view());
+      final words = tester.getRect(find.text('輸入密碼'));
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.unfocus();
+      await tester.pump();
+      expect(lit(tester), isNull);
+      expect(tester.getRect(find.text('輸入密碼')), words);
+      await tester.tap(find.byKey(Keys.typePassword));
+      await tester.pump();
+      expect(lit(tester), isTrue);
+      await tester.pumpWidget(view(waiting: '請等 30 秒再試'));
+      await tester.pump();
+      expect(lit(tester), isNull);
+    });
+
+    testWidgets('it stands still while the phone asks for less motion', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await show(tester, view());
+      for (var i = 0; i < 4; i++) {
+        expect(lit(tester), isTrue);
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+    });
   });
 }

@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'package:flutter/material.dart';
 
 import 'package:design/app_mark.dart';
@@ -18,11 +16,13 @@ import 'package:design/words/words.dart';
 import '../../../../core/messages/lock_messages.dart' show LockWords;
 import '../../../../core/widgets/diagnostics_button.dart';
 import 'lock_parts.dart' show FingerprintButton;
+import 'password_dots.dart';
 
 /// Opening a ledger with its password, on the welcome's ground: the mark
 /// and the name, a box with the password as dots that fill in as it is
-/// typed (the field itself is not shown; the keyboard comes up by itself,
-/// and its enter key or the arrow in the box opens), the fingerprint under
+/// typed, a caret where the next goes ([PasswordDots]; the field itself is
+/// not shown, the keyboard comes up by itself, and its enter key or the
+/// arrow in the box opens), the fingerprint under
 /// it when the phone can, and 忘記密碼？ for the recovery code.
 ///
 /// With [arrive], it follows the opening animation: the mark moves up
@@ -82,11 +82,11 @@ class _UnlockViewState extends State<UnlockView>
     duration: Motion.long4,
   );
 
-  /// The most dots shown; a longer password keeps the row this full.
-  static const _most = 18;
+  /// Taps on the box, each lighting its caret anew ([PasswordDots.taps]).
+  var _taps = 0;
 
-  /// A dot with its gap, wide; closer together once they fill the box.
-  static const _dotSlot = 20.0;
+  /// Nothing may be typed: it opens, or the wait after wrong tries is on.
+  bool get _shut => widget.busy || widget.waiting != null;
 
   /// What a screen reader is told, once, when a wait begins and when it
   /// ends: the countdown itself changes every second and is not read out.
@@ -148,7 +148,7 @@ class _UnlockViewState extends State<UnlockView>
   /// Brings the keyboard up for the password: also when the field has the
   /// focus still, as after the phone's back put the keyboard away.
   void _type() {
-    if (!mounted || widget.busy || widget.waiting != null) return;
+    if (!mounted || _shut) return;
     if (_focus.hasFocus) {
       _focus.context
           ?.findAncestorStateOfType<EditableTextState>()
@@ -158,8 +158,15 @@ class _UnlockViewState extends State<UnlockView>
     }
   }
 
+  /// A tap on the box: seen on its caret even when the keyboard is up
+  /// already.
+  void _tapped() {
+    setState(() => _taps++);
+    _type();
+  }
+
   void _submit() {
-    if (widget.busy || widget.waiting != null) return;
+    if (_shut) return;
     if (widget.password.text.isEmpty) return;
     widget.onSubmit();
   }
@@ -364,7 +371,7 @@ class _UnlockViewState extends State<UnlockView>
         key: Keys.typePassword,
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: _type,
+        onTap: _tapped,
         child: Container(
           constraints: const BoxConstraints(minHeight: _box),
           padding: const EdgeInsets.only(left: Space.s4),
@@ -373,7 +380,7 @@ class _UnlockViewState extends State<UnlockView>
             borderRadius: BorderRadius.circular(Radii.large),
           ),
           child: ListenableBuilder(
-            listenable: widget.password,
+            listenable: Listenable.merge([widget.password, _focus]),
             builder: (context, _) {
               final typed = widget.password.text.length;
               final wrong = widget.problem != null && typed == 0;
@@ -395,9 +402,12 @@ class _UnlockViewState extends State<UnlockView>
                         alignment: AlignmentDirectional.centerStart,
                         children: [
                           ExcludeSemantics(
-                            child: typed == 0
-                                ? _placeholder(wrong)
-                                : _dots(typed),
+                            child: PasswordDots(
+                              typed: typed,
+                              typing: _focus.hasFocus && !_shut,
+                              wrong: wrong,
+                              taps: _taps,
+                            ),
                           ),
                           Positioned.fill(child: _field()),
                         ],
@@ -414,47 +424,12 @@ class _UnlockViewState extends State<UnlockView>
     ),
   );
 
-  Widget _placeholder(bool wrong) => Text(
-    LockWords.typePassword,
-    style: TextStyle(
-      fontSize: TextSize.title,
-      color: wrong ? AppColors.danger : AppColors.muted,
-    ),
-  );
-
-  /// One dot for each letter typed.
-  Widget _dots(int typed) => LayoutBuilder(
-    builder: (context, box) {
-      final dots = typed > _most ? _most : typed;
-      final slot = min(_dotSlot, box.maxWidth / dots);
-      return Row(
-        children: [
-          for (var i = 0; i < dots; i++)
-            SizedBox(
-              width: slot,
-              child: Center(
-                child: Container(
-                  width: min(11, slot * 0.6),
-                  height: min(11, slot * 0.6),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.accent,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    },
-  );
-
   Widget _arrow(bool ready) {
-    final off = widget.busy || widget.waiting != null;
-    final solid = ready && !off;
+    final solid = ready && !_shut;
     return TapArea(
       key: UnlockView.openKey,
       label: LockWords.open,
-      onTap: off ? null : _open,
+      onTap: _shut ? null : _open,
       child: SizedBox.square(
         dimension: _box,
         child: Center(
@@ -577,7 +552,8 @@ class _UnlockViewState extends State<UnlockView>
         textInputAction: TextInputAction.go,
         showCursor: false,
         enableInteractiveSelection: false,
-        readOnly: widget.busy || widget.waiting != null,
+        readOnly: _shut,
+        onTap: _tapped,
         onSubmitted: (_) => _submit(),
         decoration: const InputDecoration(
           border: InputBorder.none,
