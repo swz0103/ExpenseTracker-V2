@@ -1,4 +1,4 @@
-# Performance thresholds (rule C4)
+# Performance thresholds
 
 Three kinds of figures are held here: the emulator bench's
 (`thresholds.json`), gates that time one way of doing a thing against

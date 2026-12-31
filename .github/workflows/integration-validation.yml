@@ -59,7 +59,7 @@ jobs:
       - name: The version never goes down
         # A pull request may keep the version: it is then merged without
         # being published, and waits for the next one that raises it
-        # (docs/development.md). A version changed must go up.
+        # (docs/release.md, 版號). A version changed must go up.
         # Read from the API: nothing of main needs checking out.
         if: github.event_name == 'pull_request'
         env:
@@ -385,7 +385,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The check the branch rules require (docs/android.md, 分支保護): it
+  # The check the branch rules require (docs/release.md, 分支保護): it
   # stands for flutter-modules and flutter-app and fails unless both
   # passed. `always()`: a job skipped because one it needs failed would
   # count as passed for the rules.

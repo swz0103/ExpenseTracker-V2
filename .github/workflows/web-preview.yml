@@ -1,10 +1,7 @@
 name: V2 web preview
 
-# Builds the new app for the browser. A build of main is stored under
-# refs/previews/web (not a branch), where it is picked up and published as a
-# private page; a pull request's build is only kept as a workflow artifact,
-# so it never replaces the preview of main. Nothing here signs, releases or
-# touches main.
+# Builds the new app for the browser, kept as a workflow artifact for a
+# week. Nothing here writes to the repository, signs or releases.
 on:
   push:
     branches: [main]
@@ -40,8 +37,7 @@ concurrency:
 
 jobs:
   # The build runs the packages' build hooks and Flutter's own tooling: it
-  # gets a read-only token, and only hands the built page on as an
-  # artifact.
+  # gets a read-only token.
   build:
     # Only builds from this repository run here.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -75,38 +71,3 @@ jobs:
           path: apps/expense_tracker/build/web
           if-no-files-found: error
           retention-days: 7
-
-  # The only job that can write: no checkout and no build, it takes the
-  # page the build kept and stores main's under refs/previews/web.
-  store:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      # v8.0.2.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: web-preview
-          path: ${{ runner.temp }}/preview
-      - name: Store the build under refs/previews/web
-        env:
-          SOURCE_SHA: ${{ github.sha }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/preview"
-          git init -q
-          git config user.name 'web-preview'
-          git config user.email 'web-preview@users.noreply.github.com'
-          git add -A
-          git commit -q -m "Web preview of $SOURCE_SHA"
-          # The token goes in a header for this one push, never in the
-          # command line or .git/config.
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push -f "https://github.com/$REPO.git" HEAD:refs/previews/web

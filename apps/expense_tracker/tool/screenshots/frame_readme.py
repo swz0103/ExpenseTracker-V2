@@ -1,4 +1,4 @@
-"""Frame README screenshots as commit 14bb791 did: each screen in a dark
+"""Frame README screenshots: each screen in a dark
 phone bezel with rounded corners and a soft shadow, side by side on a
 diagonal coloured ground with rounded corners.
 

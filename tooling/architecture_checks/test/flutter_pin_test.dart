@@ -64,8 +64,6 @@ void main() {
   test('the docs and the Gradle comment name the version pinned', () {
     // Each names the SDK a build uses: docs/development.md what to install,
     // build.gradle.kts what the SDK numbers written there came from.
-    // docs/android.md names the version the Android template
-    // was made with, a fact of the past, so it is not held here.
     final pinned = {for (final v in pins().values) ...v}.single;
     for (final path in const [
       'docs/development.md',

@@ -169,7 +169,7 @@ jobs:
           # it for main.
           cp build/app/outputs/flutter-apk/app-sideload-release.apk \
             "$RUNNER_TEMP/ExpenseTracker.apk"
-          # The download's size, in the run's summary: docs/android.md
+          # The download's size, in the run's summary: docs/release.md
           # states it, and a jump shows here first.
           size=$(stat -c %s "$RUNNER_TEMP/ExpenseTracker.apk")
           echo "APK: $size bytes ($(( size / 1048576 )) MiB)" | tee -a "$GITHUB_STEP_SUMMARY"

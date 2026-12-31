@@ -54,7 +54,7 @@ internal enum class UpdateVerdict {
  * the size (before reading the file), the SHA-256, then, from the APK
  * itself, the package name, a strictly higher version code, and the same
  * signing certificates as the running app, or one its key was passed on
- * to (docs/android.md, 換金鑰), as Android itself accepts. Kept apart from Android to be
+ * to (docs/release.md, 換金鑰), as Android itself accepts. Kept apart from Android to be
  * tested: [inspector] is the only part that touches the platform.
  */
 internal class UpdateGate(

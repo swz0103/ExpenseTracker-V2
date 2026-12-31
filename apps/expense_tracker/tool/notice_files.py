@@ -110,8 +110,7 @@ class Unreachable(Exception):
 
 class Failed(Exception):
     """Why the run stops, said on stderr before it exits (a run that
-    exits 1 and says nothing cannot be told from a crash; CI locks job on
-    ee6040e, at error_prone_annotations)."""
+    exits 1 and says nothing cannot be told from a crash)."""
 
 
 def retry_after(error, now):
