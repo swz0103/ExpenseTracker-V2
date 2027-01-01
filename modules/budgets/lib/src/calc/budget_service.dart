@@ -62,6 +62,16 @@ final class BudgetService {
     return total;
   }
 
+  /// What buying shares took in [year]/[month], fees included
+  /// ([Entry.invested]).
+  int investedIn(int year, int month) {
+    var total = 0;
+    for (final e in countedOn(_book.inMonth(year, month), _today())) {
+      total += e.invested;
+    }
+    return total;
+  }
+
   /// The day of a month from which its month-end [forecast] is shown:
   /// before it, a week's pace says too little.
   static const forecastFrom = 7;
@@ -172,10 +182,10 @@ final class BudgetService {
     return left;
   }
 
-  /// What counts against [budget] in [year]/[month]: [wholeSpending], the
-  /// spending carrying its tag, or the share of spending under its
-  /// category, its subcategories included (`spendingUnder`); a 預定
-  /// entry only once its day comes ([countsOn]).
+  /// What counts against [budget] in [year]/[month]: [wholeSpending],
+  /// what was bought ([investedIn]), the spending carrying its tag, or the
+  /// share of spending under its category, its subcategories included
+  /// (`spendingUnder`); a 預定 entry only once its day comes ([countsOn]).
   int spentAgainst(Budget budget, int year, int month) {
     final at = (_book.revision, _today());
     if (at != _keptFor) {
@@ -191,6 +201,7 @@ final class BudgetService {
 
   int _spentAgainst(Budget budget, int year, int month) {
     if (budget.category == allSpending) return wholeSpending(year, month);
+    if (budget.category == allInvesting) return investedIn(year, month);
     if (budget.tag case final tag?) return spentOnTag(tag, year, month);
     var total = 0;
     for (final e in countedOn(_book.inMonth(year, month), _today())) {
@@ -205,9 +216,11 @@ final class BudgetService {
   /// transfer's fee included;
   /// spending carrying its tag for a tag budget; a part of its spending
   /// ([Entry.spendingParts]) under its category, subcategories included,
-  /// a fee under the fee's category. A reconciliation, an income
-  /// or a trade spends nothing and touches none.
+  /// a fee under the fee's category; a purchase of shares for
+  /// [allInvesting]. A reconciliation, an income or any other trade spends
+  /// nothing and touches none.
   bool touches(Budget budget, Entry entry) {
+    if (budget.category == allInvesting) return entry.invested != 0;
     if (entry.spending == 0) return false;
     if (budget.category == allSpending) {
       return entry.spending != _leftOut(entry, _book.outside);
@@ -220,7 +233,7 @@ final class BudgetService {
   /// ([touches]) over its allowance for its month. A refund gives back
   /// what was spent and puts none over, whatever it leaves.
   bool overAfter(Entry entry) {
-    if (entry.spending <= 0) return false;
+    if (entry.spending <= 0 && entry.invested == 0) return false;
     final (year, month) = (entry.date.year, entry.date.month);
     for (final budget in _book.budgets) {
       if (!touches(budget, entry)) continue;

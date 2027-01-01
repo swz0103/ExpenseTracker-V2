@@ -5,6 +5,7 @@ library;
 
 import 'package:design/display/date.dart';
 import 'package:design/words/words.dart';
+import 'package:ledger_entries/model/budget.dart' as kept;
 
 /// The words of 預算管理's button on 更多, its page and its sheets.
 abstract final class BudgetWords {
@@ -17,6 +18,17 @@ abstract final class BudgetWords {
   /// The whole month's budget, by name (also on 提醒).
   static const total = '總預算';
 
+  /// The budget for buying shares, by name. Not 投資, which a category of
+  /// the person's own may be called.
+  static const investing = '投資買進';
+
+  /// The budget kept under [key], by name.
+  static String nameOf(String key) => switch (key) {
+    kept.allSpending => total,
+    kept.allInvesting => investing,
+    _ => key,
+  };
+
   /// [month] by its number: 「11 月」.
   static String monthName(int month) => formatMMM(month);
 
@@ -27,8 +39,8 @@ abstract final class BudgetWords {
   static const thisMonth = '本月';
 
   // The page.
-  static const limitsHeading = '分類與標籤額度';
-  static const addLimitLabel = '為分類或標籤設定額度';
+  static const limitsHeading = '各項額度';
+  static const addLimitLabel = '新增一項額度';
   static const used = '已用 ';
   static String ofTotal(String amount) => ' / $amount';
   static String withCarried(String amount) => '（含上月剩 $amount）';
@@ -77,6 +89,7 @@ abstract final class BudgetWords {
       names.length <= 2 ? names.join('、') : '${names.first}等 ${names.length} 類';
   static const tagLimit = '標籤額度';
   static const categoryLimit = '分類額度';
+  static const investingLimit = '買進的錢，含手續費';
   static const deleteLimit = '刪除額度';
   static const usedThisMonth = '這個月已用 ';
   static String usedIn(int month) => '${monthName(month)}$used';

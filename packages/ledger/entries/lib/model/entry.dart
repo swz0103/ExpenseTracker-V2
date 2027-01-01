@@ -304,6 +304,10 @@ final class Entry {
     return settlementAmount(kind, gross: amount, fee: fee, tax: tax);
   }
 
+  /// What the entry put into shares: a purchase with its fee; 0 for any
+  /// other entry, a sale too. What the budget for buying counts.
+  int get invested => type == EntryType.buy ? -settlement : 0;
+
   /// What a dividend paid out, after the premium withheld.
   int get dividendNet =>
       type == EntryType.dividend && !isReduction ? settlement : 0;

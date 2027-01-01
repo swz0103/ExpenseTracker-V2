@@ -33,6 +33,7 @@ void main() {
   test('a budget is #tag, the total, or a category', () {
     expect(const Budget('#旅行', 1).tag, '旅行');
     expect(const Budget(allSpending, 1).tag, isNull);
+    expect(const Budget(allInvesting, 1).tag, isNull);
     expect(const Budget('飲食', 1).tag, isNull);
   });
 

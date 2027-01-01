@@ -98,6 +98,37 @@ void main() {
     expect(const BudgetLine(Budget('x', 0), 50, 0).share, 0);
   });
 
+  test('投資買進 counts the purchases of the month, none of 過往投資, and '
+      'outlasts a category of the same kind', () {
+    Entry buy(String id, String account) => Entry(
+      id: id,
+      date: DateTime.utc(2026, 10, 2),
+      type: EntryType.buy,
+      amount: 9000,
+      fee: 12,
+      account: account,
+      category: investmentCategory,
+      holding: '2330',
+      shares: 10,
+    );
+    final ledger = _book(
+      [buy('now', 'bank'), buy('past', pastInvestmentsId)],
+      const [Budget(allInvesting, 20000)],
+    );
+    final month = BudgetMonth.of(
+      YearMonth(2026, 10),
+      book: LedgerBudgets(ledger),
+      service: BudgetService.of(ledger.budgetSpending),
+    );
+    expect(
+      [for (final l in month.lines) (l.budget.category, l.spent, l.allowance)],
+      [(allInvesting, 9012, 20000)],
+    );
+    expect(month.spent, 0);
+    // No category may take its name.
+    expect(ledger.categories.isNameFree(allInvesting), isFalse);
+  });
+
   test('months run from the first entry to this one', () {
     final ledger = _book([_spend('old', '飲食', 1, month: 8)], const []);
     final months = BudgetMonths(LedgerBudgets(ledger));
@@ -116,6 +147,7 @@ void main() {
 
   test('a budget covers all spending, a tag or a category', () {
     expect(BudgetScope.of(allSpending), BudgetScope.all);
+    expect(BudgetScope.of(allInvesting), BudgetScope.investing);
     expect(BudgetScope.of('#旅行'), BudgetScope.tag);
     expect(BudgetScope.of('飲食'), BudgetScope.category);
   });

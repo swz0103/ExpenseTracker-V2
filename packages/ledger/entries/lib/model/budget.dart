@@ -5,10 +5,18 @@ library;
 
 import 'package:core/time/utc_days.dart' show monthStart;
 
+import 'entry.dart' show Entry;
+
 /// What a budget for all spending is kept under, in place of a category.
 // Exception to ledger words: a name the book keeps as data, which cannot
 // follow what the screens say.
 const allSpending = '全部支出';
+
+/// What the budget for buying shares ([Entry.invested]) is kept under, in
+/// place of a category. Buying is no spending: [allSpending] never counts
+/// it.
+// Exception to ledger words: a name the book keeps as data, as above.
+const allInvesting = '全部投資';
 
 final class Budget {
   const Budget(
@@ -36,12 +44,13 @@ final class Budget {
       ? warningChoices
       : ([...warningChoices, warning]..sort());
 
-  /// A category name, [allSpending] for the total, or `#` and a
-  /// tag for the spending carrying it, such as `#旅遊`.
+  /// A category name, [allSpending] for the total, [allInvesting] for
+  /// buying shares, or `#` and a tag for the spending carrying it, such as
+  /// `#旅遊`.
   final String category;
   final int limit;
 
-  /// The tag of a tag budget; null for a category or the total.
+  /// The tag of a tag budget; null for any other.
   String? get tag => category.startsWith('#') ? category.substring(1) : null;
 
   /// The share used, in percent, at which the budget warns.

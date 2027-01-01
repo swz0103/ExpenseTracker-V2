@@ -66,6 +66,24 @@ void main() {
     expect((saved.limit, saved.warning, saved.carry), (5000, 90, true));
   });
 
+  testWidgets("投資買進's form: what was bought this month, and a bin", (
+    tester,
+  ) async {
+    final book = FakeBook(
+      entries: [trade('buy', 9000, fee: 12), spend('a', 100)],
+      budgets: const [Budget(allInvesting, 20000)],
+    );
+    await _open(tester, book, book.budgetFor(allInvesting));
+    expect(find.text('投資買進'), findsOneWidget);
+    expect(find.text('買進的錢，含手續費'), findsOneWidget);
+    expect(find.textContaining('9,012'), findsOneWidget);
+    expect(find.text('不算進去的分類'), findsNothing);
+    await tester.tap(find.byTooltip('刪除額度'));
+    await tester.pumpAndSettle();
+    expect(book.budgets, isEmpty);
+    expect(find.text('已刪除「投資買進」的額度'), findsOneWidget);
+  });
+
   testWidgets('the categories picked are left out of the whole budget: in '
       'the bar at once, in the book once saved', (tester) async {
     final book = FakeBook(

@@ -75,7 +75,7 @@ WriteBatch sampleRecords(DateTime today, {List<Account> instead = const []}) {
       for (final e in entries) to.entry(e),
       ..._since(today),
     ],
-    budgets: book.budgets.all,
+    budgets: [...book.budgets.all, const Budget(allInvesting, 20000)],
     recurring: [for (final r in book.recurring.all) to.recurring(r)],
     goals: [for (final g in book.goals.all) to.goal(g)],
     captures: [for (final c in book.captures.all) to.capture(c)],

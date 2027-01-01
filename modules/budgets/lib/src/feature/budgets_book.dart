@@ -2,12 +2,15 @@ import 'package:design/display/amount.dart' show AmountSense;
 import 'package:design/display/shown.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/status_look.dart';
+import 'package:design/theme.dart' show AppColors;
 import 'package:flutter/widgets.dart';
 import 'package:shell/book.dart';
 
+import '../calc/budget_month.dart' show BudgetScope;
 import '../calc/budget_status.dart';
 
 import '../model/budget_book.dart';
+import '../model/words.dart';
 
 /// What the app draws and asks for 預算管理: a category's icon, the
 /// calculator a limit is typed on, and how a budget's status is shown,
@@ -58,6 +61,9 @@ final class BudgetsLooks {
   amountTap;
 }
 
+/// A budget's name, glyph and colour ([BudgetsBook.faceOf]).
+typedef BudgetFace = ({String name, Glyph glyph, Color color});
+
 /// The book as 預算管理 draws it: [reads], what the page reads and
 /// changes; [view], the page's book (what it follows, and whether amounts
 /// are hidden); and [looks]. The page reads each from the one that
@@ -88,4 +94,18 @@ final class BudgetsBook {
 
   /// The glyph of a category's [icon].
   Glyph glyphOf(String icon) => looks.glyphOf(icon);
+
+  /// How the budget kept under [key] is shown everywhere: its name, its
+  /// glyph and its colour, a category's its own.
+  BudgetFace faceOf(String key) {
+    final (Glyph glyph, Color color) = switch (BudgetScope.of(key)) {
+      BudgetScope.all => (Glyph.cash, AppColors.accent),
+      BudgetScope.investing => (Glyph.investment, AppColors.investment),
+      BudgetScope.tag => (Glyph.tag, AppColors.accent),
+      BudgetScope.category => switch (reads.category(key)) {
+        final c => (glyphOf(c.icon), Color(c.color)),
+      },
+    };
+    return (name: BudgetWords.nameOf(key), glyph: glyph, color: color);
+  }
 }

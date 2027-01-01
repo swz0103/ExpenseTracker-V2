@@ -21,6 +21,32 @@ FakeBook _book() => FakeBook(
 );
 
 void main() {
+  testWidgets('幫哪個設額度 offers 投資買進 first, until it has a limit', (tester) async {
+    Future<void> open(List<Budget> budgets) async {
+      await tester.pumpWidget(
+        onScreen(
+          BudgetAddLimit(
+            key: UniqueKey(),
+            book: pageBook(FakeBook(budgets: budgets)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(const []);
+    final investing = tester.getTopLeft(find.text('投資買進'));
+    final food = tester.getTopLeft(find.text('飲食'));
+    expect(investing.dx, lessThan(food.dx));
+    expect(investing.dy, food.dy);
+    await open(const [Budget(allInvesting, 5000)]);
+    expect(find.text('投資買進'), findsNothing);
+    expect(find.text('飲食'), findsOneWidget);
+    // With every category set, buying shares can still be.
+    await open(const [Budget('飲食', 1), Budget('早餐', 1), Budget('交通', 1)]);
+    expect(find.text('投資買進'), findsOneWidget);
+  });
+
   testWidgets('each month says how much of its budget was used, red over '
       "it and gold from the budget's own warning share", (tester) async {
     YearMonth? picked;

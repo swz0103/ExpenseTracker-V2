@@ -30,8 +30,8 @@ const _budgetColor = Palette.green;
 /// 預算管理: the month between its arrows (tapped to pick another), the main
 /// card with what is left, what is used of the total and a bar of the
 /// month's days (swiped to change month), what can be spent a day and
-/// where the month is heading, and each category's and tag's allowance as
-/// squares, overspent and nearly used up first.
+/// where the month is heading, and every other allowance (a category's, a
+/// tag's, 投資買進) as rings, overspent and nearly used up first.
 class BudgetsPage extends StatefulWidget {
   const BudgetsPage({super.key, required this.book, required this.nav});
 
@@ -186,8 +186,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 }
 
-/// The heading over the allowances: 分類與標籤額度, and on the right how
-/// they are ordered this month or which month they are.
+/// The heading over the allowances: 各項額度, and on the right which month
+/// they are, when not this one.
 class _LimitsHeading extends StatelessWidget {
   const _LimitsHeading({required this.month, required this.current});
 
@@ -216,8 +216,7 @@ class _LimitsHeading extends StatelessWidget {
   );
 }
 
-/// The last place among the allowances: tapped, it sets one for another
-/// category or tag.
+/// The last place among the allowances: tapped, it sets one more.
 class _AddLimit extends StatelessWidget {
   const _AddLimit({required this.onTap});
 

@@ -36,6 +36,27 @@ Entry spend(
   refundOf: refundOf,
 );
 
+/// Shares bought on [day] of [month] 2026 for [amount], its [fee] beside;
+/// sold when [type] says so.
+Entry trade(
+  String id,
+  int amount, {
+  int month = 10,
+  int day = 2,
+  int fee = 0,
+  EntryType type = EntryType.buy,
+}) => Entry(
+  id: id,
+  date: DateTime.utc(2026, month, day),
+  type: type,
+  amount: amount,
+  account: 'bank',
+  category: investmentCategory,
+  holding: '2330',
+  shares: 10,
+  fee: fee,
+);
+
 /// A book of a few lists, as the budgets read and change it.
 final class FakeBook implements BudgetBook {
   FakeBook({

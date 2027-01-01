@@ -180,6 +180,23 @@ void main() {
     expect(dividend(0).settlement, 4900);
   });
 
+  test('what an entry put into shares is a purchase with its fee', () {
+    Entry of(EntryType type) => Entry(
+      id: 'e',
+      date: DateTime.utc(2026, 10, 4),
+      type: type,
+      amount: 9000,
+      fee: 12,
+      account: 'bank',
+      to: type == EntryType.transfer ? 'cash' : null,
+      holding: type.index >= EntryType.buy.index ? '2330' : null,
+      shares: 10,
+    );
+    for (final type in EntryType.values) {
+      expect(of(type).invested, type == EntryType.buy ? 9012 : 0);
+    }
+  });
+
   test('a part of a foreign spending is worth that part of its worth at '
       'home', () {
     final whole = Entry(

@@ -77,6 +77,23 @@ void main() {
     expect(nav.asked, ['back']);
   });
 
+  testWidgets('投資買進 is a ring among the others, apart from the whole '
+      'budget', (tester) async {
+    final book = _book(budgets: const [Budget(allInvesting, 10000)]);
+    book.entries.add(trade('buy', 9000, fee: 12));
+    await _show(tester, book);
+    final ring = find.ancestor(
+      of: find.text('投資買進'),
+      matching: find.byType(BudgetLimit),
+    );
+    expect(
+      find.descendant(of: ring, matching: find.text('988')),
+      findsOneWidget,
+    );
+    // No whole budget: what the month spent, the purchase none of it.
+    expect(find.text('1,200'), findsOneWidget);
+  });
+
   testWidgets('every limit says 剩 what is left, or 超支 by how much', (
     tester,
   ) async {
@@ -158,7 +175,7 @@ void main() {
     calculated = 5000;
     final book = _book(budgets: const []);
     await _show(tester, book);
-    expect(find.text('分類與標籤額度'), findsOneWidget);
+    expect(find.text('各項額度'), findsOneWidget);
     await tester.tap(find.text('設定預算'));
     await tester.pumpAndSettle();
     expect(find.text('總預算'), findsOneWidget);
