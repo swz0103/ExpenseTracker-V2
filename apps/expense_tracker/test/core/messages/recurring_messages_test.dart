@@ -105,7 +105,13 @@ void main() {
         '「房租」3 期（9/5–11/5）',
         '各期記在自己的日期，也可以到「定期交易」逐期入帳',
       ]);
-      expect(heldTitle, '有定期交易多期尚未入帳');
+      expect(heldTitle([HeldBooking(rent, days)]), '有定期交易多期尚未入帳');
+      expect(
+        heldTitle([
+          HeldBooking(rent, [days.first]),
+        ]),
+        '有定期交易尚未入帳',
+      );
       expect(heldRefusedTitle, '定期交易未自動入帳');
       expect(heldConfirm, '全部入帳');
       expect(heldBooked(3), '已記下 3 筆定期交易');

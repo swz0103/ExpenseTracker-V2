@@ -439,6 +439,9 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   if (r.openFrom case final from?) 'openFrom': dayText(from),
   if (r.firstDue case final first?) 'firstDue': dayText(first),
   if (r.movedBack case final back?) 'movedBack': dayText(back),
+  if (r.earlierDays.isNotEmpty)
+    'earlierDays': [for (final d in r.earlierDays.toList()..sort()) dayText(d)],
+  if (r.scheduledFrom case final from?) 'scheduledFrom': dayText(from),
 };
 
 Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
@@ -481,6 +484,14 @@ Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
           _ => null,
         },
         movedBack: switch (json['movedBack']) {
+          final String day => dateOf(day),
+          _ => null,
+        },
+        earlierDays: {
+          for (final day in listOrNone(json, 'earlierDays') ?? const [])
+            dateOf(wordsOf(day)),
+        },
+        scheduledFrom: switch (json['scheduledFrom']) {
           final String day => dateOf(day),
           _ => null,
         },

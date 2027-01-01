@@ -147,6 +147,48 @@ void main() {
       expect(recent.entries.all.single.home, 4500);
     });
 
+    test('a booking too many is asked about once, never taken for the next '
+        'day due nor booked beside it unasked', () {
+      var now = today;
+      final ledger = Ledger(
+        today: now,
+        clock: () => now,
+        accounts: const [Account('bank', '銀行', AccountKind.bank, 500000)],
+        categories: [Category('居家', 'home', 0xFF5B8DB0)],
+        entries: [
+          booked(11),
+          // November's rent again, on the 5th: a mistake, or December's?
+          Entry(
+            id: 'again',
+            date: DateTime.utc(2026, 11, 5),
+            type: EntryType.expense,
+            amount: 15000,
+            account: 'bank',
+            category: '居家',
+            recurring: 'rent',
+          ),
+        ],
+        holdings: const [],
+        budgets: const [],
+        recurring: [rent()],
+      );
+      expect(ledger.recurringCommands.bookDue().held, isEmpty);
+      now = DateTime.utc(2026, 12, 1);
+      ledger.checkDay();
+      final december = ledger.recurringCommands.bookDue();
+      expect(december.booked, 0);
+      expect(december.held.single.days, [DateTime.utc(2026, 12, 1)]);
+      ledger.recurringCommands.skipAll(
+        december.held.single.item,
+        december.held.single.days,
+      );
+      // Known by then: January is booked by itself.
+      now = DateTime.utc(2027, 1, 1);
+      ledger.checkDay();
+      expect(ledger.recurringCommands.bookDue().booked, 1);
+      expect(days(ledger).last, DateTime.utc(2027, 1, 1));
+    });
+
     test('AutoBooking.none books and holds nothing', () {
       expect(AutoBooking.none.booked, 0);
       expect(AutoBooking.none.held, isEmpty);
@@ -367,6 +409,32 @@ void main() {
       ),
     );
     expect(ledger.recurring.all.single.skipped, {DateTime.utc(2026, 11, 10)});
+  });
+
+  test('an item never booked whose day is changed is set up anew, with no '
+      'days kept from before', () {
+    final ledger = book();
+    final old = ledger.recurring.all.single;
+    Recurring on(int day) => Recurring(
+      id: old.id,
+      name: old.name,
+      amount: old.amount,
+      day: day,
+      account: old.account,
+      category: old.category,
+      auto: old.auto,
+      start: old.start,
+    );
+    ledger.recurringCommands.saveRecurring(on(10));
+    var kept = ledger.recurring.all.single;
+    expect((kept.earlierDays.length, kept.scheduledFrom), (0, null));
+    expect(ledger.recurringCommands.bookDue().booked, 1);
+    expect(days(ledger), [DateTime.utc(2026, 11, 10)]);
+    // Booked now: the day it was booked for stays when it moves again.
+    ledger.recurringCommands.saveRecurring(on(20));
+    kept = ledger.recurring.all.single;
+    expect(kept.earlierDays, {DateTime.utc(2026, 11, 10)});
+    expect(kept.scheduledFrom, DateTime.utc(2026, 12, 1));
   });
 
   test('a recurring item deleted comes back where it stood', () {

@@ -48,8 +48,11 @@ String heldLine(HeldBooking held, {DateTime? today}) {
       : '「$name」$count 期（$first–${on(held.days.last)}）';
 }
 
-/// The question asked before booking what was left to confirm.
-const heldTitle = '有定期交易多期尚未入帳';
+/// The question asked before booking what was left to confirm: one day
+/// alone is asked about too, when it is one from before its item's
+/// schedule changed.
+String heldTitle(List<HeldBooking> held) =>
+    held.any((h) => h.days.length > 1) ? '有定期交易多期尚未入帳' : '有定期交易尚未入帳';
 
 /// What [heldTitle] asks about, one line an item; at most
 /// [RecurringCommands.bookedAtOnce] days of an item are booked at once,

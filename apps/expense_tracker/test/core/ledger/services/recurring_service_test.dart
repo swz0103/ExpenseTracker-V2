@@ -477,28 +477,67 @@ void main() {
       });
     });
 
-    test('a second booking of a month settles a day come since, up to '
-        'today, and is asked again on a new day', () {
+    test('a second booking of a month settles nothing: the next month is '
+        'still to book when its day comes', () {
       final book = Book(
         recurring: [_rent],
         entries: [booking('sep', 9, 1), booking('extra', 9, 2)],
+      );
+      for (final today in [
+        DateTime.utc(2026, 9, 30),
+        DateTime.utc(2026, 10, 1),
+        DateTime.utc(2026, 10, 20),
+      ]) {
+        book.today = today;
+        expect(book.recurringService.settled(_rent), {
+          'sep': DateTime.utc(2026, 9, 1),
+        });
+        expect(
+          [for (final e in book.recurringService.unmatched(_rent)) e.id],
+          ['extra'],
+        );
+        expect(
+          book.recurringService.pendingDate(_rent),
+          today.month == 9 ? isNull : DateTime.utc(2026, 10, 1),
+        );
+      }
+    });
+
+    test('one dated in the last week of a month whose own is booked settles '
+        'the next, once its day has come', () {
+      final book = Book(
+        recurring: [_rent],
+        entries: [booking('sep', 9, 1), booking('early', 9, 24)],
       )..today = DateTime.utc(2026, 9, 30);
-      // 10/1 has not come: the extra booking settles nothing yet.
       expect(book.recurringService.settled(_rent), {
         'sep': DateTime.utc(2026, 9, 1),
       });
-      // On 10/1 (today itself) it settles 10/1.
       book.today = DateTime.utc(2026, 10, 1);
       expect(book.recurringService.settled(_rent), {
         'sep': DateTime.utc(2026, 9, 1),
-        'extra': DateTime.utc(2026, 10, 1),
+        'early': DateTime.utc(2026, 10, 1),
       });
-      // And later still, 10/1 stays settled by it.
-      book.today = DateTime.utc(2026, 10, 20);
-      expect(
-        book.recurringService.settled(_rent)['extra'],
-        DateTime.utc(2026, 10, 1),
-      );
+      // A day sooner, 8 before the month: one too many.
+      final sooner = Book(
+        recurring: [_rent],
+        entries: [booking('sep', 9, 1), booking('early', 9, 23)],
+      )..today = DateTime.utc(2026, 10, 1);
+      expect(sooner.recurringService.settled(_rent), {
+        'sep': DateTime.utc(2026, 9, 1),
+      });
+    });
+
+    test('bookings of a schedule it no longer has take none of its days to '
+        'come, nor does the last of them as one paid ahead', () {
+      // Every week until 9/28, then on the 1st of every month.
+      final weekly = [
+        for (final d in [1, 7, 14, 21, 28]) booking('w$d', 9, d),
+      ];
+      final book = Book(recurring: [_rent], entries: weekly)
+        ..today = DateTime.utc(2026, 10, 1);
+      expect(book.recurringService.settled(_rent), {
+        'w1': DateTime.utc(2026, 9, 1),
+      });
     });
 
     test('of two days as near in other months, the earlier', () {

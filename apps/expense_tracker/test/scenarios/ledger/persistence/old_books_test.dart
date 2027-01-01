@@ -513,6 +513,20 @@ void _fill(Ledger live) {
         start: DateTime.utc(2026, 9, 1),
         active: false,
       ),
+    )
+    // Moved from the 20th to the 8th since September's was due.
+    ..saveRecurring(
+      Recurring(
+        id: 'phone',
+        name: '電話費',
+        amount: 499,
+        day: 8,
+        account: 'bank',
+        category: '居家',
+        start: DateTime.utc(2026, 9, 8),
+        earlierDays: {DateTime.utc(2026, 9, 20)},
+        scheduledFrom: DateTime.utc(2026, 10, 1),
+      ),
     );
   live.goalCommands
     ..save(

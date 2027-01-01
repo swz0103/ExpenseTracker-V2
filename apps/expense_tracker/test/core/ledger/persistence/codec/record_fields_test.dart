@@ -147,6 +147,8 @@ void main() {
       openFrom: day,
       firstDue: day,
       movedBack: day,
+      earlierDays: {day},
+      scheduledFrom: day,
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));
