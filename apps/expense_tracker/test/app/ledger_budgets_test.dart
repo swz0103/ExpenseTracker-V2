@@ -44,7 +44,7 @@ void main() {
   });
 
   test('money put into investments is left out of the whole budget once its '
-      'category is, and a buy of shares never counted', () {
+      'category is, and a buy of shares counted only when asked to', () {
     final ledger = Ledger(
       today: _today,
       accounts: const [Account('bank', '銀行', AccountKind.bank, 90000)],
@@ -74,6 +74,10 @@ void main() {
     book.leaveOut({'投資'});
     expect(book.outside, {'投資'});
     expect(service.wholeBudget(2026, 10)?.spent, 300);
+    expect(ledger.reportService.expense(2026, 10), 5300);
+    // Asked to, the whole budget counts the shares and their fee.
+    book.setBudget(allSpending, 20000, investing: true);
+    expect(service.wholeBudget(2026, 10)?.spent, 9320);
     expect(ledger.reportService.expense(2026, 10), 5300);
   });
 

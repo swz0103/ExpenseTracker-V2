@@ -53,6 +53,10 @@ final class BudgetMonth {
   /// ([BudgetService.wholeStatus]).
   late final BudgetStatus? status = _service.wholeStatus(_year, _month);
 
+  /// How much more than the whole budget the limits inside it come to
+  /// ([BudgetService.overAllotted]); 0 when they fit.
+  late final int overAllotted = _service.overAllotted(_year, _month);
+
   /// What counts against [budget] this month.
   int spentOn(Budget budget) =>
       BudgetScope.of(budget.category) == BudgetScope.all

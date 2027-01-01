@@ -52,14 +52,16 @@ abstract final class UpdateMessages {
 
   /// What the panel of a newer version says: its title, the mark before
   /// each of its notes and the line for a version with none, its three
-  /// choices, and why the install did not start.
+  /// choices, [install] in place of [update] once it is downloaded, and
+  /// why the install did not start.
   static String newVersion(String name) => '新版 $name';
   static const noteMark = '・';
   static const noNotes = '修正與改進';
-  static const install = '更新';
+  static const update = '更新';
+  static const install = '安裝';
   static const later = '晚一點再說';
   static const skip = '略過這一版';
-  static const allowInstall = '請允許「${Words.appName}」安裝應用程式，回來後再按一次更新';
+  static const allowInstall = '請允許「${Words.appName}」安裝應用程式，回來後再按一次$install';
 
   /// A download under way, [share] of it done.
   static String downloading(double share) => '下載中 ${ratioWholePercent(share)}';

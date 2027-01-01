@@ -64,8 +64,10 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   late var _warning = widget.budget.warning;
   late var _carry = widget.budget.carry;
 
-  /// The categories the whole budget leaves out.
+  /// The categories the whole budget leaves out, and whether it counts the
+  /// shares bought.
   late var _outside = widget.book.reads.outside;
+  late var _investing = widget.budget.investing;
 
   /// The shares to choose from, the budget's own among them.
   late final _shares = Budget.warningChoicesWith(widget.budget.warning);
@@ -78,6 +80,19 @@ class _BudgetEditorState extends State<_BudgetEditor> {
       color: AppColors.accent,
     );
     if (value != null) setState(() => _limit = value);
+  }
+
+  /// How much more than the whole budget the limits come to with this one at
+  /// [limit]. What is set counts from this month on, whichever is shown.
+  int _overAllotted(int limit, {required bool total}) {
+    final reads = widget.book.reads;
+    return reads.service.overAllotted(
+      reads.today.year,
+      reads.today.month,
+      limits: {widget.budget.category: limit},
+      outside: total ? _outside : null,
+      investing: total ? _investing : null,
+    );
   }
 
   @override
@@ -94,7 +109,12 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     final service = book.reads.service;
     final total = BudgetScope.of(name) == BudgetScope.all;
     final used = total
-        ? service.wholeSpending(month.year, month.month, outside: _outside)
+        ? service.wholeSpending(
+            month.year,
+            month.month,
+            outside: _outside,
+            investing: _investing,
+          )
         : budgetMonthOf(book, month).spentOn(widget.budget);
     final allowed = current
         ? service.allowanceAsSet(
@@ -104,15 +124,18 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             limit: _limit,
             carry: _carry,
             outside: _outside,
+            investing: _investing,
           )
         : service.allowance(widget.budget, month.year, month.month);
     final ink = deepOf(color);
     final budget = widget.budget;
+    final over = _overAllotted(_limit, total: total);
     return EditGuard(
       changed:
           _limit != budget.limit ||
           _warning != budget.warning ||
           _carry != budget.carry ||
+          _investing != budget.investing ||
           !setEquals(_outside, book.reads.outside),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
@@ -141,6 +164,17 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                   ),
                   const SizedBox(height: Space.s2),
                   _usage(used, ink, current: current),
+                  // Not for a limit that adds nothing to it, as a tag's.
+                  if (over > (total ? 0 : _overAllotted(0, total: false)))
+                    Text(
+                      '${BudgetWords.limitsHeading}'
+                      '${BudgetWords.overAllotted(book.money(over))}',
+                      style: TextStyle(
+                        fontSize: TextSize.small,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -155,8 +189,23 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             const SizedBox(height: Space.s2),
             _warningChoices(),
             const SizedBox(height: Space.s3),
-            _carrySwitch(),
-            if (total) ...[const SizedBox(height: Space.s2), _leaveOut()],
+            _switch(
+              BudgetWords.carryOver,
+              BudgetWords.carryOverHint,
+              value: _carry,
+              onChanged: (on) => setState(() => _carry = on),
+            ),
+            if (total) ...[
+              const SizedBox(height: Space.s2),
+              _switch(
+                BudgetWords.countInvesting,
+                BudgetWords.investingLimit,
+                value: _investing,
+                onChanged: (on) => setState(() => _investing = on),
+              ),
+              const SizedBox(height: Space.s2),
+              _leaveOut(),
+            ],
             const SizedBox(height: Space.s4),
             Row(
               children: [
@@ -173,6 +222,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                         _limit,
                         warning: _warning,
                         carry: _carry,
+                        investing: total ? _investing : null,
                       );
                       if (total) book.reads.leaveOut(_outside);
                       EditGuard.close(context);
@@ -211,9 +261,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 ),
               ),
               Text(switch (scope) {
-                BudgetScope.all when _outside.isNotEmpty =>
-                  BudgetWords.spendingBut([..._outside]),
-                BudgetScope.all => BudgetWords.allSpending,
+                BudgetScope.all => BudgetWords.wholeCounts([
+                  ..._outside,
+                ], withInvesting: _investing),
                 BudgetScope.investing => BudgetWords.investingLimit,
                 BudgetScope.tag => BudgetWords.tagLimit,
                 BudgetScope.category => BudgetWords.categoryLimit,
@@ -368,36 +418,42 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     ),
   );
 
-  /// Whether what is left carries into the next month.
-  Widget _carrySwitch() => ColorCard(
+  /// A choice of the budget turned on or off: whether what is left carries
+  /// into the next month, or the whole one counts the shares bought.
+  Widget _switch(
+    String title,
+    String hint, {
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => ColorCard(
     controlsInside: true,
     color: AppColors.faint,
     amount: 0.15,
     radius: Radii.large,
-    onTap: () => setState(() => _carry = !_carry),
+    onTap: () => onChanged(!value),
     padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s2, Space.s2),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                BudgetWords.carryOver,
-                style: TextStyle(
+                title,
+                style: const TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(BudgetWords.carryOverHint, style: mutedSmall),
+              Text(hint, style: mutedSmall),
             ],
           ),
         ),
         TickSwitch(
-          value: _carry,
+          value: value,
           color: AppColors.accent,
-          label: BudgetWords.carryOver,
-          onChanged: (on) => setState(() => _carry = on),
+          label: title,
+          onChanged: onChanged,
         ),
       ],
     ),

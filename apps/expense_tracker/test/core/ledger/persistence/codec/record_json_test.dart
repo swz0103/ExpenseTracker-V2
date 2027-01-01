@@ -335,6 +335,9 @@ void main() {
       'carryTurns': ['2026-11-01'],
       'since': '2026-10-01',
     });
+    const whole = Budget(allSpending, 5000, investing: true);
+    expect(budgetToJson(whole)['investing'], isTrue);
+    expect(budgetFromJson(budgetToJson(whole)).investing, isTrue);
 
     final rent = Recurring(
       id: 'rent',

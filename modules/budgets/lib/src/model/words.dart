@@ -70,10 +70,21 @@ abstract final class BudgetWords {
   // A budget's form.
   static const monthlyLimit = '每月額度';
   static const warnAt = '用到幾成時提醒';
-  static const allSpending = '這個月所有支出';
 
-  /// The same with categories left out of it.
-  static String spendingBut(List<String> names) => '這個月的支出，不含${_few(names)}';
+  /// What the whole budget counts: all spending, less the categories
+  /// [without], and the shares bought when [withInvesting].
+  static String wholeCounts(
+    List<String> without, {
+    required bool withInvesting,
+  }) => [
+    without.isEmpty ? '這個月所有支出' : '這個月的支出',
+    if (withInvesting) '和$investing',
+    if (without.isNotEmpty) '，不含${_few(without)}',
+  ].join();
+
+  /// The switch that has the whole budget count the shares bought, over
+  /// [investingLimit].
+  static const countInvesting = '$investing也算進來';
 
   /// What the whole budget leaves out: on its form, in the sheet that
   /// picks them, and after what is used on 預算管理.
@@ -81,8 +92,18 @@ abstract final class BudgetWords {
   static const leaveOutNone = '全部都算';
   static String leftOut(List<String> names) => _few(names);
   static const leaveOutTitle = '哪些不算進總預算';
-  static const leaveOutHint = '買賣股票本來就不算，這裡選其他的';
-  static String without(List<String> names) => ' · 不含${_few(names)}';
+  static const leaveOutHint = '買股票要不要算，回上一頁選';
+
+  /// After what is used on 預算管理: what the whole budget counts that is
+  /// no spending, and the categories [without] it; nothing for all
+  /// spending alone.
+  static String apart(List<String> without, {required bool withInvesting}) => [
+    if (withInvesting) '含$investing',
+    if (without.isNotEmpty) '不含${_few(without)}',
+  ].map((part) => ' · $part').join();
+
+  /// The limits inside the whole budget come to [amount] more than it.
+  static String overAllotted(String amount) => '合計比$total多 $amount';
 
   /// One or two [names] in full; of more, the first and how many.
   static String _few(List<String> names) =>

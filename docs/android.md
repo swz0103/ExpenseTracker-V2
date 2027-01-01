@@ -39,6 +39,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 3. `UpdateGate.kt` 核對：大小不超過 150 MiB、SHA-256、套件名是本 App、版本號嚴格大於已安裝的、簽章與正在執行的 App 相同（或是由那把金鑰[交接](release.md#換金鑰)出來的）。任何一項不符就刪掉檔案。
 4. 通過才交給系統安裝程式；Android 8 以上第一次要允許「安裝不明應用程式」。側載的 App 不能在背景自動更新，每次都要使用者確認。
    使用者按了安裝以後，系統畫面會先消失，App 要過幾秒才被換掉；這段時間浮窗顯示「安裝中」，直到 App 被關閉，或 `InstallSession.kt` 回報結果。
+   沒有裝上的話檔案還留著，浮窗只剩「安裝」和「晚一點再說」，不再問要不要略過，按「安裝」也不用重新下載。
 5. 沒有裝上時說得出原因：還沒向 Google 登記、查不到開發者、被手機的防護擋下、空間不足（`InstallSession.kt`）。
 
 ## 函式庫與授權

@@ -72,6 +72,32 @@ void main() {
     expect(heard, greaterThan(before));
   });
 
+  test('shares bought are in its figures when the whole budget counts '
+      'them', () {
+    final ledger = book(budgets: [total]);
+    final bought = Entry(
+      id: 'bought',
+      date: day,
+      type: EntryType.buy,
+      amount: 900,
+      fee: 20,
+      account: 'bank',
+      category: investmentCategory,
+      holding: '2330',
+      shares: 1,
+    );
+    Map<String, Object?> shown() =>
+        widgetSnapshot(widgetBookOf(ledger), WidgetFigures.amounts)!;
+    final before = shown();
+    ledger.entryCommands.add(bought);
+    expect(shown()['figure'], before['figure']);
+    final spent = ledger.reportService.expense(day.year, day.month);
+    ledger.budgetCommands.setBudget(allSpending, 20000, investing: true);
+    expect(shown()['figure'], groupDigits(spent + 920));
+    expect(shown()['detail'], '剩 ${groupDigits(20000 - spent - 920)}');
+    expect(shown()['dayDetail'], isNot(before['dayDetail']));
+  });
+
   test('no figures are kept until chosen', () {
     expect(widgetSnapshot(widgetBookOf(book()), WidgetFigures.off), isNull);
   });

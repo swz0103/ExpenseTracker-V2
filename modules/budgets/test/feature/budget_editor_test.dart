@@ -84,6 +84,59 @@ void main() {
     expect(find.text('已刪除「投資買進」的額度'), findsOneWidget);
   });
 
+  testWidgets('投資買進也算進來: in the bar at once, in the book once saved', (
+    tester,
+  ) async {
+    final book = FakeBook(
+      entries: [trade('buy', 9000, fee: 12), spend('a', 100)],
+      budgets: const [
+        Budget(allSpending, 20000),
+        Budget(allInvesting, 15000),
+        Budget('飲食', 8000),
+      ],
+    );
+    await _open(tester, book, book.budgetFor(allSpending));
+    expect(find.textContaining('這個月已用 100'), findsOneWidget);
+    expect(find.textContaining('合計'), findsNothing);
+    await tester.tap(find.text('投資買進也算進來'));
+    await tester.pumpAndSettle();
+    expect(find.text('這個月所有支出和投資買進'), findsOneWidget);
+    expect(find.textContaining('這個月已用 9,112'), findsOneWidget);
+    // 15,000 and 8,000 are in it now.
+    expect(find.text('各項額度合計比總預算多 3,000'), findsOneWidget);
+    expect(book.budgetFor(allSpending).investing, isFalse);
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(book.budgetFor(allSpending).investing, isTrue);
+  });
+
+  testWidgets('a limit that takes the others past the whole budget says by '
+      'how much as it is typed; one that adds nothing says nothing', (
+    tester,
+  ) async {
+    calculated = 2500;
+    final book = FakeBook(
+      budgets: const [
+        Budget(allSpending, 3000),
+        Budget('交通', 1000),
+        Budget('飲食', 1000),
+        Budget('#旅行', 9000),
+      ],
+    );
+    await _open(tester, book, book.budgetFor('飲食'));
+    expect(find.textContaining('合計'), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'每月額度 ')));
+    await tester.pumpAndSettle();
+    expect(find.text('各項額度合計比總預算多 500'), findsOneWidget);
+    // It is said, not refused.
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(book.budgetFor('飲食').limit, 2500);
+    await _open(tester, book, book.budgetFor('#旅行'));
+    expect(find.text('標籤額度'), findsOneWidget);
+    expect(find.textContaining('合計'), findsNothing);
+  });
+
   testWidgets('the categories picked are left out of the whole budget: in '
       'the bar at once, in the book once saved', (tester) async {
     final book = FakeBook(

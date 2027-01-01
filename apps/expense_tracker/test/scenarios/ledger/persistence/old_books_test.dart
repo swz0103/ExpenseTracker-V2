@@ -483,7 +483,7 @@ void _fill(Ledger live) {
   );
   c.remove('shoes-back');
   live.budgetCommands
-    ..setBudget(allSpending, 30000, warning: 90, carry: true)
+    ..setBudget(allSpending, 30000, warning: 90, carry: true, investing: true)
     ..setBudget('飲食', 6000)
     ..setBudget('#家用', 3000)
     ..setBudget(allInvesting, 8000);

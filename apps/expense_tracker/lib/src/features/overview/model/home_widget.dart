@@ -160,9 +160,9 @@ Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
   final daily = <int>[];
   for (var at = from; !at.isAfter(last); at = at.add(const Duration(days: 1))) {
     daily.add(
-      book.reportService.spentOn(at, asOf: at) -
-          // What the budget leaves out, as the month's figure does.
-          (hasBudget ? book.budgetService.leftOutOn(at) : 0),
+      book.reportService.spentOn(at, asOf: at) +
+          // As the budget counts it, which the month's figure does too.
+          (hasBudget ? book.budgetService.besideSpendingOn(at) : 0),
     );
   }
   int spentBy(DateTime on, DateTime asOf) =>

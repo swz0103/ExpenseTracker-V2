@@ -238,6 +238,12 @@ final class AppUpdate extends ChangeNotifier {
   double? get progress => _progress;
   double? _progress;
 
+  /// Whether [newer] is on the phone, whole, with only the install left,
+  /// as when the person said no in Android's installer or has yet to let
+  /// the app install. Not for a file that was refused, and so deleted.
+  bool get downloaded => _downloaded != null && _downloaded == _newer?.build;
+  int? _downloaded;
+
   /// Why the last look or download did not work; null when it did.
   UpdateFailure? get failure => _failure;
   UpdateFailure? _failure;
@@ -386,14 +392,17 @@ final class AppUpdate extends ChangeNotifier {
     _cancel = null;
     _progress = null;
     _handing = true;
+    _downloaded = info.build;
     notifyListeners();
     final outcome = await _port.install(apk, info.sha256);
     switch (outcome) {
       case UpdateInstall.started:
         unawaited(_hearEnd());
       case UpdateInstall.damaged:
+        _downloaded = null;
         _failure = UpdateFailure.damaged;
       case UpdateInstall.rejected:
+        _downloaded = null;
         _failure = UpdateFailure.notThisApp;
       case UpdateInstall.opened || UpdateInstall.needsPermission:
         break;
@@ -427,19 +436,17 @@ final class AppUpdate extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Downloads the newer build, checks it and hands it to Android's
-  /// installer. Null when there was nothing to install, it was cancelled
-  /// ([cancelDownload]) or it failed ([failure] says why).
+  /// Downloads the newer build, unless it is [downloaded], checks it and
+  /// hands it to Android's installer. Null when there was nothing to
+  /// install, it was cancelled ([cancelDownload]) or it failed ([failure]
+  /// says why).
   Future<UpdateInstall?> install() async {
     final info = _newer;
     if (info == null || busy) return null;
     _failure = null;
-    _progress = 0;
-    notifyListeners();
     if (info.size > maxApkBytes) {
       // Not even started: nothing this large is an update of this app.
       _failure = UpdateFailure.absurdSize;
-      _progress = null;
       notifyListeners();
       return null;
     }
@@ -448,8 +455,11 @@ final class AppUpdate extends ChangeNotifier {
     final ended = _ended = Completer<void>();
     final cancel = _cancel = DownloadCancel();
     try {
-      await folder.create(recursive: true);
       if (!apk.existsSync() || apk.lengthSync() != info.size) {
+        _downloaded = null;
+        _progress = 0;
+        notifyListeners();
+        await folder.create(recursive: true);
         // Waited for to its end, cancelled or not: a new download starts
         // only once this one has stopped writing.
         await _port.download(apkUrl(info.version), apk, (received) {
@@ -469,6 +479,7 @@ final class AppUpdate extends ChangeNotifier {
       }
       return await _hand(apk, info);
     } on Object catch (error, stack) {
+      _downloaded = null;
       if (apk.existsSync()) await apk.delete();
       // Stopped as asked: whatever the transfer ended with is the stop's,
       // and nothing went wrong.

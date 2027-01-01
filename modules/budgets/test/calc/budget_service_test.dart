@@ -93,8 +93,8 @@ void main() {
     expect(s.touches(whole, book.byId('a')!), isTrue);
     expect(s.touches(const Budget('投資', 1), book.byId('fund')!), isTrue);
     expect(s.overAfter(book.byId('fund')!), isFalse);
-    expect(s.leftOutOn(DateTime.utc(2026, 10, 5)), 6000);
-    expect(s.leftOutOn(DateTime.utc(2026, 10, 2)), -300);
+    expect(s.besideSpendingOn(DateTime.utc(2026, 10, 5)), -6000);
+    expect(s.besideSpendingOn(DateTime.utc(2026, 10, 2)), 300);
   });
 
   test('投資買進 counts what was bought with its fee, no sale and no '
@@ -126,6 +126,131 @@ void main() {
     expect(s.touches(investing, book.byId('own')!), isFalse);
     const whole = Budget(allSpending, 1);
     expect(s.touches(whole, book.byId('buy')!), isFalse);
+  });
+
+  test('the whole budget counts what was bought when asked to: in what is '
+      'used, carried and told over, never scaled by the days', () {
+    const whole = Budget(allSpending, 20000, carry: true, investing: true);
+    final book = FakeBook(
+      today: DateTime.utc(2026, 10, 10),
+      entries: [
+        spend('sept', 1000, month: 9),
+        trade('sept buy', 7000, month: 9, fee: 20),
+        spend('a', 1000),
+        spend('out', 400, category: '交通'),
+        trade('buy', 9000, fee: 12),
+        trade('sale', 5000, fee: 7, type: EntryType.sell),
+        // 預定, not yet paid.
+        trade('later', 400, day: 20),
+      ],
+      budgets: const [whole],
+      outside: {'交通'},
+    );
+    final s = book.service;
+    expect(s.wholeSpending(2026, 10), 10012);
+    expect(s.wholeSpending(2026, 10, investing: false), 1000);
+    expect(s.wholeSpending(2026, 10, outside: {}), 10412);
+    expect(s.spentAgainst(whole, 2026, 10), 10012);
+    // September: 1,000 and 7,020 of 20,000; 11,980 comes over.
+    expect(s.allowance(whole, 2026, 10), 31980);
+    int asSet({required bool investing}) => s.allowanceAsSet(
+      whole,
+      2026,
+      10,
+      limit: 20000,
+      carry: true,
+      investing: investing,
+    );
+    expect(asSet(investing: true), 31980);
+    expect(asSet(investing: false), 39000);
+    // 1,000 in ten days of thirty-one comes to 3,100; the shares stay.
+    expect(s.forecast(10012, 2026, 10), 3100 + 9012);
+    expect(s.touches(whole, book.byId('buy')!), isTrue);
+    expect(s.touches(whole, book.byId('sale')!), isFalse);
+    expect(s.touches(whole, book.byId('out')!), isFalse);
+    expect(s.besideSpendingOn(DateTime.utc(2026, 10, 2)), 9012 - 400);
+    expect(s.besideSpendingOn(DateTime.utc(2026, 10, 3)), 0);
+    // Without 交通 left out, the shares alone.
+    book.outside = const {};
+    expect(s.besideSpendingOn(DateTime.utc(2026, 10, 2)), 9012);
+  });
+
+  test('a purchase puts the whole budget over only when it counts it', () {
+    bool over({required bool investing}) {
+      final book = FakeBook(
+        entries: [trade('buy', 9000)],
+        budgets: [Budget(allSpending, 8999, investing: investing)],
+      );
+      return book.service.overAfter(book.byId('buy')!);
+    }
+
+    expect(over(investing: true), isTrue);
+    expect(over(investing: false), isFalse);
+  });
+
+  group('how much more than the whole budget its limits come to', () {
+    int over(
+      List<Budget> budgets, {
+      Set<String> outside = const {},
+      Map<String, int> limits = const {},
+      bool? investing,
+      int month = 10,
+    }) => FakeBook(
+      budgets: budgets,
+      outside: outside,
+    ).service.overAllotted(2026, month, limits: limits, investing: investing);
+
+    test('by the sum of the limits; nothing when they fit, or with no '
+        'whole budget', () {
+      const limits = [Budget('飲食', 2000), Budget('交通', 1500)];
+      expect(over(const [Budget(allSpending, 3000), ...limits]), 500);
+      expect(over(const [Budget(allSpending, 3500), ...limits]), 0);
+      expect(over(const [Budget(allSpending, 9000), ...limits]), 0);
+      expect(over(const [Budget(allSpending, 0), ...limits]), 0);
+      expect(over(limits), 0);
+    });
+
+    test('each part of the spending once: not a tag, nor a category under '
+        'one with a limit, nor one left out', () {
+      const whole = Budget(allSpending, 1000);
+      expect(over(const [whole, Budget('#旅行', 5000)]), 0);
+      expect(over(const [whole, Budget('早餐', 1200)]), 200);
+      expect(over(const [whole, Budget('早餐', 1200), Budget('飲食', 1100)]), 100);
+      // 飲食's limit taken off, 早餐 stands for itself.
+      expect(over(const [whole, Budget('早餐', 1200), Budget('飲食', 0)]), 200);
+      expect(over(const [whole, Budget('飲食', 1200)], outside: {'飲食'}), 0);
+      expect(over(const [whole, Budget('早餐', 1200)], outside: {'飲食'}), 0);
+    });
+
+    test('投資買進 only when the whole budget counts it', () {
+      List<Budget> budgets({required bool investing}) => [
+        Budget(allSpending, 1000, investing: investing),
+        const Budget(allInvesting, 1500),
+      ];
+      expect(over(budgets(investing: false)), 0);
+      expect(over(budgets(investing: true)), 500);
+      expect(over(budgets(investing: false), investing: true), 500);
+      expect(over(budgets(investing: true), investing: false), 0);
+    });
+
+    test('by the limits of the month, without what is carried in, and as a '
+        'form has them', () {
+      final budgets = [
+        const Budget(allSpending, 1000, carry: true),
+        Budget(
+          '飲食',
+          1400,
+          since: DateTime.utc(2026, 9),
+          earlier: [BudgetStep(DateTime.utc(2026, 10), 1100)],
+        ),
+      ];
+      expect(over(budgets), 400);
+      expect(over(budgets, month: 9), 100);
+      expect(over(budgets, month: 8), 0, reason: 'not set yet');
+      expect(over(budgets, limits: {'飲食': 900}), 0);
+      expect(over(budgets, limits: {'飲食': 0, '交通': 1200}), 200);
+      expect(over(budgets, limits: {allSpending: 1300}), 100);
+    });
   });
 
   test('a purchase that puts 投資買進 over is over; a sale never is', () {
@@ -338,6 +463,16 @@ void main() {
       expect(own.service.forecast(own.expense(2026, 10), 2026, 10), 3000);
       // A negative own pace rounds away from zero, and is held at nothing.
       expect(FakeBook().service.forecast(-10, 2026, 10), 0);
+    });
+
+    test('more given back than spent takes off the shares bought, rounded '
+        'away from zero', () {
+      final book = FakeBook(
+        entries: [trade('buy', 9000)],
+        budgets: const [Budget(allSpending, 1, investing: true)],
+      );
+      // -10 at a pace of 31/4 = -77.5.
+      expect(book.service.forecast(8990, 2026, 10), 9000 - 78);
     });
 
     test("on the month's last day the forecast is what was spent", () {

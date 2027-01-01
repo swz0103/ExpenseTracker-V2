@@ -29,6 +29,19 @@ void main() {
     );
   });
 
+  test('whether the whole budget counts 投資買進 stays until set again', () {
+    final l = book();
+    bool counted() => l.budgets.forCategory(allSpending).investing;
+    l.budgetCommands.setBudget(allSpending, 30000);
+    expect(counted(), isFalse);
+    l.budgetCommands.setBudget(allSpending, 30000, investing: true);
+    expect(counted(), isTrue);
+    l.budgetCommands.setBudget(allSpending, 20000, warning: 90);
+    expect(counted(), isTrue);
+    l.budgetCommands.setBudget(allSpending, 20000, investing: false);
+    expect(counted(), isFalse);
+  });
+
   test('the undo leaves a budget set on it since as it is', () {
     final l = book();
     final undo = l.budgetCommands.removeBudget('交通')!;

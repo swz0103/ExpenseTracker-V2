@@ -375,6 +375,56 @@ void main() {
     expect(app.status, isA<UpdateAvailable>());
   });
 
+  test('once downloaded, only the install is left, whatever became of it: '
+      'not downloaded again, nor said to be', () async {
+    final app = update();
+    await app.check();
+    expect(app.downloaded, isFalse);
+    for (final (outcome, end) in [
+      (UpdateInstall.needsPermission, null),
+      (UpdateInstall.opened, null),
+      (UpdateInstall.started, InstallEnd.cancelled),
+      (UpdateInstall.started, InstallEnd.noSpace),
+    ]) {
+      final again = app.downloaded;
+      final seen = <UpdateStatus>[];
+      void see() => seen.add(app.status);
+      app.addListener(see);
+      port
+        ..outcome = outcome
+        ..ended = (Completer()..complete(end));
+      await app.install();
+      await pumpEventQueue();
+      app.removeListener(see);
+      expect(app.downloaded, isTrue, reason: '$outcome $end');
+      expect(seen.any((s) => s is UpdateDownloading), !again);
+    }
+    expect(port.downloads, 1);
+    // A newer one still is not on the phone.
+    port.info = port.info.replaceFirst('190', '191');
+    await app.check();
+    expect(app.downloaded, isFalse);
+  });
+
+  test('a file deleted is not one downloaded: refused, or cut short when '
+      'fetched anew', () async {
+    final app = update();
+    await app.check();
+    for (final outcome in [UpdateInstall.damaged, UpdateInstall.rejected]) {
+      port.outcome = outcome;
+      await app.install();
+      expect(app.downloaded, isFalse, reason: '$outcome');
+    }
+    port.outcome = UpdateInstall.opened;
+    await app.install();
+    expect(app.downloaded, isTrue);
+    // Android emptied the cache meanwhile.
+    Directory('${cache.path}/updates').deleteSync(recursive: true);
+    port.downloadFails = const SocketException('gone');
+    await app.install();
+    expect(app.downloaded, isFalse);
+  });
+
   test('a file opened in Android\'s own installer is not waited for', () async {
     final app = update();
     await app.check();

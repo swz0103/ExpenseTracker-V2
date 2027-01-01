@@ -20,7 +20,14 @@ final class BudgetCommands {
 
   /// Sets the budget on [category]; a limit below nothing or a warning
   /// share outside 1% to 100% throws a [RecordRefused].
-  void setBudget(String category, int limit, {int? warning, bool? carry}) {
+  /// [investing] is the whole budget's ([Budget.investing]).
+  void setBudget(
+    String category,
+    int limit, {
+    int? warning,
+    bool? carry,
+    bool? investing,
+  }) {
     final old = _budgets.forCategory(category);
     final kept = _budgets.all.any((b) => b.category == category);
     // A budget counts spending in the home currency.
@@ -41,6 +48,7 @@ final class BudgetCommands {
       // kept before starts were); only a new one starts this month.
       since: kept ? old.since : month,
       earlier: kept ? _earlierLimits(old, limit, month) : const [],
+      investing: investing ?? old.investing,
     );
     _budgets.put(budget);
     _context.changed(const {Topic.budgets});

@@ -26,13 +26,19 @@ final class LedgerBudgets implements BudgetBook {
   List<String> get tags => ledger.nameService.tags;
 
   @override
-  void setBudget(String category, int limit, {int? warning, bool? carry}) =>
-      ledger.budgetCommands.setBudget(
-        category,
-        limit,
-        warning: warning,
-        carry: carry,
-      );
+  void setBudget(
+    String category,
+    int limit, {
+    int? warning,
+    bool? carry,
+    bool? investing,
+  }) => ledger.budgetCommands.setBudget(
+    category,
+    limit,
+    warning: warning,
+    carry: carry,
+    investing: investing,
+  );
 
   @override
   // Exception to undo rule: the module's editor tells it with 復原.

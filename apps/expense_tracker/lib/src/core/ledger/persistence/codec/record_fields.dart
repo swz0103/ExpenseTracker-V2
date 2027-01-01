@@ -94,6 +94,7 @@ const recordFields = <String, Set<String>>{
     'carryTurns',
     'since',
     'earlier',
+    'investing',
   },
   'goal': {
     'id',
