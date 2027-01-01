@@ -24,8 +24,9 @@ import 'package:design/words/progress_words.dart';
 /// app. 更新 downloads it in the same panel, a bar filling, and hands it
 /// to Android's installer, the bar running on for as long as that takes,
 /// which takes the app's place; the panel is still there for one who said
-/// no, or where Android did not install it, with why. Nothing else is
-/// asked or said.
+/// no, or where Android did not install it, with why. It then has 安裝
+/// and 晚一點再說 alone: whether to have this version was answered before
+/// the download, and is not asked again. Nothing else is asked or said.
 Future<void> showUpdatePanel(BuildContext context, AppUpdate update) async {
   final info = update.newer;
   if (info == null) return;
@@ -206,40 +207,38 @@ class _UpdatePanelState extends State<_UpdatePanel> {
     child: bar,
   );
 
-  /// 更新, and 晚一點再說 and 略過這一版 side by side under it.
-  List<Widget> _choices(UpdateInfo info) => [
-    DialogChoice(
-      UpdateMessages.install,
-      key: Keys.install,
-      tone: ChoiceTone.main,
-      onTap: widget.update.busy ? null : _install,
+  /// 更新, and 晚一點再說 and 略過這一版 side by side under it; 安裝 and
+  /// 晚一點再說 once it is downloaded.
+  List<Widget> _choices(UpdateInfo info) {
+    final update = widget.update;
+    return [
+      DialogChoice(
+        update.downloaded ? UpdateMessages.install : UpdateMessages.update,
+        key: Keys.install,
+        tone: ChoiceTone.main,
+        onTap: update.busy ? null : _install,
+      ),
+      const SizedBox(height: Space.s2),
+      Row(
+        children: [
+          _close(Keys.later, UpdateMessages.later, update.later),
+          if (!update.downloaded)
+            _close(Keys.skip, UpdateMessages.skip, () => update.skip(info)),
+        ],
+      ),
+    ];
+  }
+
+  /// A choice that closes the panel, its [answer] kept.
+  Widget _close(Key key, String label, VoidCallback answer) => Expanded(
+    child: TextButton(
+      key: key,
+      style: wordButton(AppColors.muted),
+      onPressed: () {
+        answer();
+        Navigator.of(context).pop();
+      },
+      child: Text(label),
     ),
-    const SizedBox(height: Space.s2),
-    Row(
-      children: [
-        Expanded(
-          child: TextButton(
-            key: Keys.later,
-            style: wordButton(AppColors.muted),
-            onPressed: () {
-              widget.update.later();
-              Navigator.of(context).pop();
-            },
-            child: const Text(UpdateMessages.later),
-          ),
-        ),
-        Expanded(
-          child: TextButton(
-            key: Keys.skip,
-            style: wordButton(AppColors.muted),
-            onPressed: () {
-              widget.update.skip(info);
-              Navigator.of(context).pop();
-            },
-            child: const Text(UpdateMessages.skip),
-          ),
-        ),
-      ],
-    ),
-  ];
+  );
 }

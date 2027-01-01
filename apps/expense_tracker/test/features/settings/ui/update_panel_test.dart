@@ -65,6 +65,15 @@ final class _Port implements UpdatePort {
   Future<InstallEnd?> installEnd() => ended.future;
 }
 
+/// The version is downloaded: whether to have it was answered, so 安裝 and
+/// 晚一點再說 are there, and not 更新 nor 略過這一版.
+void onlyInstallLeft() {
+  expect(find.text('安裝'), findsOneWidget);
+  expect(find.byKey(Keys.later), findsOneWidget);
+  expect(find.text('更新'), findsNothing);
+  expect(find.byKey(Keys.skip), findsNothing);
+}
+
 void main() {
   testWidgets('a newer version shows what it changes; 更新 installs it and '
       'stays for how it ends; only its own choices close it', (tester) async {
@@ -91,6 +100,8 @@ void main() {
     expect(find.text('新版 0.9.6'), findsOneWidget);
     expect(find.text('雲端硬碟可以只備份帳本'), findsOneWidget);
     expect(find.textContaining('MB'), findsNothing);
+    expect(find.text('更新'), findsOneWidget);
+    expect(find.text('安裝'), findsNothing);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('新版 0.9.6'), findsOneWidget);
@@ -121,6 +132,8 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('請允許'), findsOneWidget);
+    expect(find.textContaining('再按一次安裝'), findsOneWidget);
+    onlyInstallLeft();
 
     port.outcome = UpdateInstall.started;
     await tester.runAsync(() async {
@@ -152,7 +165,7 @@ void main() {
     expect(find.textContaining('還沒向 Google 登記'), findsOneWidget);
     expect(find.textContaining('安裝中'), findsNothing);
     // It can be tried again, or put off.
-    expect(find.byKey(Keys.install), findsOneWidget);
+    onlyInstallLeft();
     await tester.tap(find.byKey(Keys.later));
     await tester.pumpAndSettle();
     expect(find.text('新版 0.9.6'), findsNothing);
@@ -161,6 +174,7 @@ void main() {
     showUpdatePanel(page, update).ignore();
     await tester.pumpAndSettle();
     expect(find.textContaining('還沒向 Google 登記'), findsNothing);
+    onlyInstallLeft();
   });
 
   testWidgets('a download under way shows 取消下載, which stops it and '
@@ -215,7 +229,9 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.byKey(Keys.cancelDownload), findsNothing);
-    expect(find.byKey(Keys.install), findsOneWidget);
+    // As before the download: 更新, and its two other choices.
+    expect(find.text('更新'), findsOneWidget);
+    expect(find.byKey(Keys.skip), findsOneWidget);
     expect(find.textContaining('失敗'), findsNothing);
     expect(port.installs, 0);
     port.hold!.complete();

@@ -119,7 +119,8 @@ abstract final class Keys {
   /// 雲端硬碟's 現在備份.
   static const backUpNow = ValueKey('backup:now');
 
-  /// The update panel's 更新, 晚一點再說 and 略過這一版.
+  /// The update panel's 更新 (安裝 once downloaded), 晚一點再說 and
+  /// 略過這一版.
   static const install = ValueKey('update:install');
   static const later = ValueKey('update:later');
   static const skip = ValueKey('update:skip');

@@ -399,7 +399,7 @@ class _VersionCardState extends State<_VersionCard> {
                 radius: Radii.large,
               ),
               child: const Text(
-                UpdateMessages.install,
+                UpdateMessages.update,
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
