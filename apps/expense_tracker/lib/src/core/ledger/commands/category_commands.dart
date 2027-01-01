@@ -181,7 +181,18 @@ final class CategoryCommands {
     };
     if (refusal != null) return MergeRefused(refusal);
     // What the merge changes, as it was, for its undo.
-    final categories = _categories.all;
+    final categories = (
+      from: source!,
+      into: target!,
+      parent: switch (source.parent) {
+        final name? => named(name)?.id,
+        null => null,
+      },
+      under: {
+        for (final c in _categories.all)
+          if (c.parent == from) c.id,
+      },
+    );
     final budgets = _budgets.all;
     final items = [
       for (final r in _recurring.all)
@@ -211,9 +222,7 @@ final class CategoryCommands {
     _context.keep(unit.batch);
     return Merged(
       () => _unmerge(
-        from: from,
-        into: into,
-        categories: categories,
+        categories,
         budgets: (before: budgets, after: after),
         items: items,
         book: book,
@@ -222,27 +231,33 @@ final class CategoryCommands {
     );
   }
 
-  /// Puts back what merging [from] into [into] changed: the categories
-  /// and the budgets as they were, and the entries, deleted entries and
-  /// recurring items moved, those changed again since (budgets too) left
-  /// as they are.
-  /// Nothing when [from] is a category again (made anew since).
-  void _unmerge({
-    required String from,
-    required String into,
-    required List<Category> categories,
+  /// Puts back what a merge changed of [categories]: the one merged
+  /// (`from`), under its `parent` of then, by id, and with those that
+  /// were `under` it; the budgets as they were, and the entries and
+  /// deleted entries moved, those changed again since (budgets too) left
+  /// as they are; and the recurring items still on the category it was
+  /// merged into, with what was changed of them since.
+  /// Nothing when its name is a category's again (made anew since).
+  void _unmerge(
+    ({Category from, Category into, String? parent, Set<String> under})
+    categories, {
     required ({List<Budget> before, List<Budget> after}) budgets,
     required List<Recurring> items,
     required EntryImages book,
     required EntryImages trash,
   }) {
+    final Category(name: from) = categories.from;
+    Category? now(String? id) =>
+        _categories.all.where((c) => c.id == id).firstOrNull;
     if (_categories.all.any((c) => c.name == from)) return;
+    final into = now(categories.into.id)?.name ?? categories.into.name;
     final unit = UnitOfWork();
     unit.registerAllDirty(_entries.changeAll(book.back));
     unit.registerAllDirty(_trash.changeEntries(trash.back));
     final back = [
       for (final r in items)
-        if (_recurring.byId(r.id)?.category == into) r,
+        if (_recurring.byId(r.id) case final item? when item.category == into)
+          item.copyWith(category: from),
     ];
     _recurring.replaceExisting(back);
     unit.registerAllDirty(back);
@@ -254,20 +269,24 @@ final class CategoryCommands {
     for (final key in dropped) {
       unit.registerDeleted(Collection.budget, key);
     }
-    // The category back in its place, and those under it under it again;
-    // any other change of the categories since is kept.
-    final now = {for (final c in _categories.all) c.id: c};
-    final restored = [
-      for (final c in categories)
-        if (c.name == from || c.parent == from) c else ?now[c.id],
-      for (final c in _categories.all)
-        if (!categories.any((was) => was.id == c.id)) c,
-    ];
-    _categories.replaceWith(restored);
-    unit.registerAllDirty([
-      for (final c in categories)
-        if (c.name == from || c.parent == from) c,
-    ]);
+    // The category back in its place, and those under it under it again
+    // where the merge left them; any other change of the categories since
+    // is kept.
+    for (final c in _categories.all) {
+      if (!categories.under.contains(c.id) || c.parent != into) continue;
+      final again = c.copyWith(parent: from);
+      _categories.update(again);
+      unit.registerDirty(again);
+    }
+    final parent = now(categories.parent)?.name;
+    final loops =
+        parent != null &&
+        isUnder(parent, from, (n) => _categories.byName(n).parent);
+    final restored = parent == null || loops
+        ? categories.from.copyWith(clearParent: true)
+        : categories.from.copyWith(parent: parent);
+    _categories.putBack(restored);
+    unit.registerDirty(restored);
     _context.changed(Topic.all);
     _context.keep(unit.putBack);
   }

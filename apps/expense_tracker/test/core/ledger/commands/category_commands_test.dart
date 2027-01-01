@@ -242,6 +242,68 @@ void main() {
       expect(l.categories.all.where((c) => c.name == '飲食'), hasLength(1));
     });
 
+    test('puts it under its parent as that is called now, and keeps what '
+        'was changed since of those under it', () {
+      final l = book();
+      l.categoryCommands.updateCategory(
+        '飲食',
+        l.category('飲食').copyWith(parent: '交通'),
+      );
+      l.categoryCommands.addCategory(Category('居家', 'home', 0xFF666666));
+      final undo = l.categoryCommands.mergeCategory('飲食', '居家') as Merged;
+      l.categoryCommands
+        ..updateCategory('交通', l.category('交通').copyWith(name: '通勤'))
+        ..updateCategory('居家', l.category('居家').copyWith(name: '家裡'))
+        ..updateCategory('早餐', l.category('早餐').copyWith(name: '早點'));
+      undo.undo();
+      expect(l.category('飲食').parent, '通勤');
+      expect(l.category('早點').parent, '飲食');
+      expect(l.category('早餐').id, '', reason: 'its new name kept');
+    });
+
+    test('leaves one put elsewhere since, and a parent that is now under '
+        'it stays where it is', () {
+      final l = book();
+      l.categoryCommands.updateCategory(
+        '飲食',
+        l.category('飲食').copyWith(parent: '交通'),
+      );
+      l.categoryCommands
+        ..addCategory(Category('居家', 'home', 0xFF666666))
+        ..addCategory(Category('宵夜', 'food', 0xFF777777, parent: '飲食'));
+      final undo = l.categoryCommands.mergeCategory('飲食', '居家') as Merged;
+      l.categoryCommands
+        ..updateCategory('宵夜', l.category('宵夜').copyWith(clearParent: true))
+        ..updateCategory('交通', l.category('交通').copyWith(parent: '早餐'));
+      undo.undo();
+      expect(l.category('宵夜').parent, isNull);
+      expect(l.category('早餐').parent, '飲食');
+      expect(l.category('交通').parent, '早餐');
+      // Under 交通 again, the three would be each other's parents.
+      expect(l.category('飲食').parent, isNull);
+    });
+
+    test('keeps what was changed since of a recurring item', () {
+      final l = book();
+      l.recurringCommands.saveRecurring(
+        Recurring(
+          id: 'r',
+          name: '便當',
+          amount: 90,
+          day: 1,
+          account: 'bank',
+          category: '飲食',
+        ),
+      );
+      final undo = l.categoryCommands.mergeCategory('飲食', '交通') as Merged;
+      l.recurringCommands.saveRecurring(
+        l.recurring.byId('r')!.copyWith(amount: 95),
+      );
+      undo.undo();
+      final item = l.recurring.byId('r')!;
+      expect((item.category, item.amount), ('飲食', 95));
+    });
+
     test('brings an archived category back, and archives it again', () {
       final l = book();
       final undo = l.categoryCommands.setArchived('交通', archived: true)!;

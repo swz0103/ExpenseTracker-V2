@@ -145,6 +145,26 @@ void main() {
     expect(categories.byName('飲食').id, '');
   });
 
+  test('one put back stands where it came, a dragged one in its place', () {
+    final categories = CategoryRepository([
+      _c('甲'),
+      _c('乙'),
+      _c('丙'),
+      _c('丁', place: 1),
+    ]);
+    final gone = {
+      for (final name in ['甲', '乙', '丁'])
+        name: categories.removeMerged(name).removed!,
+    };
+    categories.add(_c('戊', place: 1));
+    categories.putBack(gone['乙']!);
+    categories.putBack(gone['丁']!);
+    categories.putBack(gone['甲']!);
+    // 丁 came before 戊, which shares its place.
+    expect(_names(categories), ['丁', '戊', '甲', '乙', '丙']);
+    expect(categories.byName('甲').id, 'id-甲');
+  });
+
   test('replacing everything takes the order given and a fresh index', () {
     final categories = CategoryRepository([_c('飲食')]);
     expect(categories.byName('飲食').id, 'id-飲食');

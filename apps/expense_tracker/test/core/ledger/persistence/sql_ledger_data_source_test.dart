@@ -491,6 +491,46 @@ void main() {
     expect(s.row('account', 'wallet'), isNotNull);
   });
 
+  test('merges undone in any order leave the categories in the order the '
+      'book is read in', () async {
+    for (final dragged in [false, true]) {
+      for (final order in const [
+        [0, 1, 2],
+        [1, 0, 2],
+        [2, 0, 1],
+      ]) {
+        var ledger = await reopen();
+        List<String> names() => [for (final c in ledger.categories.all) c.name];
+        final was = names();
+        final undos = [
+          for (final name in [starterFood, starterTravel, starterShopping])
+            (ledger.categoryCommands.mergeCategory(
+              name,
+              starterHome,
+            ) as Merged).undo,
+        ];
+        if (dragged) {
+          ledger.categoryCommands.placeCategories([
+            feeCategory,
+            starterSubscriptions,
+            starterHome,
+          ]);
+        }
+        for (final i in order) {
+          undos[i]();
+        }
+        final shown = names();
+        expect(shown.toSet(), was.toSet());
+        if (!dragged) expect(shown, was);
+        ledger = await reopen(ledger);
+        expect(names(), shown, reason: 'dragged: $dragged, undone $order');
+        store!.close();
+        store = null;
+        file.deleteSync();
+      }
+    }
+  });
+
   test('an adjustment kept before its mark is kept with it once its '
       'category is renamed, in the book and the trash', () async {
     var ledger = await reopen();

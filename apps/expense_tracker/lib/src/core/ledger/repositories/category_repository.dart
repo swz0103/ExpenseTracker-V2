@@ -22,26 +22,33 @@ abstract interface class CategoryReader {
 /// The book's categories, in the order shown, with an index by name. The
 /// commands that write use it; the screens see a [CategoryReader].
 final class CategoryRepository implements CategoryReader {
-  CategoryRepository([Iterable<Category> categories = const []])
-    : _items = placed(categories);
+  CategoryRepository([Iterable<Category> categories = const []]) {
+    addAll(categories);
+    _sort();
+  }
 
-  final List<Category> _items;
+  final _items = <Category>[];
   Map<String, Category>? _byName;
+
+  /// Where each category stands in the order they came, by id: one taken
+  /// away keeps it, as its row's place is kept for an undo, so the order
+  /// shown is the order the book is read in again.
+  final _came = <String, int>{};
+  var _next = 0;
 
   void _changed() => _byName = null;
 
-  /// [categories] with the placed ones first, by place, then the others
-  /// in the order they came.
-  static List<Category> placed(Iterable<Category> categories) {
-    final indexed = [...categories.indexed];
-    indexed.sort((a, b) {
-      final (pa, pb) = (a.$2.place, b.$2.place);
-      if (pa != null && pb != null && pa != pb) return pa.compareTo(pb);
+  /// The placed ones first, by place, then the others in the order they
+  /// came; those of one place in that order too.
+  void _sort() {
+    _items.sort((a, b) {
+      final (pa, pb) = (a.place, b.place);
       if (pa != null && pb == null) return -1;
       if (pa == null && pb != null) return 1;
-      return a.$1.compareTo(b.$1);
+      if (pa != null && pb != null && pa != pb) return pa.compareTo(pb);
+      return _came[a.id]!.compareTo(_came[b.id]!);
     });
-    return [for (final (_, c) in indexed) c];
+    _changed();
   }
 
   @override
@@ -86,15 +93,23 @@ final class CategoryRepository implements CategoryReader {
   }
 
   /// Adds [category] last; its name is checked by the caller.
-  void add(Category category) {
-    _items.add(category);
-    _changed();
-  }
+  void add(Category category) => addAll([category]);
 
   /// Adds each of [categories] last, in order.
   void addAll(Iterable<Category> categories) {
-    _items.addAll(categories);
+    for (final c in categories) {
+      _items.add(c);
+      _came[c.id] = _next++;
+    }
     _changed();
+  }
+
+  /// Puts back [category], taken away by a change now undone, where it
+  /// stood.
+  void putBack(Category category) {
+    _items.add(category);
+    _came[category.id] ??= _next++;
+    _sort();
   }
 
   /// Gives the categories of [names] those places, in that order, as
@@ -108,12 +123,7 @@ final class CategoryRepository implements CategoryReader {
       _items[index] = _items[index].copyWith(place: place);
       moved.add(_items[index]);
     }
-    if (moved.isEmpty) return moved;
-    final sorted = placed(_items);
-    _items
-      ..clear()
-      ..addAll(sorted);
-    _changed();
+    if (moved.isNotEmpty) _sort();
     return moved;
   }
 
@@ -178,13 +188,20 @@ final class CategoryRepository implements CategoryReader {
     return (removed: removed, freed: freed);
   }
 
+  /// Puts [updated] in place of the category of its id.
+  void update(Category updated) {
+    final index = _items.indexWhere((c) => c.id == updated.id);
+    if (index < 0) return;
+    _items[index] = updated;
+    _changed();
+  }
+
   /// Takes the categories of [categories], in their order, as when the
   /// book is read again.
   void replaceWith(Iterable<Category> categories) {
     final copy = [...categories];
-    _items
-      ..clear()
-      ..addAll(copy);
-    _changed();
+    _items.clear();
+    _came.clear();
+    addAll(copy);
   }
 }
