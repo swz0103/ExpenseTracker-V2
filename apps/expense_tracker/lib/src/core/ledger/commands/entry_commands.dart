@@ -311,38 +311,11 @@ final class EntryCommands {
     if (items.isNotEmpty) _told.changed(const {Topic.recurring});
   }
 
-  /// Removes the entry with [id], a purchase with its refunds as
-  /// [removeAll], and returns it, for undo. Null when there is
-  /// none, or a later sale would be short of shares ([CommandContext.problem]).
-  Entry? remove(String id) {
-    final index = _entries.indexWhere((e) => e.id == id);
-    if (index < 0) return null;
-    if (_entries.refundsOf(id).isNotEmpty) {
-      return removeAll([id]).where((e) => e.id == id).firstOrNull;
-    }
-    _book.forget([id]);
-    // Its period, worked out while it still counts.
-    final (skipping, letGo) = _book.skipping([_entries[index]]);
-    final removed = _entries.removeAt(index);
-    if (!_book.tryReplay(
-      () => _entries.insert(index, removed),
-      trades: removed.isInvestment,
-    )) {
-      return null;
-    }
-    _recurring.replaceExisting(skipping);
-    final trashed = _book.trashed(removed, _context.stampTrash(), letGo[id]);
-    _trash.put(trashed);
-    _context.keep(
-      WriteBatch(
-        trash: [trashed],
-        recurring: skipping,
-        dropped: [(Collection.entry, removed.id)],
-      ),
-    );
-    if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
-    return removed;
-  }
+  /// [removeAll] of the entry [id] alone, which it returns; null when
+  /// there is none or it stays. For the tests: the screens delete with
+  /// [removeAll], whose undo ([restoreAll]) takes all that went.
+  Entry? remove(String id) =>
+      removeAll([id]).where((e) => e.id == id).firstOrNull;
 
   /// Removes every entry of [ids], each purchase with its refunds,
   /// as one change; returns them, for undo. None when a later sale would
@@ -435,48 +408,20 @@ final class EntryCommands {
     return held.isEmpty && gone == 0;
   }
 
-  /// Puts back what [remove] took away with [entry], all or none,
-  /// told once. False, told through [CommandContext.problem],
-  /// when it no longer fits the trades kept since, or something stands in
-  /// its way ([_heldBack], [StayedInTrash]).
+  /// [restoreAll] of what [remove] took away with [entry], all or none.
+  /// False, told through [CommandContext.problem], when it no longer fits
+  /// the trades kept since, or something stands in its way ([_heldBack],
+  /// [StayedInTrash]); and when it is in the book. For the tests, as
+  /// [remove].
   bool restore(Entry entry) {
+    if (_entries.byId(entry.id) != null) return false;
     final unit = _book.takenWith(entry.id);
     return _told.quietly(() {
-      if (unit.length < 2) return _restore(entry);
+      if (unit.length < 2) return _restoreAll([entry]);
       if (_heldBack(unit).isEmpty) return _restoreAll(unit);
       _told.report(StayedInTrash(unit.length));
       return false;
     });
-  }
-
-  bool _restore(Entry entry) {
-    if (_entries.byId(entry.id) != null) return false;
-    if (_heldBack([entry]).isNotEmpty) {
-      _told.report(StayedInTrash(1));
-      return false;
-    }
-    entry = _book.unlinkedWhereBooked([entry]).single;
-    if (!_book.tryCheck([entry])) return false;
-    // Back in its own place, as in [restoreAll].
-    _entries.restoreAt(entry, _entries.orderOf(entry.id));
-    if (!_book.tryReplay(
-      () => _entries.remove(entry),
-      trades: entry.isInvestment,
-    )) {
-      return false;
-    }
-    final back = _book.unskipping([entry], _book.letGoOf({entry.id}));
-    _trash.removeEntries({entry.id});
-    _recurring.replaceExisting(back);
-    _context.keep(
-      WriteBatch(
-        entries: [entry],
-        recurring: back,
-        dropped: [(Collection.trash, entry.id)],
-      ),
-    );
-    if (back.isNotEmpty) _told.changed(const {Topic.recurring});
-    return true;
   }
 
   /// Of [back], put back together by an undo, the ids of those that must

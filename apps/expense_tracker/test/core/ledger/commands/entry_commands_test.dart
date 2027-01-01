@@ -753,6 +753,23 @@ void main() {
       expect((l.problem.value! as StayedInBook).count, 1);
     });
 
+    test('one entry put back is the trash\'s copy, under its category and '
+        'tags as they are now', () {
+      final l = plain();
+      final gone = l.entryCommands.remove('old')!;
+      l.categoryCommands.updateCategory(
+        '飲食',
+        l.category('飲食').copyWith(name: '吃飯'),
+      );
+      l.entryCommands.renameTag('家用', '日用');
+      expect(l.entryCommands.restore(gone), isTrue);
+      final back = l.entries.byId('old')!;
+      expect(back.category, '吃飯');
+      expect(back.tags, ['日用']);
+      expect(l.trash.all, isEmpty);
+      expect(l.entryCommands.restore(gone), isFalse, reason: 'it is back');
+    });
+
     group('an import undo leaves a category it brought', () {
       (Ledger, void Function()) brought([List<Category> more = const []]) {
         final l = plain();
