@@ -3,6 +3,8 @@ package io.github.swz0103.expensetracker
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -16,7 +18,20 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class ReceiptPhotoDeviceTest {
-    private val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val cache = context.cacheDir
+
+    @Test
+    fun theCameraIsGivenAccessToTheOnePhotoItWrites() {
+        val photo = File(File(cache, AppFiles.CAMERA), "access-test.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", photo)
+        val intent = TakePhoto().createIntent(context, uri)
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, intent.action)
+        assertEquals(1, intent.clipData!!.itemCount)
+        assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
+        // Read is 1, write is 2.
+        assertEquals(3, intent.flags and 3)
+    }
 
     private fun photo(width: Int, height: Int, orientation: Int): File {
         val file = File(cache, "receipt-test.jpg")
