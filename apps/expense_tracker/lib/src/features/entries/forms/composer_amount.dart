@@ -155,11 +155,12 @@ extension ComposerAmount on ComposerState {
   };
 
   /// The keys as last typed on, while the figure is still the one they
-  /// gave; null once it was set another way, such as by 常用 or the
-  /// calculator, or the keys moved to another figure or tab.
+  /// gave, in the decimals they take; null once it was set another way,
+  /// such as by 常用 or the calculator, or the keys moved to another
+  /// figure or tab, or the account to another currency.
   AmountKeys? get _typed =>
       typing.keysFor == (form.tab, padField) &&
-          typing.gave == _figure(padField).$1
+          (typing.gave, typing.keys?.scale) == _figure(padField)
       ? typing.keys
       : null;
 

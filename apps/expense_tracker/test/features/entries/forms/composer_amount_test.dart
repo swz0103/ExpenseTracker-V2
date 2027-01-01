@@ -1,7 +1,8 @@
 /// Checks the amount typed on the keypad under the form: a sum that is
 /// no amount (below zero, past the most an amount may be) is neither
 /// kept nor put aside on any way out of the form, and what it came to
-/// before is not kept in its place.
+/// before is not kept in its place; on an account of other decimals the
+/// number typed stays, and typing goes on from it.
 library;
 
 import 'package:design/keys.dart';
@@ -167,5 +168,28 @@ void main() {
     expect(find.text(negative), findsNothing);
     await pressSave(tester);
     expect(ledger.entries.all.skip(before).single.amount, 8);
+  });
+
+  testWidgets('on a US\$ account 50 stays 50, in dollars, and the keys go on '
+      'from it', (tester) async {
+    ledger.accountCommands.addAccount(
+      const Account('usd', '美元帳戶', AccountKind.bank, 0, currency: 'USD'),
+    );
+    await openSheet(tester, ledger);
+    await pressPad(tester, '5 0');
+    await go(tester, ['付款帳戶：美元帳戶']);
+    expect(inHero('−50.00'), findsOneWidget);
+    await pressPad(tester, '. 2 5');
+    expect(inHero('−50.25'), findsOneWidget);
+    // Cleared there, the keys go on in cents; back in NT\$, in whole ones.
+    await pressPad(tester, '⌫ ⌫ ⌫ ⌫ ⌫ 7');
+    expect(inHero('−7.00'), findsOneWidget);
+    await pressPad(tester, '⌫');
+    await go(tester, ['付款帳戶：隨身現金']);
+    await pressPad(tester, '8');
+    expect(inHero('−8'), findsOneWidget);
+    await pressSave(tester);
+    final made = ledger.entries.all.skip(before).single;
+    expect((made.account, made.amount), ('cash', 8));
   });
 }

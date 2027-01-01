@@ -258,15 +258,12 @@ extension TransferFields on ComposeForm {
 
   /// Pays from [id] instead; an amount received was in the other end's
   /// terms, so it is worked out again.
-  void setFrom(String id) {
-    pickAccount(id);
-    received = null;
-  }
+  void setFrom(String id) => pickAccount(id);
 
   /// Pays into [id] instead, as [setFrom] does.
   void setTo(String id) {
-    to = id;
-    received = null;
+    if (id == to) return;
+    moveAccount(() => to = id);
     // Another loan counts its own periods.
     _loanOf[this] = null;
     _prepayOf[this] = null;

@@ -349,8 +349,10 @@ final class ComposeForm {
     receipt = photo;
   }
 
-  /// A new amount typed: what was worked out from the old one goes.
+  /// A new amount typed: what was worked out from the old one goes. The
+  /// same amount again changes nothing.
   void setAmount(int value) {
+    if (value == amount) return;
     // Shares still even follow the new amount; those typed stay.
     final split = lent;
     if (lentWhole && split != null && split.length == 1) {

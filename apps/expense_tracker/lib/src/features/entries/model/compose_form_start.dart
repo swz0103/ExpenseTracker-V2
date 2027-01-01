@@ -118,7 +118,7 @@ extension StartFields on ComposeForm {
     final accounts = ledger.accounts.open;
     final open = {for (final a in accounts) a.id};
     if (!open.contains(account) && accounts.isNotEmpty) {
-      account = accounts.first.id;
+      moveAccount(() => account = accounts.first.id);
     }
     if (!open.contains(to)) to = account;
     accountPicked = picked.contains(DraftPick.account);
