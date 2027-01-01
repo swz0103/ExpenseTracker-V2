@@ -314,6 +314,33 @@ void main() {
     expect(over.text, '這個月還有 8 天');
   });
 
+  test('投資買進 is told by the name 預算管理 gives it', () {
+    final ledger = Ledger(
+      today: today,
+      accounts: const [bank, card],
+      categories: [],
+      entries: [
+        Entry(
+          id: 'buy',
+          date: today,
+          type: EntryType.buy,
+          amount: 9000,
+          fee: 12,
+          account: 'bank',
+          holding: '2330',
+          shares: 10,
+        ),
+      ],
+      holdings: const [],
+      budgets: const [Budget(allInvesting, 9000)],
+      recurring: const [],
+    );
+    final prefs = ReminderSettings()..update(budgetAlerts: true);
+    final told = budgetCrossings(reminderBookOf(ledger), prefs).single;
+    expect(told.title, '「投資買進」預算已超支');
+    expect(told.text, startsWith('超出 12，'));
+  });
+
   test('a budget notification says over or near exactly '
       'when budgetStatus does, on either side of each line', () {
     // 1,000 allowed, warning at 70, 80 and 100%: spent on each line and

@@ -248,10 +248,8 @@ class BudgetLimit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tag = budget.tag != null;
-    final category = tag ? null : book.reads.category(budget.category);
-    final shade = category?.color;
-    final color = shownColor(shade == null ? AppColors.accent : Color(shade));
+    final face = book.faceOf(budget.category);
+    final color = shownColor(face.color);
     final status = budgetStatus(
       spent: used,
       limit: limit,
@@ -263,7 +261,7 @@ class BudgetLimit extends StatelessWidget {
       // The figure in words, 金額已隱藏 while 隱藏金額 is on; the
       // gold said as 快用完.
       label: [
-        budget.category,
+        face.name,
         if (status is BudgetNear) look.words,
         '${book.looks.lead(status)} '
             '${book.spoken(book.looks.figure(status))}',
@@ -272,9 +270,9 @@ class BudgetLimit extends StatelessWidget {
         share: barShare(used, limit),
         tone: color,
         mark: look.alerts ? look.color : markOf(color),
-        glyph: tag ? Glyph.tag : book.glyphOf(category!.icon),
+        glyph: face.glyph,
       ),
-      name: _named,
+      name: _named(face.name),
       figure: _figure(context, status),
     );
   }
@@ -318,19 +316,14 @@ class BudgetLimit extends StatelessWidget {
 
   /// The name on one line, a little smaller where it just does not fit; a
   /// long one on two rather than cut.
-  Widget get _named => budget.category.characters.length <= 8
+  Widget _named(String name) => name.characters.length <= 8
       ? OneLine(
-          budget.category,
+          name,
           style: _name,
           textAlign: TextAlign.center,
           alignment: Alignment.center,
         )
-      : WholeText(
-          budget.category,
-          lines: 2,
-          style: _name,
-          textAlign: TextAlign.center,
-        );
+      : WholeText(name, lines: 2, style: _name, textAlign: TextAlign.center);
 }
 
 /// One place among the allowances: a round [mark], the [name] and, for one

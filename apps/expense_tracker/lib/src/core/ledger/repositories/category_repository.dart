@@ -65,6 +65,7 @@ final class CategoryRepository implements CategoryReader {
     if (except != null && trimmed == except) return true;
     if (trimmed.isEmpty ||
         trimmed == allSpending ||
+        trimmed == allInvesting ||
         trimmed == transferCategory ||
         trimmed.startsWith('#')) {
       return false;

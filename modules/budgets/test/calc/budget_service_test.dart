@@ -97,6 +97,56 @@ void main() {
     expect(s.leftOutOn(DateTime.utc(2026, 10, 2)), -300);
   });
 
+  test('投資買進 counts what was bought with its fee, no sale and no '
+      'spending; the whole budget counts none of it', () {
+    const investing = Budget(allInvesting, 10000, carry: true);
+    final book = FakeBook(
+      entries: [
+        trade('sept', 7000, month: 9, fee: 20),
+        trade('buy', 9000, fee: 12),
+        trade('more', 3000, day: 4, fee: 1),
+        trade('sale', 5000, day: 3, fee: 7, type: EntryType.sell),
+        trade('dividend', 800, type: EntryType.dividend),
+        // 預定, not yet paid.
+        trade('later', 400, day: 20),
+        // A category of the person's own called 投資 is spending.
+        spend('own', 600, category: '投資'),
+      ],
+      budgets: const [Budget(allSpending, 1000), investing],
+    );
+    final s = book.service;
+    expect(s.investedIn(2026, 10), 12013);
+    expect(s.spentAgainst(investing, 2026, 10), 12013);
+    expect(s.spentAgainst(const Budget('投資', 1), 2026, 10), 600);
+    expect(s.wholeSpending(2026, 10), 600);
+    // September bought 7,020 of 10,000: 2,980 comes over.
+    expect(s.allowance(investing, 2026, 10), 12980);
+    expect(s.touches(investing, book.byId('buy')!), isTrue);
+    expect(s.touches(investing, book.byId('sale')!), isFalse);
+    expect(s.touches(investing, book.byId('own')!), isFalse);
+    const whole = Budget(allSpending, 1);
+    expect(s.touches(whole, book.byId('buy')!), isFalse);
+  });
+
+  test('a purchase that puts 投資買進 over is over; a sale never is', () {
+    FakeBook book(int limit) => FakeBook(
+      entries: [
+        trade('buy', 9000, fee: 12),
+        trade('sale', 5000, type: EntryType.sell),
+      ],
+      // 飲食 is over nothing: a purchase does not touch it.
+      budgets: [const Budget('飲食', 1), Budget(allInvesting, limit)],
+    );
+    bool over(int limit, String id) {
+      final b = book(limit);
+      return b.service.overAfter(b.byId(id)!);
+    }
+
+    expect(over(9011, 'buy'), isTrue);
+    expect(over(9012, 'buy'), isFalse);
+    expect(over(1, 'sale'), isFalse);
+  });
+
   test('a split is left out of the whole budget by its parts', () {
     final split = Entry(
       id: 's',

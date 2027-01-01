@@ -317,9 +317,7 @@ class _RemindersSectionState extends State<RemindersSection>
                           color: SettingsColors.budget,
                           top: ReminderMessages.budgetUsed,
                           bottom: ReminderMessages.budgetChip(
-                            b.category == allSpending
-                                ? BudgetWords.total
-                                : b.category,
+                            BudgetWords.nameOf(b.category),
                             b.warning,
                           ),
                         ),

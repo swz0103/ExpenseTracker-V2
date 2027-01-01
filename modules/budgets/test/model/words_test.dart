@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_budgets/src/model/words.dart';
+import 'package:ledger_entries/model/budget.dart';
 
 void main() {
   test("the module's words", () {
@@ -11,5 +12,12 @@ void main() {
     expect(BudgetWords.without(['投資']), ' · 不含投資');
     expect(BudgetWords.spendingBut(['投資', '保險']), '這個月的支出，不含投資、保險');
     expect(BudgetWords.leftOut(['投資', '保險', '稅']), '投資等 3 類');
+    expect(
+      [
+        for (final key in [allSpending, allInvesting, '飲食', '#旅行'])
+          BudgetWords.nameOf(key),
+      ],
+      ['總預算', '投資買進', '飲食', '#旅行'],
+    );
   });
 }

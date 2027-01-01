@@ -6,23 +6,26 @@ import 'package:ledger_entries/model/budget_reads.dart';
 import 'budget_service.dart';
 import 'budget_status.dart';
 
-/// What a budget covers: all spending, a tag's, or a category's.
+/// What a budget covers: all spending, buying shares, a tag's spending,
+/// or a category's.
 enum BudgetScope {
   all,
+  investing,
   tag,
   category;
 
-  /// The scope of the budget named [name]: [allSpending], `#` and a tag,
-  /// or a category.
-  static BudgetScope of(String name) => name == allSpending
-      ? all
-      : name.startsWith('#')
-      ? tag
-      : category;
+  /// The scope of the budget named [name]: [allSpending], [allInvesting],
+  /// `#` and a tag, or a category.
+  static BudgetScope of(String name) => switch (name) {
+    allSpending => all,
+    allInvesting => investing,
+    _ when name.startsWith('#') => tag,
+    _ => category,
+  };
 }
 
 /// What 預算管理 shows for one month: what the whole budget counts
-/// against it, and each category's and tag's budget, the most used first.
+/// against it, and every other budget, the most used first.
 final class BudgetMonth {
   BudgetMonth.of(this.month, {required this._book, required this._service});
 
@@ -56,7 +59,7 @@ final class BudgetMonth {
       ? spent
       : _service.spentAgainst(budget, _year, _month);
 
-  /// Each category's and tag's budget that allows something this month:
+  /// Each budget but the whole one that allows something this month:
   /// the limit it had then, from the month it counts on
   /// ([Budget.countsIn]); overspent first, then by the share used.
   late final List<BudgetLine> lines = [

@@ -4,7 +4,6 @@ import 'package:design/sizes.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
-import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_entries/model.dart' show homeCode;
 
 import '../calc/budget_month.dart';
@@ -41,7 +40,7 @@ Future<void> editBudget(
 /// A budget's form, the card itself: its icon and name, the monthly
 /// allowance in big figures (the calculator beside), the month's use on
 /// a bar with the warning line; then the share to warn at, whether what
-/// is left carries over, and 儲存. A category's or tag's has a bin.
+/// is left carries over, and 儲存. All but the whole budget's has a bin.
 class _BudgetEditor extends StatefulWidget {
   const _BudgetEditor({
     required this.book,
@@ -85,11 +84,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   Widget build(BuildContext context) {
     final book = widget.book;
     final name = widget.budget.category;
-    final category = BudgetScope.of(name) == BudgetScope.category
-        ? book.reads.category(name)
-        : null;
-    final shade = category?.color;
-    final color = shade == null ? AppColors.accent : Color(shade);
+    final color = book.faceOf(name).color;
     final today = book.reads.today;
     final month = widget.month;
     final current = month == YearMonth.of(today);
@@ -134,7 +129,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _head(category, color),
+                  _head(),
                   const SizedBox(height: Space.s4),
                   _allowance(ink),
                   const SizedBox(height: Space.s2),
@@ -193,16 +188,12 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   }
 
   /// The icon, what the budget is on, and a bin for all but the total.
-  Widget _head(Category? category, Color color) {
-    final name = widget.budget.category;
-    final scope = BudgetScope.of(name);
+  Widget _head() {
+    final key = widget.budget.category;
+    final (:name, :glyph, :color) = widget.book.faceOf(key);
+    final scope = BudgetScope.of(key);
     final total = scope == BudgetScope.all;
     final ink = deepOf(color);
-    final glyph = switch ((scope, category)) {
-      (_, final c?) => widget.book.glyphOf(c.icon),
-      (BudgetScope.all, null) => Glyph.cash,
-      (_, null) => Glyph.tag,
-    };
     return Row(
       children: [
         SquareIcon(glyph, color, size: IconTile.hero),
@@ -212,7 +203,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                total ? BudgetWords.total : name,
+                name,
                 style: TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,
@@ -223,6 +214,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 BudgetScope.all when _outside.isNotEmpty =>
                   BudgetWords.spendingBut([..._outside]),
                 BudgetScope.all => BudgetWords.allSpending,
+                BudgetScope.investing => BudgetWords.investingLimit,
                 BudgetScope.tag => BudgetWords.tagLimit,
                 BudgetScope.category => BudgetWords.categoryLimit,
               }, style: TextStyle(fontSize: TextSize.small, color: ink)),
@@ -236,7 +228,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             color: AppColors.danger,
             // Told with 復原, not asked first.
             onPressed: () {
-              final undo = widget.book.reads.removeBudget(name);
+              final undo = widget.book.reads.removeBudget(key);
               if (undo != null) {
                 showUndo(context, DoneWords.budgetDeleted(name), undo);
               }

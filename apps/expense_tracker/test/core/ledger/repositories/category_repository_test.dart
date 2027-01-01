@@ -64,7 +64,14 @@ void main() {
 
   test('a name kept by the book or already taken is not free', () {
     final categories = CategoryRepository([_c('飲食')]);
-    for (final name in ['', '  ', allSpending, transferCategory, '#家用']) {
+    for (final name in [
+      '',
+      '  ',
+      allSpending,
+      allInvesting,
+      transferCategory,
+      '#家用',
+    ]) {
       expect(categories.isNameFree(name), isFalse, reason: name);
     }
     expect(categories.isNameFree('飲食'), isFalse);

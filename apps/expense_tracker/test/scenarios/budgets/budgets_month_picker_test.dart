@@ -93,7 +93,7 @@ void main() {
         .firstWhere((c) => ledger.budgets.forCategory(c.name).limit == 0)
         .name;
     await show(tester, 420, 1, book: ledger);
-    await go(tester, ['更多', '預算管理', '為分類或標籤設定額度']);
+    await go(tester, ['更多', '預算管理', '新增一項額度']);
     expect(find.text('幫哪個設額度'), findsOneWidget);
     await go(tester, [free, '每月額度 0']);
     for (final key in ['3', '0', '0', '0', Words.done]) {

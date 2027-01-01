@@ -485,7 +485,8 @@ void _fill(Ledger live) {
   live.budgetCommands
     ..setBudget(allSpending, 30000, warning: 90, carry: true)
     ..setBudget('飲食', 6000)
-    ..setBudget('#家用', 3000);
+    ..setBudget('#家用', 3000)
+    ..setBudget(allInvesting, 8000);
   live.recurringCommands
     ..saveRecurring(
       Recurring(

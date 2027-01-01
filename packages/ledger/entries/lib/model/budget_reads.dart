@@ -25,8 +25,8 @@ abstract interface class BudgetSpending {
   /// Every budget, in the order set.
   List<Budget> get budgets;
 
-  /// The budget on [category]: a category's name, a `#` and a tag, or
-  /// [allSpending]; a budget of nothing when none is set.
+  /// The budget on [category]: a category's name, a `#` and a tag,
+  /// [allSpending] or [allInvesting]; a budget of nothing when none is set.
   Budget budgetFor(String category);
 
   /// The categories whose spending, with that of the categories under

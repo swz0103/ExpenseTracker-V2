@@ -11,7 +11,7 @@ import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
-import 'package:ledger_accounts/model.dart' show Category;
+import 'package:ledger_entries/model/budget.dart' show allInvesting;
 import 'package:ledger_entries/rules.dart' show lineOf;
 
 import '../calc/budget_month.dart';
@@ -120,8 +120,8 @@ class _MonthPickerState extends State<BudgetMonthPicker> {
   }
 }
 
-/// 幫哪個設額度: the spending categories without one, as squares, and the
-/// tags without one, as chips.
+/// 幫哪個設額度: what has none yet, buying shares (投資買進) and the
+/// spending categories as squares, the tags as chips.
 class BudgetAddLimit extends StatelessWidget {
   const BudgetAddLimit({super.key, required this.book});
 
@@ -133,6 +133,7 @@ class BudgetAddLimit extends StatelessWidget {
       for (final c in book.reads.spendingCategories)
         if (book.reads.budgetFor(c.name).limit == 0) c,
     ];
+    final investing = book.reads.budgetFor(allInvesting).limit == 0;
     final tags = [
       for (final tag in book.reads.tags)
         if (book.reads.budgetFor('#$tag').limit == 0) tag,
@@ -151,14 +152,16 @@ class BudgetAddLimit extends StatelessWidget {
               ),
             ),
           ),
-          if (categories.isNotEmpty) ...[
+          if (investing || categories.isNotEmpty) ...[
             const RuleHead(Words.category),
             CardGrid(columns: 4, gap: 8, [
-              for (final c in categories)
-                _CategoryChoice(
-                  category: c,
-                  glyph: book.glyphOf(c.icon),
-                  onTap: () => Navigator.of(context).pop(c.name),
+              for (final key in [
+                if (investing) allInvesting,
+                for (final c in categories) c.name,
+              ])
+                _Choice(
+                  face: book.faceOf(key),
+                  onTap: () => Navigator.of(context).pop(key),
                 ),
             ]),
           ],
@@ -219,9 +222,8 @@ class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
           const SizedBox(height: Space.s3),
           CardGrid(columns: 4, gap: 8, [
             for (final c in book.reads.spendingCategories)
-              _CategoryChoice(
-                category: c,
-                glyph: book.glyphOf(c.icon),
+              _Choice(
+                face: book.faceOf(c.name),
                 chosen: _outside.contains(c.name) || _goesAlong(c.name),
                 onTap: _goesAlong(c.name)
                     ? null
@@ -248,20 +250,12 @@ class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
   }
 }
 
-/// A category to pick, as a square of its colour with its icon and name,
-/// solid when [chosen] among several.
-class _CategoryChoice extends StatelessWidget {
-  const _CategoryChoice({
-    required this.category,
-    required this.glyph,
-    required this.onTap,
-    this.chosen,
-  });
+/// A category (or 投資買進) to pick, as a square of its colour with its
+/// icon and name, solid when [chosen] among several.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.face, required this.onTap, this.chosen});
 
-  final Category category;
-
-  /// The category's icon.
-  final Glyph glyph;
+  final BudgetFace face;
   final VoidCallback? onTap;
 
   /// Whether it is picked, where several may be; null where a tap picks
@@ -270,13 +264,13 @@ class _CategoryChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = shownColor(Color(category.color));
+    final color = shownColor(face.color);
     final solid = chosen ?? false;
     final card = ColorCard(
       color: color,
       ground: solid ? solidFill(color) : null,
       radius: Radii.large,
-      label: category.name,
+      label: face.name,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s2,
@@ -285,14 +279,14 @@ class _CategoryChoice extends StatelessWidget {
       child: Column(
         children: [
           GlyphIcon(
-            glyph,
+            face.glyph,
             size: 26,
             color: solid ? solidInk(color) : color,
             tinted: !solid,
           ),
           const SizedBox(height: Space.s2),
           WholeText(
-            category.name,
+            face.name,
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w700,

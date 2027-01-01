@@ -35,10 +35,14 @@ typedef BudgetCrossing = ({
 });
 
 /// What [b] is known by for good: its category's id, which a rename keeps;
-/// all spending and a `#` tag budget by their names, as
-/// the book keeps them.
+/// all spending, buying shares and a `#` tag budget by their names, as the
+/// book keeps them.
 String budgetIdOf(ReminderBook book, Budget b) {
-  if (b.category == allSpending || b.tag != null) return b.category;
+  if (b.category == allSpending ||
+      b.category == allInvesting ||
+      b.tag != null) {
+    return b.category;
+  }
   final id = book.categories.byName(b.category).id;
   return id.isEmpty ? b.category : id;
 }
@@ -67,7 +71,9 @@ List<BudgetCrossing> budgetCrossings(
   for (final (:budget, :allowed, :spent, :id) in _budgetsUsed(book)) {
     final share = percent(spent, allowed);
     final name = ReminderMessages.budgetOf(
-      budget.category == allSpending ? null : budget.category,
+      budget.category == allSpending
+          ? null
+          : BudgetWords.nameOf(budget.category),
     );
     // The tag Android keeps names the budget by an id, never its name.
     final tag = budgetTag(budget.category, preferences.noticeSalt);
