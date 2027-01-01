@@ -453,6 +453,19 @@ void main() {
         parts: const [('寵物', 10), ('飲食日常', 20)],
       ),
     );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'pay',
+        date: DateTime.utc(2026, 10, 2),
+        type: EntryType.transfer,
+        amount: 1000,
+        account: ledger.accounts.all.last.id,
+        to: cash,
+        category: transferCategory,
+        fee: 20,
+        feeAs: '寵物',
+      ),
+    );
     ledger.budgetCommands.setBudget('寵物', 900);
     await ledger.settled;
     expect(row('budget', '寵物')['category'], '寵物');
@@ -480,6 +493,7 @@ void main() {
     ledger = await load();
     expect(ledger.budgets.all.map((b) => (b.category, b.limit)), [('毛孩', 900)]);
     expect(ledger.entries.byId('e1')!.parts.first, ('毛孩', 10));
+    expect(ledger.entries.byId('pay')!.feeAs, '毛孩');
   });
 
   group('the starting records', () {

@@ -40,6 +40,11 @@ void main() {
           'entry': {'id': 'e', 'categoryId': 'b'},
         },
       );
+      expect(namesToIds('entry', {'id': 'e', 'feeAs': '飲食', 'fee': 5}, idOf), {
+        'id': 'e',
+        'feeAsId': 'a',
+        'fee': 5,
+      });
       expect(namesToIds('category', {'parent': '飲食'}, idOf), {'parentId': 'a'});
       expect(namesToIds('budget', {'category': '交通', 'limit': 9}, idOf), {
         'limit': 9,
@@ -50,6 +55,7 @@ void main() {
     test('is null when nothing is named by a known name', () {
       expect(namesToIds('entry', {'category': '寵物'}, idOf), isNull);
       expect(namesToIds('entry', {'categoryId': 'a'}, idOf), isNull);
+      expect(namesToIds('entry', {'feeAs': '利息'}, idOf), isNull);
       expect(namesToIds('recurring', {'category': 3}, idOf), isNull);
       expect(namesToIds('account', {'category': '飲食'}, idOf), isNull);
       expect(namesToIds('trash', {'entry': 'odd'}, idOf), isNull);

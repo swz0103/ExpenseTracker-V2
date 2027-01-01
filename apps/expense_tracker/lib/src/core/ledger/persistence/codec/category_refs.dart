@@ -96,12 +96,14 @@ Map<String, Object?>? _byId(
   return {...json, idKey: id}..remove(key);
 }
 
-/// An entry's category and each part's, by id where [idOf] knows them.
+/// An entry's category, its fee's and each part's, by id where [idOf]
+/// knows them.
 Map<String, Object?>? _entryIds(
   Map<String, Object?> json,
   String? Function(String name) idOf,
 ) {
   var next = _byId(json, 'category', 'categoryId', idOf);
+  next = _byId(next ?? json, 'feeAs', 'feeAsId', idOf) ?? next;
   final parts = json['parts'];
   if (parts is! List<Object?>) return next;
   var moved = false;
