@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:expense_tracker/src/app/demo/seed_lottery.dart';
 import 'package:expense_tracker/src/app/ledger_lottery.dart';
+import 'package:expense_tracker/src/core/ledger/app_holidays.dart';
 import 'package:expense_tracker/src/features/lottery/model/lottery_feed.dart';
 import 'package:expense_tracker/src/features/lottery/model/lottery_numbers.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,8 @@ void main() {
     expect(book.invoicesIn(summer.next), hasLength(3));
     expect(book.earliest, summer.previous);
     expect(book.canFetch, isFalse);
+    // The same days off as a card payment is moved past.
+    expect(book.holidays, same(AppHolidays.office));
   });
 
   test(

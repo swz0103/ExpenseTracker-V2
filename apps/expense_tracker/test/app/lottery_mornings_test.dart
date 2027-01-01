@@ -85,6 +85,26 @@ void main() {
     );
   });
 
+  test('a last day that is a day off is told as the next working day', () {
+    // 5 September 2026 is a Saturday: 3–4 月 is paid until Monday the 7th.
+    final spring = DrawPeriod(YearMonth(2026, 3));
+    final numbers = LotteryNumbers()
+      ..keep({
+        spring: WinningNumbers(
+          special: '11111111',
+          grand: '22222222',
+          first: const ['99999678'],
+        ),
+      });
+    final ledger = book(DateTime.utc(2026, 8, 20), [
+      bought('a', 'AB12345678', on: DateTime.utc(2026, 4, 2)),
+    ]);
+    expect(told(ledger, numbers).last, (
+      DateTime.utc(2026, 8, 31),
+      '發票獎金 200 只能領到 9/7',
+    ));
+  });
+
   test('nothing won, nothing told', () {
     final ledger = book(DateTime.utc(2026, 11, 25), [
       bought('b', 'AB87654321'),

@@ -1,4 +1,5 @@
-import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:core/foundation_values.dart'
+    show HolidayCalendar, YearMonth, taiwanHolidays;
 import 'package:flutter/foundation.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_lottery/src/calc/draw_period.dart';
@@ -55,6 +56,9 @@ final class FakeBook extends ChangeNotifier implements LotteryBook {
   final DateTime? day;
 
   final List<String> asked = [];
+
+  @override
+  HolidayCalendar holidays = taiwanHolidays;
 
   @override
   bool canFetch = true;

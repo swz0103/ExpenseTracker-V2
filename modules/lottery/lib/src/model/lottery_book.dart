@@ -1,3 +1,5 @@
+import 'package:core/foundation_values.dart' show HolidayCalendar;
+
 import '../calc/draw_period.dart';
 import '../calc/period_check.dart';
 import '../calc/winning_numbers.dart';
@@ -14,6 +16,10 @@ abstract interface class LotteryBook {
 
   /// The earliest period there are numbers of; null with none.
   DrawPeriod? get earliest;
+
+  /// The days off a last day to claim is moved past, as the app knows
+  /// them.
+  HolidayCalendar get holidays;
 
   /// Whether numbers can be downloaded here; not in the preview.
   bool get canFetch;
