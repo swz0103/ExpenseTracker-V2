@@ -85,7 +85,7 @@ void main() {
     await tester.enterText(find.byType(TextField), statementPassword);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('看不懂「信用卡帳單」'), findsOneWidget);
+    expect(find.text('「信用卡帳單」裡找不到看得懂的交易表格'), findsOneWidget);
     expect(find.text('對帳單有密碼'), findsNothing);
   });
 

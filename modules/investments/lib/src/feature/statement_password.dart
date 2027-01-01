@@ -57,7 +57,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     } on Object catch (error, stack) {
       // Kept in the app's log through the book, never with the password.
       widget.scope.book.reads.record(PastWords.readingStep, error, stack);
-      read = const StatementUnreadable('');
+      read = const StatementUnreadable('', UnreadableWhy.file);
     }
     if (!mounted) return;
     if (read is! StatementLocked) return Navigator.of(context).pop(read);

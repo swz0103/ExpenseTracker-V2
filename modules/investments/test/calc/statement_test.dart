@@ -60,6 +60,29 @@ void main() {
     ]);
   });
 
+  test('a sum that names what was paid leaves the rows after it alone', () {
+    List<String> row(String day) => statementRow(
+      day,
+      '集買',
+      '示範高股息',
+      '1,000',
+      '41.35', //
+      fee: '20',
+      amount: '41,350',
+      paid: '41,370(收)',
+    );
+    final found = read([
+      [
+        row('114/03/10'),
+        // Under the fee, where a sum's own name happens to stand.
+        ['', '', '', '', '', '應收付金額'],
+        ['', '', '', '', '', '', '', '', '', '', '', '41,370'],
+        row('114/03/11'),
+      ],
+    ]);
+    expect(found.trades.map((t) => t.agrees), [true, true]);
+  });
+
   test('a row whose sums differ is said to, one not whole is counted', () {
     final found = read([
       [

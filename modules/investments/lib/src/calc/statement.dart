@@ -111,18 +111,22 @@ const _headings = {
 };
 
 /// The columns of a line of headings, by where they are; null for a line
-/// that heads no trades.
-Map<_Column, T>? _columnsOf<T>(Iterable<(String, T)> cells) {
+/// that heads no trades, which has to say their day as well unless
+/// [dayApart].
+Map<_Column, T>? _columnsOf<T>(
+  Iterable<(String, T)> cells, {
+  bool dayApart = false,
+}) {
   final found = <_Column, T>{};
   for (final (words, place) in cells) {
-    final plain = words.replaceAll(RegExp(r'\s'), '').toUpperCase();
+    final plain = _plain(words);
     for (final MapEntry(key: column, value: names) in _headings.entries) {
       // The first of a name: a later 手續費 is a part of another's.
       if (names.contains(plain)) found.putIfAbsent(column, () => place);
     }
   }
   final tells =
-      found.containsKey(_Column.day) &&
+      (dayApart || found.containsKey(_Column.day)) &&
       found.containsKey(_Column.kind) &&
       found.containsKey(_Column.shares) &&
       (found.containsKey(_Column.name) || found.containsKey(_Column.code)) &&
@@ -130,31 +134,121 @@ Map<_Column, T>? _columnsOf<T>(Iterable<(String, T)> cells) {
   return tells ? found : null;
 }
 
+/// A heading's [words] as they are compared.
+String _plain(String words) =>
+    words.replaceAll(RegExp(r'\s'), '').toUpperCase();
+
 /// The trades on the [pages] of a PDF statement (`linesOf`): the rows
 /// under its headings, each word in the column it stands under. The
 /// headings hold for the pages after as well. Null when none head trades.
 Statement? readStatementPages(List<List<List<PdfWords>>> pages) {
-  List<PdfWords>? headings;
-  Map<_Column, int>? columns;
-  final rows = _Rows();
-  for (final line in pages.expand((lines) => lines)) {
+  final reader = _PageReader();
+  pages.expand((lines) => lines).forEach(reader.take);
+  return reader.read();
+}
+
+/// Reads a PDF statement line by line, from the top.
+///
+/// A statement of one day says it once, in a table of its own over the
+/// trades; what was paid may stand a line over the trade it is of, as its
+/// heading does over the others.
+final class _PageReader {
+  final _rows = _Rows();
+
+  /// The line of headings the rows are under, and which is which.
+  List<PdfWords>? _headings;
+  var _columns = const <_Column, int>{};
+
+  /// What heads the day of all the trades below, until their headings,
+  /// and the days it has said.
+  PdfWords? _dayOver;
+  var _days = <DateTime>{};
+
+  /// The last words met that could head what was paid.
+  PdfWords? _paidNamed;
+
+  /// What heads what was paid, where that is over the other headings, and
+  /// the last such figure no trade has taken yet.
+  PdfWords? _paidOver;
+  var _paid = '';
+
+  /// How far over the others a heading of the same table may stand.
+  static const _headingsHigh = 30.0;
+
+  /// The trades read; null when nothing headed any.
+  Statement? read() => _headings == null ? null : _rows.read();
+
+  void take(List<PdfWords> line) {
     final found = _columnsOf([
       for (final (i, words) in line.indexed) (words.text, i),
-    ]);
+    ], dayApart: _days.isNotEmpty);
     if (found != null) {
-      (headings, columns) = (line, found);
-      continue;
+      _begin(line, found);
+      return;
     }
-    if (headings == null || columns == null) continue;
+    _noteDay(line);
+    _notePaid(line);
+    if (_headings case final headings?) _takeRow(headings, line);
+  }
+
+  /// The rows from here on are under [headings].
+  void _begin(List<PdfWords> headings, Map<_Column, int> columns) {
+    final paid = _paidNamed;
+    final over = paid == null ? null : paid.y - headings.first.y;
+    final holds =
+        over != null &&
+        over > 0 &&
+        over <= _headingsHigh &&
+        !columns.containsKey(_Column.paid) &&
+        !headings.any(paid!.inColumnOf);
+    _headings = headings;
+    _columns = columns;
+    _dayOver = null;
+    _paidOver = holds ? paid : null;
+    _paid = '';
+  }
+
+  void _noteDay(List<PdfWords> line) {
+    for (final words in line) {
+      if (StatementWords.tradeDay.contains(_plain(words.text))) {
+        _dayOver = words;
+        _days = {};
+        return;
+      }
+    }
+    final over = _dayOver;
+    if (over == null) return;
+    for (final words in line.where(over.inColumnOf)) {
+      if (_Rows.dayOf(words.text) case final day?) _days.add(day);
+    }
+  }
+
+  void _notePaid(List<PdfWords> line) {
+    for (final words in line) {
+      if (StatementWords.paid.contains(_plain(words.text))) _paidNamed = words;
+    }
+    if (_paidOver case final over?) {
+      final under = line.where(over.inColumnOf).firstOrNull;
+      if (under != null) _paid = under.text;
+    }
+  }
+
+  void _takeRow(List<PdfWords> headings, List<PdfWords> line) {
     final cells = <int, String>{};
     for (final words in line) {
+      if (_paidOver?.inColumnOf(words) ?? false) continue;
       final under = _under(headings, words);
       cells[under] = '${cells[under] ?? ''}${words.text}';
     }
-    final at = columns;
-    rows.take((column) => cells[at[column]] ?? '');
+    String cell(_Column column) => column == _Column.paid && _paidOver != null
+        ? _paid
+        : cells[_columns[column]] ?? '';
+    if (_columns.containsKey(_Column.day)) {
+      _rows.take(cell);
+    } else if (_rows.takeOn(_days.singleOrNull, cell)) {
+      _paid = '';
+    }
   }
-  return columns == null ? null : rows.read();
 }
 
 /// Which of [headings] the [words] stand under: the one they share the
@@ -203,9 +297,32 @@ final class _Rows {
   /// Takes the row whose cells [cell] gives; one that begins with no day,
   /// such as a sum, is none.
   void take(String Function(_Column column) cell) {
-    final day = _dayOf(cell(_Column.day));
-    if (day == null) return;
-    final trade = _tradeOn(day, cell);
+    final day = dayOf(cell(_Column.day));
+    if (day != null) _keep(_tradeOn(day, cell));
+  }
+
+  /// Takes the row whose cells [cell] gives, of a table whose rows do not
+  /// say their [day]; null when that is not known, and no trade is read
+  /// then. Returns whether it is one: a sum says of no stock how it was
+  /// traded.
+  bool takeOn(DateTime? day, String Function(_Column column) cell) {
+    final kind = cell(_Column.kind).trim();
+    final isRow =
+        kind.isNotEmpty &&
+        !_sum.hasMatch(kind) &&
+        const [
+          _Column.name,
+          _Column.code,
+          _Column.shares,
+        ].any((column) => cell(column).trim().isNotEmpty);
+    if (isRow) _keep(day == null ? null : _tradeOn(day, cell));
+    return isRow;
+  }
+
+  static final _sum = RegExp(StatementWords.sum);
+
+  /// Keeps [trade]; null counts as a row that could not be read.
+  void _keep(StatementTrade? trade) {
     if (trade != null) {
       _trades.add(trade);
     } else {
@@ -299,7 +416,7 @@ final class _Rows {
 
   /// The day [cell] is, in the years of the Republic (114/03/10) or the
   /// common ones, with or without marks; null for none.
-  static DateTime? _dayOf(String cell) {
+  static DateTime? dayOf(String cell) {
     final match =
         _marked.firstMatch(cell.trim()) ?? _plainDay.firstMatch(cell.trim());
     if (match == null) return null;

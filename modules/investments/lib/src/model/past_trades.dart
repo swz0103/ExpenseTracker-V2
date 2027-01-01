@@ -65,9 +65,23 @@ final class StatementLocked extends StatementRead {
   const StatementLocked();
 }
 
-/// The file called [name] is no statement this app reads.
+/// The file called [name] is no statement this app reads, and [why].
 final class StatementUnreadable extends StatementRead {
-  const StatementUnreadable(this.name);
+  const StatementUnreadable(this.name, this.why);
 
   final String name;
+  final UnreadableWhy why;
+}
+
+/// What kept a file from being read.
+enum UnreadableWhy {
+  /// No PDF or CSV, or one made or locked in a way this app cannot open.
+  file,
+
+  /// Opened, but no words in it can be read: a scan, or letters that do
+  /// not say what they stand for.
+  noWords,
+
+  /// Its words can be read, but none head trades.
+  noTrades,
 }

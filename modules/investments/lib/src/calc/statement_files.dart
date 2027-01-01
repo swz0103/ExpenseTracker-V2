@@ -19,25 +19,28 @@ StatementRead readStatements(
   for (final (:name, :bytes) in files) {
     final Statement? found;
     try {
-      found = _isPdf(bytes)
-          ? readStatementPages(
-              linesOf(
-                PdfFile(bytes, inflate: inflate, password: password),
-                every: true,
-              ),
-            )
-          : switch (readFileText(bytes)) {
-              TextRead(:final text) => readStatementCsv(text),
-              _ => null,
-            };
+      if (_isPdf(bytes)) {
+        final pages = linesOf(
+          PdfFile(bytes, inflate: inflate, password: password),
+          every: true,
+        );
+        if (pages.every((page) => page.isEmpty)) {
+          return StatementUnreadable(name, UnreadableWhy.noWords);
+        }
+        found = readStatementPages(pages);
+      } else if (readFileText(bytes) case TextRead(:final text)) {
+        found = readStatementCsv(text);
+      } else {
+        return StatementUnreadable(name, UnreadableWhy.file);
+      }
     } on WrongPassword {
       // Not a fault: the password is asked for, or said to be wrong.
       return const StatementLocked();
     } on FormatException {
       // Not a file this app reads, which the person is told by its name.
-      return StatementUnreadable(name);
+      return StatementUnreadable(name, UnreadableWhy.file);
     }
-    if (found == null) return StatementUnreadable(name);
+    if (found == null) return StatementUnreadable(name, UnreadableWhy.noTrades);
     all.add(found);
   }
   return StatementFound(Statement.together(all));

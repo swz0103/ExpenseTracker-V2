@@ -5,6 +5,8 @@ library;
 import 'package:design/display/amount.dart' show CountUnit, countOf;
 import 'package:design/words/words.dart' show Words;
 
+import 'past_trades.dart' show UnreadableWhy;
+
 /// What 投資 and a holding's page say.
 abstract final class InvestWords {
   /// The button on 更多; the page itself is 投資 ([ListWords.title]).
@@ -391,8 +393,15 @@ abstract final class PastWords {
   static const open = '打開';
 
   /// A file that is no statement, or could not be read at all.
-  static String unreadable(String name) =>
-      name.isEmpty ? '看不懂這個檔案' : '看不懂「$name」';
+  static String unreadable(String name, UnreadableWhy why) {
+    final file = name.isEmpty ? '這個檔案' : '「$name」';
+    return switch (why) {
+      UnreadableWhy.file => '看不懂$file',
+      UnreadableWhy.noWords => '$file裡沒有讀得到的文字，可能是掃描的',
+      UnreadableWhy.noTrades => '$file裡找不到看得懂的交易表格',
+    };
+  }
+
   static const notOpened = '檔案打不開，換一個試試';
 
   /// What the error log calls a failed reading.
@@ -404,7 +413,11 @@ abstract final class PastWords {
 /// shown.
 abstract final class StatementWords {
   // Exception to shared words: a statement's own words, as brokers write them.
-  static const day = ['交易日期', '成交日期', '交易日', '成交日', '日期', '交割日期'];
+  static const day = [...tradeDay, '日期', '交割日期'];
+
+  /// The day of a trade and no other: what may head, over a table that
+  /// does not say it, the day of every trade in it.
+  static const tradeDay = ['交易日期', '成交日期', '交易日', '成交日'];
   static const kind = [
     'CD', '買賣別', '買賣', '交易別', '交易類別', '交易種類', '類別', //
     '種類', '買/賣', '委託類別',
@@ -425,7 +438,8 @@ abstract final class StatementWords {
   static const amount = ['價金', '成交金額', '成交價金', '交易金額'];
   static const paid = [
     '淨收付金額', '淨收付', '應收付金額', '應收付款', '應收付', '收付金額', //
-    '客戶淨收付', '淨收付款', '應收(付)金額', '應收/付金額', '交割金額',
+    '客戶淨收付', '淨收付款', '應收(付)金額', '應收/付金額', '交割金額', //
+    '客戶應收付額',
   ];
 
   /// In the kind of a trade: a buy (集買), a sale (集賣), one bought and sold
@@ -434,6 +448,9 @@ abstract final class StatementWords {
   static const sells = '賣';
   static const sameDay = '沖';
   static const borrowed = '券';
+
+  /// What stands where a trade's kind would is a sum's name: 買進總計：.
+  static const sum = '計|[:：]\$';
 
   /// A day with its marks: 114/03/10, 2025-03-10, 114年3月10日.
   static const dayMarked = r'^(\d{2,4})[/.\-年](\d{1,2})[/.\-月](\d{1,2})日?$';
