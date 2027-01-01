@@ -85,6 +85,16 @@
 
 目前升不上去的：`sqlite3` 固定 3.8.0，要與 SQLCipher 的建置一起評估，最晚 2027-03-31 重看；`material_color_utilities` 與 `test_api` 由 Flutter SDK 鎖定。
 
+### 沒有機器人會升的
+
+Flutter 與 `sqlite3` 只能自己升。`Supply chain` 每週一看一次（`tooling/ci/pinned_versions.py`）：比較新的版本出滿 30 天，就開一個 issue 列出來，之後更新同一個；決定先不升就寫原因並關掉，下一個中間碼（3.50 之後的 3.53）出滿 30 天才會再開。
+
+- **Flutter**：同一個中間碼的修正版在下次發版前升；新的中間碼在 3 個月內升，落後兩個以上時，套件與 Android 外掛會開始不支援。
+  1. 先看 [Flutter 的變更紀錄](https://github.com/flutter/flutter/blob/stable/CHANGELOG.md)，有安全性或 Android 閃退的修正就不等。
+  2. 每個工作流程的 `flutter-version`、這一頁與 `build.gradle.kts` 的註解一起改（`flutter_pin_test`），再提交 `Gradle locks` 重產的鎖檔。
+  3. 截圖比對、`Emulator timings` 與手機上各看一次再合併，不和功能放同一個 PR。
+- **`sqlite3`**：它帶著 SQLite、SQLCipher 與 OpenSSL。這三個不在任何鎖檔裡，**弱點掃描看不到**，只能看它的[變更紀錄](https://pub.dev/packages/sqlite3/changelog)有沒有換掉有弱點的版本；有的話立刻評估，不等上面的日期。
+
 ## CI
 
 工作流程在 `.github/workflows/`；確切的觸發路徑寫在各檔的 `on:`。
@@ -96,7 +106,7 @@
 | `V2 web preview` | 改到程式的 PR、main | 建網頁預覽，成品在那次執行的附件裡留 7 天 |
 | `Emulator timings` | 改到 Android、帳本儲存或效能門檻 | 在模擬器量載入、捲動、存檔時間，跑 Android 的裝置測試 |
 | `Gradle locks` | 改到 Android 建置、App 的 `pubspec.lock` 或工作流程的 PR | 重產 Gradle lockfile 與授權聲明，和已提交的不同就失敗 |
-| `Supply chain` | 改到鎖檔或工作流程的 PR；每週一 | 相依的已知弱點（含建置外掛，那邊先不處理的寫在 `tooling/ci/osv-build-plugins.toml`，附原因與到期日）、套件授權在[允許清單](../tooling/licenses/README.md)上、每個 action 釘住的 SHA 對得上它的版本 |
+| `Supply chain` | 改到鎖檔或工作流程的 PR；每週一 | 相依的已知弱點（含建置外掛，那邊先不處理的寫在 `tooling/ci/osv-build-plugins.toml`，附原因與到期日）、套件授權在[允許清單](../tooling/licenses/README.md)上、每個 action 釘住的 SHA 對得上它的版本；每週看[沒有機器人會升的](#沒有機器人會升的)版本 |
 | `Mutation score (nightly)` | 每天 | [變異測試](../tooling/mutation/README.md)分數不得下降；內建的休市表快用完時提醒。失敗時開一個 issue，修好後自動關 |
 | `Docs` | 每個 PR | 文件的連結、錨點、摘要、路徑與程式名稱 |
 
