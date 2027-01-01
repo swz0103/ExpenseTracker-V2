@@ -17,6 +17,7 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/pickers.dart';
 import '../model/account_form.dart';
+import '../model/account_form_card.dart';
 import '../model/account_form_doubts.dart';
 import '../ui/account_card.dart' show cardKindLabel;
 import '../../../core/widgets/shown_amounts.dart';
@@ -531,7 +532,11 @@ class AccountEditorState extends State<AccountEditor> {
       kindGroup(),
       _iconGroup(color),
       if (old == null && accountForm.foreignAllowed) _currencyGroup(),
-      if (accountForm.card) ...[_cardDays(), cardFields()],
+      if (accountForm.card) ...[
+        _cardDays(),
+        if (accountForm.asksBill) billGroup(),
+        cardFields(),
+      ],
       if (accountForm.trades) brokerShown ? discountGroup() : brokerAsk(),
       countedRow,
       buttons(old),

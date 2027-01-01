@@ -14,6 +14,7 @@ enum AccountOptional {
   color,
   brokerDiscount,
   lastFour,
+  unbilledOpening,
 }
 
 /// What is kept of a card's number ([Account.fours]): four digits.
@@ -68,6 +69,7 @@ final class Account {
     this.brokerDiscount,
     this.lastFour,
     this.moreFours = const [],
+    this.unbilledOpening,
   });
 
   final String id;
@@ -128,6 +130,22 @@ final class Account {
   /// The balance before the first entry; negative for card debt.
   final int opening;
 
+  /// The part of a card's [opening] debt no statement had billed when it
+  /// was typed, and the day it was typed: on the statement that day falls
+  /// in, as a purchase of that day is. Null when all of it had been
+  /// billed, as in a book kept before this was asked. Read through
+  /// [openedAfter].
+  final ({int owed, DateTime on})? unbilledOpening;
+
+  /// What of the [opening] debt is on no statement closed by the end of
+  /// [close]: [unbilledOpening] while its day is after it, never more than
+  /// the debt there is.
+  int openedAfter(DateTime close) => switch (unbilledOpening) {
+    (:final owed, :final on) when on.isAfter(close) && opening < 0 =>
+      owed.clamp(0, -opening),
+    _ => 0,
+  };
+
   /// A card's statement closing day and payment day of the month, and
   /// its credit limit.
   final int? closingDay;
@@ -161,6 +179,7 @@ final class Account {
     int? brokerDiscount,
     String? lastFour,
     List<String>? moreFours,
+    ({int owed, DateTime on})? unbilledOpening,
     Set<AccountOptional> cleared = const {},
   }) {
     T? or<T>(AccountOptional field, T? given, T? own) =>
@@ -189,6 +208,11 @@ final class Account {
       ),
       lastFour: or(AccountOptional.lastFour, lastFour, this.lastFour),
       moreFours: moreFours ?? this.moreFours,
+      unbilledOpening: or(
+        AccountOptional.unbilledOpening,
+        unbilledOpening,
+        this.unbilledOpening,
+      ),
     );
   }
 

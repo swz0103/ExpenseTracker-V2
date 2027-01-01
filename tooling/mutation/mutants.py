@@ -740,9 +740,9 @@ SS = SVC + 'statement_service.dart'
 M('statement',SS,'_today().subtract(const Duration(days: 1))','_today().subtract(const Duration(days: 0))')
 M('statement',SS,'e.to == card.id &&\n          e.date.isAfter(end)','e.to == card.id &&\n          !e.date.isBefore(end)')
 M('statement',SS,'e.to == card.id &&\n          e.date.isAfter(end)','e.to == card.id &&\n          e.date.isAfter(end.add(const Duration(days: 1)))')
-M('statement',SS,'return max(0, -_balances.balance(card.id, until: end) - paid);','return max(0, -_balances.balance(card.id, until: end) + paid);')
-M('statement',SS,'return max(0, -_balances.balance(card.id, until: end) - paid);','return min(0, -_balances.balance(card.id, until: end) - paid);')
-M('statement',SS,'return max(0, -_balances.balance(card.id, until: end) - paid);','return max(0, -_balances.balance(card.id) - paid);')
+M('statement',SS,'return -_balances.balance(card.id, until: end) - paid;','return -_balances.balance(card.id, until: end) + paid;')
+M('statement',SS,'max(0, owedFromClose(card) - openedSince(card))','min(0, owedFromClose(card) - openedSince(card))')
+M('statement',SS,'return -_balances.balance(card.id, until: end) - paid;','return -_balances.balance(card.id) - paid;')
 M('statement',SS,'paid += e.arrived;','paid += e.amount;')
 M('statement',SS,'for (final e in countedOn(_after(card, end), _today())) {','for (final e in _after(card, end)) {')  # 08 paid as of today
 M('statement',SS,'EntryType.income || EntryType.transfer => true,','EntryType.income => true,')
@@ -759,6 +759,8 @@ M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].
 M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
+M('statement',SS,'max(0, owedFromClose(card) - openedSince(card))','max(0, owedFromClose(card) + openedSince(card))')  # the opening not billed
+M('statement','packages/ledger/accounts/lib/model/account.dart','when on.isAfter(close) && opening < 0','when !on.isBefore(close) && opening < 0')
 
 # ---------------- reminders ----------------
 # What falls due shared per change and day.
@@ -959,7 +961,7 @@ EQUIVALENT = {
                       'same cycle (a cycle is longer than one day)',
     'amount-12': "keyedAmount: at scale 0 the zeros are '.', which no "
                  'figure without decimals ends with',
-    'statement-02': 'statementDue: _after already gives only entries after '
+    'statement-02': 'owedFromClose: _after already gives only entries after '
                     'the close, so a payment on the close day never reaches '
                     'the check',
     'cardcycle-17': 'stillToBill: a refund dated after the day cancels '

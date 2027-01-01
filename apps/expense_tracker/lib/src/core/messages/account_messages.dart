@@ -1,3 +1,4 @@
+import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 
 /// The words of 帳戶 and of an account's page.
@@ -22,6 +23,13 @@ abstract final class AccountWords {
   static const lastFour = '卡號末四碼';
   static const lastFourHint = '選填，可多組';
   static const lastFourShort = '每組要 4 個數字';
+
+  /// Under 本期應繳 on a card's form: which bill it is, and where the rest
+  /// of what is owed goes.
+  static String billNote(String closed) =>
+      '$closed 結帳的帳單還沒繳的，其餘算${StatusWords.notBilled}';
+  static String billBetween(String least, String most) =>
+      '要在 $least 到 $most 之間';
 
   // How an account's balance is said before its figure.
   static const balance = '餘額';

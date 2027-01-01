@@ -52,6 +52,9 @@ final class LedgerCards implements CardBook {
   List<Entry> unbilled(Account card) => ledger.statementService.unbilled(card);
 
   @override
+  int openedSince(Account card) => ledger.statementService.openedSince(card);
+
+  @override
   List<Entry> instalmentsOn(Account card) =>
       ledger.statementService.instalmentsOn(card);
 

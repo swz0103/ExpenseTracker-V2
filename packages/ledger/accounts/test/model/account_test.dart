@@ -5,6 +5,29 @@ import 'package:ledger_entries/model.dart' show AccountKind, homeCode;
 import 'package:test/test.dart';
 
 void main() {
+  test('what a card owed when added is after a close only until it is '
+      'billed, and no more than its opening', () {
+    final day = DateTime.utc(2027, 1, 1);
+    final before = DateTime.utc(2026, 12, 7);
+    Account card(int opening, int owed) => Account(
+      'card',
+      '卡',
+      AccountKind.card,
+      opening,
+      unbilledOpening: (owed: owed, on: day),
+    );
+    expect(card(-5000, 3000).openedAfter(before), 3000);
+    expect(card(-5000, 3000).openedAfter(day), 0);
+    expect(card(-2000, 3000).openedAfter(before), 2000);
+    expect(card(300, 3000).openedAfter(before), 0);
+    expect(
+      card(-5000, 3000)
+          .copyWith(cleared: {AccountOptional.unbilledOpening})
+          .openedAfter(before),
+      0,
+    );
+  });
+
   final day = DateTime.utc(2026, 3, 5);
   final change = CardScheduleChange(
     until: BusinessDate(2026, 4, 5),

@@ -204,6 +204,12 @@ void main() {
     );
     expect(accountFromJson(both).fours, ['0012', '5678']);
     expect(accountToJson(card), isNot(contains('moreFours')));
+    // What was not billed of the opening, with its day.
+    expect(accountToJson(card), isNot(contains('unbilledOpening')));
+    final part = (owed: 900, on: DateTime.utc(2027, 1, 1));
+    final opened = accountToJson(card.copyWith(unbilledOpening: part));
+    expect(opened['unbilledOpening'], {'owed': 900, 'on': '2027-01-01'});
+    expect(accountFromJson(opened).unbilledOpening, part);
     expect(
       accountFromJson({
         ...both,

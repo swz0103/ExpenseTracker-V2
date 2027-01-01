@@ -329,9 +329,9 @@ class CardPage extends StatelessWidget {
   /// The entries since the close.
   List<Widget> _unbilled(CardSummary card) => [
     const SectionTitle(CardWords.unbilled),
-    if (card.unbilled.isEmpty)
+    if (card.unbilled.isEmpty && card.openedWith == 0)
       const EmptyState.inline(CardWords.noneSince)
-    else
+    else ...[
       for (final (i, e) in card.unbilled.indexed)
         looks.entryRow(
           page.book,
@@ -339,6 +339,9 @@ class CardPage extends StatelessWidget {
           onOpen: nav.showEntry,
           line: (above: i > 0, below: i < card.unbilled.length - 1),
         ),
+      if (card.openedWith > 0)
+        _setting(CardWords.openedWith, _money(card.openedWith)),
+    ],
   ];
 
   /// The card's billing days and limit.

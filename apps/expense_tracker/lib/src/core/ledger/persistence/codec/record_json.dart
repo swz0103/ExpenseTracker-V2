@@ -49,6 +49,8 @@ Map<String, Object?> accountToJson(Account a, [LoanTerms? loan]) => {
   'brokerDiscount': ?a.brokerDiscount,
   'lastFour': ?a.lastFour,
   if (a.moreFours.isNotEmpty) 'moreFours': a.moreFours,
+  if (a.unbilledOpening case (:final owed, :final on))
+    'unbilledOpening': {'owed': owed, 'on': dayText(on)},
   if (a.closes.isNotEmpty)
     'closes': {
       for (final MapEntry(:key, :value) in a.closes.entries)
@@ -153,6 +155,13 @@ Account accountFromJson(Map<String, Object?> json) => readRecord(
       for (final four in listOrNone(json, 'moreFours') ?? const [])
         ?lastFourOf(four),
     ],
+    unbilledOpening: switch (objectOrNone(json, 'unbilledOpening')) {
+      null => null,
+      final part => (
+        owed: intOf(part['owed']),
+        on: dateOf(wordsOf(part['on'])),
+      ),
+    },
     closes: {
       for (final MapEntry(:key, :value)
           in (objectOrNone(json, 'closes') ?? const {}).entries)

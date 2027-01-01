@@ -44,6 +44,10 @@ abstract interface class CardBook {
   /// and rewards against them, that count today, newest first.
   List<Entry> unbilled(Account card);
 
+  /// What [card] already owed when it was added that its last statement
+  /// did not bill: on the next one, beside [unbilled].
+  int openedSince(Account card);
+
   /// Purchases on [card] still being paid in instalments.
   List<Entry> instalmentsOn(Account card);
 
