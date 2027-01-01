@@ -1,12 +1,21 @@
 # ledger_investments
 
-> 投資模組（Flutter 套件）：股票賺了多少（資金加權報酬率、未來十二個月的預計配息）與「投資與股息」頁、單一持股頁和它的走勢圖。依賴 `core`、`design`、`domain`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
+> 投資模組（Flutter 套件）：股票賺了多少（資金加權報酬率、未來十二個月的預計配息）、「投資與股息」頁、單一持股頁和它的走勢圖，以及「過往投資」與讀券商對帳單。依賴 `core`、`design`、`domain`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
 
 ## 做什麼
 
-- `calc/`：`returns.dart` 算年化報酬、預計股息與下次配息；`dividend_outlook.dart` 是之後每個月的預計配息；`short_names.dart` 是投資頁上的簡稱（`shortNameOf`，自己改過的優先）。
-- `model/`：`InvestmentsBook`（持股、批次、報價與更新）與 `TradeReads`（交易紀錄、某天持有的股數）是讀帳本的窄介面，由 App 實作；`InvestWords` 是用詞。
-- `feature/`：投資與股息頁、持股頁、股息卡、走勢圖。
+- `calc/`：`returns.dart` 算年化報酬、預計股息與下次配息；`dividend_outlook.dart` 是之後每個月的預計配息；`short_names.dart` 是投資頁上的簡稱（`shortNameOf`，自己改過的優先）；`statement.dart` 把對帳單讀成一筆一筆，`past_splits.dart` 算以前的股數經過哪些分割。
+- `model/`：`InvestmentsBook`（持股、批次、報價與更新）與 `TradeReads`（交易紀錄、某天持有的股數）是讀帳本的窄介面，`PastTrades` 是過往投資的讀寫與選檔案，都由 App 實作；`InvestWords` 等是用詞，`StatementWords` 是券商在對帳單上的寫法。
+- `feature/`：投資與股息頁、持股頁、股息卡、走勢圖、過往投資頁與匯入。
+
+## 對帳單怎麼讀
+
+- 先找欄名那一行（交易日期、買賣別、股數，加上股票與單價或價金），下面每一行照欄位的位置讀。欄名的各種寫法在 `StatementWords`；遇到新的券商，先加那裡。
+- 讀不成一筆完整交易的只算有幾筆，不猜；融券不讀。
+- 股數 × 單價、費用與淨收付互相驗算，對不起來的先不勾。
+- 對帳單只有名稱時，用交易所的清單找代號；找不到就讓人選一次，同名的一起套用。
+- 好幾個檔案重疊的那一筆只算一次；帳本已經有的標出來。
+- 樣本一律自己編，不放真的對帳單。
 
 ## 報酬怎麼算
 

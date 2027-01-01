@@ -13,12 +13,13 @@ Entry _entry(
   int amount = 100,
   String? refundOf,
   EntryType type = EntryType.expense,
+  String account = 'a',
 }) => Entry(
   id: id,
   date: date,
   type: type,
   amount: amount,
-  account: 'a',
+  account: account,
   refundOf: refundOf,
 );
 
@@ -63,6 +64,37 @@ void main() {
       _entry('b', _day(8, 1)),
     ]);
     expect(entries.firstDate, _day(8, 1));
+  });
+
+  test('過往投資 is in the book and in its account, and in no month', () {
+    final entries = EntryRepository([
+      _entry('a', _day(10, 3)),
+      _entry('p', _day(2, 1), account: pastInvestmentsId),
+      _entry('q', _day(10, 3), account: pastInvestmentsId),
+    ]);
+    expect(_ids(entries.all), ['a', 'p', 'q']);
+    expect(_ids(entries.inMonth(2026, 10)), ['a']);
+    expect(_ids(entries.onDay(_day(10, 3))), ['a']);
+    expect(entries.inMonth(2026, 2), isEmpty);
+    expect(entries.firstDate, _day(10, 3));
+    expect(
+      [for (final m in entries.newestMonths) _ids(m)],
+      [
+        ['a'],
+      ],
+    );
+    expect(_ids(entries.ofAccount(pastInvestmentsId)), ['p', 'q']);
+    // Alone in the book, it has no first day and no month.
+    entries.removeAt(0);
+    expect(entries.firstDate, isNull);
+    expect(entries.newestMonths, isEmpty);
+    // One moved out of 過往投資 is a record from then on, and back.
+    entries[0] = _entry('p', _day(2, 1));
+    expect(entries.firstDate, _day(2, 1));
+    expect(_ids(entries.inMonth(2026, 2)), ['p']);
+    entries[0] = _entry('p', _day(2, 1), account: pastInvestmentsId);
+    expect(entries.firstDate, isNull);
+    expect(entries.inMonth(2026, 2), isEmpty);
   });
 
   test('refunds are summed against the entry they refund', () {
@@ -362,6 +394,8 @@ void main() {
         'e${serial++}',
         _day(1 + random.nextInt(4), 1 + random.nextInt(5)),
         amount: 10 + random.nextInt(90),
+        // Now and then one of 過往投資, which is in no month.
+        account: random.nextInt(6) == 0 ? pastInvestmentsId : 'a',
         refundOf: plain.isNotEmpty && random.nextInt(5) == 0
             ? plain[random.nextInt(plain.length)].id
             : null,
@@ -371,11 +405,14 @@ void main() {
         expect(_ids(entries.all), _ids(plain), reason: step);
         for (var month = 1; month <= 4; month++) {
           final wanted =
-              [...plain.indexed.where((p) => p.$2.date.month == month)]
-                ..sort((a, b) {
-                  final byDate = b.$2.date.compareTo(a.$2.date);
-                  return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
-                });
+              [
+                ...plain.indexed.where(
+                  (p) => p.$2.date.month == month && !p.$2.isPast,
+                ),
+              ]..sort((a, b) {
+                final byDate = b.$2.date.compareTo(a.$2.date);
+                return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
+              });
           expect(_ids(entries.inMonth(2026, month)), [
             for (final (_, e) in wanted) e.id,
           ], reason: '$step month $month');
@@ -389,10 +426,29 @@ void main() {
         for (final e in plain) {
           expect(entries.byId(e.id), same(e), reason: step);
         }
-        final first = plain.isEmpty
+        final days = [
+          for (final e in plain)
+            if (!e.isPast) e.date,
+        ];
+        final first = days.isEmpty
             ? null
-            : plain.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
+            : days.reduce((a, b) => a.isBefore(b) ? a : b);
         expect(entries.firstDate, first, reason: step);
+        expect(
+          _ids(entries.ofAccount(pastInvestmentsId)),
+          _ids(
+            [
+              for (final e in plain)
+                if (e.isPast) e,
+            ]..sort((a, b) {
+              final byDate = a.date.compareTo(b.date);
+              return byDate != 0
+                  ? byDate
+                  : plain.indexOf(a).compareTo(plain.indexOf(b));
+            }),
+          ),
+          reason: '$step past',
+        );
         for (final e in plain) {
           final refunded = plain
               .where((r) => r.refundOf == e.id)

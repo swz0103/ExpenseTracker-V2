@@ -2,12 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_file.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_lock.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_text.dart';
-
-import '../../support/bill_pdf.dart';
+import 'package:domain/src/pdf/pdf_file.dart';
+import 'package:domain/src/pdf/pdf_lock.dart';
+import 'package:domain/src/pdf/pdf_text.dart';
+import 'package:domain/testing.dart';
+import 'package:test/test.dart';
 
 void main() {
   const page = <Drawn>[(40, 700, '早餐店', 26), (100, 700, '120', 14)];
@@ -19,7 +18,7 @@ void main() {
   ];
 
   test('a locked file opens with its password alone', () {
-    final locked = billPdf([page]);
+    final locked = writtenPdf(pack: zlib.encode, [page]);
     expect(wordsIn(locked, password: 'A123456789'), ['早餐店', '120']);
     for (final wrong in [null, '', 'a123456789', 'A123456780']) {
       expect(
@@ -31,11 +30,14 @@ void main() {
   });
 
   test('one that is not locked needs none', () {
-    expect(wordsIn(billPdf([page], password: null)), ['早餐店', '120']);
+    expect(wordsIn(writtenPdf(pack: zlib.encode, [page], password: null)), [
+      '早餐店',
+      '120',
+    ]);
   });
 
   test('one written and locked by another program opens as well', () {
-    // The made-up bill of test/support/bill_pdf.dart, through pypdf 6
+    // The made-up bill of modules/captures/test/support/bill_pdf.dart, through pypdf 6
     // (RC4, 40 bits), so this reading and that locking are not one's own.
     final file = File('test/fixtures/bill.pdf').readAsBytesSync();
     expect(
@@ -45,13 +47,13 @@ void main() {
   });
 
   test('a file cut short, or no PDF, is said to be one', () {
-    final whole = billPdf([page]);
+    final whole = writtenPdf(pack: zlib.encode, [page]);
     final broken = [
       Uint8List(0),
       Uint8List.fromList(utf8.encode('<html>')),
       Uint8List.sublistView(whole, 0, whole.length ~/ 2),
       Uint8List.sublistView(whole, whole.length ~/ 2),
-      billPdf([page], filter: '/LZWDecode'),
+      writtenPdf(pack: zlib.encode, [page], filter: '/LZWDecode'),
     ];
     for (final (i, bytes) in broken.indexed) {
       expect(

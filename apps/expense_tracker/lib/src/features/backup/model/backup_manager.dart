@@ -2,6 +2,7 @@ import 'package:domain/data_exchange.dart' show FileText;
 import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
 
 import '../../../core/platform/ledger_keys.dart';
+import '../../../core/platform/picked_file.dart' show PickedBytes;
 
 export '../../../core/platform/ledger_keys.dart' show KeyRefused, LedgerKeys;
 
@@ -28,6 +29,11 @@ abstract interface class BackupManager implements LedgerKeys {
   /// returns its text as `readFileText` reads it (UTF-8 or Big5), or that
   /// it cannot be read; null when they cancel or there is no file picker.
   Future<FileText?> readFile();
+
+  /// Lets the person choose several files at once, such as a broker's
+  /// statements, and returns what each is called and holds; null when they
+  /// cancel or there is no file picker.
+  Future<List<PickedBytes>?> readFiles();
 
   /// When a backup was last handed over by hand ([exportBackup]); null
   /// before the first.

@@ -53,7 +53,9 @@ void main() {
     expect(lineMarkOf(null), isNull);
     expect(entryMarkOf(null), isNull);
     for (final mark in EntryMark.values) {
-      expect(entryMarkOf(lineMarkOf(mark)), mark);
+      // Of 過往投資 alone, which no file holds.
+      final held = mark == EntryMark.undated ? null : mark;
+      expect(entryMarkOf(lineMarkOf(mark)), held);
     }
   });
 

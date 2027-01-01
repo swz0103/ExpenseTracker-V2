@@ -4,7 +4,8 @@ import 'package:design/spacing.dart';
 import 'package:domain/investments.dart'
     show Holding, HoldingStatus, holdingStatus;
 import 'package:flutter/material.dart';
-import 'package:ledger_entries/model.dart' show Entry, EntryType;
+import 'package:ledger_entries/model.dart'
+    show Entry, EntryType, PastInvestment;
 import 'package:shell/book.dart' show BookTopic, ShellNav;
 
 import '../model/words.dart';
@@ -14,6 +15,7 @@ import 'holding_price.dart';
 import 'holding_price_chart.dart';
 import 'holding_sold_out.dart';
 import 'holding_trades.dart';
+import 'investments_looks.dart';
 import 'investments_page_book.dart';
 
 /// One holding, on the page itself: its price and how it moved, its closes
@@ -25,11 +27,18 @@ class HoldingPage extends StatelessWidget {
     required this.book,
     required this.nav,
     required this.code,
+    required this.looks,
   });
 
   final InvestmentsPageBook book;
   final ShellNav nav;
   final String code;
+  final InvestmentsLooks looks;
+
+  /// Opens the trade [e]: one of 過往投資 on its own sheet, as no record of
+  /// it is in 紀錄.
+  void _show(BuildContext context, Entry e) =>
+      e.isPast ? PastScope(book, looks).open(context, e) : nav.showEntry(e);
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +67,7 @@ class HoldingPage extends StatelessWidget {
               book: book,
               trades: trades,
               lots: sold ? const [] : book.reads.lotsOf(code),
-              onOpen: nav.showEntry,
+              onOpen: (e) => _show(context, e),
             ),
           ],
         );

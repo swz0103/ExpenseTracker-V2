@@ -54,6 +54,8 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
   void _open(Holding held) =>
       widget.nav.open(InvestmentsPages.holding, id: held.code);
 
+  void _openPast() => widget.nav.open(InvestmentsPages.past);
+
   /// 持股, from the ring's smaller holdings: brought to the top of the
   /// page.
   void _showHoldings() {
@@ -170,6 +172,13 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
           action: InvestWords.firstBuy,
           onAction: () => widget.nav.compose(type: EntryType.buy),
         ),
+        Center(
+          child: TextButton(
+            onPressed: _openPast,
+            style: wordButton(AppColors.accent),
+            child: const Text(PastWords.title),
+          ),
+        ),
       ];
     }
     final names = book.shortNames();
@@ -235,6 +244,11 @@ class _InvestmentsPageState extends State<InvestmentsPage> {
             ListWords.title,
             onBack: widget.nav.back,
             actions: [
+              HeaderButton(
+                glyph: Glyph.clockDollar,
+                label: PastWords.title,
+                onTap: _openPast,
+              ),
               HeaderButton(
                 glyph: Glyph.percent,
                 label: Words.brokerFee,

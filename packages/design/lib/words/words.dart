@@ -32,6 +32,9 @@ abstract final class Words {
   static const transfer = '轉帳';
   static const dividend = '股息';
   static const investment = '投資';
+
+  /// What was bought before the book, apart from its accounts.
+  static const pastInvestments = '過往投資';
   static const fee = '手續費';
 
   /// The page of what the broker charges, opened from 投資.
@@ -79,6 +82,7 @@ abstract final class Words {
   static const eInvoices = '電子發票';
   static const receipt = '收據';
   static const date = '日期';
+  static const pickDate = '選日期';
   static const amount = '金額';
   static const note = '備註';
 
@@ -157,6 +161,7 @@ abstract final class Words {
 
   /// A thing's settings, and the action that sets one up (a password).
   static const settings = '設定';
+  static const password = '密碼';
 
   /// Bring back what a backup holds, and set a thing back to how it
   /// began (each was written in several places).

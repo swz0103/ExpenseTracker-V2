@@ -358,6 +358,78 @@ void main() {
     expect(worthBefore(of([buy, sell, monday]).all), 5985);
   });
 
+  group('a price of a day since the shares changed is not changed again', () {
+    Entry change(int shares, {int amount = 0, bool split = false}) => Entry(
+      id: 'change',
+      date: DateTime.utc(2026, 9, 7),
+      type: EntryType.dividend,
+      amount: amount,
+      account: 'bank',
+      holding: '2330',
+      shares: shares,
+      split: split,
+    );
+    Holding held(Entry change, {DateTime? quoted}) => (HoldingRepository(
+      [_tsmc],
+      moveOf: (_) => null,
+      quoteDayOf: (_) => quoted,
+    )..replay([buy, change], today: _today)).byCode('2330')!;
+    final before = DateTime.utc(2026, 9, 4);
+    final since = DateTime.utc(2026, 9, 7);
+
+    test('a split of one for four', () {
+      // 40 shares at the 1,000 quoted since; at 250 when quoted before it.
+      final split = change(30, split: true);
+      final after = held(split, quoted: since);
+      expect((after.shares, after.price, after.value), (40, 1000, 40000));
+      expect(held(split, quoted: before).price, 250);
+      // With no day known, the price is taken for one before.
+      expect(held(split).price, 250);
+    });
+
+    test('a reduction that gives 2,000 back', () {
+      // 10 shares at 1,000 less the 2,000 given back, over the 5 left.
+      final reduced = change(-5, amount: 2000);
+      expect(held(reduced, quoted: since).price, 1000);
+      expect(held(reduced, quoted: before).price, 1600);
+    });
+
+    test('a stock never quoted keeps its first price, in the shares '
+        'since', () {
+      // Bought at 900 a share, split one for four: 225.
+      final holdings = HoldingRepository(
+        const [],
+        moveOf: (_) => null,
+        // The latest day of any quote stands in for one not known.
+        quoteDayOf: (_) => since,
+      )..replay([buy, change(30, split: true)], today: _today);
+      expect(holdings.byCode('2330')!.price, 225);
+    });
+
+    test('whichever way the holdings are worked out again', () {
+      final split = change(30, split: true);
+      final entries = EntryRepository([buy, split]);
+      HoldingRepository of() => HoldingRepository(
+        [_tsmc],
+        moveOf: (_) => null,
+        quoteDayOf: (_) => since,
+      );
+      double price(HoldingRepository h) => h.byCode('2330')!.price;
+      expect(
+        price(of()..replay([buy, split], today: _today, lenient: true)),
+        1000,
+      );
+      final followed = of()..replayChanged(entries, today: _today);
+      entries.add(_trade('more', EntryType.buy, 8, 1, 900));
+      followed.replayChanged(entries, today: _today);
+      expect(price(followed), 1000);
+      final turned = of()
+        ..replayChanged(entries, today: DateTime.utc(2026, 9, 6))
+        ..turnDay(entries, today: _today);
+      expect(price(turned), 1000);
+    });
+  });
+
   test("a split booked after the quote day keeps the day's change", () {
     final split = Entry(
       id: 'split',

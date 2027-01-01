@@ -89,6 +89,9 @@ abstract final class AppFiles {
   /// A chosen backup copied in to be restored (`FilesHandler.kt`).
   static const restoreCopy = 'restore$backupEnd';
 
+  /// The files chosen together, copied in to be read (`FilesHandler.kt`).
+  static const chosen = 'chosen';
+
   /// A newer version handed to the installer.
   static const updates = 'updates';
 
@@ -122,6 +125,7 @@ abstract final class AppFiles {
     'OUTBOX_DELIVERED': outboxDelivered,
     'OUTBOX_UPLOAD': outboxUpload,
     'RESTORE_COPY': restoreCopy,
+    'CHOSEN': chosen,
     'UPDATES': updates,
     'CAMERA': camera,
     'CAMERA_PHOTO': cameraPhoto,

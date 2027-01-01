@@ -46,6 +46,9 @@ final class _StubBackupManager implements BackupManager {
   Future<FileText?> readFile() async => null;
 
   @override
+  Future<Never?> readFiles() async => null;
+
+  @override
   Future<bool> exportBytes(String name, List<int> bytes) async => true;
 
   @override

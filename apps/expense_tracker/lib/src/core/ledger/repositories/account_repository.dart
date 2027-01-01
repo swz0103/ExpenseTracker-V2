@@ -3,7 +3,8 @@ import '../models/models.dart';
 /// What the screens and queries may ask of the accounts.
 abstract interface class AccountReader {
   /// Every account, archived ones included, in the order they came; the
-  /// list cannot be changed.
+  /// list cannot be changed. Not the built-in one of 過往投資
+  /// ([pastInvestments]), which only [byId], [contains] and [resolve] know.
   List<Account> get all;
 
   /// The accounts still open, in their order.
@@ -46,8 +47,10 @@ final class AccountRepository implements AccountReader {
   final Map<String, LoanTerms> _loans;
   Map<String, Account>? _byId;
 
-  Map<String, Account> get _index =>
-      _byId ??= {for (final a in _items) a.id: a};
+  Map<String, Account> get _index => _byId ??= {
+    pastInvestmentsId: pastInvestments,
+    for (final a in _items) a.id: a,
+  };
 
   void _changed() => _byId = null;
 

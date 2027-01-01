@@ -5,7 +5,6 @@ import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FigureOn, MarketHistory;
 import 'package:domain/investments.dart' show doubtfulMoveKeptDays;
 
-/// What the screens and queries may ask of the market data.
 /// What keeps a close the person typed for a stock the market lists
 /// none for (the third layer after the day lists and the board): the
 /// market feed, which the screens reach through the book without
@@ -16,6 +15,14 @@ abstract interface class TypesCloses {
   Future<void> typeClose(String code, double price);
 }
 
+/// What knows every stock the exchanges list: the market feed.
+abstract interface class ListsStocks {
+  /// What each listed stock is called, by code; those of a list that
+  /// cannot be had left out.
+  Future<Map<String, String>> listedNames();
+}
+
+/// What the screens and queries may ask of the market data.
 abstract interface class MarketDataReader {
   /// The trading day of the newest close the holdings are valued at;
   /// null when none was fetched yet.

@@ -41,6 +41,10 @@ abstract final class ErrorSteps {
   /// written: fetched again.
   static const priceHistory = '歷史股價快取';
 
+  /// The shares of 過往投資 could not be put through a split: tried again
+  /// when the book is next open.
+  static const pastSplits = '過往投資的分割';
+
   /// The backup for the background job could not be written, or the job
   /// noted it could not deliver one (with the place after it).
   static const backgroundBackup = '背景備份';

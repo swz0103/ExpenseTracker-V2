@@ -9,7 +9,8 @@ import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:domain/investments.dart' show Lot;
 import 'package:flutter/material.dart';
-import 'package:ledger_entries/model.dart' show Entry, EntryType;
+import 'package:ledger_entries/model.dart'
+    show Entry, EntryType, PastInvestment;
 
 import '../model/words.dart';
 import 'holding_dividend_card.dart' show dividendColor;
@@ -102,13 +103,18 @@ class HoldingTradeRow extends StatelessWidget {
       EntryType.buy => InvestWords.buy,
       EntryType.sell => InvestWords.sell,
       _ when e.isReduction => InvestWords.reduction,
+      _ when e.split => PastWords.split,
       _ when e.shares > 0 => InvestWords.stockDividend,
       _ => Words.dividend,
     };
     final shares = e.shares.abs();
     String titled(String count) =>
         shares == 0 ? kind : HoldingWords.trade(kind, _shares(count));
-    final day = formatYMd(e.date);
+    final day = switch (e) {
+      _ when e.isUndated => PastWords.onPast(PastWords.undated),
+      _ when e.isPast => PastWords.onPast(formatYMd(e.date)),
+      _ => formatYMd(e.date),
+    };
     final priced = shares != 0 && e.type != EntryType.dividend
         ? stockPrice(e.amount / shares)
         : null;
@@ -123,7 +129,8 @@ class HoldingTradeRow extends StatelessWidget {
       spokenTitle: titled(book.spokenShares(shares)),
       detail: dated(book.orDots(priced ?? '')),
       spokenDetail: dated(hidden ? hiddenSpoken : priced ?? ''),
-      // What reached or left the account, as the balances count it.
+      // What reached or left the account, as the balances count it; what a
+      // past trade came to, which moved no account.
       amount: book.orDots(signed(e.settlement)),
       spokenAmount: book.spoken(e.settlement),
       amountColor: switch (e.type) {

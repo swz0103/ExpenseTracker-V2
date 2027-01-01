@@ -351,6 +351,14 @@ void main() {
     expect(feed.busy, isFalse);
   });
 
+  test('the names of the listed stocks come from the lists its closes do; '
+      'none with no source', () async {
+    final (_, feed) = await open(_Exchanges());
+    expect(await feed.listedNames(), {'2330': '台積電'});
+    final (_, none) = await open(_Exchanges(), gateway: false);
+    expect(await none.listedNames(), isEmpty);
+  });
+
   test('a stock the exchanges do not quote is named', () async {
     final (_, feed) = await open(_Exchanges(), held: ['2330', '9999']);
     await feed.refresh(force: true);

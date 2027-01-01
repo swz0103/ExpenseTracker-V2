@@ -114,4 +114,23 @@ void main() {
       expect(EntryRepository(book).firstDate, earliest);
     }
   });
+
+  test('過往投資 is in no month: kept apart, newest day first too', () {
+    Entry of(String id, int month, {String account = 'bank'}) => Entry(
+      id: id,
+      date: DateTime.utc(2026, month, 3),
+      type: EntryType.buy,
+      amount: 1,
+      account: account,
+    );
+    final months = monthsNewestFirst([
+      of('a', 3),
+      of('p', 2, account: pastInvestmentsId),
+      of('q', 5, account: pastInvestmentsId),
+      of('r', 5, account: pastInvestmentsId),
+    ]);
+    expect(months.keys, unorderedEquals([monthIndex(2026, 3), pastMonth]));
+    expect(months[pastMonth]!.map((e) => e.id), ['r', 'q', 'p']);
+    expect(monthOf(of('a', 3)), monthIndex(2026, 3));
+  });
 }

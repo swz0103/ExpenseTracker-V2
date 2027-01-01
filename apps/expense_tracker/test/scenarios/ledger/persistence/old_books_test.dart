@@ -301,6 +301,16 @@ void _fill(Ledger live) {
       const Account('usd', '美元', AccountKind.bank, 10000, currency: 'USD'),
       const Account('ann', '阿安', AccountKind.receivable, 0),
       const Account('old', '舊帳戶', AccountKind.cash, 0, archived: true),
+      // Added owing what no bill had taken yet.
+      Account(
+        'late-card',
+        '後來加的卡',
+        AccountKind.card,
+        -3000,
+        closingDay: 7,
+        dueDay: 23,
+        unbilledOpening: (owed: 2400, on: day),
+      ),
     ],
     categories: [
       Category('飲食', 'food', 0xFFD08B5B),
@@ -396,6 +406,52 @@ void _fill(Ledger live) {
     ),
   ]);
   c.remove('gone');
+  // 過往投資: shares bought on a day not remembered, and a buy before a
+  // split with the shares the split added beside it.
+  Entry past(
+    String id,
+    DateTime on,
+    EntryType type,
+    int shares, {
+    int amount = 0,
+    bool split = false,
+    EntryMark? mark,
+  }) => Entry(
+    id: id,
+    date: on,
+    type: type,
+    amount: amount,
+    account: pastInvestmentsId,
+    category: type == EntryType.buy ? investmentCategory : dividendCategory,
+    holding: mark == null ? '0050' : '00878',
+    shares: shares,
+    split: split,
+    mark: mark,
+  );
+  c.save([
+    past(
+      'past-undated',
+      DateTime.utc(2025, 12, 31),
+      EntryType.buy,
+      3000,
+      amount: 56400,
+      mark: EntryMark.undated,
+    ),
+    past(
+      'past-0050',
+      DateTime.utc(2023, 5, 10),
+      EntryType.buy,
+      200,
+      amount: 27640,
+    ),
+    past(
+      'past-0050-split',
+      DateTime.utc(2025, 6, 18),
+      EntryType.dividend,
+      600,
+      split: true,
+    ),
+  ]);
   // A split purchase and its refund, the refund in the trash:
   // later versions bring it back with its share.
   c.add(

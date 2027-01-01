@@ -1,14 +1,19 @@
 import 'dart:async';
 
+import 'package:design/feedback.dart' show showNote;
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue;
+import 'package:ledger_investments/src/calc/past_splits.dart';
 import 'package:ledger_investments/src/calc/returns.dart';
+import 'package:ledger_investments/src/calc/stock_names.dart';
+import 'package:ledger_investments/src/feature/investments_looks.dart';
 import 'package:ledger_investments/src/feature/investments_page_book.dart';
 import 'package:ledger_investments/src/model/investments_book.dart';
+import 'package:ledger_investments/src/model/past_trades.dart';
 import 'package:shell/book.dart';
 
 /// A trade of [code]: a buy, a sale or a dividend.
@@ -161,6 +166,9 @@ final class FakeInvestments implements InvestmentsBook {
   final ShortNamesKept shortNames;
 
   @override
+  late final FakePast past = FakePast(this);
+
+  @override
   final PriceHistory? prices;
 
   /// What the pages kept in the error log, by what they were doing.
@@ -259,6 +267,121 @@ final class FakeInvestments implements InvestmentsBook {
   @override
   late final Returns returns = Returns(this, today: today);
 }
+
+/// 過往投資 over the entries of a [FakeInvestments] that can be added to, as
+/// the app keeps it over its ledger.
+final class FakePast implements PastTrades {
+  FakePast(this._book);
+
+  final FakeInvestments _book;
+
+  /// What choosing files gives, or throws.
+  List<StatementFile>? files;
+  Exception? choosingFails;
+
+  /// What reading them gives, asked with a password or none.
+  StatementRead Function(String? password)? reads;
+
+  /// Why the book refuses what is kept next; it takes it when null.
+  String? refusal;
+
+  /// The passwords tried, none for the first reading.
+  final tried = <String?>[];
+
+  /// What fetching the names throws; they are had when null.
+  Exception? namesFail;
+
+  StockNames names = StockNames(const {'0050': '元大台灣50', '2330': '台積電'});
+
+  @override
+  bool choosesFiles = true;
+
+  var _ids = 0;
+
+  @override
+  String newId() => 'past-${_ids++}';
+
+  @override
+  List<Entry> get written => [
+    for (final e in _book.entries)
+      if (e.isPast && !isKeptSplit(e)) e,
+  ]..sort(_book.newestFirst);
+
+  @override
+  List<Entry> splitsOf(String code) => [
+    for (final e in _book.entries)
+      if (e.holding == code && isKeptSplit(e)) e,
+  ];
+
+  @override
+  int sharesOf(String code) => pastSharesHeld([
+    for (final e in _book.entries)
+      if (e.isPast && e.holding == code) e,
+  ], _book.holding(code)?.shares ?? 0);
+
+  @override
+  DateTime undatedDayOf(String code) => DateTime.utc(2026, 1, 1);
+
+  @override
+  // Exception to undo rule: the pages tell it with 復原.
+  void Function() keep(
+    List<Entry> trades, {
+    Iterable<String> replacing = const [],
+  }) {
+    if (refusal case final why?) throw StateError(why);
+    final ids = {...replacing};
+    final was = [
+      for (final e in _book.entries)
+        if (ids.contains(e.id)) e,
+    ];
+    void put(List<Entry> next, Set<String> gone) {
+      _book.entries
+        ..removeWhere((e) => gone.contains(e.id))
+        ..addAll(next);
+      _book.changes.notifyListeners();
+    }
+
+    put(trades, ids);
+    return () => put(was, {for (final e in trades) e.id});
+  }
+
+  @override
+  Future<StockNames> stocks() async {
+    if (namesFail case final error?) throw error;
+    return names;
+  }
+
+  @override
+  Future<List<StatementFile>?> chooseFiles() async {
+    if (choosingFails case final error?) throw error;
+    return files;
+  }
+
+  @override
+  Future<StatementRead> read(
+    List<StatementFile> files, {
+    String? password,
+  }) async {
+    tried.add(password);
+    return reads!(password);
+  }
+}
+
+/// What the app draws for the pages: [picked] as the day, and a change
+/// refused said as a note.
+InvestmentsLooks fakeLooks({DateTime? picked}) => InvestmentsLooks(
+  pickDate: (context, {required title, required selected, required latest}) =>
+      Future.value(picked),
+  refusalShown: (context, command) {
+    try {
+      command();
+      return true;
+    } on StateError catch (error) {
+      showNote(context, error.message);
+      return false;
+    }
+  },
+);
 
 /// The frame a page is given: the book's view, its edits and the shell's
 /// navigation, noting what it was asked.

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/support/android_text_scale.dart';
+import '../../test/support/past_book.dart';
 import '../../test/support/places.dart';
 import '../../test/support/recap_book.dart';
 
@@ -32,6 +33,7 @@ void main() {
     for (final (name, taps) in places) (name, taps, null),
     for (final (name, taps) in recapPaths) (name, taps, recapLedger),
     for (final (name, taps) in foreignPaths) (name, taps, foreignLedger),
+    for (final (name, taps) in pastPaths) (name, taps, pastLedger),
     for (final (name, taps) in [...lotteryPaths, ...ratePaths, ...capturePaths])
       (name, taps, previewLedger),
   ];

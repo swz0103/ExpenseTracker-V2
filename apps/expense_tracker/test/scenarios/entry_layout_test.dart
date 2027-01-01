@@ -82,7 +82,13 @@ final Map<String, List<Object?>> _values = {
   'received': [null, 50],
   'group': [null, 'g'],
   'dayTrade': [false, true],
-  'mark': [null, ...EntryMark.values],
+  // The marks there were when the digests were taken: one added since
+  // would change which entries are made, not what one answers.
+  'mark': [
+    null,
+    for (final mark in EntryMark.values)
+      if (mark != EntryMark.undated) mark,
+  ],
   'settles': [
     const <String>[],
     ['x', 'y'],

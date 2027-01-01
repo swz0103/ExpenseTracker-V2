@@ -17,24 +17,30 @@ void repositoryFuzz() {
       var serial = 0;
       final removed = <(int, Entry)>[]; // from removeEach
       final trash = <Entry>[];
-      Entry make({String? id, Entry? like}) => Entry(
-        id: id ?? 'e${serial++}',
-        date: _day(1 + r.nextInt(3), 1 + r.nextInt(4)),
-        type: EntryType.expense,
-        amount: 10 + r.nextInt(90),
-        account: 'a${r.nextInt(3)}',
-        to: r.nextInt(4) == 0 ? 'a${r.nextInt(3)}' : null,
-        group: r.nextInt(4) == 0 ? 'g${r.nextInt(3)}' : null,
-        holding: r.nextInt(4) == 0 ? 'h${r.nextInt(3)}' : null,
-        recurring: r.nextInt(4) == 0 ? 'r${r.nextInt(3)}' : null,
-        refundOf: serial > 3 && r.nextInt(4) == 0
-            ? 'e${r.nextInt(serial)}'
-            : null,
-      );
+      const accounts = ['a0', 'a1', 'a2', pastInvestmentsId];
+      Entry make({String? id, Entry? like}) {
+        final account = accounts[r.nextInt(4)];
+        // 過往投資 pays into no account and is not booked by itself.
+        final record = account != pastInvestmentsId;
+        return Entry(
+          id: id ?? 'e${serial++}',
+          date: _day(1 + r.nextInt(3), 1 + r.nextInt(4)),
+          type: EntryType.expense,
+          amount: 10 + r.nextInt(90),
+          account: account,
+          to: r.nextInt(4) == 0 && record ? 'a${r.nextInt(3)}' : null,
+          group: r.nextInt(4) == 0 ? 'g${r.nextInt(3)}' : null,
+          holding: r.nextInt(4) == 0 ? 'h${r.nextInt(3)}' : null,
+          recurring: r.nextInt(4) == 0 && record ? 'r${r.nextInt(3)}' : null,
+          refundOf: serial > 3 && r.nextInt(4) == 0
+              ? 'e${r.nextInt(serial)}'
+              : null,
+        );
+      }
 
       void readSome() {
         if (r.nextBool()) repo.inMonth(2026, 1 + r.nextInt(3));
-        if (r.nextInt(3) == 0) repo.ofAccount('a${r.nextInt(3)}');
+        if (r.nextInt(3) == 0) repo.ofAccount(accounts[r.nextInt(4)]);
         if (r.nextInt(3) == 0) repo.inGroup('g${r.nextInt(3)}');
         if (r.nextInt(3) == 0) repo.ofHolding('h${r.nextInt(3)}');
         if (r.nextInt(3) == 0) repo.ofRecurring('r${r.nextInt(3)}');
@@ -72,6 +78,11 @@ void repositoryFuzz() {
             ids(repo.ofAccount('a$a')),
             ids(fresh.ofAccount('a$a')),
             reason: '$step acct $a',
+          );
+          expect(
+            ids(repo.ofAccount(pastInvestmentsId)),
+            ids(fresh.ofAccount(pastInvestmentsId)),
+            reason: '$step past',
           );
           expect(
             ids(repo.inGroup('g$a')),

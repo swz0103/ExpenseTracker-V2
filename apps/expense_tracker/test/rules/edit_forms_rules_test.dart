@@ -75,6 +75,8 @@ const _forms = <String, String?>{
       'modules/goals/lib/src/feature/goal_editor.dart',
   'modules/lottery/lib/src/feature/numbers_editor.dart':
       'modules/lottery/lib/src/feature/numbers_editor.dart',
+  'modules/investments/lib/src/feature/past_trade_sheet.dart':
+      'modules/investments/lib/src/feature/past_trade_sheet.dart',
   // 對帳 and every amount: a keypad with no 取消 of its own (an open
   // decision); what was typed is asked about before it goes.
   'core/widgets/calculator.dart': null,
@@ -91,6 +93,10 @@ const _ownPickers = <String>{
 
 /// Files holding typed or chosen values that are not edit forms, and why.
 const _notForms = <String, String>{
+  'modules/investments/lib/src/feature/stock_picker.dart':
+      'a list searched, which keeps nothing until one is chosen',
+  'modules/investments/lib/src/feature/statement_password.dart':
+      'the password of a statement, which opens it and is not kept',
   'features/entries/forms/holding_cards.dart':
       'a choice inside the entry form, which is guarded; its one state is '
       'how far the holdings are scrolled',

@@ -25,6 +25,7 @@ void main() {
   late List<(String, String)> handed;
   var accepts = true;
   String? picked;
+  List<({String name, String path})>? several;
 
   setUp(() async {
     AppClock.use(FixedClock(UtcInstant(DateTime.utc(2026, 10, 3, 4))));
@@ -44,6 +45,7 @@ void main() {
     handed = [];
     accepts = true;
     picked = null;
+    several = null;
     backups = EncryptedBackupManager(
       startup,
       vault,
@@ -53,6 +55,7 @@ void main() {
         return accepts;
       },
       pick: () async => picked,
+      pickMany: () async => several,
     );
   });
 
@@ -101,6 +104,36 @@ void main() {
     final read = await backups.readFile();
     expect((read! as TextRead).text, '日期,金額');
     expect(copy.existsSync(), isFalse);
+  });
+
+  test('files chosen together are read, and their copies let go, also when '
+      'one cannot be read', () async {
+    expect(await backups.readFiles(), isNull, reason: 'none chosen');
+    File copy(String name, List<int> bytes) =>
+        File('${directory.path}/$name')..writeAsBytesSync(bytes);
+    final copies = [
+      copy('0', [1, 2]),
+      copy('1', [3]),
+    ];
+    several = [
+      (name: '三月.pdf', path: copies[0].path),
+      (name: '四月.pdf', path: copies[1].path),
+    ];
+    final read = (await backups.readFiles())!;
+    expect([for (final f in read) f.name], ['三月.pdf', '四月.pdf']);
+    expect(read.map((f) => f.bytes), [
+      [1, 2],
+      [3],
+    ]);
+    expect(copies.any((c) => c.existsSync()), isFalse);
+
+    final left = copy('2', [4]);
+    several = [
+      (name: '五月.pdf', path: left.path),
+      (name: '六月.pdf', path: '${directory.path}/gone'),
+    ];
+    await expectLater(backups.readFiles(), throwsA(isA<FileSystemException>()));
+    expect(left.existsSync(), isFalse);
   });
 
   test('a file chosen in Big5 is read as Big5; one of neither is said to '

@@ -2,6 +2,11 @@ import '../models/models.dart';
 
 /// What the screens and queries may ask of the entries: no way to change
 /// them.
+///
+/// The trades of 過往投資 (`PastInvestment.isPast`) are entries of the book,
+/// in [all], [ofAccount] and [ofHolding], and no records of it: [inMonth],
+/// [onDay], [newestMonths] and [firstDate], which the lists, the sums and
+/// the search read, do not have them.
 abstract interface class EntryReader {
   /// Every entry in the order written; the list cannot be changed. An
   /// entry brought back from the trash or by an undo is back in its own

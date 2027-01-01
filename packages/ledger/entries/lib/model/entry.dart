@@ -73,6 +73,12 @@ enum EntryMark {
   /// nor income whatever its note ([Entry.isReconciliation]). An older
   /// app reads it as no mark and keeps it.
   reconciliation,
+
+  /// Shares bought on a day the person does not remember (過往投資): the
+  /// day it is dated on is only where it stands among the others, so no
+  /// yearly return is worked out from it. An older app reads it as no
+  /// mark and keeps it.
+  undated,
 }
 
 /// One line of the book, in the smallest unit of its account's currency

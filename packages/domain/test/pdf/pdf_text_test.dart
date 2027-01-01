@@ -1,14 +1,17 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_file.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_text.dart';
-
-import '../../support/bill_pdf.dart';
+import 'package:domain/src/pdf/pdf_file.dart';
+import 'package:domain/src/pdf/pdf_text.dart';
+import 'package:domain/testing.dart';
+import 'package:test/test.dart';
 
 void main() {
-  List<List<List<PdfWords>>> read(List<List<Drawn>> pages) =>
-      linesOf(PdfFile(billPdf(pages, password: null), inflate: zlib.decode));
+  List<List<List<PdfWords>>> read(List<List<Drawn>> pages) => linesOf(
+    PdfFile(
+      writtenPdf(pack: zlib.encode, pages, password: null),
+      inflate: zlib.decode,
+    ),
+  );
 
   test('words by their lines from the top, and from the left', () {
     final [first, second] = read([
@@ -40,7 +43,8 @@ void main() {
 
   test('lines moved on by any of the ways there are, their letters told as '
       'a list', () {
-    final pdf = billPdf(
+    final pdf = writtenPdf(
+      pack: zlib.encode,
       [
         [(0, 0, '早餐店', 0)],
       ],
@@ -73,5 +77,6 @@ void main() {
     expect(at(119, 233).inColumnOf(at(119, 153)), isTrue);
     expect(at(119, 233).inColumnOf(at(289, 331)), isFalse);
     expect(at(341, 360).inColumnOf(at(376, 402)), isFalse);
+    expect(at(341, 360).inColumnOf(at(289, 331)), isFalse);
   });
 }

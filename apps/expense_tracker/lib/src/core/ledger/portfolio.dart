@@ -33,10 +33,15 @@ final class Portfolio {
   /// book kept before a rule was added still opens; and so is a trade the
   /// replay cannot work with at all, whatever it throws ([faulty]): a book
   /// just read never fails to open over one trade.
+  ///
+  /// [pricedOn] is the day a starting position's price is of: a split or
+  /// a reduction up to that day is in the price already, and only one
+  /// after it changes the price. With no day known, each does.
   factory Portfolio.replay(
     List<Holding> start,
     List<Entry> entries, {
     bool lenient = false,
+    DateTime? Function(String code)? pricedOn,
   }) {
     final opening = Lot.opening;
     final byCode = {for (final h in start) h.code: h};
@@ -55,6 +60,10 @@ final class Portfolio {
     final firstOf = <String, Entry>{};
     final short = <Entry>[];
     final faulty = <(Entry, Object)>[];
+    final priced = {
+      if (pricedOn != null)
+        for (final h in start) h.code: ?pricedOn(h.code),
+    };
     for (final e in _inOrder(entries)) {
       final code = e.holding!;
       final held = byCode[code] ?? _firstBought(code, e);
@@ -78,7 +87,10 @@ final class Portfolio {
       }
       if (traded != null) {
         if (!byCode.containsKey(code)) firstOf[code] = e;
-        byCode[code] = traded;
+        // A split or a reduction is in the price already when that is of a
+        // day since.
+        final since = !(priced[code]?.isBefore(e.date) ?? true);
+        byCode[code] = since ? traded.copyWith(price: held.price) : traded;
       }
       final after = traded?.shares ?? held.shares;
       reshaped?.last = (e.date, held.shares, after);

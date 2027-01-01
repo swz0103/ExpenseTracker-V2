@@ -6,7 +6,9 @@ import '../core/ledger/ledger.dart';
 import '../core/ledger/ledger.dart' as order show newestFirst;
 import '../core/platform/sync_job.dart';
 import '../core/ledger/repositories/market_data_repository.dart'
-    show TypesCloses;
+    show ListsStocks, TypesCloses;
+import '../features/backup/model/backup_manager.dart' show BackupManager;
+import 'ledger_past_trades.dart';
 
 /// The book as the returns read it ([TradeReads]), over the app's entries,
 /// holdings (replayed from the trades) and trade lists, each the one place
@@ -66,7 +68,7 @@ Returns returnsOf(Ledger ledger) {
 /// composer, which writes through the ledger; the holdings are replayed by
 /// the ledger and the closes fetched by the market feed.
 final class LedgerInvestments implements InvestmentsBook {
-  LedgerInvestments(this.ledger, {this.market})
+  LedgerInvestments(this.ledger, {this.market, this.files})
     : _trades = LedgerTrades(
         ledger.entries,
         ledger.holdings,
@@ -75,6 +77,9 @@ final class LedgerInvestments implements InvestmentsBook {
 
   final Ledger ledger;
   final SyncJob? market;
+
+  /// Where a broker's statements are chosen; none in the preview.
+  final BackupManager? files;
   final LedgerTrades _trades;
 
   @override
@@ -158,6 +163,16 @@ final class LedgerInvestments implements InvestmentsBook {
     final job? => _MarketQuotes(job),
     null => null,
   };
+
+  @override
+  late final PastTrades past = LedgerPastTrades(
+    ledger,
+    listed: switch (market) {
+      final ListsStocks listed => listed,
+      _ => null,
+    },
+    files: files,
+  );
 
   @override
   late final ShortNamesKept shortNames = _KeptNames(ledger);

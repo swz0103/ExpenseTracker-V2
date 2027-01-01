@@ -49,3 +49,14 @@ Future<bool> Function(String name, String text) textHandOver(
 ) =>
     (name, text) =>
         handOver(exportsIn(directory), name, utf8.encode(text), export);
+
+/// The sealed receipt photos kept in the ledger's [directory], by name,
+/// for a backup to carry.
+Map<String, File> receiptsIn(Directory directory) {
+  final folder = Directory('${directory.path}/${AppFiles.receipts}');
+  if (!folder.existsSync()) return const {};
+  return {
+    for (final entity in folder.listSync())
+      if (entity is File) entity.uri.pathSegments.last: entity,
+  };
+}

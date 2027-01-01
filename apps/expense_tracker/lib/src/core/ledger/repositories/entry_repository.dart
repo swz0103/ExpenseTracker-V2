@@ -153,7 +153,8 @@ final class EntryRepository implements EntryReader {
   /// holds an entry twice (as while a sort moves them).
   Map<Entry, int>? _seqs;
 
-  /// Each month's entries in [inMonth] order.
+  /// Each month's entries in [inMonth] order; those of 過往投資 under
+  /// [pastMonth].
   EntryLists<int>? _months;
 
   /// Each account's entries in [ofAccount] order.
@@ -225,11 +226,6 @@ final class EntryRepository implements EntryReader {
       _groups != null ||
       _holdings != null;
 
-  static int _monthOf(Entry e) {
-    final date = e.date;
-    return monthIndex(date.year, date.month);
-  }
-
   /// The accounts [e] is paid from or into, each once.
   static Iterable<String> _accountsOf(Entry e) sync* {
     yield e.account;
@@ -268,7 +264,7 @@ final class EntryRepository implements EntryReader {
 
   /// Puts [e], whose place number is given, in each ordered index.
   void _place(Entry e) {
-    _months?.add(_monthOf(e), e);
+    _months?.add(monthOf(e), e);
     final accounts = _accounts;
     if (accounts != null) {
       for (final account in _accountsOf(e)) {
@@ -292,14 +288,15 @@ final class EntryRepository implements EntryReader {
       _place(e);
     }
     _ids?[e.id] = e;
-    _noteDay(e.date);
+    _noteDay(e);
   }
 
-  /// Notes that an entry on [day] has come.
-  void _noteDay(DateTime day) {
-    if (!_firstKnown) return;
+  /// Notes that [e] has come: its day may be the first, unless it is no
+  /// record (過往投資).
+  void _noteDay(Entry e) {
+    if (!_firstKnown || e.isPast) return;
     final first = _first;
-    if (first == null || day.isBefore(first)) _first = day;
+    if (first == null || e.date.isBefore(first)) _first = e.date;
   }
 
   /// Notes that [gone] have been taken out of the list, from wherever
@@ -319,7 +316,7 @@ final class EntryRepository implements EntryReader {
       final groups = <String, List<Entry>>{};
       final stocks = <String, List<Entry>>{};
       for (final e in gone) {
-        (months[_monthOf(e)] ??= []).add(e);
+        (months[monthOf(e)] ??= []).add(e);
         for (final account in _accountsOf(e)) {
           (accounts[account] ??= []).add(e);
         }
@@ -407,9 +404,9 @@ final class EntryRepository implements EntryReader {
     }
     if (_firstKnown) {
       final first = _first;
-      if (first != null && entry.date.isBefore(first)) {
+      if (!entry.isPast && (first == null || entry.date.isBefore(first))) {
         _first = entry.date;
-      } else if (old.date == first && entry.date != first) {
+      } else if (old.date == first && (entry.date != first || entry.isPast)) {
         _first = null;
         _firstKnown = false;
       }
@@ -437,7 +434,7 @@ final class EntryRepository implements EntryReader {
       }
     }
 
-    follow(_months, [_monthOf(old)], [_monthOf(entry)]);
+    follow(_months, [monthOf(old)], [monthOf(entry)]);
     follow(_accounts, _accountsOf(old), _accountsOf(entry));
     follow(_recurrings, [?old.recurring], [?entry.recurring]);
     // Kept in the order written only: the same place whatever the day.
@@ -518,7 +515,7 @@ final class EntryRepository implements EntryReader {
       _place(element);
     }
     _ids?[element.id] = element;
-    _noteDay(element.date);
+    _noteDay(element);
   }
 
   /// Takes away [element], this very entry; false when it is not held.
@@ -652,6 +649,7 @@ final class EntryRepository implements EntryReader {
   Iterable<List<Entry>> get newestMonths sync* {
     final months = _monthLists;
     for (final month in months.keys.toList()..sort((a, b) => b - a)) {
+      if (month == pastMonth) continue;
       if (months[month] case final entries?) yield entries;
     }
   }
@@ -687,7 +685,8 @@ final class EntryRepository implements EntryReader {
       const <Entry>[];
 
   /// The entries under each key [keysOf] gives, the oldest day first and
-  /// within a day in the order written: read from the month index.
+  /// within a day in the order written: read from the month index, where
+  /// 過往投資 stands first, as it shares no account or item with a record.
   EntryLists<String> _indexByDate(Iterable<String> Function(Entry) keysOf) {
     final months = _monthLists;
     final sorted = months.keys.toList()..sort();
@@ -731,6 +730,7 @@ final class EntryRepository implements EntryReader {
       final months = _monthLists;
       DateTime? first;
       for (final month in months.keys) {
+        if (month == pastMonth) continue;
         if (months[month] case [..., final oldest]) {
           final day = oldest.date;
           if (first == null || day.isBefore(first)) first = day;

@@ -28,6 +28,7 @@ import 'built_places.dart';
 import 'fake_calendar.dart';
 import 'fake_folder.dart';
 import 'large_book.dart';
+import 'past_book.dart';
 import 'period.dart';
 import 'place.dart';
 import 'recap_book.dart';
@@ -320,7 +321,8 @@ const _turnOn = ['讀刷卡通知', '去關閉', '讀刷卡通知'];
 /// Every place, to check: the paths of [places] on the demo ledger, the
 /// paths of [recapPaths] on [recapLedger], those of [lotteryPaths],
 /// [ratePaths] and [capturePaths] on [previewLedger], those of
-/// [foreignPaths] on [foreignLedger], the paths of
+/// [foreignPaths] on [foreignLedger], those of [pastPaths] on
+/// [pastLedger] and its [pastImports], the paths of
 /// [reviewPaths] on [reviewLedger], 總覽 of a new book with its first
 /// steps ([newBookPlace]), the people who owe nothing ([settledPlace]),
 /// and what is built where it stands ([builtPlaces]).
@@ -331,6 +333,8 @@ final allPlaces = <Place>[
   ...placesOn(previewLedger, ratePaths),
   ...placesOn(foreignLedger, foreignPaths),
   ...placesOn(previewLedger, capturePaths),
+  ...placesOn(pastLedger, pastPaths),
+  ...pastImports,
   ...reviewPlaces,
   newBookPlace,
   everyBlockPlace(demoLedger),

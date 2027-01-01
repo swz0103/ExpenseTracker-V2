@@ -91,6 +91,10 @@ void main() {
     await tester.tap(find.text('記一筆買進'));
     expect(frame.asked, ['compose buy null null']);
     expect(find.byType(RefreshIndicator), findsNothing);
+    // What was bought before the book began is written apart.
+    await tester.tap(find.text('過往投資'));
+    await tester.tap(find.byTooltip('過往投資'));
+    expect(frame.asked.skip(1), List.filled(2, 'open investments.past null'));
   });
 
   testWidgets('the holdings by kind, each opening its page', (tester) async {

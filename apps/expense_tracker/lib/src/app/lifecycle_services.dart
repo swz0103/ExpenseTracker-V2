@@ -164,6 +164,7 @@ final class LifecycleServices {
     beforeLock: () async => _ledger?.settled,
     export: android ? androidExportFile : null,
     pick: android ? androidPickImportFile : null,
+    pickMany: android ? androidPickFiles : null,
     still: still,
   );
 

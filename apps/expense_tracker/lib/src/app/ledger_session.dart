@@ -10,6 +10,7 @@ import '../features/captures/model/self_booked.dart';
 import '../features/reminders/model/inbox_apply.dart';
 import 'inbox_book.dart';
 import 'inbox_notices.dart';
+import 'ledger_past_trades.dart';
 
 /// The inbox of confirmations written while the ledger was locked
 /// (「確認入帳」 on notifications): what is in it, and taking one out.
@@ -136,6 +137,7 @@ final class LedgerSession {
     final aside = quarantined?.call() ?? const <QuarantinedRow>[];
     final inbox = await readInbox(ledger);
     checkIntegrity(ledger);
+    splitPast(ledger);
     final due = bookDue(ledger);
     return SessionStart(
       ledger,
@@ -153,6 +155,7 @@ final class LedgerSession {
   /// opening is not the only way back).
   Future<SessionResume> resume(Ledger ledger) async {
     final inbox = await readInbox(ledger);
+    splitPast(ledger);
     final due = bookDue(ledger);
     return SessionResume(
       inbox: inbox,
@@ -233,6 +236,16 @@ final class LedgerSession {
       ErrorLog.instance.record(ErrorSteps.bookCheck, problem);
     }
     if (kinds.isNotEmpty) failed?.call(QuietStep.integrityCheck);
+  }
+
+  /// Puts the shares of 過往投資 through a split come into effect since
+  /// the book was last open; tried again the next time when it fails.
+  void splitPast(Ledger ledger) {
+    try {
+      LedgerPastTrades.catchUp(ledger);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.pastSplits, error, stack);
+    }
   }
 
   /// Books the recurring items marked to book themselves whose day has

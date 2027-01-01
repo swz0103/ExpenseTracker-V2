@@ -39,6 +39,7 @@
 | 走勢圖 | 證交所、櫃買中心月報；上市股票較早的月份查證交所年報 |
 | 匯率 | Frankfurter 整理的各國央行每日匯率，抓不到時用期交所每日外幣參考匯率。只有一個中間價，適合估值；實際換匯照自己記的金額 |
 | 休市日 | 證交所每年公布的休市表 |
+| ETF 的分割 | 證交所「ETF 分割（反分割）恢復買賣參考價格」，抄成 `packages/domain` 的 `taiwan_splits.dart`；發版前對一次有沒有新的 |
 | 發票中獎號碼 | 財政部的中獎號碼檔 |
 
 - 來源怎麼讀、什麼時候重試在 [market](../../infrastructure/market/README.md)；抓來後比對、寫進行情列的是 `MarketSync`（`core/ledger/persistence/market_sync.dart`）。

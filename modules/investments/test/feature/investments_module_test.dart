@@ -6,6 +6,7 @@ import 'package:kernel/kernel.dart';
 import 'package:ledger_investments/src/feature/holding_page.dart';
 import 'package:ledger_investments/src/feature/investments.dart';
 import 'package:ledger_investments/src/feature/investments_module.dart';
+import 'package:ledger_investments/src/feature/past_page.dart';
 import 'package:shell/points.dart';
 
 import '../support/fake_investments.dart';
@@ -28,6 +29,7 @@ void main() {
         return book;
       },
       onFees: fees.add,
+      looks: fakeLooks(),
     );
     return contributions;
   }
@@ -41,6 +43,7 @@ void main() {
       [
         (InvestmentsPages.investments, null),
         (InvestmentsPages.holding, InvestmentsPages.investments),
+        (InvestmentsPages.past, InvestmentsPages.investments),
       ],
     );
     final more = contributions.of(ShellPoints.moreEntries).single;
@@ -78,6 +81,7 @@ void main() {
     for (final (page, id, type) in [
       (pages[0], null, InvestmentsPage),
       (pages[1], '2330', HoldingPage),
+      (pages[2], null, PastInvestmentsPage),
     ]) {
       await onScreen(
         tester,
@@ -90,8 +94,10 @@ void main() {
       );
       expect(find.byType(type), findsOneWidget);
       expect(navs.last, frame);
+      if (id != null) {
+        expect(tester.widget<HoldingPage>(find.byType(type)).code, id);
+      }
     }
-    expect(tester.widget<HoldingPage>(find.byType(HoldingPage)).code, '2330');
   });
 
   testWidgets('the button on 更多 says the gain and opens 投資與股息', (tester) async {
@@ -133,6 +139,7 @@ void main() {
       const ModuleHost(),
       reads: (_, _) => hidden,
       onFees: (_) {},
+      looks: fakeLooks(),
     );
     final frame = FakeFrame(hidden);
     final more = contributions.of(ShellPoints.moreEntries).single;

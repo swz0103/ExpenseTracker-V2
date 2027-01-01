@@ -43,6 +43,9 @@ abstract final class InvestWords {
   /// their cost is not known.
   static const withoutStarting = '不含期初持股';
 
+  /// Under 年化 when stocks with a buy on a day not remembered are.
+  static const withoutUndated = '不含日期不明';
+
   /// The dividends expected over the next twelve months.
   static const noOutlook = '記下領到的股息後，這裡會推估接下來 12 個月的配息';
   static const guessNote = '依去年的配息推估';
@@ -301,4 +304,137 @@ abstract final class ListWords {
 
   /// 台灣 as funds write it.
   static const taiwan = ['台灣', '臺灣'];
+}
+
+/// What 過往投資 says: its page, a trade's sheet, and the statements read
+/// into it.
+abstract final class PastWords {
+  /// The page, and what opens it from 投資.
+  static const title = Words.pastInvestments;
+
+  /// Over what the past shares are worth today, and under it.
+  static const intoWorth = '加進總資產';
+  static const apart = '不動帳戶餘額，也不算收支';
+
+  /// Nothing written yet.
+  static const none = '以前買的股票加在這裡\n只算進總資產，不動帳戶與收支';
+  static const add = '加一筆';
+  static const import = '匯入對帳單（PDF、CSV）';
+  static const reading = '讀取中…';
+
+  /// A stock's card: the shares of its one trade, or how many it has.
+  static String sharesOf(String kind, String shares) => '$kind$shares 股';
+  static String trades(String count, String shares) => '$count · 剩 $shares 股';
+  static const undated = '不記得日期';
+
+  /// A past trade among a holding's: 過往 2023/5/10.
+  static String onPast(String day) => '過往 $day';
+
+  /// What a split known made of the shares, by the day it was in effect.
+  static const split = '分割';
+  static String splitBy(String day, String shares, {required bool more}) =>
+      '$day $split，${more ? '多' : '少'} $shares 股';
+
+  /// The sheet of a trade.
+  static const addTitle = '加一筆過往投資';
+  static const editTitle = '改過往投資';
+  static const stock = '股票';
+  static const pickStock = '選股票';
+  static const shares = '股數';
+
+  /// The shares of a buy whose day is not remembered: no split can be
+  /// worked out of them, so they are today's.
+  static const sharesNow = '現在的股數';
+  static const price = ChartWords.average;
+  static const day = Words.date;
+  static const pickDay = Words.pickDate;
+  static const forgotten = '不記得';
+  static String charges(String fee, String tax) =>
+      tax == '0' ? '另有手續費 $fee' : '另有手續費 $fee、交易稅 $tax';
+  static const needsStock = '先選股票';
+  static const needsShares = '還沒填股數';
+  static const needsPrice = '還沒填均價';
+  static const needsDay = '還沒選日期';
+
+  /// Told once done, with 復原.
+  static const added = '加進過往投資了';
+  static const changed = '改好了';
+  static const removed = '刪掉了';
+  static String addedMany(String count) => '加了 $count過往投資';
+
+  /// Choosing a stock.
+  static const findStock = '代號或名稱';
+  static String useCode(String code) => '用代號 $code';
+  static const notFound = '找不到，輸入代號也可以';
+
+  /// The statements.
+  static const importTitle = '匯入對帳單';
+  static String found(String files) => '$files檔案，讀到';
+  static const allAgree = '都跟淨收付對得起來';
+  static String disagree(String count) => '$count金額對不起來，先沒勾';
+  static const disagrees = '金額對不起來';
+  static String unread(String count) => '另有 $count看不懂，沒有列出';
+  static String traded(String day, String kind, String shares, String price) =>
+      '$day $kind $shares 股 · $price';
+  static const unknownStock = '點這裡選是哪一檔';
+  static const known = '帳本裡已經有了';
+  static const nothingNew = '對帳單裡沒有交易';
+  static String addTicked(String count) => '加入 $count';
+
+  /// A statement that is locked.
+  static const locked = '對帳單有密碼';
+  static String lockedFiles(int count) =>
+      count == 1 ? '多半是身分證字號，英文要大寫' : '$count 個檔案用同一組密碼打開，多半是身分證字號，英文要大寫';
+  static const passwordOnce = '只用這一次，不會存下來';
+  static const passwordHint = Words.password;
+  static const wrongPassword = '密碼不對，再試一次';
+  static const open = '打開';
+
+  /// A file that is no statement, or could not be read at all.
+  static String unreadable(String name) =>
+      name.isEmpty ? '看不懂這個檔案' : '看不懂「$name」';
+  static const notOpened = '檔案打不開，換一個試試';
+
+  /// What the error log calls a failed reading.
+  static const readingStep = '讀取對帳單';
+  static const namesStep = '讀取股票名稱';
+}
+
+/// The words brokers write on their statements (對帳單): read for, never
+/// shown.
+abstract final class StatementWords {
+  // Exception to shared words: a statement's own words, as brokers write them.
+  static const day = ['交易日期', '成交日期', '交易日', '成交日', '日期', '交割日期'];
+  static const kind = [
+    'CD', '買賣別', '買賣', '交易別', '交易類別', '交易種類', '類別', //
+    '種類', '買/賣', '委託類別',
+  ];
+  static const code = [
+    '股票代號', '股票代碼', '證券代號', '證券代碼', '商品代號', '商品代碼', //
+    '股號', '代號', '代碼',
+  ];
+  static const name = [
+    '股票名稱', '證券名稱', '商品名稱', '股名', '名稱', '股票', '商品', //
+    '證券', '股票名稱/代號', '股票代號/名稱', '代號/名稱', '名稱/代號',
+  ];
+  static const shares = ['股數', '成交股數', '數量', '成交數量', '交易股數'];
+  static const price = ['單價', '成交單價', '成交價', '成交價格', '價格', '均價', '成交均價'];
+  // Exception to shared words: as above.
+  static const fee = ['手續費'];
+  static const tax = ['交易稅', '證交稅', '證券交易稅', '稅款', '稅金'];
+  static const amount = ['價金', '成交金額', '成交價金', '交易金額'];
+  static const paid = [
+    '淨收付金額', '淨收付', '應收付金額', '應收付款', '應收付', '收付金額', //
+    '客戶淨收付', '淨收付款', '應收(付)金額', '應收/付金額', '交割金額',
+  ];
+
+  /// In the kind of a trade: a buy (集買), a sale (集賣), one bought and sold
+  /// on one day (現沖), and shares borrowed (券賣).
+  static const buys = '買';
+  static const sells = '賣';
+  static const sameDay = '沖';
+  static const borrowed = '券';
+
+  /// A day with its marks: 114/03/10, 2025-03-10, 114年3月10日.
+  static const dayMarked = r'^(\d{2,4})[/.\-年](\d{1,2})[/.\-月](\d{1,2})日?$';
 }

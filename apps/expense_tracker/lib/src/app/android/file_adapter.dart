@@ -76,14 +76,36 @@ Future<String?> androidPickImportFile() =>
 /// Lets the person choose a file and returns a copy the app can read, or
 /// null when they cancel. A file over [maxBytes] is not copied:
 /// [PickedFileTooLarge].
-Future<String?> androidPickFile({required int maxBytes}) async {
+Future<String?> androidPickFile({required int maxBytes}) =>
+    _picked(maxBytes, () {
+      return platformChannel.invokeMethod<String>('pickFile', {
+        'maxBytes': maxBytes,
+      });
+    });
+
+/// Lets the person choose several files at once, such as a year's
+/// statements, and returns each one's name and a copy the app can read, or
+/// null when they cancel. None is kept when one is over
+/// [importPickMaxBytes]: [PickedFileTooLarge].
+Future<List<PickedCopy>?> androidPickFiles() async {
+  final chosen = await _picked(importPickMaxBytes, () {
+    return platformChannel.invokeListMethod<Map<Object?, Object?>>(
+      'pickFiles',
+      {'maxBytes': importPickMaxBytes},
+    );
+  });
+  return chosen == null
+      ? null
+      : [
+          for (final file in chosen)
+            (name: '${file['name'] ?? ''}', path: '${file['path']}'),
+        ];
+}
+
+Future<T?> _picked<T>(int maxBytes, Future<T?> Function() ask) async {
   try {
     // The file chooser is a trip out of the app.
-    return await Errands.run(
-      () => platformChannel.invokeMethod<String>('pickFile', {
-        'maxBytes': maxBytes,
-      }),
-    );
+    return await Errands.run(ask);
   } on PlatformException catch (e) {
     if (e.code == 'too-large') throw PickedFileTooLarge(maxBytes);
     rethrow;

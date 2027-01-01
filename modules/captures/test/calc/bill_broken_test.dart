@@ -1,0 +1,55 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:domain/pdf.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/src/calc/bill.dart';
+
+import '../support/bill_pdf.dart';
+
+/// A file that came by mail may be damaged, or made to do harm: it is read
+/// as far as it goes or refused, and never takes the app down with it.
+void main() {
+  final pages = billPages([
+    billRow('12/05', '早餐店', '75'),
+    feeRow('12/06', '國外交易手續費 -STREAM', '6'),
+  ], total: '81');
+
+  /// Whether [bytes] were read or refused as they should be.
+  bool taken(Uint8List bytes) {
+    try {
+      final file = PdfFile(bytes, inflate: zlib.decode, password: 'A123456789');
+      billOn(linesOf(file), sent: DateTime.utc(2026, 12, 9));
+    } on FormatException {
+      return true;
+    } on WrongPassword {
+      return true;
+    }
+    return true;
+  }
+
+  for (final password in ['A123456789', null]) {
+    test('bytes changed anywhere, ${password ?? 'not locked'}', () {
+      final whole = billPdf(pages, password: password);
+      final random = Random(7);
+      for (var i = 0; i < 1500; i++) {
+        final broken = Uint8List.fromList(whole);
+        for (var n = random.nextInt(4); n >= 0; n--) {
+          broken[random.nextInt(broken.length)] = random.nextBool()
+              ? random.nextInt(256)
+              // A figure, a sign or a bracket: what the structure is of.
+              : r'0129-/<>[]() R'.codeUnitAt(random.nextInt(14));
+        }
+        expect(taken(broken), isTrue);
+      }
+    });
+  }
+
+  test('cut anywhere', () {
+    final whole = billPdf(pages);
+    for (var end = 0; end < whole.length; end += 13) {
+      expect(taken(Uint8List.sublistView(whole, 0, end)), isTrue);
+    }
+  });
+}

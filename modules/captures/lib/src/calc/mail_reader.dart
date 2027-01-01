@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:domain/data_exchange.dart'
     show InvoiceRefusal, readInvoiceLines, shopName;
+import 'package:domain/pdf.dart';
 import 'package:ledger_entries/model.dart' show homeCode;
 import 'package:ledger_entries/model/capture.dart';
 import 'package:ledger_entries/rules.dart' show captureIssues;
@@ -14,9 +15,6 @@ import 'bill.dart';
 import 'bill_check.dart';
 import '../model/mail_access.dart' show BillFound;
 import 'mail.dart';
-import 'pdf/pdf_file.dart';
-import 'pdf/pdf_lock.dart';
-import 'pdf/pdf_text.dart';
 
 /// The note an e-invoice's entry takes, from the [items] bought and the
 /// invoice's [number].

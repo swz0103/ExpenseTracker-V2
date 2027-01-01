@@ -1,12 +1,14 @@
 import 'package:domain/investments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_investments/src/calc/past_splits.dart';
 import 'package:ledger_investments/src/feature/holding_page.dart';
 import 'package:ledger_investments/src/feature/holding_price_chart.dart';
 import 'package:ledger_investments/src/feature/holding_trades.dart';
 import 'package:ledger_investments/src/feature/investments_page_book.dart';
 
 import '../support/fake_investments.dart';
+import '../support/past_scope.dart';
 
 void main() {
   final trades = [
@@ -59,6 +61,7 @@ void main() {
         book: InvestmentsPageBook(book, frame),
         nav: frame,
         code: code,
+        looks: fakeLooks(),
       ),
       height: 6000,
     );
@@ -230,5 +233,29 @@ void main() {
     expect(find.byType(HoldingPriceChart), findsNothing);
     await open(tester, FakeInvestments(), code: '9999');
     expect(find.text('9999'), findsOneWidget);
+  });
+
+  testWidgets('a past trade says so and opens on its own sheet; a split kept '
+      'beside it is not to change', (tester) async {
+    final of = FakeInvestments(
+      holdings: const [
+        Holding('0050', '元大台灣50', shares: 1200, price: 60, cost: 0, change: 0),
+      ],
+      entries: [
+        past('u', shares: 900, amount: 40000),
+        past('b', shares: 75, amount: 11000, day: DateTime.utc(2024, 3, 4)),
+      ],
+    );
+    of.entries.addAll(splitsKept('0050', of.entries, today: of.today));
+    final frame = await open(tester, of, code: '0050');
+    expect(find.text('過往 不記得日期 · 成交價 44.44'), findsOneWidget);
+    expect(find.textContaining('過往 2024/3/4'), findsOneWidget);
+    await tester.tap(find.text('分割 · 225 股'));
+    await tester.pumpAndSettle();
+    expect(find.text('改過往投資'), findsNothing);
+    await tester.tap(find.text('買進 · 75 股'));
+    await tester.pumpAndSettle();
+    expect(find.text('改過往投資'), findsOneWidget);
+    expect(frame.asked, isEmpty);
   });
 }

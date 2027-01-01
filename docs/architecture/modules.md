@@ -54,7 +54,7 @@ App 的 `core/` 也不 import 模組，間接也不行。兩邊都要用的型�
 | [cards](../../modules/cards/README.md) | `app/ledger_cards.dart` | 帳單 `StatementService`、挪結帳日 `AccountCommands.moveClose`、繳卡費的表單 |
 | [goals](../../modules/goals/README.md) | `app/ledger_goals.dart` | 寫入 `GoalCommands` |
 | [import_export](../../modules/import_export/README.md) | `features/import_export/model/ledger_imports.dart` | 選檔案、背景 isolate、寫入帳本 |
-| [investments](../../modules/investments/README.md) | `app/ledger_investments.dart` | 持股重放、手續費、抓收盤價與走勢（`market_feed.dart`、`price_months.dart`） |
+| [investments](../../modules/investments/README.md) | `app/ledger_investments.dart`、過往投資 `app/ledger_past_trades.dart` | 持股重放、手續費、抓收盤價與走勢（`market_feed.dart`、`price_months.dart`） |
 | [loans](../../modules/loans/README.md) | `features/debts/model/ledger_debts.dart` | 依帳戶保存的貸款條件（`AccountRepository.loanOf`）、還款的表單 |
 | [lottery](../../modules/lottery/README.md) | `app/ledger_lottery.dart` | 下載與保存中獎號碼（`features/lottery/`） |
 | [rates](../../modules/rates/README.md) | `app/ledger_rates.dart` | 下載與保存匯率（`features/rates/`） |

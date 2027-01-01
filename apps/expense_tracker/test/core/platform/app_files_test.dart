@@ -35,6 +35,7 @@ void main() {
       'CAMERA_PHOTO': 'receipt.jpg',
       'RECEIPT_READY': 'receipt-ready.jpg',
       'RECEIPT_LEFTOVER': 'receipt-leftover.jpg',
+      'CHOSEN': 'chosen',
     });
   });
 
@@ -61,6 +62,7 @@ void main() {
       'CAMERA_PHOTO',
       'RECEIPT_READY',
       'RECEIPT_LEFTOVER',
+      'CHOSEN',
     });
     for (final MapEntry(:key, :value) in names.entries) {
       expect(value, AppFiles.all[key], reason: key);

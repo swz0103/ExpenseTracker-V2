@@ -9,7 +9,6 @@ dependencies:
     sdk: flutter
   core:
     path: ../../packages/core
-  crypto: ^3.0.8
   design:
     path: ../../packages/design
   domain:
@@ -21,6 +20,7 @@ dependencies:
   shell:
     path: ../../packages/shell
 dev_dependencies:
+  crypto: ^3.0.8
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter

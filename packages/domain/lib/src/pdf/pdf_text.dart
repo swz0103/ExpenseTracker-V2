@@ -1,7 +1,7 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'pdf_file.dart';
+import 'pdf_fonts.dart';
 import 'pdf_values.dart';
 
 /// Words on a page: [text], from [left] to [right], on the line [y] over
@@ -26,8 +26,13 @@ final class PdfWords {
 /// The lines of each page of [file], from the top, each with its words
 /// from the left. Words turned on their side are left out, and so is what
 /// is in letters that do not say what they stand for, such as a barcode.
-List<List<List<PdfWords>>> linesOf(PdfFile file) => [
-  for (final page in file.pages) _lines(_Page(file, page).read()),
+///
+/// Only the letters of fonts that say so themselves are read, as a card's
+/// bill is written in, unless [every]: then those of the plain fonts and of
+/// the Chinese ones every reader has as well, and words with a space
+/// between them stand apart, as in a table drawn a line at a time.
+List<List<List<PdfWords>>> linesOf(PdfFile file, {bool every = false}) => [
+  for (final page in file.pages) _lines(_Page(file, page, every).read()),
 ];
 
 /// How far apart, in points, words of one line may stand in height.
@@ -103,32 +108,27 @@ final class _Placing {
   );
 }
 
-/// The letters of a font: what each code stands for and how wide it is, in
-/// thousandths of its size.
-final class _Letters {
-  const _Letters(this.says, this.widths, this.width);
-
-  final Map<int, String> says;
-  final Map<int, num> widths;
-
-  /// That of a code not in [widths].
-  final num width;
-}
-
 /// Draws the text of a page and keeps where each piece came to stand.
 final class _Page {
-  _Page(this._file, this._page);
+  _Page(this._file, this._page, this._every);
 
   final PdfFile _file;
   final PdfDict _page;
+  final bool _every;
   final _shown = <_Shown>[];
-  final _fonts = <String, _Letters?>{};
+  var _fonts = <String, PdfLetters?>{};
+  late var _resources = _file.dictOf(_page['Resources']);
+  var _pieces = 0;
+
+  /// The most pieces drawn on a page, one in another or not.
+  static const _mostPieces = 500;
 
   var _state = (
     page: _Placing.none,
-    letters: null as _Letters?,
+    letters: null as PdfLetters?,
     size: 0.0,
     spacing: 0.0,
+    apart: 0.0,
     scale: 1.0,
     leading: 0.0,
   );
@@ -136,9 +136,10 @@ final class _Page {
       <
         ({
           _Placing page,
-          _Letters? letters,
+          PdfLetters? letters,
           double size,
           double spacing,
+          double apart,
           double scale,
           double leading,
         })
@@ -157,7 +158,13 @@ final class _Page {
         ..add(_file.contentOf(part))
         ..addByte(0x20);
     }
-    final values = PdfValues(drawn.takeBytes());
+    _run(drawn.takeBytes());
+    return _shown;
+  }
+
+  /// Draws what [drawn] says, a word after what it takes.
+  void _run(Uint8List drawn) {
+    final values = PdfValues(drawn);
     final held = <Object?>[];
     while (!values.atEnd) {
       final value = values.value();
@@ -168,7 +175,48 @@ final class _Page {
         held.add(value);
       }
     }
-    return _shown;
+  }
+
+  /// Draws the piece the page calls [name], kept apart and drawn where the
+  /// page says, with its own fonts.
+  void _drawPiece(String name) {
+    final piece = _file.dictOf(_resources['XObject'])[name];
+    final about = _file.dictOf(piece);
+    final sort = about['Subtype'];
+    if (sort is! PdfName || sort.name != 'Form') return;
+    // One that draws itself would never end.
+    if (++_pieces > _mostPieces) {
+      throw const FormatException('a PDF of circles');
+    }
+    final (state, resources, fonts) = (_state, _resources, _fonts);
+    final own = _file.dictOf(about['Resources']);
+    if (own.isNotEmpty) {
+      _resources = own;
+      _fonts = {};
+    }
+    if (_file.listOf(about['Matrix']) case [
+      final num a,
+      final num b,
+      final num c,
+      final num d, //
+      final num e,
+      final num f,
+    ]) {
+      _set(
+        page: _Placing(
+          a.toDouble(),
+          b.toDouble(),
+          c.toDouble(),
+          d.toDouble(), //
+          e.toDouble(),
+          f.toDouble(),
+        ).within(_state.page),
+      );
+    }
+    _run(_file.contentOf(piece));
+    _state = state;
+    _resources = resources;
+    _fonts = fonts;
   }
 
   void _draw(String word, List<Object?> held) {
@@ -200,8 +248,12 @@ final class _Page {
             size: number(1),
           );
         }
+      case 'Do' when _every:
+        if (held case [PdfName(:final name)]) _drawPiece(name);
       case 'Tc':
         _set(spacing: number(0));
+      case 'Tw':
+        _set(apart: number(0));
       case 'Tz':
         _set(scale: number(0) / 100);
       case 'TL':
@@ -228,9 +280,10 @@ final class _Page {
 
   void _set({
     _Placing? page,
-    _Letters? letters,
+    PdfLetters? letters,
     double? size,
     double? spacing,
+    double? apart,
     double? scale,
     double? leading,
   }) => _state = (
@@ -238,6 +291,7 @@ final class _Page {
     letters: size == null ? _state.letters : letters,
     size: size ?? _state.size,
     spacing: spacing ?? _state.spacing,
+    apart: apart ?? _state.apart,
     scale: scale ?? _state.scale,
     leading: leading ?? _state.leading,
   );
@@ -252,18 +306,32 @@ final class _Page {
   void _show(Uint8List codes) {
     final letters = _state.letters;
     if (letters == null) return;
-    final from = _at.within(_state.page);
     final text = StringBuffer();
-    var width = 0.0;
-    for (var i = 0; i + 1 < codes.length; i += 2) {
-      final code = codes[i] * 256 + codes[i + 1];
-      text.write(letters.says[code] ?? _unknown);
-      width +=
-          (letters.widths[code] ?? letters.width) / 1000 * _state.size +
-          _state.spacing;
+    var from = _at;
+    void keep() {
+      _keep(text.toString(), from);
+      text.clear();
+      from = _at;
     }
-    _step(width);
-    final words = text.toString();
+
+    for (final code in letters.codesOf(codes)) {
+      final says = letters.says(code);
+      // A space parts the words where a whole line is drawn at once.
+      final parts = _every && says.trim().isEmpty;
+      if (parts) keep();
+      _step(
+        letters.widthOf(code) / 1000 * _state.size +
+            _state.spacing +
+            (letters.spaces && code == 0x20 ? _state.apart : 0),
+      );
+      parts ? from = _at : text.write(says);
+    }
+    keep();
+  }
+
+  /// Keeps [words], drawn from [start] to where the next would go.
+  void _keep(String words, _Placing start) {
+    final from = start.within(_state.page);
     if (from.b.abs() > from.a.abs() || words.trim().isEmpty) return;
     _shown.add((
       text: words,
@@ -275,121 +343,9 @@ final class _Page {
   }
 
   /// The font the page calls [name]; null for one whose codes do not say
-  /// what they stand for, or that is not of the kind these bills use.
-  _Letters? _lettersOf(String name) {
-    final resources = _file.dictOf(_page['Resources']);
-    final font = _file.dictOf(_file.dictOf(resources['Font'])[name]);
-    if (font case {
-      'Subtype': PdfName(name: 'Type0'),
-      'ToUnicode': final map?,
-    }) {
-      final about = _file.dictOf(
-        _file.listOf(font['DescendantFonts']).firstOrNull,
-      );
-      return _Letters(
-        _saysOf(_file.contentOf(map)),
-        _widthsOf(_file.listOf(about['W'])),
-        switch (_file.follow(about['DW'])) {
-          final num width => width,
-          _ => 1000,
-        },
-      );
-    }
-    return null;
-  }
-
-  /// The widths a font lists: a first code with the widths from it on, or
-  /// a first and a last with the one width of them all. A run is taken as
-  /// far as there are codes, and not over and over: a small file could else
-  /// keep the phone at it for minutes.
-  Map<int, num> _widthsOf(List<Object?> listed) {
-    final widths = <int, num>{};
-    var told = 0;
-    for (var i = 0; i + 1 < listed.length;) {
-      final first = listed[i];
-      final second = _file.follow(listed[i + 1]);
-      if (first is! int) break;
-      if (second is List) {
-        for (final (k, width) in second.indexed) {
-          if (width is num) widths[first + k] = width;
-        }
-        i += 2;
-      } else {
-        final width = i + 2 < listed.length ? listed[i + 2] : null;
-        if (second is! int || width is! num) break;
-        final last = math.min(second, _mostCodes - 1);
-        for (var code = math.max(first, 0); code <= last; code++) {
-          if (++told > 2 * _mostCodes) {
-            throw const FormatException('a font of too many widths');
-          }
-          widths[code] = width;
-        }
-        i += 3;
-      }
-    }
-    return widths;
-  }
-
-  /// The most codes two bytes can write.
-  static const _mostCodes = 0x10000;
-
-  /// Stands for a letter the font does not tell.
-  static const _unknown = '\ufffd';
-
-  /// What each code stands for, as a font's `ToUnicode` maps them: one by
-  /// one, or a run of codes from a first letter on.
-  static Map<int, String> _saysOf(Uint8List map) {
-    int code(Uint8List bytes) => bytes.fold(0, (n, byte) => n * 256 + byte);
-    String text(Uint8List bytes, [int on = 0]) => String.fromCharCodes([
-      for (var i = 0; i + 1 < bytes.length; i += 2)
-        bytes[i] * 256 + bytes[i + 1] + (i + 3 >= bytes.length ? on : 0),
-    ]);
-    final says = <int, String>{};
-    var mapped = 0;
-    final values = PdfValues(map);
-    final held = <Object?>[];
-    while (!values.atEnd) {
-      final value = values.value();
-      if (value is! PdfWord) {
-        held.add(value);
-        continue;
-      }
-      if (value.word == 'endbfchar') {
-        for (var i = 0; i + 1 < held.length; i += 2) {
-          if ((held[i], held[i + 1]) case (
-            final Uint8List from,
-            final Uint8List to,
-          )) {
-            says[code(from)] = text(to);
-          }
-        }
-      } else if (value.word == 'endbfrange') {
-        for (var i = 0; i + 2 < held.length; i += 3) {
-          if ((held[i], held[i + 1]) case (
-            final Uint8List from,
-            final Uint8List to,
-          )) {
-            final first = code(from);
-            for (var k = 0; first + k <= code(to); k++) {
-              if (++mapped > _mostCodes) {
-                throw const FormatException('a font of too many letters');
-              }
-              says[first + k] = switch (held[i + 2]) {
-                // Before the lists: these are one as well.
-                final Uint8List start => text(start, k),
-                final List<Object?> each when k < each.length =>
-                  switch (each[k]) {
-                    final Uint8List one => text(one),
-                    _ => _unknown,
-                  },
-                _ => _unknown,
-              };
-            }
-          }
-        }
-      }
-      held.clear();
-    }
-    return says;
+  /// what they stand for, or that is not of the kind asked for.
+  PdfLetters? _lettersOf(String name) {
+    final font = _file.dictOf(_file.dictOf(_resources['Font'])[name]);
+    return lettersOf(_file, font, every: _every);
   }
 }

@@ -334,6 +334,8 @@ final class ReviewIndex implements EntryFollower {
 
   /// What [e] has as [reader] reads it; null when it is not flagged.
   static _Flags? _flagsOf(OldShapes reader, Entry e) {
+    // No record of the book, and no old version wrote one.
+    if (e.isPast) return null;
     final shapes = reader.of(e);
     final moved = e.account == missingAccountId || e.to == missingAccountId;
     if (shapes.isEmpty && !moved) return null;

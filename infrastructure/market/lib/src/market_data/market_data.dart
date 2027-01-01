@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:core/foundation_values.dart';
 
+import 'closes.dart';
 import 'day_rates.dart';
 import 'rate_days.dart';
 
+export 'closes.dart' show DayClose, MonthFigure, StockClose;
 export 'day_rates.dart' show DayRates;
 export 'rate_days.dart' show RateDay;
 
@@ -30,65 +32,6 @@ final class MarketResult<T> {
 
   /// Why the value is not [MarketState.available]; not for display.
   final String? reason;
-}
-
-/// One day's closing price from TWSE or TPEx.
-/// One month's figure in a year report: its weighted average price, the
-/// one price TWSE's year report gives per month (it has no close).
-final class MonthFigure {
-  const MonthFigure(this.year, this.month, this.decimalPrice);
-
-  final int year;
-  final int month;
-  final String decimalPrice;
-
-  @override
-  bool operator ==(Object other) =>
-      other is MonthFigure &&
-      other.year == year &&
-      other.month == month &&
-      other.decimalPrice == decimalPrice;
-
-  @override
-  int get hashCode => Object.hash(year, month, decimalPrice);
-
-  @override
-  String toString() => 'MonthFigure($year-$month, $decimalPrice)';
-}
-
-/// One trading day's close in a month report.
-final class DayClose {
-  const DayClose(this.date, this.decimalPrice);
-
-  final BusinessDate date;
-
-  /// The close as the exchange writes it, such as `2330.00`.
-  final String decimalPrice;
-}
-
-final class StockClose {
-  const StockClose({
-    required this.symbol,
-    required this.decimalPrice,
-    required this.asOf,
-    required this.fetchedAt,
-    this.name,
-    this.decimalChange,
-  });
-
-  final String symbol;
-
-  /// The listed name, such as 台積電; null when the snapshot has none.
-  final String? name;
-
-  /// The change from the close before, signed, as published, such as
-  /// `-1.50`; null when not given.
-  final String? decimalChange;
-
-  /// Exact positive NT$ price per share, as published; never a double.
-  final String decimalPrice;
-  final BusinessDate asOf;
-  final UtcInstant fetchedAt;
 }
 
 final class MarketResponse {
@@ -298,18 +241,44 @@ final class MarketDataGateway {
   final _failedAt = <Uri, DateTime>{};
   final _pending = <Uri, Future<_Fetch>>{};
 
+  /// Where [market]'s day list is, and what it calls a code, a close and
+  /// a name.
+  static (Uri, String, String, String) _listOf(Exchange market) =>
+      switch (market) {
+        Exchange.twse => (twseUri, 'Code', 'ClosingPrice', 'Name'),
+        Exchange.tpex => (
+          tpexUri,
+          'SecuritiesCompanyCode',
+          'Close',
+          'CompanyName',
+        ),
+      };
+
+  /// What each stock and ETF of the day lists is called, by code; a list
+  /// that could not be had leaves its own out.
+  Future<Map<String, String>> listedNames() async {
+    final names = <String, String>{};
+    for (final market in Exchange.values) {
+      final (uri, codeKey, _, nameKey) = _listOf(market);
+      try {
+        final rows = (await _fetch(uri)).snapshot?.rows(codeKey) ?? const {};
+        for (final MapEntry(key: code, value: row) in rows.entries) {
+          if (!_symbol.hasMatch(code)) continue;
+          if (row[nameKey] case final String name when name.trim() != '') {
+            names.putIfAbsent(code, name.trim);
+          }
+        }
+      } on FormatException {
+        continue;
+      }
+    }
+    return names;
+  }
+
   /// The latest close of a TWSE or TPEx stock or ETF traded in NT$; one
   /// dated after today is refused as failed.
   Future<MarketResult<StockClose>> stockClose(Listing instrument) async {
-    final (uri, codeKey, priceKey, nameKey) = switch (instrument.market) {
-      Exchange.twse => (twseUri, 'Code', 'ClosingPrice', 'Name'),
-      Exchange.tpex => (
-        tpexUri,
-        'SecuritiesCompanyCode',
-        'Close',
-        'CompanyName',
-      ),
-    };
+    final (uri, codeKey, priceKey, nameKey) = _listOf(instrument.market);
     if (!_symbol.hasMatch(instrument.symbol)) {
       return const MarketResult(
         MarketState.unsupported,
@@ -797,13 +766,15 @@ final class _Snapshot {
   /// The row for [symbol]; a symbol listed twice makes the snapshot
   /// unusable for it.
   Map<String, Object?>? row(String key, String symbol) {
-    final rows = _rows ??= _index(key);
-    final row = rows[symbol];
+    final row = rows(key)[symbol];
     if (identical(row, _duplicate)) {
       throw const FormatException('Duplicate symbol');
     }
     return row;
   }
+
+  /// Every row by its [key]. Throws a [FormatException] for no list.
+  Map<String, Map<String, Object?>> rows(String key) => _rows ??= _index(key);
 
   Map<String, Map<String, Object?>> _index(String key) {
     final decoded = this.decoded;

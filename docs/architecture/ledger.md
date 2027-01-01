@@ -41,6 +41,14 @@ flowchart LR
 
 `balanceService.balance(id)` 先查 `QueryCache`。沒有時才計算，計算中讀過的 `Reader` 自動回報主題（`entries`、`accounts`），之後只有這些主題變動才重算：改預算不會讓餘額重算。
 
+## 過往投資
+
+開始記帳以前的股票交易也是 `Entry`，記在內建的帳戶 `pastInvestmentsId`（`Entry.isPast`）。這個帳戶不寫進帳本、不列出來，所以：
+
+- 持股、成本、損益與總資產照一般交易算；餘額、收支、報表與紀錄頁都不會碰到它。月份索引把它另放在 `pastMonth`。
+- 不記得日期的買進標 `EntryMark.undated`，股數就是現在的股數；日期放在這一檔最後一次分割之後，沒分割過就放在整本帳之前（`undatedDay`）。有這種買進的那一檔不算年化。
+- 分割由 `domain` 的 `taiwanSplitsOf` 查表，App 在旁邊記一筆補上的股數（`splitsKept`）。打開帳本時重算一次（`LedgerPastTrades.catchUp`），表有更新就跟著補。
+
 ## 直接成員
 
 除了 Reader、Service 與 Commands，`Ledger` 自己的成員不超過 25 個，都屬於接線。新的先放進它所屬的 Reader、Service 或 Commands，真的屬於接線才加進這張表（`test/rules/ledger_members_test.dart` 逐一比對）。
