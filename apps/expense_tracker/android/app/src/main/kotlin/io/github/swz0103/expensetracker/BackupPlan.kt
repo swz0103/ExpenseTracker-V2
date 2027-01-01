@@ -151,7 +151,7 @@ internal object BackupPlan {
     fun problemOf(cause: Throwable): String = when {
         cause is FolderDenied -> FOLDER_DENIED
         cause is DriveUploader.Refused && cause.status > 0 -> "Refused HTTP ${cause.status}"
-        else -> cause.javaClass.simpleName
+        else -> ScanFault.typeOf(cause)
             .filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
             .ifEmpty { UNKNOWN }
     }

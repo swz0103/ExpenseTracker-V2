@@ -53,6 +53,37 @@ void main() {
     expect(sign, contains(r'--argjson build "$build"'));
   });
 
+  test('a release keeps the names of the failures the error log tells by '
+      'type, and what R8 renamed the other classes to', () {
+    final rules = read('apps/expense_tracker/android/app/proguard-rules.pro');
+    expect(
+      rules.split('\n'),
+      contains('-keepnames class * extends java.lang.Throwable'),
+    );
+    final run = step('build', 'Build the APK')['run'] as String;
+    expect(
+      run,
+      contains(
+        'mapping=build/app/outputs/mapping/sideloadRelease/mapping.txt\n'
+        r'cp "$mapping" "$RUNNER_TEMP/symbols/"',
+      ),
+    );
+    // The build itself is asked too: the rule could stop holding with a
+    // newer R8.
+    final asked = RegExp(
+      r"failure='io\.github\.swz0103\.expensetracker\.(\w+)\$(\w+)'",
+    ).firstMatch(run)!;
+    expect(
+      read(
+        'apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/'
+        'expensetracker/${asked[1]}.kt',
+      ),
+      contains('class ${asked[2]} : IOException('),
+    );
+    final kept = step('build', 'Keep the debug symbols')['with'] as YamlMap;
+    expect(kept['path'], r'${{ runner.temp }}/symbols');
+  });
+
   test('the test app, with its made-up book, is opened on the '
       'emulator and kept apart from what is signed and published', () {
     final run = step('build', 'Build the test app')['run'] as String;

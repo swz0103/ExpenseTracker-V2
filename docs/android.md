@@ -15,7 +15,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 - Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷是哪個版本。
 - `compileSdk`（36.1）、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不跟著 Flutter 的預設浮動。
 - release 只收 arm64；debug 與 profile 不限，模擬器才能跑 x86_64。
-- release 經 R8 縮減。WorkManager 啟動時以名稱找 `WorkDatabase_Impl`，`android/app/proguard-rules.pro` 保留它與各 worker 的建構子，少了它 App 一打開就停止運作。
+- release 經 R8 縮減。WorkManager 啟動時以名稱找 `WorkDatabase_Impl`，`android/app/proguard-rules.pro` 保留它與各 worker 的建構子，少了它 App 一打開就停止運作。例外的類別也保留名稱：背景工作失敗時，錯誤紀錄只寫它的類別名。
 
 ## 權限
 

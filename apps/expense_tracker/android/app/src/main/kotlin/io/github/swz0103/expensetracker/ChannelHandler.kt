@@ -103,7 +103,7 @@ internal class OffMain(
         private const val IDLE_SECONDS = 30L
 
         /** What kind of failure [error] is, as the error log keeps it. */
-        fun kindOf(error: Throwable): String = ScanFault.kind(error.javaClass.simpleName)
+        fun kindOf(error: Throwable): String = ScanFault.kind(ScanFault.typeOf(error))
     }
 }
 
