@@ -1,9 +1,9 @@
 name: Supply chain
 
 # Known vulnerabilities of every locked dependency: the
-# Dart packages' pubspec.lock and the Android build's Gradle lockfiles
-#  that osv-scanner knows by name (gradle.lockfile,
-# buildscript-gradle.lockfile). OSV's license column is UNKNOWN for nearly
+# Dart packages' pubspec.lock and every Gradle lockfile of the Android
+# build, one osv-scanner does not know by name copied under one it does
+# (tooling/ci/osv_lockfile_copies.sh). OSV's license column is UNKNOWN for nearly
 # every pub package, so it only reports; the `licenses` job reads each
 # Dart package's own license file and fails on one not allowed
 # (tooling/licenses). The `pins` job checks each action pinned by SHA is
@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: The build plugins' lockfile under a name the scanner knows
+        run: bash tooling/ci/osv_lockfile_copies.sh osv-copies
       # v2.8.1
       - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428
         with:
