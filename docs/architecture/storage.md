@@ -23,7 +23,7 @@
 - 每列 JSON 帶 `_v`（`core/ledger/persistence/record_version.dart`）。新欄位一律選填、有預設值。
 - 改存法時寫升級函式，開帳時在**一個交易**裡完成（`book_migrations.dart`），失敗就整個還原。
 - 新版寫的列這一版讀不懂時，開帳把它放到一邊、備份時原樣帶著（`quarantine.dart`），換回新版還在。
-- 分類以 **id** 存放，改名只寫一列（`codec/category_refs.dart`）。
+- 分類以 **id** 存放，改名只寫分類那一列（`codec/category_refs.dart`）；沒有標記、靠分類名稱認出的對帳調整例外，改名時補上標記一起寫。
 - 記帳一記就是很多年，所以**讀法只增不減**：讀得懂的備份版本永不移出，以前用過的密碼參數（`PasswordKdf.retired`）不能刪。0.17.0 起寫出的帳本與備份都保證打得開。
 - 每個次版號留一份它寫出的帳本與備份（`apps/expense_tracker/test/fixtures/books`），不再改動；`old_books_test` 每次都打開、還原、比對。怎麼產生見[發布一版](../release.md#發布一版)。
 

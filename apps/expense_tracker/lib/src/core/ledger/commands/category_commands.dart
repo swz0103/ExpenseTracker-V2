@@ -68,10 +68,24 @@ final class CategoryCommands {
     return true;
   }
 
-  void _renameCategory(String from, String to) {
+  /// Gives the category [from] the name [to] everywhere, and registers
+  /// with [unit] the entries whose record the name changes: their category
+  /// is kept by its id, but a reconciliation told by the old name is
+  /// marked from now on (`Entry.withCategory`).
+  void _renameCategory(String from, String to, UnitOfWork unit) {
     if (from == to || to.isEmpty) return;
     _categories.rename(from, to);
-    _moveUses(from, to);
+    final book = EntryImages();
+    final trash = EntryImages();
+    for (final record in _moveUses(from, to, book: book, trash: trash)) {
+      final (images, entry) = switch (record) {
+        Entry e => (book, e),
+        Trashed t => (trash, t.entry),
+        _ => (book, null),
+      };
+      if (entry == null) continue;
+      if (images.back(entry)?.mark != entry.mark) unit.registerDirty(record);
+    }
     _budgets.rename(from, to);
     _context.changed(Topic.all);
   }
@@ -80,28 +94,25 @@ final class CategoryCommands {
   /// category [from] in [to]: what comes back from 最近刪除 fits the book
   /// as it is now, not as it was.
   ///
-  /// What changed is registered with [unit], when given, and noted in
-  /// [book] and [trash] for an undo.
-  void _moveUses(
+  /// Returns what changed; each entry is noted in [book], each deleted
+  /// one in [trash], as it was before.
+  List<Object> _moveUses(
     String from,
-    String to, [
-    UnitOfWork? unit,
-    EntryImages? book,
-    EntryImages? trash,
-  ]) {
+    String to, {
+    required EntryImages book,
+    required EntryImages trash,
+  }) {
     Entry? moved(Entry e) =>
         e.category == from ||
             e.parts.any((p) => p.$1 == from) ||
             e.feeAs == from
         ? e.withCategory(to, from: from)
         : null;
-    // Each change is made first: `unit?.` would skip its argument too.
-    final changed = [
-      ..._entries.changeAll(book?.noting(moved) ?? moved),
-      ..._trash.changeEntries(trash?.noting(moved) ?? moved),
+    return [
+      ..._entries.changeAll(book.noting(moved)),
+      ..._trash.changeEntries(trash.noting(moved)),
       ..._recurring.renameCategory(from, to),
     ];
-    unit?.registerAllDirty(changed);
   }
 
   /// Changes a category's place, name, mark, colour or archive state; a
@@ -114,13 +125,15 @@ final class CategoryCommands {
     }
     next = CategoryRepository.trimmed(next);
     final renamed = next.name != name;
-    if (renamed) _renameCategory(name, next.name);
+    final unit = UnitOfWork();
+    if (renamed) _renameCategory(name, next.name, unit);
     // Whatever the edit built, it is still the category it was, in the
     // place it was dragged to.
     final kept = _categories.replace(renamed ? next.name : name, next)!;
     _context.changed(Topic.all);
     // Records are kept under the category's id, so a new name is one row.
-    _context.keep(WriteBatch(categories: [kept]));
+    unit.registerDirty(kept);
+    _context.keep(unit.batch);
   }
 
   /// Archives the category [name], or brings it back when [archived] is
@@ -177,7 +190,7 @@ final class CategoryCommands {
     final book = EntryImages();
     final trash = EntryImages();
     final unit = UnitOfWork();
-    _moveUses(from, into, unit, book, trash);
+    unit.registerAllDirty(_moveUses(from, into, book: book, trash: trash));
     final budget = _budgets.all.where((b) => b.category == from).firstOrNull;
     if (budget != null) {
       _budgets.remove(from);

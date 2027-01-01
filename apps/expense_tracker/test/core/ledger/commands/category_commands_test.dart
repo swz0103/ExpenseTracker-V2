@@ -284,4 +284,74 @@ void main() {
     // August is before 飲食 began: nothing allowed, no line.
     expect(s.allowance(b, 2026, 8), 0);
   });
+
+  group('an adjustment a book kept before its mark counts as neither '
+      'spending nor income', () {
+    Ledger old() => ledgerOf(
+      today: day(2026, 10, 4),
+      categories: [
+        Category(feeCategory, 'other', 0xFF111111),
+        Category(otherIncomeCategory, 'income', 0xFF222222, income: true),
+        Category('飲食', 'food', 0xFF333333),
+      ],
+      entries: [
+        entryOf(
+          'out',
+          day(2026, 10, 1),
+          EntryType.expense,
+          5000,
+          'bank',
+          category: feeCategory,
+          note: reconcileNote,
+        ),
+        entryOf(
+          'in',
+          day(2026, 10, 2),
+          EntryType.income,
+          7000,
+          'bank',
+          category: otherIncomeCategory,
+          note: reconcileNote,
+        ),
+      ],
+    );
+    (int, int) sums(Ledger l) =>
+        (l.reportService.expense(2026, 10), l.reportService.income(2026, 10));
+
+    test('after its category is renamed, as the store then keeps it', () {
+      final l = old();
+      expect(sums(l), (0, 0));
+      for (final (from, to) in [
+        (feeCategory, '雜項'),
+        (otherIncomeCategory, '雜收'),
+      ]) {
+        l.categoryCommands.updateCategory(
+          from,
+          l.category(from).copyWith(name: to),
+        );
+      }
+      expect(sums(l), (0, 0));
+      expect(
+        [for (final e in l.entries.all) (e.category, e.mark)],
+        [('雜項', EntryMark.reconciliation), ('雜收', EntryMark.reconciliation)],
+      );
+    });
+
+    test('after its category is merged into another, and the merge undone', () {
+      final l = old();
+      final merged =
+          l.categoryCommands.mergeCategory(feeCategory, '飲食') as Merged;
+      expect(l.entries.byId('out')!.category, '飲食');
+      expect(sums(l), (0, 0));
+      merged.undo();
+      expect(l.entries.byId('out')!.category, feeCategory);
+      expect(sums(l), (0, 0));
+    });
+
+    test('after many are put under another category', () {
+      final l = old();
+      l.entryCommands.recategorize([l.entries.byId('out')!], '飲食');
+      expect(sums(l), (0, 0));
+    });
+  });
 }

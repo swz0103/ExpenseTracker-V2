@@ -241,8 +241,9 @@ final class Entry {
   /// hold: an expense under [feeCategory] or an income under
   /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
   /// instalments. Those are not rewritten (no book step, nothing an older
-  /// app or a backup reads differently); an edit through the ledger marks
-  /// one ([EntryMark.reconciliation]), so its note is free from then on.
+  /// app or a backup reads differently) until their category changes,
+  /// renamed, merged or another: [withCategory] then marks them, as the
+  /// shape would no longer tell them.
   bool get isReconciliation => switch (mark) {
     EntryMark.reconciliation =>
       type == EntryType.expense || type == EntryType.income,
@@ -459,7 +460,9 @@ final class Entry {
   Entry withLabels({String? merchant, List<String>? tags}) =>
       _with(merchant: merchant, tags: tags);
 
-  /// This entry with [from], or its category, renamed to [name].
+  /// This entry with [from], or its category, renamed to [name]. One
+  /// told for a reconciliation by its shape, which names its category, is
+  /// marked as one: it stays neither spending nor income.
   Entry withCategory(String name, {String? from}) {
     // Parts that end up in the same category become one.
     final merged = <String, int>{};
@@ -468,9 +471,13 @@ final class Entry {
       merged[into] = (merged[into] ?? 0) + value;
     }
     final renamed = from == null || category == from ? name : category;
+    final marked = renamed != category && mark == null && isReconciliation
+        ? EntryMark.reconciliation
+        : mark;
     if (feeAs != null && feeAs == from) {
       return _with(
         category: renamed,
+        mark: marked,
         parts: merged.length < 2
             ? const []
             : [
@@ -481,6 +488,7 @@ final class Entry {
     }
     return _with(
       category: merged.length == 1 ? merged.keys.single : renamed,
+      mark: marked,
       parts: merged.length < 2
           ? const []
           : [for (final MapEntry(:key, :value) in merged.entries) (key, value)],

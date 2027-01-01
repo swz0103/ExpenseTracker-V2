@@ -491,6 +491,33 @@ void main() {
     expect(s.row('account', 'wallet'), isNotNull);
   });
 
+  test('an adjustment kept before its mark is kept with it once its '
+      'category is renamed, in the book and the trash', () async {
+    var ledger = await reopen();
+    Entry adjustment(String id) => Entry(
+      id: id,
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.expense,
+      amount: 5000,
+      account: 'cash',
+      category: feeCategory,
+      note: reconcileNote,
+    );
+    ledger.entryCommands.addAll(
+      [adjustment('kept'), adjustment('deleted')],
+      accounts: const [Account('cash', '現金', AccountKind.cash, 0)],
+    );
+    ledger.entryCommands.removeAll(['deleted']);
+    ledger.categoryCommands.updateCategory(
+      feeCategory,
+      ledger.category(feeCategory).copyWith(name: '雜項'),
+    );
+    ledger = await reopen(ledger);
+    expect(ledger.entries.byId('kept')!.mark, EntryMark.reconciliation);
+    expect(ledger.trash.all.single.entry.mark, EntryMark.reconciliation);
+    expect(ledger.reportService.expense(2026, 10), 0);
+  });
+
   test('a deleted entry is kept 30 days', () async {
     var ledger = await reopen();
     final cash = ledger.accounts.all.first;

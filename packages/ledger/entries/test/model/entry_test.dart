@@ -381,4 +381,35 @@ void main() {
     expect(reward.isReconciliation, isFalse);
     expect(reward.earning, 700);
   });
+
+  test('an adjustment told by its shape takes the mark as its category '
+      'changes, so it stays neither spending nor income', () {
+    Entry unmarked(EntryType type, String category) => Entry(
+      id: 'r',
+      date: _day,
+      type: type,
+      amount: 5000,
+      account: 'cash',
+      category: category,
+      note: reconcileNote,
+    );
+    for (final e in [
+      unmarked(EntryType.expense, feeCategory),
+      unmarked(EntryType.income, otherIncomeCategory),
+    ]) {
+      expect((e.mark, e.isReconciliation), (null, true));
+      for (final moved in [
+        e.withCategory('雜項', from: e.category),
+        e.withCategory('雜項'),
+      ]) {
+        expect((moved.category, moved.mark), ('雜項', EntryMark.reconciliation));
+        expect((moved.spending, moved.earning), (0, 0));
+      }
+      // Another category renamed leaves it as it was.
+      expect(e.withCategory('食', from: '餐飲').mark, isNull);
+    }
+    // Spending under the same note in a category of its own is spending.
+    final own = unmarked(EntryType.expense, '餐飲').withCategory('食');
+    expect((own.mark, own.spending), (null, 5000));
+  });
 }
