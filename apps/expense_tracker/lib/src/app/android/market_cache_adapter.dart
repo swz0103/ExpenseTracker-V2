@@ -58,6 +58,14 @@ final class CachedMarketTransport implements MarketTransport {
   /// the closes coming while the app stays closed that long.
   static const toldSessions = 8;
 
+  /// How long a list may grow, as a share of the most that is read
+  /// ([marketResponseLimit]), before the error log says so: while it is
+  /// still read, as past the cap all its closes stop at once.
+  static const notedShare = 0.7;
+
+  /// The lists said to be near the cap this run, each once.
+  final _large = <String>{};
+
   /// The job's half-written copy is `.worker.part` (`MarketWorker.kt`);
   /// the app's has its own name, so the two never write into one file.
   static const _partSuffix = '.app.part';
@@ -148,7 +156,7 @@ final class CachedMarketTransport implements MarketTransport {
     try {
       if (file.existsSync() &&
           fresh(uri, file.lastModifiedSync(), of: _dayIn(file))) {
-        return MarketResponse(200, await file.readAsString());
+        return _sized(uri, MarketResponse(200, await file.readAsString()));
       }
     } on FileSystemException catch (error, stack) {
       // Read from the network instead.
@@ -166,7 +174,20 @@ final class CachedMarketTransport implements MarketTransport {
         ErrorLog.instance.record(ErrorSteps.marketCache, error, stack);
       }
     }
-    return response;
+    return _sized(uri, response);
+  }
+
+  /// [reply], noting in the error log when it nears the cap ([notedShare]).
+  MarketResponse _sized(Uri uri, MarketResponse reply) {
+    if (reply.body.length <= marketResponseLimit * notedShare) return reply;
+    for (final MapEntry(key: name, :value) in kept.entries) {
+      if (value != uri || !_large.add(name)) continue;
+      ErrorLog.instance.record(
+        ErrorSteps.marketCache,
+        '$name near the size cap',
+      );
+    }
+    return reply;
   }
 }
 

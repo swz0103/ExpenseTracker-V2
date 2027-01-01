@@ -7,12 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';
 
 final class _Network implements MarketTransport {
+  _Network([this.body = '[]']);
+
+  final String body;
   var asked = 0;
 
   @override
   Future<MarketResponse> get(Uri uri) async {
     asked++;
-    return const MarketResponse(200, '[]');
+    return MarketResponse(200, body);
   }
 }
 
@@ -223,6 +226,31 @@ void main() {
     expect(job.readAsStringSync(), 'half');
     expect(File('${dir.path}/twse.txt').readAsStringSync(), '[]');
     expect(File('${dir.path}/twse.txt.app.part').existsSync(), isFalse);
+  });
+
+  test('a list nearing the size no longer read is noted once a run, while '
+      'it still reads', () async {
+    final now = DateTime.utc(2026, 11, 16, 8);
+    Future<List<String>> noted(int length) async {
+      ErrorLog.instance.clear();
+      final list = '[{"Date":"1151116"}]'.padRight(length);
+      final cache = CachedMarketTransport(
+        _Network(list),
+        dir,
+        clock: () => now,
+      );
+      // From the network, then twice from the phone.
+      for (var read = 0; read < 3; read++) {
+        final reply = await cache.get(MarketDataGateway.tpexUri);
+        expect(reply.body, hasLength(length));
+      }
+      File('${dir.path}/tpex.txt').deleteSync();
+      return [for (final (_, text) in ErrorLog.instance.entries) text];
+    }
+
+    // 16 x 1024 x 1024 x 0.7 = 11,744,051.2 characters.
+    expect(await noted(11744051), isEmpty);
+    expect(await noted(11744052), ['行情快取：String: tpex near the size cap']);
   });
 
   test('the rates are kept six hours', () {

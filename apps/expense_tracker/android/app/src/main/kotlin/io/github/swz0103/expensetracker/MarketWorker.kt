@@ -100,7 +100,7 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
 /** The cache's rules, kept apart from Android to be tested. */
 internal object MarketCache {
     /** The same cap as the app's transport (`marketResponseLimit`), in bytes as it counts it. */
-    const val LIMIT = 8 * 1024 * 1024
+    const val LIMIT = 16 * 1024 * 1024
 
     /**
      * How long the job waits for a connection to open, and for the next

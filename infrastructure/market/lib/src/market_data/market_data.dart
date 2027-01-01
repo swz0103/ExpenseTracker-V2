@@ -50,12 +50,15 @@ abstract interface class MarketTransport {
 }
 
 /// Largest response body accepted, in UTF-8 bytes as it comes over the
-/// network: the transport stops reading past it. TPEx's daily snapshot is
-/// over 2 MiB. The gateway checks the decoded text against the same
+/// network, unpacked: the transport stops reading past it. TPEx's daily
+/// snapshot was 5.1 MiB at the end of 2026, nine rows in ten of warrants,
+/// whose number comes and goes with the market: the cap leaves three times
+/// that, as a list past it leaves every stock of TPEx's without a close.
+/// The gateway checks the decoded text against the same
 /// number in UTF-16 code units (`String.length`), which is never more than
 /// its UTF-8 bytes: it refuses nothing the transport let through, and still
 /// caps a transport that does not count bytes.
-const marketResponseLimit = 8 * 1024 * 1024;
+const marketResponseLimit = 16 * 1024 * 1024;
 
 /// The exchanges whose closes are read: TWSE (listed) and TPEx (over the
 /// counter).
@@ -123,7 +126,8 @@ final class MarketDataGateway {
   /// How long a day list's or the day's rates' whole reply is waited for
   /// before the request counts as failed: a source that sends a little
   /// at a time does not hold the request open for minutes. TPEx's list is
-  /// over 2 MiB, so this leaves room for about 20 KB/s.
+  /// over 5 MiB, sent packed in under half a MiB, so this leaves room for
+  /// about 4 KB/s.
   static const defaultListDeadline = Duration(minutes: 2);
 
   /// TWSE's answer to a month with no trade of the stock: the one

@@ -72,6 +72,28 @@ void main() {
     );
   });
 
+  test('a list much larger than TPEx\'s at the end of 2026 is read, and '
+      'one past the cap is not', () async {
+    // TPEx's list of 2026-12-31 was 5,337,179 bytes, mostly of warrants,
+    // whose number comes and goes: 9,000,000 is 1.7 times that.
+    expect(marketResponseLimit, 16777216);
+    Future<MarketState> read(int length) async {
+      final market = gateway(
+        FakeTransport(
+          (_) async => MarketResponse(200, tpexRows.padRight(length)),
+        ),
+      );
+      final found = await market.stockClose(
+        instrument('6488', market: Exchange.tpex),
+      );
+      return found.state;
+    }
+
+    expect(await read(9000000), MarketState.available);
+    expect(await read(16777216), MarketState.available);
+    expect(await read(16777217), MarketState.failed);
+  });
+
   test('TWSE and TPEx closes are exact and share one snapshot each', () async {
     String rows(Uri uri) =>
         uri == MarketDataGateway.twseUri ? twseRows : tpexRows;
