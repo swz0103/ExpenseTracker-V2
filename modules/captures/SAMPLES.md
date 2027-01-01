@@ -17,6 +17,25 @@
   - 分類：跟商家上次用的一樣；沒有上次就猜訂閱服務
 - 還缺的樣本：國外刷卡／外幣、退款或取消、分期、預借現金、行動支付綁卡（Apple/Google Pay 字樣）
 
+## 每一種信：是不是寄件人自己寄的
+
+- Gmail 收到信時做檢查（DMARC），結果寫在信最上面的 `Authentication-Results`，寫法照 RFC 8601。通過時像這樣（編的）：
+
+  ```text
+  mx.google.com;
+         dkim=pass header.i=@bank.example header.s=s1 header.b="Ab/1cDeF";
+         spf=pass (google.com: domain of a@bank.example designates 192.0.2.1 as permitted sender) smtp.mailfrom=a@bank.example;
+         dmarc=pass (p=QUARANTINE sp=QUARANTINE dis=NONE) header.from=bank.example
+  ```
+
+- 規則：
+  - 只看最上面那一則，而且要是 `mx.google.com` 寫的；下面的可能是跟著信一起來的
+  - 要剛好一個 `dmarc`，是 `pass`，`header.from` 是寄件地址的網域或它的上一層
+  - 寄件地址是 `From` 裡角括號的那個，名稱裡寫的不算；括號裡的註解、引號裡的字都不當結果
+  - 沒通過的不丟掉：照讀，標「未驗證」
+- 兩個寄件網域都公布了 DMARC 規則（2027-01-01 查），所以真信應該會有結果
+- 還缺的樣本：真信的這一行（四種信都還沒看過）
+
 ## 2. 國泰世華 消費彙整通知（Gmail，看過 9 封、25 筆）
 
 - 寄件人 `service@pxbillrc01.cathaybk.com.tw`（前面像是機器名稱，所以只比對 `cathaybk.com.tw`）；標題「國泰世華銀行消費彙整通知（請勿直接回覆）」

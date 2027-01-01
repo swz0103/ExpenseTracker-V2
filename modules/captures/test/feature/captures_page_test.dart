@@ -100,6 +100,23 @@ void main() {
     expect(find.text('入帳 1 筆 · 75'), findsOneWidget);
   });
 
+  testWidgets("one in a mail that may not be the bank's starts unticked and "
+      'says so', (tester) async {
+    await show(
+      tester,
+      FakeBook([
+        captureOf('a', unverified: true),
+        captureOf('b', amount: 1200),
+        captureOf('c', amount: 0, text: '退款 75 元', unverified: true),
+      ]),
+    );
+    expect(find.textContaining('未驗證', findRichText: true), findsNWidgets(2));
+    expect(find.text('未驗證 · 退款 75 元'), findsOneWidget);
+    expect(find.text('入帳 1 筆 · 1,200'), findsOneWidget);
+    await tap(tester, tickOf('a'));
+    expect(find.text('入帳 2 筆 · 1,275'), findsOneWidget);
+  });
+
   testWidgets('a tap opens it in 記一筆, or the entry it already is', (
     tester,
   ) async {

@@ -149,6 +149,50 @@ void main() {
     expect(not.at, DateTime.utc(2026, 12, 21));
   });
 
+  test("all of a mail that may not be the bank's says so, and is read as any "
+      'other', () {
+    final read = purchasesIn(
+      cathayMail([
+        ('1234', [bought(), bought(amount: r'US$12.99')]),
+      ], verified: false),
+    );
+    expect(
+      [for (final c in read) (c.amount, c.unverified)],
+      [(160, true), (0, true)],
+    );
+    final own = purchasesIn(
+      cathayMail([
+        ('1234', [bought()]),
+      ]),
+    );
+    expect(own.single.unverified, isFalse);
+    expect(
+      purchasesIn(cathayMail([], verified: false)).single.unverified,
+      isTrue,
+    );
+  });
+
+  test('no more than five hundred are taken of one mail, the rest told of in '
+      'one line', () {
+    List<Capture> of(int count) =>
+        purchasesIn(cathayMail([('1234', List.filled(count, bought()))]));
+    expect(of(500).map((c) => c.text), everyElement(isNull));
+    final read = of(1700);
+    expect(read, hasLength(501));
+    expect({for (final c in read) c.id}, hasLength(501));
+    expect((read.last.text, read.last.amount), ('這封信還有 1,200 筆沒列出', 0));
+  });
+
+  test('words longer than any shop has are kept by their beginning', () {
+    final read = purchasesIn(
+      cathayMail([
+        ('1234', [bought(shop: '早' * 501), bought(shop: '早' * 500)]),
+      ]),
+    );
+    expect((read.first.amount, read.first.text?.length), (0, 500));
+    expect((read.last.amount, read.last.merchant), (160, '早' * 500));
+  });
+
   test("the mail of a purchase is told by its source, no other reader's", () {
     expect(reader.mailOf(const CaptureSource('m1.12', 'cathayMail')), 'm1');
     expect(reader.mailOf(const CaptureSource('m1.12', 'cathay')), isNull);
@@ -265,6 +309,22 @@ void main() {
       expect((read.single.id, read.single.merchant), ('b1.1', '測試書店'));
       expect(read.single.sources, [const CaptureSource('b1.1', 'cathayBill')]);
       expect(bank.mailOf(read.single.sources.single), 'b1');
+    });
+
+    test('of more lines than are taken is told of by how many are left', () {
+      final read = bank.purchasesIn(
+        billMail(
+          billPdf(
+            billPages([
+              for (var i = 1; i <= 520; i++) billRow('12/05', '早餐店', '$i'),
+            ], total: '1'),
+          ),
+        ),
+        desk(password: 'A123456789'),
+      )!;
+      expect(read, hasLength(501));
+      expect(read[499].amount, 500);
+      expect(read.last.text, '這封信還有 20 筆沒列出');
     });
 
     test('stays shut without its password', () {

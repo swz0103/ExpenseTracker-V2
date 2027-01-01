@@ -57,13 +57,18 @@ final class CaptureIntake implements SelfBooking {
   }
 
   /// [heard] without the e-invoices the book has by their numbers, scanned,
-  /// imported or told of by another mail.
+  /// imported or told of by another mail; but one that may not be the
+  /// ministry's does not stand for one that is.
   static List<Capture> _unrecorded(Ledger ledger, List<Capture> heard) {
-    final known = {for (final c in ledger.captures.all) ?_numberOf(c)};
+    final known = {
+      for (final c in ledger.captures.all)
+        if (_numberOf(c) case final number?) (number, unverified: c.unverified),
+    };
     bool isNew(Capture c) => switch (_numberOf(c)) {
       null => true,
       final number =>
-        !known.contains(number) &&
+        !known.contains((number, unverified: false)) &&
+            !(c.unverified && known.contains((number, unverified: true))) &&
             !hasInvoice(
               ledger.entries.inMonth,
               dayOf(c.at),

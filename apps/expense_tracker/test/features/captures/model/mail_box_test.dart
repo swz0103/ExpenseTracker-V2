@@ -125,11 +125,34 @@ void main() {
         ],
       });
       expect(mail.id, 'm/1');
-      expect(mail.from, 'card@bank.example');
+      expect((mail.from, mail.verified), ('card@bank.example', false));
       expect(mail.subject, '消費通知');
       // The clock on the wall, in UTC as every day of the book is.
       expect(mail.at, DateTime.utc(2026, 12, 20, 10, 24));
       expect(mail.text, '金額 75 元');
+    });
+
+    test("is its sender's own when Gmail says so over it", () async {
+      for (final (results, verified) in [
+        (['mx.google.com; dmarc=pass header.from=bank.example'], true),
+        (
+          [
+            'mx.google.com; dmarc=fail header.from=bank.example',
+            'mx.google.com; dmarc=pass header.from=bank.example',
+          ],
+          false,
+        ),
+      ]) {
+        final mail = await open({
+          'mimeType': 'text/plain',
+          'headers': [
+            for (final result in results)
+              {'name': 'Authentication-Results', 'value': result},
+            {'name': 'From', 'value': '某銀行 <card@bank.example>'},
+          ],
+        });
+        expect(mail.verified, verified, reason: '$results');
+      }
     });
 
     test('the words of its page where it has no plain ones', () async {

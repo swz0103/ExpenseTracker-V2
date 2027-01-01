@@ -124,19 +124,33 @@ enum MailReader {
   /// it ([mailOf]), read with [desk]. One in words not known, such as a
   /// refund, is not guessed at: its own words are kept ([Capture.text]) for
   /// the person to read; and of a mail with none that is known, its
-  /// subject. Null when its file stayed shut: the password is not its.
+  /// subject. Each says so when the mail may not be its sender's
+  /// ([Capture.unverified]). Null when its file stayed shut: the password
+  /// is not its.
   List<Capture>? purchasesIn(Mail mail, MailDesk desk) {
     try {
-      return _read(this, mail, desk) ?? [_unread(mail, 0, mail.subject)];
+      final read = _read(this, mail, desk) ?? [_unread(mail, 0, mail.subject)];
+      return mail.verified ? read : [for (final c in read) c.asUnverified()];
     } on WrongPassword {
       // Told by the null: the person is asked for it again.
       return null;
     }
   }
 
+  /// The most purchases taken from one mail: more than the e-invoices of a
+  /// month, the most any of them has.
+  static const most = 500;
+
   List<Capture> _all(Mail mail, List<_Told> told) => [
-    for (final (i, one) in told.indexed)
+    for (final (i, one) in told.take(most).indexed)
       _purchase(mail, i, one) ?? _unread(mail, i, one.words),
+    ..._over(mail, told.length),
+  ];
+
+  /// What stands for those of the [count] purchases of [mail] past [most],
+  /// for the person to look at there.
+  List<Capture> _over(Mail mail, int count) => [
+    if (count > most) _unread(mail, most, CaptureWords.mailOver(count - most)),
   ];
 
   /// What stands for the mail [id], found and opened on [day], when it came
@@ -157,6 +171,13 @@ enum MailReader {
   Capture? _purchase(Mail mail, int place, _Told told) {
     final _Told(:amount, :at) = told;
     if (amount == null || at == null) return null;
+    if ([
+      told.shop,
+      told.kind,
+      ?told.invoice,
+    ].any((words) => words.length > mostSaid)) {
+      return null;
+    }
     final source = _source(mail, place);
     final read = Capture(
       id: source.id,
@@ -178,7 +199,7 @@ enum MailReader {
       amount: 0,
       at: mail.at,
       merchant: '',
-      text: text,
+      text: cutShort(text),
       sources: [source],
     );
   }
@@ -317,11 +338,16 @@ List<Capture>? _bill(MailReader reader, Mail mail, MailDesk desk) {
     return null;
   }
   if (bill == null) return null;
-  return newOn(
-    bill,
-    desk.book,
-    source: (place) => reader._source(mail, place),
-    sent: mail.at,
-    found: desk.onBill,
-  );
+  final CardBill(:lines, :off) = bill;
+  final all = lines.length <= MailReader.most;
+  return [
+    ...newOn(
+      all ? bill : (lines: lines.take(MailReader.most).toList(), off: null),
+      desk.book,
+      source: (place) => reader._source(mail, place),
+      sent: mail.at,
+      found: desk.onBill,
+    ),
+    ...reader._over(mail, lines.length),
+  ];
 }

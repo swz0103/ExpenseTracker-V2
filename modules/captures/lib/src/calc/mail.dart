@@ -1,5 +1,6 @@
-/// A mail as its sender wrote it: who it is [from] (the address alone, in
-/// small letters), when it came ([at], the clock on the wall, in UTC as
+/// A mail as its sender wrote it: who it says it is [from] (the address
+/// alone, in small letters) and whether that was [verified] (`senderOf`),
+/// when it came ([at], the clock on the wall, in UTC as
 /// every day of the book is), its [subject], its [text], without the page
 /// it was laid out as, and the [file] sent along, where it is that one is
 /// read. Its [id] is the same however often it is read.
@@ -9,24 +10,28 @@ final class Mail {
     required this.from,
     required this.at,
     required this.subject,
+    this.verified = false,
     this.text = '',
     this.file = const [],
   });
 
   final String id;
   final String from;
+  final bool verified;
   final DateTime at;
   final String subject;
   final String text;
   final List<int> file;
 }
 
-/// The address in a mail's `From`, such as `某銀行 <Card@Bank.example>`, in
-/// small letters; one written alone is itself.
-String mailAddress(String from) =>
-    (_bracketed.firstMatch(from)?[1] ?? from).trim().toLowerCase();
+/// The most letters kept of what a mail says of one purchase, as of a
+/// notice: no shop's name and no list of things bought takes as many.
+const mostSaid = 500;
 
-final _bracketed = RegExp('<([^<>]*)>');
+/// [words], or as much of its beginning as is kept ([mostSaid]).
+String cutShort(String words) => words.length <= mostSaid
+    ? words
+    : String.fromCharCodes(words.runes.take(mostSaid));
 
 /// The words of a mail laid out as the page [html]: a line for each
 /// paragraph and each row of a table, its cells a tab apart, one left

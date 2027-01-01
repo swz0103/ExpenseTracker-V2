@@ -179,6 +179,7 @@ void main() {
           kind: 'k',
           invoice: 'i',
           text: 't',
+          unverified: true,
           sources: const [CaptureSource('c', 'bank')],
           state: CaptureState.booked,
         ),

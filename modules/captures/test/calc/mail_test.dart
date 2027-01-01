@@ -2,11 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart';
 
 void main() {
-  test('the address of a sender, with or without a name', () {
-    expect(mailAddress('某銀行 <Card@Bank.Example>'), 'card@bank.example');
-    expect(mailAddress('"A <b>" <c@d.example>'), 'b');
-    expect(mailAddress(' Card@Bank.example '), 'card@bank.example');
-    expect(mailAddress(''), '');
+  test('of long words only the beginning is kept, no letter cut in two', () {
+    expect(cutShort('早' * 500), '早' * 500);
+    expect(cutShort('早' * 501), '早' * 500);
+    expect(cutShort('😀' * 501), '😀' * 500);
   });
 
   group('the words of a page', () {

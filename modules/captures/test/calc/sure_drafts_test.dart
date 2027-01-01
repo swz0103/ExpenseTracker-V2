@@ -37,6 +37,10 @@ void main() {
     }
   });
 
+  test("one in a mail that may not be the bank's is asked about", () {
+    expect(sure(FakeBook([captureOf('a', unverified: true)])), isEmpty);
+  });
+
   test('one the book may have, written by hand up to three days off, is '
       'asked about', () {
     // The purchase is of the 20th.

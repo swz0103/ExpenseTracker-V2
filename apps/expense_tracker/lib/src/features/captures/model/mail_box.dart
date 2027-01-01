@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_captures/ledger_captures.dart'
-    show Mail, mailAddress, textOfPage;
+    show Mail, MailHeader, senderOf, textOfPage;
 
 import '../../../core/diagnostics/app_fault.dart';
 import '../../../core/diagnostics/error_log.dart';
@@ -155,11 +155,19 @@ final class MailBox {
         'a mail without a body',
       );
     }
+    final headers = _headersOf(page);
+    final sender = senderOf(headers);
     return Mail(
       id: id,
-      from: mailAddress(_header(page, 'from')),
+      from: sender.address,
+      verified: sender.verified,
       at: dayOf(at).add(Duration(hours: at.hour, minutes: at.minute)),
-      subject: _header(page, 'subject'),
+      subject:
+          headers
+              .where((h) => h.name.toLowerCase() == 'subject')
+              .firstOrNull
+              ?.value ??
+          '',
       text: file == null ? _wordsOf(page) : '',
       file: file == null ? const [] : await _fileOf(id, page, file),
     );
@@ -208,12 +216,12 @@ final class MailBox {
     }
   }
 
-  static String _header(JsonFields part, String name) =>
-      [
-        for (final h in part.objects('headers') ?? const <JsonFields>[])
-          if (h.text('name')?.toLowerCase() == name) h.text('value') ?? '',
-      ].firstOrNull ??
-      '';
+  /// The headers of a mail's [payload] as they stand over it, the topmost
+  /// first.
+  static List<MailHeader> _headersOf(JsonFields payload) => [
+    for (final h in payload.objects('headers') ?? const <JsonFields>[])
+      (name: h.text('name') ?? '', value: h.text('value') ?? ''),
+  ];
 
   /// What the mail says: its plain words, or, where its sender gave none,
   /// those of its page.

@@ -57,6 +57,22 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('what is to be looked at first is said, and read out', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      FakeBook([captureOf('a', unverified: true)], [written('e')]),
+    );
+    expect(
+      find.textContaining('未驗證 · 像是記過了', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('，未驗證，像是記過了\$')), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('digits of no card ask which card it is', (tester) async {
     await show(tester, FakeBook([captureOf('a', lastFour: '5678')]));
     expect(find.text('末四碼 5678'), findsOneWidget);

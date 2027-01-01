@@ -12,11 +12,13 @@ import 'mail_reader.dart';
 /// written by hand, nor told of from elsewhere, in the days about it, nor
 /// taken by something repeating. Any other waits for the person, as all do
 /// with that turned off; an e-invoice always, as it never says what paid,
-/// and a line of a bill, as nothing told of it on the day.
+/// a line of a bill, as nothing told of it on the day, and one told of in a
+/// mail that may not be the bank's.
 List<CaptureDraft> sureOf(CapturesBook book, Set<String> heard) => [
   for (final draft in draftsOf(book))
     if (heard.contains(draft.capture.id) &&
         draft.ready &&
+        !draft.capture.unverified &&
         MailReader.of(draft.capture) != MailReader.cathayBill &&
         draft.capture.invoice == null &&
         book.knows(draft.entry.merchant) &&

@@ -35,6 +35,7 @@ void hearDemoNotices(Ledger ledger) {
           from: '',
           at: DateTime.utc(2026, 10, 2, 10),
           subject: '',
+          verified: true,
           file: utf8.encode(DemoInvoiceMailWords.file()),
         ),
         (

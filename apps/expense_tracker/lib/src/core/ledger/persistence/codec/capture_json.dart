@@ -14,6 +14,7 @@ Map<String, Object?> captureToJson(Capture c) => {
   'kind': ?c.kind,
   'invoice': ?c.invoice,
   'text': ?c.text,
+  if (c.unverified) 'unverified': true,
   'sources': [
     for (final s in c.sources) {'id': s.id, 'from': s.from},
   ],
@@ -41,6 +42,7 @@ Capture captureFromJson(Map<String, Object?> json) => readRecord(() {
     kind: wordsOrNone(json, 'kind'),
     invoice: wordsOrNone(json, 'invoice'),
     text: wordsOrNone(json, 'text'),
+    unverified: json['unverified'] == true,
     sources: List.unmodifiable(sources),
     state: switch (wordsOrNone(json, 'state')) {
       null => CaptureState.waiting,

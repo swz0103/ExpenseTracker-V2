@@ -1116,6 +1116,16 @@ items:
       - apps/expense_tracker/test/core/messages/native_messages_test.dart
       - apps/expense_tracker/test/scenarios/app/widget_words_test.dart
       - apps/expense_tracker/test/rules/kotlin_literals_test.dart
+  - id: mail-sender
+    what: 一封信是誰寄的、有沒有通過驗證
+    layer: ledger
+    owner:
+      - modules/captures/lib/src/calc/mail_sender.dart
+    target: modules/captures/lib/src/calc/
+    status: owned
+    guard:
+      - modules/captures/test/calc/mail_sender_test.dart
+      - apps/expense_tracker/test/app/mail_book_test.dart
   # A card has a number of its own and one for each phone it pays with, so
   # two different last fours can be one card (review of 2026-12, A1, A2).
   - id: same-card

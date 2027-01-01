@@ -20,7 +20,8 @@ import 'quiet_row.dart';
 
 /// 通知匣: the purchases read from outside the book, a card at a time,
 /// ticked and booked in one go. A tap on one opens it in 記一筆 to change
-/// it first. One the book seems to have already is left unticked.
+/// it first. One the book seems to have already is left unticked, and so
+/// is one in a mail that may not be from who it says.
 class CapturesPage extends StatefulWidget {
   const CapturesPage({super.key, required this.scope});
 
@@ -45,7 +46,8 @@ class _CapturesPageState extends State<CapturesPage> {
   final _whole = <String>{};
 
   bool _isTicked(CaptureDraft draft) =>
-      draft.ready && (_byHand[draft.capture.id] ?? !draft.like);
+      draft.ready &&
+      (_byHand[draft.capture.id] ?? !(draft.like || draft.capture.unverified));
 
   static String _nameOf(CaptureGroup group) => group.invoices
       ? CaptureWords.invoices

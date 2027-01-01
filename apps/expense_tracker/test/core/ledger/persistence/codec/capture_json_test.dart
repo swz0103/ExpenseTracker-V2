@@ -17,15 +17,16 @@ void main() {
       kind: '餐飲',
       invoice: '拿鐵 發票 AB12345678',
       text: '消費通知',
+      unverified: true,
       state: CaptureState.booked,
-    ).heardAs(captureOf('w', from: 'wallet'));
+    ).heardAs(captureOf('w', from: 'wallet', unverified: true));
     final back = captureFromJson(kept(whole));
     expect(kept(back), kept(whole));
     expect((back.at, back.state), (whole.at, CaptureState.booked));
     expect(back.sources, whole.sources);
     expect(
-      (back.kind, back.invoice, back.text),
-      ('餐飲', '拿鐵 發票 AB12345678', '消費通知'),
+      (back.kind, back.invoice, back.text, back.unverified),
+      ('餐飲', '拿鐵 發票 AB12345678', '消費通知', true),
     );
     expect(kept(whole).keys.toSet(), recordFields['capture']);
 
@@ -33,8 +34,8 @@ void main() {
     expect(kept(plain).keys, ['id', 'amount', 'day', 'minute', 'sources']);
     final read = captureFromJson(kept(plain));
     expect(
-      (read.merchant, read.lastFour, read.kind, read.state),
-      ('', null, null, CaptureState.waiting),
+      (read.merchant, read.lastFour, read.kind, read.unverified, read.state),
+      ('', null, null, false, CaptureState.waiting),
     );
   });
 

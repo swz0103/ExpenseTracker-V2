@@ -8,6 +8,7 @@ import '../model/mail_access.dart' show BillFound;
 import '../model/words.dart';
 import 'bill.dart';
 import 'capture_draft.dart';
+import 'mail.dart';
 
 /// What [bill] has that [book] does not: a purchase for each line no entry
 /// and no purchase heard of stands for, and one for all the fees of a kind,
@@ -31,13 +32,13 @@ List<Capture> newOn(
     amount: 0,
     at: sent,
     merchant: '',
-    text: text,
+    text: cutShort(text),
     sources: [source(place)],
   );
   final read = <int, Capture>{
     for (final (i, line) in lines.indexed)
       if ((line.amount, line.day) case (final amount?, final day?)
-          when amount > 0)
+          when amount > 0 && line.shop.length <= mostSaid)
         i: Capture(
           id: source(i).id,
           amount: amount,

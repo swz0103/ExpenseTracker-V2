@@ -118,6 +118,7 @@ const recordFields = <String, Set<String>>{
     'kind',
     'invoice',
     'text',
+    'unverified',
     'sources',
     'state',
   },

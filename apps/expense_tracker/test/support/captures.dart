@@ -12,6 +12,7 @@ Capture captureOf(
   String? kind,
   String? invoice,
   String? text,
+  bool unverified = false,
   CaptureState state = CaptureState.waiting,
 }) => Capture(
   id: id,
@@ -22,6 +23,7 @@ Capture captureOf(
   kind: kind,
   invoice: invoice,
   text: text,
+  unverified: unverified,
   sources: [CaptureSource(id, from)],
   state: state,
 );
@@ -32,11 +34,13 @@ Capture invoiced(
   DateTime at, {
   String number = 'AB12345678',
   int amount = 65,
+  bool unverified = false,
 }) => captureOf(
   id,
   amount: amount,
   at: at,
   lastFour: null,
   from: 'invoiceMail',
+  unverified: unverified,
   invoice: '拿鐵 發票 $number',
 );
