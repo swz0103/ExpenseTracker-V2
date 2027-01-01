@@ -10,6 +10,7 @@
 | 資料存在哪、哪些功能連網、怎麼刪 | [privacy.md](privacy.md) |
 | 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |
 | 不靠 App 怎麼打開備份 | [architecture/backup-format.md](architecture/backup-format.md) |
+| 打開以後，每個欄位是什麼意思 | [architecture/records.md](architecture/records.md) |
 
 ## 開發者
 

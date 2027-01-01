@@ -69,6 +69,7 @@ flowchart TB
 | [資料與外部來源](architecture/storage.md) | 資料放在哪裡、格式怎麼升級、收盤價與匯率從哪裡來 |
 | [備份與還原](architecture/backup.md) | 備份到哪些地方、留哪幾份、背景備份、還原 |
 | [備份檔的格式](architecture/backup-format.md) | 一份 `.etbk` 裡有什麼、怎麼不靠 App 打開 |
+| [帳本裡的每一種紀錄](architecture/records.md) | 每種紀錄的欄位、型別、單位，從哪一版開始有 |
 | [匯入](architecture/import.md) | CSV 的每一行怎麼對應帳本、怎麼找帳戶 |
 | [Android](android.md) | 權限、App 內更新、通知、小工具、解鎖 |
 
