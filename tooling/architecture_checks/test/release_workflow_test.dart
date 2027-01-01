@@ -803,6 +803,23 @@ void main() {
     expect(readme, contains('最近 30 天的每一版，至少 5 版'));
   });
 
+  test('the phone check 1.0.0 asks for each round is there, each item saying '
+      'what is to be seen', () {
+    expect(
+      read('docs/release.md'),
+      contains('照[手機實測清單](phone-checklist.md)走一次'),
+    );
+    final items = read('docs/phone-checklist.md')
+        .split('\n')
+        .where((line) => line.startsWith('- [ ] '))
+        .toList();
+    // Few enough to walk through in about twenty minutes.
+    expect(items.length, inInclusiveRange(10, 20));
+    for (final item in items) {
+      expect(item, matches(RegExp(r'^- \[ \] .+→ .+$')));
+    }
+  });
+
   test('SECURITY.md verifies the file as it is published', () {
     final security = read('SECURITY.md');
     expect(security, contains('gh attestation verify ExpenseTracker-<版號>.apk'));

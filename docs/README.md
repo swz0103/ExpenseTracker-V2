@@ -27,6 +27,7 @@
 | 想知道 | 看 |
 | --- | --- |
 | 發版、簽章與金鑰、Google 的設定與規定、分支保護 | [release.md](release.md) |
+| 定 1.0.0 前每一輪在手機上看什麼 | [phone-checklist.md](phone-checklist.md) |
 
 ## 每個套件的 README
 
