@@ -10,18 +10,20 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
+import '../calc/rate_line.dart';
 import '../model/words.dart';
 import 'rate_move.dart';
 
-/// A place's card: a postcard of it with its currency, what the sum is in
-/// it, and at the right how far it moved over the week. The [chosen] one,
+/// A place's card: a postcard of it with its currency, what one unit of it
+/// is worth, the very rate its 走勢 opens with, and at the right how far it
+/// moved over the week. The [chosen] one,
 /// which the two ends over the cards show, is the place at dusk, and says
 /// that a tap goes on to its line over time.
 class PlaceCard extends StatelessWidget {
   const PlaceCard({
     super.key,
     required this.code,
-    required this.amount,
+    required this.worth,
     required this.move,
     required this.chosen,
     required this.onTap,
@@ -30,8 +32,8 @@ class PlaceCard extends StatelessWidget {
 
   final String code;
 
-  /// What the sum is in it, or it in NT$; null for no rate.
-  final double? amount;
+  /// What one unit of it is worth in NT$; null for no rate.
+  final double? worth;
   final double? move;
   final bool chosen;
   final VoidCallback onTap;
@@ -60,7 +62,7 @@ class PlaceCard extends StatelessWidget {
   static double heightOf(BuildContext context, {bool under = false}) =>
       Space.s12 + (under ? 54 : 38) * textGrowth(context);
 
-  /// Whether the moves of [places], what the sum is in each and how far it
+  /// Whether the moves of [places], what each is worth and how far it
   /// moved, go under their figures on cards [width] wide: with large text,
   /// or where one beside its figure would shrink it too far, as on a small
   /// phone. All of them do then, so the cards are alike.
@@ -75,19 +77,20 @@ class PlaceCard extends StatelessWidget {
         if (move != null) RateMove.widthOf(context, move, TextSize.tiny),
     ];
     return !FigureFit(
-      [for (final (amount, _) in places) _shown(amount)],
+      [for (final (worth, _) in places) _shown(worth)],
       _figureStyle,
       across: _padding.horizontal + Space.s1 + moves.fold(0, math.max),
     ).within(context, width, scale: FigureScale.beside);
   }
 
-  static String _shown(double? amount) =>
-      amount == null ? '—' : RateWords.brieflyAmount(amount);
+  static String _shown(double? worth) =>
+      worth == null ? '—' : RateWords.rate(worth, RateScale.of(worth));
 
   @override
   Widget build(BuildContext context) {
     final colors = chosen ? SceneColors.chosen : SceneColors.plain;
     final name = currencyName(code);
+    final worth = this.worth;
     final moved = switch (move) {
       final move? => RateMove(
         move,
@@ -100,7 +103,7 @@ class PlaceCard extends StatelessWidget {
       child: TapArea(
         onTap: onTap,
         selected: chosen,
-        label: RateWords.spokenCard(name, amount, move),
+        label: RateWords.spokenCard(name, worth, move),
         // Chosen already, a tap opens its line over time.
         tapHint: chosen ? RateLineWords.title : null,
         child: SizedBox(
@@ -116,7 +119,9 @@ class PlaceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     OneLine(
-                      name,
+                      worth == null
+                          ? name
+                          : RateWords.named(name, RateScale.of(worth)),
                       style: TextStyle(
                         fontSize: TextSize.small,
                         fontWeight: FontWeight.w700,
@@ -144,14 +149,13 @@ class PlaceCard extends StatelessWidget {
     );
   }
 
-  /// What the sum is here, as high as a figure at its full size, so a long
-  /// one, made smaller, stands level with its neighbours.
+  /// The rate, as high as a figure at its full size, so a long one, made smaller, stands level with its neighbours.
   Widget _figure(BuildContext context, Color color) => SizedBox(
     height: drawnSize(context, TextSize.heading * _line),
     child: FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Text(_shown(amount), style: _figureStyle.copyWith(color: color)),
+      child: Text(_shown(worth), style: _figureStyle.copyWith(color: color)),
     ),
   );
 }

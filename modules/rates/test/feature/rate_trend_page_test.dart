@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_rates/ledger_rates.dart';
 import 'package:ledger_rates/src/feature/rate_trend_chart.dart';
+import 'package:ledger_rates/src/feature/place_card.dart';
 import 'package:ledger_rates/src/feature/rate_trend_page.dart';
+import 'package:ledger_rates/src/feature/rates_page.dart';
 
 import '../support/screen.dart';
 
@@ -29,7 +31,7 @@ void main() {
         scope: scopeOf(book, frame: frame, id: 'USD'),
       ),
     );
-    expect(book.did, ['year of USD']);
+    expect(book.did, ['year of USD', 'fetch']);
     expect(find.text('美元'), findsOneWidget);
     expect(find.text('32.32'), findsOneWidget);
     expect(find.byType(RateTrendChart), findsOneWidget);
@@ -71,6 +73,46 @@ void main() {
     expect(drawn().days.last, (next, 0.195));
   });
 
+  testWidgets('its card on 匯率, its head, the end of its line and what is '
+      'under both are of the same rate', (tester) async {
+    final at = DateTime(2026, 12, 26, 14, 5);
+    final now = latest.add(const Duration(days: 1));
+    final book = FakeBook(
+      year: yearOfRates(to: 0.203),
+      days: weekOfRates().withNow(
+        RatesOn(now, const {'JPY': 0.19712}, at: {'JPY': at.toUtc()}),
+      ),
+    );
+    const foot = '漲跌比上週 · 即匯站 12/26 14:05';
+    await onScreen(tester, RatesPage(scope: scopeOf(book)));
+    expect(
+      find.descendant(
+        of: find.byType(PlaceCard).first,
+        matching: find.text('0.1971'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(foot), findsOneWidget);
+
+    await onScreen(tester, RateTrendPage(scope: scopeOf(book, id: 'JPY')));
+    expect(find.text('0.1971'), findsOneWidget);
+    expect(find.text(foot), findsOneWidget);
+    final line = tester
+        .widget<RateTrendChart>(find.byType(RateTrendChart))
+        .year;
+    expect(line.days.last, (now, 0.19712));
+  });
+
+  testWidgets('come back to, it looks for the rate again', (tester) async {
+    final book = FakeBook(year: yearOfRates());
+    await onScreen(tester, RateTrendPage(scope: scopeOf(book)));
+    backToApp(tester);
+    expect(book.did, ['year of JPY', 'fetch', 'fetch']);
+    await onScreen(tester, const SizedBox());
+    backToApp(tester);
+    expect(book.did, hasLength(3), reason: 'closed, no more');
+  });
+
   testWidgets('a line of an earlier time says how far it goes', (tester) async {
     final year = yearOfRates();
     for (final old in [false, true]) {
@@ -94,7 +136,7 @@ void main() {
   ) async {
     final book = FakeBook(year: yearOfRates());
     await onScreen(tester, RateTrendPage(scope: scopeOf(book)));
-    expect(book.did, ['year of JPY']);
+    expect(book.did, ['year of JPY', 'fetch']);
   });
 
   testWidgets('while it is read the page waits; when it cannot be, it says '

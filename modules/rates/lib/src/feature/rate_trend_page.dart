@@ -10,12 +10,14 @@ import 'package:flutter/material.dart';
 import '../calc/rate_days.dart';
 import '../calc/rate_line.dart';
 import '../model/words.dart';
+import 'rate_foot.dart';
 import 'rate_trend_chart.dart';
 import 'rate_trend_head.dart';
 import 'rates_scope.dart';
 
-/// 走勢 of one currency: its postcard with today's rate over the line of
-/// the last year, which is read as the page opens.
+/// 走勢 of one currency: its postcard with the rate its card on 匯率 has,
+/// over the line of the last year, which is read as the page opens and
+/// ends on that very rate.
 class RateTrendPage extends StatefulWidget {
   const RateTrendPage({super.key, required this.scope});
 
@@ -47,10 +49,23 @@ class _RateTrendPageState extends State<RateTrendPage> {
     return _line = year.endingAs(days, _code);
   }
 
+  late final AppLifecycleListener _back;
+
   @override
   void initState() {
     super.initState();
+    _back = lookAgainOnReturn(scope.book);
     unawaited(_read());
+    // After this frame: this page is told of it too.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(scope.book.fetch());
+    });
+  }
+
+  @override
+  void dispose() {
+    _back.dispose();
+    super.dispose();
   }
 
   Future<void> _read() async {
@@ -87,13 +102,12 @@ class _RateTrendPageState extends State<RateTrendPage> {
           const SizedBox(height: Space.s4),
           if (year != null) ...[
             RateTrendChart(year: year),
+            const SizedBox(height: Space.s3),
+            RateFoot(days: days, code: _code),
             if (year.old)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.s3),
-                child: Sentence(
-                  RateLineWords.old(year.days.last.$1),
-                  style: mutedCaption,
-                ),
+              Sentence(
+                RateLineWords.old(_year!.days.last.$1),
+                style: mutedCaption,
               ),
           ] else
             SizedBox(

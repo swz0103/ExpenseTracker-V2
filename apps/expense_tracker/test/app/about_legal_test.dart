@@ -95,6 +95,7 @@ void main() {
       '證交所',
       '櫃買中心',
       'Frankfurter',
+      '即匯站',
       '期交所',
       '財政部',
       'GitHub',

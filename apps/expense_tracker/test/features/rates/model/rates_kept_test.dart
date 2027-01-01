@@ -18,7 +18,7 @@ void main() {
   test('what is written is read again', () {
     final kept = RatesKept()
       ..keep(
-        RateDays([
+        days: RateDays([
           RatesOn(thursday, {'JPY': 0.2041, 'USD': 32}),
           RatesOn(friday, {'JPY': 0.2042}),
         ]),
@@ -31,6 +31,54 @@ void main() {
     expect(again.days.worthOf('USD'), 32);
     expect(again.shown, ['USD', 'JPY']);
     expect((again.asked.code, again.asked.back), ('JPY', true));
+  });
+
+  test('the rates of the moment are kept beside the days\', with when they '
+      'were, and either is replaced alone', () {
+    final at = DateTime.utc(2026, 12, 25, 6, 15);
+    final kept = RatesKept()
+      ..keep(
+        days: RateDays([
+          RatesOn(friday, {'JPY': 0.2042, 'USD': 32}),
+        ]),
+      )
+      ..keep(now: RatesOn(friday, {'JPY': 0.203}, at: {'JPY': at}));
+    for (final of in [kept, read(kept.plainFields)]) {
+      expect(of.days.worthOf('JPY'), 0.203);
+      expect(of.days.whenOf('JPY'), (day: friday, at: at));
+      expect(of.days.worthOf('USD'), 32);
+      // The days as they were downloaded, not with the moment's in them.
+      expect(of.plainFields['rateDays'], {
+        '2026-12-25': {'JPY': 0.2042, 'USD': 32},
+      });
+    }
+    kept.keep(
+      days: RateDays([
+        RatesOn(friday, {'JPY': 0.2044, 'USD': 33}),
+      ]),
+    );
+    expect(kept.days.worthOf('JPY'), 0.203);
+    expect(kept.days.worthOf('USD'), 33);
+
+    // A moment that does not read costs only itself.
+    final rate = {
+      '2026-12-25': {'JPY': 0.203},
+    };
+    for (final (now, times, whole) in [
+      ('gone', 'gone', false),
+      (rate, 'gone', true),
+      (rate, {'JPY': 'noon'}, true),
+    ]) {
+      final again = read({
+        'rateDays': {
+          '2026-12-25': {'JPY': 0.2042},
+        },
+        'rateNow': now,
+        'rateNowAt': times,
+      });
+      expect(again.days.worthOf('JPY'), whole ? 0.203 : 0.2042);
+      expect(again.days.whenOf('JPY'), (day: friday, at: null));
+    }
   });
 
   test('the sum is never written: the file is plain', () {
@@ -84,7 +132,7 @@ void main() {
       ..show(['JPY'])
       ..ask(const Exchange(code: 'JPY', hundredths: 100))
       ..keep(
-        RateDays([
+        days: RateDays([
           RatesOn(friday, {'JPY': 0.2}),
         ]),
       );

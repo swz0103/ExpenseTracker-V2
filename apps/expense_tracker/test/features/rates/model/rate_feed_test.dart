@@ -41,32 +41,70 @@ void main() {
     expect((feed.busy, feed.problem), (false, null));
     expect(port.asked.single.$1, DateTime.utc(2026, 12, 15));
     expect(port.asked.single.$2, RatePlaces.all);
-    expect(feed.kept.days.worthOf('JPY'), 0.2);
+    // The yen's of the moment; the dollar's of the day, as it has none.
+    expect(feed.kept.days.worthOf('JPY'), 0.199);
+    expect(feed.kept.days.whenOf('JPY'), (day: today, at: FakeRatePort.at));
+    expect(feed.kept.days.worthOf('USD'), 32);
   });
 
-  test('is asked for again an hour later, or outright', () async {
-    await feed.refresh();
-    await feed.refresh();
-    expect(port.asked, hasLength(1));
-    await feed.refresh(force: true);
-    expect(port.asked, hasLength(2));
-    now = now.add(RateFeed.tryAgainAfter);
-    await feed.refresh();
-    expect(port.asked, hasLength(3));
+  test('those of the moment are asked for each time the page is opened a '
+      'while later, the days\' once an hour or on another day; both '
+      'outright', () async {
+    Future<(int, int)> after(Duration wait, {bool force = false}) async {
+      now = now.add(wait);
+      await feed.refresh(force: force);
+      return (port.nowAsked, port.asked.length);
+    }
+
+    expect(await after(Duration.zero), (1, 1));
+    expect(await after(const Duration(minutes: 1)), (1, 1));
+    port.moment = {'JPY': 0.198};
+    expect(await after(const Duration(minutes: 1)), (2, 1));
+    expect(feed.kept.days.worthOf('JPY'), 0.198);
+    expect(await after(Duration.zero, force: true), (3, 2));
+    expect(await after(const Duration(minutes: 59)), (4, 2));
+    expect(await after(const Duration(minutes: 2)), (5, 3));
+    today = DateTime.utc(2026, 12, 26);
+    expect(await after(const Duration(minutes: 2)), (6, 4));
+    expect(feed.kept.days.asOf, today);
   });
+
+  test(
+    'without the rates of the moment the days\' stand in, and it says '
+    'so; without the days\' those of the moment do, and all is well',
+    () async {
+      port.nowError = const SocketException('no network');
+      await feed.refresh();
+      expect((feed.problem, feed.failed), (RateMessages.notNow, false));
+      expect(feed.kept.days.worthOf('JPY'), 0.2);
+      expect(feed.kept.days.whenOf('JPY'), (day: today, at: null));
+      expect(ErrorLog.instance.entries.first.$2, contains(RateMessages.now));
+      // The days stand, so it is still only the moment's that are missing.
+      now = now.add(RateFeed.tryAgainAfter);
+      await feed.refresh();
+      expect(feed.problem, RateMessages.notNow);
+
+      port
+        ..nowError = null
+        ..error = const SocketException('no network');
+      await feed.refresh(force: true);
+      expect(feed.problem, isNull);
+      expect(feed.kept.days.worthOf('JPY'), 0.199);
+    },
+  );
 
   test('without a connection it says so, and that those kept are of the '
       'last time when there are any', () async {
-    port.error = const SocketException('no network');
+    port.error = port.nowError = const SocketException('no network');
     await feed.refresh();
     expect(feed.problem, SyncJob.offline);
 
-    port.error = null;
+    port.error = port.nowError = null;
     await feed.refresh(force: true);
-    port.error = const SocketException('no network');
+    port.error = port.nowError = const SocketException('no network');
     await feed.refresh(force: true);
     expect(feed.problem, RateMessages.kept);
-    expect(feed.kept.days.worthOf('JPY'), 0.2);
+    expect(feed.kept.days.worthOf('JPY'), 0.199);
 
     // Those of an earlier time, given in place of new ones.
     port

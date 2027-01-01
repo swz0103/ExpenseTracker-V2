@@ -51,3 +51,17 @@ Future<void> onScreen(
 /// A part of a page, scrolled as the page scrolls it.
 Future<void> onCard(WidgetTester tester, Widget card, {double scale = 1}) =>
     onScreen(tester, SingleChildScrollView(child: card), scale: scale);
+
+/// The app left and come back to.
+void backToApp(WidgetTester tester) {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}

@@ -67,7 +67,9 @@ void main() {
     expect(of(0.00121), (1000, 3));
     expect(of(0.0004), (1000, 4));
     // Where one way of writing gives way to the next.
-    expect(of(0.01), (1, 4));
+    expect(of(0.01), (1, 5));
+    expect(of(0.02496), (1, 5));
+    expect(of(0.1), (1, 4));
     expect(of(1), (1, 3));
     expect(of(10), (1, 2));
   });

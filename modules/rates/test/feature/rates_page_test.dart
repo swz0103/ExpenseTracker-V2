@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_rates/ledger_rates.dart';
 import 'package:ledger_rates/src/feature/place_card.dart';
@@ -29,16 +30,17 @@ void main() {
     matching: find.text(words),
   );
 
-  testWidgets('the sum in the one chosen, and in every place shown', (
+  testWidgets('the sum in the one chosen, and the rate of every place', (
     tester,
   ) async {
     final book = FakeBook();
     await open(tester, book);
     expect(book.did, ['fetch']);
     expect(find.text('1 日圓 = 0.1980'), findsOneWidget);
-    expect(onCardOf('日圓', '5,051'), findsOneWidget);
-    expect(onCardOf('美元', '30.94'), findsOneWidget);
-    expect(onCardOf('韓圓', '45,455'), findsOneWidget);
+    expect(find.text('5,051'), findsOneWidget);
+    expect(onCardOf('日圓', '0.1980'), findsOneWidget);
+    expect(onCardOf('美元', '32.32'), findsOneWidget);
+    expect(onCardOf('韓圓', '0.02200'), findsOneWidget);
     expect(onCardOf('韓圓', '持平'), findsOneWidget);
     expect(find.text('漲跌比上週 · 12/25 各國央行公布的中間價'), findsOneWidget);
   });
@@ -53,8 +55,8 @@ void main() {
     await tester.tap(find.byTooltip('對調'));
     await tester.pump();
     expect(book.asked, const Exchange(code: 'USD', back: true));
-    expect(onCardOf('美元', '32,320'), findsOneWidget);
-    expect(onCardOf('韓圓', '22.00'), findsOneWidget);
+    expect(find.text('32,320'), findsOneWidget);
+    expect(onCardOf('韓圓', '0.02200'), findsOneWidget);
   });
 
   testWidgets('the sum is typed on the calculator, in its own currency', (
@@ -124,6 +126,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(book.shown, ['USD', 'KRW']);
     expect(book.asked.code, 'USD');
+  });
+
+  testWidgets('come back to, it looks again', (tester) async {
+    final book = FakeBook();
+    await open(tester, book);
+    backToApp(tester);
+    expect(book.did, ['fetch', 'fetch']);
+    await onScreen(tester, const SizedBox());
+    backToApp(tester);
+    expect(book.did, hasLength(2), reason: 'closed, no more');
   });
 
   testWidgets('before any rates it says it is looking, then why there are '
