@@ -10,7 +10,7 @@
   "A4-pure-calc": {},
   "B10-group-digits": {
     "apps/expense_tracker/lib/src/core/messages/amount_messages.dart": 1,
-    "apps/expense_tracker/lib/src/core/messages/validation_messages.dart": 4,
+    "apps/expense_tracker/lib/src/core/messages/validation_messages.dart": 3,
     "apps/expense_tracker/lib/src/features/accounts/forms/loan_cards.dart": 1,
     "apps/expense_tracker/lib/src/features/accounts/forms/loan_fields.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_fields.dart": 1,

@@ -243,8 +243,8 @@ List<RecordIssue> _refundIssues(
       const RefundOtherCurrency()
     else if (refunded.kind == AccountKind.card && e.account != refunded.account)
       const RefundToOtherAccount(),
-    if (e.amount > refunded.left + refunded.own)
-      RefundExceedsRemaining(refunded.left),
+    if (refunded.left + refunded.own case final most when e.amount > most)
+      RefundExceedsRemaining(most, currency: refunded.currency),
     if (spentOn != null && dayOf(e.date).isBefore(dayOf(spentOn)))
       const RefundBeforeSpending(),
   ];

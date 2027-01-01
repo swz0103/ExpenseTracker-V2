@@ -43,6 +43,7 @@ void main() {
     const EntryDeleted(): '這筆已刪除，可到「最近刪除」救回',
     const RefundedPurchaseGone(): '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
     const RefundExceedsRemaining(1200): '超過可退金額 1,200',
+    const RefundExceedsRemaining(1200, currency: 'USD'): '超過可退金額 USD 12.00',
     const RefundedBeyondAmount(80): '這筆已有退款，金額不能少於已退的金額',
     const RefundedBeyondPart('飲食'): '這筆已有退款，「飲食」的金額不能少於已退的金額',
     const RefundedOtherCurrency(): '這筆已有退款，不能改成其他幣別的帳戶',
