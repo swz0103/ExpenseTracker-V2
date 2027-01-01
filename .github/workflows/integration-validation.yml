@@ -15,17 +15,12 @@ on:
       - 'modules/**'
       - 'packages/**'
       - 'tooling/**'
+  # Every pull request, one that changes only documents too: `dart`,
+  # `flutter-host` and `baseline-protection` are required to merge, and a
+  # required check that never starts is waited for for ever. Tests read the
+  # documents as well (the README's connections, the release steps).
   pull_request:
     branches: [main]
-    paths:
-      - '.github/workflows/**'
-      - '.github/actions/**'
-      - '.github/scripts/**'
-      - 'apps/**'
-      - 'infrastructure/**'
-      - 'modules/**'
-      - 'packages/**'
-      - 'tooling/**'
   workflow_dispatch:
 
 permissions:

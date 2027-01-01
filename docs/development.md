@@ -101,9 +101,9 @@ Flutter 與 `sqlite3` 只能自己升。`Supply chain` 每週一看一次（`too
 
 | 工作流程 | 什麼時候 | 做什麼 |
 | --- | --- | --- |
-| `V2 integration validation` | 改到程式的 PR、main | 版號不下降、格式、analyze、測試、覆蓋率下限、架構規則、計時與記憶體關卡、截圖；基線不能放寬 |
+| `V2 integration validation` | 每個 PR；改到程式的 main | 版號不下降、格式、analyze、測試、覆蓋率下限、架構規則、計時與記憶體關卡、截圖；基線不能放寬 |
 | `Android APK` | 改到程式的 PR；main 驗證通過後 | 建 APK 與 Play 版、Kotlin 測試、Lint、在模擬器打開；main 上簽章並發布（[發布流程](release.md#發布流程)） |
-| `V2 web preview` | 改到程式的 PR、main | 建網頁預覽，成品在那次執行的附件裡留 7 天 |
+| `V2 web preview` | 每個 PR；改到程式的 main | 建網頁預覽，成品在那次執行的附件裡留 7 天 |
 | `Emulator timings` | 改到 Android、帳本儲存或效能門檻 | 在模擬器量載入、捲動、存檔時間，跑 Android 的裝置測試 |
 | `Android versions` | 改到 Android、版號或加密儲存的 PR；每週六 | 在能安裝的最舊與目標的最新 Android（`minSdk`、`targetSdk`）打開 App、跑裝置測試，再從上一版更新過來，確認開的是同一本帳。不是必過的檢查，發布也不等它；每週那次失敗時開一個 issue，修好後自動關 |
 | `Gradle locks` | 改到 Android 建置、App 的 `pubspec.lock` 或工作流程的 PR | 重產 Gradle lockfile 與授權聲明，和已提交的不同就失敗 |
@@ -111,7 +111,7 @@ Flutter 與 `sqlite3` 只能自己升。`Supply chain` 每週一看一次（`too
 | `Mutation score (nightly)` | 每天 | [變異測試](../tooling/mutation/README.md)分數不得下降；內建的休市表快用完時提醒。失敗時開一個 issue，修好後自動關 |
 | `Docs` | 每個 PR | 文件的連結、錨點、摘要、路徑與程式名稱 |
 
-- 只改 `docs/` 或根目錄 Markdown 的 PR 只跑 `Docs`；哪些檢查必過見[分支保護](release.md#分支保護)。
+- 必過的檢查每個 PR 都會跑，只改文件的也一樣，約 15 分鐘；是哪幾項見[分支保護](release.md#分支保護)。
 - `workflow_paths_test` 確認每個有套件的資料夾都在觸發路徑裡；`validation_jobs_test` 確認一個工作失敗時整體不會算通過。
 - 從 Maven 下載失敗時，`.github/actions/gradle-retries` 讓每個檔最多試 6 次。
 

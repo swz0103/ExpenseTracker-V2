@@ -132,13 +132,11 @@ void main() {
           .toList();
     }
 
-    for (final event in ['push', 'pull_request']) {
-      expect(
-        paths('integration-validation.yml', event),
-        contains('.github/scripts/**'),
-        reason: event,
-      );
-    }
+    // On a pull request the validation always runs (workflow_paths_test).
+    expect(
+      paths('integration-validation.yml', 'push'),
+      contains('.github/scripts/**'),
+    );
     expect(
       paths('android.yml', 'pull_request'),
       contains('.github/scripts/**'),
