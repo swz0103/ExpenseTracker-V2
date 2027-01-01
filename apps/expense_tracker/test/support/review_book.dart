@@ -13,7 +13,8 @@ final reviewDay = DateTime.utc(2026, 10, 8);
 /// spending partly given back by a refund, a broker account with its own
 /// discount and a buy with its fee, a card due on 10 October, a holiday
 /// (National Day, a Saturday), so its bill is moved to the next working
-/// day (順延至), and a budget with its forecast showing.
+/// day (順延至), another whose last bill is paid, and a budget with its
+/// forecast showing.
 Ledger reviewLedger() {
   final ledger = demoLedger(today: reviewDay);
   final spend = ledger.entries.all.firstWhere(
@@ -42,8 +43,48 @@ Ledger reviewLedger() {
         dueDay: 10,
         limit: 50000,
       ),
+    )
+    ..addAccount(
+      const Account(
+        'paid-card',
+        '旅遊信用卡',
+        AccountKind.card,
+        0,
+        closingDay: 25,
+        dueDay: 15,
+        limit: 80000,
+      ),
     );
+  for (final (day, amount, periods, note) in [
+    (DateTime.utc(2026, 9, 12), 5400, 1, '機票'),
+    (DateTime.utc(2026, 10, 2), 2680, 1, '住宿'),
+    (DateTime.utc(2026, 10, 6), 6000, 6, '行李箱'),
+  ]) {
+    ledger.entryCommands.add(
+      Entry(
+        id: 'review-paid-$amount',
+        date: day,
+        type: EntryType.expense,
+        amount: amount,
+        account: 'paid-card',
+        category: '購物休閒',
+        note: note,
+        installments: periods,
+      ),
+    );
+  }
   ledger.entryCommands
+    ..add(
+      Entry(
+        id: 'review-paid',
+        date: DateTime.utc(2026, 10, 1),
+        type: EntryType.transfer,
+        amount: 5400,
+        account: 'bank',
+        to: 'paid-card',
+        category: '',
+      ),
+    )
     ..add(
       Entry(
         id: 'review-plan',

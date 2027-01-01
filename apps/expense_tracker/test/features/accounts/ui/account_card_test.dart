@@ -1,6 +1,7 @@
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/features/accounts/ui/account_card.dart';
+import 'package:expense_tracker/src/features/accounts/ui/account_groups.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,6 +69,55 @@ void main() {
       greaterThanOrEqualTo(tester.getRect(find.text('7,680')).bottom),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('once it is paid, what the next statement asks so far and the '
+      'day that closes', (tester) async {
+    final paid = ledgerOf(
+      today: day(2026, 10, 4),
+      accounts: const [
+        Account('bank', '銀行', AccountKind.bank, 50000),
+        Account('card', '卡', AccountKind.card, 0, closingDay: 25, dueDay: 15),
+        Account('usd', '美卡', AccountKind.card, 0, currency: 'USD'),
+      ],
+      entries: [
+        entryOf('billed', day(2026, 9, 20), EntryType.expense, 7680, 'card'),
+        entryOf('since', day(2026, 9, 28), EntryType.expense, 3149, 'card'),
+        entryOf(
+          'paid',
+          day(2026, 10, 2),
+          EntryType.transfer,
+          7680,
+          'bank',
+          to: 'card',
+        ),
+        entryOf('abroad', day(2026, 10, 3), EntryType.expense, 1000, 'usd'),
+      ],
+      rates: const {'USD': 30},
+    );
+    await _show(tester, paid, 'card', width: 230);
+    expect(find.text('3,149'), findsOneWidget);
+    expect(find.text('10/25 結帳'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('3,149')).label,
+      contains('未出帳 3,149 元'),
+    );
+    // Their group: nothing to pay, so what is not billed yet; US$10 at
+    // today's rate.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: AccountGroup(
+            ledger: paid,
+            kind: AccountKind.card,
+            accounts: [paid.account('card'), paid.account('usd')],
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('未出帳 3,449'), findsOneWidget);
   });
 
   testWidgets('an account shows its balance, red below nothing', (

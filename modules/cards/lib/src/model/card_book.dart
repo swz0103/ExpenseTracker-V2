@@ -48,6 +48,20 @@ abstract interface class CardBook {
   /// did not bill: on the next one, beside [unbilled].
   int openedSince(Account card);
 
+  /// What [unbilled] and [openedSince] come to.
+  int spentSince(Account card);
+
+  /// What the next statement of [card] asks so far beside [statementDue]:
+  /// [spentSince] and its instalments, less [overpaid].
+  int notBilled(Account card);
+
+  /// What was paid on [card] beyond what its last statement asked.
+  int overpaid(Account card);
+
+  /// The day the cycle of [card] under way closes, as it may have been
+  /// moved.
+  DateTime nextClose(Account card);
+
   /// Purchases on [card] still being paid in instalments.
   List<Entry> instalmentsOn(Account card);
 
@@ -56,9 +70,6 @@ abstract interface class CardBook {
 
   /// What the account [id] holds today.
   int balance(String id);
-
-  /// What [e] put on the account [id] by today, or by the end of [at].
-  int effect(Entry e, String id, {DateTime? at});
 
   /// What the next statement bills of [e].
   int nextBilled(Entry e);

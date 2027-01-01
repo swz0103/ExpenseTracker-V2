@@ -174,6 +174,8 @@ const reviewPaths = <(String, List<String>)>[
   ('檢視退款', ['紀錄', '10/1 – 10/3', '退款']),
   ('預算 預估', ['更多', '預算管理']),
   ('信用卡 順延', ['帳戶', '國慶信用卡']),
+  // Its last bill is paid: the one under way leads.
+  ('信用卡 已繳清', ['帳戶', '旅遊信用卡']),
   // Owing since it was added: how much of it its last bill asks.
   ('編輯信用卡 本期應繳', ['帳戶', '國慶信用卡', '編輯']),
   ('券商帳戶', ['帳戶', '永豐證券']),

@@ -55,6 +55,18 @@ final class LedgerCards implements CardBook {
   int openedSince(Account card) => ledger.statementService.openedSince(card);
 
   @override
+  int spentSince(Account card) => ledger.statementService.spentSince(card);
+
+  @override
+  int notBilled(Account card) => ledger.statementService.notBilled(card);
+
+  @override
+  int overpaid(Account card) => ledger.statementService.overpaid(card);
+
+  @override
+  DateTime nextClose(Account card) => ledger.statementService.nextClose(card);
+
+  @override
   List<Entry> instalmentsOn(Account card) =>
       ledger.statementService.instalmentsOn(card);
 
@@ -64,10 +76,6 @@ final class LedgerCards implements CardBook {
 
   @override
   int balance(String id) => ledger.balanceService.balance(id);
-
-  @override
-  int effect(Entry e, String id, {DateTime? at}) =>
-      ledger.balanceService.effect(e, id, at: at);
 
   @override
   int nextBilled(Entry e) => ledger.balanceService.nextBilled(e);

@@ -53,6 +53,18 @@ final class BookCards implements CardBook {
   int openedSince(Account card) => book.statements.openedSince(card);
 
   @override
+  int spentSince(Account card) => book.statements.spentSince(card);
+
+  @override
+  int notBilled(Account card) => book.statements.notBilled(card);
+
+  @override
+  int overpaid(Account card) => book.statements.overpaid(card);
+
+  @override
+  DateTime nextClose(Account card) => book.statements.nextClose(card);
+
+  @override
   List<Entry> instalmentsOn(Account card) =>
       book.statements.instalmentsOn(card);
 
@@ -62,10 +74,6 @@ final class BookCards implements CardBook {
 
   @override
   int balance(String id) => book.balances.balance(id);
-
-  @override
-  int effect(Entry e, String id, {DateTime? at}) =>
-      book.balances.effect(e, id, at: at);
 
   @override
   int nextBilled(Entry e) => book.balances.nextBilled(e);

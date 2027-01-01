@@ -43,14 +43,23 @@ final class CardSummary {
   /// bill, on no entry of its own.
   late final int openedWith = _book.openedSince(card);
 
-  /// What [unbilled] comes to beside [openedWith], each entry as of its own day: a refund of
-  /// a purchase in instalments gives back what it cancelled then, not the
-  /// shrinking of an instalment billed on a later close, such as today's
-  /// on a closing day.
-  late final int spentSince = unbilled.fold(
-    openedWith,
-    (sum, e) => sum - _book.effect(e, card.id, at: e.date),
-  );
+  /// What [unbilled] comes to beside [openedWith].
+  late final int spentSince = _book.spentSince(card);
+
+  /// What was paid beyond what the last statement asked, taken off the
+  /// next.
+  late final int overpaid = _book.overpaid(card);
+
+  /// What the next statement asks so far: [spentSince] and [instalments],
+  /// less [overpaid].
+  late final int notBilled = _book.notBilled(card);
+
+  /// What the next statement bills of the purchases in instalments.
+  int get instalments => notBilled - spentSince + overpaid;
+
+  /// Whether nothing is left to pay on the last statement: the page then
+  /// leads with the one under way, as what is asked next.
+  bool get settled => owed == 0;
 
   /// Purchases still being paid in instalments.
   late final List<Entry> plans = _book.instalmentsOn(card);
@@ -124,12 +133,11 @@ final class CardSummary {
   BusinessDayAnswer<BusinessDate> get payBy => _book.payBy(due);
 
   /// The next close, as it may have been moved: the one that ends the
-  /// cycle under way, the cycle that starts the day after [end]. Never
-  /// found by stepping [end]'s day a month on (a close held to 28
-  /// February would step to a day before the real next close).
-  late final DateTime nextClose = _billing
-      .statementOf(card, end.add(const Duration(days: 1)))
-      .$2;
+  /// cycle under way, the cycle that starts on [nextStart].
+  late final DateTime nextClose = _book.nextClose(card);
+
+  /// The first day of the cycle under way.
+  DateTime get nextStart => end.add(const Duration(days: 1));
 
   /// The day [nextClose] was due before it was moved, if it was.
   DateTime get scheduledClose {

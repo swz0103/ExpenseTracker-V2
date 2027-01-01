@@ -203,6 +203,24 @@ final class FakeCards implements CardBook {
   ];
 
   @override
+  int spentSince(Account card) => unbilled(card).fold(
+    openedSince(card),
+    (sum, e) => e.type == EntryType.income ? sum - e.amount : sum + e.amount,
+  );
+
+  @override
+  int notBilled(Account card) =>
+      plans.fold(spentSince(card), (sum, e) => sum + nextBilled(e));
+
+  @override
+  int overpaid(Account card) => 0;
+
+  @override
+  DateTime nextClose(Account card) => billing
+      .statementOf(card, statement(card).$2.add(const Duration(days: 1)))
+      .$2;
+
+  @override
   List<Entry> instalmentsOn(Account card) => plans;
 
   @override
@@ -210,10 +228,6 @@ final class FakeCards implements CardBook {
 
   @override
   int balance(String id) => -debt;
-
-  @override
-  int effect(Entry e, String id, {DateTime? at}) =>
-      e.type == EntryType.income ? e.amount : -e.amount;
 
   @override
   int nextBilled(Entry e) => e.amount ~/ e.installments;
@@ -295,7 +309,8 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   List<Entry> entriesOf(String id) => cards.entries;
 
   @override
-  int effect(Entry entry, String id) => cards.effect(entry, id);
+  int effect(Entry entry, String id) =>
+      entry.type == EntryType.income ? entry.amount : -entry.amount;
 
   @override
   Entry groupLead(Entry entry) => entry;
