@@ -148,11 +148,16 @@ jobs:
             packages/ledger/trade_costs \
             infrastructure/storage infrastructure/vault infrastructure/market
 
-  # The Flutter packages in two jobs side by side:
-  # the modules, `shell` and `design` need nothing of the app's and take
-  # 4-6 minutes, which used to run before the app's suite in one job.
+  # The Flutter packages in jobs side by side: the modules, `shell` and
+  # `design`, which need nothing of the app's, and the app in four. Its
+  # suite, its gates and its screenshots one after the other took 37 of the
+  # 40 minutes they were given; the suite alone took 15 to 19.
+  #   flutter-app           its format and analysis, screenshots, known defects
+  #   flutter-app-tests     its suite, a third of the files each
+  #   flutter-app-coverage  judges the thirds' coverage as one
+  #   flutter-app-gates     its timing and memory gates, on their own
   # `flutter-host` below is the check the branch rules require; it passes
-  # only when both did, so the rules keep their one name.
+  # only when every one of them did, so the rules keep their one name.
   flutter-modules:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -203,9 +208,7 @@ jobs:
   flutter-app:
     runs-on: ubuntu-latest
     # Main's screenshots as well on a pull request: a few minutes more.
-    # A slow runner took 12 minutes for the app suite alone (8.5 usually)
-    # and was stopped at 28 after every test had passed.
-    timeout-minutes: 40
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -225,9 +228,11 @@ jobs:
       - uses: ./.github/actions/sqlite3-prebuilt
         with:
           targets: linux-x64
-      # test/baseline and test/known_defects are not run on their own first
-      # any more: the full suite below runs them, and the quick answer they
-      # gave cost about 20 s on every run.
+      - name: Format and analysis
+        shell: pwsh
+        run: |
+          flutter config --no-analytics
+          ./tooling/run-host-checks.ps1 -Package apps/expense_tracker -Part checks
       - name: Known defects still fail
         # Every test skipped as a known defect must FAIL when enabled; one
         # that passes is fixed and its STATUS.md row is stale.
@@ -236,8 +241,6 @@ jobs:
         # test/known_defects/STATUS.md lists none open.
         working-directory: apps/expense_tracker
         run: |
-          flutter config --no-analytics
-          flutter pub get --enforce-lockfile
           mkdir -p build
           flutter test test/known_defects --reporter json > build/kd-skipped.json
           if dart run tool/known_defects_still_fail.dart --none-open build/kd-skipped.json; then
@@ -259,55 +262,6 @@ jobs:
               test/app/settings_page_test.dart \
               test/features/entries/ui/entries_filter_sheet_test.dart
           done
-      - name: Host checks, then the timing gates on their own
-        # The suite without the timing gates at the default concurrency
-        # (with coverage), then `flutter test --tags timing
-        # --concurrency=1` without coverage: mandatory, and a host too busy
-        # to judge them fails it here (CI is set), saying so.
-        shell: pwsh
-        run: |
-          flutter config --no-analytics
-          ./tooling/run-host-checks.ps1 -Package apps/expense_tracker
-      - name: Keep the timing gates' figures
-        # What each timing gate measured (tooling/run-host-checks.ps1),
-        # kept whether they passed or not: a gate over its limit twice in
-        # a row fails the run, one over it once says OVER ITS LIMIT ONCE, and
-        # the figures tell a slowdown from a busy runner.
-        # v7.0.2.
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: timing
-          path: apps/expense_tracker/build/timing.txt
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Keep the memory gates' figures
-        # What the heap gate and the memory peak gate measured
-        # (test/perf/heap_gate_test.dart, its HEAP line;
-        # memory_peak_gate_test.dart, its PEAK line;
-        # tooling/run-host-checks.ps1), kept whether they passed or not,
-        # to compare with the development host's (thresholds.md).
-        # v7.0.2.
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: memory
-          path: apps/expense_tracker/build/memory.txt
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Status, coverage by class and function, coverage floor
-        # From the coverage the tests above wrote: the figures
-        # of the code, measured (bin/status.dart); then in the run's
-        # summary every class and function under half covered, and fails when one no
-        # test runs at all is new (tooling/architecture_checks/uncovered.txt
-        # only shrinks). A file's average hides such a class. Then the
-        # app's line coverage floor (bin/check_coverage.dart). The three
-        # in one process (bin/after_app_tests.dart), which compiles
-        # package:analyzer once instead of three times, about 30 s.
-        working-directory: apps/expense_tracker
-        run: |
-          (cd ../../tooling/architecture_checks && dart pub get --enforce-lockfile)
-          dart run ../../tooling/architecture_checks/bin/after_app_tests.dart apps/expense_tracker
       - name: Screenshots
         # Every page, light and dark, at 360 dp (tool/screenshots), kept
         # with the run to look at a page without a phone.
@@ -385,25 +339,168 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  flutter-app-tests:
+    name: flutter-app-tests (${{ matrix.shard }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      # Each third says what fails in it, whatever the others do.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Nothing here pushes: no token is left in .git/config.
+          persist-credentials: false
+      # cache: true keeps the SDK and its pub cache between runs.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      # As in flutter-app.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: linux-x64
+      - name: The suite without the gates, with coverage
+        shell: pwsh
+        run: |
+          flutter config --no-analytics
+          ./tooling/run-host-checks.ps1 -Package apps/expense_tracker -Part tests -Shard ${{ matrix.shard }}/3
+      - name: Hand the coverage over
+        # v7.0.2.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-coverage-${{ matrix.shard }}
+          path: apps/expense_tracker/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 3
+
+  # A third's coverage says nothing alone: a line its tests leave out may be
+  # another's. Judged once the three are one report; a third that failed or
+  # was cancelled leaves this job skipped, which flutter-host refuses.
+  flutter-app-coverage:
+    needs: flutter-app-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Nothing here pushes: no token is left in .git/config.
+          persist-credentials: false
+      # cache: true keeps the SDK and its pub cache between runs.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      # v8.0.2.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: app-coverage-*
+          path: ${{ runner.temp }}/coverage
+      - name: One report of the three
+        run: |
+          flutter config --no-analytics
+          (cd apps/expense_tracker && flutter pub get --enforce-lockfile)
+          (cd tooling/architecture_checks && dart pub get --enforce-lockfile)
+          dart run tooling/architecture_checks/bin/merge_coverage.dart \
+            apps/expense_tracker/coverage/lcov.info \
+            "$RUNNER_TEMP/coverage/app-coverage-1/lcov.info" \
+            "$RUNNER_TEMP/coverage/app-coverage-2/lcov.info" \
+            "$RUNNER_TEMP/coverage/app-coverage-3/lcov.info"
+      - name: Status, coverage by class and function, coverage floor
+        # From the coverage the suite wrote: the figures
+        # of the code, measured (bin/status.dart); then in the run's
+        # summary every class and function under half covered, and fails when one no
+        # test runs at all is new (tooling/architecture_checks/uncovered.txt
+        # only shrinks). A file's average hides such a class. Then the
+        # app's line coverage floor (bin/check_coverage.dart). The three
+        # in one process (bin/after_app_tests.dart), which compiles
+        # package:analyzer once instead of three times, about 30 s.
+        working-directory: apps/expense_tracker
+        run: dart run ../../tooling/architecture_checks/bin/after_app_tests.dart apps/expense_tracker
+
+  flutter-app-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Nothing here pushes: no token is left in .git/config.
+          persist-credentials: false
+      # cache: true keeps the SDK and its pub cache between runs.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      # As in flutter-app.
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: linux-x64
+      - name: The timing gates, then the memory gates
+        # One at a time and without coverage, which slows what they time:
+        # mandatory, and a host too busy to judge them fails it here (CI is
+        # set), saying so.
+        shell: pwsh
+        run: |
+          flutter config --no-analytics
+          ./tooling/run-host-checks.ps1 -Package apps/expense_tracker -Part gates
+      - name: Keep the timing gates' figures
+        # What each timing gate measured (tooling/run-host-checks.ps1),
+        # kept whether they passed or not: a gate over its limit twice in
+        # a row fails the run, one over it once says OVER ITS LIMIT ONCE, and
+        # the figures tell a slowdown from a busy runner.
+        # v7.0.2.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: timing
+          path: apps/expense_tracker/build/timing.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep the memory gates' figures
+        # What the heap gate and the memory peak gate measured
+        # (test/perf/heap_gate_test.dart, its HEAP line;
+        # memory_peak_gate_test.dart, its PEAK line;
+        # tooling/run-host-checks.ps1), kept whether they passed or not,
+        # to compare with the development host's (thresholds.md).
+        # v7.0.2.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: memory
+          path: apps/expense_tracker/build/memory.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The check the branch rules require (docs/release.md, 分支保護): it
-  # stands for flutter-modules and flutter-app and fails unless both
-  # passed. `always()`: a job skipped because one it needs failed would
-  # count as passed for the rules.
+  # stands for every flutter job above and fails unless each passed, each
+  # third of the suite included: one that failed, was cancelled or never
+  # started is not a pass. `always()`: a job skipped because one it needs
+  # failed would count as passed for the rules.
   flutter-host:
     if: always()
-    needs: [flutter-modules, flutter-app]
+    needs: [flutter-modules, flutter-app, flutter-app-tests, flutter-app-coverage, flutter-app-gates]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Both Flutter jobs passed
+      - name: Every Flutter job passed
         env:
-          MODULES: ${{ needs.flutter-modules.result }}
-          APP: ${{ needs.flutter-app.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "flutter-modules: $MODULES, flutter-app: $APP"
-          if [ "$MODULES" != success ] || [ "$APP" != success ]; then
-            echo '::error::flutter-modules and flutter-app must both pass.'
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null; then
+            echo '::error::Every Flutter job must pass.'
             exit 1
           fi
 

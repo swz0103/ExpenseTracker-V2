@@ -5,7 +5,14 @@ param(
     [string]$Dart = 'dart',
     [string]$Flutter = 'flutter',
     [switch]$Offline,
-    [switch]$PlanOnly
+    [switch]$PlanOnly,
+    # CI runs the app's checks in jobs side by side
+    # (integration-validation.yml), each asking for its part: `checks`, the
+    # format and the analysis; `tests`, without the timing and memory
+    # gates; `gates`, those alone. All three unless asked.
+    [ValidateSet('all', 'checks', 'tests', 'gates')][string]$Part = 'all',
+    # With `-Part tests`, the n-th of m shares of the test files, as n/m.
+    [ValidatePattern('^[1-9][0-9]*/[1-9][0-9]*$')][string]$Shard = '1/1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,8 +74,34 @@ foreach ($selection in $Package) {
     }
 }
 $selected = @($checks | Where-Object { 'all' -in $Package -or $_.Path -in $Package })
+$shardNumber, $shardCount = $Shard -split '/' | ForEach-Object { [int]$_ }
+if ($shardNumber -gt $shardCount) { throw "There is no share $Shard." }
+if ($shardCount -gt 1 -and $Part -ne 'tests') { throw 'Only -Part tests is shared out.' }
+
+# The test files below the package's folder, as `test/...`, always in one
+# order.
+function Get-TestFile {
+    $files = @(Get-ChildItem 'test' -Recurse -File -Filter '*_test.dart' |
+        ForEach-Object { [IO.Path]::GetRelativePath((Get-Location).Path, $_.FullName).Replace('\', '/') })
+    [Array]::Sort($files, [StringComparer]::Ordinal)
+    $files
+}
+
+# This run's share of them: every m-th, so the files of one folder, often
+# slow alike, are spread over the shares.
+function Get-SharedTestFile {
+    $files = @(Get-TestFile)
+    for ($i = $shardNumber - 1; $i -lt $files.Count; $i += $shardCount) { $files[$i] }
+}
+
 if ($PlanOnly) {
-    $selected | ForEach-Object { $_.Path }
+    foreach ($check in $selected) {
+        $check.Path
+        if ($shardCount -gt 1) {
+            Push-Location (Join-Path $repoRoot $check.Path)
+            try { Get-SharedTestFile } finally { Pop-Location }
+        }
+    }
     return
 }
 
@@ -100,20 +133,22 @@ foreach ($check in $selected) {
         $pubArguments = @('pub', 'get', '--enforce-lockfile')
         if ($Offline) { $pubArguments += '--offline' }
         Invoke-CheckCommand $driver $pubArguments
-        # Only the folders the package has (a small package may have no bin).
-        $dirs = @($check.Dirs | Where-Object { Test-Path $_ })
-        & $Dart (@('format', '--output=none', '--set-exit-if-changed') + $dirs)
-        if ($LASTEXITCODE -ne 0) {
-            if ($env:CI) {
-                # Show the expected layout so a fix needs no local SDK; the
-                # checkout is thrown away, so rewriting it costs nothing.
-                & $Dart (@('format') + $dirs) | Out-Null
-                git --no-pager diff -- .
+        if ($Part -in 'all', 'checks') {
+            # Only the folders the package has (a small package may have no bin).
+            $dirs = @($check.Dirs | Where-Object { Test-Path $_ })
+            & $Dart (@('format', '--output=none', '--set-exit-if-changed') + $dirs)
+            if ($LASTEXITCODE -ne 0) {
+                if ($env:CI) {
+                    # Show the expected layout so a fix needs no local SDK; the
+                    # checkout is thrown away, so rewriting it costs nothing.
+                    & $Dart (@('format') + $dirs) | Out-Null
+                    git --no-pager diff -- .
+                }
+                throw "dart format found unformatted files in $($check.Path). Run dart format to fix them."
             }
-            throw "dart format found unformatted files in $($check.Path). Run dart format to fix them."
+            Invoke-CheckCommand $driver @('analyze')
         }
-        Invoke-CheckCommand $driver @('analyze')
-        if ($check.ContainsKey('Workers')) {
+        if ($Part -ne 'checks' -and $check.ContainsKey('Workers')) {
             # Each worker is built on its own, then gathered in one bundle
             # where the tests look for it.
             New-Item -ItemType Directory -Force '.dart_tool/worker/bundle' | Out-Null
@@ -123,22 +158,30 @@ foreach ($check in $selected) {
                 Copy-Item -Recurse -Force "$out/bundle/*" '.dart_tool/worker/bundle/'
             }
         }
-        $testArguments = @('test', '--reporter', 'expanded')
-        # The app's coverage is read by class and function afterwards
-        # (tooling/architecture_checks/bin/declaration_coverage.dart). Its
-        # timing gates (tag `timing`, dart_test.yaml) are left to the step
-        # below, so the rest runs at the default concurrency.
-        if ($isFlutter) { $testArguments += @('--exclude-tags', 'timing', '--coverage') }
-        # Line coverage per package, held to tooling/coverage_floors.json by
-        # tooling/architecture_checks/bin/check_coverage.dart.
-        if ($check.ContainsKey('Coverage')) { $testArguments += @('--coverage-path=coverage/lcov.info') }
-        Invoke-CheckCommand $driver $testArguments
-        if ($isFlutter -and -not $check.ContainsKey('NoTiming')) {
+        if ($Part -in 'all', 'tests') {
+            $testArguments = @('test', '--reporter', 'expanded')
+            # The app's coverage is read by class and function afterwards
+            # (tooling/architecture_checks/bin/declaration_coverage.dart). Its
+            # timing gates (tag `timing`, dart_test.yaml) are left to the step
+            # below, so the rest runs at the default concurrency.
+            if ($isFlutter) { $testArguments += @('--exclude-tags', 'timing', '--coverage') }
+            # Line coverage per package, held to tooling/coverage_floors.json by
+            # tooling/architecture_checks/bin/check_coverage.dart.
+            if ($check.ContainsKey('Coverage')) { $testArguments += @('--coverage-path=coverage/lcov.info') }
+            if ($shardCount -gt 1) { $testArguments += @(Get-SharedTestFile) }
+            Invoke-CheckCommand $driver $testArguments
+        }
+        if ($Part -in 'all', 'gates' -and $isFlutter -and -not $check.ContainsKey('NoTiming')) {
             # The timing gates, one file at a time and without coverage
             # (which slows code and distorts the ratios they judge); on a
             # host too busy to judge they fail under CI, saying so, and are
             # skipped loudly elsewhere (test/support/held.dart).
-            $timingArguments = @('test', '--reporter', 'expanded', '--tags', 'timing', '--concurrency=1')
+            # Only the files that name the tag are handed over: `--tags`
+            # alone loads and compiles every test file, one at a time, to
+            # find them (longer than the gates themselves).
+            $timingFiles = @(Get-TestFile | Where-Object { Select-String -LiteralPath $_ -Pattern "'timing'" -SimpleMatch -Quiet })
+            if ($timingFiles.Count -eq 0) { throw "$($check.Path) has no timing gate." }
+            $timingArguments = @('test', '--reporter', 'expanded', '--tags', 'timing', '--concurrency=1') + $timingFiles
             # Shown as it runs, and kept to look for INCONCLUSIVE after;
             # written to build/timing.txt, passed or not, so the figures
             # of a gate over its limit, or passed on its second run
@@ -155,7 +198,7 @@ foreach ($check in $selected) {
                 $inconclusive += "$($check.Path) ($skippedGates skipped)"
             }
         }
-        if ($check.ContainsKey('Memory')) {
+        if ($Part -in 'all', 'gates' -and $check.ContainsKey('Memory')) {
             # The memory gates, read through the VM service, which only
             # this run turns on; asked for by MEMORY_GATE, without which
             # they are skipped: the heap a large book keeps once open,
@@ -200,5 +243,6 @@ if ($inconclusive.Count -gt 0) {
     }
     Write-Warning "INCONCLUSIVE: timing gates of $($inconclusive -join ', ') were skipped, NOT passed: the host was too busy to judge them. Every other selected host check passed ($($selected.Count) packages). Run them again on a quiet machine: flutter test --tags timing --concurrency=1"
 } else {
-    Write-Host "Passed all selected host checks ($($selected.Count) packages). Device and cloud gates are separate."
+    $what = if ($Part -eq 'all') { 'all selected host checks' } else { "the selected host checks' $Part ($Shard)" }
+    Write-Host "Passed $what ($($selected.Count) packages). Device and cloud gates are separate."
 }

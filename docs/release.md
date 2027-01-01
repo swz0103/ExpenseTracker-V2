@@ -209,7 +209,7 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 | 必過的檢查 | `dart`、`flutter-host`、`build`、`links`、`baseline-protection` |
 | 不要勾 | Require branches to be up to date、Restrict creations／updates、Require linear history、Require signed commits、Require deployments、code scanning 與 Copilot 審查 |
 
-- `flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過。`build` 有 App 與網頁預覽兩個，有跑的都要過。手動啟動的檢查不算數。
+- `flutter-host` 代表同時跑的 `flutter-modules` 與 App 的四個工作（`flutter-app`、分三份的 `flutter-app-tests`、把三份覆蓋率合起來判斷的 `flutter-app-coverage`、計時與記憶體的 `flutter-app-gates`），每一個都過它才過；失敗、取消或沒跑到都不算過。`build` 有 App 與網頁預覽兩個，有跑的都要過。手動啟動的檢查不算數。
 - 只改文件的 PR 只會跑 `links`，其他幾項等不到：確認 `links` 通過後，在 PR 頁勾「略過規則」合併。改到程式的 PR 不用這個例外。
 - `osv` 與 `locks` 只在改到鎖檔時才跑，所以不列為必要；它們是紅燈時一樣不要合併。
 

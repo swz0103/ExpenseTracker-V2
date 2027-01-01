@@ -44,6 +44,45 @@ LineCoverage parseLcov(String lcov) {
   return LineCoverage(hit, total);
 }
 
+/// One report out of [reports], each of some of a package's tests: every
+/// file any of them names, once, with the times each line was hit added
+/// up. What is read from it is what one run of all the tests would have
+/// written.
+String mergeLcov(Iterable<String> reports) {
+  final files = <String, Map<int, int>>{};
+  for (final report in reports) {
+    Map<int, int>? file;
+    for (final raw in report.split('\n')) {
+      final line = raw.trim();
+      if (line.startsWith('SF:')) {
+        file = files.putIfAbsent(line.substring(3), () => {});
+      } else if (line.startsWith('DA:') && file != null) {
+        final [at, hits, ...] = line.substring(3).split(',');
+        file.update(
+          int.parse(at),
+          (before) => before + int.parse(hits),
+          ifAbsent: () => int.parse(hits),
+        );
+      } else if (line == 'end_of_record') {
+        file = null;
+      }
+    }
+  }
+  final merged = StringBuffer();
+  for (final path in files.keys.toList()..sort()) {
+    final lines = files[path]!;
+    merged.writeln('SF:$path');
+    for (final at in lines.keys.toList()..sort()) {
+      merged.writeln('DA:$at,${lines[at]}');
+    }
+    merged
+      ..writeln('LF:${lines.length}')
+      ..writeln('LH:${lines.values.where((hits) => hits > 0).length}')
+      ..writeln('end_of_record');
+  }
+  return merged.toString();
+}
+
 /// The line coverage of [lcov] as the 現況 table writes it, one decimal
 /// cut off; a report with no instrumented line says so, rather than
 /// dividing by nothing.
