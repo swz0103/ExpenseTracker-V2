@@ -11,7 +11,6 @@ import 'package:design/display/amount.dart';
 import 'package:domain/credit_cards.dart' show CardSchedule;
 
 import '../../../core/ledger/ledger.dart';
-import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/amount_messages.dart';
 import '../../../core/messages/validation_messages.dart';
 
@@ -20,6 +19,7 @@ import 'package:ledger_trade_costs/calc/broker_discount.dart';
 
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/flow_messages.dart';
+import 'account_form_card.dart';
 import 'account_form_periods.dart';
 import 'reconcile.dart' show countedBalance, reconcile;
 
@@ -72,6 +72,7 @@ final class AccountForm {
     opening,
     limit,
     lastFour,
+    bill,
     kind,
     icon,
     closing,
@@ -109,6 +110,10 @@ final class AccountForm {
   /// The last four digits of a card's number as typed, by which a bank's
   /// notice of a payment names it (自動帶入).
   String lastFour;
+
+  /// What of a card's debt its last bill still asks, as typed; null leaves
+  /// it worked out (`CardFields.billShown`).
+  int? bill;
   AccountKind kind;
   String? icon;
   int closing;
@@ -365,6 +370,7 @@ final class AccountForm {
     balance = '0';
     limit = '';
     lastFour = '';
+    bill = null;
     closing = 1;
     due = 15;
     if (!foreignAllowed) currency = homeCode;
@@ -410,6 +416,7 @@ final class AccountForm {
               periodsProblem ??
               limitProblem ??
               lastFourProblem ??
+              billProblem ??
               discountProblem
         : validationMessage(found.first);
   }
@@ -427,29 +434,6 @@ final class AccountForm {
     RateTooSmall() => loanRateTooSmall,
     _ => null,
   };
-
-  /// What is wrong with the card's credit limit as typed: 80,000 and
-  /// 80000.0 are 80,000, but 8萬 or 1.234,5 is not a limit, and is said
-  /// so rather than kept as no limit. Null when it is fine or left empty.
-  String? get limitProblem => card ? typedProblem(_limitTyped) : null;
-
-  /// The card's credit limit as typed; null when left empty or not a
-  /// limit ([limitProblem]).
-  int? get typedLimit => card ? _limitTyped.minorOrNull : null;
-
-  /// What is wrong with the card's last fours as typed; null when each is
-  /// four digits, or left empty.
-  String? get lastFourProblem => card && LastFour.readAll(lastFour) == null
-      ? AccountWords.lastFourShort
-      : null;
-
-  /// The card's last fours as typed; none when left empty, not four digits
-  /// each ([lastFourProblem]) or not a card.
-  List<String> get _typedFours =>
-      (card ? LastFour.readAll(lastFour) : null) ?? const [];
-
-  AmountResult get _limitTyped =>
-      parseAmount(limit, scale: Currency.scaleOf(homeCode));
 
   /// What is wrong with the balance as typed: 1000.5 on an NT\$ account,
   /// 8萬 or 1.234,5 is not a balance, and is said so rather than kept as
@@ -520,7 +504,8 @@ final class AccountForm {
             ? null
             : _nextPlace,
         brokerDiscount: typedDiscount,
-      ).withFours(_typedFours);
+        unbilledOpening: unbilledOpening,
+      ).withFours(typedFours);
     }
     return Account(
       before.id,
@@ -541,7 +526,8 @@ final class AccountForm {
       color: color,
       place: before.place,
       brokerDiscount: typedDiscount,
-    ).withFours(_typedFours);
+      unbilledOpening: unbilledOpening,
+    ).withFours(typedFours);
   }
 
   /// Writes the account to the ledger; false when it cannot be saved.

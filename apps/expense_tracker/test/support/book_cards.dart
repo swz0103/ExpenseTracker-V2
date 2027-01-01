@@ -50,6 +50,9 @@ final class BookCards implements CardBook {
   List<Entry> unbilled(Account card) => book.statements.unbilled(card);
 
   @override
+  int openedSince(Account card) => book.statements.openedSince(card);
+
+  @override
   List<Entry> instalmentsOn(Account card) =>
       book.statements.instalmentsOn(card);
 

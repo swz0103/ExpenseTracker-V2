@@ -83,7 +83,17 @@ final class StatementService {
     reads: _cardTopics,
   );
 
-  int _statementDue(Account card) {
+  int _statementDue(Account card) =>
+      max(0, owedFromClose(card) - openedSince(card));
+
+  /// What of [card]'s opening debt its last statement did not bill
+  /// ([Account.openedAfter]): on the next one, as a purchase since is.
+  int openedSince(Account card) => card.openedAfter(statement(card).$2);
+
+  /// What [card] owed when its last statement closed, every part of its
+  /// opening with it, less what was paid in since and by today; below
+  /// nothing when more was paid.
+  int owedFromClose(Account card) {
     final (_, end, _) = statement(card);
     var paid = 0;
     for (final e in countedOn(_after(card, end), _today())) {
@@ -93,7 +103,7 @@ final class StatementService {
         paid += e.arrived;
       }
     }
-    return max(0, -_balances.balance(card.id, until: end) - paid);
+    return -_balances.balance(card.id, until: end) - paid;
   }
 
   /// Purchases on [card] since its last statement closed, and the

@@ -80,6 +80,7 @@ void main() {
           brokerDiscount: 2800,
           lastFour: '0012',
           moreFours: ['5678'],
+          unbilledOpening: (owed: 1, on: day),
           history: [
             CardScheduleChange(
               until: BusinessDate(2026, 11, 5),

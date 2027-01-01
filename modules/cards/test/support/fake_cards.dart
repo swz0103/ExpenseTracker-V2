@@ -190,6 +190,9 @@ final class FakeCards implements CardBook {
       taiwanHolidays.onOrAfter(BusinessDate.of(due));
 
   @override
+  int openedSince(Account card) => card.openedAfter(DateTime.utc(2026, 10, 20));
+
+  @override
   List<Entry> unbilled(Account card) => [
     for (final e in entries.reversed)
       if (e.date.isAfter(DateTime.utc(2026, 10, 20)) &&

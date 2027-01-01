@@ -50,6 +50,36 @@ void main() {
     expect(b.statements.unbilled(_card).map((e) => e.id), ['later']);
   });
 
+  test('what was owed when the card was added and not billed yet is on the '
+      'next statement, not the last', () {
+    // The last close is 9/25: a debt typed on 10/1 is after it.
+    final card = _card.copyWith(
+      opening: -5000,
+      unbilledOpening: (owed: 3000, on: DateTime.utc(2026, 10, 1)),
+    );
+    final b = Book(
+      accounts: [const Account('bank', '銀行', AccountKind.bank, 10000), card],
+      entries: [
+        entry(
+          'pay',
+          type: EntryType.transfer,
+          amount: 500,
+          to: 'card',
+          date: DateTime.utc(2026, 10, 2),
+        ),
+      ],
+    );
+    expect(b.statements.owedFromClose(card), 4500);
+    expect(b.statements.openedSince(card), 3000);
+    expect(b.statements.statementDue(card), 1500);
+    expect(b.balances.balance('card'), -4500);
+    // Typed by the last close, it is on the last statement.
+    final before = card.copyWith(
+      unbilledOpening: (owed: 3000, on: DateTime.utc(2026, 9, 25)),
+    );
+    expect(before.openedAfter(DateTime.utc(2026, 9, 25)), 0);
+  });
+
   test('a transfer paid from the card is not billed yet, as a purchase', () {
     final b = book([
       entry(

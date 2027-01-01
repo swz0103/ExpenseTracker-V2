@@ -95,6 +95,26 @@ void main() {
     expect(find.textContaining('年費 '), findsNothing);
   });
 
+  testWidgets('what was owed when the card was added and is not billed yet '
+      'is said among what is spent since', (tester) async {
+    await _show(
+      tester,
+      FakeCards(
+        card: Account(
+          'card',
+          '日常卡',
+          AccountKind.card,
+          -5000,
+          unbilledOpening: (owed: 5000, on: DateTime.utc(2026, 10, 22)),
+        ),
+      ),
+    );
+    expect(find.text('加入時的欠款'), findsOneWidget);
+    // On its own line, and the sum over it.
+    expect(find.text('5,000'), findsNWidgets(2));
+    expect(find.text('還沒有新的刷卡'), findsNothing);
+  });
+
   testWidgets('its buttons open the composer, 對帳, the entries and the form', (
     tester,
   ) async {

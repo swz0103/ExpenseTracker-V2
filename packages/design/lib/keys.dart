@@ -183,6 +183,9 @@ abstract final class Keys {
   /// 期初餘額 on the form of an account with records.
   static const accountOpening = ValueKey('account:opening');
 
+  /// 本期應繳 on the form of a card that owes something.
+  static const accountBill = ValueKey('account:bill');
+
   /// 信用額度 on a card's form.
   static const accountLimit = ValueKey('account:limit');
 

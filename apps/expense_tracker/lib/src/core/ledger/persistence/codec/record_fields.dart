@@ -37,6 +37,7 @@ const recordFields = <String, Set<String>>{
     'brokerDiscount',
     'lastFour',
     'moreFours',
+    'unbilledOpening',
     'closes',
     'history',
   },

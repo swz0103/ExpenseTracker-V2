@@ -6,8 +6,11 @@ import 'package:design/theme.dart';
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:flutter/widgets.dart';
 
+import '../../../core/ledger/ledger.dart' show homeCode;
+import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/trade_messages.dart';
 import '../../../core/widgets/calculator.dart';
+import '../model/account_form_card.dart';
 import 'account_editor_state.dart';
 
 /// How the numbers of the account form are typed: on the app's own keys,
@@ -44,6 +47,20 @@ extension AccountTyping on AccountEditorState {
     );
     if (value == null || !mounted) return;
     field.text = value == 0 && noneAtZero ? '' : plainIn(value, currency);
+  }
+
+  /// Types 本期應繳 of a card on the calculator.
+  Future<void> typeBill() async {
+    final had = accountForm.billShown;
+    final value = await showCalculator(
+      context,
+      title: AccountWords.dueNow,
+      initial: had,
+      color: AppColors.accent,
+      unit: homeCode,
+    );
+    if (value == null || value == had || !mounted) return;
+    setFields(() => accountForm.bill = value);
   }
 
   /// Types [field]'s number on the plain keys.

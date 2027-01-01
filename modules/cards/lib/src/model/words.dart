@@ -61,6 +61,9 @@ abstract final class CardWords {
   static String from(String day) => '$day 起';
   static const noneSince = '還沒有新的刷卡';
 
+  /// What was owed when the card was added and is on no statement yet.
+  static const openedWith = '加入時的欠款';
+
   /// The card's settings, under `Words.settings`.
   static const closingDay = '結帳日';
   static const dueDay = '繳款日';

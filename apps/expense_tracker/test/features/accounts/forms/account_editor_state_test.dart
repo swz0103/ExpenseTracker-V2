@@ -147,6 +147,27 @@ void main() {
     expect(gone, [false]);
   });
 
+  testWidgets('a card that owes something asks how much the last bill '
+      'asks, the rest being for the next', (tester) async {
+    final count = ledger.accounts.all.length;
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, '新卡');
+    await go(tester, ['信用卡']);
+    // Nothing owed, nothing to ask.
+    expect(find.byKey(Keys.accountBill), findsNothing);
+    await typeIn(tester, find.byKey(Keys.accountBalance), '5000');
+    expect(find.byKey(Keys.accountBill), findsOneWidget);
+    expect(find.textContaining('結帳的帳單還沒繳的，其餘算未出帳'), findsOneWidget);
+    await typeIn(tester, find.byKey(Keys.accountBill), '5001');
+    expect(find.text('要在 0 到 5,000 之間'), findsOneWidget);
+    await typeIn(tester, find.byKey(Keys.accountBill), '1200');
+    await go(tester, ['儲存']);
+    final card = added(count);
+    expect(card.opening, -5000);
+    expect(card.unbilledOpening, (owed: 3800, on: ledger.today));
+    expect(ledger.statementService.statementDue(card), 1200);
+  });
+
   for (final dark in [false, true]) {
     testWidgets("卡片顏色 has the kind's own colour once, chosen while none "
         'other is, ${dark ? 'dark' : 'light'}', (tester) async {

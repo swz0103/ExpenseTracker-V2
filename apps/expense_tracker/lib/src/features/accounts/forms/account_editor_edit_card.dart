@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:design/display/amount.dart' show figuresIn;
+import 'package:design/display/date.dart' show formatMd;
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -14,6 +16,7 @@ import 'package:design/words/words.dart';
 
 import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/trade_messages.dart';
+import '../model/account_form_card.dart';
 import 'account_editor_state.dart';
 import 'account_typing.dart';
 import 'fours_formatter.dart';
@@ -101,6 +104,8 @@ class AccountEditCard extends StatelessWidget {
             decoration: bareField.copyWith(
               hintText: '帳戶名稱',
               hintMaxLines: hintLines(context),
+              // On the card's tint, a shade darker than on a plain box.
+              hintStyle: hintText.copyWith(color: AppColors.muted),
             ),
           ),
         ),
@@ -315,6 +320,31 @@ extension AccountBlocks on AccountEditorState {
         ),
       ),
     ],
+  );
+
+  /// 本期應繳 of a card that owes something: how much of it the last bill
+  /// asks, and which bill that is.
+  Widget billGroup() => FormGroup(
+    title: AccountWords.dueNow,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AccountField(
+          key: Keys.accountBill,
+          label: AccountWords.dueNow,
+          text: figuresIn(accountForm.billShown, homeCode),
+          hint: '0',
+          sum: true,
+          onTap: typeBill,
+          error: accountForm.billProblem,
+        ),
+        const SizedBox(height: Space.s1),
+        Text(
+          AccountWords.billNote(formatMd(accountForm.billClosed)),
+          style: mutedSmall,
+        ),
+      ],
+    ),
   );
 
   /// 券商手續費折扣 of an account that trades: its own, or empty for the

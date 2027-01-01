@@ -69,6 +69,21 @@ void main() {
     );
   });
 
+  test('what was owed when the card was added and is not billed is spent '
+      'since the close', () {
+    final card = _card.copyWith(
+      opening: -5000,
+      unbilledOpening: (owed: 5000, on: DateTime.utc(2026, 10, 22)),
+    );
+    final s = _of(
+      FakeCards(
+        card: card,
+        entries: [spend('lunch', DateTime.utc(2026, 10, 24), 120)],
+      ),
+    );
+    expect((s.openedWith, s.spentSince), (5000, 5120));
+  });
+
   test('spent since the close, the instalments still to bill and the '
       'credit left', () {
     final tv = spend('tv', DateTime.utc(2026, 8, 1), 3000, installments: 3);

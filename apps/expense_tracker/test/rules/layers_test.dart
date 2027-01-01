@@ -559,7 +559,7 @@ export 'package:ledger_loans/b.dart' show B;
       // The per-file sign of 支出. The loan's own
       // count and its prepayment's choice kept with the terms (the count's
       // field itself is account_form_periods.dart).
-      'lib/src/features/accounts/model/account_form.dart': 628,
+      'lib/src/features/accounts/model/account_form.dart': 614,
       // One line per icon there is to pick.
       'lib/src/core/widgets/category_icons.dart': 661,
     };
