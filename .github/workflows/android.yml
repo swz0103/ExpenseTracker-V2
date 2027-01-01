@@ -573,8 +573,10 @@ jobs:
           sparse-checkout: .github/scripts
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
-        # published as it: the code behind the APK. It is never moved nor
-        # deleted. The releases of the last 30 days stay with their APKs, so
+        # published as it: the code behind the APK. No workflow moves or
+        # deletes it; only a rule of GitHub's own could keep a hand from
+        # doing so (docs/release.md, 保護標籤與 release).
+        # The releases of the last 30 days stay with their APKs, so
         # a bad version can be rolled back (the last step; the app reads
         # releases/latest, which is the newest). The books and backups
         # each version writes are kept in the repository

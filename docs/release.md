@@ -68,7 +68,7 @@ main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，�
 - 每個版號一個 release `v<版號>`：`ExpenseTracker-<版號>.apk`、`update.json` 與測試帳本 `test-ledger.etbk`。說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。
 - 先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人會看到缺安裝檔的 release。
 - 同一個版號只發布一次：重跑時已經公開而且有 APK 的就不動；上次失敗留下的草稿會標好、公開。
-- GitHub 上保留最近 30 天發布的每一版，而且至少 5 版（`publish` 最後一步的 `KEEP_DAYS` 與 `KEEP`），其餘的刪掉。不只照數量算，因為一天可能發好幾版，前一天手機上的那一版也要退得回去。標籤打了就不移動，也都保留。
+- GitHub 上保留最近 30 天發布的每一版，而且至少 5 版（`publish` 最後一步的 `KEEP_DAYS` 與 `KEEP`），其餘的刪掉。不只照數量算，因為一天可能發好幾版，前一天手機上的那一版也要退得回去。標籤都保留，工作流程不移動也不刪；要連手動的也擋住，見[保護標籤與 release](#保護標籤與-release)。
 - 每次建置把 APK 大小寫進工作流程的摘要（約 31 MB），除錯符號與 R8 的 `mapping.txt` 另存成 artifact `symbols-<commit>`，保留 90 天。
 
 ### 版本號（versionCode）
@@ -200,6 +200,15 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 - `flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過。`build` 有 App 與網頁預覽兩個，有跑的都要過。手動啟動的檢查不算數。
 - 只改文件的 PR 只會跑 `links`，其他幾項等不到：確認 `links` 通過後，在 PR 頁勾「略過規則」合併。改到程式的 PR 不用這個例外。
 - `osv` 與 `locks` 只在改到鎖檔時才跑，所以不列為必要；它們是紅燈時一樣不要合併。
+
+### 保護標籤與 release
+
+標籤說明一個 APK 是哪一份程式碼建的，要固定不動才有意義。上面的規則只管 main，標籤與 release 各有自己的設定，**都還沒有設**，所以現在有寫入權限的人仍改得動。建議兩個都設：
+
+1. **標籤**：Settings › Rules › Rulesets › New ruleset › New tag ruleset。Enforcement 選 Active，Bypass list 留空，Target tags 用 Include by pattern 加 `v*`，勾 Restrict updates、Restrict deletions、Block force pushes。**不要勾 Restrict creations**：`publish` 每一版都要打新標籤。
+2. **release**：Settings › General 的 Releases 一節勾 Enable release immutability。之後公開的 release 不能再換檔案，標籤也跟著鎖住；說明文字仍可改。只管之後的 release，已經公開的不變。
+
+兩個都不影響發布：`publish` 先建草稿、檔案放齊才公開，清掉舊 release 時也不動標籤。設了第二項以後，公開的 release 漏放檔案就補不上，要發下一個版號。
 
 ## 上架 Google Play 前
 

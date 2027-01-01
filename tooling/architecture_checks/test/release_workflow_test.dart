@@ -844,6 +844,47 @@ void main() {
     expect(said.values.first, contains('docs/release.md, 簽章前的核准'));
   });
 
+  test('a version tag is moved by no workflow, and what would keep others from '
+      'moving one is written down', () {
+    for (final file in [
+      ...Directory('../../.github/workflows').listSync(),
+      ...Directory('../../.github/scripts').listSync(),
+    ].whereType<File>()) {
+      for (final line in file.readAsLinesSync()) {
+        final code = line.trim();
+        if (code.startsWith('#')) continue;
+        for (final moving in [
+          RegExp(r'git push.*(--force|-f |--delete|--tags)'),
+          RegExp(r'git tag '),
+          RegExp(r'--cleanup-tag'),
+          RegExp(r'-X (PATCH|DELETE|PUT).*git/refs'),
+        ]) {
+          expect(moving.hasMatch(code), isFalse, reason: '${file.path}: $code');
+        }
+      }
+    }
+    expect(
+      read('.github/workflows/android.yml').replaceAll(RegExp(r'\n *# '), ' '),
+      contains('No workflow moves or deletes it; only a rule of GitHub'),
+    );
+    final guard = read('docs/release.md')
+        .split('### 保護標籤與 release\n')
+        .last
+        .split('\n## ')
+        .first;
+    for (final setting in [
+      '還沒有設',
+      'New tag ruleset',
+      '`v*`',
+      'Restrict updates',
+      'Restrict deletions',
+      '不要勾 Restrict creations',
+      'release immutability',
+    ]) {
+      expect(guard, contains(setting));
+    }
+  });
+
   test('the phone check 1.0.0 asks for each round is there, each item saying '
       'what is to be seen', () {
     expect(
