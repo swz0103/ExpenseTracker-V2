@@ -4,7 +4,8 @@ name: Android versions
 # made for (minSdk and targetSdk, android/app/build.gradle.kts), where
 # emulator.yml and android.yml have Android 14 alone: the test app, with
 # its made-up book (lib/main_dev.dart), is opened, and the Android side's
-# own tests (src/androidTest) run there. Not the release build: it holds
+# own tests (src/androidTest) run there; then the version before is
+# updated to this one, and must still open its book. Not the release build: it holds
 # arm64 code alone, which an emulator of Android 7 cannot run; android.yml
 # opens that one. No timings: emulator.yml measures, on one version, so its
 # figures compare.
@@ -25,6 +26,8 @@ on:
       - '.github/actions/gradle-retries/**'
       - '.github/scripts/failed_device_tests.py'
       - '.github/scripts/launch-check.sh'
+      - '.github/scripts/update-check.sh'
+      - '.github/scripts/version-before.sh'
       - 'tooling/sqlite3_prebuilt/**'
       - 'apps/expense_tracker/android/**'
       - 'apps/expense_tracker/pubspec.yaml'
@@ -72,9 +75,42 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter build apk --profile --flavor sideload \
             --target lib/main_dev.dart \
+            --build-number=2 \
             --target-platform android-x64
           mkdir -p "$RUNNER_TEMP/apks"
           cp build/app/outputs/flutter-apk/app-sideload-profile.apk "$RUNNER_TEMP/apks/now.apk"
+          # Gradle's outputs for this version, no longer needed: the next
+          # build takes their room.
+          rm -rf build
+      - name: Build the version before as well
+        # On the same runner, so both carry its debug key and one can be
+        # put over the other, as a release over the last. Built with the
+        # Flutter that version pins, which may be an older one.
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' apps/expense_tracker/pubspec.yaml)
+          before=$(bash .github/scripts/version-before.sh "$version")
+          echo "::notice::Updating from $before to $version."
+          git fetch --quiet --depth 1 origin "refs/tags/$before:refs/tags/$before"
+          git worktree add --quiet "$RUNNER_TEMP/before" "$before"
+          cd "$RUNNER_TEMP/before"
+          # The one its docs name is the one pinned (flutter_pin_test.dart).
+          flutter=$(grep -oE 'Flutter [0-9]+\.[0-9]+\.[0-9]+' docs/development.md | sed -n '1s/Flutter //p')
+          if [[ "$(flutter --version)" != *"Flutter $flutter "* ]]; then
+            git clone --quiet --depth 1 --branch "$flutter" \
+              https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter-before"
+            export PATH="$RUNNER_TEMP/flutter-before/bin:$PATH"
+          fi
+          (cd apps/expense_tracker && flutter pub get --enforce-lockfile)
+          python3 -I tooling/sqlite3_prebuilt/prefetch.py \
+            --cache-dir "$RUNNER_TEMP/sqlite3-before" --targets android-x64 \
+            --project apps/expense_tracker
+          cd apps/expense_tracker
+          flutter build apk --profile --flavor sideload \
+            --target lib/main_dev.dart \
+            --build-number=1 \
+            --target-platform android-x64
+          cp build/app/outputs/flutter-apk/app-sideload-profile.apk "$RUNNER_TEMP/apks/before.apk"
       # v7.0.2.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -151,6 +187,8 @@ jobs:
           script: |
             bash .github/scripts/launch-check.sh "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
             adb uninstall io.github.swz0103.expensetracker.dev
+            bash .github/scripts/update-check.sh "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
+            adb uninstall io.github.swz0103.expensetracker.dev
             cd apps/expense_tracker/android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
       - name: Failed tests
         if: failure()
@@ -181,7 +219,7 @@ jobs:
           TITLE: The app fails on an Android version
           WHAT: The weekly run on the oldest and the newest Android
           HELP: |-
-            `Android API <n>` names the version: its log has the crash, or the
-            device test that failed and why. An emulator that did not boot is no
+            `Android API <n>` names the version: its log has the crash, the book
+            an update did not open, or the device test that failed and why. An emulator that did not boot is no
             fault of the app: run the failed jobs again.
         run: bash .github/scripts/scheduled-alarm.sh "$RESULT"

@@ -13,7 +13,7 @@
 5. **套件**：照[套件升級](development.md#套件升級)做一次。
 6. **README 的截圖**：這一版改到截圖裡的頁面時重產 `docs/images` 的六張圖。在 `apps/expense_tracker` 跑 `SHOTS_ONLY=<頁名,…> flutter test tool/screenshots`，再照 `tool/screenshots/frame_readme.py` 開頭寫的頁面與顏色框起來。
 
-合併前看一眼 `Android versions` 過了沒有：它在 Android 7 與 16 上打開 App 並跑 Android 測試，改版號的 PR 都會跑。發布**不等**它，也不是必過的檢查，因為模擬器偶爾開不起來；沒過就先看是 App 的問題還是模擬器的。
+合併前看一眼 `Android versions` 過了沒有：它在 Android 7 與 16 上打開 App、從上一版更新過來看帳本還在（`.github/scripts/update-check.sh`），再跑 Android 測試；改版號的 PR 都會跑。發布**不等**它，也不是必過的檢查，因為模擬器偶爾開不起來；沒過就先看是 App 的問題還是模擬器的。
 
 合併到 main、驗證通過後，CI 自動建置、簽章、發布，手機在 App 內就能更新。
 
