@@ -76,10 +76,11 @@ extension ComposerAmount on ComposerState {
       sub: refunded != null
           ? '最多可退 ${composerLedger.moneyIn(most, form.currency)}'
           // A sum being typed, such as 120+35, over what it comes to.
-          : typing.keysFor == PadField.amount &&
-                typing.gave == form.amount &&
-                (typing.keys?.working ?? false)
-          ? typing.keys!.expression
+          : padField == PadField.amount
+          ? switch (_typed) {
+              final keys? when keys.working => keys.expression,
+              _ => null,
+            }
           : null,
       under: under,
     );
@@ -153,48 +154,55 @@ extension ComposerAmount on ComposerState {
     PadField.price => (roundHalfAwayFromZero(form.price, 2), 2),
   };
 
-  /// The keys, afresh from the figure when it was set another way, such
-  /// as by 常用 or another tab, or the keys move to another figure.
+  /// The keys as last typed on, while the figure is still the one they
+  /// gave; null once it was set another way, such as by 常用 or the
+  /// calculator, or the keys moved to another figure or tab.
+  AmountKeys? get _typed =>
+      typing.keysFor == (form.tab, padField) &&
+          typing.gave == _figure(padField).$1
+      ? typing.keys
+      : null;
+
+  /// The keys to type on: as last typed on, or afresh from the figure.
   AmountKeys get _keys {
-    final field = padField;
-    final (value, scale) = _figure(field);
-    if (typing.keys == null ||
-        typing.keysFor != field ||
-        typing.gave != value) {
-      typing
-        ..keys = AmountKeys(
-          value <= 0 ? '' : keyedAmount(value, scale),
-          decimal: scale > 0,
-          scale: scale,
-        )
-        ..keysFor = field
-        ..gave = value;
-    }
-    return typing.keys!;
+    if (_typed case final keys?) return keys;
+    final (value, scale) = _figure(padField);
+    typing
+      ..keysFor = (form.tab, padField)
+      ..gave = value;
+    return typing.keys = AmountKeys(
+      value <= 0 ? '' : keyedAmount(value, scale),
+      decimal: scale > 0,
+      scale: scale,
+    );
   }
 
+  /// Why the sum on the keys is not an amount, which ✓ says rather than
+  /// keep the entry; null when it is one or nothing is typed.
+  String? get refusedSum => switch (_typed?.amount) {
+    AmountRefused(:final problem) => amountProblemMessage(problem),
+    AmountOk() || null => null,
+  };
+
   /// Takes [key] into the figure: what the keys come to, or nothing when
-  /// cleared; a sum past what it can be says why and keeps what it had.
+  /// cleared. A sum that is no amount (below zero, past the most one may
+  /// be) says why and is nothing too: what it came to a key before is not
+  /// what was typed, and must not be kept as if it were.
   void _press(String key) {
     final keys = _keys..press(key);
     final field = padField;
-    void keep(int minor) => switch (field) {
-      PadField.amount => form.setAmount(minor),
-      PadField.shares => form.setShares(minor),
-      PadField.price => form.setPrice(minor / 100),
-    };
+    final minor = keys.amount.minorOrNull ?? 0;
     update(() {
-      switch (keys.amount) {
-        case _ when keys.expression.isEmpty:
-          keep(0);
-          shownProblem = null;
-        case AmountOk(:final minor):
-          keep(minor);
-          shownProblem = null;
-        case AmountRefused(:final problem):
-          shownProblem = amountProblemMessage(problem);
+      switch (field) {
+        case PadField.amount:
+          form.setAmount(minor);
+        case PadField.shares:
+          form.setShares(minor);
+        case PadField.price:
+          form.setPrice(minor / 100);
       }
       typing.gave = _figure(field).$1;
+      shownProblem = refusedSum;
     });
   }
 }

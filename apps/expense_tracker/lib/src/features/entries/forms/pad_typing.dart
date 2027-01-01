@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/widgets/amount_keys.dart';
+import '../model/compose_form.dart' show ComposeMode;
 
 /// What 記一筆's keypad types into: the amount, or a trade's shares or
 /// price.
@@ -12,8 +13,9 @@ final class PadTyping {
   AmountKeys? keys;
   int? gave;
 
-  /// What [keys] were typing into.
-  PadField? keysFor;
+  /// What [keys] were typing into, and on which tab: a sum typed on one is
+  /// not gone on with on another.
+  (ComposeMode, PadField)? keysFor;
 
   /// A buy or sale's figure the keys type into, boxed on the form.
   PadField tradeField = PadField.shares;

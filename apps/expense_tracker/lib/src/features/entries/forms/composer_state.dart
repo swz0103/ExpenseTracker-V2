@@ -173,6 +173,7 @@ class ComposerState extends State<Composer>
   /// Starts the current tab afresh.
   void _fresh() {
     form.fresh();
+    typing.keys = null;
     shownProblem = null;
     _showNote();
   }
@@ -346,7 +347,7 @@ class ComposerState extends State<Composer>
   }
 
   void _submit() {
-    final problem = form.problem;
+    final problem = refusedSum ?? form.problem;
     if (problem != null) {
       setState(() => shownProblem = problem);
       return;
