@@ -74,6 +74,16 @@ abstract final class ReviewMessages {
   static const movedProblem = '原本的帳戶不在了，先收進「$missingAccountName」';
   static const movedAction = '移到其他帳戶';
 
+  /// A name records are under that no category has ([LooseCategory]).
+  static String looseTitle(LooseCategory c) =>
+      '${c.income ? '收入' : '支出'}分類「${c.name}」';
+  static const looseProblem = '這個分類已經不在帳本裡';
+  static const looseAction = '新增同名的分類接回';
+
+  /// What of the book is under it: 用在 3 筆紀錄、1 筆手續費、預算.
+  static String looseUses(LooseCategory c) =>
+      '用在 ${[if (c.entries > 0) '${countOf(c.entries, CountUnit.entries)}紀錄', if (c.fees > 0) '${countOf(c.fees, CountUnit.entries)}手續費', if (c.recurring > 0) '${countOf(c.recurring, CountUnit.pieces)}定期項目', if (c.budget) '預算', if (c.subcategories > 0) '${countOf(c.subcategories, CountUnit.pieces)}子分類'].join('、')}';
+
   /// What the book step did, for [AutoFixKind] other than moved.
   static String autoFixedOf(AutoFixKind kind) => switch (kind) {
     AutoFixKind.home => '已依當天匯率補上新台幣金額',

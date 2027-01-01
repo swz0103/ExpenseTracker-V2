@@ -9,6 +9,7 @@ import '../core/ledger/ledger.dart';
 import '../core/messages/review_messages.dart';
 import '../core/navigation/nav.dart';
 import '../core/widgets/entry_tile.dart';
+import '../features/categories/ui/categories_page.dart' show addCategory;
 import '../features/entries/forms/composer.dart';
 import 'composer_editors.dart';
 import 'review_list.dart';
@@ -17,8 +18,9 @@ import 'review_list.dart';
 /// kind and opens them in 記一筆: the records an older version left in a shape
 /// the app no longer writes, each with what is wrong in plain words and
 /// what to do; a tap opens it in 記一筆 with that said below the form.
-/// Put right, a record leaves the list. Below, the records the app put
-/// right by itself lately, to check.
+/// Put right, a record leaves the list. After them, the categories the
+/// book no longer has but records are under, each once; a tap makes it
+/// again. Below, the records the app put right by itself lately, to check.
 class ReviewPage extends StatelessWidget {
   const ReviewPage({super.key, required this.ledger, required this.nav});
 
@@ -27,11 +29,7 @@ class ReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: ledger.watch(const {
-      Topic.entries,
-      Topic.accounts,
-      Topic.categories,
-    }),
+    listenable: ledger.watch(ReviewList.reads),
     builder: (context, _) {
       final list = ReviewList.of(ledger);
       return HeadedList(
@@ -48,15 +46,25 @@ class ReviewPage extends StatelessWidget {
               color: AppColors.positive,
               message: ReviewMessages.none,
             ),
-          if (list.toFix.isNotEmpty) ...[
+          if (list.toFix.isNotEmpty || list.loose.isNotEmpty) ...[
             RuleHead(
-              '${ReviewMessages.toFixHead}（${ReviewMessages.countPill(list.toFix.length)}）',
+              '${ReviewMessages.toFixHead}（${ReviewMessages.countPill(list.toFix.length + list.loose.length)}）',
             ),
             for (final item in list.toFix)
               _item(
                 context,
                 item,
                 onSeen: item.canBeSeen ? () => _see(item.fixes) : null,
+              ),
+            for (final c in list.loose)
+              LooseCategoryCard(
+                category: c,
+                onTap: () => addCategory(
+                  context,
+                  ledger,
+                  income: c.income,
+                  name: c.name,
+                ),
               ),
           ],
           if (list.autoFixed.isNotEmpty) ...[
@@ -172,11 +180,9 @@ class ReviewCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '→ ${item.action}',
-                    style: TextStyle(
-                      fontSize: TextSize.small,
-                      fontWeight: FontWeight.w700,
-                      color: seen ? AppColors.muted : AppColors.accent,
-                    ),
+                    style: seen
+                        ? _actionStyle.copyWith(color: AppColors.muted)
+                        : _actionStyle,
                   ),
                 ),
                 if (onSeen case final see?)
@@ -193,6 +199,50 @@ class ReviewCard extends StatelessWidget {
     );
   }
 }
+
+/// A category the book no longer has, as [ReviewPage] lists it: its name,
+/// what of the book is under it, what is wrong and what to do.
+class LooseCategoryCard extends StatelessWidget {
+  const LooseCategoryCard({
+    super.key,
+    required this.category,
+    required this.onTap,
+  });
+
+  final LooseCategory category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: Keys.review('category:${category.name}'),
+    padding: const EdgeInsets.only(bottom: Space.s2),
+    child: GroupBox(
+      padding: const EdgeInsets.all(Space.s3),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            ReviewMessages.looseTitle(category),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          Text(ReviewMessages.looseUses(category), style: mutedSmall),
+          const SizedBox(height: Space.s2),
+          const Text(ReviewMessages.looseProblem),
+          const SizedBox(height: Space.s1),
+          const Text('→ ${ReviewMessages.looseAction}', style: _actionStyle),
+        ],
+      ),
+    ),
+  );
+}
+
+/// What to do about a record listed.
+const _actionStyle = TextStyle(
+  fontSize: TextSize.small,
+  fontWeight: FontWeight.w700,
+  color: AppColors.accent,
+);
 
 /// 更多's way to 待檢查紀錄, shown only while it lists any: its name, a
 /// line on why to look and, in red, how many records need the person

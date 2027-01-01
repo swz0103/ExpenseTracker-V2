@@ -41,8 +41,6 @@ class CategoriesPage extends StatefulWidget {
 }
 
 class _CategoriesPageState extends State<CategoriesPage> {
-  static final _colors = AppColors.categoryColors;
-
   var _income = false;
 
   /// The names in the order shown while one is being dragged; null when
@@ -54,22 +52,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
   Future<void> _edit(Category category) =>
       editCategory(context, ledger, category);
 
-  Future<void> _add() async {
-    final count = ledger.categories.all.length;
-    final made = await showCategoryEditor(
-      context,
-      title: _income ? '新增收入分類' : '新增支出分類',
-      initial: Category(
-        '',
-        _income ? 'income' : 'other',
-        nextCategoryColor(count),
-        income: _income,
-      ),
-      colors: _colors,
-      ledger: ledger,
-    );
-    if (made != null) ledger.categoryCommands.addCategory(made);
-  }
+  Future<void> _add() => addCategory(context, ledger, income: _income);
 
   /// Top-level open categories of the kind shown, in their order.
   List<Category> _tops(bool income) => [
@@ -240,6 +223,29 @@ class _CategoriesPageState extends State<CategoriesPage> {
         ),
     ],
   );
+}
+
+/// Opens the editor for a new category of income or spending, called
+/// [name] to start with, and keeps what is saved.
+Future<void> addCategory(
+  BuildContext context,
+  Ledger ledger, {
+  required bool income,
+  String name = '',
+}) async {
+  final made = await showCategoryEditor(
+    context,
+    title: income ? '新增收入分類' : '新增支出分類',
+    initial: Category(
+      name,
+      income ? 'income' : 'other',
+      nextCategoryColor(ledger.categories.all.length),
+      income: income,
+    ),
+    colors: AppColors.categoryColors,
+    ledger: ledger,
+  );
+  if (made != null) ledger.categoryCommands.addCategory(made);
 }
 
 /// Opens [category] in the editor and keeps what is saved.

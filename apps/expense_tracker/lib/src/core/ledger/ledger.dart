@@ -22,7 +22,7 @@ import 'commands/entry_commands.dart';
 import 'commands/goal_commands.dart';
 import 'commands/holding_commands.dart';
 import 'commands/recurring_commands.dart';
-import 'review/review.dart' as review;
+import 'review/review.dart';
 import 'persistence/ledger_data_source.dart';
 import 'persistence/write_queue.dart';
 import 'repositories/account_repository.dart';
@@ -55,7 +55,10 @@ import 'services/statement_service.dart';
 
 export 'package:ledger_accounts/billing.dart';
 
+export 'review/loose_categories.dart'
+    show LooseCategory, NamesUsed, looseCategoriesOf;
 export 'review/review.dart' show NeedsReview;
+export 'review/review_index.dart' show ReviewReader;
 export 'cache/topic.dart';
 export 'commands/command_exceptions.dart';
 
@@ -276,6 +279,7 @@ final class Ledger extends ChangeNotifier {
   ReceiptReader get receipts => _receipts;
   DraftReader get drafts => _drafts;
   BookSettingsReader get settings => _settings;
+  ReviewReader get review => _review;
 
   /// The transfers the screens open the composer on, from and into the
   /// main account, dated today.
@@ -552,16 +556,12 @@ final class Ledger extends ChangeNotifier {
   /// reading them off the whole book gives them (the tests' oracle,
   /// test/support/whole_book_review.dart); kept change by change, not
   /// read off it again ([ReviewIndex]).
-  List<review.NeedsReview> recordsNeedingReview() => _review.records;
+  List<NeedsReview> recordsNeedingReview() => _review.records;
 
   /// Works out what [recordsNeedingReview] reads ahead of its first ask,
   /// a slice of the entries a step, [goOn] awaited before each.
   Future<void> prepareReview(Future<bool> Function() goOn) =>
       _review.prepare(goOn);
-
-  /// The records the book step moved to 找不到的帳戶 still on it,
-  /// whatever their day, in the order written.
-  List<Entry> recordsMovedAside() => _review.moved;
 
   /// Replaces everything with the contents of [fresh], for a demo reset.
   void resetTo(Ledger fresh) {

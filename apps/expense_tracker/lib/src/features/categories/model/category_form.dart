@@ -13,9 +13,12 @@ final class CategoryForm {
   CategoryForm(this.initial, {this.ledger})
     : icon = initial.icon,
       color = initial.color,
-      parent = initial.parent;
+      parent = initial.parent,
+      isNew =
+          initial.name.isEmpty ||
+          (ledger?.categories.byName(initial.name).id.isEmpty ?? false);
 
-  /// The category as the form opened, or a new one with no name.
+  /// The category as the form opened, or a new one.
   final Category initial;
 
   /// The book, when there is one to check names in and to place the
@@ -30,8 +33,9 @@ final class CategoryForm {
   /// The category it sits under; null at the top.
   String? parent;
 
-  /// Whether the category is not kept yet.
-  bool get isNew => initial.name.isEmpty;
+  /// Whether the category is not kept yet: it has no name, or starts with
+  /// one the book has no category of.
+  final bool isNew;
 
   /// The book, when the category is kept in it and so may be merged,
   /// archived or given categories under it; null for a new one.
@@ -43,9 +47,8 @@ final class CategoryForm {
 
   /// The open categories under this one, in their order.
   List<Category> get children => [
-    if (!isNew)
-      for (final c in _side)
-        if (c.parent == initial.name) c,
+    for (final c in _side)
+      if (c.parent == initial.name) c,
   ];
 
   /// The names of the categories it may be put under: those of its side
@@ -71,15 +74,12 @@ final class CategoryForm {
   String? problemOf(String name) {
     final trimmed = name.trim();
     final book = ledger;
-    if (book == null || trimmed.isEmpty || trimmed == initial.name) {
-      return null;
-    }
-    if (book.categories.isNameFree(trimmed, except: initial.name)) {
-      return null;
-    }
+    final own = isNew ? null : initial.name;
+    if (book == null || trimmed.isEmpty || trimmed == own) return null;
+    if (book.categories.isNameFree(trimmed, except: own)) return null;
     final lower = trimmed.toLowerCase();
     for (final c in book.categories.all) {
-      if (c.name != initial.name && c.name.toLowerCase() == lower) {
+      if (c.name != own && c.name.toLowerCase() == lower) {
         return '已經有「${c.name}」這個分類，可以改用合併';
       }
     }

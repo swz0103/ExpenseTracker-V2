@@ -51,6 +51,20 @@ void main() {
     expect(form.parents, ['居家', '飲食']);
   });
 
+  test('a new category given its name to start with is new, and that name '
+      'is checked as any other', () {
+    final l = _book();
+    final form = CategoryForm(Category('寵物', 'other', 1), ledger: l);
+    expect(form.isNew, isTrue);
+    expect(form.book, isNull);
+    expect(form.offersChildren, isFalse);
+    expect(form.problemOf('寵物'), isNull);
+    expect(form.build('寵物')!.name, '寵物');
+    // Taken while it was open: refused, as another's would be.
+    l.categoryCommands.addCategory(Category('寵物', 'other', 1));
+    expect(form.problemOf('寵物'), contains('寵物'));
+  });
+
   test('a name taken by another category is refused', () {
     final l = _book();
     final form = CategoryForm(_named(l, '飲食'), ledger: l);

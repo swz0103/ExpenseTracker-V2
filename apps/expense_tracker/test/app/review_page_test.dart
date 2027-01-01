@@ -329,6 +329,45 @@ void main() {
     expect(find.text('2026/9/23 · 銀行'), findsNothing);
   });
 
+  testWidgets('a category no longer kept is shown once, with what is under '
+      'it; made again from there, it leaves', (tester) async {
+    final ledger = book(
+      more: [
+        for (final id in ['stray1', 'stray2'])
+          entryOf(
+            id,
+            day(2026, 10, 2),
+            EntryType.expense,
+            70,
+            'bank',
+            category: '寵物',
+          ),
+      ],
+    );
+    await show(tester, ReviewPage(ledger: ledger, nav: nav()));
+    expect(find.text('需要你修正（4 筆）'), findsOneWidget);
+    expect(ReviewList.of(ledger).count, 4);
+    final card = find.byKey(Keys.review('category:寵物'));
+    await tester.scrollUntilVisible(
+      card,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('支出分類「寵物」'), findsOneWidget);
+    expect(find.text('用在 2 筆紀錄'), findsOneWidget);
+    expect(find.text('這個分類已經不在帳本裡'), findsOneWidget);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text('新增支出分類'), findsOneWidget);
+    expect(find.text('封存'), findsNothing);
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(ledger.category('寵物').income, isFalse);
+    expect(ledger.category('寵物').id, isNotEmpty);
+    expect(card, findsNothing);
+    expect(ReviewList.of(ledger).count, 3);
+  });
+
   testWidgets('更多 shows the way to 待檢查紀錄 only while it lists any', (
     tester,
   ) async {

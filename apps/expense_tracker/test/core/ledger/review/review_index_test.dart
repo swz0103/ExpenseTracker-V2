@@ -87,6 +87,24 @@ void main() {
           leftOut: leftOut,
         );
         expect(index.records, whole, reason: 'seed $seed, $step');
+        List<String> loose(NamesUsed used) => [
+          for (final c in looseCategoriesOf(
+            used: used,
+            categories: cats.all,
+            recurring: const [],
+            budgets: const [],
+          ))
+            '${c.name} ${c.income} ${c.entries} ${c.fees}',
+        ];
+        final counted = NamesUsed();
+        for (final e in entries.all) {
+          counted.count(e, 1);
+        }
+        expect(
+          loose(index.namesUsed),
+          loose(counted),
+          reason: 'seed $seed, $step',
+        );
         expect(
           [for (final e in index.moved) e.id],
           [

@@ -51,7 +51,7 @@ flowchart LR
 
 ## 直接成員
 
-除了 Reader、Service 與 Commands，`Ledger` 自己的成員不超過 25 個，都屬於接線。新的先放進它所屬的 Reader、Service 或 Commands，真的屬於接線才加進這張表（`test/rules/ledger_members_test.dart` 逐一比對）。
+除了 Reader、Service 與 Commands，`Ledger` 自己的成員不超過 24 個，都屬於接線。新的先放進它所屬的 Reader、Service 或 Commands，真的屬於接線才加進這張表（`test/rules/ledger_members_test.dart` 逐一比對）。
 
 | 角色 | 成員 |
 | --- | --- |
@@ -59,7 +59,7 @@ flowchart LR
 | 變動通知與查詢快取 | `revision`、`revisionOf`、`watch`、`notifyListeners`、`remember` |
 | 整個 App 共用的語彙 | `today`、`newId`、`account`、`category`、`holding`、`loanOf` |
 | 各畫面共用、沒有 Repository 擁有的狀態 | `problem`、`amounts`、`billing`、`transferDrafts` |
-| 要用到時鐘或待檢查索引的讀取 | `trashDaysLeft`、`recordsNeedingReview`、`recordsMovedAside`、`prepareReview` |
+| 要用到時鐘或待檢查索引的讀取 | `trashDaysLeft`、`recordsNeedingReview`、`prepareReview` |
 
 ## 打開一本帳
 

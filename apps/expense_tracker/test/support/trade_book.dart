@@ -122,7 +122,10 @@ Ledger tradeBook({
       if (foreign > 0)
         const Account('usd', '美元', AccountKind.bank, 0, currency: 'USD'),
     ],
-    categories: const [],
+    categories: [
+      Category('飲食', 'food', 0xFF5C9A83),
+      Category('居家', 'home', 0xFF5B8DB0),
+    ],
     entries: entries,
     holdings: const [],
     budgets: budgets,
