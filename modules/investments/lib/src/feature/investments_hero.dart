@@ -177,6 +177,8 @@ class InvestHero extends StatelessWidget {
           null => InvestWords.tooLittle,
           _ when book.reads.returns.leavesOutStarting =>
             InvestWords.withoutStarting,
+          _ when book.reads.returns.leavesOutUndated =>
+            InvestWords.withoutUndated,
           _ => InvestWords.withDividends,
         },
       ),

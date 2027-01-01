@@ -1,11 +1,11 @@
 # ledger_captures
 
-> 自動帶入模組（Flutter 套件）：把手機的刷卡通知、銀行的信與帳單、財政部的載具信讀成一筆一筆等確認的消費，放在「通知匣」，勾好一次入帳。依賴 `core`、`domain`（發票檔的讀法）、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
+> 自動帶入模組（Flutter 套件）：把手機的刷卡通知、銀行的信與帳單、財政部的載具信讀成一筆一筆等確認的消費，放在「通知匣」，勾好一次入帳。依賴 `core`、`domain`（發票檔與 PDF 的讀法）、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
 
 ## 做什麼
 
 - `calc/`：
-  - `NoticeReader` 是讀得懂的銀行通知，一家一個；`MailReader` 是讀得懂的信，一種一個；`calc/pdf/` 打開有密碼的帳單 PDF，`billOn` 把字放回各欄。
+  - `NoticeReader` 是讀得懂的銀行通知，一家一個；`MailReader` 是讀得懂的信，一種一個；帳單 PDF 由 `domain` 的 `pdf.dart` 打開，`billOn` 把字放回各欄。
   - `draftsOf` 算出每一筆入帳後的樣子：末四碼對到哪張卡、店名與分類、像不像已經記過了。`groupsOf` 一張卡一組，發票自己一組。
   - `sureOf` 挑出什麼都不用問的，給「刷卡自動入帳」用。
 - `model/`：`CapturesBook`（讀寫帳本）與 `CaptureSources`（從哪裡聽到消費、有沒有開自動入帳）是窄介面，由 App 實作；`CaptureWords` 是用詞，`NoticeWords` 是銀行通知的寫法。

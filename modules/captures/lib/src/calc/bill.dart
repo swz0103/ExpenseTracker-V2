@@ -1,7 +1,7 @@
+import 'package:domain/pdf.dart' show PdfWords;
 import 'package:ledger_entries/model.dart' show homeCode;
 
 import '../model/words.dart';
-import 'pdf/pdf_text.dart';
 
 /// A line of a card's bill, as the bank wrote it: null for an [amount] or
 /// a day that cannot be read, and all of it in the bank's own [words].

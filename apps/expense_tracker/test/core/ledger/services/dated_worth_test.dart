@@ -48,7 +48,7 @@ void main() {
       ),
     ],
     holdings: const [
-      Holding('2330', '台積電', shares: 0, price: 1000, cost: 0, change: 0),
+      Holding('2330', '台積電', shares: 0, price: 500, cost: 0, change: 0),
     ],
     budgets: const [],
     recurring: const [],
@@ -63,7 +63,7 @@ void main() {
         'USD': {d(8, 3): 31.5, d(10, 9): 32.5},
       }),
       closes: DatedFigures({
-        '2330': {d(8, 5): 950.0, d(9, 1): 960.0, d(10, 30): 1000.0},
+        '2330': {d(8, 5): 950.0, d(9, 1): 960.0, d(10, 30): 500.0},
       }),
     ),
   );
@@ -71,7 +71,7 @@ void main() {
   test('each past day at its own rates and closes, else the nearest '
       'earlier', () {
     final l = fixture();
-    // The split halves the price the holdings value at: 1,000 / 2 = 500.
+    // 10/30's close is of the shares since the split: taken as it is.
     expect(l.holding('2330')!.price, 500);
     // Bank: 1,000,000 - 900,000 = 100,000 from 8/3 on.
     //
@@ -148,14 +148,14 @@ void main() {
       categories: const [],
       entries: base.entries.all,
       holdings: const [
-        Holding('2330', '台積電', shares: 0, price: 1000, cost: 0, change: 0),
+        Holding('2330', '台積電', shares: 0, price: 500, cost: 0, change: 0),
       ],
       budgets: const [],
       recurring: const [],
       quoteDays: {'2330': on(10, 30)},
       history: MarketHistory(
         closes: DatedFigures({
-          '2330': {d(9, 1): 480.0, d(10, 30): 1000.0},
+          '2330': {d(9, 1): 480.0, d(10, 30): 500.0},
         }),
         closesFetched: {
           '2330': {d(9, 1): d(9, 20)},

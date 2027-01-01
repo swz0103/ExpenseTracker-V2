@@ -391,7 +391,7 @@ class _EntriesPageState extends State<EntriesPage>
       : EmptyState(
           glyph: Glyph.records,
           color: AppColors.accent,
-          message: widget.ledger.entries.isEmpty
+          message: widget.ledger.entries.firstDate == null
               ? FlowWords.noEntriesYet
               : FlowWords.noEntriesThisMonth,
           action: Words.record,

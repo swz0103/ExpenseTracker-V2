@@ -27,6 +27,8 @@ LineMark? lineMarkOf(EntryMark? mark) => switch (mark) {
   EntryMark.invoice => LineMark.invoice,
   EntryMark.readAsSpending => LineMark.readAsSpending,
   EntryMark.reconciliation => LineMark.reconciliation,
+  // Only on 過往投資, which a file of the records does not hold.
+  EntryMark.undated => null,
 };
 
 /// The entry's mark a file's [mark] names.

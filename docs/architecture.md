@@ -10,7 +10,7 @@ flowchart TB
   vault["infrastructure/vault<br/>金鑰、開帳、加密備份"]
   storage["infrastructure/storage<br/>SQLCipher，一筆一列 JSON"]
   market["infrastructure/market<br/>收盤價、匯率"]
-  domain["packages/domain<br/>純計算：成本、費稅、帳期、CSV、發票"]
+  domain["packages/domain<br/>純計算：成本、費稅、帳期、CSV、發票、PDF"]
   shell["packages/shell<br/>畫面的擴充點"]
   design["packages/design<br/>設計系統：顏色、字級、元件、金額與日期的寫法、共用用詞"]
   loans["modules/loans<br/>貸款與代墊模組"]

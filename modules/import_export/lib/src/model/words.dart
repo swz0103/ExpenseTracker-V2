@@ -578,7 +578,7 @@ abstract final class ExportWords {
   /// This year's months up to [month]: 「1–11 月」, or 「1 月」 in January.
   static String yearTo(int month) => month == 1 ? '1 月' : '1–$month 月';
   static String entries(String count) => '$count 筆';
-  static const pickDays = '選日期';
+  static const pickDays = Words.pickDate;
   static const from = '從';
   static const to = '到';
   static const fromWhen = '從哪天';

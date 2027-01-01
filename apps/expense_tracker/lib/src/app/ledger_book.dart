@@ -26,7 +26,8 @@ final class LedgerBook implements BookView, BookEdits {
 
   final Ledger ledger;
 
-  /// Where files are read from and saved to, for 匯入與匯出; null where
+  /// Where files are read from and saved to, for 匯入與匯出 and the
+  /// statements of 過往投資; null where
   /// the phone (or a preview) has none.
   final BackupManager? files;
 

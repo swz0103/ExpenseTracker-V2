@@ -1,5 +1,7 @@
 package io.github.swz0103.expensetracker
 
+import android.database.Cursor
+import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
@@ -63,10 +65,7 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
             val copy = File(activity.cacheDir, AppFiles.RESTORE_COPY)
             offMain.run(
                 work = {
-                    CappedCopy.checkSize(sizeOf(uri), maxBytes)
-                    val input = activity.contentResolver.openInputStream(uri)
-                        ?: throw IllegalStateException("The chosen file cannot be read.")
-                    input.use { copy.outputStream().use { output -> CappedCopy.copy(it, output, maxBytes) } }
+                    copyTo(copy, uri, maxBytes)
                     copy.absolutePath
                 },
                 done = {
@@ -76,16 +75,74 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
                 failed = { e ->
                     pendingPick = null
                     copy.delete()
-                    val code = if (e is FileTooLarge) CappedCopy.TOO_LARGE else "pick"
-                    result.error(code, e.message, OffMain.kindOf(e))
+                    refuse(result, e)
                 },
             )
         }
 
+    /** As [pendingPick], for several files and where their copies go. */
+    private var pendingPicks: Pair<MethodChannel.Result, Long>? = null
+
+    /**
+     * Copies each chosen file into a folder of the cache of its own
+     * ([AppFiles.CHOSEN]), as [openDocument] does one: answered with their
+     * names and where the copies are, or, when one cannot be copied, with
+     * none of them kept.
+     */
+    private val openDocuments =
+        activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            val (result, maxBytes) = pendingPicks ?: return@registerForActivityResult
+            if (uris.isEmpty()) {
+                pendingPicks = null
+                result.success(null)
+                return@registerForActivityResult
+            }
+            val folder = File(activity.cacheDir, AppFiles.CHOSEN)
+            offMain.run(
+                work = {
+                    folder.deleteRecursively()
+                    folder.mkdirs()
+                    uris.mapIndexed { i, uri ->
+                        val copy = File(folder, "$i")
+                        copyTo(copy, uri, maxBytes)
+                        mapOf("name" to nameOf(uri), "path" to copy.absolutePath)
+                    }
+                },
+                done = {
+                    pendingPicks = null
+                    result.success(it)
+                },
+                failed = { e ->
+                    pendingPicks = null
+                    folder.deleteRecursively()
+                    refuse(result, e)
+                },
+            )
+        }
+
+    /** Copies what [uri] holds into [copy], [maxBytes] at most. */
+    private fun copyTo(copy: File, uri: Uri, maxBytes: Long) {
+        CappedCopy.checkSize(sizeOf(uri), maxBytes)
+        val input = activity.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("The chosen file cannot be read.")
+        input.use { copy.outputStream().use { output -> CappedCopy.copy(it, output, maxBytes) } }
+    }
+
+    private fun refuse(result: MethodChannel.Result, e: Throwable) {
+        val code = if (e is FileTooLarge) CappedCopy.TOO_LARGE else "pick"
+        result.error(code, e.message, OffMain.kindOf(e))
+    }
+
+    /** What the provider calls [uri]; empty when it does not say. */
+    private fun nameOf(uri: Uri): String =
+        told(uri, OpenableColumns.DISPLAY_NAME) { getString(it) }.orEmpty()
+
     /** The size the provider reports for [uri], or null when it does not. */
-    private fun sizeOf(uri: android.net.Uri): Long? = try {
-        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
-            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+    private fun sizeOf(uri: Uri): Long? = told(uri, OpenableColumns.SIZE) { getLong(it) }
+
+    private fun <T> told(uri: Uri, column: String, read: Cursor.(Int) -> T): T? = try {
+        activity.contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.read(0) else null
         }
     } catch (e: Exception) {
         null
@@ -116,6 +173,17 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
                 } else {
                     pendingPick = result to maxBytes
                     launchOr(result, { pendingPick = null }) { openDocument.launch(arrayOf("*/*")) }
+                }
+            }
+            "pickFiles" -> {
+                val maxBytes = call.argument<Number>("maxBytes")?.toLong()
+                if (pendingPicks != null) {
+                    result.error("busy", "Files are being chosen.", null)
+                } else if (maxBytes == null) {
+                    result.error("bad-arguments", "maxBytes is required", null)
+                } else {
+                    pendingPicks = result to maxBytes
+                    launchOr(result, { pendingPicks = null }) { openDocuments.launch(arrayOf("*/*")) }
                 }
             }
             else -> return false

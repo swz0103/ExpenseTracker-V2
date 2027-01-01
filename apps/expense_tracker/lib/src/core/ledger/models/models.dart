@@ -21,6 +21,7 @@ export 'package:ledger_entries/model/capture.dart';
 
 export 'trashed.dart';
 export 'auto_fix.dart';
+export 'past_account.dart';
 export 'broker_settings.dart';
 export 'receipt_name.dart';
 export 'starter_accounts.dart';

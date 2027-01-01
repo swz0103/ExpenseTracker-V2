@@ -1,5 +1,5 @@
 name: domain
-description: "Bookkeeping rules shared by the screens: lot costs, card statement cycles and instalments, CSV and e-invoices."
+description: "Bookkeeping rules shared by the screens: lot costs, card statement cycles and instalments, CSV and e-invoices, and the words on a PDF's pages."
 version: 0.1.0
 publish_to: none
 environment:
@@ -7,6 +7,7 @@ environment:
 dependencies:
   core:
     path: ../core
+  crypto: ^3.0.8
 dev_dependencies:
   lints: ^6.1.0
   test: 1.34.0

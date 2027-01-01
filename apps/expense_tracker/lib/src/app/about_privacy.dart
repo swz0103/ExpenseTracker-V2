@@ -31,6 +31,7 @@ class PrivacyPage extends StatelessWidget {
     PrivacyItem.scan => Glyph.scan,
     PrivacyItem.notices => Glyph.card,
     PrivacyItem.mail => Glyph.mail,
+    PrivacyItem.statements => Glyph.clockDollar,
     PrivacyItem.deletePhone => Glyph.phone,
     PrivacyItem.deleteFolder => Glyph.folder,
     PrivacyItem.deleteDrive => Glyph.cloud,

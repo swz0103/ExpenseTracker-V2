@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_values.dart';
+import 'package:domain/src/pdf/pdf_values.dart';
+import 'package:test/test.dart';
 
 void main() {
   PdfValues of(String words) => PdfValues(latin1.encode(words));

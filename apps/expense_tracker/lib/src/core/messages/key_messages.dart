@@ -21,7 +21,7 @@ abstract final class KeyWords {
 
   /// 安全's cards: the password (none yet, or set), the recovery code,
   /// and locking now.
-  static const password = '密碼';
+  static const password = Words.password;
   static const isSet = '已設定';
   static const recoveryAbout = '忘記密碼、換手機用';
   static const lockNow = '現在鎖上';

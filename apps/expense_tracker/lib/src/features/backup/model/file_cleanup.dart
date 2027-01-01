@@ -10,8 +10,8 @@ import '../../../core/platform/app_files.dart';
 /// backup with photos, a CSV), a backup half written in `backups` or a
 /// copy half kept in `before-restore` ([AppFiles.writtenWhole]), and,
 /// in [cache], the camera's photo before
-/// it was sealed, the photo made smaller, and the copy of a chosen backup
-/// or file (`PhotosHandler.kt`, `FilesHandler.kt`). Runs at start, before
+/// it was sealed, the photo made smaller, and the copies of a chosen backup
+/// or files (`PhotosHandler.kt`, `FilesHandler.kt`). Runs at start, before
 /// anything is written there again.
 ///
 /// A photo the camera took while the phone closed the app is kept for a
@@ -62,6 +62,7 @@ Future<void> clearLeftovers(
     if (cache != null) ...[
       File('${cache.path}/${AppFiles.receiptReady}'),
       File('${cache.path}/${AppFiles.restoreCopy}'),
+      Directory('${cache.path}/${AppFiles.chosen}'),
       // A newer version handed to the installer: installed, or not wanted.
       Directory('${cache.path}/${AppFiles.updates}'),
       for (final kept in [File('${cache.path}/${AppFiles.receiptLeftover}')])

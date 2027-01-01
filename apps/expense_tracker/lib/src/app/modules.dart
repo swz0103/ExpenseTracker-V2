@@ -267,6 +267,11 @@ void installModules(Contributions contributions, ModuleHost host) {
     reads: (book, nav) => LedgerInvestments(
       (book as LedgerBook).ledger,
       market: nav is AppShellNav ? nav.market : null,
+      files: book.files,
+    ),
+    looks: const InvestmentsLooks(
+      pickDate: pickDate,
+      refusalShown: refusalShown,
     ),
     onFees: (nav) => (nav as AppShellNav).openBrokerFee(),
   );

@@ -130,7 +130,8 @@ abstract interface class HoldingReader {
 final class HoldingRepository implements HoldingReader {
   /// [_moveOf] gives a stock's change per share on its last trading day
   /// and [_quoteDayOf] that day, so shares bought after it are not counted
-  /// in its change; the holdings are replayed by [replay] before they are
+  /// in its change and a split before it does not change its price again;
+  /// the holdings are replayed by [replay] before they are
   /// first read.
   HoldingRepository(
     Iterable<Holding> start, {
@@ -312,14 +313,21 @@ final class HoldingRepository implements HoldingReader {
     bool lenient = false,
   }) {
     _followed = null;
-    if (lenient) return adopt(readHoldings(_start, entries, today));
+    if (lenient) {
+      return adopt(readHoldings(_start, entries, today, pricedOn: _quoteDayOf));
+    }
     if (_newlyShort(entries) case final short?) {
       // Every trade, the later ones too, must hold together; an old
       // book's short trade, left out as it was read, stays left out.
       throw OversoldTrade(short);
     }
     final counted = countedOn(entries, today).toList();
-    _portfolio = Portfolio.replay(_start, counted, lenient: true);
+    _portfolio = Portfolio.replay(
+      _start,
+      counted,
+      lenient: true,
+      pricedOn: _quoteDayOf,
+    );
     _withChanges = null;
   }
 
@@ -410,7 +418,12 @@ final class HoldingRepository implements HoldingReader {
       for (final h in _start)
         if (codes.contains(h.code)) h,
     ];
-    final all = Portfolio.replay(start, trades, lenient: true);
+    final all = Portfolio.replay(
+      start,
+      trades,
+      lenient: true,
+      pricedOn: _quoteDayOf,
+    );
     if (lenient) _tolerated.addAll(all.leftOut);
     for (final id in all.leftOut) {
       if (!_tolerated.contains(id)) {
@@ -420,7 +433,12 @@ final class HoldingRepository implements HoldingReader {
     final counted = countedOn(trades, today).toList();
     final now = counted.length == trades.length
         ? all
-        : Portfolio.replay(start, counted, lenient: true);
+        : Portfolio.replay(
+            start,
+            counted,
+            lenient: true,
+            pricedOn: _quoteDayOf,
+          );
     _portfolio = Portfolio.spliced(_replayed, now, codes, _start, (a, b) {
       final byDate = a.date.compareTo(b.date);
       return byDate != 0
@@ -466,18 +484,25 @@ typedef ReadHoldings = ({
 /// The holdings of a book just read: replayed from [start] and the trades
 /// of [entries] that count on [today], every short trade left out; and
 /// those, kept as they are from then on ([HoldingRepository.adopt]). Pure
-/// values, so the book's worker works them out as it opens.
+/// values, so the book's worker works them out as it opens. [pricedOn]
+/// is the day a stock's starting price is of ([Portfolio.replay]).
 ReadHoldings readHoldings(
   List<Holding> start,
   List<Entry> entries,
-  DateTime today,
-) {
-  final all = Portfolio.replay(start, entries, lenient: true);
+  DateTime today, {
+  DateTime? Function(String code)? pricedOn,
+}) {
+  final all = Portfolio.replay(
+    start,
+    entries,
+    lenient: true,
+    pricedOn: pricedOn,
+  );
   final counted = countedOn(entries, today).toList();
   return (
     portfolio: counted.length == entries.length
         ? all
-        : Portfolio.replay(start, counted, lenient: true),
+        : Portfolio.replay(start, counted, lenient: true, pricedOn: pricedOn),
     tolerated: {...all.leftOut},
     faulty: all.faulty,
   );

@@ -5,6 +5,7 @@ import 'package:ledger_investments/src/feature/investments_hero.dart';
 import 'package:ledger_investments/src/feature/share_ring.dart';
 
 import '../support/fake_investments.dart';
+import '../support/past_scope.dart';
 
 void main() {
   testWidgets('the market value, what is not realised, and no rate '
@@ -46,6 +47,29 @@ void main() {
     await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
     expect(find.text('資料不足'), findsNothing);
     expect(find.text('不含期初持股'), findsOneWidget);
+  });
+
+  testWidgets('a stock bought on a day not remembered leaves 年化 to the '
+      'rest, and says so', (tester) async {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('0050', '台灣50', shares: 1, price: 60, cost: 50, change: 0),
+        Holding('0056', '高股息', shares: 1000, price: 33, cost: 30000, change: 0),
+      ],
+      entries: [
+        past('u', shares: 1, amount: 50),
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 10, 9),
+          30000,
+          code: '0056',
+          shares: 1000,
+        ),
+      ],
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
+    expect(find.text('不含日期不明'), findsOneWidget);
   });
 
   /// [count] stocks, the first worth the most.

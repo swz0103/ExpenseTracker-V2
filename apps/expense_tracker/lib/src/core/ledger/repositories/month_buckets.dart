@@ -2,7 +2,15 @@ import '../models/models.dart';
 
 import 'package:core/time/month_arithmetic.dart';
 
-/// The entries of [written] (in the order written) by month ([monthIndex]),
+/// Where the entries of 過往投資, which are in no month of the records, are
+/// kept beside the months: no month's number.
+const pastMonth = -1;
+
+/// The month [e] is in ([monthIndex]), or [pastMonth].
+int monthOf(Entry e) =>
+    e.isPast ? pastMonth : monthIndex(e.date.year, e.date.month);
+
+/// The entries of [written] (in the order written) by month ([monthOf]),
 /// each month newest day first and the last written first within a day:
 /// the order of `EntryReader.inMonth`.
 ///
@@ -16,7 +24,12 @@ import 'package:core/time/month_arithmetic.dart';
 Map<int, List<Entry>> monthsNewestFirst(List<Entry> written) {
   final byMonth = <int, List<List<Entry>?>>{};
   Set<int>? unsorted;
+  List<Entry>? past;
   for (final e in written) {
+    if (e.isPast) {
+      (past ??= []).add(e);
+      continue;
+    }
     final date = e.date;
     final month = monthIndex(date.year, date.month);
     final days = byMonth[month] ??= List<List<Entry>?>.filled(32, null);
@@ -34,6 +47,7 @@ Map<int, List<Entry>> monthsNewestFirst(List<Entry> written) {
         ]),
   };
   if (unsorted != null) months.addAll(_sorted(written, unsorted));
+  if (past != null) months[pastMonth] = _newestDayFirst(past);
   return months;
 }
 
@@ -44,7 +58,7 @@ const _day = Duration.microsecondsPerDay;
 Map<int, List<Entry>> _sorted(List<Entry> written, Set<int> months) {
   final groups = <int, List<(int, Entry)>>{};
   for (final (i, e) in written.indexed) {
-    final month = monthIndex(e.date.year, e.date.month);
+    final month = monthOf(e);
     if (months.contains(month)) (groups[month] ??= []).add((i, e));
   }
   return {
@@ -59,3 +73,8 @@ int _newestFirst((int, Entry) a, (int, Entry) b) {
   final byDate = b.$2.date.compareTo(a.$2.date);
   return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
 }
+
+/// [written] in one list, whatever the months.
+List<Entry> _newestDayFirst(List<Entry> written) => List.unmodifiable([
+  for (final (_, e) in [...written.indexed]..sort(_newestFirst)) e,
+]);

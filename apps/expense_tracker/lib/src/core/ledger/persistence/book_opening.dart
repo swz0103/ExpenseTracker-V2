@@ -246,9 +246,16 @@ _marketAsOf(
   }
   final folded = foldedMarket(kept, BusinessDate.of(today));
   final rows = [...folded.rows, ...typed];
+  final market = readMarket(rows, history: false);
+  final days = quoteDaysOf(market);
   return (
     (rows: rows, changes: folded.changes, from: folded.from),
-    readHoldings(holdingsOf(readMarket(rows, history: false)), entries, today),
+    readHoldings(
+      holdingsOf(market),
+      entries,
+      today,
+      pricedOn: (code) => days[code] ?? market.quotedOn,
+    ),
   );
 }
 

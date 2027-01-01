@@ -1,8 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:math';
-import 'dart:typed_data';
-
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show invoiceNote;
@@ -11,6 +6,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/platform/sync_job.dart';
+import '../../../core/platform/unpacked.dart';
 import 'mail_box.dart';
 import 'mail_settings.dart';
 import 'self_booked.dart';
@@ -214,7 +210,7 @@ final class MailFeed extends SyncJob implements MailAccess {
       if (!reader.reads(mail)) return const [];
       final told = reader.purchasesIn(mail, (
         noteOf: invoiceNote,
-        inflate: _inflated,
+        inflate: unpacked,
         billPassword: _settings.billPassword,
         book: captures,
         onBill: (found) => _billFound = found,
@@ -231,21 +227,6 @@ final class MailFeed extends SyncJob implements MailAccess {
       ErrorLog.instance.record(label, error, stack);
       return [reader.unreadable(id, captures.today)];
     }
-  }
-
-  /// The most a packed part of a file may hold: a page's words are a
-  /// thousandth of it. One made to fill the phone's memory is refused.
-  static const mostInflated = 16 * 1024 * 1024;
-
-  static List<int> _inflated(List<int> packed) {
-    final out = BytesBuilder(copy: false);
-    final into = ZLibDecoder().startChunkedConversion(_UpTo(out, mostInflated));
-    const step = 16 * 1024;
-    for (var at = 0; at < packed.length; at += step) {
-      into.add(packed.sublist(at, min(at + step, packed.length)));
-    }
-    into.close();
-    return out.takeBytes();
   }
 
   /// The day [reader]'s mails are looked for from on [today]: the day
@@ -268,23 +249,4 @@ final class MailFeed extends SyncJob implements MailAccess {
     _gone = true;
     super.dispose();
   }
-}
-
-/// Gathers bytes in [_out], [_most] at most.
-final class _UpTo extends ByteConversionSinkBase {
-  _UpTo(this._out, this._most);
-
-  final BytesBuilder _out;
-  final int _most;
-
-  @override
-  void add(List<int> chunk) {
-    if (_out.length + chunk.length > _most) {
-      throw const FormatException('A file that unpacks to too much.');
-    }
-    _out.add(chunk);
-  }
-
-  @override
-  void close() {}
 }

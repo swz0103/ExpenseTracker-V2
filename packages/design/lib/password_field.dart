@@ -5,6 +5,7 @@ import 'glyphs.dart';
 import 'theme.dart';
 import 'shape.dart';
 import 'spacing.dart';
+import 'words/words.dart';
 
 /// How the keyboard treats a secret typed into any field: no
 /// autocorrect, no suggestions, nothing learned into its personal
@@ -116,7 +117,7 @@ class SecretEye extends StatelessWidget {
     super.key,
     required this.shown,
     required this.onTap,
-    this.what = '密碼',
+    this.what = Words.password,
   });
 
   final bool shown;

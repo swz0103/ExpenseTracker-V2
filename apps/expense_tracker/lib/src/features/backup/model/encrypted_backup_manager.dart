@@ -18,6 +18,7 @@ import '../../../core/time/app_clock.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/platform/app_files.dart';
+import '../../../core/platform/picked_file.dart';
 import 'backup_rules.dart';
 import 'own_backups.dart';
 
@@ -29,6 +30,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     this._beforeLock,
     Future<bool> Function(String path, String name)? export,
     this._pick,
+    this._pickMany,
     this._still,
   }) : _export = export ?? toDownloads;
 
@@ -51,15 +53,8 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   /// system's file picker on a phone; none on a computer.
   final Future<String?> Function()? _pick;
 
-  /// The sealed receipt photos, by name, for a backup to carry.
-  Map<String, File> _receipts() {
-    final folder = Directory('${_startup.directory.path}/${AppFiles.receipts}');
-    if (!folder.existsSync()) return const {};
-    return {
-      for (final entity in folder.listSync())
-        if (entity is File) entity.uri.pathSegments.last: entity,
-    };
-  }
+  /// As [_pick], for several files.
+  final Future<List<PickedCopy>?> Function()? _pickMany;
 
   /// Where a file to hand over is written until the person has it;
   /// emptied at each start (leftovers.dart).
@@ -172,13 +167,16 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   Future<FileText?> readFile() async {
     final path = await _pick?.call();
     if (path == null) return null;
-    final file = File(path);
-    try {
-      return readFileText(await file.readAsBytes());
-    } finally {
-      if (file.existsSync()) await file.delete();
-    }
+    final [chosen] = await takeCopies([(name: '', path: path)]);
+    return readFileText(chosen.bytes);
   }
+
+  @override
+  Future<List<PickedBytes>?> readFiles() async =>
+      switch (await _pickMany?.call()) {
+        final copies? => takeCopies(copies),
+        null => null,
+      };
 
   /// Where the app's own backups are kept: one a week when the ledger
   /// changed ([BackupRules.own]), as many as [BackupKeeping] keeps.
@@ -241,7 +239,9 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     }
     final photos = [
       for (final place in places)
-        place.withPhotos ? _receipts() : const <String, File>{},
+        place.withPhotos
+            ? receiptsIn(_startup.directory)
+            : const <String, File>{},
     ];
     try {
       await LedgerBackup.writeAll(

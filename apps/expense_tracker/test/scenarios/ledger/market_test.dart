@@ -105,6 +105,26 @@ void main() {
     // US$100 at 31.835.
     expect(ledger.balanceService.worthOf(ledger.account(usd.id)), 3184);
 
+    // The shares split a week before that close: one for two, already in
+    // the price, also as the book is read again.
+    final split = Entry(
+      id: ledger.newId(),
+      date: DateTime.utc(2026, 9, 22),
+      type: EntryType.dividend,
+      amount: 0,
+      account: bank.id,
+      category: '投資',
+      holding: '2330',
+      shares: 100,
+      split: true,
+    );
+    ledger.entryCommands.add(split);
+    expect(ledger.holding('2330')!.value, 246900);
+    await ledger.settled;
+    ledger = await dataSource.load();
+    expect(ledger.holding('2330')!.price, 1234.5);
+    expect(ledger.holding('2330')!.value, 246900);
+
     // Opened again without a connection, the last board still values
     // the dollars.
     open.close();

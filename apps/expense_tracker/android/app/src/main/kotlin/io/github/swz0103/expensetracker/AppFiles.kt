@@ -18,6 +18,7 @@ internal object AppFiles {
     const val OUTBOX_DELIVERED = "delivered.json"
     const val OUTBOX_UPLOAD = "upload.txt"
     const val RESTORE_COPY = "restore.etbk"
+    const val CHOSEN = "chosen"
     const val CAMERA = "camera"
     const val CAMERA_PHOTO = "receipt.jpg"
     const val RECEIPT_READY = "receipt-ready.jpg"

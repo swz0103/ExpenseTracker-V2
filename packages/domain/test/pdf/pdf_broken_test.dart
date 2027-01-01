@@ -3,27 +3,24 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/src/calc/bill.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_file.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_lock.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_text.dart';
-
-import '../../support/bill_pdf.dart';
+import 'package:domain/pdf.dart';
+import 'package:domain/testing.dart';
+import 'package:test/test.dart';
 
 /// A file that came by mail may be damaged, or made to do harm: it is read
 /// as far as it goes or refused, and never takes the app down with it.
 void main() {
-  final pages = billPages([
-    billRow('12/05', '早餐店', '75'),
-    feeRow('12/06', '國外交易手續費 -STREAM', '6'),
-  ], total: '81');
+  const pages = <List<Drawn>>[
+    [(40, 700, '早餐店', 26), (100, 700, '120', 14)],
+    [(40, 500, '次頁', 17)],
+  ];
 
   /// Whether [bytes] were read or refused as they should be.
   bool taken(Uint8List bytes) {
     try {
       final file = PdfFile(bytes, inflate: zlib.decode, password: 'A123456789');
-      billOn(linesOf(file), sent: DateTime.utc(2026, 12, 9));
+      linesOf(file);
+      linesOf(file, every: true);
     } on FormatException {
       return true;
     } on WrongPassword {
@@ -34,7 +31,7 @@ void main() {
 
   for (final password in ['A123456789', null]) {
     test('bytes changed anywhere, ${password ?? 'not locked'}', () {
-      final whole = billPdf(pages, password: password);
+      final whole = writtenPdf(pages, pack: zlib.encode, password: password);
       final random = Random(7);
       for (var i = 0; i < 1500; i++) {
         final broken = Uint8List.fromList(whole);
@@ -50,7 +47,7 @@ void main() {
   }
 
   test('cut anywhere', () {
-    final whole = billPdf(pages);
+    final whole = writtenPdf(pages, pack: zlib.encode);
     for (var end = 0; end < whole.length; end += 13) {
       expect(taken(Uint8List.sublistView(whole, 0, end)), isTrue);
     }

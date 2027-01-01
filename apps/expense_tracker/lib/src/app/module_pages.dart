@@ -6,6 +6,7 @@ import 'package:shell/points.dart';
 import 'module_registry.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
+import '../features/backup/model/backup_manager.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import '../features/lottery/model/lottery_numbers.dart';
 import '../features/rates/model/rate_feed.dart';
@@ -22,6 +23,7 @@ final class ModulePages {
     this.lottery,
     this.rates,
     this.captures = const CaptureSources(),
+    this.files,
   });
 
   /// The modules of [registry], or, with none (a preview, a test), as
@@ -31,11 +33,13 @@ final class ModulePages {
     LotteryFeed? lottery,
     RateFeed? rates,
     CaptureSources captures = const CaptureSources(),
+    BackupManager? files,
   }) => ModulePages(
     (registry ?? ModuleRegistry()).contributions,
     lottery: lottery,
     rates: rates,
     captures: captures,
+    files: files,
   );
 
   /// The modules as the app runs them on [services]: what those download
@@ -50,6 +54,7 @@ final class ModulePages {
             services.rates ??
             RateFeed(services.preferences?.rates ?? RatesKept()),
         captures: services.captures,
+        files: filesOf(services.backupManager),
       );
 
   final Contributions contributions;
@@ -64,9 +69,17 @@ final class ModulePages {
   /// Where 通知匣 hears of purchases from.
   final CaptureSources captures;
 
+  /// Where a module's page reads files from; none in the preview.
+  final BackupManager? files;
+
   /// [ledger] as the modules read it.
-  LedgerBook bookOf(Ledger ledger) =>
-      LedgerBook(ledger, lottery: lottery, rates: rates, captures: captures);
+  LedgerBook bookOf(Ledger ledger) => LedgerBook(
+    ledger,
+    files: files,
+    lottery: lottery,
+    rates: rates,
+    captures: captures,
+  );
 
   /// The module page [key], if a module adds it.
   ShellPage? pageOf(PageKey key) {

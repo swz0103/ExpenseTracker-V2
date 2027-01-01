@@ -13,15 +13,17 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late List<Object?> asked;
   var tooLarge = false;
+  List<Map<String, Object>>? several;
 
   setUp(() {
     asked = [];
     tooLarge = false;
+    several = null;
     messenger.setMockMethodCallHandler(platformChannel, (call) async {
-      expect(call.method, 'pickFile');
+      expect(call.method, anyOf('pickFile', 'pickFiles'));
       asked.add((call.arguments as Map)['maxBytes']);
       if (tooLarge) throw PlatformException(code: 'too-large');
-      return '/cache/picked';
+      return call.method == 'pickFile' ? '/cache/picked' : several;
     });
   });
 
@@ -36,6 +38,31 @@ void main() {
       expect(importPickMaxBytes, lessThan(LedgerBackup.maxBackupBytes ~/ 100));
     },
   );
+
+  test('files chosen together each come with their name and their copy, '
+      'none when one is over the cap', () async {
+    expect(await androidPickFiles(), isNull, reason: 'cancelled');
+    several = [
+      {'name': '三月.pdf', 'path': '/cache/chosen/0'},
+      {'name': '', 'path': '/cache/chosen/1'},
+    ];
+    expect(await androidPickFiles(), [
+      (name: '三月.pdf', path: '/cache/chosen/0'),
+      (name: '', path: '/cache/chosen/1'),
+    ]);
+    expect(asked, [importPickMaxBytes, importPickMaxBytes]);
+    tooLarge = true;
+    await expectLater(
+      androidPickFiles(),
+      throwsA(
+        isA<PickedFileTooLarge>().having(
+          (e) => e.maxBytes,
+          'maxBytes',
+          importPickMaxBytes,
+        ),
+      ),
+    );
+  });
 
   test('a backup over the cap is a backup too large', () async {
     tooLarge = true;

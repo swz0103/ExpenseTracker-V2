@@ -10,6 +10,8 @@ import '../model/words.dart';
 import 'holding_page.dart';
 import 'investments_page_book.dart';
 import 'investments.dart';
+import 'investments_looks.dart';
+import 'past_page.dart';
 
 /// The investments module's pages.
 abstract final class InvestmentsPages {
@@ -18,6 +20,9 @@ abstract final class InvestmentsPages {
 
   /// A holding's page, on its code, which returns to 投資.
   static const holding = PageKey('investments.holding');
+
+  /// 過往投資, which returns to 投資.
+  static const past = PageKey('investments.past');
 }
 
 /// The investments module as the app's composition root takes it in:
@@ -28,24 +33,28 @@ abstract final class InvestmentsModule {
   /// Who the module's contributions are from.
   static const owner = OwnerId('investments');
 
-  /// Adds the module's contributions to [contributions]: the two pages
+  /// Adds the module's contributions to [contributions]: the three pages
   /// and the button on 更多. [reads] reads the investments of the book a
   /// page is given, with the app's quotes when its frame `nav` has them;
   /// [onFees] opens the app's own page of what the broker charges, from
-  /// the top of 投資; [host] is what the app gives every module.
+  /// the top of 投資; [looks], what it draws for 過往投資; [host] is what
+  /// the app gives every module.
   static void install(
     Contributions contributions,
     ModuleHost host, {
     required InvestmentsBook Function(BookView book, ShellNav? nav) reads,
     required void Function(ShellNav nav) onFees,
+    required InvestmentsLooks looks,
   }) {
+    InvestmentsPageBook bookOf(PageContext page) =>
+        InvestmentsPageBook(reads(page.book, page.nav), page.book);
     contributions.on(ShellPoints.pages)
       ..add(
         owner,
         ShellPage(
           key: InvestmentsPages.investments,
           build: (context, page) => InvestmentsPage(
-            book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
+            book: bookOf(page),
             nav: page.nav,
             onFees: () => onFees(page.nav),
           ),
@@ -57,9 +66,21 @@ abstract final class InvestmentsModule {
           key: InvestmentsPages.holding,
           parent: InvestmentsPages.investments,
           build: (context, page) => HoldingPage(
-            book: InvestmentsPageBook(reads(page.book, page.nav), page.book),
+            book: bookOf(page),
             nav: page.nav,
             code: page.id!,
+            looks: looks,
+          ),
+        ),
+      )
+      ..add(
+        owner,
+        ShellPage(
+          key: InvestmentsPages.past,
+          parent: InvestmentsPages.investments,
+          build: (context, page) => PastInvestmentsPage(
+            scope: PastScope(bookOf(page), looks),
+            nav: page.nav,
           ),
         ),
       );

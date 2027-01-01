@@ -69,7 +69,12 @@ void main() {
       tester,
       page == null
           ? InvestmentsPage(book: pages, nav: frame, onFees: () {})
-          : HoldingPage(book: pages, nav: frame, code: page),
+          : HoldingPage(
+              book: pages,
+              nav: frame,
+              code: page,
+              looks: fakeLooks(),
+            ),
       height: 6000,
     );
   }

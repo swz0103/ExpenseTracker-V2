@@ -3,4 +3,5 @@
 /// gives it.
 library;
 
+export 'src/feature/investments_looks.dart' show InvestmentsLooks;
 export 'src/feature/investments_module.dart';

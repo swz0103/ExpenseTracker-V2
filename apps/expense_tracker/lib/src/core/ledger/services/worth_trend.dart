@@ -161,6 +161,7 @@ final class WorthTrend {
       exchange: exchange,
       instalments: instalments,
       uncounted: flows.uncounted,
+      past: flows.past,
     );
   }
 
@@ -185,6 +186,15 @@ final class WorthTrend {
               ]),
       );
     }
+    // 過往投資 bought within these days: no month has it, and its shares
+    // joined with the money that had paid for them, not as a price's rise.
+    final past = kept.sum([
+      for (final e in countedOn(_entries.ofAccount(pastInvestmentsId), today))
+        if (e.date.isAfter(from)) e,
+    ]);
+    total
+      ..traded += past.traded
+      ..past += past.uncounted;
     return total;
   }
 }
@@ -230,6 +240,7 @@ final class WorthChange {
     required this.exchange,
     required this.instalments,
     required this.uncounted,
+    this.past = 0,
   });
 
   /// 收支結餘: income and dividends less spending, transfer fees and
@@ -261,8 +272,12 @@ final class WorthChange {
   /// what went to them.
   final int uncounted;
 
+  /// 過往投資: what shares bought in these days outside the book cost,
+  /// less what those sold brought in, as no account paid or took it.
+  final int past;
+
   int get total =>
-      saved + prices + reconciled + exchange + instalments + uncounted;
+      saved + prices + reconciled + exchange + instalments + uncounted + past;
 }
 
 /// How much the net worth moved in the last [months] months.
@@ -291,6 +306,7 @@ final class _Flows {
   /// they were paid from.
   int traded = 0;
   int uncounted = 0;
+  int past = 0;
 
   /// What each counted account took in less what it gave, a purchase in
   /// instalments whole.

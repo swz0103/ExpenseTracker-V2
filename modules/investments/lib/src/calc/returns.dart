@@ -92,7 +92,8 @@ final class Returns {
   /// held from before the book began, even once sold (their buying day
   /// and cost are not among the flows). Everything's leaves such stocks
   /// out and is that of the rest ([leavesOutStarting]); null when there is
-  /// no rest.
+  /// no rest. So with shares bought on a day not remembered
+  /// ([leavesOutUndated]).
   /// Only what counts [today] ([countsOn]): a trade an old book dated
   /// later joins on its day, as the holdings take it.
   /// Everything's is that of every stock an entry names
@@ -109,6 +110,15 @@ final class Returns {
         book.startedWith(c) &&
         countedOn(book.tradesInBookOrder(c), today).any((e) => e.isInvestment),
   );
+
+  /// Whether everything's [rate] leaves out a stock bought on a day not
+  /// remembered ([dayUnknown]).
+  bool get leavesOutUndated => book.codes.any(dayUnknown);
+
+  /// Whether some shares of [code] were bought on a day the person does
+  /// not remember: with no day there is no yearly rate.
+  bool dayUnknown(String code) =>
+      book.tradesInBookOrder(code).any((e) => e.isUndated);
 
   double? _rate(String? code) {
     // The investments that count, by stock, each from its own list in the
@@ -128,8 +138,10 @@ final class Returns {
     // sale of them would count as money made from nothing.
     // Its own rate is none; everything's is that of the other stocks, so
     // one such stock does not take the whole book's away.
-    if (code != null && book.startedWith(code)) return null;
-    invested.removeWhere((c, _) => book.startedWith(c));
+    // So is one bought on a day not remembered.
+    bool unknown(String c) => book.startedWith(c) || dayUnknown(c);
+    if (code != null && unknown(code)) return null;
+    invested.removeWhere((c, _) => unknown(c));
     if (invested.isEmpty) return null;
     final codes = invested.keys.toSet();
     final flows = <(DateTime, int)>[

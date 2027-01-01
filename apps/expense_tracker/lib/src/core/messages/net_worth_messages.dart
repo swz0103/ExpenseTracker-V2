@@ -90,6 +90,8 @@ abstract final class NetWorthWords {
   static const instalmentsBilledNote = '之前刷的，現在才收';
   static const uncounted = '不計入的帳戶';
   static const uncountedNote = '和這些帳戶互轉';
+  static const past = Words.pastInvestments;
+  static const pastNote = '補進來的買進成本';
 
   /// Under the parts: over the range, what they add up to.
   static String sumOver(String range) => '$range合計';

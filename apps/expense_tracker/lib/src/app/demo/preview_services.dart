@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 import 'package:domain/data_exchange.dart' show FileText;
@@ -87,6 +88,9 @@ final class DemoBackupManager implements KeepsNoFiles {
 
   @override
   Future<FileText?> readFile() async => null;
+
+  @override
+  Future<List<({String name, Uint8List bytes})>?> readFiles() async => null;
 
   @override
   bool get hasPassword => _password;

@@ -26,6 +26,9 @@ final class _Choosing implements BackupManager {
   }
 
   @override
+  Future<Never?> readFiles() async => null;
+
+  @override
   Future<bool> exportBackup() => _rest.exportBackup();
   @override
   Future<bool> exportFile(String name, String text) =>

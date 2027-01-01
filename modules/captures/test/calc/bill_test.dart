@@ -1,9 +1,8 @@
 import 'dart:io';
 
+import 'package:domain/pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/src/calc/bill.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_file.dart';
-import 'package:ledger_captures/src/calc/pdf/pdf_text.dart';
 
 import '../support/bill_pdf.dart';
 

@@ -133,8 +133,8 @@ Map<String, Object?> billMail(List<int> file) => {
 
 /// A made-up bill opened by [billPassword]: 早餐店 75 on 5 December, STREAM
 /// 390 abroad and its fee of 6 on the 6th, 測試書店 380 on the 8th, on the
-/// card ending 1234. The captures module's tests say how it is made.
-final billFile = File('../../modules/captures/test/fixtures/bill.pdf')
+/// card ending 1234. The domain package's tests say how it is made.
+final billFile = File('../../packages/domain/test/fixtures/bill.pdf')
     .readAsBytesSync();
 const billPassword = 'A123456789';
 

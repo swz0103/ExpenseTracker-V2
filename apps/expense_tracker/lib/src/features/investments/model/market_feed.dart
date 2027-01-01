@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart' show Listenable;
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/ledger/repositories/market_data_repository.dart'
-    show TypesCloses;
+    show ListsStocks, TypesCloses;
 import '../../../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../../../core/messages/market_messages.dart';
 import 'price_history.dart';
@@ -17,7 +17,8 @@ import 'price_months.dart';
 /// needs is asked: no stock list without shares held, and the rates only
 /// while an account is kept in another currency ([_ratesWanted]),
 /// as docs/privacy.md says.
-final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
+final class MarketFeed extends SyncJob
+    implements PriceHistory, TypesCloses, ListsStocks {
   /// Fetches for the ledger whose [_holdings] it reads and sets with
   /// [_commands], and whose [_changes] tell it a new stock was bought;
   /// [_ratesWanted] says, each time, whether it keeps an account in
@@ -141,6 +142,10 @@ final class MarketFeed extends SyncJob implements PriceHistory, TypesCloses {
     await _source.typeClose(code, price);
     if (!_disposed) _publish();
   }
+
+  @override
+  Future<Map<String, String>> listedNames() async =>
+      await _source.gateway?.listedNames() ?? const {};
 
   /// [code]'s closes from [from] to today, oldest first, for its chart.
   ///

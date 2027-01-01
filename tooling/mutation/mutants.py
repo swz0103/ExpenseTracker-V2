@@ -369,6 +369,21 @@ M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return a.compareT
 M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return byRest != 0 ? -byRest : a.compareTo(b);')
 M('domain',LM,'return byRest != 0 ? byRest : a.compareTo(b);','return byRest != 0 ? byRest : b.compareTo(a);')
 M('domain',LM,'for (final i in order.take(left.toInt())) {','for (final i in order.take(0)) {')
+# the PDFs a bank or a broker sends, locked and packed
+PK = 'packages/domain/lib/src/pdf/pdf_lock.dart'
+PF = 'packages/domain/lib/src/pdf/pdf_file.dart'
+PT = 'packages/domain/lib/src/pdf/pdf_text.dart'
+PW = 'packages/domain/lib/src/pdf/pdf_fonts.dart'
+M('domain',PK,'if (!_same(opened, check.take(opened.length).toList())) {','if (false) {')
+M('domain',PK,'(!= 5, final int edition && (2 || 3 || 4))','(_, final int edition && (2 || 3 || 4))')
+M('domain',PK,'if (!_same(made(check.sublist(32, 40)), check.sublist(0, 32))) {','if (false) {')
+M('domain',PF,'if (++walked > 2 * _most) throw','if (++walked > 200000) throw')
+M('domain',PF,'!_within(from)','from >= bytes.length')
+M('domain',PF,'_lock?.open(raw, of) ?? raw','raw')
+M('domain',PT,'left < other.right && right > other.left','left < other.right')
+M('domain',PT,'left < other.right && right > other.left','right > other.left')
+M('domain',PT,'left - last.right < size * _gap','false')
+M('domain',PW,'++mapped > _mostCodes','false')
 
 # ---------------- app: balance ----------------
 # Retargeted to the code of 2026-11 where the review-11 text is gone; the
@@ -611,9 +626,6 @@ CG = 'modules/captures/lib/src/calc/capture_groups.dart'
 CS = 'modules/captures/lib/src/calc/sure_drafts.dart'
 CX = 'modules/captures/lib/src/calc/bill.dart'
 CK = 'modules/captures/lib/src/calc/bill_check.dart'
-CL = 'modules/captures/lib/src/calc/pdf/pdf_lock.dart'
-CF = 'modules/captures/lib/src/calc/pdf/pdf_file.dart'
-CT = 'modules/captures/lib/src/calc/pdf/pdf_text.dart'
 M('captures',CN,'read != null && captureIssues(read, currency: homeCode).isEmpty','read != null')
 M('captures',CN,'text: notice.text,','')
 M('captures',CN,"replaceAll(',', '')","replaceAll(',', '.')")
@@ -708,15 +720,6 @@ M('captures',CK,'_heard.removeAt(at)','_heard[at]')
 M('captures',CK,'entries.removeAt(at);','')
 M('captures',CK,' && mayBeOn(e.account, one, _cards)','')
 M('captures',CK,'(final its?, final billed?) => _digits.one(its, billed),','(final its?, final billed?) => true,')
-M('captures',CL,'if (base64.encode(opened) != base64.encode(check)) {','if (false) {')
-M('captures',CL,"'V': 1,",'')
-M('captures',CF,'if (++walked > 2 * _most) throw','if (++walked > 200000) throw')
-M('captures',CF,'!_within(from)','from >= bytes.length')
-M('captures',CF,'_lock?.open(raw, of) ?? raw','raw')
-M('captures',CT,'left < other.right && right > other.left','left < other.right')
-M('captures',CT,'left < other.right && right > other.left','right > other.left')
-M('captures',CT,'left - last.right < size * _gap','false')
-M('captures',CT,'++mapped > _mostCodes','false')
 M('captures',CR,"words: '$seller $number'","words: number")
 M('captures',CR,"CaptureSource('${mail.id}$_place$place', name)","CaptureSource(mail.id, name)")
 M('captures',CR,'source.from == name ? source.id.split(_place).first : null','source.id.split(_place).first')

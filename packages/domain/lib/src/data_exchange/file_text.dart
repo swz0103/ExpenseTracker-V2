@@ -44,14 +44,14 @@ FileText readFileText(List<int> bytes) {
     // Not UTF-8: tried as Big5 below, unless it said it was UTF-8.
   }
   if (marked) return const TextUnreadable();
-  final big5 = _big5(bytes);
+  final big5 = big5Text(bytes);
   return big5 == null
       ? const TextUnreadable()
       : TextRead(big5, TextEncoding.big5);
 }
 
 /// [bytes] read as Big5 (cp950); null at a byte that is no character.
-String? _big5(List<int> bytes) {
+String? big5Text(List<int> bytes) {
   final text = StringBuffer();
   for (var i = 0; i < bytes.length; i++) {
     final byte = bytes[i];

@@ -29,6 +29,7 @@ void main() {
     final export = make(files, 'exports/記帳本.etbk');
     final ready = make(cache, 'receipt-ready.jpg');
     final restore = make(cache, 'restore.etbk');
+    final chosen = make(cache, 'chosen/0');
     final camera = make(
       cache,
       'camera/receipt.jpg',
@@ -45,7 +46,7 @@ void main() {
     await clearLeftovers(files, cache: cache, now: now);
     expect(copy.existsSync(), isTrue);
     expect(weekly.existsSync(), isTrue);
-    for (final gone in [export, ready, restore, camera, half, cut]) {
+    for (final gone in [export, ready, restore, chosen, camera, half, cut]) {
       expect(gone.existsSync(), isFalse, reason: gone.path);
     }
     expect(ledger.existsSync(), isTrue);

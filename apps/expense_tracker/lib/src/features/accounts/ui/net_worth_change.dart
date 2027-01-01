@@ -65,6 +65,7 @@ class WorthReasons extends StatelessWidget {
           NetWorthWords.uncountedNote,
           change.uncounted,
         ),
+        (NetWorthWords.past, NetWorthWords.pastNote, change.past),
       ])
         if (extra.$3 != 0) extra,
     ];

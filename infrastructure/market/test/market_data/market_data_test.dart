@@ -103,6 +103,42 @@ void main() {
     ]);
   });
 
+  test('the names of both day lists are had at once, and one list not had '
+      'leaves only its own out', () async {
+    var tpexDown = false;
+    final transport = FakeTransport(
+      (uri) async => uri == MarketDataGateway.twseUri
+          ? const MarketResponse(200, twseRows)
+          : tpexDown
+          ? const MarketResponse(200, '<html>')
+          : const MarketResponse(200, tpexRows),
+    );
+    final market = gateway(transport);
+    // 2317 had no trade that day and is still one to choose; the bond ETF's
+    // row has no name.
+    expect(await market.listedNames(), {
+      '2330': '台積電',
+      '0050': '元大台灣50',
+      '2317': '鴻海',
+      '6488': '環球晶',
+    });
+    // The lists a close is read from: nothing more is asked.
+    await market.stockClose(instrument('2330'));
+    expect(transport.requests, [
+      MarketDataGateway.twseUri,
+      MarketDataGateway.tpexUri,
+    ]);
+    tpexDown = true;
+    expect(await gateway(transport).listedNames(), hasLength(3));
+  });
+
+  test('no list had is no names', () async {
+    final market = gateway(
+      FakeTransport((_) async => const MarketResponse(500, '')),
+    );
+    expect(await market.listedNames(), isEmpty);
+  });
+
   test('no trade, not listed and unsupported are told apart', () async {
     final market = gateway(
       FakeTransport((_) async => const MarketResponse(200, twseRows)),

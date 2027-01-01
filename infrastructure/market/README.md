@@ -10,6 +10,7 @@
 | 上櫃收盤 | 櫃買中心每日收盤，全市場一份 | 見下一列 |
 | 上面都沒有，或只有舊價 | 證交所基本市況報導 `mis.twse.com.tw`，一檔一個請求 | 沒有就是沒有。台北 14:30 收盤前的是盤中價，不採用 |
 | 走勢圖 | 上市 `STOCK_DAY`、上櫃 `tradingStock`，一檔一個月 | 上市較早的年份用證交所 `FMSRFK`，一檔一年（只畫圖） |
+| 股票名稱 | 同上市、上櫃收盤的那兩份清單（`listedNames`） | 讀得到哪一份就用哪一份 |
 | 匯率 | Frankfurter 整理的各國央行每日匯率，一次問全部幣別（`ratesUri`） | 期交所每日外幣參考匯率（`spareRatesUri`），除非手上的舊匯率不比它舊；它沒有韓元、加幣、新加坡幣、瑞士法郎、泰銖 |
 | 「匯率」頁 | 同一個網站，某一天到今天（`rateDays`） | 用上一次的，標為 `stale`。只給人看，不進帳本 |
 
@@ -29,5 +30,5 @@
 
 | 入口 | 內容 |
 | --- | --- |
-| `market_data.dart` | `MarketDataGateway`：`stockClose`、`listedHistoryClose`、`misClose`、`monthCloses`、`yearFigures`、`rates`、`rateDays`；結果 `MarketResult` |
+| `market_data.dart` | `MarketDataGateway`：`stockClose`、`listedHistoryClose`、`misClose`、`listedNames`、`monthCloses`、`yearFigures`、`rates`、`rateDays`；結果 `MarketResult` |
 | `market_adapters.dart` | 走 dart:io 的傳輸 `IoMarketTransport` |

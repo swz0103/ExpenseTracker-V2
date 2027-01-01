@@ -182,6 +182,58 @@ void main() {
     expect(told, isEmpty, reason: 'a whole book is not told of');
   });
 
+  test('the shares of 過往投資 go through a split come since, as the book '
+      'opens and as the app comes back', () async {
+    Entry bought(String id, String code) => Entry(
+      id: id,
+      date: DateTime.utc(2024, 1, 5),
+      type: EntryType.buy,
+      amount: 14000,
+      account: pastInvestmentsId,
+      category: investmentCategory,
+      holding: code,
+      shares: 100,
+    );
+    // 0050 was split one to four in June 2025.
+    final ledger = book(entries: [bought('a', '0050')]);
+    final session = LedgerSession(load: () async => ledger);
+    expect(ledger.holding('0050')!.shares, 100);
+    await session.open();
+    expect(ledger.holding('0050')!.shares, 400);
+
+    ledger.entryCommands.add(bought('b', '0050'));
+    await session.resume(ledger);
+    expect(ledger.holding('0050')!.shares, 800);
+  });
+
+  test('a split that cannot be put through leaves the book as it was, and '
+      'is noted', () {
+    Entry trade(String id, EntryType type, String account, DateTime day) =>
+        Entry(
+          id: id,
+          date: day,
+          type: type,
+          amount: 14000,
+          account: account,
+          category: investmentCategory,
+          holding: '00676R',
+          shares: 600,
+        );
+    // Six shares of it became one in February 2025: with the split, the
+    // later sale would take more shares than are left.
+    final ledger = book(
+      entries: [
+        trade('a', EntryType.buy, pastInvestmentsId, DateTime.utc(2024, 1, 5)),
+        trade('s', EntryType.sell, 'bank', DateTime.utc(2026, 10, 1)),
+      ],
+    );
+    final notes = logged(
+      () => LedgerSession(load: () async => ledger).splitPast(ledger),
+    );
+    expect(notes.where((n) => n.contains('過往投資的分割')), hasLength(1));
+    expect([for (final e in ledger.entries.all) e.id], ['a', 's']);
+  });
+
   group('the inbox while the ledger stays open', () {
     /// What happened, in order: each change kept, each item taken out.
     late List<String> steps;

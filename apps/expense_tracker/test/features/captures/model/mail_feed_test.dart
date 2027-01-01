@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/mail_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/platform/unpacked.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_feed.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
@@ -490,7 +491,7 @@ void main() {
 
 /// A PDF of a page that unpacks to more than a mail's file may.
 List<int> _swollenPdf() {
-  final packed = zlib.encode(List.filled(MailFeed.mostInflated + 1, 0x20));
+  final packed = zlib.encode(List.filled(mostUnpacked + 1, 0x20));
   final objects = [
     '<< /Type /Catalog /Pages 2 0 R >>'.codeUnits,
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'.codeUnits,
