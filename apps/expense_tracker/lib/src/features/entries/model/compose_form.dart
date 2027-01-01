@@ -53,13 +53,14 @@ enum ComposeMode {
 /// must add up, the fee and tax a trade suggests). The screen only shows
 /// it and passes on what is tapped, so all of this is tested without one.
 final class ComposeForm {
-  /// A form for a new entry of [type], filled in from [draft] if given;
-  /// to change [editing]; or to refund [refunded].
+  /// A form for a new entry of [type], on [day] if given, filled in from
+  /// [draft] if given; to change [editing]; or to refund [refunded].
   ComposeForm(
     this.ledger, {
     required EntryType type,
     this.editing,
     this.draft,
+    this.day,
     Entry? refunded,
     this.brokerDiscount = defaultBrokerDiscount,
     this.brokerMinimums = BrokerMinimums.standard,
@@ -91,6 +92,10 @@ final class ComposeForm {
 
   /// A new entry's starting values, such as a card payment.
   final Entry? draft;
+
+  /// The day a new entry starts on, on every tab, such as the one chosen
+  /// on 首頁; null for today.
+  final DateTime? day;
 
   /// The spending refunded: given, or named by the draft taken up.
   Entry? refunded;
@@ -267,7 +272,7 @@ final class ComposeForm {
     forgetPicks();
     final accounts = startAccounts;
     amount = 0;
-    date = ledger.today;
+    date = day ?? ledger.today;
     account = accounts.first.id;
     to = accounts.length > 1 ? accounts[1].id : accounts.first.id;
     final common = categoryChoices();

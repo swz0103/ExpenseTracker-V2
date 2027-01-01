@@ -7,14 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Opens 記一筆 over an empty page, on the tab of [type], filled in from
-/// [draft] or to change [entry]; [width] dp wide and tall enough to show
-/// all of the form.
+/// [draft], for [day], or to change [entry]; [width] dp wide and tall
+/// enough to show all of the form.
 Future<void> openSheet(
   WidgetTester tester,
   Ledger ledger, {
   EntryType type = EntryType.expense,
   Entry? entry,
   Entry? draft,
+  DateTime? day,
   double width = 420,
 }) async {
   tester.view.physicalSize = Size(width, 1800);
@@ -33,6 +34,7 @@ Future<void> openSheet(
               type: type,
               entry: entry,
               draft: draft,
+              day: day,
             ),
             child: const Text('open'),
           ),

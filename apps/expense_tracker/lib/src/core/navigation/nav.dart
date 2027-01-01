@@ -266,6 +266,7 @@ final class Nav {
     required this.back,
     required this.compose,
     required this.showEntry,
+    this.composeOn,
     this.changeEntry,
     this.market,
     this.saveFile,
@@ -281,6 +282,10 @@ final class Nav {
   /// `draft` if given, or to show and edit `entry`.
   final Future<void> Function({EntryType type, Entry? entry, Entry? draft})
   compose;
+
+  /// Opens the composer for a new entry on a day chosen on the page, which
+  /// [compose] would date today; none where the page chooses no day.
+  final ValueChanged<DateTime>? composeOn;
 
   /// Shows an entry's details, with delete and edit.
   final ValueChanged<Entry> showEntry;

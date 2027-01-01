@@ -89,6 +89,7 @@ class _AppShellState extends State<AppShell> {
     open: _open,
     back: () => setState(() => _page = _parent),
     compose: _compose,
+    composeOn: (day) => _compose(day: day),
     showEntry: (entry) => _compose(entry: entry),
     changeEntry: (entry, start) => _compose(entry: entry, start: start),
     market: widget.services.market,
@@ -201,6 +202,7 @@ class _AppShellState extends State<AppShell> {
     EntryType type = EntryType.expense,
     Entry? entry,
     Entry? draft,
+    DateTime? day,
     Entry? refundOf,
     ComposeStart? start,
   }) async {
@@ -216,6 +218,7 @@ class _AppShellState extends State<AppShell> {
       type: type,
       entry: entry,
       draft: draft,
+      day: day,
       refundOf: refundOf,
       start: start,
       photos: widget.services.receipts,
