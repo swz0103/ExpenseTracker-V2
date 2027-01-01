@@ -38,6 +38,16 @@ extension Picks on ComposeForm {
   bool get accountPicked => _accountPicked[this] ?? false;
   set accountPicked(bool picked) => _accountPicked[this] = picked;
 
+  /// The accounts to pay from or receive into, the last used first. Loans
+  /// and what others owe are left to 轉帳 and 代墊, but for [own], the one
+  /// the entry is already on.
+  List<Account> accountChoices({String? own}) => accountsByLastUse([
+    for (final a in ledger.accounts.open)
+      if (a.id == own ||
+          (a.kind != AccountKind.loan && a.kind != AccountKind.receivable))
+        a,
+  ], ledger.entryQueryService.lastUsedOn);
+
   /// An account the person picked: kept when a merchant is picked after.
   void pickAccount(String id) => moveAccount(() {
     account = id;
@@ -131,8 +141,9 @@ extension Picks on ComposeForm {
 
   /// A merchant picked: on a new entry, the category it was last filed
   /// under comes with it (unless split), and the account it was paid
-  /// from, while that account is open and in the same currency. An
-  /// account or category the person already picked stays.
+  /// from, while that account is open and, with an amount typed, in the
+  /// same currency. An account or category the person already picked
+  /// stays.
   void pickMerchant(String name) {
     merchant = name;
     if (editing != null) return;
@@ -142,12 +153,13 @@ extension Picks on ComposeForm {
     if (!accountPicked) _accountFrom(last);
   }
 
-  /// [entry]'s account, when it is open and keeps the same currency as
-  /// the one chosen, so an amount typed stays in its unit.
+  /// [entry]'s account, when it is open and an amount typed would stay in
+  /// its unit there.
   void _accountFrom(Entry entry) {
     final open = {for (final a in ledger.accounts.open) a.id};
     if (!open.contains(entry.account)) return;
-    if (ledger.account(entry.account).currency != currency) return;
+    final code = ledger.account(entry.account).currency;
+    if (amount != 0 && code != currency) return;
     account = entry.account;
   }
 }

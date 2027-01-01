@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Opens 記一筆 over an empty page, on the tab of [type], filled in from
 /// [draft], for [day], or to change [entry]; [width] dp wide and tall
-/// enough to show all of the form.
+/// enough to show all of the form. One opened before is done away with.
 Future<void> openSheet(
   WidgetTester tester,
   Ledger ledger, {
@@ -21,6 +21,7 @@ Future<void> openSheet(
   tester.view.physicalSize = Size(width, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
     MaterialApp(
       theme: appTheme(),

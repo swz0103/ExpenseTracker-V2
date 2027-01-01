@@ -1,4 +1,5 @@
-/// Checks what stays as the person picks another account: the amount is
+/// Checks the account a new entry starts on, the one last used; and what
+/// stays as the person picks another: the amount is
 /// the number typed, whatever decimals the account's currency keeps, and
 /// so are the shares paid for others; the same account picked again, or
 /// gone back to, leaves the form as it stood.
@@ -9,6 +10,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.da
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_import_export/ledger_import_export.dart' show InvoiceQr;
 
 final class _Nowhere implements LedgerDataSource {
   @override
@@ -48,9 +50,10 @@ Entry _spent(
   int amount, {
   int? home,
   String merchant = '',
+  DateTime? on,
 }) => Entry(
   id: id,
-  date: _day,
+  date: on ?? _day,
   type: EntryType.expense,
   amount: amount,
   account: account,
@@ -303,6 +306,88 @@ void main() {
         ..received = 4000
         ..receiveInto('usd');
       expect((form.amount, form.received), (12000, 4000));
+    });
+  });
+
+  group('a new entry starts on the account last used', () {
+    DateTime before(int days) => _day.subtract(Duration(days: days));
+
+    test('of those it can be paid from, the first of its row', () {
+      final ledger = _book([
+        _spent('a', 'bank', 100, on: before(3)),
+        _spent('b', 'usd2', 100, home: 32, on: before(2)),
+        _spent('c', 'cash', 100, on: before(1)),
+        // What someone owes is moved by 代墊, and a day to come is not
+        // used yet.
+        _moved('d', 'yen', 'ann', 100, received: 20),
+        _spent('e', 'eur', 100, home: 35, on: before(-5)),
+      ]);
+      ledger.entryCommands.remove('d');
+      for (final type in [EntryType.expense, EntryType.income]) {
+        final form = ComposeForm(ledger, type: type);
+        expect(form.account, 'cash');
+        expect(
+          [for (final a in form.accountChoices()) a.id],
+          // Those never used after, as they were added.
+          ['cash', 'usd2', 'bank', 'usd', 'eur', 'yen'],
+        );
+      }
+      ledger.entryCommands.add(_moved('d', 'bank', 'ann', 100));
+      expect(spending(ledger).account, 'bank');
+    });
+
+    test('in a book with nothing written, the first', () {
+      expect(spending().account, 'bank');
+    });
+
+    test('a transfer and a trade start where they did', () {
+      final ledger = _book([_spent('a', 'cash', 100)]);
+      for (final type in [EntryType.transfer, EntryType.buy]) {
+        expect(ComposeForm(ledger, type: type).account, 'bank');
+      }
+    });
+
+    test('a merchant, a usual entry and a draft bring their own', () {
+      final ledger = _book([
+        _spent('a', 'cash', 80, merchant: '全聯', on: before(5)),
+        _spent('b', 'usd', 450, home: 144),
+      ]);
+      expect(spending(ledger).account, 'usd');
+      expect((spending(ledger)..pickMerchant('全聯')).account, 'cash');
+      // With an amount typed in dollars, it stays in dollars.
+      final typed = spending(ledger)
+        ..setAmount(900)
+        ..pickMerchant('全聯');
+      expect((typed.account, typed.amount), ('usd', 900));
+      final usual = spending(ledger)..startFrom(ledger.entries.byId('a')!);
+      expect((usual.account, usual.amount), ('cash', 80));
+      final drafted = ComposeForm(
+        ledger,
+        type: EntryType.expense,
+        draft: _spent('', 'bank', 0),
+      );
+      expect(drafted.account, 'bank');
+    });
+
+    test('an invoice, which is in NT\$, the last used in NT\$', () {
+      final ledger = _book([
+        _spent('a', 'cash', 80, on: before(5)),
+        _spent('b', 'usd', 450, home: 144),
+      ]);
+      // Its number, day, a check number, 100 before tax and 105 with it in
+      // hex, no buyer, the seller and a check code.
+      final invoice = InvoiceQr.parse(
+        'AB12345678'
+        '1151004'
+        '1234'
+        '00000064'
+        '00000069'
+        '00000000'
+        '12345678'
+        'ABCDEFGHIJKLMNOPQRSTUVWX',
+      )!;
+      final form = spending(ledger)..fillInvoice(invoice);
+      expect((form.account, form.amount), ('cash', 105));
     });
   });
 }

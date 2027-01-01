@@ -266,6 +266,15 @@ final class ComposeForm {
     return open.isNotEmpty ? open : ledger.accounts.all;
   }
 
+  /// The account the current tab starts on: the last used that a spending
+  /// or an income can be on, else the first ([startEnds] finds where a
+  /// transfer starts).
+  String get startAccount => switch (mode) {
+    ComposeMode.expense || ComposeMode.income =>
+      (accountChoices().firstOrNull ?? startAccounts.first).id,
+    _ => startAccounts.first.id,
+  };
+
   /// Empty fields with sensible first choices for the current tab.
   void fresh() {
     mark = null;
@@ -273,7 +282,7 @@ final class ComposeForm {
     final accounts = startAccounts;
     amount = 0;
     date = day ?? ledger.today;
-    account = accounts.first.id;
+    account = startAccount;
     to = accounts.length > 1 ? accounts[1].id : accounts.first.id;
     final common = categoryChoices();
     category = common.isEmpty ? '' : common.first;
