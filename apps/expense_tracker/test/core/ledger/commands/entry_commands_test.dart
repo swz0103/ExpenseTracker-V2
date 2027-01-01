@@ -753,6 +753,81 @@ void main() {
       expect((l.problem.value! as StayedInBook).count, 1);
     });
 
+    group('an import undo leaves a category it brought', () {
+      (Ledger, void Function()) brought([List<Category> more = const []]) {
+        final l = plain();
+        final undo = l.entryCommands.addAll(
+          [imported('i1', c: '咖啡'), imported('i2')],
+          categories: [Category('咖啡', 'food', 0xFF222222), ...more],
+        );
+        return (l, undo);
+      }
+
+      List<String> names(Ledger l) => [
+        for (final c in l.categories.all) c.name,
+      ];
+
+      test('a budget was set for since', () {
+        final (l, undo) = brought();
+        l.budgetCommands.setBudget('咖啡', 600);
+        undo();
+        expect(l.entries.byId('i1'), isNull);
+        expect(names(l), ['飲食', '咖啡']);
+        expect(l.budgets.forCategory('咖啡').limit, 600);
+      });
+
+      test('another category was put under since', () {
+        final (l, undo) = brought();
+        l.categoryCommands.updateCategory(
+          '飲食',
+          l.category('飲食').copyWith(parent: '咖啡'),
+        );
+        undo();
+        expect(names(l), ['飲食', '咖啡']);
+        expect(l.category('飲食').parent, '咖啡');
+      });
+
+      test('the interest of a repayment went under since', () {
+        final (l, undo) = brought();
+        l.accountCommands.addAccount(
+          const Account('loan', '貸款', AccountKind.loan, -90000),
+        );
+        l.entryCommands.add(
+          Entry(
+            id: 'pay',
+            date: DateTime.utc(2026, 10, 3),
+            type: EntryType.transfer,
+            amount: 500,
+            account: 'bank',
+            to: 'loan',
+            category: transferCategory,
+            fee: 20,
+            feeAs: '咖啡',
+          ),
+        );
+        undo();
+        expect(names(l), ['飲食', '咖啡']);
+        expect(l.entries.byId('pay')!.spendingParts, [('咖啡', 20)]);
+      });
+
+      test('given another name since, and not one made with its old name', () {
+        final (l, undo) = brought();
+        l.categoryCommands
+          ..updateCategory('咖啡', l.category('咖啡').copyWith(name: '飲料'))
+          ..addCategory(Category('咖啡', 'food', 0xFF333333));
+        undo();
+        expect(names(l), ['飲食', '飲料', '咖啡']);
+      });
+
+      test('but takes one and the one under it when both are unused', () {
+        final (l, undo) = brought([
+          Category('手沖', 'food', 0xFF333333, parent: '咖啡'),
+        ]);
+        undo();
+        expect(names(l), ['飲食']);
+      });
+    });
+
     test('an import of a purchase and its refund goes back whole', () {
       final l = plain();
       final undo = l.entryCommands.addAll([

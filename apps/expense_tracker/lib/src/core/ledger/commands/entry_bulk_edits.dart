@@ -252,8 +252,10 @@ final class EntryBulkEdits {
     return stayed;
   }
 
-  /// Takes away those of [accounts] and [categories] that no entry, in
-  /// the book or the trash, and no recurring item names.
+  /// Takes away those of [accounts] and [categories] that nothing in the
+  /// book names: no entry, kept or in the trash, its fee's category too,
+  /// no recurring item, no budget and no category left under one. A
+  /// category given another name since is the person's, and stays.
   void dropUnnamed(List<Account> accounts, List<Category> categories) {
     if (accounts.isEmpty && categories.isEmpty) return;
     final named = <String>{};
@@ -261,6 +263,7 @@ final class EntryBulkEdits {
       e.account,
       ?e.to,
       e.category,
+      ?e.feeAs,
       for (final (name, _) in e.parts) name,
     ]);
     // Exception to as-of-today: an entry of any day may name them.
@@ -271,15 +274,28 @@ final class EntryBulkEdits {
     for (final r in _recurring.all) {
       named.addAll([r.account, r.category]);
     }
+    for (final b in _budgets.all) {
+      named.add(b.category);
+    }
     final dropped = <(Collection, String)>[];
     for (final a in accounts) {
       if (named.contains(a.id) || _accounts.remove(a.id) == null) continue;
       dropped.add((Collection.account, a.id));
     }
-    for (final c in categories) {
-      if (named.contains(c.name)) continue;
-      final (:removed, freed: _) = _categories.removeMerged(c.name);
-      if (removed != null) dropped.add((Collection.category, removed.id));
+    final unused = {
+      for (final c in categories)
+        if (!named.contains(c.name)) c.id: c.name,
+    };
+    // Those under another first, so it is free once they are gone.
+    for (var again = true; again;) {
+      again = false;
+      for (final c in _categories.all) {
+        if (unused[c.id] != c.name) continue;
+        if (_categories.all.any((o) => o.parent == c.name)) continue;
+        _categories.removeMerged(c.name);
+        dropped.add((Collection.category, c.id));
+        again = true;
+      }
     }
     if (dropped.isEmpty) return;
     _told.changed(Topic.all);
