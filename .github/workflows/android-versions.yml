@@ -1,0 +1,187 @@
+name: Android versions
+
+# Opens the app on the oldest Android it installs on and on the one it is
+# made for (minSdk and targetSdk, android/app/build.gradle.kts), where
+# emulator.yml and android.yml have Android 14 alone: the test app, with
+# its made-up book (lib/main_dev.dart), is opened, and the Android side's
+# own tests (src/androidTest) run there. Not the release build: it holds
+# arm64 code alone, which an emulator of Android 7 cannot run; android.yml
+# opens that one. No timings: emulator.yml measures, on one version, so its
+# figures compare.
+#
+# Every week, and on a pull request that changes the Android side or
+# raises the version. Nothing waits for it: it is no required check, and
+# android.yml publishes without asking how it went (docs/release.md says
+# to look before the version is raised). An emulator that does not boot
+# would otherwise hold a release back. A week that failed opens an issue.
+on:
+  schedule:
+    - cron: '23 4 * * 6'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-versions.yml'
+      - '.github/actions/sqlite3-prebuilt/**'
+      - '.github/actions/gradle-retries/**'
+      - '.github/scripts/failed_device_tests.py'
+      - '.github/scripts/launch-check.sh'
+      - 'tooling/sqlite3_prebuilt/**'
+      - 'apps/expense_tracker/android/**'
+      - 'apps/expense_tracker/pubspec.yaml'
+      - 'infrastructure/storage/**'
+      - 'infrastructure/vault/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-versions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Built once, for every version of Android below.
+  apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: android-x64
+      # android.yml's Gradle downloads, read and never written; v6.1.0.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-versions
+          restore-keys: gradle-${{ runner.os }}-
+      - uses: ./.github/actions/gradle-retries
+      - name: Build the test app
+        working-directory: apps/expense_tracker
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter build apk --profile --flavor sideload \
+            --target lib/main_dev.dart \
+            --target-platform android-x64
+          mkdir -p "$RUNNER_TEMP/apks"
+          cp build/app/outputs/flutter-apk/app-sideload-profile.apk "$RUNNER_TEMP/apks/now.apk"
+      # v7.0.2.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: versions-apks
+          path: ${{ runner.temp }}/apks
+          if-no-files-found: error
+          retention-days: 3
+
+  phone:
+    name: Android API ${{ matrix.api }}
+    needs: apks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      # What fails on one version says nothing of the other.
+      fail-fast: false
+      matrix:
+        # minSdk and targetSdk (android_versions_test.dart holds them to
+        # build.gradle.kts).
+        api: [24, 36]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      - uses: ./.github/actions/sqlite3-prebuilt
+        with:
+          targets: android-arm,android-arm64,android-x64,linux-x64
+      - name: Add the test packages
+        # As emulator.yml does, and why: the device tests' libraries come
+        # with integration_test, outside the lockfile on purpose.
+        working-directory: apps/expense_tracker
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}'
+      # emulator.yml's Gradle downloads, read and never written; v6.1.0.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-emulator-${{ runner.os }}-versions
+          restore-keys: |
+            gradle-emulator-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+      - uses: ./.github/actions/gradle-retries
+      # v8.0.2.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: versions-apks
+          path: ${{ runner.temp }}/apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app and run the device tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # The device tests' build has the same id and, made on another
+          # runner, another debug key: the test app goes before it.
+          script: |
+            bash .github/scripts/launch-check.sh "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
+            adb uninstall io.github.swz0103.expensetracker.dev
+            cd apps/expense_tracker/android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
+      - name: Failed tests
+        if: failure()
+        run: python3 -I .github/scripts/failed_device_tests.py apps/expense_tracker
+
+  # A week that failed is told in an issue, closed by the next that
+  # passes; a pull request and a run by hand are watched by who started
+  # them. GITHUB_TOKEN alone.
+  alarm:
+    needs: [apks, phone]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Open or update the issue of a failed week
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ (needs.apks.result == 'success' && needs.phone.result == 'success') && 'passed' || 'failed' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The app fails on an Android version
+          WHAT: The weekly run on the oldest and the newest Android
+          HELP: |-
+            `Android API <n>` names the version: its log has the crash, or the
+            device test that failed and why. An emulator that did not boot is no
+            fault of the app: run the failed jobs again.
+        run: bash .github/scripts/scheduled-alarm.sh "$RESULT"

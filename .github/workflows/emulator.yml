@@ -174,17 +174,7 @@ jobs:
         # Gradle says only that a test failed and names a report left on this
         # runner: which one and why, from the results it wrote.
         if: failure()
-        working-directory: apps/expense_tracker
-        run: |
-          python3 - <<'PY'
-          import pathlib
-          import xml.etree.ElementTree as xml
-          for path in pathlib.Path('build/app/outputs/androidTest-results').rglob('*.xml'):
-              for case in xml.parse(path).iter('testcase'):
-                  for fault in [*case.findall('failure'), *case.findall('error')]:
-                      print(f"{case.get('classname')}.{case.get('name')}")
-                      print((fault.text or fault.get('message') or '')[:4000])
-          PY
+        run: python3 -I .github/scripts/failed_device_tests.py apps/expense_tracker
 
       - name: Timings
         if: always()

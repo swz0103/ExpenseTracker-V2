@@ -3,7 +3,7 @@
 > 把帳本的計算一次改壞一個小地方（`>=` 改成 `>`、少一天、拿掉「以今日為準」的過濾…），看測試有沒有抓到。沒抓到的（SURVIVED）就是測試的缺口。
 
 - 每晚由 `.github/workflows/mutation.yml` 跑一次。
-- 夜間執行失敗時，`alarm` 工作（`.github/scripts/mutation-alarm.sh`，只用 `GITHUB_TOKEN`）會開一個 issue「Nightly mutation score failed」，列出失敗的區與執行連結；已經開著就留言。
+- 夜間執行失敗時，`alarm` 工作（`.github/scripts/scheduled-alarm.sh`，只用 `GITHUB_TOKEN`）會開一個 issue「Nightly mutation score failed」，列出失敗的區與執行連結；已經開著就留言。
 - 之後第一個通過的晚上，留言並關閉它。
 
 ## 檔案

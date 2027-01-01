@@ -82,7 +82,7 @@ void main() {
     );
   });
 
-  test('only the emulator workflow relaxes the locks; none rewrites them', () {
+  test('only the emulator workflows relax the locks; none rewrites them', () {
     for (final f in Directory(
       p.join(root, '.github', 'workflows'),
     ).listSync().whereType<File>()) {
@@ -90,10 +90,10 @@ void main() {
       final text = f.readAsStringSync();
       expect(
         text.contains('lenientDependencyLocks'),
-        name == 'emulator.yml',
+        {'emulator.yml', 'android-versions.yml'}.contains(name),
         reason:
-            '$name: only emulator.yml, whose debug build carries '
-            'integration_test, may relax the Gradle locks',
+            '$name: only the workflows whose debug build carries '
+            'integration_test may relax the Gradle locks',
       );
       expect(
         text.contains('--write-locks'),
