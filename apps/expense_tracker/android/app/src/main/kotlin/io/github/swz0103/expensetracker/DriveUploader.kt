@@ -190,8 +190,7 @@ internal class DriveUploader(
                     from = ResumableUpload.nextByte(asked.range)
                 }
                 else -> {
-                    sessions.clear()
-                    prune(parent, ledger)
+                    ResumableUpload.finish(sessions) { prune(parent, ledger) }
                     return
                 }
             }
@@ -217,12 +216,7 @@ internal class DriveUploader(
             )
             if (answer.status == ResumableUpload.INCOMPLETE) ResumableUpload.nextByte(answer.range) else null
         }
-        sessions.clear()
-        try {
-            prune(parent, ledger)
-        } catch (e: IOException) {
-            // Tried again after the next upload.
-        }
+        ResumableUpload.finish(sessions) { prune(parent, ledger) }
     }
 
     /** Asks Drive for an upload address of [parcel] into [parent]. */
