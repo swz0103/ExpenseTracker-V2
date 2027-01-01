@@ -136,15 +136,33 @@ apksigner verify --verbose --print-certs app.apk   # 13 以上是新憑證，12 
 
 ## Google 的開發者驗證
 
-Google 從 2027 年起，在通過認證的 Android 手機上只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)）。各地上路的時間以 Google 公告為準；已經裝好的 App 照常能用。
+Google 在通過認證、Android 8 以上的手機上，只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)）。已經裝好的 App 照常能用，但沒登記就不能直接更新。
+
+| 什麼時候 | 哪裡 |
+| --- | --- |
+| 2026 年 9 月 30 日起 | 巴西、印尼、新加坡、泰國，從參與的商店安裝 |
+| 2027 年 1 月起 | 全球，先從 Google Play、三星、小米、OPPO、vivo、榮耀與傳音的商店開始 |
+| 2027 年 3 月 1 日（Google 的目標日） | 全球，其他所有安裝來源，這個 App 從 GitHub 安裝也算（[時程](https://developer.android.com/developer-verification/guides/distributor-resources)） |
+
+Google 沒有另外公布台灣的日期，以全球的時程準備。
 
 **現在沒有登記。** 沒登記時手機上會怎樣：App 更新失敗，Android 16.1 起說「還沒向 Google 登記」，更早的版本只說得出「手機的防護功能擋下了更新」；帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
 
-要登記時（只有持有正式金鑰的人做得到）：
+### 登記的步驟
 
-1. 開**完整散布**的帳號：一次 25 美元，要驗證身分。免費的[有限散布](https://developer.android.com/developer-verification/guides/limited-distribution)不能用：它只收從來沒在 Android 上出現過的套件名，而這個 App 早就發布過。
-2. 到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 填套件名 `io.github.swz0103.expensetracker` 與正式簽章的 SHA-256。
-3. 照畫面指示，把 Google 給的內容包進一個 APK，用正式金鑰簽好上傳，證明金鑰是自己的。
+只有持有正式金鑰的人做得到，要趕在 2027 年 3 月 1 日之前做完。審查要多久 Google 沒有保證，越早開始越好。
+
+1. 準備：政府核發的身分證件、地址證明、收得到驗證碼的私人電子郵件與電話（Google 用來聯絡，不公開），以及 25 美元的刷卡費用。
+2. 到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 開**完整散布**的帳號，照畫面驗證身分、電子郵件與電話，付一次性的 25 美元。
+3. 在 Packages 頁登記套件名 `io.github.swz0103.expensetracker`。
+4. 加上正式簽章憑證的 SHA-256：`apksigner verify --print-certs` 對已發布的 APK 印出來的那一個。
+5. 證明金鑰是自己的：把畫面上給的那段文字存成 APK 裡的 `assets/adi-registration.properties`，用正式金鑰簽好，上傳到同一頁。
+6. 等狀態變成 Registered（Google 會寄信），再用一支沒有接電腦的手機，從 App 內更新一次確認。
+
+- 免費的[有限散布](https://developer.android.com/developer-verification/guides/limited-distribution)不能用：它只收從來沒在 Android 上出現過的套件名，而這個 App 早就發布過。
+- 同一個套件名用不同金鑰簽過時，安裝數過半的金鑰優先；沒有過半的，由安裝數 50 以上的登記；都不到 50 時，先登記的人拿到。這也是早點登記的理由。
+- 第 5 步的 APK 只上傳給 Google，不要發布到 GitHub Releases。
+- 之後[換金鑰](#換金鑰)時，新金鑰的 SHA-256 也要用同樣的步驟加進去，加好再發布用新金鑰簽的版本。
 
 ## Google Cloud 的設定
 
