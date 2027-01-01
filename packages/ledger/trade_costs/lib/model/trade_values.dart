@@ -13,7 +13,17 @@ final class InvestmentException implements Exception {
   String toString() => 'InvestmentException(${code.name})';
 }
 
-enum InstrumentKind { stock, etf, bondEtf, activeBondEtf }
+/// What is traded, for its securities tax.
+enum InstrumentKind {
+  stock,
+  etf,
+  bondEtf,
+  activeBondEtf,
+
+  /// A Taiwan depositary receipt (台灣存託憑證) or an exchange-traded note
+  /// (指數投資證券): neither a share nor an ETF.
+  receiptOrNote,
+}
 
 /// What a trade does with money: a buy pays, a sale and a cash dividend
 /// bring in, a capital reduction returns capital.

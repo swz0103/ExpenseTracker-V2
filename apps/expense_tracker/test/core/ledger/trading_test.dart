@@ -10,6 +10,19 @@ void main() {
     expect(saleTax('00679B', 100000, 3000, day), 0);
   });
 
+  test('a depositary receipt and an ETN pay 0.1%, as an ETF does', () {
+    // 1,000,000 x 0.1% = 1,000, sold the day it was bought or not.
+    final day = DateTime.utc(2026, 12, 31);
+    for (final code in ['9105', '910322', '020000', '02001L']) {
+      expect(saleTax(code, 1000000, 1000, day), 1000, reason: code);
+      expect(
+        saleTax(code, 1000000, 1000, day, dayTrade: true),
+        1000,
+        reason: code,
+      );
+    }
+  });
+
   test('a day-trade sale pays the reduced rate while it lasts', () {
     // 100,000 of a stock: 0.3% is 300; the day-trade rate 0.15% is 150.
     final lastDay = DateTime.utc(2027, 12, 31);
