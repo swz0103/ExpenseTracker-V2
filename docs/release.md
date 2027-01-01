@@ -111,7 +111,7 @@ Android 只在簽章相同時讓新版蓋過舊版。金鑰放在 GitHub 的四�
 
 Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交出來。repo 是公開的，產出的檔案別人也下載得到，**一定要先用只有擁有者解得開的憑證加密**。keystore 的密碼與別名要一起備份：少了密碼，keystore 打不開。
 
-1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不要離開這台電腦。Windows 在 PowerShell 用 Git 附的 `& "C:\Program Files\Git\usr\bin\openssl.exe"` 代替 `openssl`；不要在 Git Bash 做，`/CN=` 會被當成路徑改掉。
+1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不放進任何雲端或工作流程。Windows 在 PowerShell 用 Git 附的 `& "C:\Program Files\Git\usr\bin\openssl.exe"` 代替 `openssl`；不要在 Git Bash 做，`/CN=` 會被當成路徑改掉。
 
    ```bash
    openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=backup" \
@@ -127,7 +127,17 @@ Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交
    keytool -list -v -keystore release.jks
    ```
 
-4. 核對完把解開的檔案刪掉，只留 `release-key.enc`、`backup-key.pem` 與 `backup-cert.pem`，`backup-key.pem` 的密碼另外記好。換電腦時一起搬。
+4. 核對完把解開的檔案刪掉，只留 `release-key.enc`、`backup-key.pem` 與 `backup-cert.pem`。
+
+**分開放，至少兩份。** 都在同一台電腦上時，那台壞了、丟了或中了勒索軟體，備份跟著沒有；GitHub 的 Secrets 又讀不出來，就再也發不出能更新的版本。
+
+| 東西 | 放在哪裡 |
+| --- | --- |
+| `release-key.enc`、`backup-cert.pem` | 電腦一份、雲端硬碟一份。沒有 `backup-key.pem` 打不開，放雲端沒關係 |
+| `backup-key.pem` | 平常不插著的隨身碟，兩支，放在不同的地方；不放雲端，不和 `release-key.enc` 放同一支 |
+| `backup-key.pem` 的密碼 | 密碼管理程式，或寫在紙上，不和隨身碟放一起 |
+
+**每年試一次**：每年 1 月，與換電腦、換隨身碟之後，照第 3 步用隨身碟上的那份解開一次，核對憑證的 SHA-256 再刪掉。打不開的那份趁另一份還在時重做；兩份都打不開，而 Secrets 還在，就從第 1 步重做。
 
 ### 換金鑰
 
