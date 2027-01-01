@@ -59,8 +59,10 @@ void main() {
       '繳卡款',
       '記一筆',
       '對帳',
-      '本期未出帳',
-      '700',
+      '未出帳',
+      // 700 spent since and the 1,000 of this cycle's instalment.
+      '1,700',
+      '分期這一期',
       '可用額度',
       '46,000',
       '已用 8%',
@@ -205,7 +207,13 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('BillPaid'), findsOneWidget);
+    // The statement under way leads, the one paid beside the figures.
+    expect(find.text('未出帳 · 10/21–11/20'), findsOneWidget);
+    expect(find.text('11/20 結帳 · 還有 26 天'), findsOneWidget);
+    expect(find.text('上期帳單'), findsOneWidget);
+    expect(find.text('已繳清'), findsOneWidget);
+    expect(find.text('9/21–10/20'), findsOneWidget);
+    expect(find.textContaining('應繳'), findsNothing);
     expect(find.text('繳卡款'), findsNothing);
     expect(find.text('對帳'), findsNothing);
     expect(find.text('未設定額度'), findsOneWidget);

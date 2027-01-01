@@ -65,6 +65,17 @@ final class DemoRates implements RatePort {
     );
   }
 
+  @override
+  Future<RatesOn> now(DateTime today, List<String> codes) async => RatesOn(
+    today,
+    {for (final code in codes) code: ?_worth[code]},
+    at: {
+      // A quarter past two in Taipei.
+      for (final code in codes)
+        code: today.add(const Duration(hours: 6, minutes: 15)),
+    },
+  );
+
   /// How far from its last worth [code] was [ago] days before: a wave over
   /// a season, with smaller ones on it; 1 today.
   static double _wave(String code, int ago) {

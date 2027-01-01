@@ -20,15 +20,15 @@ final class _Site implements MarketTransport {
 }
 
 void main() {
-  late DateTime now;
+  late DateTime clock;
   late _Site site;
   late GatewayRatePort port;
 
   setUp(() {
-    now = DateTime.utc(2026, 12, 25, 9);
+    clock = DateTime.utc(2026, 12, 25, 9);
     site = _Site();
     port = GatewayRatePort(
-      MarketDataGateway(transport: site, clock: () => now),
+      MarketDataGateway(transport: site, clock: () => clock),
     );
   });
 
@@ -36,6 +36,28 @@ void main() {
     {'date': day, 'base': 'EUR', 'quote': 'TWD', 'rate': 35.0},
     {'date': day, 'base': 'EUR', 'quote': 'JPY', 'rate': 175.0},
   ]);
+
+  test('the rates of the moment, of today, each with when it was', () async {
+    final today = DateTime.utc(2026, 12, 25);
+    site.body = jsonEncode({
+      'USDTWD': {'Exrate': 32.0, 'UTC': '2026-12-25 08:30:00'},
+      'USDJPY': {'Exrate': 160.0, 'UTC': '2026-12-25 08:55:00'},
+      'USDEUR': {'Exrate': 0.9, 'UTC': '2026-12-25 08:55:00'},
+    });
+    final now = await port.now(today, ['JPY', 'USD', 'GBP']);
+    expect(now.day, today);
+    expect(now.worth, {'JPY': 0.2, 'USD': 32.0});
+    expect(now.at, {
+      'JPY': DateTime.utc(2026, 12, 25, 8, 55),
+      'USD': DateTime.utc(2026, 12, 25, 8, 30),
+    });
+    expect(site.asked.single.host, 'tw.rter.info');
+
+    // Those of an earlier time are not given as of now.
+    clock = clock.add(const Duration(hours: 1));
+    site.body = null;
+    await expectLater(port.now(today, ['JPY']), throwsStateError);
+  });
 
   test('the days as the module reads them', () async {
     site.body = page('2026-12-24');
@@ -50,10 +72,10 @@ void main() {
       'it throws', () async {
     final from = DateTime.utc(2026, 12, 15);
     await expectLater(port.since(from, ['JPY']), throwsStateError);
-    now = now.add(const Duration(hours: 2));
+    clock = clock.add(const Duration(hours: 2));
     site.body = page('2026-12-24');
     await port.since(from, ['JPY']);
-    now = now.add(const Duration(hours: 2));
+    clock = clock.add(const Duration(hours: 2));
     site.body = null;
     final (:days, :old) = await port.since(from, ['JPY']);
     expect((days.single.worth['JPY'], old), (0.2, true));

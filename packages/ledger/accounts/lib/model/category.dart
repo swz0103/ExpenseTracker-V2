@@ -92,6 +92,7 @@ final class Category {
     this.parent,
     this.archived = false,
     this.place,
+    this.outsideBudget = false,
   }) : id = id ?? PublicId.generate().value;
 
   /// A name the book has no category for, such as one since deleted:
@@ -105,7 +106,8 @@ final class Category {
       income = false,
       parent = null,
       archived = false,
-      place = null;
+      place = null,
+      outsideBudget = false;
 
   /// What the category is known by for good: a name can change, an id does
   /// not. Entries, budgets and recurring items are kept under it.
@@ -131,6 +133,11 @@ final class Category {
   /// null for one never moved, which follows the placed ones.
   final int? place;
 
+  /// Whether its spending, and that of the categories under it, is left
+  /// out of the whole budget, as money put into investments may be. It is
+  /// spending all the same, and a budget of its own counts it.
+  final bool outsideBudget;
+
   /// This category under another [id]: the one an edited copy built
   /// afresh must keep, to stay the same category.
   Category withId(String id) => Category(
@@ -142,6 +149,7 @@ final class Category {
     parent: parent,
     archived: archived,
     place: place,
+    outsideBudget: outsideBudget,
   );
 
   Category copyWith({
@@ -150,6 +158,7 @@ final class Category {
     bool clearParent = false,
     bool? archived,
     int? place,
+    bool? outsideBudget,
   }) => Category(
     name ?? this.name,
     icon,
@@ -159,6 +168,7 @@ final class Category {
     parent: clearParent ? null : parent ?? this.parent,
     archived: archived ?? this.archived,
     place: place ?? this.place,
+    outsideBudget: outsideBudget ?? this.outsideBudget,
   );
 }
 

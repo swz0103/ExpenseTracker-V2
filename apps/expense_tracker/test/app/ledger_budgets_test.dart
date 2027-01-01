@@ -43,6 +43,40 @@ void main() {
     expect(month.lines, isEmpty);
   });
 
+  test('money put into investments is left out of the whole budget once its '
+      'category is, and a buy of shares never counted', () {
+    final ledger = Ledger(
+      today: _today,
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 90000)],
+      categories: [Category('飲食', 'food', 1), Category('投資', 'chartCandle', 2)],
+      entries: [
+        _spend('a', '飲食', 300),
+        _spend('fund', '投資', 5000),
+        Entry(
+          id: 'buy',
+          date: DateTime.utc(2026, 10, 2),
+          type: EntryType.buy,
+          amount: 9000,
+          account: 'bank',
+          category: '',
+          holding: '2330',
+          shares: 10,
+          fee: 20,
+        ),
+      ],
+      holdings: const [],
+      budgets: const [Budget(allSpending, 1000)],
+      recurring: const [],
+    );
+    final book = LedgerBudgets(ledger);
+    final service = book.service;
+    expect(service.wholeBudget(2026, 10)?.spent, 5300);
+    book.leaveOut({'投資'});
+    expect(book.outside, {'投資'});
+    expect(service.wholeBudget(2026, 10)?.spent, 300);
+    expect(ledger.reportService.expense(2026, 10), 5300);
+  });
+
   test('budgets with a limit come the most used first', () {
     final ledger = _book(
       [_spend('a', '飲食', 900), _spend('b', '交通', 100)],

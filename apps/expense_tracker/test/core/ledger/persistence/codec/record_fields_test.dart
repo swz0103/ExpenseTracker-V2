@@ -109,6 +109,7 @@ void main() {
       parent: '飲食',
       archived: true,
       place: 1,
+      outsideBudget: true,
     );
     allKnown('category', categoryToJson(child));
     allKnown('category', categoryToJson(child, refs));

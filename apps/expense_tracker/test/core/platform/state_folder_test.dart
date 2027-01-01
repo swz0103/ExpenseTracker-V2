@@ -137,6 +137,8 @@ void main() {
       'billPassword',
       'bookSure',
       'rateDays',
+      'rateNow',
+      'rateNowAt',
       'ratePlaces',
       'rateCurrency',
       'rateBack',

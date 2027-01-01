@@ -37,6 +37,55 @@ void main() {
     expect(days.moveOf('USD'), 1);
   });
 
+  group('with the rates of the moment', () {
+    final at = DateTime.utc(2026, 12, 25, 6, 15);
+    RatesOn moment(int on, Map<String, double> worth) =>
+        RatesOn(day(on), worth, at: {for (final code in worth.keys) code: at});
+
+    test('they are the latest, in place of the same day\'s, and the others '
+        'stay', () {
+      for (final on in [25, 26]) {
+        final days = weekOfRates().withNow(
+          moment(on, const {'JPY': 0.197, 'EUR': 35}),
+        );
+        expect(days.worthOf('JPY'), 0.197);
+        expect(days.moveOf('JPY'), closeTo(-0.015, 1e-9));
+        expect(days.whenOf('JPY'), (day: day(on), at: at));
+        // One the days did not have; and one the moment has not.
+        expect(days.worthOf('EUR'), 35);
+        expect(days.worthOf('USD'), 32.32);
+        expect(days.whenOf('USD'), (day: latest, at: null));
+        expect(days.days, hasLength(on == 25 ? 2 : 3));
+      }
+      expect(weekOfRates().whenOf('EUR'), isNull);
+    });
+
+    test('a later day of the banks is the latest again', () {
+      final days = weekOfRates().withNow(moment(24, const {'JPY': 0.197}));
+      expect(days.worthOf('JPY'), 0.198);
+      expect(days.whenOf('JPY'), (day: latest, at: null));
+    });
+
+    test('one far from what the days just said is a slip, and left out; one '
+        'after a long while is not', () {
+      final days = weekOfRates();
+      for (final (rate, taken) in [
+        (0.22, false),
+        (0.177, false),
+        (0.2177, true),
+        (0.1783, true),
+      ]) {
+        final now = days.withNow(moment(26, {'JPY': rate}));
+        expect(now.worthOf('JPY'), taken ? rate : 0.198, reason: '$rate');
+      }
+      expect(days.withNow(moment(26, const {'JPY': 2})), same(days));
+      final later = days.withNow(
+        RatesOn(DateTime.utc(2027, 1, 5), const {'JPY': 0.25}),
+      );
+      expect(later.worthOf('JPY'), 0.25);
+    });
+  });
+
   test('with no days there is nothing to say', () {
     final none = RateDays(const []);
     expect(none.isEmpty, isTrue);

@@ -307,8 +307,14 @@ void main() {
       parent: '居家生活',
       archived: true,
       place: 3,
+      outsideBudget: true,
     );
     final category = categoryFromJson(categoryToJson(pet));
+    expect(category.outsideBudget, isTrue);
+    expect(
+      categoryToJson(pet.copyWith(outsideBudget: false)).keys,
+      isNot(contains('outsideBudget')),
+    );
     expect(category.color, pet.color);
     expect((category.parent, category.archived), ('居家生活', true));
     expect(category.place, 3);

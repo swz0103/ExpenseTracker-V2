@@ -66,6 +66,55 @@ void main() {
     expect((saved.limit, saved.warning, saved.carry), (5000, 90, true));
   });
 
+  testWidgets('the categories picked are left out of the whole budget: in '
+      'the bar at once, in the book once saved', (tester) async {
+    final book = FakeBook(
+      today: DateTime.utc(2026, 10, 10),
+      entries: [
+        spend('a', 1200),
+        spend('b', 300, category: '交通'),
+      ],
+      budgets: const [Budget(allSpending, 3000)],
+    );
+    await _open(tester, book, book.budgetFor(allSpending));
+    expect(find.text('全部都算'), findsOneWidget);
+    await tester.tap(find.text('不算進去的分類'));
+    await tester.pumpAndSettle();
+    expect(find.text('哪些不算進總預算'), findsOneWidget);
+    void expectPicked(String name, {required bool picked}) => expect(
+      tester.getSemantics(find.bySemanticsLabel(name)),
+      isSemantics(isSelected: picked),
+    );
+    // 早餐 is under 飲食: it goes along, and comes back with it.
+    await tester.tap(find.bySemanticsLabel('飲食'));
+    await tester.pump();
+    expectPicked('早餐', picked: true);
+    await tester.tap(find.bySemanticsLabel('飲食'));
+    await tester.pump();
+    expectPicked('早餐', picked: false);
+    await tester.tap(find.bySemanticsLabel('交通'));
+    await tester.pump();
+    expectPicked('交通', picked: true);
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(find.text('交通'), findsOneWidget);
+    expect(find.text('這個月的支出，不含交通'), findsOneWidget);
+    expect(find.textContaining('1,200'), findsOneWidget);
+    expect(book.outside, isEmpty, reason: 'not saved yet');
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(book.outside, {'交通'});
+  });
+
+  testWidgets("a category's limit has nothing to leave out", (tester) async {
+    final book = FakeBook(budgets: const [Budget('飲食', 1000)], outside: {'飲食'});
+    await _open(tester, book, book.budgetFor('飲食'));
+    expect(find.text('不算進去的分類'), findsNothing);
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(book.outside, {'飲食'});
+  });
+
   testWidgets("a tag's limit says so, and only its own spending is used", (
     tester,
   ) async {

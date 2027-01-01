@@ -335,7 +335,9 @@ void main() {
     () async {
       final app = update();
       await app.check();
-      expect(await app.install(), UpdateInstall.started);
+      port.outcome = UpdateInstall.needsPermission;
+      expect(await app.install(), UpdateInstall.needsPermission);
+      expect(app.installing, isFalse, reason: 'Android has nothing to do yet');
       expect(port.installed, [('ExpenseTracker-190.apk', _sha)]);
       // From the version's own release, never a moving one.
       expect(
@@ -347,10 +349,59 @@ void main() {
       );
       expect(app.progress, isNull);
       // Allowed only now: the same file is handed over again.
+      port.outcome = UpdateInstall.started;
       expect(await app.install(), UpdateInstall.started);
       expect(port.downloads, 1);
     },
   );
+
+  test('from the file being whole until Android says how it ended, it is '
+      'installing', () async {
+    final app = update();
+    await app.check();
+    final seen = <UpdateStatus>[];
+    app.addListener(() => seen.add(app.status));
+    expect(await app.install(), UpdateInstall.started);
+    expect(
+      seen.skipWhile((s) => s is! UpdateInstalling),
+      everyElement(isA<UpdateInstalling>()),
+      reason: 'handed over, then with Android, with no gap',
+    );
+    expect((app.installing, app.busy), (true, true));
+    expect(await app.install(), isNull, reason: 'one at a time');
+    port.ended.complete(InstallEnd.cancelled);
+    await pumpEventQueue();
+    expect((app.installing, app.busy), (false, false));
+    expect(app.status, isA<UpdateAvailable>());
+  });
+
+  test('a file opened in Android\'s own installer is not waited for', () async {
+    final app = update();
+    await app.check();
+    port.outcome = UpdateInstall.opened;
+    expect(await app.install(), UpdateInstall.opened);
+    expect(app.installing, isFalse);
+    expect(app.problem, isNull);
+  });
+
+  test('an install never heard of again lets go after a while', () async {
+    final app = AppUpdate(
+      port,
+      preferences,
+      cache: cache,
+      build: 186,
+      clock: () => now,
+      installWait: const Duration(milliseconds: 30),
+    );
+    await app.check();
+    await app.install();
+    expect(app.installing, isTrue);
+    final told = Completer<void>();
+    app.addListener(() => told.isCompleted ? null : told.complete());
+    await told.future.timeout(const Duration(seconds: 10));
+    expect(app.installing, isFalse);
+    expect(app.status, isA<UpdateAvailable>());
+  });
 
   test('a damaged download says so', () async {
     final app = update();

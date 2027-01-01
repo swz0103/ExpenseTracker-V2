@@ -34,10 +34,13 @@ abstract final class RateWords {
   /// On 更多: 「日圓 0.2042」.
   static String brief(String code, double worth) {
     final scale = RateScale.of(worth);
-    final name = currencyName(code);
-    return '${scale.units == 1 ? name : unit(name, scale)} '
-        '${rate(worth, scale)}';
+    return '${named(currencyName(code), scale)} ${rate(worth, scale)}';
   }
+
+  /// What a rate is of where one unit goes without saying: 「日圓」,
+  /// 「1,000 越南盾」.
+  static String named(String name, RateScale scale) =>
+      scale.units == 1 ? name : unit(name, scale);
 
   /// What a rate is of: 「1 日圓」, 「1,000 越南盾」.
   static String unit(String name, RateScale scale) => '${_units(scale)} $name';
@@ -62,13 +65,6 @@ abstract final class RateWords {
         : 4,
     grouped: true,
   );
-
-  /// [amount] where there is little room: past a million, in 萬 or 億.
-  static String brieflyAmount(double amount) => amount >= 1e8
-      ? '${fixedDecimals(amount / 1e8, 1, grouped: true)}億'
-      : amount >= 1e6
-      ? '${fixedDecimals(amount / 1e4, 1, grouped: true)}萬'
-      : RateWords.amount(amount);
 
   /// A sum as it was typed, its zeros left off: 「1,000」, 「12.5」.
   static String typed(int hundredths) => fixedDecimals(
@@ -97,15 +93,23 @@ abstract final class RateWords {
   };
 
   /// A place's card, read out.
-  static String spokenCard(String name, double? amount, double? move) => [
-    amount == null ? '$name，沒有$title' : '$name ${RateWords.amount(amount)}',
+  static String spokenCard(String name, double? worth, double? move) => [
+    worth == null ? '$name，沒有$title' : RateWords.worth(name, worth),
     if (move != null) spokenMove(move),
   ].join('，');
 
-  /// Under the cards: what the moves are against, and whose rates of what
-  /// day these are.
-  static String foot(DateTime day) =>
-      '漲跌$overWeek · ${formatMd(day)} 各國央行公布的中間價';
+  /// Under the rates: what the moves are against, and whose rate of when
+  /// the one looked at is; [at] for a rate of the moment.
+  static String foot(DateTime day, {DateTime? at}) => [
+    '漲跌$overWeek',
+    at == null
+        ? '${formatMd(day)} 各國央行公布的中間價'
+        : '$source ${formatMd(at)} ${formatHm(at.hour, at.minute)}',
+  ].join(' · ');
+
+  /// Who gives the rates of the moment: to be named wherever they are
+  /// shown (CC BY-SA; the licence and the address are in 資料與隱私).
+  static const source = '即匯站';
 
   static const looking = '正在下載匯率';
   static const nothing = '還沒有匯率';

@@ -6,6 +6,13 @@ abstract final class AccountWords {
   /// Under the cards' group: what every card's last statement still asks.
   static String due(String money) => '應繳 $money';
 
+  /// The same once each of them is paid: what the next ones come to.
+  static String notBilled(String money) => '${StatusWords.notBilled} $money';
+
+  /// The day a card's next bill closes, at the foot of its card: 10/25
+  /// 結帳.
+  static String closesOn(String day) => '$day 結帳';
+
   /// The day a card's bill is due, at the foot of its card: 10/15 繳.
   static String dueOn(String day) => '$day 繳';
 
@@ -34,6 +41,7 @@ abstract final class AccountWords {
   // How an account's balance is said before its figure.
   static const balance = '餘額';
   static const dueNow = '本期應繳';
+  static const unbilled = StatusWords.notBilled;
 
   // The ranges of an account's line.
   static const month1 = Words.range1Month;

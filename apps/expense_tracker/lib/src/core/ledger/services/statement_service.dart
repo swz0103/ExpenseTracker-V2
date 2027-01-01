@@ -90,6 +90,48 @@ final class StatementService {
   /// ([Account.openedAfter]): on the next one, as a purchase since is.
   int openedSince(Account card) => card.openedAfter(statement(card).$2);
 
+  /// What is spent on [card] toward its next statement: each of
+  /// [unbilled] as of its own day, beside [openedSince]. A refund of a
+  /// purchase in instalments gives back what it cancelled then, not the
+  /// shrinking of an instalment billed on a later close, such as today's
+  /// on a closing day.
+  int spentSince(Account card) => _cache.remember(
+    ('since', card.id, closedBy, _today()),
+    () => unbilled(card).fold(
+      openedSince(card),
+      (sum, e) => sum - _balances.effect(e, card.id, at: e.date),
+    ),
+    reads: _cardTopics,
+  );
+
+  /// What [card]'s next statement asks so far beside what its last still
+  /// does: all it owes today less [statementDue], with the instalments
+  /// the next close bills. Below nothing when more was paid or refunded
+  /// than spent.
+  int notBilled(Account card) => _cache.remember(
+    ('not billed', card.id, closedBy, _today()),
+    () => instalmentsOn(card).fold(
+      -_balances.balance(card.id) - statementDue(card),
+      // Closing today: today's balance holds its instalments already.
+      nextClose(card) == _today()
+          ? (sum, _) => sum
+          : (sum, e) => sum + _balances.nextBilled(e),
+    ),
+    reads: _cardTopics,
+  );
+
+  /// What was paid on [card] beyond what its last statement asked: taken
+  /// off the next one.
+  int overpaid(Account card) => max(0, openedSince(card) - owedFromClose(card));
+
+  /// The day [card]'s cycle under way closes, as it may have been moved:
+  /// the cycle that starts the day after the last close. Never found by
+  /// stepping that day a month on (a close held to 28 February would step
+  /// to a day before the real next close).
+  DateTime nextClose(Account card) => billing
+      .statementOf(card, statement(card).$2.add(const Duration(days: 1)))
+      .$2;
+
   /// What [card] owed when its last statement closed, every part of its
   /// opening with it, less what was paid in since and by today; below
   /// nothing when more was paid.

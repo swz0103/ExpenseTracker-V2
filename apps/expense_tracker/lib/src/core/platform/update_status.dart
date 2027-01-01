@@ -45,6 +45,11 @@ final class UpdateDownloading extends UpdateStatus {
   final double share;
 }
 
+/// The newer version has arrived and Android is installing it.
+final class UpdateInstalling extends UpdateStatus {
+  const UpdateInstalling();
+}
+
 /// The last look, or the last download, did not work: [failure] is why.
 final class UpdateFailed extends UpdateStatus {
   const UpdateFailed(this.failure);

@@ -66,9 +66,16 @@ class AccountCard extends StatelessWidget {
 
   /// The amount [account]'s card shows, before it is written.
   static int _amount(Ledger ledger, Account account) => switch (account.kind) {
+    AccountKind.card when _settled(ledger, account) =>
+      ledger.statementService.notBilled(account),
     AccountKind.card => ledger.statementService.statementDue(account),
     _ => ledger.balanceService.balance(account.id),
   };
+
+  /// Whether the last statement of the card [account] is paid: its card
+  /// then shows what the next one comes to, as its page does.
+  static bool _settled(Ledger ledger, Account account) =>
+      ledger.statementService.statementDue(account) == 0;
 
   static String figureOf(Ledger ledger, Account account) =>
       ledger.moneyIn(_amount(ledger, account), account.currency);
@@ -150,16 +157,22 @@ class AccountCard extends StatelessWidget {
   );
 
   String _figureName() => switch (account.kind) {
+    AccountKind.card when _settled(ledger, account) => AccountWords.unbilled,
     AccountKind.card => AccountWords.dueNow,
     _ => AccountWords.balance,
   };
 
   /// The line at the foot: a card's bill (10/15 繳, or 順延至 10/12 when
-  /// the due day is a day off; 今天繳款, 已逾期 2 天 and 已繳清 as the
-  /// card's page says them), a foreign balance's worth today as the net
+  /// the due day is a day off; 今天繳款 and 已逾期 2 天 as the card's page
+  /// says them; once it is paid 10/25 結帳, of the next), a foreign balance's worth today as the net
   /// worth counts it.
   String _note() {
     if (account.kind == AccountKind.card) {
+      if (_settled(ledger, account)) {
+        return AccountWords.closesOn(
+          formatMd(ledger.statementService.nextClose(account)),
+        );
+      }
       final status = ledger.statementService.billStatus(account);
       if (status is! BillDue) return cardBillWords(status);
       final (_, _, due) = ledger.statementService.statement(account);

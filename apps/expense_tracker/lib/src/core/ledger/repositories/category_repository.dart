@@ -116,6 +116,19 @@ final class CategoryRepository implements CategoryReader {
     return moved;
   }
 
+  /// Leaves the spending categories of [names], and no others, out of the
+  /// whole budget; returns those changed.
+  List<Category> leaveOutOfBudget(Set<String> names) {
+    final changed = <Category>[];
+    for (final (index, c) in _items.indexed) {
+      final out = !c.income && names.contains(c.name);
+      if (out == c.outsideBudget) continue;
+      changed.add(_items[index] = c.copyWith(outsideBudget: out));
+    }
+    if (changed.isNotEmpty) _changed();
+    return changed;
+  }
+
   /// Puts [updated] in place of the category named [name], keeping its id
   /// and, when [updated] has none, the place it was dragged to; returns
   /// what is kept, or null when there is no such category.

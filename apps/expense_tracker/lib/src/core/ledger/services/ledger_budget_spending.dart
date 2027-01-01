@@ -43,6 +43,12 @@ final class LedgerBudgetSpending implements BudgetSpending {
   Budget budgetFor(String category) => _budgets.forCategory(category);
 
   @override
+  Set<String> get outside => {
+    for (final c in _categories.all)
+      if (c.outsideBudget) c.name,
+  };
+
+  @override
   int expense(int year, int month) => _reports.expense(year, month);
 
   @override

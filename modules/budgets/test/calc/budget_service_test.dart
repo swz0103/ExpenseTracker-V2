@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_budgets/src/calc/budget_service.dart';
 import 'package:ledger_budgets/src/calc/budget_status.dart';
 import 'package:ledger_entries/model/budget.dart';
@@ -35,6 +36,80 @@ void main() {
     expect(s.spentOnTag('旅行', 2026, 10), 100);
     expect(s.spentAgainst(const Budget('交通', 1), 2026, 10), 40);
     expect(s.spentAgainst(const Budget('飲食', 1), 2026, 10), 107);
+  });
+
+  test('the whole budget leaves out the categories marked, with those '
+      'under them: in what is spent, its warning, its forecast and its '
+      'carry; a budget of their own counts them', () {
+    final categories = [
+      Category('飲食', 'food', 1),
+      Category('投資', 'chart', 2),
+      Category('定期定額', 'chart', 3, parent: '投資'),
+    ];
+    final old = spend('old', 800, month: 8, category: '投資');
+    final book = FakeBook(
+      today: DateTime.utc(2026, 10, 10),
+      categories: categories,
+      entries: [
+        old,
+        spend('sept', 700, month: 9),
+        spend('sept fund', 5000, month: 9, category: '定期定額'),
+        spend('a', 1000),
+        spend('fund', 6000, day: 5, category: '定期定額'),
+        // 預定, not yet spent: not taken off either.
+        spend('later', 900, day: 20, category: '投資'),
+        // Gives back an investment of August: none of it counts.
+        spend('back', 300, category: '投資', refundOf: 'old'),
+      ],
+      budgets: const [
+        Budget(allSpending, 3000, carry: true),
+        Budget('投資', 10000),
+      ],
+      outside: {'投資'},
+    );
+    final s = book.service;
+    const whole = Budget(allSpending, 3000, carry: true);
+    expect(s.wholeSpending(2026, 10), 1000);
+    expect(s.wholeSpending(2026, 10, outside: {}), 6700);
+    expect(s.spentAgainst(whole, 2026, 10), 1000);
+    expect(s.spentAgainst(const Budget('投資', 10000), 2026, 10), 5700);
+    // September spent 700 of 3,000: 2,300 comes over.
+    expect(s.allowance(whole, 2026, 10), 5300);
+    expect(s.wholeStatus(2026, 10), const BudgetWithin(4300));
+    expect(
+      s.allowanceAsSet(
+        whole,
+        2026,
+        10,
+        limit: 3000,
+        carry: true,
+        outside: const {},
+      ),
+      3000,
+    );
+    // 1,000 in ten days of thirty-one: the investment scales nothing.
+    expect(s.forecast(1000, 2026, 10), 3100);
+    expect(s.touches(whole, book.byId('fund')!), isFalse);
+    expect(s.touches(whole, book.byId('a')!), isTrue);
+    expect(s.touches(const Budget('投資', 1), book.byId('fund')!), isTrue);
+    expect(s.overAfter(book.byId('fund')!), isFalse);
+    expect(s.leftOutOn(DateTime.utc(2026, 10, 5)), 6000);
+    expect(s.leftOutOn(DateTime.utc(2026, 10, 2)), -300);
+  });
+
+  test('a split is left out of the whole budget by its parts', () {
+    final split = Entry(
+      id: 's',
+      date: DateTime.utc(2026, 10, 2),
+      type: EntryType.expense,
+      amount: 900,
+      account: 'bank',
+      category: '飲食',
+      parts: const [('飲食', 300), ('交通', 600)],
+    );
+    final s = FakeBook(entries: [split], outside: {'交通'}).service;
+    expect(s.wholeSpending(2026, 10), 300);
+    expect(s.touches(const Budget(allSpending, 1), split), isTrue);
   });
 
   test('a 預定 entry, dated after today, counts against no budget until '

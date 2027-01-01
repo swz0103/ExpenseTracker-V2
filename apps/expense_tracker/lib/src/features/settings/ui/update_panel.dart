@@ -22,9 +22,10 @@ import 'package:design/words/progress_words.dart';
 /// 更新, and 晚一點再說 or 略過這一版 under it. Only these close it: not a
 /// tap beside it nor back, so it is not lost by a slip on opening the
 /// app. 更新 downloads it in the same panel, a bar filling, and hands it
-/// to Android's installer, which takes the app's place; the panel is
-/// still there for one who said no, or where Android did not install it,
-/// with why. Nothing else is asked or said.
+/// to Android's installer, the bar running on for as long as that takes,
+/// which takes the app's place; the panel is still there for one who said
+/// no, or where Android did not install it, with why. Nothing else is
+/// asked or said.
 Future<void> showUpdatePanel(BuildContext context, AppUpdate update) async {
   final info = update.newer;
   if (info == null) return;
@@ -107,7 +108,9 @@ class _UpdatePanelState extends State<_UpdatePanel> {
                   ),
                 ),
               const SizedBox(height: Space.s4),
-              if (progress != null)
+              if (widget.update.installing)
+                ..._installing()
+              else if (progress != null)
                 ..._download(progress)
               else
                 ..._choices(info),
@@ -150,9 +153,8 @@ class _UpdatePanelState extends State<_UpdatePanel> {
   /// The download under way: a bar filling and 下載中 with how far, and
   /// 取消下載 while it can still be stopped.
   List<Widget> _download(double progress) => [
-    ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.extraSmall),
-      child: LinearProgressIndicator(
+    _bar(
+      LinearProgressIndicator(
         value: progress,
         semanticsLabel: ProgressWords.downloading,
         semanticsValue: ratioWholePercent(progress),
@@ -179,6 +181,30 @@ class _UpdatePanelState extends State<_UpdatePanel> {
       ),
     ],
   ];
+
+  /// With Android: a bar that runs on, as how far it is is not told, and
+  /// that the app will close.
+  List<Widget> _installing() => [
+    _bar(
+      LinearProgressIndicator(
+        semanticsLabel: ProgressWords.installing,
+        minHeight: 8,
+        color: markOf(AppColors.accent),
+        backgroundColor: AppColors.surface,
+      ),
+    ),
+    const SizedBox(height: Space.s2),
+    const Text(
+      UpdateMessages.installing,
+      textAlign: TextAlign.center,
+      style: mutedBody,
+    ),
+  ];
+
+  static Widget _bar(Widget bar) => ClipRRect(
+    borderRadius: BorderRadius.circular(Radii.extraSmall),
+    child: bar,
+  );
 
   /// 更新, and 晚一點再說 and 略過這一版 side by side under it.
   List<Widget> _choices(UpdateInfo info) => [

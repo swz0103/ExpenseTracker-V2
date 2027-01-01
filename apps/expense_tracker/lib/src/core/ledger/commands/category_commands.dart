@@ -45,6 +45,15 @@ final class CategoryCommands {
     _context.keep(WriteBatch(categories: moved));
   }
 
+  /// Leaves the spending categories of [names], and no others, out of the
+  /// whole budget ([Category.outsideBudget]).
+  void leaveOutOfBudget(Set<String> names) {
+    final changed = _categories.leaveOutOfBudget(names);
+    if (changed.isEmpty) return;
+    _context.changed(const {Topic.categories, Topic.budgets});
+    _context.keep(WriteBatch(categories: changed));
+  }
+
   /// Adds [category]; false, told as [NameTaken], when its name is taken
   /// or one the book keeps for itself.
   bool addCategory(Category category) {

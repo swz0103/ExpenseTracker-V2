@@ -57,6 +57,13 @@ final class LedgerBudgets implements BudgetBook {
   Budget budgetFor(String category) => ledger.budgets.forCategory(category);
 
   @override
+  Set<String> get outside => ledger.budgetSpending.outside;
+
+  @override
+  void leaveOut(Set<String> categories) =>
+      ledger.categoryCommands.leaveOutOfBudget(categories);
+
+  @override
   int expense(int year, int month) => ledger.reportService.expense(year, month);
 
   @override

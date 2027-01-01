@@ -90,8 +90,13 @@ final class UpdateInfo {
 
 /// What became of handing the APK to Android's installer.
 enum UpdateInstall {
-  /// Android's installer is open; the person confirms there.
+  /// Android asks the person, then installs it with nothing on the screen
+  /// to say so ([AppUpdate.installing]).
   started,
+
+  /// Android's installer is open with the file itself, and shows how it
+  /// gets on; how it ends is not heard.
+  opened,
 
   /// The app may not install apps yet: Android's setting for it was
   /// opened, to allow it and try again.
@@ -192,6 +197,7 @@ final class AppUpdate extends ChangeNotifier {
     required this._cache,
     this._build = currentBuild,
     DateTime Function()? clock,
+    this.installWait = const Duration(minutes: 1),
   }) : _clock = clock ?? AppClock.now;
 
   final UpdatePort _port;
@@ -242,7 +248,19 @@ final class AppUpdate extends ChangeNotifier {
     null => null,
   };
 
-  bool get busy => _checking || _progress != null;
+  /// Whether the file is complete and with Android: read once more, asked
+  /// of the person, installed. Android shows nothing between the person's
+  /// yes and the app's end, a few seconds the panel has to speak for. Not
+  /// past [installWait], for one whose end is never heard, as when the
+  /// person leaves Android's question for the home screen.
+  bool get installing => _handing || (_installWait?.isActive ?? false);
+  var _handing = false;
+  Timer? _installWait;
+
+  /// How long [installing] holds without a word from Android.
+  final Duration installWait;
+
+  bool get busy => _checking || _progress != null || installing;
 
   /// How this build stands against the newest, for 關於 to say: always
   /// one answer, whatever was or was not found.
@@ -250,6 +268,7 @@ final class AppUpdate extends ChangeNotifier {
     if (!canSelfUpdate) return const UpdateNotOffered();
     if (_build <= 0) return const UpdateHandBuilt();
     if (_progress case final share?) return UpdateDownloading(share);
+    if (installing) return const UpdateInstalling();
     if (_checking) return const UpdateChecking();
     if (_newer case final newer?) return UpdateAvailable(newer.version);
     if (_failure case final failure?) return UpdateFailed(failure);
@@ -362,21 +381,50 @@ final class AppUpdate extends ChangeNotifier {
     await _ended?.future;
   }
 
+  /// Hands [apk], complete, to Android: too late to stop, 取消下載 goes.
+  Future<UpdateInstall> _hand(File apk, UpdateInfo info) async {
+    _cancel = null;
+    _progress = null;
+    _handing = true;
+    notifyListeners();
+    final outcome = await _port.install(apk, info.sha256);
+    switch (outcome) {
+      case UpdateInstall.started:
+        unawaited(_hearEnd());
+      case UpdateInstall.damaged:
+        _failure = UpdateFailure.damaged;
+      case UpdateInstall.rejected:
+        _failure = UpdateFailure.notThisApp;
+      case UpdateInstall.opened || UpdateInstall.needsPermission:
+        break;
+    }
+    return outcome;
+  }
+
   /// Waits for how the install handed to Android ended, and says why when
   /// Android did not install it: [failure], as of any other step.
   Future<void> _hearEnd() async {
+    final wait = _installWait = Timer(installWait, notifyListeners);
     try {
-      final failure = (await _port.installEnd())?.failure;
-      if (failure == null) return;
-      ErrorLog.instance.record(
-        UpdateMessages.installStep,
-        _NotInstalled(failure),
-      );
-      _failure = failure;
-      notifyListeners();
+      if ((await _port.installEnd())?.failure case final failure?) {
+        ErrorLog.instance.record(
+          UpdateMessages.installStep,
+          _NotInstalled(failure),
+        );
+        _failure = failure;
+      }
     } on Object catch (error, stack) {
       ErrorLog.instance.record(UpdateMessages.installStep, error, stack);
     }
+    // Its own alone: an install begun meanwhile has another.
+    wait.cancel();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _installWait?.cancel();
+    super.dispose();
   }
 
   /// Downloads the newer build, checks it and hands it to Android's
@@ -419,18 +467,7 @@ final class AppUpdate extends ChangeNotifier {
         if (apk.existsSync()) await apk.delete();
         return null;
       }
-      // Complete: too late to stop, 取消下載 goes.
-      _cancel = null;
-      notifyListeners();
-      final outcome = await _port.install(apk, info.sha256);
-      if (outcome == UpdateInstall.damaged) {
-        _failure = UpdateFailure.damaged;
-      } else if (outcome == UpdateInstall.rejected) {
-        _failure = UpdateFailure.notThisApp;
-      } else if (outcome == UpdateInstall.started) {
-        unawaited(_hearEnd());
-      }
-      return outcome;
+      return await _hand(apk, info);
     } on Object catch (error, stack) {
       if (apk.existsSync()) await apk.delete();
       // Stopped as asked: whatever the transfer ended with is the stop's,
@@ -458,6 +495,7 @@ final class AppUpdate extends ChangeNotifier {
     } finally {
       _cancel = null;
       _progress = null;
+      _handing = false;
       notifyListeners();
       ended.complete();
     }

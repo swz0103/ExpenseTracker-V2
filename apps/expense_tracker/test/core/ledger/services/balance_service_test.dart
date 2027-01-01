@@ -398,6 +398,12 @@ void main() {
       // US$100 held x 32 = 3200; US$100 owed x 32.5 = 3250.
       expect(book.balances.worthOf(book.accounts.resolve('usd')), 3200);
       expect(book.balances.worthOf(book.accounts.resolve('uc')), -3250);
+      // So is a part of it, as its statement asks; paid beyond, it is held.
+      expect(book.balances.owedAtHome(book.accounts.resolve('uc'), 1000), 325);
+      expect(
+        book.balances.owedAtHome(book.accounts.resolve('uc'), -1000),
+        -320,
+      );
       expect(
         book.balances.owedOnKind(book.today, AccountKind.card, book.accounts),
         3250,

@@ -76,6 +76,28 @@ void main() {
     expect(widgetSnapshot(widgetBookOf(book()), WidgetFigures.off), isNull);
   });
 
+  test('what the budget leaves out is in no figure of it, and the month is '
+      'then not called 支出', () {
+    final ledger = book(budgets: [total]);
+    ledger.entryCommands.add(
+      Entry(
+        id: 'snack',
+        date: day,
+        type: EntryType.expense,
+        amount: 100,
+        account: 'bank',
+        category: '',
+      ),
+    );
+    ledger.categoryCommands.leaveOutOfBudget({'飲食'});
+    final shown = widgetSnapshot(widgetBookOf(ledger), WidgetFigures.amounts)!;
+    expect(
+      (shown['title'], shown['figure'], shown['detail'], shown['weekTotal']),
+      ('10 月預算', '100', '剩 19,900', '100'),
+    );
+    expect(shown['dayDetail'], '今天花了 100');
+  });
+
   test('amounts: the month spent, the budget, the pace and the week', () {
     // 2026-10-20 is a Tuesday: Sunday and Monday spent nothing, Wednesday
     // on is to come.

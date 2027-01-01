@@ -21,14 +21,14 @@ AREAS = {
  'lottery': ('modules/lottery', 'flutter test test/calc'),
  'rates': ('modules/rates', 'flutter test test/calc'),
  'captures': ('modules/captures', 'flutter test test/calc'),
- 'statement': flt('test/core/ledger/services/statement_service_test.dart', ASOF),
+ 'statement': flt('test/core/ledger/services/statement_service_test.dart','test/scenarios/cards/next_statement_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
  # The card page's sums, in the cards module: its own tests (a book and a
  # billing policy that answer what the app's cannot) and the app's
  # on the real ledger.
  'cardsummary': [('modules/cards', 'flutter test test/calc'),
-                 flt('test/scenarios/cards/card_summary_test.dart', ASOF)],
+                 flt('test/scenarios/cards/card_summary_test.dart','test/scenarios/cards/next_statement_test.dart', ASOF)],
  'amount':  ('packages/design', 'flutter test test/display'),
  # What falls due, kept per change and day for the notifications and the
  # calendar: kept no longer than the change and day.
@@ -487,9 +487,9 @@ M('budget',BU,'if (!budget.countsIn(last.year, last.month)) return limit;','if (
 M('budget',BU,'if (!budget.countsIn(year, month)) return 0;','if (false) return 0;')
 M('budget',BU,'left.clamp(0, before)','left')
 M('budget',BU,'final last = monthStart(DateTime.utc(year, month), -1);','final last = monthStart(DateTime.utc(year, month), -2);')  # 12
-M('budget',BU,'before - spentAgainst(budget, last.year, last.month)','before + spentAgainst(budget, last.year, last.month)')
+M('budget',BU,'final left = before - spent;','final left = before + spent;')
 M('budget',BU,'total += spendingUnder(e, budget.category, _book.parentOf);','total -= spendingUnder(e, budget.category, _book.parentOf);')  # 14
-M('budget',BU,'if (budget.category == allSpending) return _book','if (budget.category != allSpending) return _book')
+M('budget',BU,'if (budget.category == allSpending) return wholeSpending','if (budget.category != allSpending) return wholeSpending')
 M('budget',BU,'if (e.tags.contains(tag)) total += e.spending;','if (!e.tags.contains(tag)) total += e.spending;')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      if (e.tags','for (final e in _book.inMonth(year, month)) {\n      if (e.tags')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      total += spendingUnder','for (final e in _book.inMonth(year, month)) {\n      total += spendingUnder')  # 18
@@ -515,6 +515,14 @@ M('budget',BU,'return spendingUnder(entry, budget.category, _book.parentOf) != 0
 M('budget',BU,'if (entry.spending <= 0) return false;','if (false) return false;')
 M('budget',BU,'(spent / allowance).clamp(0.0, 1.0)','(spent / allowance)')
 M('budget',BU,'? allowance(budget, year, month) - budget.limitIn(year, month)','? allowance(budget, year, month)')
+# What the whole budget leaves out.
+M('budget',BU,'return all - left;','return all + left;')
+M('budget',BU,'if (lineOf(name, _book.parentOf).any(outside.contains)) left += value;','if (outside.contains(name)) left += value;')
+M('budget',BU,'total += e.spending - _leftOut(e, _book.outside);','total += e.spending;')
+M('budget',BU,'return entry.spending != _leftOut(entry, _book.outside);','return true;')
+M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      left +=','for (final e in _book.inMonth(year, month)) {\n      left +=')
+M('budget',BU,'if (e.date == day) left += _leftOut(e, out);','left += _leftOut(e, out);')
+M('budget',BU,'? wholeSpending(last.year, last.month, outside: outside)','? wholeSpending(last.year, last.month)')
 
 # ---------------- goals ----------------
 # The savings goals' calc, in the goals module.
@@ -613,6 +621,11 @@ M('rates',RL,'shown >= 10','shown > 10')
 M('rates',RL,'shown >= 1\n','shown > 1\n')
 M('rates',RL,'int get _places => decimals + 2;','int get _places => decimals;')
 M('rates',RL,'decimals > 0 && rest % 10 == 0','decimals > 0 && rest % 10 != 0')
+# The rates of the moment, over those of the day.
+M('rates',RD,'static const _slip = 0.1;','static const _slip = 0.5;')
+M('rates',RD,'day.difference(last.day).inDays <= span','day.difference(last.day).inDays > span')
+M('rates',RD,'if (on != same) on,','on,')
+M('rates',RD,'{...?same?.worth, ...worth},','worth,')
 
 # ---------------- captures ----------------
 # What a bank's notice or mail is read as and booked as, in the captures
@@ -764,6 +777,13 @@ M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, close
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
 M('statement',SS,'max(0, owedFromClose(card) - openedSince(card))','max(0, owedFromClose(card) + openedSince(card))')  # the opening not billed
 M('statement','packages/ledger/accounts/lib/model/account.dart','when on.isAfter(close) && opening < 0','when !on.isBefore(close) && opening < 0')
+# What the next statement asks.
+M('statement',SS,'(sum, e) => sum - _balances.effect(e, card.id, at: e.date),','(sum, e) => sum + _balances.effect(e, card.id, at: e.date),')
+M('statement',SS,'-_balances.balance(card.id) - statementDue(card),','-_balances.balance(card.id) + statementDue(card),')
+M('statement',SS,'nextClose(card) == _today()\n','nextClose(card) == statement(card).$2\n')
+M('statement',SS,'(sum, e) => sum + _balances.nextBilled(e),','(sum, e) => sum - _balances.nextBilled(e),')
+M('statement',SS,'max(0, openedSince(card) - owedFromClose(card))','max(0, openedSince(card) + owedFromClose(card))')
+M('statement',SS,'statement(card).$2.add(const Duration(days: 1)))','statement(card).$2.add(const Duration(days: 0)))')
 
 # ---------------- reminders ----------------
 # What falls due shared per change and day.
@@ -834,7 +854,7 @@ M('cardcycle',CY,'if (!day.isAfter(at)) continue;','if (day.isBefore(at)) contin
 # The card's sums are the cards module's (modules/cards/lib/src/calc), read
 # over the app's ledger by the app's card tests.
 CSM = 'modules/cards/lib/src/calc/card_summary.dart'
-M('cardsummary',CSM,'(sum, e) => sum - _book.effect(e, card.id, at: e.date),','(sum, e) => sum + _book.effect(e, card.id, at: e.date),')
+M('cardsummary',CSM,'notBilled - spentSince + overpaid;','notBilled - spentSince - overpaid;')
 M('cardsummary',CSM,'_book.billedPeriods(e, today);','_book.billedPeriods(e, today.subtract(const Duration(days: 1)));')
 M('cardsummary',CSM,'int unbilledOf(Entry e) => _book.stillToBill(e);','int unbilledOf(Entry e) => e.amount;')  # 03
 M('cardsummary',CSM,'return l == null ? null : l - debt - pending;','return l == null ? null : l - debt + pending;')
@@ -845,7 +865,7 @@ M('cardsummary',CSM,'final taken = debt + pending;','final taken = debt;')
 M('cardsummary',CSM,'(debt + pending) * 100 >= l * nearLimitPercent','(debt + pending) * 100 > l * nearLimitPercent')
 M('cardsummary',CSM,'static const nearLimitPercent = 80;','static const nearLimitPercent = 90;')
 M('cardsummary',CSM,'l != null && l > 0 && (debt','l != null && (debt')
-M('cardsummary',CSM,'.statementOf(card, end.add(const Duration(days: 1)))','.statementOf(card, end.add(const Duration(days: 2)))')  # 12
+M('cardsummary',CSM,'DateTime get nextStart => end.add(const Duration(days: 1));','DateTime get nextStart => end;')  # 12
 M('cardsummary',CSM,'int get cycleDays => nextClose.difference(end).inDays;','int get cycleDays => end.difference(nextClose).inDays;')  # 13
 M('cardsummary',CSM,'int get daysGone => today.difference(end).inDays;','int get daysGone => end.difference(today).inDays;')
 M('cardsummary',CSM,'    }\n    return nextClose;\n  }','    }\n    return end;\n  }')  # 15
@@ -959,9 +979,6 @@ EQUIVALENT = {
     'cardcycle-10': '_stepsOf: billingSteps is only asked of a purchase in '
                     'more than one instalment (the running balance, '
                     'cancelledBy and stillToBill all check first)',
-    'cardsummary-12': 'nextClose: the cycle starting the day after the end, '
-                      'and the one containing the day after that, are the '
-                      'same cycle (a cycle is longer than one day)',
     'amount-12': "keyedAmount: at scale 0 the zeros are '.', which no "
                  'figure without decimals ends with',
     'statement-02': 'owedFromClose: _after already gives only entries after '

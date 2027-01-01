@@ -45,6 +45,7 @@ final class FakeBook implements BudgetBook {
     this.tags = const ['旅行'],
     DateTime? today,
     this.amountsHidden = false,
+    this.outside = const {},
   }) : entries = [...entries],
        budgets = [...budgets],
        categories =
@@ -96,6 +97,9 @@ final class FakeBook implements BudgetBook {
   );
 
   @override
+  Set<String> outside;
+
+  @override
   int expense(int year, int month) {
     var total = 0;
     for (final e in countedOn(inMonth(year, month), day)) {
@@ -145,6 +149,12 @@ final class FakeBook implements BudgetBook {
         since: old.since,
       ),
     );
+    changes++;
+  }
+
+  @override
+  void leaveOut(Set<String> categories) {
+    outside = categories;
     changes++;
   }
 

@@ -11,7 +11,7 @@ import '../time/app_clock.dart';
 /// for 效能與診斷 and shown where the connector's data is shown.
 abstract class SyncJob extends ChangeNotifier {
   SyncJob(this.label, {this.gap = Duration.zero, DateTime Function()? clock})
-    : _clock = clock ?? AppClock.now;
+    : clock = clock ?? AppClock.now;
 
   /// What it is called on screen and in the diagnostics, such as 收盤價.
   final String label;
@@ -19,7 +19,9 @@ abstract class SyncJob extends ChangeNotifier {
   /// How long after a run another waits, unless asked for outright.
   final Duration gap;
 
-  final DateTime Function() _clock;
+  /// The time now.
+  @protected
+  final DateTime Function() clock;
 
   bool get busy => _busy;
   var _busy = false;
@@ -52,11 +54,11 @@ abstract class SyncJob extends ChangeNotifier {
     String failure = offline,
   }) async {
     final last = _lastTry;
-    if (_busy || (!force && last != null && _clock().difference(last) < gap)) {
+    if (_busy || (!force && last != null && clock().difference(last) < gap)) {
       return;
     }
     _busy = true;
-    _lastTry = _clock();
+    _lastTry = clock();
     notifyListeners();
     try {
       _problem = await work();

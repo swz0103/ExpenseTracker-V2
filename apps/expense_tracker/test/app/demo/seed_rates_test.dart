@@ -21,6 +21,15 @@ void main() {
     },
   );
 
+  test('at the moment every place has its rate too, of today', () async {
+    final now = await rates.now(today, RatePlaces.all);
+    expect(now.day, today);
+    expect(now.worth.keys, unorderedEquals(RatePlaces.all));
+    expect(now.at.keys, unorderedEquals(RatePlaces.all));
+    final (:days, old: _) = await rates.since(today, RatePlaces.all);
+    expect(days.single.worth['JPY'], closeTo(now.worth['JPY']!, 1e-9));
+  });
+
   test('a year moves, but not as no currency does', () async {
     final year = await rates.since(DateTime.utc(2025, 12, 25), ['JPY']);
     final worth = [for (final on in year.days) on.worth['JPY']!];

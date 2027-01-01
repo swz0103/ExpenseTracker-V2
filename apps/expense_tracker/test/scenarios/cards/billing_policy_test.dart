@@ -1,7 +1,8 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:design/display/date.dart';
 import 'package:design/theme.dart';
-import 'package:domain/credit_cards.dart' show BillDue, CardScheduleChange;
+import 'package:domain/credit_cards.dart'
+    show BillDue, BillPaid, CardScheduleChange;
 import 'package:expense_tracker/design_system/display/status.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/app/ledger_cards.dart';
@@ -189,12 +190,14 @@ void main() {
             ),
           );
           expect(
-            find.textContaining(
-              status is BillDue
-                  ? postponedTo(summary.due, payByOf(summary.due)) ??
-                        formatMd(summary.due)
-                  : cardBillWords(status),
-            ),
+            find.textContaining(switch (status) {
+              BillDue() =>
+                postponedTo(summary.due, payByOf(summary.due)) ??
+                    formatMd(summary.due),
+              // Paid: the day the next closes.
+              BillPaid() => '${formatMd(summary.nextClose)} 結帳',
+              _ => cardBillWords(status),
+            }),
             findsOneWidget,
           );
         }

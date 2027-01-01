@@ -8,9 +8,10 @@ import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/progress_words.dart';
+import 'package:design/words/status_words.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
-import 'package:domain/credit_cards.dart' show BillOverdue, BillPaid;
+import 'package:domain/credit_cards.dart' show BillOverdue;
 import 'package:ledger_entries/model.dart';
 import 'package:shell/book.dart';
 
@@ -20,8 +21,9 @@ import '../model/words.dart';
 import 'card_timeline.dart';
 import 'cards_looks.dart';
 
-/// A credit card: what the last statement asks and when it is due, today
-/// on the line of its days; what has been spent since, the credit left
+/// A credit card: what the last statement asks and when it is due or, once
+/// that is paid, what the one under way comes to so far and when it closes;
+/// today on the line of its days; what has been spent since, the credit left
 /// and the year's cashback; 繳卡款, purchases paid in instalments, the
 /// entries not billed yet and the card's closing and payment days. Every sum comes
 /// from [CardSummary]; the page only shows them and passes on the taps.
@@ -149,15 +151,19 @@ class CardPage extends StatelessWidget {
   };
 
   /// What the last statement still asks, in the middle of the page: over
-  /// what days, how much, and when it is due.
+  /// what days, how much, and when it is due. Paid, it gives way to the
+  /// one under way: a 0 there read as if nothing had been spent.
   Widget _statement(CardSummary card) {
-    final owed = card.owed;
+    final settled = card.settled;
+    final amount = settled ? card.notBilled : card.owed;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.s2),
       child: Column(
         children: [
           OneLine(
-            CardWords.statement(_day(card.start), _day(card.end)),
+            settled
+                ? CardWords.underWay(_day(card.nextStart), _day(card.nextClose))
+                : CardWords.statement(_day(card.start), _day(card.end)),
             alignment: Alignment.center,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -167,15 +173,15 @@ class CardPage extends StatelessWidget {
             ),
           ),
           OneLine(
-            _money(owed),
+            _money(amount),
             alignment: Alignment.center,
             textAlign: TextAlign.center,
-            semanticsLabel: _spoken(owed),
+            semanticsLabel: _spoken(amount),
             style: TextStyle(
               fontSize: TextSize.big,
               fontWeight: FontWeight.w800,
               height: 1.15,
-              color: owed > 0 ? AppColors.negative : AppColors.positive,
+              color: settled ? AppColors.ink : AppColors.negative,
             ),
           ),
           const SizedBox(height: Space.s2),
@@ -185,12 +191,11 @@ class CardPage extends StatelessWidget {
     );
   }
 
-  /// 10/15 繳款 · 還有 11 天, 今天繳款, 已逾期 2 天 or 已繳清, on a tint of
-  /// how it stands.
+  /// 10/15 繳款 · 還有 11 天, 今天繳款, 已逾期 2 天 or, paid, 11/20 結帳 ·
+  /// 還有 26 天, on a tint of how it stands.
   Widget _bill(CardSummary card) {
     final color = switch (card.billStatus) {
       BillOverdue() => AppColors.negative,
-      BillPaid() => AppColors.positive,
       _ => _color(card),
     };
     return DecoratedBox(
@@ -206,10 +211,12 @@ class CardPage extends StatelessWidget {
         child: KeepFigures(
           textAlign: TextAlign.center,
           child: Text(
-            looks.billWords(
-              card.billStatus,
-              postponed: postponedTo(card.due, card.payBy),
-            ),
+            card.settled
+                ? _closes(card)
+                : looks.billWords(
+                    card.billStatus,
+                    postponed: postponedTo(card.due, card.payBy),
+                  ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: TextSize.small,
@@ -219,6 +226,15 @@ class CardPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// 11/20 結帳 · 還有 26 天, or 今天結帳.
+  static String _closes(CardSummary card) {
+    final days = card.cycleDays - card.daysGone;
+    return CardWords.closes(
+      _day(card.nextClose),
+      days > 0 ? countOf(days, CountUnit.days) : null,
     );
   }
 
@@ -261,19 +277,28 @@ class CardPage extends StatelessWidget {
     );
   }
 
-  /// What has been spent since the close, the credit left, and the year's
-  /// cashback, with the annual fee in a year it was charged; a tap on the cashback records one.
+  /// What the next statement asks so far (or, when that leads the page,
+  /// the last one as paid), the credit left, and the year's cashback, with
+  /// the annual fee in a year it was charged; a tap on the cashback
+  /// records one.
   Widget _figures(CardSummary card) {
     final available = card.available;
     final reward = card.markedThisYear(EntryMark.reward);
     final fee = card.markedThisYear(EntryMark.annualFee);
     return FigureColumns([
-      FigureColumn(
-        label: CardWords.unbilled,
-        value: _money(card.spentSince),
-        spoken: _spoken(card.spentSince),
-        sub: CardWords.from(_day(card.end.add(const Duration(days: 1)))),
-      ),
+      card.settled
+          ? FigureColumn(
+              label: CardWords.lastStatement,
+              value: StatusWords.paid,
+              color: AppColors.positive,
+              sub: '${_day(card.start)}–${_day(card.end)}',
+            )
+          : FigureColumn(
+              label: CardWords.unbilled,
+              value: _money(card.notBilled),
+              spoken: _spoken(card.notBilled),
+              sub: CardWords.from(_day(card.nextStart)),
+            ),
       FigureColumn(
         label: CardWords.available,
         value: available == null ? '—' : _money(available),
@@ -326,10 +351,14 @@ class CardPage extends StatelessWidget {
     ),
   ];
 
-  /// The entries since the close.
+  /// The entries since the close, and what else the next statement asks
+  /// or takes off: together the figure above.
   List<Widget> _unbilled(CardSummary card) => [
     const SectionTitle(CardWords.unbilled),
-    if (card.unbilled.isEmpty && card.openedWith == 0)
+    if (card.unbilled.isEmpty &&
+        card.openedWith == 0 &&
+        card.instalments == 0 &&
+        card.overpaid == 0)
       const EmptyState.inline(CardWords.noneSince)
     else ...[
       for (final (i, e) in card.unbilled.indexed)
@@ -341,6 +370,10 @@ class CardPage extends StatelessWidget {
         ),
       if (card.openedWith > 0)
         _setting(CardWords.openedWith, _money(card.openedWith)),
+      if (card.instalments != 0)
+        _setting(CardWords.instalments, _money(card.instalments)),
+      if (card.overpaid > 0)
+        _setting(CardWords.overpaid, _money(-card.overpaid)),
     ],
   ];
 

@@ -57,19 +57,24 @@ class AccountGroup extends StatelessWidget {
     ],
   );
 
-  /// 銀行 5 ……… 1,177,641; on the cards' group 應繳 7,680 in red while
-  /// something is owed. The sum is in NT$, a foreign account at today's
+  /// 銀行 5 ……… 1,177,641; on the cards' group 應繳 7,680 in red while a
+  /// statement asks for something, else 未出帳 3,149. The sum is in NT$, a foreign account at today's
   /// rate and one without a rate left out, as the net worth counts them.
   Widget _heading() {
     final cards = kind == AccountKind.card;
-    final sum = accounts.fold(
-      0,
-      (sum, a) =>
-          sum +
-          (cards
-              ? ledger.statementService.statementDue(a)
-              : ledger.balanceService.worthOf(a)),
-    );
+    final balances = ledger.balanceService;
+    final bills = ledger.statementService;
+    int sumOf(int Function(Account) of) =>
+        accounts.fold(0, (sum, a) => sum + of(a));
+    int billed(int Function(Account) of) =>
+        sumOf((a) => balances.owedAtHome(a, of(a)));
+    final due = cards ? billed(bills.statementDue) : 0;
+    final sum = !cards
+        ? sumOf(balances.worthOf)
+        : due > 0
+        ? due
+        : billed(bills.notBilled);
+    final ofCards = due > 0 ? AccountWords.due : AccountWords.notBilled;
     final money = ledger.money(sum);
     final said = ledger.spoken(sum, sense: AmountSense.plain);
     return Padding(
@@ -79,7 +84,7 @@ class AccountGroup extends StatelessWidget {
         label: AccountWords.group(
           kindName(kind),
           countOf(accounts.length, CountUnit.pieces),
-          cards ? AccountWords.due(said) : AccountWords.sum(said),
+          cards ? ofCards(said) : AccountWords.sum(said),
         ),
         excludeSemantics: true,
         child: Row(
@@ -96,14 +101,12 @@ class AccountGroup extends StatelessWidget {
             const SizedBox(width: Space.s2),
             Expanded(
               child: OneLine(
-                cards ? AccountWords.due(money) : money,
+                cards ? ofCards(money) : money,
                 alignment: AlignmentDirectional.centerEnd,
                 style: TextStyle(
                   fontSize: TextSize.body,
                   fontWeight: FontWeight.w700,
-                  color: cards && sum > 0
-                      ? AppColors.negative
-                      : AppColors.muted,
+                  color: due > 0 ? AppColors.negative : AppColors.muted,
                 ),
               ),
             ),

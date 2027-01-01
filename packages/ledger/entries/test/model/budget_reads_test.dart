@@ -25,6 +25,9 @@ final class _OneBudget implements BudgetSpending {
   );
 
   @override
+  Set<String> get outside => const {};
+
+  @override
   int expense(int year, int month) => 0;
 
   @override

@@ -29,6 +29,24 @@ void main() {
     ],
   );
 
+  test('the categories left out of the whole budget are those named, and '
+      'stay so renamed, archived or dragged', () {
+    final l = book();
+    l.categoryCommands.leaveOutOfBudget({'交通', '薪水'});
+    Set<String> outside() => l.budgetSpending.outside;
+    expect(outside(), {'交通'}, reason: 'an income is in no budget');
+    final revision = l.revision;
+    l.categoryCommands.leaveOutOfBudget({'交通'});
+    expect(l.revision, revision, reason: 'nothing changed');
+    l.categoryCommands
+      ..updateCategory('交通', l.category('交通').copyWith(name: '投資'))
+      ..placeCategories(['投資', '飲食'])
+      ..setArchived('投資', archived: true);
+    expect(outside(), {'投資'});
+    l.categoryCommands.leaveOutOfBudget(const {});
+    expect(outside(), isEmpty);
+  });
+
   group('a merge', () {
     test('moves the budget when the target has none', () {
       final l = book(budgets: const [Budget('飲食', 5000)]);

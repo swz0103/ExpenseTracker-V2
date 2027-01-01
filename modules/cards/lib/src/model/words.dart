@@ -16,6 +16,19 @@ abstract final class CardWords {
   /// The statement's heading, from its first to its last day.
   static String statement(String start, String end) => '本期應繳 · $start–$end';
 
+  /// The heading of the statement under way, once the last is paid: 未出帳
+  /// and its first and last day.
+  static String underWay(String start, String end) => '$unbilled · $start–$end';
+
+  /// Under it, when it closes: 1/7 結帳 · 還有 6 天, as 繳款 is said, or 今天
+  /// 結帳.
+  static String closes(String day, String? daysLeft) => daysLeft == null
+      ? '$today$closed'
+      : '$day $closed · ${StatusWords.daysLeft} $daysLeft';
+
+  /// The last statement beside the figures, once it is paid.
+  static const lastStatement = '上期帳單';
+
   /// The days on the line under it.
   static const closed = '結帳';
   static const today = Words.today;
@@ -54,8 +67,9 @@ abstract final class CardWords {
   static String planLine(int periods, String count, String left) =>
       '第 $periods / $count · 剩 $left';
 
-  /// What is not billed yet: spent since the close.
-  static const unbilled = '本期${StatusWords.notBilled}';
+  /// What is not billed yet: what the next statement asks so far. Never
+  /// 本期, which is the last one closed.
+  static const unbilled = StatusWords.notBilled;
 
   /// The entries since the close.
   static String from(String day) => '$day 起';
@@ -63,6 +77,11 @@ abstract final class CardWords {
 
   /// What was owed when the card was added and is on no statement yet.
   static const openedWith = '加入時的欠款';
+
+  /// What the next statement bills of the purchases in instalments, and
+  /// what was paid beyond the last one.
+  static const instalments = '分期這一期';
+  static const overpaid = '上期多繳的';
 
   /// The card's settings, under `Words.settings`.
   static const closingDay = '結帳日';

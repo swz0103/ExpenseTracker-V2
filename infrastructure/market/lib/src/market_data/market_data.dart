@@ -6,10 +6,12 @@ import 'package:core/foundation_values.dart';
 import 'closes.dart';
 import 'day_rates.dart';
 import 'rate_days.dart';
+import 'rates_now.dart';
 
 export 'closes.dart' show DayClose, MonthFigure, StockClose;
 export 'day_rates.dart' show DayRates;
 export 'rate_days.dart' show RateDay;
+export 'rates_now.dart' show RateNow;
 
 /// Every value here is informational. What was actually traded or
 /// converted is what the user books.
@@ -66,9 +68,9 @@ final class Listing {
   final Exchange market;
 }
 
-/// Daily closing prices (TWSE, TPEx) and the day's exchange rates (the
+/// Daily closing prices (TWSE, TPEx), the day's exchange rates (the
 /// central banks', gathered by Frankfurter; TAIFEX's when it cannot be
-/// had): free sources, no account needed. A snapshot is fetched once and
+/// had) and those of the moment (RTER's): free sources, no account needed. A snapshot is fetched once and
 /// shared by every holding; requests in flight are shared, and a failure
 /// is not retried for [retryAfter], falling back to the last snapshot as
 /// stale.
@@ -101,6 +103,10 @@ final class MarketDataGateway {
   /// again: the gateway's [cacheTtl] and the app's market refresh gap,
   /// one number.
   static const refreshGap = Duration(minutes: 20);
+
+  /// How long the rates of the moment stand: they move all day, and the
+  /// source itself gathers them anew every few minutes.
+  static const nowGap = Duration(minutes: 2);
 
   /// The least time between two month-report requests to one exchange:
   /// TWSE blocks an address that asks for more than a few
@@ -159,6 +165,11 @@ final class MarketDataGateway {
 
   static bool _isDays(Uri uri) =>
       uri.host == ratesUri.host && uri.queryParameters.containsKey('from');
+
+  /// The rates of the moment (全球即時匯率), as RTER gathers them from banks
+  /// and markets: every currency at once, the same request from everyone.
+  /// Open to any program that names it (CC BY-SA).
+  static final nowUri = Uri.https('tw.rter.info', '/capi.php');
 
   /// TAIFEX's rates of each day of the month (每日外幣參考匯率), read when
   /// [ratesUri] cannot be: from the exchange itself, but for fewer
@@ -628,6 +639,17 @@ final class MarketDataGateway {
     );
   }
 
+  /// What each currency is worth at this moment, for 匯率: one that is not
+  /// among them has no trade of these days.
+  Future<MarketResult<Map<String, RateNow>>> ratesNow() async {
+    final fetched = await _fetch(nowUri);
+    return MarketResult(
+      fetched.state,
+      value: fetched.snapshot?.now,
+      reason: fetched.reason,
+    );
+  }
+
   /// Whether [day] is after today in Taipei.
   bool _ahead(BusinessDate day) => day.compareTo(_taipeiDate(_clock())) > 0;
 
@@ -642,7 +664,8 @@ final class MarketDataGateway {
     final cached = _cache[uri];
     if (cached != null &&
         !now.isBefore(cached.fetchedAt.value) &&
-        now.difference(cached.fetchedAt.value) < cacheTtl) {
+        now.difference(cached.fetchedAt.value) <
+            (uri == nowUri ? nowGap : cacheTtl)) {
       return Future.value(_Fetch(cached, MarketState.available));
     }
     final inFlight = _pending[uri];
@@ -694,7 +717,8 @@ final class MarketDataGateway {
       if (response.statusCode == 200 &&
           response.body.length <= marketResponseLimit) {
         final snapshot = _Snapshot(now);
-        final ofRates = uri.host == ratesUri.host || uri == spareRatesUri;
+        final ofRates =
+            uri.host == ratesUri.host || uri == spareRatesUri || uri == nowUri;
         final today = _taipeiDate(now.value);
         // A page that is not the source's, such as a maintenance page
         // sent with 200, fails like a bad status: the last good snapshot
@@ -704,6 +728,12 @@ final class MarketDataGateway {
           final decoded = await _decode(response.body);
           if (_isDays(uri)) {
             snapshot.days = readRateDays(decoded, today: today);
+          } else if (uri == nowUri) {
+            snapshot.now = readRatesNow(
+              decoded,
+              now: now,
+              maximumAge: maximumObservationAge,
+            );
           } else if (ofRates) {
             snapshot.rates = uri == ratesUri
                 ? readRates(decoded, now, today: today)
@@ -762,6 +792,7 @@ final class _Snapshot {
   Map<String, Map<String, Object?>>? _rows;
   DayRates? rates;
   List<RateDay>? days;
+  Map<String, RateNow>? now;
 
   /// The row for [symbol]; a symbol listed twice makes the snapshot
   /// unusable for it.

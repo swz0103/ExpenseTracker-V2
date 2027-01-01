@@ -14,12 +14,14 @@ import '../model/words.dart';
 import 'exchange_ends.dart';
 import 'place_card.dart';
 import 'place_picker.dart';
+import 'rate_foot.dart';
 import 'rates_scope.dart';
 
 /// 匯率: a sum of NT$ in the currency chosen, or the other way round, over
-/// a card for each place shown with what the same sum is there. The rates
-/// are looked for as the page opens; those kept from the last time stand
-/// until then, and when there are none new.
+/// a card for each place shown with its rate, the one its 走勢 shows too.
+/// The rates are looked for as the page opens and as the app comes back to
+/// it; those kept from the last time stand until then, and when there are
+/// none new.
 class RatesPage extends StatefulWidget {
   const RatesPage({super.key, required this.scope});
 
@@ -35,9 +37,18 @@ class _RatesPageState extends State<RatesPage> {
   /// The sum the page works out: kept as it changes, for the next time.
   late var _asked = scope.first;
 
+  late final AppLifecycleListener _back;
+
+  @override
+  void dispose() {
+    _back.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _back = lookAgainOnReturn(scope.book);
     // After this frame: both are told to this page too.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -95,25 +106,18 @@ class _RatesPageState extends State<RatesPage> {
     final columns = largeText(context) ? 2 : 3;
     final cards = [
       for (final code in scope.book.shown)
-        (
-          code,
-          switch (days.worthOf(code)) {
-            final worth? => _asked.at(worth),
-            null => null,
-          },
-          days.moveOf(code),
-        ),
+        (code, days.worthOf(code), days.moveOf(code)),
     ];
     final under = PlaceCard.movesUnder(
       context,
       (width - Space.s2 * (columns - 1)) / columns,
-      [for (final (_, amount, move) in cards) (amount, move)],
+      [for (final (_, worth, move) in cards) (worth, move)],
     );
     return CardGrid(columns: columns, gap: Space.s2, [
-      for (final (code, amount, move) in cards)
+      for (final (code, worth, move) in cards)
         PlaceCard(
           code: code,
-          amount: amount,
+          worth: worth,
           move: move,
           chosen: code == _asked.code,
           onTap: code == _asked.code
@@ -153,7 +157,7 @@ class _RatesPageState extends State<RatesPage> {
       _Line(code: _asked.code, worth: worth, onTap: _openTrend),
       LayoutBuilder(builder: (context, box) => _places(days, box.maxWidth)),
       const SizedBox(height: Space.s3),
-      Sentence(RateWords.foot(days.asOf!), style: mutedCaption),
+      RateFoot(days: days, code: _asked.code),
       if (scope.book.problem case final problem?) _Stale(problem, _again),
     ];
   }

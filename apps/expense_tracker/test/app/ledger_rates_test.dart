@@ -30,7 +30,9 @@ void main() {
       expect(heard.last, (false, false));
       expect(book.problem, isNull);
 
-      port.error = const SocketException('no network');
+      port
+        ..error = const SocketException('no network')
+        ..nowError = const SocketException('no network');
       await book.fetch(force: true);
       expect(book.problem, RateMessages.kept);
       port.error = null;

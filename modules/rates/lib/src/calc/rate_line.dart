@@ -62,7 +62,7 @@ final class RateLine {
 
 /// How a rate is written: how many [units] of the currency it is of, and
 /// to how many [decimals], so a small currency keeps its figures: 1 日圓
-/// = 0.2042, 1,000 越南盾 = 1.270.
+/// = 0.2042, 1 韓圓 = 0.02496, 1,000 越南盾 = 1.270.
 final class RateScale {
   const RateScale._(this.units, this.decimals);
 
@@ -76,7 +76,9 @@ final class RateScale {
           ? 2
           : shown >= 1
           ? 3
-          : 4,
+          : shown >= 0.1
+          ? 4
+          : 5,
     );
   }
 

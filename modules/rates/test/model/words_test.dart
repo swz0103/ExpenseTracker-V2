@@ -18,9 +18,6 @@ void main() {
       '30.26',
       '0.0013',
     ]);
-    expect(RateWords.brieflyAmount(999999), '999,999');
-    expect(RateWords.brieflyAmount(12345678), '1,234.6萬');
-    expect(RateWords.brieflyAmount(234567890), '2.3億');
   });
 
   test('a sum typed leaves its zeros off', () {
@@ -37,11 +34,22 @@ void main() {
     expect(RateWords.spokenMove(0.01), '比上週漲 1.0%');
     expect(RateWords.spokenMove(-0.012), '比上週跌 1.2%');
     expect(RateWords.spokenMove(0), '跟上週一樣');
-    expect(RateWords.spokenCard('日圓', 4897, -0.008), '日圓 4,897，比上週跌 0.8%');
+    expect(
+      RateWords.spokenCard('日圓', 0.2042, -0.008),
+      '1 日圓 = 0.2042，比上週跌 0.8%',
+    );
     expect(RateWords.spokenCard('日圓', null, null), '日圓，沒有匯率');
     expect(
       RateWords.foot(DateTime.utc(2026, 12, 25)),
       '漲跌比上週 · 12/25 各國央行公布的中間價',
+    );
+    // A rate of the moment says who gave it and when it was.
+    expect(
+      RateWords.foot(
+        DateTime.utc(2026, 12, 26),
+        at: DateTime(2026, 12, 25, 14, 5),
+      ),
+      '漲跌比上週 · 即匯站 12/25 14:05',
     );
   });
 

@@ -107,6 +107,7 @@ final class CategoryForm {
       parent: parent,
       archived: initial.archived,
       place: initial.place,
+      outsideBudget: initial.outsideBudget,
     );
   }
 

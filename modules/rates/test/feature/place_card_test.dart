@@ -9,7 +9,7 @@ import '../support/screen.dart';
 void main() {
   Future<List<String>> show(
     WidgetTester tester, {
-    double? amount = 4897,
+    double? worth = 0.2042,
     double? move = -0.008,
     bool chosen = false,
     double scale = 1,
@@ -25,7 +25,7 @@ void main() {
           width: scale > 1 ? 156 : 110,
           child: PlaceCard(
             code: 'JPY',
-            amount: amount,
+            worth: worth,
             move: move,
             chosen: chosen,
             onTap: () => did.add('tap'),
@@ -38,11 +38,11 @@ void main() {
     return did;
   }
 
-  testWidgets('its currency over what the sum is, and at the right how far '
+  testWidgets('its currency over its rate, and at the right how far '
       'it moved', (tester) async {
     final did = await show(tester);
     final card = tester.getRect(find.byType(PlaceCard));
-    final figure = tester.getRect(find.text('4,897'));
+    final figure = tester.getRect(find.text('0.2042'));
     final move = tester.getRect(find.byType(RateMove));
     expect(card.height, closeTo(86, 0.5));
     expect(tester.getRect(find.text('日圓')).bottom, lessThan(figure.center.dy));
@@ -56,7 +56,7 @@ void main() {
   testWidgets('it is read out as one, and as the chosen one', (tester) async {
     await show(tester, chosen: true);
     expect(
-      tester.getSemantics(find.bySemanticsLabel('日圓 4,897，比上週跌 0.8%')),
+      tester.getSemantics(find.bySemanticsLabel('1 日圓 = 0.2042，比上週跌 0.8%')),
       isSemantics(
         isButton: true,
         isSelected: true,
@@ -68,21 +68,27 @@ void main() {
   });
 
   testWidgets('with no rate it has a dash, and no move', (tester) async {
-    await show(tester, amount: null, move: null);
+    await show(tester, worth: null, move: null);
     expect(find.text('—'), findsOneWidget);
     expect(find.byType(RateMove), findsNothing);
   });
 
-  testWidgets('a long sum stands level with a short one', (tester) async {
+  testWidgets('a small currency says how many its rate is of', (tester) async {
+    await show(tester, worth: 0.00127, move: null);
+    expect(find.text('1,000 日圓'), findsOneWidget);
+    expect(find.text('1.270'), findsOneWidget);
+  });
+
+  testWidgets('a long rate stands level with a short one', (tester) async {
     await show(tester);
-    final short = tester.getCenter(find.text('4,897')).dy;
-    await show(tester, amount: 987654);
-    expect(tester.getCenter(find.text('987,654')).dy, closeTo(short, 0.5));
+    final short = tester.getCenter(find.text('0.2042')).dy;
+    await show(tester, worth: 98765.43);
+    expect(tester.getCenter(find.text('98765.43')).dy, closeTo(short, 0.5));
   });
 
   testWidgets('a move under the figure leaves that its size', (tester) async {
     await show(tester, scale: 2, under: true);
-    final figure = tester.getRect(find.text('4,897'));
+    final figure = tester.getRect(find.text('0.2042'));
     expect(
       tester.getRect(find.byType(RateMove)).top,
       greaterThanOrEqualTo(figure.bottom - 1),
@@ -104,15 +110,15 @@ void main() {
       ),
       scale: scale,
     );
-    const short = [(4897.0, -0.008), (31.2, 0.002), (null, null)];
-    const long = [...short, (32050.0, -0.002)];
+    const short = [(4.968, -0.008), (31.2, 0.002), (null, null)];
+    const long = [...short, (0.2042, -0.002)];
     await with_(1);
     // The test's letters are as wide as they are high.
     expect(PlaceCard.movesUnder(at, 145, short), isFalse);
     expect(PlaceCard.movesUnder(at, 145, long), isTrue);
     expect(PlaceCard.movesUnder(at, 160, long), isFalse);
     // With no moves at all there is nothing to make room for.
-    expect(PlaceCard.movesUnder(at, 110, [(32050, null)]), isFalse);
+    expect(PlaceCard.movesUnder(at, 110, [(0.2042, null)]), isFalse);
     await with_(1.3);
     expect(PlaceCard.movesUnder(at, 160, long), isTrue);
     await with_(2);

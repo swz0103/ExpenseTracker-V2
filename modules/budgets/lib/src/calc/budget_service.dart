@@ -3,7 +3,7 @@ import 'dart:math' show max;
 import 'package:core/percent/percent.dart' show divideRounded;
 import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/model.dart';
-import 'package:ledger_entries/rules.dart' show spendingUnder;
+import 'package:ledger_entries/rules.dart' show lineOf, spendingUnder;
 
 import 'package:ledger_entries/model/budget.dart';
 import 'package:ledger_entries/model/budget_reads.dart';
@@ -66,7 +66,8 @@ final class BudgetService {
   /// before it, a week's pace says too little.
   static const forecastFrom = 7;
 
-  /// Where [spent], all spending of [year]/[month], is heading by the
+  /// Where [spent], what the whole budget counts of [year]/[month]
+  /// ([wholeSpending]), is heading by the
   /// month's end at the pace so far: only the month's own spending
   /// is scaled by its days; a refund of a purchase of an earlier month
   /// counts in what was spent but is not scaled, and the forecast is
@@ -92,6 +93,8 @@ final class BudgetService {
   /// What the refunds of [year]/[month] that give back a purchase of an
   /// earlier month (or one no longer kept) take off its spending: a
   /// negative amount, or 0.
+  /// Only what the whole budget counts, as the spending they are taken
+  /// off.
   int _earlierRefunds(int year, int month) {
     final first = DateTime.utc(year, month);
     var total = 0;
@@ -100,14 +103,14 @@ final class BudgetService {
       if (of == null) continue;
       final original = _book.byId(of);
       if (original == null || original.date.isBefore(first)) {
-        total += e.spending;
+        total += e.spending - _leftOut(e, _book.outside);
       }
     }
     return total;
   }
 
-  /// What 預算's two cards show of [spent], all spending of
-  /// [year]/[month], against [total], the whole budget's allowance: for
+  /// What 預算's two cards show of [spent], what the whole budget counts
+  /// of [year]/[month], against [total], the whole budget's allowance: for
   /// this month, what can still be spent a day and where the month is
   /// heading ([forecast], from [forecastFrom] days gone); for a month
   /// gone by, what was spent a day and what was saved.
@@ -133,7 +136,43 @@ final class BudgetService {
     );
   }
 
-  /// What counts against [budget] in [year]/[month]: all spending, the
+  /// What the whole budget counts of [year]/[month]: all spending but
+  /// that under a category left out of it ([BudgetSpending.outside], or
+  /// [outside] as its form has them before they are saved).
+  int wholeSpending(int year, int month, {Set<String>? outside}) {
+    final out = outside ?? _book.outside;
+    final all = _book.expense(year, month);
+    if (out.isEmpty) return all;
+    var left = 0;
+    for (final e in countedOn(_book.inMonth(year, month), _today())) {
+      left += _leftOut(e, out);
+    }
+    return all - left;
+  }
+
+  /// What the whole budget leaves out of the spending on [day], counted
+  /// as of that day: what the home widget takes off the day's spending.
+  int leftOutOn(DateTime day) {
+    final out = _book.outside;
+    if (out.isEmpty) return 0;
+    var left = 0;
+    for (final e in countedOn(_book.inMonth(day.year, day.month), day)) {
+      if (e.date == day) left += _leftOut(e, out);
+    }
+    return left;
+  }
+
+  /// What of [e]'s spending is under a category of [outside].
+  int _leftOut(Entry e, Set<String> outside) {
+    if (outside.isEmpty) return 0;
+    var left = 0;
+    for (final (name, value) in e.spendingParts) {
+      if (lineOf(name, _book.parentOf).any(outside.contains)) left += value;
+    }
+    return left;
+  }
+
+  /// What counts against [budget] in [year]/[month]: [wholeSpending], the
   /// spending carrying its tag, or the share of spending under its
   /// category, its subcategories included (`spendingUnder`); a 預定
   /// entry only once its day comes ([countsOn]).
@@ -151,7 +190,7 @@ final class BudgetService {
   }
 
   int _spentAgainst(Budget budget, int year, int month) {
-    if (budget.category == allSpending) return _book.expense(year, month);
+    if (budget.category == allSpending) return wholeSpending(year, month);
     if (budget.tag case final tag?) return spentOnTag(tag, year, month);
     var total = 0;
     for (final e in countedOn(_book.inMonth(year, month), _today())) {
@@ -162,14 +201,17 @@ final class BudgetService {
 
   /// Whether [entry]'s spending counts against [budget]: what
   /// [spentAgainst] adds of it is not nothing. The
-  /// same rule: any spending for the total, a transfer's fee included;
+  /// same rule: any spending for the total but what it leaves out, a
+  /// transfer's fee included;
   /// spending carrying its tag for a tag budget; a part of its spending
   /// ([Entry.spendingParts]) under its category, subcategories included,
   /// a fee under the fee's category. A reconciliation, an income
   /// or a trade spends nothing and touches none.
   bool touches(Budget budget, Entry entry) {
     if (entry.spending == 0) return false;
-    if (budget.category == allSpending) return true;
+    if (budget.category == allSpending) {
+      return entry.spending != _leftOut(entry, _book.outside);
+    }
     if (budget.tag case final tag?) return entry.tags.contains(tag);
     return spendingUnder(entry, budget.category, _book.parentOf) != 0;
   }
@@ -200,7 +242,7 @@ final class BudgetService {
         BudgetLine(b, spentAgainst(b, year, month), allowed),
   ];
 
-  /// All spending of [year]/[month], what the whole budget allows it and
+  /// What the whole budget counts of [year]/[month], what it allows and
   /// its warning share; null when it allows nothing (none set): what
   /// `wholeStatus` decides on.
   ({int spent, int allowed, int warning})? wholeBudget(int year, int month) {
@@ -208,14 +250,14 @@ final class BudgetService {
     final allowed = allowance(whole, year, month);
     if (allowed <= 0) return null;
     return (
-      spent: _book.expense(year, month),
+      spent: spentAgainst(whole, year, month),
       allowed: allowed,
       warning: whole.warning,
     );
   }
 
   /// The whole budget's status: the one reading 更多, the overview, the
-  /// home widget and 預算管理 all show. Where all spending
+  /// home widget and 預算管理 all show. Where the spending it counts
   /// of [year]/[month] stands against what the whole budget allows it:
   /// within, near its warning share, or over; null when it allows nothing
   /// (none set).
@@ -248,7 +290,8 @@ final class BudgetService {
   }
 
   /// What [budget] would allow in [year]/[month] with [limit] that month
-  /// and [carry] on or off: [allowance] as it reads once they are saved.
+  /// and [carry] on or off, and, for the whole budget, [outside] left out
+  /// of it: [allowance] as it reads once they are saved.
   /// The budget form's bar reads it while they are changed, so it is held
   /// against what 預算管理 will show, a carry in included.
   int allowanceAsSet(
@@ -257,12 +300,16 @@ final class BudgetService {
     int month, {
     required int limit,
     required bool carry,
+    Set<String>? outside,
   }) {
     if (!carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
     if (!budget.countsIn(last.year, last.month)) return limit;
     final before = budget.limitIn(last.year, last.month);
-    final left = before - spentAgainst(budget, last.year, last.month);
+    final spent = outside != null && budget.category == allSpending
+        ? wholeSpending(last.year, last.month, outside: outside)
+        : spentAgainst(budget, last.year, last.month);
+    final left = before - spent;
     return limit + left.clamp(0, before);
   }
 
