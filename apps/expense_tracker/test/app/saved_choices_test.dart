@@ -509,6 +509,8 @@ void main() {
         expect(plan, {
           'v': 1,
           'updateChecks': true,
+          'updateSkipped': null,
+          'updateLaterUntil': null,
           'drive': {
             'photos': false,
             'photosOnWifi': false,
@@ -549,9 +551,32 @@ void main() {
       expect(jsonDecode(handed().readAsStringSync()), {
         'v': 1,
         'updateChecks': false,
+        'updateSkipped': null,
+        'updateLaterUntil': null,
         'drive': null,
         'phone': null,
       });
+    });
+
+    test('a version passed over or put off is handed over as it is chosen, '
+        'so the daily look says nothing of it', () async {
+      final choices = await open();
+      handed().deleteSync();
+      choices.updates.updateLater(skip: 412);
+      await choices.saved;
+      Map<String, Object?> plan() =>
+          jsonDecode(handed().readAsStringSync()) as Map<String, Object?>;
+      expect(
+        (plan()['updateSkipped'], plan()['updateLaterUntil']),
+        (412, null),
+      );
+      choices.updates.updateLater(until: DateTime.utc(2026, 10, 29));
+      await choices.saved;
+      // 2026-10-29T00:00:00Z is 1,793,232,000,000 ms after 1970.
+      expect(
+        (plan()['updateSkipped'], plan()['updateLaterUntil']),
+        (412, 1793232000000),
+      );
     });
 
     test('a file already opened is handed over once, then only when it '
@@ -676,6 +701,7 @@ void main() {
       choices.reminders.update(dailyNudge: true);
       choices.overview.update(widgetFigures: WidgetFigures.amounts);
       choices.updates.update(updateChecks: false);
+      choices.updates.updateLater(skip: 3);
       choices.overview.overviewSet(['flow']);
       choices.lock.update(autoLock: AutoLock.never);
       choices.app.update(started: true);
@@ -689,6 +715,7 @@ void main() {
         'reminders': 1,
         'homeWidget': 1,
         'updates': 1,
+        'putOff': 1,
         'overview': 1,
         'lock': 1,
         'start': 1,
@@ -705,7 +732,6 @@ void main() {
       choices.overview.overviewSet(null);
       choices.reminders.budgetsTold({'2026-11|餐飲|80'}, const {});
       choices.updates.updateChecked(DateTime.utc(2026, 11, 1));
-      choices.updates.updateLater(skip: 3);
       expect(told, isEmpty);
     });
 

@@ -35,6 +35,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 ## App 內更新
 
 1. App（`lib/src/features/settings/model/app_update.dart`）與背景的 `UpdateWorker.kt` 讀 GitHub 上最新 release 的 `update.json`：版本號 `build`、版號、commit、`sha256`、`size`，與更新浮窗要列的 `notes`（`whats_new.txt` 的每一行）。
+   背景每天看一次，有新版就通知一次；在 App 裡略過的那一版、按了「晚一點再說」的當天都不通知，通知關著時也不算通知過。
 2. 下載那個版號的 APK 到快取 `updates/`，啟動時清掉。
 3. `UpdateGate.kt` 核對：大小不超過 150 MiB、SHA-256、套件名是本 App、版本號嚴格大於已安裝的、簽章與正在執行的 App 相同（或是由那把金鑰[交接](release.md#換金鑰)出來的）。任何一項不符就刪掉檔案。
 4. 通過才交給系統安裝程式；Android 8 以上第一次要允許「安裝不明應用程式」。側載的 App 不能在背景自動更新，每次都要使用者確認。

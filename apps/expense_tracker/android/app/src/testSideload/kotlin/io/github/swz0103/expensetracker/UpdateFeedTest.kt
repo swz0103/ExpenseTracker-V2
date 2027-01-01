@@ -24,10 +24,35 @@ class UpdateFeedTest {
 
     @Test
     fun saysANewerBuildOnce() {
-        assertTrue(UpdateFeed.worthSaying(current = 400, newest = 412, said = 0))
-        assertFalse(UpdateFeed.worthSaying(current = 400, newest = 412, said = 412))
-        assertTrue(UpdateFeed.worthSaying(current = 400, newest = 413, said = 412))
-        assertFalse(UpdateFeed.worthSaying(current = 412, newest = 412, said = 0))
+        assertTrue(worthSaying(newest = 412, said = 0))
+        assertFalse(worthSaying(newest = 412, said = 412))
+        assertTrue(worthSaying(newest = 413, said = 412))
+        assertFalse(worthSaying(current = 412, newest = 412, said = 0))
+    }
+
+    private fun worthSaying(
+        current: Long = 400,
+        newest: Int = 412,
+        said: Int = 0,
+        asked: UpdateFeed.Asked = UpdateFeed.Asked(),
+        now: Long = 1_793_145_600_000,
+    ) = UpdateFeed.worthSaying(current, newest, said, asked, now)
+
+    @Test
+    fun aBuildPassedOverIsNotSaidButANewerOneIs() {
+        val asked = UpdateFeed.Asked(skipped = 412)
+        assertFalse(worthSaying(newest = 412, asked = asked))
+        assertTrue(worthSaying(newest = 413, asked = asked))
+    }
+
+    @Test
+    fun nothingIsSaidWhilePutOff() {
+        // Put off until 2026-10-29T00:00:00Z, 1,793,232,000,000 ms after 1970.
+        val asked = UpdateFeed.Asked(laterUntil = 1_793_232_000_000)
+        assertFalse(worthSaying(asked = asked, now = 1_793_231_999_999))
+        assertTrue(worthSaying(asked = asked, now = 1_793_232_000_000))
+        // A build newer than the one put off waits for the day too, as in the app.
+        assertFalse(worthSaying(newest = 413, asked = asked, now = 1_793_231_999_999))
     }
 
     /** A server's answer: its [status], [body] and where it sends on. */

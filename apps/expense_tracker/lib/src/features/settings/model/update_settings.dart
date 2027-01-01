@@ -5,6 +5,10 @@ import '../../../core/platform/saved_state.dart';
 enum UpdateTopic {
   /// Whether the app looks for a newer version by itself.
   updates,
+
+  /// The version put off or passed over: the background job says nothing
+  /// of it either.
+  putOff,
 }
 
 /// What the look for a newer version keeps, in a file of its own
@@ -48,6 +52,7 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
   @override
   List<Object?> of(UpdateTopic topic) => switch (topic) {
     UpdateTopic.updates => [_updateChecks],
+    UpdateTopic.putOff => [_updateLaterUntil, _updateSkipped],
   };
 
   /// Whether the app looks for a newer version by itself, at most daily.
@@ -72,7 +77,7 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
   int? _updateSkipped;
 
   /// Puts off offering a newer version until [until], or passes over
-  /// [skip]; 設定 › 關於 offers it whatever these say. Tells no one.
+  /// [skip]; 設定 › 關於 offers it whatever these say.
   void updateLater({DateTime? until, int? skip}) => change(() {
     _updateLaterUntil = until ?? _updateLaterUntil;
     _updateSkipped = skip ?? _updateSkipped;
