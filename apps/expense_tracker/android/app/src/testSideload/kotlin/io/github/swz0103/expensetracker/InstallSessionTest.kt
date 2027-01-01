@@ -37,6 +37,24 @@ class InstallSessionTest {
     }
 
     @Test
+    fun anUpdateThePhonesCheckRefusedIsToldFromAPersonWhoSaidNo() {
+        // Android ends all of these as aborted; its sentence starts with
+        // what it was.
+        val aborted = PackageInstaller.STATUS_FAILURE_ABORTED
+        fun end(message: String?) = installEnd(aborted, null, message)
+        assertEquals("blocked", end("INSTALL_FAILED_VERIFICATION_FAILURE: Install not allowed"))
+        assertEquals("blocked", end("INSTALL_FAILED_VERIFICATION_FAILURE"))
+        assertEquals("blocked", end("INSTALL_FAILED_VERIFICATION_TIMEOUT: Verification timed out"))
+        assertEquals("cancelled", end("INSTALL_FAILED_ABORTED: User rejected permissions"))
+        assertEquals("cancelled", end("Session was abandoned INSTALL_FAILED_VERIFICATION_FAILURE"))
+        assertEquals("cancelled", end(""))
+        assertEquals("cancelled", end(null))
+        // Where Android says why the developer was not confirmed, that is told.
+        assertEquals("unverified", installEnd(aborted, 2, "INSTALL_FAILED_VERIFICATION_FAILURE: x"))
+        assertEquals("unchecked", installEnd(aborted, 1, "INSTALL_FAILED_VERIFICATION_FAILURE: x"))
+    }
+
+    @Test
     fun everyOtherEndHasItsWord() {
         assertEquals("blocked", installEnd(PackageInstaller.STATUS_FAILURE_BLOCKED, null))
         assertEquals("noSpace", installEnd(PackageInstaller.STATUS_FAILURE_STORAGE, null))

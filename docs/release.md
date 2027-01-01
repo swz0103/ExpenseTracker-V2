@@ -138,7 +138,7 @@ apksigner verify --verbose --print-certs app.apk   # 13 以上是新憑證，12 
 
 Google 從 2027 年起，在通過認證的 Android 手機上只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)）。各地上路的時間以 Google 公告為準；已經裝好的 App 照常能用。
 
-**現在沒有登記。** 沒登記時手機上會怎樣：App 更新失敗時說「還沒向 Google 登記」，帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
+**現在沒有登記。** 沒登記時手機上會怎樣：App 更新失敗，Android 16.1 起說「還沒向 Google 登記」，更早的版本只說得出「手機的防護功能擋下了更新」；帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
 
 要登記時（只有持有正式金鑰的人做得到）：
 

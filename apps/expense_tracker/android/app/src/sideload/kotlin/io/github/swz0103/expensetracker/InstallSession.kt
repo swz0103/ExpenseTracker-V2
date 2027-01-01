@@ -67,17 +67,29 @@ internal object InstallSession {
  * How an install ended, by Android's answer, in the names of `InstallEnd`
  * (app_update.dart). [verification] is why the developer was not
  * confirmed (`EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON`, Android 16.1
- * and later), null when that was not the reason.
+ * and later), null when that was not the reason; [message] is Android's
+ * own sentence (`EXTRA_STATUS_MESSAGE`), which starts with the name of
+ * what went wrong.
  */
-internal fun installEnd(status: Int, verification: Int?): String = when {
+internal fun installEnd(status: Int, verification: Int?, message: String? = null): String = when {
     verification == PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_DEVELOPER_BLOCKED -> "unverified"
     // Offline, or Google's check did not answer.
     verification != null -> "unchecked"
+    // Android ends one the phone's own check refused (Play Protect) as
+    // aborted, as it does one the person said no to: only the name tells
+    // them apart.
+    message?.startsWith(REFUSED_BY_A_CHECK) == true -> "blocked"
     status == PackageInstaller.STATUS_FAILURE_ABORTED -> "cancelled"
     status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "blocked"
     status == PackageInstaller.STATUS_FAILURE_STORAGE -> "noSpace"
     else -> "failed"
 }
+
+/**
+ * How Android names an install its package verifier refused or did not
+ * answer for: `INSTALL_FAILED_VERIFICATION_FAILURE` and `_TIMEOUT`.
+ */
+private const val REFUSED_BY_A_CHECK = "INSTALL_FAILED_VERIFICATION_"
 
 /**
  * The last session's end, kept until Dart asks for it, or Dart's question
@@ -143,6 +155,7 @@ class InstallReceiver : BroadcastReceiver() {
         }
         val reason = PackageInstaller.EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON
         val verification = if (intent.hasExtra(reason)) intent.getIntExtra(reason, 0) else null
-        InstallEnds.told(id, installEnd(status, verification))
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        InstallEnds.told(id, installEnd(status, verification, message))
     }
 }
