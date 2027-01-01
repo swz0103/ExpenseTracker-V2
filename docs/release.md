@@ -68,7 +68,7 @@ main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，�
 - 每個版號一個 release `v<版號>`：`ExpenseTracker-<版號>.apk`、`update.json` 與測試帳本 `test-ledger.etbk`。說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。
 - 先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人會看到缺安裝檔的 release。
 - 同一個版號只發布一次：重跑時已經公開而且有 APK 的就不動；上次失敗留下的草稿會標好、公開。
-- GitHub 上保留最近 5 個 release（`publish` 最後一步的 `KEEP`），更早的刪掉；標籤打了就不移動，也都保留。
+- GitHub 上保留最近 30 天發布的每一版，而且至少 5 版（`publish` 最後一步的 `KEEP_DAYS` 與 `KEEP`），其餘的刪掉。不只照數量算，因為一天可能發好幾版，前一天手機上的那一版也要退得回去。標籤打了就不移動，也都保留。
 - 每次建置把 APK 大小寫進工作流程的摘要（約 31 MB），除錯符號與 R8 的 `mapping.txt` 另存成 artifact `symbols-<commit>`，保留 90 天。
 
 ### 版本號（versionCode）

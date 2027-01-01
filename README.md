@@ -79,7 +79,7 @@
 
 想先試試看：下載頁的 `test-ledger.etbk` 是五年份、約 8,000 筆的範例帳本，在歡迎頁選「還原備份」，密碼是 `test1234`。
 
-想退回舊版：[所有版本](https://github.com/swz0103/ExpenseTracker-V2/releases)保留最近 5 版。Android 不讓舊版蓋過新版，要先在 App 內備份，解除安裝，裝舊版，再還原。
+想退回舊版：[所有版本](https://github.com/swz0103/ExpenseTracker-V2/releases)保留最近 30 天的每一版，至少 5 版。Android 不讓舊版蓋過新版，要先在 App 內備份，解除安裝，裝舊版，再還原。
 
 ## 參與
 

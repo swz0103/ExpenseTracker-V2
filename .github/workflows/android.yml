@@ -572,8 +572,8 @@ jobs:
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
         # published as it: the code behind the APK. It is never moved nor
-        # deleted. The newest five releases stay with their APKs, so a bad
-        # version can be rolled back (the last step; the app reads
+        # deleted. The releases of the last 30 days stay with their APKs, so
+        # a bad version can be rolled back (the last step; the app reads
         # releases/latest, which is the newest). The books and backups
         # each version writes are kept in the repository
         # (test/fixtures/books).
@@ -644,14 +644,16 @@ jobs:
           mark="$(cat "$RUNNER_TEMP/mark")"
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
-      - name: Keep the newest five releases
-        # The newest KEEP releases stay, each with its APK, so a
-        # version gone wrong can be rolled back to one before; older
-        # releases are deleted, their tags kept (the code behind each
-        # version). Newest by version number; the release marked the
-        # latest is never deleted, nor a draft (one being made)
+      - name: Keep the releases to roll back to
+        # Every release of the last KEEP_DAYS days stays with its APK, and
+        # never fewer than the newest KEEP, so a version gone wrong can be
+        # rolled back to the one the phone had before, however many came
+        # out since; the others are deleted, their tags kept (the code
+        # behind each version). The release marked the latest is never
+        # deleted, nor a draft (one being made)
         # (.github/scripts/keep-releases.sh).
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP: 5
+          KEEP_DAYS: 30
         run: bash scripts/.github/scripts/keep-releases.sh
