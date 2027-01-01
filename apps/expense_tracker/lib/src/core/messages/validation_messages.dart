@@ -182,6 +182,9 @@ abstract final class OpeningWords {
   /// The field's title on a card or loan: what was owed at the start.
   static const debtTitle = Words.owedFromStart;
 
+  /// The title on an account that is a [debt] or not.
+  static String of({required bool debt}) => debt ? debtTitle : title;
+
   /// Under the field: what changing it does, apart from 目前餘額.
   static const detail = '開始記帳前就有的錢，改了目前餘額也會變';
 

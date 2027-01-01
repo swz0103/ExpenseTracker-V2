@@ -49,6 +49,9 @@ String? typedProblem(AmountResult typed) => switch (typed) {
 /// Under 篩選's 最多 when it is below 最少: no entry could be both.
 const boundsReversedWords = '最多要大於或等於最少';
 
+/// The calculator's title over the filter's 最少 or 最多.
+String boundTitle(String name) => '$name金額';
+
 /// A sign between figures read as a word: 減 for −, 加 for + or ＋.
 String spokenSign(String sign) => sign == '−' ? '減' : '加';
 

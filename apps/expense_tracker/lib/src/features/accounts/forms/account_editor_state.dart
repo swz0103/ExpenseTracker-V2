@@ -31,6 +31,7 @@ import 'account_editor.dart';
 import 'opening_field.dart';
 import 'loan_fields.dart';
 import 'account_editor_edit_card.dart';
+import 'account_typing.dart';
 import 'account_kind_group.dart';
 
 class AccountEditorState extends State<AccountEditor> {
@@ -129,6 +130,8 @@ class AccountEditorState extends State<AccountEditor> {
     monthsField.dispose();
     super.dispose();
   }
+
+  String get _balanceLabel => accountForm.kind.isDebt ? '目前欠款' : '目前餘額';
 
   /// Keeps the account; one that starts where a slip of the keys would
   /// put it ([SaveDoubt.saveDoubt]) is asked about first.
@@ -517,8 +520,9 @@ class AccountEditorState extends State<AccountEditor> {
         icon: accountIcon(previewAccount),
         kind: cardKindLabel(previewAccount),
         name: nameField,
-        balance: balanceField,
-        balanceLabel: accountForm.kind.isDebt ? '目前欠款' : '目前餘額',
+        balance: shownSum(accountForm.balance),
+        balanceLabel: _balanceLabel,
+        onBalance: () => typeSum(balanceField, _balanceLabel, signed: true),
         balanceError: accountForm.balanceProblem,
         balanceNote: accountForm.adjustmentAhead,
         onColor: _pickColor,

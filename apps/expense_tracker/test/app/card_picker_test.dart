@@ -38,16 +38,11 @@ void main() {
     await go(tester, ['新增信用卡']);
     // The digits it is made for are there already.
     expect(
-      tester
-          .widget<TextField>(
-            find.descendant(
-              of: find.byKey(Keys.accountLastFour),
-              matching: find.byType(TextField),
-            ),
-          )
-          .controller!
-          .text,
-      '5678',
+      find.descendant(
+        of: find.byKey(Keys.accountLastFour),
+        matching: find.text('5678'),
+      ),
+      findsOneWidget,
     );
     await tester.enterText(find.byType(TextField).first, '旅遊卡');
     await go(tester, ['^儲存']);

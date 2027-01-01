@@ -177,6 +177,15 @@ abstract final class Keys {
   /// A card page's 下次結帳, which moves the next close.
   static const moveClose = ValueKey('card:move-close');
 
+  /// 目前餘額, or 目前欠款, on the account form.
+  static const accountBalance = ValueKey('account:balance');
+
+  /// 期初餘額 on the form of an account with records.
+  static const accountOpening = ValueKey('account:opening');
+
+  /// 信用額度 on a card's form.
+  static const accountLimit = ValueKey('account:limit');
+
   /// The account form's own broker discount.
   static const accountDiscount = ValueKey('account:broker-discount');
 

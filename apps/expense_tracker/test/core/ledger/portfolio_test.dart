@@ -1,3 +1,4 @@
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/portfolio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,49 @@ import 'package:flutter_test/flutter_test.dart';
 /// Replayed leniently, as a book just read is, a trade the
 /// holdings cannot work in is left out and named, never thrown.
 void main() {
+  test('a stock bought before the book began, on an account left out of net '
+      'worth, adds its worth today and nothing else', () {
+    final ledger = demoLedger();
+    final held = ledger.holdings.every.first;
+    final today = ledger.today;
+    final before = ledger.balanceService.netWorth(today);
+    final balances = {
+      for (final a in ledger.accounts.all)
+        a.id: ledger.balanceService.balance(a.id),
+    };
+    ({int income, int expense}) month(DateTime d) => (
+      income: ledger.reportService.income(d.year, d.month),
+      expense: ledger.reportService.expense(d.year, d.month),
+    );
+    final bought = DateTime.utc(2024, 3, 5);
+    final months = (month(today), month(bought));
+    ledger.accountCommands.addAccount(
+      const Account('past', '過往投資', AccountKind.bank, 0, inNetWorth: false),
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'past-buy',
+        date: bought,
+        type: EntryType.buy,
+        amount: 50000,
+        account: 'past',
+        category: '',
+        holding: held.code,
+        shares: 100,
+        fee: 71,
+      ),
+    );
+    final after = ledger.balanceService.netWorth(today);
+    // A hundred more shares at today's price, whatever they cost then.
+    expect(after.invested - before.invested, (held.price * 100).round());
+    expect(after.net - before.net, (held.price * 100).round());
+    expect((after.saved, after.owed), (before.saved, before.owed));
+    expect({
+      for (final id in balances.keys) id: ledger.balanceService.balance(id),
+    }, balances);
+    expect((month(today), month(bought)), months);
+  });
+
   Entry trade(String id, EntryType type, int shares, {int day = 1}) => Entry(
     id: id,
     date: DateTime.utc(2026, 9, day),

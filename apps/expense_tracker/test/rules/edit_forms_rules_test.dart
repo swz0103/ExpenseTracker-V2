@@ -78,6 +78,8 @@ const _forms = <String, String?>{
   // 對帳 and every amount: a keypad with no 取消 of its own (an open
   // decision); what was typed is asked about before it goes.
   'core/widgets/calculator.dart': null,
+  // Any other number: the same kind of keypad.
+  'packages/design/lib/number_pad.dart': null,
 };
 
 /// Forms whose file also opens small pickers of its own, which close

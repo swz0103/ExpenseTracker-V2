@@ -96,6 +96,7 @@
 | 中間面板 | `showPanel`、`CenterPanel`、`PanelButton` | `components/panels.dart` |
 | 底部面板、整頁工作 | `showSheet`、`openFullScreen` | `feedback.dart` |
 | 確認、輸入文字 | `confirm`、`askText` | `dialogs.dart` |
+| 輸入數字（不是金額） | `showNumberPad`、`NumberKeys`、`PadBox` | `number_pad.dart` |
 | 日期區間、時間 | `pickDateRange`、`pickTime` | `time_panels.dart` |
 | 按鈕 | `solidButton`、`wordButton` 給 `FilledButton`／`TextButton`；自己畫底色的用 `ButtonFace`，只有圖示的用 `FaceIconButton`：看起來 34 高（`Controls.button`），按得到 48 | `components/buttons.dart`、`components/button_face.dart` |
 | 頁面數字下的動作鈕（記一筆、對帳、買進…） | `ActionButton` | `components/action_button.dart` |
@@ -151,3 +152,4 @@
 
 - 標題固定在上；內容放得下時頁面不能拖。
 - 金額欄整列點了開計算機；開關整列可點。
+- 數字都用 App 自己的鍵盤，手機鍵盤只用來打字：金額用 `showCalculator`（可以是負的加 `signed`），其他數字用 `showNumberPad` 或把 `NumberKeys` 放在欄位下面。

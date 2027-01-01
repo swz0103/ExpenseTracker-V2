@@ -1,6 +1,7 @@
 import 'package:design/design_system.dart' show Pill;
 import 'package:design/keys.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:domain/investments.dart';
 import 'package:flutter/material.dart' show ScaffoldMessenger;
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,14 @@ void main() {
     ),
   );
 
+  /// Presses [keys] on the number keys, then 完成.
+  Future<void> type(WidgetTester tester, String keys) async {
+    for (final key in [...keys.split(''), Words.done]) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pumpAndSettle();
+    }
+  }
+
   group('a price typed by hand (the third layer)', () {
     testWidgets('a holding with no close offers to type one, and keeps '
         'what is typed', (tester) async {
@@ -53,21 +62,17 @@ void main() {
       expect(find.text('尚無收盤價，以成本估算'), findsOneWidget);
       await tester.tap(find.text('輸入股價'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(Keys.askedText), '1,085.5');
-      await tester.tap(find.byKey(Keys.confirm));
-      await tester.pumpAndSettle();
+      await type(tester, '1085.5');
       expect(quotes.typed, [('2330', 1085.5)]);
     });
 
     testWidgets('what is not a price is not kept', (tester) async {
       final quotes = FakeQuotes();
       await open(tester, book(quoted: false, quotes: quotes));
-      for (final bad in ['0', '-5', 'abc']) {
+      for (final bad in ['0', '0.00', '']) {
         await tester.tap(find.text('輸入股價'));
         await tester.pumpAndSettle();
-        await tester.enterText(find.byKey(Keys.askedText), bad);
-        await tester.tap(find.byKey(Keys.confirm));
-        await tester.pumpAndSettle();
+        await type(tester, bad);
         expect(find.text('請輸入大於 0 的價格'), findsOneWidget, reason: bad);
         ScaffoldMessenger.of(tester.element(find.byType(HoldingPrice)))
             .removeCurrentSnackBar();

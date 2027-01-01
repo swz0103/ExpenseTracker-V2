@@ -158,6 +158,28 @@ Widget d() => CupertinoActionSheet();
     ], isNot(contains('showMenu')));
   });
 
+  test('numbers are typed on the app\'s own keys', () {
+    // An amount on showCalculator, any other number on NumberKeys or
+    // showNumberPad; the phone's keyboard is for words alone.
+    List<String> phoneNumbers(AppSource s) => [
+      for (final (name, node) in _Names.of(s.unit))
+        if (name == 'numberWithOptions' ||
+            name == 'TextInputType' &&
+                RegExp(r'^TextInputType\.(number|phone|datetime)$')
+                    .hasMatch('${node.parent?.toSource()}'))
+          '${s.path}:${s.lineOf(node)}: the phone\'s number keyboard; use '
+              'showCalculator, NumberKeys or showNumberPad',
+    ];
+    final faults = where((_) => true, phoneNumbers);
+    expect(faults, isEmpty, reason: faults.join('\n'));
+    final caught = AppSource('x.dart', '''
+final a = TextField(keyboardType: TextInputType.number);
+final b = const TextInputType.numberWithOptions(decimal: true);
+final c = TextField(keyboardType: TextInputType.text);
+''');
+    expect(phoneNumbers(caught), hasLength(2));
+  });
+
   test('how much larger the phone draws words is asked in one place', () {
     // Worked out on each page it gave a different answer for Android's
     // own 200%, which is not linear.

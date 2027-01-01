@@ -8,22 +8,28 @@ import 'package:design/spacing.dart';
 
 import 'account_editor_state.dart';
 import 'account_editor_edit_card.dart';
+import 'account_typing.dart';
 
 /// The 期初餘額 field of the account form.
 extension OpeningField on AccountEditorState {
   /// 期初餘額: the opening, apart from 目前餘額, with what changing
   /// it does, and why it may need to when older records are in the book.
   Widget openingGroup() => FormGroup(
-    title: accountForm.kind.isDebt
-        ? OpeningWords.debtTitle
-        : OpeningWords.title,
+    title: OpeningWords.of(debt: accountForm.kind.isDebt),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AccountField(
-          controller: openingField,
+          key: Keys.accountOpening,
+          label: OpeningWords.of(debt: accountForm.kind.isDebt),
+          text: shownSum(accountForm.opening),
           hint: OpeningWords.title,
-          number: true,
+          sum: true,
+          onTap: () => typeSum(
+            openingField,
+            OpeningWords.of(debt: accountForm.kind.isDebt),
+            signed: true,
+          ),
           error: accountForm.openingProblem,
         ),
         const SizedBox(height: Space.s1),

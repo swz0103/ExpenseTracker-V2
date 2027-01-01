@@ -114,7 +114,14 @@ void main() {
   ) async {
     await open(tester);
     await go(tester, ['年利率']);
-    await tester.enterText(find.byType(TextField).last, '1.85');
+    for (final key in ['C', '1', '.', '8', '5']) {
+      await tester.tap(find.byKey(Keys.pad(key)));
+      await tester.pump();
+    }
+    expect(
+      tester.testTextInput.setClientArgs!['inputType'],
+      containsPair('name', 'TextInputType.none'),
+    );
     await go(tester, [Words.done]);
     expect(tester.takeException(), isNull);
     expect(find.bySemanticsLabel('年利率 1.85%'), findsOneWidget);

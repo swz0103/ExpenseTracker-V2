@@ -6,6 +6,7 @@ library;
 import 'dart:ui' show Tristate;
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
+import 'package:design/number_pad.dart';
 import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/amount_messages.dart'
@@ -16,11 +17,18 @@ import 'package:flutter/material.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/keys_typed.dart';
 import '../../../support/places.dart';
 
 void main() {
   late Ledger ledger;
   setUp(() => ledger = demoLedger());
+
+  /// The boxes of the least and the most amount.
+  Finder bound(String name) =>
+      find.byWidgetPredicate((w) => w is PadBox && w.label == name);
+  final least = bound('最少');
+  final most = bound('最多');
 
   /// Opens 篩選 over [current]; what it gives back is in the list.
   Future<List<EntryFilter?>> open(
@@ -53,13 +61,13 @@ void main() {
   testWidgets('a least above the most says so and is not applied, as it '
       'could only leave the list empty', (tester) async {
     final got = await open(tester);
-    await tester.enterText(find.byType(TextField).first, '5000');
-    await tester.enterText(find.byType(TextField).last, '100');
+    await typeIn(tester, least, '5000');
+    await typeIn(tester, most, '100');
     await tester.pump();
     expect(find.text(boundsReversedWords), findsOneWidget);
     await go(tester, ['套用']);
     expect(got, isEmpty, reason: 'still open');
-    await tester.enterText(find.byType(TextField).last, '9000');
+    await typeIn(tester, most, '9000');
     await tester.pump();
     expect(find.text(boundsReversedWords), findsNothing);
     await go(tester, ['套用']);
@@ -70,8 +78,8 @@ void main() {
       'applied together', (tester) async {
     final got = await open(tester);
     await go(tester, ['支出', '帳戶', '日常銀行', '分類', '居家生活']);
-    await tester.enterText(find.byType(TextField).first, ' 100 ');
-    await tester.enterText(find.byType(TextField).last, '5000');
+    await typeIn(tester, least, '100');
+    await typeIn(tester, most, '5000');
     await go(tester, ['套用']);
     final filter = got.single!;
     expect(filter.kind, KindFilter.expense);
@@ -83,20 +91,15 @@ void main() {
     expect(filter.amountLabel, '金額 100–5,000');
   });
 
-  testWidgets('bounds are read as typed, and one that is not an '
-      'amount is said so, not dropped', (tester) async {
-    final got = await open(tester);
-    await tester.enterText(find.byType(TextField).first, '1,000');
-    await tester.enterText(find.byType(TextField).last, '12.5');
-    await tester.pump();
-    expect(find.text('小數位數比這個幣別多'), findsOneWidget);
+  testWidgets('a bound is typed on the calculator, and 0 is none', (
+    tester,
+  ) async {
+    final got = await open(tester, const EntryFilter(least: 1000, most: 5000));
+    expect(find.text('1,000'), findsOneWidget);
+    await typeIn(tester, most, '0');
+    expect(find.text('最多'), findsOneWidget);
     await go(tester, ['套用']);
-    // Still open: nothing applied with the upper bound silently unset.
-    expect(got, isEmpty);
-    await tester.enterText(find.byType(TextField).last, '5,000');
-    await tester.pump();
-    await go(tester, ['套用']);
-    expect((got.single!.least, got.single!.most), (1000, 5000));
+    expect((got.single!.least, got.single!.most), (1000, null));
   });
 
   testWidgets('the account and category chosen are shown and can be put '
