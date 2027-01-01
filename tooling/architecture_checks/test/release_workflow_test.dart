@@ -803,6 +803,47 @@ void main() {
     expect(readme, contains('最近 30 天的每一版，至少 5 版'));
   });
 
+  test('what only the settings of GitHub can promise is not written as if the '
+      'repository held it', () {
+    final said = {
+      for (final path in [
+        '.github/workflows/android.yml',
+        '.github/scripts/release-mark.sh',
+        '.github/CODEOWNERS',
+      ])
+        path: read(path)
+            .split('\n')
+            .map((line) => line.trim().replaceFirst(RegExp(r'^# ?'), ''))
+            .join(' '),
+    };
+    for (final MapEntry(key: path, value: text) in said.entries) {
+      for (final promise in [
+        'only once approved',
+        'with required reviewers',
+        'two sign approvals',
+        'is reviewed by the owner',
+      ]) {
+        expect(text.contains(promise), isFalse, reason: '$path: $promise');
+      }
+    }
+    // Where it is said instead, with what to set.
+    final approval = read('docs/release.md')
+        .split('### 簽章前的核准\n')
+        .last
+        .split('\n### ')
+        .first;
+    for (final setting in [
+      '現在不等人按核准',
+      'Settings › Environments › `release-signing`',
+      'Required reviewers',
+      'Deployment branches and tags',
+      'Repository secrets',
+    ]) {
+      expect(approval, contains(setting));
+    }
+    expect(said.values.first, contains('docs/release.md, 簽章前的核准'));
+  });
+
   test('the phone check 1.0.0 asks for each round is there, each item saying '
       'what is to be seen', () {
     expect(

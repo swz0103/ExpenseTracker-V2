@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Whether the release being published is marked the latest (android.yml,
 # `publish`): only when its build is newer than the latest
-# release's, since two sign approvals can come in either order and an
+# release's, since two runs can reach `publish` in either order (one
+# re-run, or approved late where signing waits for an approval) and an
 # older version marked the latest would roll the update feed back. With
 # no release yet this one is the latest. A failure to read the latest
 # fails, so the step can be re-run rather than mark it unchecked;

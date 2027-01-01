@@ -13,9 +13,11 @@ name: Android APK
 # nothing out; `publish` is the only one that may write (the release).
 # `sign` and `publish` run only for a validated push to main; `sign`
 # also attests the signed APK's build provenance. The key is
-# a secret of the GitHub Environment `release-signing` (settings of the
-# repository, with required reviewers and main as the only branch), so
-# only `sign` can read it, and only once approved. `play` builds the
+# a secret of the GitHub Environment `release-signing`, so only a job
+# that names it, `sign`, can read it. Whether someone approves each
+# signing, and which branches may sign, are settings of that Environment
+# this file cannot see: with no reviewer set there, `sign` starts as soon
+# as `build` is done (docs/release.md, 簽章前的核准). `play` builds the
 # Google Play flavor as an App Bundle and checks that it cannot update
 # itself; it is uploaded nowhere (the app is not on Google Play yet).
 on:
@@ -449,9 +451,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The key lives in this Environment's secrets, not the repository's:
-    # the owner makes it in the repository's settings (Environments), with
-    # required reviewers and a deployment branch rule for main, and moves
-    # the four ANDROID_PREVIEW_* secrets into it.
+    # the four ANDROID_PREVIEW_* secrets. Its reviewers and its branch
+    # rule, if any, are set in the repository's settings (docs/release.md,
+    # 簽章前的核准).
     environment: release-signing
     # id-token and attestations: only to attest where the signed APK was
     # built (the step after signing); no other job gets them.

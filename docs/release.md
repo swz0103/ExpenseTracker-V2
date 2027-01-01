@@ -58,7 +58,7 @@
 | --- | --- |
 | `build` | 只有讀取權限，看不到簽章 Secrets。建置側載版 APK，沒有正式簽章；檢查 16 KB 分頁對齊；在模擬器上安裝、打開、切到背景再打開（`.github/scripts/launch-check.sh`），閃退就不發布 |
 | `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES` 與 `SYSTEM_ALERT_WINDOW`、沒有自我更新的程式碼 |
-| `sign` | 只在驗證過的 main 執行，不取出程式碼。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
+| `sign` | 只在驗證過的 main 執行，不取出程式碼，[不等人核准](#簽章前的核准)。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
 | `publish` | 唯一能寫 release 的工作，只取出 `.github/scripts` 的發布腳本，不建置 |
 
 main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，所以發布順序和 commit 順序一致。版號檢查、標最新版與清理舊 release 的腳本由 `release_workflow_test` 用假的 `gh` 實際執行。
@@ -94,8 +94,18 @@ Android 只在簽章相同時讓新版蓋過舊版。金鑰放在 GitHub 的四�
 | `ANDROID_PREVIEW_KEY_PASSWORD` | 金鑰密碼 |
 
 - 只有 `sign` 用得到它們，簽完就刪掉寫出的檔案；建置過程裡的 Gradle 外掛與套件程式碰不到。
-- `sign` 在 GitHub Environment `release-signing` 執行。要每次簽章都經過人工核准，就在那個 Environment 加 Required reviewers。
+- `sign` 在 GitHub Environment `release-signing` 執行，只有寫明它的工作拿得到這四個 Secrets。
 - 要在本機簽章時，建立 `apps/expense_tracker/android/key.properties`（已在 `.gitignore`），寫 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。沒有它時 release 建置會失敗並說明原因；只想試裝就加 `-PallowDebugSignedRelease=true`，用 debug 金鑰簽，不能覆蓋正式版。
+
+### 簽章前的核准
+
+**現在不等人按核准**：main 驗證通過後，`sign` 接著 `build` 直接簽章，`publish` 就發布。擋在前面的是[分支保護](#分支保護)與自動檢查。
+
+要多一道人工確認，或只讓 main 簽得了章，都在 Settings › Environments › `release-signing` 設定。版本庫看不到這些設定，也沒有檢查會提醒，想知道現在怎樣就打開那一頁看：
+
+1. **Deployment branches and tags** 選 Selected branches and tags，只加 `main`。別的分支上的工作流程就拿不到金鑰；平常的發布都從 main 執行，不受影響。建議設。
+2. **Required reviewers** 勾選並加上自己，「Prevent self-review」不要勾，否則自己合併的自己不能核准。設了以後每一版都停在 `sign` 等你到 Actions 按 Approve，30 天沒按就算失敗，可以重跑。要不要設看你想不想每次多按一下。
+3. Settings › Secrets and variables › Actions 的 **Repository secrets** 裡不要有 `ANDROID_PREVIEW_*`：放在那裡的每個工作流程都讀得到，上面兩項就管不到。
 
 ### 離線備份
 
@@ -108,7 +118,7 @@ Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交
      -keyout backup-key.pem -out backup-cert.pem
    ```
 
-2. 用一個手動執行、`environment: release-signing` 的一次性工作流程，把 keystore 與寫著別名、密碼的 `passwords.txt` 包成 tar，用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`），存成保留 1 天的 artifact。加密前先核對 keystore 的憑證就是已發布 APK 的那一張。做完把工作流程與 artifact 刪掉，四個 Secrets 不動。
+2. 用一個在 main 上手動執行、`environment: release-signing` 的一次性工作流程，把 keystore 與寫著別名、密碼的 `passwords.txt` 包成 tar，用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`），存成保留 1 天的 artifact。加密前先核對 keystore 的憑證就是已發布 APK 的那一張。做完把工作流程與 artifact 刪掉，四個 Secrets 不動。
 3. 下載後在同一台電腦解開。用 `passwords.txt` 的密碼打得開，而且憑證的 SHA-256 與發布的 APK 相同（`apksigner verify --print-certs`），才算備份好：
 
    ```bash
