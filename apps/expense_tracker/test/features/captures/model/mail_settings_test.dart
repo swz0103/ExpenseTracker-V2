@@ -79,6 +79,38 @@ void main() {
     expect((off.billPassword, off.billRead), (null, null));
   });
 
+  test('how often a mail was tried is kept until it is done with, or none is '
+      'read any more', () async {
+    final files = Directory.systemTemp.createTempSync('mail_settings');
+    addTearDown(() => files.deleteSync(recursive: true));
+    final settings = await keptIn(MailSettings(), files);
+    expect(settings.triesOf('a'), 0);
+    settings
+      ..tryMail('a')
+      ..tryMail('a')
+      ..tryMail('b')
+      ..tryMail('c')
+      ..endTries('c');
+    await settings.saved;
+    final again = await keptIn(MailSettings(), files);
+    expect([for (final id in 'abc'.split('')) again.triesOf(id)], [2, 1, 0]);
+    again.turnOff();
+    await again.saved;
+    expect((await keptIn(MailSettings(), files)).triesOf('a'), 0);
+  });
+
+  test('tries that cannot be read are none', () {
+    for (final (kept, a) in [
+      (5, 0),
+      ({'a': 'x', 'b': 2}, 0),
+      ({'a': 2.0}, 2),
+    ]) {
+      final settings = MailSettings()
+        ..keepInMemory(JsonFields({'mailTries': kept}), const JsonFields({}));
+      expect(settings.triesOf('a'), a, reason: '$kept');
+    }
+  });
+
   test('another password reads the last bill again', () {
     final settings = MailSettings()
       ..readBill('b1')

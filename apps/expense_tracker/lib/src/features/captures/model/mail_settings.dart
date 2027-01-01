@@ -21,7 +21,7 @@ final class MailSettings extends SavedState<MailTopic> {
 
   static const savedAs = StatePart(
     'mail',
-    keys: ['mailSince', 'mailReadOn', 'mailBill'],
+    keys: ['mailSince', 'mailReadOn', 'mailBill', 'mailTries'],
     privateKeys: ['billPassword'],
   );
 
@@ -29,6 +29,7 @@ final class MailSettings extends SavedState<MailTopic> {
   DateTime? _readOn;
   String? _billRead;
   String? _billPassword;
+  var _tries = const <String, int>{};
 
   @override
   StatePart get part => savedAs;
@@ -38,6 +39,11 @@ final class MailSettings extends SavedState<MailTopic> {
     _since = _day(json.text('mailSince'));
     _readOn = _day(json.text('mailReadOn'));
     _billRead = json.text('mailBill');
+    final tries = json.object('mailTries');
+    _tries = {
+      for (final id in tries?.json.keys ?? const <String>[])
+        id: ?tries?.whole(id),
+    };
   }
 
   @override
@@ -64,6 +70,7 @@ final class MailSettings extends SavedState<MailTopic> {
     'mailSince': ?_text(_since),
     'mailReadOn': ?_text(_readOn),
     'mailBill': ?_billRead,
+    if (_tries.isNotEmpty) 'mailTries': _tries,
   };
 
   /// The bill's password, which is who the person is: sealed, or not kept.
@@ -101,6 +108,21 @@ final class MailSettings extends SavedState<MailTopic> {
   /// Notes that the bill of the mail [id] was read and told nothing new.
   void readBill(String id) => change(() => _billRead = id);
 
+  /// How often the mail [id] was tried and not read to its end: Gmail did
+  /// not give it, or the app ended as it was read.
+  int triesOf(String id) => _tries[id] ?? 0;
+
+  /// Notes a try of the mail [id], before what can go wrong with it.
+  void tryMail(String id) =>
+      change(() => _tries = {..._tries, id: triesOf(id) + 1});
+
+  /// Notes that the mail [id] is done with, read or given up.
+  void endTries(String id) {
+    if (_tries.containsKey(id)) {
+      change(() => _tries = {..._tries}..remove(id));
+    }
+  }
+
   /// Reads the mails from the day [since] on; one already set stays.
   void turnOn(DateTime since) => change(() => _since ??= since);
 
@@ -111,6 +133,7 @@ final class MailSettings extends SavedState<MailTopic> {
     _billRead = null;
     _since = null;
     _readOn = null;
+    _tries = const {};
   });
 
   /// Notes that every mail that came before [day] was read.

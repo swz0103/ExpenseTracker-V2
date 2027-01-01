@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:expense_tracker/src/app/ledger_captures.dart';
 import 'package:expense_tracker/src/app/mail_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/platform/bounded_https.dart';
 import 'package:expense_tracker/src/core/platform/unpacked.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_box.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_feed.dart';
 import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
 import 'package:expense_tracker/src/features/captures/model/self_booked.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/ledger_captures.dart' show BillLock;
+import 'package:ledger_captures/ledger_captures.dart'
+    show BillLock, CapturesBook;
 
 import '../../../baseline/baseline_ledger.dart';
 import '../../../support/captures.dart';
@@ -43,7 +46,7 @@ void main() {
     told = [];
   });
 
-  MailFeed feedOf({bool disposed = false}) {
+  MailFeed feedOf({bool disposed = false, CapturesBook? book}) {
     final feed = MailFeed(
       settings,
       MailBox(
@@ -52,7 +55,9 @@ void main() {
         forget: (_) async {},
         revoke: (t) async => revoked.add(t),
       ),
-      book: () => mailBookOf(ledger, take),
+      book: () => book == null
+          ? mailBookOf(ledger, take)
+          : (captures: book, take: (heard) => take(ledger!, heard)),
       told: told.add,
       leaveShared: () => shared,
       clock: () => now,
@@ -209,6 +214,127 @@ void main() {
     expect(waiting(), unorderedEquals([0, 60]));
     expect(ledger!.captures.byId('m1.0')?.text, '消費彙整通知');
     expect(feed.problem, isNull);
+  });
+
+  test('one too large to come is told once, and the later ones come', () async {
+    gmail.mails = {
+      'm2': cathayMail([('9:05', 60)]),
+      'm1': AnswerTooLarge(5, Uri.https('gmail.googleapis.com')),
+    };
+    final feed = feedOf();
+    await feed.connect();
+    await feed.refresh(force: true);
+    expect(gmail.opened, ['m1', 'm2']);
+    expect(waiting(), unorderedEquals([0, 60]));
+    expect(ledger!.captures.byId('m1.0')?.text, '消費彙整通知');
+    expect((feed.problem, settings.readOn), (null, today));
+  });
+
+  test('one its reading breaks on is told once, and the later ones '
+      'come', () async {
+    settings
+      ..turnOn(day(2026, 12, 14))
+      ..openBillsWith(billPassword);
+    gmail
+      ..mails = {
+        'm': cathayMail([('9:05', 60)]),
+      }
+      ..bills = {'b2': billMail(const []), 'b1': billMail(billFile)};
+    final feed = feedOf(book: _NoCards(LedgerCaptures(ledger!)));
+    await feed.refresh();
+    await feed.refresh(force: true);
+    expect(gmail.opened, ['m', 'b1', 'b2']);
+    expect(
+      {for (final c in ledger!.captures.waiting) c.id: c.text},
+      {'m.0': null, 'b1.0': '電子帳單', 'b2.0': '國泰世華銀行信用卡2026年12月電子帳單'},
+    );
+    expect((feed.problem, settings.readOn), (null, today));
+  });
+
+  test('one Gmail fails to give holds up no other; it is asked for three '
+      'times, then told as unread', () async {
+    gmail.mails = {
+      'm3': cathayMail([('9:05', 60)]),
+      'm2': 500,
+      'm1': cathayMail([('9:06', 70)]),
+    };
+    final feed = feedOf();
+    await feed.connect();
+    expect(waiting(), unorderedEquals([70, 60]));
+    expect((feed.stuck, feed.problem), (true, 'Gmail 沒有給信，稍後再試'));
+    expect(settings.readOn, isNull);
+    await feed.refresh(force: true);
+    expect(feed.problem, isNotNull);
+    await feed.refresh(force: true);
+    expect(waiting(), unorderedEquals([70, 60, 0]));
+    expect(ledger!.captures.byId('m2.0')?.text, '消費彙整通知');
+    expect((feed.stuck, feed.problem), (false, null));
+    expect(settings.readOn, today);
+    await feed.refresh(force: true);
+    expect(gmail.opened, ['m1', 'm2', 'm3', 'm2', 'm2']);
+  });
+
+  test('when Gmail gives none of them, the run stops after three', () async {
+    gmail
+      ..mails = {for (var i = 9; i > 0; i--) 'm$i': 500}
+      ..invoices = {'i': 500};
+    final feed = feedOf();
+    await feed.connect();
+    expect(gmail.opened, ['m1', 'm2', 'm3']);
+    expect(feed.problem, 'Gmail 沒有給信，稍後再試');
+    expect(waiting(), isEmpty);
+  });
+
+  test('when Gmail is asked too often the run stops at once, and no mail is '
+      'blamed for it', () async {
+    gmail.mails = {
+      'm2': cathayMail([('9:05', 60)]),
+      'm1': 429,
+    };
+    final feed = feedOf();
+    for (var i = 0; i < 4; i++) {
+      await feed.connect();
+    }
+    expect(gmail.opened, ['m1', 'm1', 'm1', 'm1']);
+    expect(waiting(), isEmpty);
+    expect(feed.problem, 'Gmail 沒有給信，稍後再試');
+  });
+
+  test('one deleted since it was found is passed over', () async {
+    gmail.mails = {
+      'm2': cathayMail([('9:05', 60)]),
+      'm1': 404,
+    };
+    final feed = feedOf();
+    await feed.connect();
+    expect(waiting(), [60]);
+    expect(feed.problem, isNull);
+  });
+
+  test('one that ended the app three times as it was read is not read '
+      'again', () async {
+    gmail.mails = {
+      'm2': cathayMail([('9:05', 60)]),
+      'm1': cathayMail([('9:06', 70)]),
+    };
+    settings
+      ..tryMail('m1')
+      ..tryMail('m1');
+    final feed = feedOf();
+    await feed.connect();
+    expect(waiting(), unorderedEquals([70, 60]), reason: 'twice is not it');
+    expect(settings.triesOf('m1'), 0);
+    gmail.mails = {
+      'm3': cathayMail([('9:07', 80)]),
+      ...gmail.mails,
+    };
+    for (var i = 0; i < 3; i++) {
+      settings.tryMail('m3');
+    }
+    await feed.refresh(force: true);
+    expect(ledger!.captures.byId('m3.0')?.text, '消費彙整通知');
+    expect(settings.triesOf('m3'), 0);
+    expect(gmail.opened, ['m1', 'm2']);
   });
 
   test('not allowed, it is not turned on, and says so', () async {
@@ -487,6 +613,25 @@ void main() {
       expect(told, isEmpty);
     });
   });
+}
+
+/// A book that breaks as a bill is held against it.
+final class _NoCards implements CapturesBook {
+  const _NoCards(this._book);
+
+  final CapturesBook _book;
+
+  @override
+  List<Capture> get waiting => _book.waiting;
+
+  @override
+  List<Capture> get done => _book.done;
+
+  @override
+  DateTime get today => _book.today;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => throw StateError('broken');
 }
 
 /// A PDF of a page that unpacks to more than a mail's file may.

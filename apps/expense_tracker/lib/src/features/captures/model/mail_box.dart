@@ -37,8 +37,16 @@ enum MailProblem {
   /// Gmail refused or failed the request.
   refused,
 
-  /// One mail came in a form it should not have; the others may be read.
+  /// One mail came in a form it should not have, or is too large to come;
+  /// the others may be read.
   unreadable,
+
+  /// Gmail failed to give one mail: it may another time, and the others
+  /// now.
+  failed,
+
+  /// One mail was deleted for good since it was found.
+  gone,
 }
 
 /// A request to Gmail that failed: [detail] is what the app can say of it
@@ -146,6 +154,7 @@ final class MailBox {
           'fields': 'id,internalDate,payload',
         },
       ),
+      ofMail: true,
     );
     final page = json.object('payload');
     final at = _cameAt(json);
@@ -192,6 +201,7 @@ final class MailBox {
               '/attachments/${Uri.encodeComponent(apart)}',
           queryParameters: {'fields': 'data'},
         ),
+        ofMail: true,
       ),
     );
   }
@@ -265,8 +275,10 @@ final class MailBox {
       );
 
   /// Gmail's answer to [url]; asked once more with fresh access when
-  /// Google says the one held ran out. Never shows Google's screens.
-  Future<JsonFields> _get(Uri url) async {
+  /// Google says the one held ran out. Never shows Google's screens. What
+  /// is wrong with the one mail asked for ([ofMail]) is told apart from
+  /// what stops them all.
+  Future<JsonFields> _get(Uri url, {bool ofMail = false}) async {
     for (var attempt = 0; ; attempt++) {
       final token = await _access(interactive: false);
       if (token == null) throw const MailException(MailProblem.notAllowed);
@@ -277,31 +289,54 @@ final class MailBox {
           headers: {'authorization': 'Bearer $token'},
         );
       } on AnswerTooLarge catch (error) {
-        throw MailException(MailProblem.refused, ErrorLog.describe(error));
+        // Exception to error data: what went wrong, by its type alone.
+        throw MailException(
+          ofMail ? MailProblem.unreadable : MailProblem.refused,
+          ErrorLog.describe(error),
+        );
       } on RedirectRefused catch (error) {
         throw MailException(MailProblem.refused, ErrorLog.describe(error));
       } on IOException catch (error) {
         throw MailException(MailProblem.offline, ErrorLog.describe(error));
       } on TimeoutException catch (error) {
         throw MailException(MailProblem.offline, ErrorLog.describe(error));
+      } on FormatException catch (error) {
+        throw _garbled(error, ofMail: ofMail);
       }
       if (answer.status == 401 && attempt == 0) {
         await _letGo();
         continue;
       }
-      if (answer.status != 200) _refuse(answer.status, answer.body);
+      if (answer.status != 200) {
+        _refuse(answer.status, answer.body, ofMail: ofMail);
+      }
       try {
         return JsonFields.decode(answer.body);
       } on FormatException catch (error) {
-        // Its words can quote the body: the type alone.
-        throw MailException(MailProblem.refused, ErrorLog.describe(error));
+        throw _garbled(error, ofMail: ofMail);
       }
     }
   }
 
+  /// An answer that is not one of Gmail's: told by the type of [error]
+  /// alone, as its words can quote the body.
+  static MailException _garbled(
+    FormatException error, {
+    required bool ofMail,
+    // Exception to error data: what went wrong, by its type alone.
+  }) => MailException(
+    ofMail ? MailProblem.failed : MailProblem.refused,
+    ErrorLog.describe(error),
+  );
+
   /// Refuses a request Gmail answered with [status] and [body]: told as
   /// the status and the code of Google's reason, never its sentence.
-  static Never _refuse(int status, String body) {
+  static Never _refuse(int status, String body, {required bool ofMail}) {
+    final problem = switch (status) {
+      HttpStatus.notFound || HttpStatus.gone when ofMail => MailProblem.gone,
+      HttpStatus.badRequest || >= 500 when ofMail => MailProblem.failed,
+      _ => MailProblem.refused,
+    };
     final String reason;
     try {
       final errors = JsonFields.decode(body).object('error')?.objects('errors');
@@ -309,12 +344,12 @@ final class MailBox {
     } on FormatException {
       // Exception to error data: a body that is not JSON has no reason;
       // the status is a number of Gmail's.
-      throw MailException(MailProblem.refused, 'HTTP $status');
+      throw MailException(problem, 'HTTP $status');
     }
     // Exception to error data: the status, and a reason held to [_code],
     // one word of Google's own.
     throw MailException(
-      reason == _notTurnedOn ? MailProblem.notSetUp : MailProblem.refused,
+      reason == _notTurnedOn ? MailProblem.notSetUp : problem,
       'HTTP $status ${_code.hasMatch(reason) ? reason : ''}'.trim(),
     );
   }

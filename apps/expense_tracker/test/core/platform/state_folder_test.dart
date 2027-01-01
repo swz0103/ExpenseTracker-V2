@@ -117,7 +117,8 @@ void main() {
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
     // plan was first seen, whether Gmail is read and up to when, the
-    // last bill read and what the bills open with, whether purchases
+    // last bill read and what the bills open with, how often a mail was
+    // tried, whether purchases
     // heard of are booked by themselves, and 匯率's rates and how that
     // page was left, the exchange's days off of the next year, and whether
     // the app opens itself once an update is in.
@@ -135,6 +136,7 @@ void main() {
       'mailSince',
       'mailReadOn',
       'mailBill',
+      'mailTries',
       'billPassword',
       'bookSure',
       'rateDays',
