@@ -10,6 +10,22 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
+ * Opens a place the person chose with [open], given the mode, to hold what
+ * is written and nothing after it: the dialog may have given them a file
+ * that is there already, and since Android 10 "w" alone need not empty it.
+ * "wt" does; a place that does not know it is opened with "w".
+ */
+internal fun <T : Any> openEmptied(open: (mode: String) -> T?): T? {
+    val emptied = try {
+        open("wt")
+    } catch (e: Exception) {
+        // One that refuses the file as well, and not the mode alone, says so to "w".
+        null
+    }
+    return emptied ?: open("w")
+}
+
+/**
  * The app's private folders, and the system's save and open dialogs for
  * taking backups and files out and back in
  * (lib/src/app/android/file_adapter.dart).
@@ -40,7 +56,7 @@ class FilesHandler(private val activity: FragmentActivity) : ChannelHandler {
                 return@registerForActivityResult
             }
             offMain.answer(result, "export") {
-                val output = activity.contentResolver.openOutputStream(uri)
+                val output = openEmptied { activity.contentResolver.openOutputStream(uri, it) }
                     ?: throw IllegalStateException("The chosen place cannot be written.")
                 output.use { File(source).inputStream().use { input -> input.copyTo(it) } }
                 true
