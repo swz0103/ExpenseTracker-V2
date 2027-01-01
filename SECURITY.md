@@ -19,6 +19,8 @@
 | 帳本加密、解鎖、備份與還原、更新檔的下載與安裝 | 已被取得 root 的手機 |
 | 發行流程：簽章金鑰、GitHub Releases 上的檔案 | 使用者自己選來放備份的地方 |
 
+要擋誰、靠什麼擋、已知擋不住什麼，寫在[安全模型](docs/architecture/security-model.md)。
+
 ## 支援的版本
 
 只有 GitHub Releases 上最新的版本會收到修正；App 會提示更新。

@@ -220,6 +220,42 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 
 兩個都不影響發布：`publish` 先建草稿、檔案放齊才公開，清掉舊 release 時也不動標籤。設了第二項以後，公開的 release 漏放檔案就補不上，要發下一個版號。
 
+## 出事時
+
+先做到「不要更糟」，再修。停止發布最快的方法：GitHub 的 Actions › Android APK › 右上的選單 › Disable workflow。修好再打開；中間合併的 commit 不會補發，要有下一次合併才發布。
+
+| 情況 | 先做什麼 | 再做什麼 |
+| --- | --- | --- |
+| 新版閃退、數字算錯 | [讓前一版變回最新](#讓前一版變回最新) | 寫一個會重現的測試、修好，發**更高**的版號。不改已發布的檔案，不重用版號 |
+| 帳本打不開 | **不要解除安裝、不要清除資料** | 從「還原備份」用最近的一份還原；連 App 都打不開時，在電腦上用 `tooling/backup_reader/read_backup.py` 讀出備份 |
+| 備份說有損壞 | 按「還原其餘的」，或換前一份 | [備份檔的格式](architecture/backup-format.md#壞掉時)說明每一種壞法少了什麼 |
+| 簽章金鑰外洩 | 停止發布 | [換金鑰](#換金鑰)，用新金鑰發一版，並在 release 說明寫清楚 |
+| 四個 Secrets 不見了 | 停止發布 | 從[離線備份](#離線備份)解開，重新填進 `release-signing`。備份也沒有時，只能換一把不相干的金鑰：每個人都要先備份、解除安裝、裝新的、再還原 |
+| release、標籤或 main 被別人動過 | 停止發布；換掉 GitHub 的密碼，撤銷所有權杖與登入 | 用 `gh attestation verify` 核對每個 APK（[SECURITY.md](../SECURITY.md#驗證下載的-apk)），對不上的刪掉；金鑰可能被用過就當作外洩 |
+| 收盤價、匯率或中獎號碼抓不到 | 不急：App 用上次的數字並標日期，也可以手動輸入 | 看[來源](architecture/storage.md#外部資料)改了什麼，改 `infrastructure/market` 的讀法 |
+| 雲端硬碟或 Gmail 說沒有授權 | 改用手機資料夾備份 | 看 [Google Cloud 的設定](#google-cloud-的設定)：發布狀態、API 有沒有啟用、SHA-1 對不對 |
+| 有人回報安全漏洞 | 照 [SECURITY.md](../SECURITY.md) 回覆，不在公開的地方討論 | 在 GitHub 的 Security advisory 草稿裡修好、發新版，再公開 |
+
+### 讓前一版變回最新
+
+App 只看 GitHub 標成 Latest 的那個 release，所以還沒更新的手機不會再看到壞的那一版：
+
+1. 打開前一版的 release › Edit，勾「Set as the latest release」，儲存。
+2. 壞的那一版留著不刪：已經裝了它的手機還在用，下一版的版本號也要和它比。
+3. 已經更新的手機不會自己退回，要等修好的那一版；真的不能用時照[退回舊版](#退回舊版)做。
+
+### 接手時要有什麼
+
+程式與流程都在版本庫裡，下面這些不在：
+
+| 東西 | 在哪裡 | 少了會怎樣 |
+| --- | --- | --- |
+| 版本庫的管理權限 | GitHub | 改不了[分支保護](#分支保護)、Environment 與 Secrets |
+| 正式簽章的金鑰與密碼 | `release-signing` 的四個 Secrets，與[離線備份](#離線備份) | 手機上的 App 再也不能更新 |
+| Google Cloud 專案的擁有者權限 | Google Cloud Console | 雲端硬碟備份與從 Gmail 帶入修不了；另開專案看不到以前的備份 |
+
+第一天照[開發](development.md)把測試跑過一次，再讀[架構](architecture.md)、[安全模型](architecture/security-model.md)與這一頁。
+
 ## 上架 Google Play 前
 
 現在只發布側載版。下面是上架時要做的事；已預留的設定都**預設關閉**，不影響側載版。
