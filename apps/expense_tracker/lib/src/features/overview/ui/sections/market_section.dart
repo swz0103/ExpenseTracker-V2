@@ -240,10 +240,13 @@ class _MarketSectionState extends State<MarketSection> {
 
   /// Whether what [h] moved on the day over the rows is known: not before
   /// its first close, nor when its close is of an earlier day or was typed
-  /// by hand.
+  /// by hand, nor on a day no exchange told it
+  /// ([HoldingReader.moveTold]).
   bool _quoted(Holding h) {
     final market = widget.ledger.marketData;
-    return widget.ledger.holdings.hasQuote(h.code) &&
+    final holdings = widget.ledger.holdings;
+    return holdings.hasQuote(h.code) &&
+        holdings.moveTold(h.code) &&
         market.quotedOn != null &&
         market.olderQuote(h.code) == null &&
         !market.typedQuotes.contains(h.code);

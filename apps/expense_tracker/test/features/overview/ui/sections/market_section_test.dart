@@ -220,8 +220,12 @@ void main() {
   });
 
   testWidgets('a stock whose close is of an earlier day, or typed by hand, '
-      'has a dash for its move', (tester) async {
-    Ledger of({DateTime? older, Set<String> typed = const {}}) => Ledger(
+      'or whose move no exchange told, has a dash for it', (tester) async {
+    Ledger of({
+      DateTime? older,
+      Set<String> typed = const {},
+      bool told = true,
+    }) => Ledger(
       today: DateTime.utc(2026, 10, 20),
       accounts: const [],
       categories: [],
@@ -246,7 +250,7 @@ void main() {
       ],
       budgets: const [],
       recurring: const [],
-      moves: {'2330': 8, if (typed.isEmpty) '0050': 2},
+      moves: {'2330': 8, if (typed.isEmpty && told) '0050': 2},
       quotedOn: DateTime.utc(2026, 10, 17),
       quoteDays: {'0050': ?older},
       typedQuotes: typed,
@@ -255,6 +259,7 @@ void main() {
       (of(), 0, '10,000'),
       (of(older: DateTime.utc(2026, 9, 26)), 1, '8,000'),
       (of(typed: {'0050'}), 1, '8,000'),
+      (of(told: false), 1, '8,000'),
     ]) {
       await _showMarket(
         tester,

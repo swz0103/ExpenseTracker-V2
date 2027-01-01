@@ -139,17 +139,20 @@ class InvestHero extends StatelessWidget {
   }
 
   /// 10/8 +12,000 · +0.8%: the day of the closes and the book's move on
-  /// it, shrunk to the page with large text rather than cut short.
+  /// it, shrunk to the page with large text rather than cut short; a dash
+  /// when no stock's move on it is known, rather than a move of zero.
   Widget _day(DateTime quoted) {
     final day = book.reads.dayChange;
     final before = book.reads.worthBeforeDay;
+    final known = before != 0;
+    final moved = known
+        ? '${book.orDots(signed(day))} · ${book.percent(day, before)}'
+        : '—';
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Pill(
-        '${tradingDayWord(quoted, today: book.view.today)} '
-        '${book.orDots(signed(day))}'
-        '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
-        amount: day,
+        '${tradingDayWord(quoted, today: book.view.today)} $moved',
+        amount: known ? day : null,
         sense: AmountSense.market,
         hidden: book.view.amountsHidden,
         color: book.tone(day),

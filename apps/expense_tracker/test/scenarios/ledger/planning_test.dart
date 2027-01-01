@@ -161,6 +161,37 @@ void main() {
     expect(ledger.holdings.marketValue, 1020000);
   });
 
+  test('a stock whose move no exchange told is left out of the day, and one '
+      'that did not move is in it', () {
+    Ledger of(Map<String, double> moves) => Ledger(
+      today: DateTime.utc(2026, 12, 10),
+      accounts: const [],
+      categories: [],
+      entries: const [],
+      holdings: const [
+        Holding('2330', '台積電', shares: 10, price: 2110, cost: 1, change: 0),
+        Holding('2317', '鴻海', shares: 100, price: 200, cost: 900, change: 0),
+      ],
+      budgets: const [],
+      recurring: const [],
+      moves: moves,
+      quotedOn: DateTime.utc(2026, 12, 10),
+    );
+    // 2330 goes without its dividend: 2317 alone, up 2 to 200, is the
+    // day's: 200 of 19,800.
+    final without = of(const {'2317': 2});
+    expect(without.holdings.moveTold('2330'), isFalse);
+    expect(without.holdings.moveTold('2317'), isTrue);
+    expect(without.holdings.dayChange, 200);
+    expect(without.holdings.worthBeforeDay, 19800);
+    // It is not late: its close is of the day.
+    expect(without.holdings.lateCloses, 0);
+    // No move at all is a move of zero: 21,100 more the day before.
+    final flat = of(const {'2317': 2, '2330': 0});
+    expect(flat.holdings.moveTold('2330'), isTrue);
+    expect(flat.holdings.worthBeforeDay, 40900);
+  });
+
   test('items marked to book themselves are booked once, on their day', () {
     Recurring item(String id, int day, {bool auto = true}) => Recurring(
       id: id,

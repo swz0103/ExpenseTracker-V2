@@ -118,7 +118,8 @@ abstract interface class HoldingReader {
   int get dayChange;
 
   /// What the holdings of [dayChange] were worth before it, so what it is
-  /// a share of: without a stock whose kept close is older.
+  /// a share of: without a stock whose kept close is older, or whose move
+  /// is not told ([moveTold]).
   int get worthBeforeDay;
 
   /// How many stocks held still wait for their close of the latest
@@ -127,6 +128,12 @@ abstract interface class HoldingReader {
   /// than [doubtfulMoveKeptDays] older, as of a stock no longer traded: it
   /// waits for none.
   int get lateCloses;
+
+  /// Whether the move of [code] on the latest trading day is known. No
+  /// exchange tells one on the day a stock goes without its dividend, as
+  /// its price is then of something else than the day before's: no move
+  /// kept is not a move of zero.
+  bool moveTold(String code);
 
   /// Profit or loss of shares no longer held, of every stock
   /// ([Holding.realized]).
@@ -218,8 +225,9 @@ final class HoldingRepository implements HoldingReader {
   int get dayChange => all.fold(0, (sum, h) => sum + h.change);
 
   @override
-  int get worthBeforeDay =>
-      worthBefore(all.where((h) => _daysBehind(h.code) == null));
+  int get worthBeforeDay => worthBefore(
+    all.where((h) => _daysBehind(h.code) == null && moveTold(h.code)),
+  );
 
   @override
   int get lateCloses => [
@@ -228,6 +236,11 @@ final class HoldingRepository implements HoldingReader {
           when days <= doubtfulMoveKeptDays)
         h,
   ].length;
+
+  // A starting position may come with its change, as the demo book's do.
+  @override
+  bool moveTold(String code) =>
+      _moveOf(code) != null || (byCode(code)?.change ?? 0) != 0;
 
   @override
   int get realizedGain => every.fold(0, (sum, h) => sum + h.realized);

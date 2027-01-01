@@ -252,6 +252,10 @@ abstract final class ListWords {
   static String spokenPrice(String price) => '股價 $price';
   static const flat = '沒有漲跌';
 
+  /// Read for the dash of a day the exchanges tell no move of, as when a
+  /// stock goes without its dividend.
+  static const notCounted = '當日不計漲跌';
+
   /// Today's move while amounts are hidden: how far, not which way.
   static String moved(String size) => '漲跌 $size';
   static String spokenShares(String shares) => '$shares 股';

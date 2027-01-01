@@ -387,6 +387,12 @@ final class TrackedHoldingReader implements HoldingReader {
   }
 
   @override
+  bool moveTold(String code) {
+    _cache.noteReads(_topics);
+    return _inner.moveTold(code);
+  }
+
+  @override
   int get realizedGain {
     _cache.noteReads(_topics);
     return _inner.realizedGain;

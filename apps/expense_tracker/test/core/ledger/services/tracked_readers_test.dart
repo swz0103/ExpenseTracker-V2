@@ -140,6 +140,7 @@ void main() {
       'dayChange': (r) => r.dayChange,
       'worthBeforeDay': (r) => r.worthBeforeDay,
       'lateCloses': (r) => r.lateCloses,
+      'moveTold': (r) => r.moveTold('2330'),
       'realizedGain': (r) => r.realizedGain,
       'dividends': (r) => r.dividends,
     };

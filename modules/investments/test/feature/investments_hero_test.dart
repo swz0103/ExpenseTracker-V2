@@ -46,6 +46,20 @@ void main() {
     expect(find.text('1 檔尚未更新'), findsOneWidget);
   });
 
+  testWidgets('with no move told of any stock, the day has a dash, not 0', (
+    tester,
+  ) async {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('2330', '台積電', shares: 10, price: 2110, cost: 1, change: 0),
+      ],
+      quotedOn: DateTime.utc(2026, 10, 8),
+      untold: const {'2330'},
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
+    expect(find.text('10/8 —'), findsOneWidget);
+  });
+
   testWidgets('a stock held from before the book began leaves 年化 to the '
       'rest, and says so', (tester) async {
     final book = FakeInvestments(
