@@ -26,6 +26,17 @@ void main() {
     expect(month.lines, isEmpty);
   });
 
+  test('the categories the whole budget leaves out count in the month only '
+      'where there is no whole budget', () {
+    final entries = [spend('a', 300), spend('b', 200, category: '交通')];
+    BudgetMonth month(List<Budget> budgets) => _month(
+      FakeBook(entries: entries, budgets: budgets, outside: {'交通'}),
+      10,
+    );
+    expect(month(const [Budget(allSpending, 1000)]).spent, 300);
+    expect(month(const []).spent, 500);
+  });
+
   test('lines come the most used first; one that allows nothing is left '
       'out', () {
     final book = FakeBook(

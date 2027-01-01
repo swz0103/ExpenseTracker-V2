@@ -159,7 +159,11 @@ Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
   final last = written.asUtcMidnight.add(Duration(days: days - written.day));
   final daily = <int>[];
   for (var at = from; !at.isAfter(last); at = at.add(const Duration(days: 1))) {
-    daily.add(book.reportService.spentOn(at, asOf: at));
+    daily.add(
+      book.reportService.spentOn(at, asOf: at) -
+          // What the budget leaves out, as the month's figure does.
+          (hasBudget ? book.budgetService.leftOutOn(at) : 0),
+    );
   }
   int spentBy(DateTime on, DateTime asOf) =>
       countsOn(on, asOf) ? daily[on.difference(from).inDays] : 0;
@@ -245,7 +249,9 @@ Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
 
   // Each later day of the month, by its date: the month has spent by then
   // what it has today, and each day since as it counts once come.
-  var spent = book.reportService.expense(today.year, m);
+  final all = book.reportService.expense(today.year, m);
+  final figured = limits?.spent ?? all;
+  var spent = figured;
   final shown = face(written, spent);
   final ahead = <String, Object?>{};
   final start = written.asUtcMidnight;
@@ -258,7 +264,10 @@ Map<String, Object?> _monthFace(WidgetBook book, {required bool amounts}) {
     'v': _version,
     'month': YearMonth(today.year, m).toString(),
     'date': written.toString(),
-    'title': amounts ? WidgetWords.monthSpent(m) : WidgetWords.monthBudget(m),
+    // Not 支出 when the budget leaves some of it out: 總覽's says more.
+    'title': amounts && figured == all
+        ? WidgetWords.monthSpent(m)
+        : WidgetWords.monthBudget(m),
     'budget': amounts && hasBudget
         ? WidgetWords.budgetOf(groupDigits(allowance))
         : '',

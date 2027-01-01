@@ -12,6 +12,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import 'package:ledger_accounts/model.dart' show Category;
+import 'package:ledger_entries/rules.dart' show lineOf;
 
 import '../calc/budget_month.dart';
 import '../model/budget_book.dart';
@@ -154,7 +155,11 @@ class BudgetAddLimit extends StatelessWidget {
             const RuleHead(Words.category),
             CardGrid(columns: 4, gap: 8, [
               for (final c in categories)
-                _CategoryChoice(category: c, glyph: book.glyphOf(c.icon)),
+                _CategoryChoice(
+                  category: c,
+                  glyph: book.glyphOf(c.icon),
+                  onTap: () => Navigator.of(context).pop(c.name),
+                ),
             ]),
           ],
           if (tags.isNotEmpty) ...[
@@ -173,42 +178,135 @@ class BudgetAddLimit extends StatelessWidget {
   }
 }
 
-/// A category to give an allowance, as a square of its colour with its
-/// icon and name; a tap picks it.
+/// 哪些不算進總預算: the spending categories as squares, those left out
+/// solid; 完成 gives them back. One under a category left out goes with it.
+class BudgetLeaveOut extends StatefulWidget {
+  const BudgetLeaveOut({super.key, required this.book, required this.outside});
+
+  final BudgetsBook book;
+
+  /// The categories left out as the form has them.
+  final Set<String> outside;
+
+  @override
+  State<BudgetLeaveOut> createState() => _BudgetLeaveOutState();
+}
+
+class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
+  late final _outside = {...widget.outside};
+
+  /// Whether [name] sits under a category left out.
+  bool _goesAlong(String name) =>
+      lineOf(name, widget.book.reads.parentOf).skip(1).any(_outside.contains);
+
+  @override
+  Widget build(BuildContext context) {
+    final book = widget.book;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: Text(
+              BudgetWords.leaveOutTitle,
+              style: TextStyle(
+                fontSize: TextSize.heading,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s3),
+          CardGrid(columns: 4, gap: 8, [
+            for (final c in book.reads.spendingCategories)
+              _CategoryChoice(
+                category: c,
+                glyph: book.glyphOf(c.icon),
+                chosen: _outside.contains(c.name) || _goesAlong(c.name),
+                onTap: _goesAlong(c.name)
+                    ? null
+                    : () => setState(
+                        () => _outside.remove(c.name) || _outside.add(c.name),
+                      ),
+              ),
+          ]),
+          const SizedBox(height: Space.s4),
+          const Text(
+            BudgetWords.leaveOutHint,
+            textAlign: TextAlign.center,
+            style: mutedSmall,
+          ),
+          const SizedBox(height: Space.s4),
+          PanelButton(
+            Words.done,
+            color: AppColors.accent,
+            onTap: () => Navigator.of(context).pop(_outside),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A category to pick, as a square of its colour with its icon and name,
+/// solid when [chosen] among several.
 class _CategoryChoice extends StatelessWidget {
-  const _CategoryChoice({required this.category, required this.glyph});
+  const _CategoryChoice({
+    required this.category,
+    required this.glyph,
+    required this.onTap,
+    this.chosen,
+  });
 
   final Category category;
 
   /// The category's icon.
   final Glyph glyph;
+  final VoidCallback? onTap;
+
+  /// Whether it is picked, where several may be; null where a tap picks
+  /// one and closes.
+  final bool? chosen;
 
   @override
   Widget build(BuildContext context) {
-    return ColorCard(
-      color: shownColor(Color(category.color)),
+    final color = shownColor(Color(category.color));
+    final solid = chosen ?? false;
+    final card = ColorCard(
+      color: color,
+      ground: solid ? solidFill(color) : null,
       radius: Radii.large,
       label: category.name,
-      onTap: () => Navigator.of(context).pop(category.name),
+      onTap: onTap,
       padding: const EdgeInsets.symmetric(
         vertical: Space.s2,
         horizontal: Space.half,
       ),
       child: Column(
         children: [
-          GlyphIcon(glyph, size: 26, color: shownColor(Color(category.color))),
+          GlyphIcon(
+            glyph,
+            size: 26,
+            color: solid ? solidInk(color) : color,
+            tinted: !solid,
+          ),
           const SizedBox(height: Space.s2),
           WholeText(
             category.name,
             style: TextStyle(
               fontSize: TextSize.small,
               fontWeight: FontWeight.w700,
-              color: deepOf(shownColor(Color(category.color))),
+              color: solid ? solidInk(color) : deepOf(color),
             ),
           ),
         ],
       ),
     );
+    return chosen == null
+        ? card
+        : MergeSemantics(
+            child: Semantics(selected: solid, child: card),
+          );
   }
 }
 

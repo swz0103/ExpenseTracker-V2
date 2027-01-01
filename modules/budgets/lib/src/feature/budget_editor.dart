@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:ledger_budgets/src/model/words.dart';
 import 'package:design/sizes.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
 import 'package:ledger_accounts/model.dart' show Category;
@@ -22,6 +23,7 @@ import 'package:design/words/words.dart';
 
 import 'package:design/words/done_messages.dart';
 
+import 'budgets_month_picker.dart' show BudgetLeaveOut;
 import 'budgets_page.dart' show budgetMonthOf;
 
 /// Opens the form of [budget] as a bottom sheet, from its page showing
@@ -63,6 +65,9 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   late var _warning = widget.budget.warning;
   late var _carry = widget.budget.carry;
 
+  /// The categories the whole budget leaves out.
+  late var _outside = widget.book.reads.outside;
+
   /// The shares to choose from, the budget's own among them.
   late final _shares = Budget.warningChoicesWith(widget.budget.warning);
 
@@ -88,11 +93,14 @@ class _BudgetEditorState extends State<_BudgetEditor> {
     final today = book.reads.today;
     final month = widget.month;
     final current = month == YearMonth.of(today);
-    final used = budgetMonthOf(book, month).spentOn(widget.budget);
     // What the budget allows this month as set here, a carry in included:
     // what 預算管理's square holds the month against.
     // A month gone by keeps what it allowed, whatever is set here.
     final service = book.reads.service;
+    final total = BudgetScope.of(name) == BudgetScope.all;
+    final used = total
+        ? service.wholeSpending(month.year, month.month, outside: _outside)
+        : budgetMonthOf(book, month).spentOn(widget.budget);
     final allowed = current
         ? service.allowanceAsSet(
             widget.budget,
@@ -100,6 +108,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             month.month,
             limit: _limit,
             carry: _carry,
+            outside: _outside,
           )
         : service.allowance(widget.budget, month.year, month.month);
     final ink = deepOf(color);
@@ -108,7 +117,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
       changed:
           _limit != budget.limit ||
           _warning != budget.warning ||
-          _carry != budget.carry,
+          _carry != budget.carry ||
+          !setEquals(_outside, book.reads.outside),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Space.s5, 0, Space.s5, Space.s5),
         child: Column(
@@ -151,6 +161,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             _warningChoices(),
             const SizedBox(height: Space.s3),
             _carrySwitch(),
+            if (total) ...[const SizedBox(height: Space.s2), _leaveOut()],
             const SizedBox(height: Space.s4),
             Row(
               children: [
@@ -168,6 +179,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                         warning: _warning,
                         carry: _carry,
                       );
+                      if (total) book.reads.leaveOut(_outside);
                       EditGuard.close(context);
                     },
                   ),
@@ -208,6 +220,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 ),
               ),
               Text(switch (scope) {
+                BudgetScope.all when _outside.isNotEmpty =>
+                  BudgetWords.spendingBut([..._outside]),
                 BudgetScope.all => BudgetWords.allSpending,
                 BudgetScope.tag => BudgetWords.tagLimit,
                 BudgetScope.category => BudgetWords.categoryLimit,
@@ -320,6 +334,46 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         ),
       ],
     ],
+  );
+
+  /// The categories the whole budget leaves out; a tap picks them.
+  Widget _leaveOut() => ColorCard(
+    color: AppColors.faint,
+    amount: 0.15,
+    radius: Radii.large,
+    onTap: () async {
+      final picked = await showSheet<Set<String>>(
+        context,
+        (_) => BudgetLeaveOut(book: widget.book, outside: _outside),
+      );
+      if (picked != null && mounted) setState(() => _outside = picked);
+    },
+    padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                BudgetWords.leaveOut,
+                style: TextStyle(
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                _outside.isEmpty
+                    ? BudgetWords.leaveOutNone
+                    : BudgetWords.leftOut([..._outside]),
+                style: mutedSmall,
+              ),
+            ],
+          ),
+        ),
+        const GlyphIcon(Glyph.next, size: 16, color: AppColors.muted),
+      ],
+    ),
   );
 
   /// Whether what is left carries into the next month.

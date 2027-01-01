@@ -275,6 +275,7 @@ class _Main extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = book.reads.service;
+    final outside = book.reads.outside;
     final carried = service.carriedIn(whole, year, month);
     final (passed, days) = service.daysGone(year, month);
     final next = YearMonth(year, month).addMonths(1);
@@ -306,7 +307,11 @@ class _Main extends StatelessWidget {
                   text:
                       '${BudgetWords.ofTotal(book.money(total))}'
                       '${carried > 0 ? BudgetWords.withCarried(book.money(carried)) : ''}'
-                      '${current ? '' : BudgetWords.ended}',
+                      '${outside.isNotEmpty
+                          ? BudgetWords.without([...outside])
+                          : current
+                          ? ''
+                          : BudgetWords.ended}',
                 ),
               ],
             ),

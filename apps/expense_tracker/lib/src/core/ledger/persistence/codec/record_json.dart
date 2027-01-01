@@ -196,6 +196,7 @@ Map<String, Object?> categoryToJson(Category c, [CategoryRefs? refs]) => {
   ..._ref('parent', c.parent, refs),
   if (c.archived) 'archived': true,
   'place': ?c.place,
+  if (c.outsideBudget) 'outsideBudget': true,
 };
 
 /// The category [categoryToJson] wrote; one kept before ids has none, and
@@ -211,6 +212,7 @@ Category categoryFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
         parent: _refName(json, 'parent', refs),
         archived: json['archived'] == true,
         place: intOrNone(json['place']),
+        outsideBudget: json['outsideBudget'] == true,
       ),
     );
 

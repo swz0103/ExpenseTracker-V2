@@ -29,6 +29,10 @@ abstract interface class BudgetSpending {
   /// [allSpending]; a budget of nothing when none is set.
   Budget budgetFor(String category);
 
+  /// The categories whose spending, with that of the categories under
+  /// them, the whole budget leaves out.
+  Set<String> get outside;
+
   /// All spending of [year]/[month], as the reports count it.
   int expense(int year, int month);
 

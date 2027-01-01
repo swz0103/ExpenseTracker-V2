@@ -12,7 +12,12 @@ import 'package:ledger_entries/model/budget.dart';
 import '../support/fake_book.dart';
 import '../support/period.dart';
 
-FakeBook _book({List<Budget>? budgets, DateTime? today}) => FakeBook(
+FakeBook _book({
+  List<Budget>? budgets,
+  DateTime? today,
+  Set<String> outside = const {},
+}) => FakeBook(
+  outside: outside,
   today: today ?? DateTime.utc(2026, 10, 10),
   entries: [
     spend('a', 900),
@@ -41,6 +46,17 @@ Future<FakeNav> _show(WidgetTester tester, FakeBook book) async {
 }
 
 void main() {
+  testWidgets('what the whole budget leaves out is said by what is used, '
+      'and its own limit still counts it', (tester) async {
+    await _show(tester, _book(outside: {'飲食'}));
+    // September was all 飲食: its whole limit came over.
+    expect(
+      find.text('已用 300 / 6,000（含上月剩 3,000） · 不含飲食', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('飲食'), findsOneWidget);
+  });
+
   testWidgets('this month: the whole budget, its pace, and each limit the '
       'most used first', (tester) async {
     final nav = await _show(tester, _book());

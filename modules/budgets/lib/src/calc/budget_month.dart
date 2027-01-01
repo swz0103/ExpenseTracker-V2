@@ -21,8 +21,8 @@ enum BudgetScope {
       : category;
 }
 
-/// What 預算管理 shows for one month: all spending against the whole
-/// budget, and each category's and tag's budget, the most used first.
+/// What 預算管理 shows for one month: what the whole budget counts
+/// against it, and each category's and tag's budget, the most used first.
 final class BudgetMonth {
   BudgetMonth.of(this.month, {required this._book, required this._service});
 
@@ -33,8 +33,11 @@ final class BudgetMonth {
   int get _year => month.year;
   int get _month => month.month;
 
-  /// All spending of the month.
-  late final int spent = _book.expense(_year, _month);
+  /// What the whole budget counts of the month; with none, all its
+  /// spending.
+  late final int spent = total == 0
+      ? _book.expense(_year, _month)
+      : _service.wholeSpending(_year, _month);
 
   /// The budget for all spending; a limit of 0 when none is set.
   Budget get whole => _book.budgetFor(allSpending);
@@ -42,7 +45,7 @@ final class BudgetMonth {
   /// What the whole budget allows this month.
   late final int total = _service.allowance(whole, _year, _month);
 
-  /// Where all spending stands against [total]: within, near the whole
+  /// Where [spent] stands against [total]: within, near the whole
   /// budget's warning share, or over; null when it allows nothing
   /// ([BudgetService.wholeStatus]).
   late final BudgetStatus? status = _service.wholeStatus(_year, _month);

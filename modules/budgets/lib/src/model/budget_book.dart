@@ -26,6 +26,10 @@ abstract interface class BudgetBook implements BudgetSpending {
   /// [warning] and [carry] when given, else as they were.
   void setBudget(String category, int limit, {int? warning, bool? carry});
 
+  /// Leaves the spending under [categories], and no others, out of the
+  /// whole budget.
+  void leaveOut(Set<String> categories);
+
   /// Takes the budget on [category] away; what puts it back, or
   /// null when there was none.
   // Exception to undo rule: a declaration; the editor tells it with 復原.

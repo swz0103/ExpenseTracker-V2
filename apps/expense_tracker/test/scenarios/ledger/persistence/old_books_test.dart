@@ -316,6 +316,8 @@ void _fill(Ledger live) {
       Category('飲食', 'food', 0xFFD08B5B),
       Category('早餐', 'food', 0xFFD08B5B, parent: '飲食'),
       Category('居家', 'home', 0xFF5C9A83),
+      // Its spending is left out of the whole budget.
+      Category('定期定額', 'chartCandle', 0xFF5A6FA8, outsideBudget: true),
       Category('舊分類', 'other', 0xFF888888, archived: true),
       Category('薪水', 'salary', 0xFF2F7A65, income: true),
     ],
