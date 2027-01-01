@@ -12,14 +12,19 @@ import '../support/invoice_mail.dart';
 /// What a bank's mail is read as.
 void main() {
   const reader = MailReader.cathayMail;
-  MailDesk desk({CapturesBook? book, String? password}) => (
-    noteOf: (items, number) => [...items, '發票 $number'].join(' '),
-    inflate: zlib.decode,
-    billPassword: password,
-    book: book ?? FakeBook(),
-    onBill: (_) {},
-  );
-  List<Capture> purchasesIn(Mail mail) => reader.purchasesIn(mail, desk())!;
+  List<Capture>? readBy(
+    MailReader reader,
+    Mail mail, {
+    CapturesBook? book,
+    String? password,
+  }) => reader
+      .read(mail, (
+        noteOf: (items, number) => [...items, '發票 $number'].join(' '),
+        inflate: zlib.decode,
+        billPassword: password,
+      ))
+      ?.newIn(book ?? FakeBook());
+  List<Capture> purchasesIn(Mail mail) => readBy(reader, mail)!;
 
   test('國泰世華: every purchase of the day, each on its own card', () {
     final all = purchasesIn(
@@ -224,7 +229,7 @@ void main() {
   group('財政部: the e-invoices of the month', () {
     const ministry = MailReader.invoiceMail;
     List<Capture> invoicesIn(String file) =>
-        ministry.purchasesIn(invoiceMail(file), desk())!;
+        readBy(ministry, invoiceMail(file))!;
 
     test('each with its day, its shop and what was bought', () {
       final all = invoicesIn(
@@ -302,9 +307,11 @@ void main() {
 
     test('is asked about for what the book does not have, by its place', () {
       final book = FakeBook([], [written('e', day: 5)]);
-      final read = bank.purchasesIn(
+      final read = readBy(
+        bank,
         billMail(billPdf(pages)),
-        desk(book: book, password: 'A123456789'),
+        book: book,
+        password: 'A123456789',
       )!;
       expect((read.single.id, read.single.merchant), ('b1.1', '測試書店'));
       expect(read.single.sources, [const CaptureSource('b1.1', 'cathayBill')]);
@@ -312,7 +319,8 @@ void main() {
     });
 
     test('of more lines than are taken is told of by how many are left', () {
-      final read = bank.purchasesIn(
+      final read = readBy(
+        bank,
         billMail(
           billPdf(
             billPages([
@@ -320,7 +328,7 @@ void main() {
             ], total: '1'),
           ),
         ),
-        desk(password: 'A123456789'),
+        password: 'A123456789',
       )!;
       expect(read, hasLength(501));
       expect(read[499].amount, 500);
@@ -330,7 +338,7 @@ void main() {
     test('stays shut without its password', () {
       for (final password in [null, 'B123456789']) {
         expect(
-          bank.purchasesIn(billMail(billPdf(pages)), desk(password: password)),
+          readBy(bank, billMail(billPdf(pages)), password: password),
           isNull,
         );
       }
@@ -344,7 +352,7 @@ void main() {
         ], password: null),
       ]) {
         expect(
-          bank.purchasesIn(billMail(file), desk())!.single.text,
+          readBy(bank, billMail(file))!.single.text,
           '國泰世華銀行信用卡2026年12月電子帳單',
         );
       }

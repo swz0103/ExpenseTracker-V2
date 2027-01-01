@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:core/time/utc_days.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_captures/ledger_captures.dart'
     show Mail, MailHeader, senderOf, textOfPage;
 
@@ -127,15 +128,18 @@ final class MailBox {
   /// the latest first and [most] at most; those thrown away too, unless
   /// it says otherwise.
   Future<List<String>> find(String search) async {
-    final found = await _get(
-      _messages.replace(
-        queryParameters: {
-          'q': search,
-          'includeSpamTrash': 'true',
-          'maxResults': '$most',
-          'fields': 'messages(id)',
-        },
+    final found = _decoded(
+      await _get(
+        _messages.replace(
+          queryParameters: {
+            'q': search,
+            'includeSpamTrash': 'true',
+            'maxResults': '$most',
+            'fields': 'messages(id)',
+          },
+        ),
       ),
+      ofMail: false,
     );
     return [
       for (final m in found.objects('messages') ?? const <JsonFields>[])
@@ -144,18 +148,59 @@ final class MailBox {
   }
 
   /// The mail [id], with its own words; or, given how the name of a [file]
-  /// sent along ends, with that instead. None where it has none.
+  /// sent along ends, with that instead: asked for by itself unless it came
+  /// within, and none where it has none. Read off the UI's thread, as it
+  /// can be some MiB.
   Future<Mail> open(String id, {String? file}) async {
-    final json = await _get(
-      _messages.replace(
-        path: '${_messages.path}/${Uri.encodeComponent(id)}',
-        queryParameters: {
-          'format': 'full',
-          'fields': 'id,internalDate,payload',
-        },
+    final path = '${_messages.path}/${Uri.encodeComponent(id)}';
+    final (mail, :apart) = await _apart(_mailIn, (
+      id: id,
+      file: file,
+      body: await _get(
+        _messages.replace(
+          path: path,
+          queryParameters: {
+            'format': 'full',
+            'fields': 'id,internalDate,payload',
+          },
+        ),
+        ofMail: true,
       ),
-      ofMail: true,
+    ));
+    if (apart == null) return mail;
+    return mail.withFile(
+      await _apart(
+        _fileIn,
+        await _get(
+          _messages.replace(
+            path: '$path/attachments/${Uri.encodeComponent(apart)}',
+            queryParameters: {'fields': 'data'},
+          ),
+          ofMail: true,
+        ),
+      ),
     );
+  }
+
+  /// [read] of [answer] on a thread of its own. Whatever it breaks on, the
+  /// mail is one that cannot be read.
+  static Future<R> _apart<A, R>(R Function(A answer) read, A answer) async {
+    try {
+      return await compute(read, answer);
+    } on MailException {
+      rethrow;
+    } on Object catch (error) {
+      throw MailException(MailProblem.unreadable, ErrorLog.describe(error));
+    }
+  }
+
+  /// The mail Gmail's answer holds; `apart` is where its file is, when
+  /// that is to be asked for by itself.
+  static (Mail, {String? apart}) _mailIn(
+    ({String id, String? file, String body}) answer,
+  ) {
+    final (:id, :file, :body) = answer;
+    final json = _decoded(body, ofMail: true);
     final page = json.object('payload');
     final at = _cameAt(json);
     if (page == null) {
@@ -166,51 +211,49 @@ final class MailBox {
     }
     final headers = _headersOf(page);
     final sender = senderOf(headers);
-    return Mail(
-      id: id,
-      from: sender.address,
-      verified: sender.verified,
-      at: dayOf(at).add(Duration(hours: at.hour, minutes: at.minute)),
-      subject:
-          headers
-              .where((h) => h.name.toLowerCase() == 'subject')
+    final sent = file == null
+        ? null
+        : _partsOf(page, files: true)
+              .where(
+                (p) => (p.text('filename') ?? '').toLowerCase().endsWith(file),
+              )
               .firstOrNull
-              ?.value ??
-          '',
-      text: file == null ? _wordsOf(page) : '',
-      file: file == null ? const [] : await _fileOf(id, page, file),
-    );
-  }
-
-  /// The file sent along with the mail [id] whose name ends in [end], the
-  /// [payload] of which names it: asked for by itself unless it came
-  /// within.
-  Future<Uint8List> _fileOf(String id, JsonFields payload, String end) async {
-    final file = _everyPart(payload)
-        .where((p) => (p.text('filename') ?? '').toLowerCase().endsWith(end))
-        .firstOrNull;
-    if (file == null) return Uint8List(0);
-    final body = file.object('body');
-    final apart = body?.text('attachmentId');
-    if (apart == null) return _bytesOf(body);
-    return _bytesOf(
-      await _get(
-        _messages.replace(
-          path:
-              '${_messages.path}/${Uri.encodeComponent(id)}'
-              '/attachments/${Uri.encodeComponent(apart)}',
-          queryParameters: {'fields': 'data'},
-        ),
-        ofMail: true,
+              ?.object('body');
+    final apart = sent?.text('attachmentId');
+    return (
+      Mail(
+        id: id,
+        from: sender.address,
+        verified: sender.verified,
+        at: dayOf(at).add(Duration(hours: at.hour, minutes: at.minute)),
+        subject:
+            headers
+                .where((h) => h.name.toLowerCase() == 'subject')
+                .firstOrNull
+                ?.value ??
+            '',
+        text: file == null ? _wordsOf(page) : '',
+        file: apart == null ? _bytesOf(sent) : const [],
       ),
+      apart: apart,
     );
   }
 
-  static Iterable<JsonFields> _everyPart(JsonFields part) sync* {
-    yield part;
-    for (final inner in part.objects('parts') ?? const <JsonFields>[]) {
-      yield* _everyPart(inner);
+  static Uint8List _fileIn(String body) =>
+      _bytesOf(_decoded(body, ofMail: true));
+
+  /// [payload] and every part within it, in the order they stand; of the
+  /// [files] sent along none, nor what is in them, unless asked for.
+  static List<JsonFields> _partsOf(JsonFields payload, {bool files = false}) {
+    final parts = <JsonFields>[];
+    final left = [payload];
+    while (left.isNotEmpty) {
+      final part = left.removeLast();
+      if (!files && (part.text('filename') ?? '').isNotEmpty) continue;
+      parts.add(part);
+      left.addAll((part.objects('parts') ?? const <JsonFields>[]).reversed);
     }
+    return parts;
   }
 
   /// When the mail [json] came. Gmail writes the milliseconds as words,
@@ -236,22 +279,13 @@ final class MailBox {
   /// What the mail says: its plain words, or, where its sender gave none,
   /// those of its page.
   static String _wordsOf(JsonFields payload) {
-    final parts = _partsOf(payload).toList();
+    final parts = _partsOf(payload);
     String? of(String type) => parts
         .where((p) => p.text('mimeType')?.toLowerCase() == type)
         .map((p) => _body(p.object('body')))
         .where((words) => words.trim().isNotEmpty)
         .firstOrNull;
     return of('text/plain')?.trim() ?? textOfPage(of('text/html') ?? '');
-  }
-
-  /// [part] and every part within it, but for files sent along.
-  static Iterable<JsonFields> _partsOf(JsonFields part) sync* {
-    if ((part.text('filename') ?? '').isNotEmpty) return;
-    yield part;
-    for (final inner in part.objects('parts') ?? const <JsonFields>[]) {
-      yield* _partsOf(inner);
-    }
   }
 
   /// The words in the [body] of a part. Gmail hands a mail's own over in
@@ -278,7 +312,7 @@ final class MailBox {
   /// Google says the one held ran out. Never shows Google's screens. What
   /// is wrong with the one mail asked for ([ofMail]) is told apart from
   /// what stops them all.
-  Future<JsonFields> _get(Uri url, {bool ofMail = false}) async {
+  Future<String> _get(Uri url, {bool ofMail = false}) async {
     for (var attempt = 0; ; attempt++) {
       final token = await _access(interactive: false);
       if (token == null) throw const MailException(MailProblem.notAllowed);
@@ -310,11 +344,15 @@ final class MailBox {
       if (answer.status != 200) {
         _refuse(answer.status, answer.body, ofMail: ofMail);
       }
-      try {
-        return JsonFields.decode(answer.body);
-      } on FormatException catch (error) {
-        throw _garbled(error, ofMail: ofMail);
-      }
+      return answer.body;
+    }
+  }
+
+  static JsonFields _decoded(String body, {required bool ofMail}) {
+    try {
+      return JsonFields.decode(body);
+    } on FormatException catch (error) {
+      throw _garbled(error, ofMail: ofMail);
     }
   }
 

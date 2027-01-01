@@ -337,6 +337,23 @@ void main() {
     expect(gmail.opened, ['m1', 'm2']);
   });
 
+  test('the screen goes on while a long mail is read', () async {
+    gmail.mails = {
+      'm': cathayMail([('9:05', 60)], shop: '<p>早餐店</p>' * 150000),
+    };
+    final feed = feedOf();
+    var drawn = 0;
+    final frames = Timer.periodic(
+      const Duration(milliseconds: 1),
+      (_) => drawn++,
+    );
+    addTearDown(frames.cancel);
+    await feed.connect();
+    expect(ledger!.captures.waiting, hasLength(1));
+    // Read on the screen's thread, it is drawn between its steps alone.
+    expect(drawn, greaterThan(30));
+  });
+
   test('not allowed, it is not turned on, and says so', () async {
     token = null;
     final feed = feedOf();

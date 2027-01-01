@@ -29,24 +29,24 @@ void hearDemoNotices(Ledger ledger) {
   ledger.captureCommands
     ..hear(notices.map(captureFrom))
     ..hear(
-      MailReader.invoiceMail.purchasesIn(
-        Mail(
-          id: 'demo-mail',
-          from: '',
-          at: DateTime.utc(2026, 10, 2, 10),
-          subject: '',
-          verified: true,
-          file: utf8.encode(DemoInvoiceMailWords.file()),
-        ),
-        (
-          noteOf: invoiceNote,
-          // No bill is among them.
-          inflate: (packed) => packed,
-          billPassword: null,
-          onBill: (_) {},
-          book: LedgerCaptures(ledger),
-        ),
-      )!,
+      MailReader.invoiceMail
+          .read(
+            Mail(
+              id: 'demo-mail',
+              from: '',
+              at: DateTime.utc(2026, 10, 2, 10),
+              subject: '',
+              verified: true,
+              file: utf8.encode(DemoInvoiceMailWords.file()),
+            ),
+            (
+              noteOf: invoiceNote,
+              // No bill is among them.
+              inflate: (packed) => packed,
+              billPassword: null,
+            ),
+          )!
+          .newIn(LedgerCaptures(ledger)),
     )
     ..ignore([notices.last.id]);
 }

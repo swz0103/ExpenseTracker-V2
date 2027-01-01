@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show invoiceNote;
@@ -268,7 +269,7 @@ final class MailFeed extends SyncJob implements MailAccess {
     _settings.tryMail(id);
     await _settings.saved;
     try {
-      return _read(reader, mail, captures);
+      return await _read(reader, mail, captures);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(label, error, stack);
       return unread;
@@ -277,21 +278,35 @@ final class MailFeed extends SyncJob implements MailAccess {
     }
   }
 
-  List<Capture>? _read(MailReader reader, Mail mail, CapturesBook captures) {
+  Future<List<Capture>?> _read(
+    MailReader reader,
+    Mail mail,
+    CapturesBook captures,
+  ) async {
     if (!reader.reads(mail)) return const [];
-    final told = reader.purchasesIn(mail, (
-      noteOf: invoiceNote,
-      inflate: unpacked,
-      billPassword: _settings.billPassword,
-      book: captures,
-      onBill: (found) => _billFound = found,
+    final read = await compute(_readApart, (
+      reader,
+      mail,
+      _settings.billPassword,
     ));
-    if (told == null) {
+    if (read == null) {
       // Asked for again, not tried again.
       _settings.openBillsWith(null);
       _billWrong = true;
+      return null;
     }
-    return told;
+    return read.newIn(captures, onBill: (found) => _billFound = found);
+  }
+
+  /// What a mail tells of, on a thread of its own: a page or a file can be
+  /// made to take a while.
+  static MailRead? _readApart((MailReader, Mail, String? password) asked) {
+    final (reader, mail, password) = asked;
+    return reader.read(mail, (
+      noteOf: invoiceNote,
+      inflate: unpacked,
+      billPassword: password,
+    ));
   }
 
   /// The day [reader]'s mails are looked for from on [today]: the day
