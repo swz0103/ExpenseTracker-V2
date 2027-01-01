@@ -4,6 +4,12 @@ import 'package:test/test.dart';
 /// A close or rate more than ten times away from the last one kept
 /// is doubted.
 void main() {
+  /// A figure doubted on 12/14, and the two days it may be looked at on.
+  DoubtedFigure doubted(double figure) =>
+      (figure: figure, day: DateTime.utc(2026, 12, 14));
+  final sameDay = DateTime.utc(2026, 12, 14);
+  final nextDay = DateTime.utc(2026, 12, 15);
+
   test('within ten times either way is taken', () {
     expect(doubtfulMoveFactor, 10);
     // 1,000 × 10 = 10,000 and 1,000 ÷ 10 = 100: the edges are taken.
@@ -64,7 +70,8 @@ void main() {
           kept: 1000,
           fetched: 5000,
           reshapedBy: 20,
-          doubtedBefore: 5000,
+          doubtedBefore: doubted(5000),
+          on: nextDay,
         ),
         isTrue,
       );
@@ -86,13 +93,45 @@ void main() {
       expect(takesFetched(kept: null, fetched: 50, reshapedBy: 20), isTrue);
     });
 
-    test('a split of one for ten then a 5% fall: taken the second time', () {
+    test('a split of one for ten then a 5% fall: taken on the second '
+        'day', () {
       // 1,000 / 10 = 100, less 5% = 95: 1,000 / 95 = 10.5 times, doubted.
-      expect(takesFetched(kept: 1000, fetched: 95), isFalse);
-      // Fetched again at 96: |96 - 95| = 1 <= 95 x 0.1 = 9.5, agreed.
-      expect(takesFetched(kept: 1000, fetched: 96, doubtedBefore: 95), isTrue);
-      // The same close fetched again agrees too.
-      expect(takesFetched(kept: 1000, fetched: 95, doubtedBefore: 95), isTrue);
+      expect(takesFetched(kept: 1000, fetched: 95, on: sameDay), isFalse);
+      bool again(double fetched, DateTime? on) => takesFetched(
+        kept: 1000,
+        fetched: fetched,
+        doubtedBefore: doubted(95),
+        on: on,
+      );
+      // The next day at 96: |96 - 95| = 1 <= 95 x 0.1 = 9.5, agreed; the
+      // same figure agrees too.
+      expect(again(96, nextDay), isTrue);
+      expect(again(95, nextDay), isTrue);
+      // One for twenty-two: 1,000 / 22 = 45.45, then 46 the next day.
+      expect(
+        takesFetched(
+          kept: 1000,
+          fetched: 46,
+          doubtedBefore: doubted(45.45),
+          on: nextDay,
+        ),
+        isTrue,
+      );
+    });
+
+    test('the same day looked at again is no second figure', () {
+      bool again(double fetched, DateTime? on) => takesFetched(
+        kept: 1000,
+        fetched: fetched,
+        doubtedBefore: doubted(10),
+        on: on,
+      );
+      // 1,000 written two places short, in the list read twice.
+      expect(again(10, sameDay), isFalse);
+      // A figure of a day not known vouches for nothing either.
+      expect(again(10, null), isFalse);
+      // The sound close of the same day is taken as ever.
+      expect(again(1010, sameDay), isTrue);
     });
 
     test('after a long gap the kept figure gives way', () {
@@ -106,14 +145,24 @@ void main() {
       expect(takesFetched(kept: 1000, fetched: 100000), isFalse);
       // Then the true close, near the kept one: taken as ever.
       expect(
-        takesFetched(kept: 1000, fetched: 1010, doubtedBefore: 100000),
+        takesFetched(
+          kept: 1000,
+          fetched: 1010,
+          doubtedBefore: doubted(100000),
+          on: nextDay,
+        ),
         isTrue,
       );
       // Two garbled figures that disagree: 100,000 then 1,000,000 is
       // |1,000,000 - 100,000| = 900,000 > 100,000 x 0.1 = 10,000.
       expect(agreeingFetchesBand, 0.1);
       expect(
-        takesFetched(kept: 1000, fetched: 1000000, doubtedBefore: 100000),
+        takesFetched(
+          kept: 1000,
+          fetched: 1000000,
+          doubtedBefore: doubted(100000),
+          on: nextDay,
+        ),
         isFalse,
       );
       // No price is taken whatever the reason.
@@ -127,7 +176,12 @@ void main() {
         isFalse,
       );
       expect(
-        takesFetched(kept: 1000, fetched: 20, doubtedBefore: double.nan),
+        takesFetched(
+          kept: 1000,
+          fetched: 20,
+          doubtedBefore: doubted(double.nan),
+          on: nextDay,
+        ),
         isFalse,
       );
     });

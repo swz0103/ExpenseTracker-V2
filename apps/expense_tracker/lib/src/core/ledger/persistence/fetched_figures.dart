@@ -122,7 +122,8 @@ final class FetchedCloses {
       kept: against.figure,
       fetched: price,
       keptDaysAgo: _daysAgo(against.on, day),
-      doubtedBefore: _doubts[code]?.figure,
+      doubtedBefore: _doubts[code],
+      on: day,
       reshapedBy: _reshapedBy(code, against.sharesAfter),
     );
   }
@@ -205,8 +206,8 @@ final class FetchedCloses {
 /// the middle one.
 ///
 /// A rate too far from the one kept is doubted unless there is reason to
-/// take it (found again, or the one kept old): the one kept stays, and
-/// the doubted one is kept to weigh the next fetch by.
+/// take it (found again on another day, or the one kept old): the one kept
+/// stays, and the doubted one is kept to weigh the next fetch by.
 final class FetchedRates {
   FetchedRates(this._kept, this._board) {
     final quoted = {
@@ -293,7 +294,8 @@ final class FetchedRates {
         kept: against.figure,
         fetched: rate,
         keptDaysAgo: _daysAgo(against.on, _boardDay),
-        doubtedBefore: held[code]?.figure,
+        doubtedBefore: held[code],
+        on: _boardDay,
       )) {
         taken[code] = rate;
         held.remove(code);
