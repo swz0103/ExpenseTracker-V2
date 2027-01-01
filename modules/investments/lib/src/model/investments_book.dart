@@ -22,6 +22,13 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// The holdings' change in value on their last trading day.
   int get dayChange;
 
+  /// What the holdings [dayChange] is of were worth before it.
+  int get worthBeforeDay;
+
+  /// How many stocks held still wait for their close of that day, and are
+  /// in neither.
+  int get lateCloses;
+
   /// Profit or loss of shares no longer held, of every stock.
   int get realizedGain;
 

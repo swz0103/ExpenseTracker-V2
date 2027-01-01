@@ -6,6 +6,7 @@ import 'package:vault/backup_security.dart' show DeviceKeyWrapper;
 import '../core/diagnostics/error_log.dart';
 import '../core/diagnostics/error_steps.dart';
 import '../core/platform/background_plan.dart';
+import '../core/platform/board_asked.dart';
 import '../core/platform/memory_keystore.dart';
 import '../core/platform/preferences.dart';
 import '../core/platform/saved_state.dart';
@@ -39,6 +40,7 @@ final class SavedChoices {
       accounts = AccountSettings(),
       lottery = LotteryNumbers(),
       holidays = HolidaysKept(),
+      boardAsked = BoardAsked(),
       rates = RatesKept(),
       mail = MailSettings(),
       captures = CaptureSettings();
@@ -71,6 +73,9 @@ final class SavedChoices {
   /// The exchange's days off of the years downloaded.
   final HolidaysKept holidays;
 
+  /// The stocks the quote board answered for since the last session.
+  final BoardAsked boardAsked;
+
   /// The latest rates of 匯率, and how that page was left.
   final RatesKept rates;
 
@@ -91,6 +96,7 @@ final class SavedChoices {
     accounts,
     lottery,
     holidays,
+    boardAsked,
     rates,
     mail,
     captures,
@@ -108,6 +114,7 @@ final class SavedChoices {
     AccountSettings.savedAs,
     LotteryNumbers.savedAs,
     HolidaysKept.savedAs,
+    BoardAsked.savedAs,
     RatesKept.savedAs,
     MailSettings.savedAs,
     CaptureSettings.savedAs,

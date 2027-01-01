@@ -232,6 +232,13 @@ final class FakeInvestments implements InvestmentsBook {
   int get dayChange => holdings.fold(0, (sum, h) => sum + h.change);
 
   @override
+  int get worthBeforeDay =>
+      worthBefore(holdings.where((h) => !olderDays.containsKey(h.code)));
+
+  @override
+  int get lateCloses => olderDays.length;
+
+  @override
   int get realizedGain => holdings.fold(0, (sum, h) => sum + h.realized);
 
   @override

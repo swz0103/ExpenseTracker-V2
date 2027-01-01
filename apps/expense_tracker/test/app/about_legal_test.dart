@@ -114,10 +114,9 @@ void main() {
   });
 
   test('the summary says a code is sent on its own '
-      'when its close is missing, not only from its chart', () {
+      'when the lists lack its close, not only from its chart', () {
     final market = PrivacyItem.prices.told.join();
-    expect(market, contains('抓不到收盤價'));
-    expect(market, contains('代號'));
+    expect(market, contains('清單還沒有當天的收盤價時，會帶著那幾檔的代號'));
     expect(market, contains('有外幣帳戶時'));
     // 匯率's own requests: only a currency's 走勢 says which one.
     expect(market, contains('點進某個幣別的走勢時，會帶著那個幣別'));

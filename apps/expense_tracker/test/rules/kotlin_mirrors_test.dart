@@ -153,6 +153,9 @@ void main() {
       'reads it', () {
     final worker = read('$main/MarketWorker.kt');
     expect(whole(valueOf(worker, 'LIMIT')), marketResponseLimit);
+    // A list is judged by its day, in as much of its start as the app
+    // reads.
+    expect(whole(valueOf(worker, 'START')), listStartBytes);
     // In bytes, as the app counts it: the one capped
     // reader of the native side, on the body's bytes, not its characters.
     expect(body(worker, 'fun readCapped('), contains('InputStream'));

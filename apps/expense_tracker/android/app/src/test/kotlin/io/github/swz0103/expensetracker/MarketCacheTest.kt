@@ -41,7 +41,7 @@ class MarketCacheTest {
             ),
             MarketCache.entry(line),
         )
-        // The bank's rates: three hours (10,800,000 ms), no checkpoints.
+        // The rates: six hours (21,600,000 ms), no checkpoints.
         assertEquals(
             MarketCache.Entry("fx", "https://api.frankfurter.dev/x", 21_600_000L),
             MarketCache.entry("fx\thttps://api.frankfurter.dev/x\t21600000\t"),
@@ -68,6 +68,78 @@ class MarketCacheTest {
         assertFalse(entry.stale(close, close + hour))
         // A clock set back: unknown, fetched.
         assertTrue(entry.stale(close + hour, close))
+    }
+
+    @Test
+    fun theSessionsAreReadFromTheAppsLine() {
+        // An hour (3,600,000 ms), and the sessions of 2026-11-16 and 17.
+        val line = "twse\thttps://openapi.twse.com.tw/x\t3600000\t1794810600000,1794897000000\t1151116,1151117"
+        assertEquals(
+            MarketCache.Entry(
+                "twse",
+                "https://openapi.twse.com.tw/x",
+                3_600_000L,
+                listOf(1_794_810_600_000L, 1_794_897_000_000L),
+                listOf(1_151_116, 1_151_117),
+            ),
+            MarketCache.entry(line),
+        )
+        // A day that is no number, or not one for each session.
+        assertNull(MarketCache.entry("twse\thttps://openapi.twse.com.tw/x\t3600000\t1,2\t1151116,x"))
+        assertNull(MarketCache.entry("twse\thttps://openapi.twse.com.tw/x\t3600000\t1,2\t1151116"))
+    }
+
+    @Test
+    fun aDayListIsStaleByItsDayNotByWhenItWasFetched() {
+        // Monday's and Tuesday's sessions; the copy is an hour's at most
+        // while it lacks the last one.
+        val monday = 1_151_116
+        val entry = MarketCache.Entry(
+            "twse",
+            "https://openapi.twse.com.tw/x",
+            hour,
+            listOf(close, close + 24 * hour),
+            listOf(monday, monday + 1),
+        )
+        // Fetched at 15:30 and still of Friday: kept an hour, then asked
+        // for at every run, through the night and the next morning.
+        assertFalse(entry.stale(close + hour, close + hour + hour / 2, monday - 3))
+        assertTrue(entry.stale(close + hour, close + 2 * hour, monday - 3))
+        assertTrue(entry.stale(close + 8 * hour, close + 15 * hour, monday - 3))
+        // Monday's own, out at 05:20: the latest until Tuesday's close,
+        // however old the copy is.
+        assertFalse(entry.stale(close + 15 * hour, close + 23 * hour, monday))
+        assertFalse(entry.stale(close, close + 24 * hour - 1, monday))
+        // From Tuesday's close on it is a day behind.
+        assertTrue(entry.stale(close + 15 * hour, close + 24 * hour, monday))
+        // No day in it (a page that is no list): by its age.
+        assertFalse(entry.stale(close, close + hour - 1, null))
+        assertTrue(entry.stale(close, close + hour, null))
+        // None kept, and a clock set back: fetched.
+        assertTrue(entry.stale(null, close, null))
+        assertTrue(entry.stale(close + hour, close, monday))
+        // Before the first session told of (a clock set back): by its age.
+        assertTrue(entry.stale(close - 3 * hour, close - hour, monday))
+    }
+
+    @Test
+    fun theDayOfAListIsItsFirstRows() {
+        assertEquals(1_151_231, MarketCache.dayOf("[\n{\"Date\":\"1151231\",\"Code\":\"00400A\",\"Name\":\"主動"))
+        assertEquals(1_160_104, MarketCache.dayOf("[{\"Date\" : \"1160104\"}]"))
+        assertNull(MarketCache.dayOf("[]"))
+        assertNull(MarketCache.dayOf("<html>"))
+        assertNull(MarketCache.dayOf("{\"Date\":\"2026\"}"))
+        val file = java.io.File.createTempFile("list", ".txt")
+        try {
+            file.writeText("[{\"Date\":\"1151231\"}," + "x".repeat(10_000))
+            assertEquals(1_151_231, MarketCache.dayIn(file))
+            // A day past the start is not looked for.
+            file.writeText("x".repeat(MarketCache.START) + "{\"Date\":\"1151231\"}")
+            assertNull(MarketCache.dayIn(file))
+        } finally {
+            file.delete()
+        }
+        assertNull(MarketCache.dayIn(file))
     }
 
     @Test

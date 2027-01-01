@@ -12,6 +12,7 @@ import '../models/models.dart';
 import 'codec/market_days.dart';
 import 'fetched_figures.dart';
 import 'rate_board_note.dart';
+import '../app_holidays.dart';
 import '../../diagnostics/error_log.dart';
 import '../../diagnostics/error_steps.dart';
 
@@ -27,6 +28,22 @@ Market readMarketRows(List<StoredRow>? rows) => readMarket(
       ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
 );
 
+/// Remembers which stocks the quote board has answered for since a session
+/// ended: each is asked for once a session, though the board had no close
+/// of it, as when a session was called off or a stock was not traded.
+abstract interface class BoardAnswers {
+  /// Whether the board has answered for [code] since [session] ended.
+  bool has(String code, BusinessDate session);
+
+  /// Notes that the board answered for [codes] after [session]; those of
+  /// an earlier one are let go of.
+  void answered(Iterable<String> codes, BusinessDate session);
+}
+
+/// What the day lists have of a stock: its close, null for none, and
+/// whether a list could not be had.
+typedef _Found = ({StockClose? close, bool failed});
+
 /// Keeps the market rows up to date: fetches the exchanges'
 /// closes and the day's exchange rates through the gateway, weighs each figure
 /// against the one kept, and writes what it takes into the
@@ -39,6 +56,7 @@ final class MarketSync {
     this._gateway, {
     required this._whenQuiet,
     required this._clock,
+    this._answers,
   });
 
   final EncryptedDatabase _store;
@@ -48,6 +66,10 @@ final class MarketSync {
   /// source's).
   final Future<T> Function<T>(FutureOr<T> Function() then) _whenQuiet;
   final Clock _clock;
+
+  /// The stocks the quote board answered for since the last session; none
+  /// remembered without one, and each asked for at every refresh.
+  final BoardAnswers? _answers;
 
   DateTime _today() => _clock.today().asUtcMidnight;
 
@@ -155,11 +177,11 @@ final class MarketSync {
   /// rate kept stays.
   List<String> doubtfulRates = const [];
 
-  /// The latest close of [code] from [gateway], TWSE first, or null when
-  /// none is found; [prices] are the closes kept from before. `failed`
-  /// when an exchange's list could not be had, rather than having
-  /// no close of it.
-  Future<({StockClose? close, bool failed})> _closeOf(
+  /// The close of [code] in the exchanges' day lists of [gateway], TWSE's
+  /// first, or null when neither has one; [prices] are the closes kept
+  /// from before. `failed` when an exchange's list could not be had,
+  /// rather than having no close of it.
+  Future<_Found> _listedCloseOf(
     MarketDataGateway gateway,
     String code,
     Map<String, double> prices,
@@ -177,24 +199,58 @@ final class MarketSync {
         final fallback = await gateway.listedHistoryClose(code);
         if (fallback.value != null) result = fallback;
       }
-      // Still no close, or only an old one: TWSE's quote board, the
-      // second layer. A close it gives over an exchange's is taken only
-      // when newer and near it ([boardAgrees]); the doubt rules then
-      // weigh it against the one kept like any other.
-      if (result.value == null || result.state == MarketState.stale) {
-        final board = await gateway.misClose(code);
-        final official = result.value;
-        final live = board.value;
-        if (live != null && (official == null || boardAgrees(live, official))) {
-          result = board;
-        }
-      }
-      return (close: result.value, failed: result.value == null && failed);
+      return (close: result.value, failed: failed);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
       return (close: null, failed: true);
     }
   }
+
+  /// The quote board's closes of the stocks of [found] that neither the
+  /// day lists nor the [days] kept have a close of [session] for, by code:
+  /// the second layer. TWSE's list of a day comes out the next morning, so
+  /// most evenings this is what has the day's closes of listed stocks.
+  /// Each stock is asked for once a session ([BoardAnswers]); one the board
+  /// could not be reached for is asked again at the next refresh.
+  Future<Map<String, StockClose>> _boardCloses(
+    MarketDataGateway gateway,
+    Map<String, _Found> found, {
+    required BusinessDate session,
+    required Map<String, DateTime> days,
+  }) async {
+    final late = [
+      for (final MapEntry(key: code, value: (:close, failed: _))
+          in found.entries)
+        if (!_isOf(session, close?.asOf, days[code]) &&
+            !(_answers?.has(code, session) ?? false))
+          code,
+    ];
+    if (late.isEmpty) return const {};
+    try {
+      final board = await gateway.boardCloses(late);
+      _answers?.answered([
+        for (final MapEntry(key: code, value: result) in board.entries)
+          if (!result.unreached) code,
+      ], session);
+      return {
+        for (final MapEntry(key: code, value: result) in board.entries)
+          code: ?result.value,
+      };
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.closingPrice, error, stack);
+      return const {};
+    }
+  }
+
+  /// Whether a close of [listed]'s day, or the one [kept], is of [session]
+  /// or later: none is missing.
+  static bool _isOf(
+    BusinessDate session,
+    BusinessDate? listed,
+    DateTime? kept,
+  ) =>
+      (listed != null && listed.compareTo(session) >= 0) ||
+      (kept != null && BusinessDate.of(kept).compareTo(session) >= 0);
 
   /// How far the quote board's close may stand from an exchange's older
   /// one and still be taken over it: 15%, as the first version of the
@@ -270,12 +326,27 @@ final class MarketSync {
     // and shared, and a code looked for on TPEx or in the month report
     // does not hold up the others.
     final asked = codes.toList();
-    final closes = await Future.wait([
-      for (final code in asked) _closeOf(gateway, code, kept.prices),
+    final lists = await Future.wait([
+      for (final code in asked) _listedCloseOf(gateway, code, kept.prices),
     ]);
-    for (final (i, code) in asked.indexed) {
-      final (:close, :failed) = closes[i];
-      fetched.take(code, close, failed: failed);
+    final found = {for (final (i, code) in asked.indexed) code: lists[i]};
+    // The day every close should be of, by the exchanges' days off.
+    final session = lastSession(_clock.now().value, AppHolidays.market);
+    final board = await _boardCloses(
+      gateway,
+      found,
+      session: session,
+      days: kept.days,
+    );
+    for (final MapEntry(key: code, value: (:close, :failed)) in found.entries) {
+      // The board's close is taken over an exchange's only when newer and
+      // near it ([boardAgrees]); the doubt rules then weigh it against the
+      // one kept like any other.
+      final live = board[code];
+      final taken = live != null && (close == null || boardAgrees(live, close))
+          ? live
+          : close;
+      fetched.take(code, taken, failed: taken == null && failed);
     }
     fetched.settled();
     unquoted = List.unmodifiable(fetched.missed);

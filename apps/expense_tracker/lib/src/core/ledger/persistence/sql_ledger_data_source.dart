@@ -66,6 +66,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     this._store, {
     this._clock = const SystemClock(),
     MarketDataGateway? market,
+    this._boardAnswers,
     this._readPage = readPage,
     this._writeApartFrom = writeApartFrom,
     this.beforeUpgrade,
@@ -91,12 +92,16 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   /// Where closing prices and rates come from; none in tests.
   final MarketDataGateway? _gateway;
 
+  /// Which stocks the quote board has answered for ([MarketSync]).
+  final BoardAnswers? _boardAnswers;
+
   /// Fetches the closes and the board and keeps them in the market rows.
   late final _marketSync = MarketSync(
     _store,
     _gateway,
     whenQuiet: _whenQuiet,
     clock: _clock,
+    answers: _boardAnswers,
   );
 
   /// Keeps a copy of the book as it is, before a book kept by an earlier

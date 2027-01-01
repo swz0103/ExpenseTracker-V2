@@ -169,6 +169,7 @@ final class Ledger extends ChangeNotifier {
       holdings,
       moveOf: _market.latestMoveOf,
       quoteDayOf: _market.quoteDayOf,
+      daysBehind: _market.daysBehind,
     );
     // Worked out on the book's worker as it opened, else here.
     if (readHoldings != null) {

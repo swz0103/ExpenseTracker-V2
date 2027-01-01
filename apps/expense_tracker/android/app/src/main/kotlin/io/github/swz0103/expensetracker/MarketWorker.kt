@@ -17,8 +17,9 @@ import java.net.URL
  * (lib/src/app/android/market_cache_adapter.dart) and asks the network only when
  * they are not. The addresses are the ones the app wrote in `urls.txt`, a line each:
  * a file name, an address, and when the kept copy goes stale, as the app
- * decides it ([MarketCache.Entry]); a copy not stale yet is left as it is,
- * so nights and weekends cost nothing past what the app's rule asks.
+ * decides it ([MarketCache.Entry]): a day list by the day it is of, so one
+ * of the last session is left as it is, and nights and weekends cost
+ * nothing once the lists are out.
  * Only the three public hosts are fetched, and nothing of the ledger is
  * read or sent. The app lists only what the ledger needs (the exchanges'
  * lists while shares are held, the bank's rates while an account is in
@@ -37,7 +38,7 @@ class MarketWorker(context: Context, params: WorkerParameters) : Worker(context,
             val entry = MarketCache.entry(line) ?: continue
             val target = File(dir, "${entry.name}.txt")
             val modified = if (target.exists()) target.lastModified() else null
-            if (!entry.stale(modified, now)) continue
+            if (!entry.stale(modified, now, MarketCache.dayIn(target))) continue
             try {
                 val body = fetch(URL(entry.address)) ?: continue
                 // Its own name beside the app's (market_cache_adapter.dart),
@@ -132,25 +133,68 @@ internal object MarketCache {
 
     /**
      * A line of `urls.txt`: the file [name], its [address], and when the
-     * kept copy goes stale, as the app decides it: older than [maxAge]
-     * milliseconds, or kept before one of the [checkpoints] (instants in
-     * ms) that has come. Without them (a list of an older version) it
-     * is always fetched.
+     * kept copy goes stale, as the app decides it
+     * (`CachedMarketTransport.fresh`). With [days], a day list: the days of
+     * the sessions over at each of the [checkpoints] (instants in ms), as
+     * the lists write them. A copy of the last one over is not stale; one
+     * of an earlier day is once it is [maxAge] milliseconds old. Without
+     * them (the rates, or the line of an older version): older than
+     * [maxAge], or kept before one of the [checkpoints] that has come.
+     * Without an age either (a list of a still older one) it is always
+     * fetched.
      */
     data class Entry(
         val name: String,
         val address: String,
         val maxAge: Long? = null,
         val checkpoints: List<Long> = emptyList(),
+        val days: List<Int> = emptyList(),
     ) {
-        /** Whether a copy changed last at [modified] (null: none) is to be fetched again at [now]. */
-        fun stale(modified: Long?, now: Long): Boolean {
+        /**
+         * Whether a copy changed last at [modified] (null: none), a list
+         * of [day] ([dayOf]), is to be fetched again at [now].
+         */
+        fun stale(modified: Long?, now: Long, day: Int? = null): Boolean {
             if (modified == null || maxAge == null) return true
             // A clock set back: the copy's age is unknown.
             if (modified > now) return true
-            if (now - modified >= maxAge) return true
-            return checkpoints.any { it in (modified + 1)..now }
+            if (days.isEmpty()) {
+                if (now - modified >= maxAge) return true
+                return checkpoints.any { it in (modified + 1)..now }
+            }
+            val last = checkpoints.indexOfLast { it <= now }
+            if (last >= 0 && day != null && day >= days[last]) return false
+            return now - modified >= maxAge
         }
+    }
+
+    /** How much of a day list's start [dayOf] needs (`listStartBytes`). */
+    const val START = 4096
+
+    private val dated = Regex("\"Date\"\\s*:\\s*\"([0-9]{7})\"")
+
+    /**
+     * The day of an exchange's day list by its first row, as written
+     * (1151231); null when [start], the text it begins with, has none
+     * (`dayOfList`).
+     */
+    fun dayOf(start: String): Int? = dated.find(start)?.groupValues?.get(1)?.toInt()
+
+    /** [dayOf] the list kept in [file]; null for none, or one that cannot be read. */
+    fun dayIn(file: File): Int? = try {
+        file.inputStream().use { input ->
+            val start = ByteArray(START)
+            var read = 0
+            while (read < START) {
+                val n = input.read(start, read, START - read)
+                if (n < 0) break
+                read += n
+            }
+            dayOf(String(start, 0, read, Charsets.UTF_8))
+        }
+    } catch (e: IOException) {
+        // None yet, or not readable: fetched anew by its age.
+        null
     }
 
     private val hosts = setOf("openapi.twse.com.tw", "www.tpex.org.tw", "api.frankfurter.dev")
@@ -167,14 +211,16 @@ internal object MarketCache {
 
     /**
      * A line of `urls.txt` (name, address, and, from the app's version
-     * that decides it, the most age and the checkpoints, by tabs; the
-     * checkpoints by commas); null for one that is not a known name and an
-     * allowed address, or whose times are not numbers.
+     * that decides it, the most age and the checkpoints, and from the one
+     * that goes by the day of a list, the sessions' days, by tabs; the
+     * checkpoints and the days by commas, a day for each checkpoint); null
+     * for one that is not a known name and an allowed address, or whose
+     * times or days are not numbers.
      */
     fun entry(line: String): Entry? {
         // Spaces and a CR around it go; not tabs, as the last field may be empty.
         val parts = line.trim(' ', '\r').split('\t')
-        if (parts.size != 2 && parts.size != 4) return null
+        if (parts.size != 2 && parts.size != 4 && parts.size != 5) return null
         if (parts[0] !in names || !allowed(parts[1])) return null
         if (parts.size == 2) return Entry(parts[0], parts[1])
         val maxAge = parts[2].toLongOrNull()?.takeIf { it > 0 } ?: return null
@@ -183,6 +229,9 @@ internal object MarketCache {
         } else {
             parts[3].split(',').map { it.toLongOrNull() ?: return null }
         }
-        return Entry(parts[0], parts[1], maxAge, checkpoints)
+        if (parts.size == 4) return Entry(parts[0], parts[1], maxAge, checkpoints)
+        val days = parts[4].split(',').map { it.toIntOrNull() ?: return null }
+        if (days.size != checkpoints.size) return null
+        return Entry(parts[0], parts[1], maxAge, checkpoints, days)
     }
 }

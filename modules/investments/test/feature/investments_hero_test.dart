@@ -23,6 +23,29 @@ void main() {
     expect(find.text('資料不足'), findsOneWidget);
   });
 
+  testWidgets('the day\'s move is a share of the stocks it is of, and the '
+      'others are said to be late', (tester) async {
+    final book = FakeInvestments(
+      holdings: const [
+        // Down 8 a share to 1,000: 8,000 of 1,008,000.
+        Holding(
+          '2330',
+          '台積電',
+          shares: 1000,
+          price: 1000,
+          cost: 900000,
+          change: -8000,
+        ),
+        Holding('0050', '台灣50', shares: 9000, price: 100, cost: 1, change: 0),
+      ],
+      quotedOn: DateTime.utc(2026, 10, 8),
+      olderDays: {'0050': DateTime.utc(2026, 10, 7)},
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
+    expect(find.textContaining('−8,000 · −0.8%'), findsOneWidget);
+    expect(find.text('1 檔尚未更新'), findsOneWidget);
+  });
+
   testWidgets('a stock held from before the book began leaves 年化 to the '
       'rest, and says so', (tester) async {
     final book = FakeInvestments(

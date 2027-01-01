@@ -86,6 +86,11 @@ final class HolidayCalendar {
   BusinessDayAnswer<BusinessDate> onOrAfter(BusinessDate date) =>
       _open(date) ? _answer(date, [date]) : nextBusinessDay(date);
 
+  /// [date] when it is a business day, otherwise the last one before it:
+  /// the day the newest figures of a market can be of.
+  BusinessDayAnswer<BusinessDate> onOrBefore(BusinessDate date) =>
+      _open(date) ? _answer(date, [date]) : _walk(date, -1, 1);
+
   /// The [count]th business day after [date], as in T+2 settlement.
   BusinessDayAnswer<BusinessDate> addBusinessDays(
     BusinessDate date,

@@ -5,7 +5,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-import 'package:domain/investments.dart' show worthBefore;
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import '../calc/holding_shares.dart';
@@ -52,6 +52,13 @@ class InvestHero extends StatelessWidget {
         if (book.reads.quotedOn case final quoted?) ...[
           const SizedBox(height: Space.s2),
           Center(child: _day(quoted)),
+          if (book.reads.lateCloses case final late && > 0)
+            OneLine(
+              Words.closesLate(countOf(late, CountUnit.stocks)),
+              alignment: Alignment.center,
+              textAlign: TextAlign.center,
+              style: mutedSmall,
+            ),
         ],
         _figures(),
       ],
@@ -135,7 +142,7 @@ class InvestHero extends StatelessWidget {
   /// it, shrunk to the page with large text rather than cut short.
   Widget _day(DateTime quoted) {
     final day = book.reads.dayChange;
-    final before = worthBefore(book.reads.holdings);
+    final before = book.reads.worthBeforeDay;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Pill(

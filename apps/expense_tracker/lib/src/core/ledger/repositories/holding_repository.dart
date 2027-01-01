@@ -1,6 +1,7 @@
 import 'package:core/money/price.dart' show timesPrice;
 import 'package:core/time/utc_days.dart' show monthStarts;
-import 'package:domain/investments.dart' show HoldingStatus, holdingStatus;
+import 'package:domain/investments.dart'
+    show HoldingStatus, doubtfulMoveKeptDays, holdingStatus, worthBefore;
 
 import 'dart:collection';
 
@@ -116,6 +117,17 @@ abstract interface class HoldingReader {
   /// a stock whose kept close is older (`MarketDataReader.olderQuote`).
   int get dayChange;
 
+  /// What the holdings of [dayChange] were worth before it, so what it is
+  /// a share of: without a stock whose kept close is older.
+  int get worthBeforeDay;
+
+  /// How many stocks held still wait for their close of the latest
+  /// trading day, the exchange's list not out yet or not had: said beside
+  /// [dayChange], which leaves them out. Not one whose kept close is more
+  /// than [doubtfulMoveKeptDays] older, as of a stock no longer traded: it
+  /// waits for none.
+  int get lateCloses;
+
   /// Profit or loss of shares no longer held, of every stock
   /// ([Holding.realized]).
   int get realizedGain;
@@ -131,18 +143,23 @@ final class HoldingRepository implements HoldingReader {
   /// [_moveOf] gives a stock's change per share on its last trading day
   /// and [_quoteDayOf] that day, so shares bought after it are not counted
   /// in its change and a split before it does not change its price again;
+  /// [_daysBehind] says how much older than the latest day its close is,
+  /// null for of that day;
   /// the holdings are replayed by [replay] before they are
   /// first read.
   HoldingRepository(
     Iterable<Holding> start, {
     required this._moveOf,
     DateTime? Function(String code)? quoteDayOf,
+    int? Function(String code)? daysBehind,
   }) : _start = distinctStart(start),
-       _quoteDayOf = quoteDayOf ?? ((_) => null);
+       _quoteDayOf = quoteDayOf ?? ((_) => null),
+       _daysBehind = daysBehind ?? ((_) => null);
 
   final List<Holding> _start;
   final double? Function(String code) _moveOf;
   final DateTime? Function(String code) _quoteDayOf;
+  final int? Function(String code) _daysBehind;
   Portfolio? _portfolio;
   List<Holding>? _withChanges;
 
@@ -199,6 +216,18 @@ final class HoldingRepository implements HoldingReader {
 
   @override
   int get dayChange => all.fold(0, (sum, h) => sum + h.change);
+
+  @override
+  int get worthBeforeDay =>
+      worthBefore(all.where((h) => _daysBehind(h.code) == null));
+
+  @override
+  int get lateCloses => [
+    for (final h in held)
+      if (_daysBehind(h.code) case final days?
+          when days <= doubtfulMoveKeptDays)
+        h,
+  ].length;
 
   @override
   int get realizedGain => every.fold(0, (sum, h) => sum + h.realized);

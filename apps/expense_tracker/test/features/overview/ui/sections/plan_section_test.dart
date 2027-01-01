@@ -168,6 +168,26 @@ void main() {
     expect(find.text('尚無收盤價'), findsNothing);
   });
 
+  testWidgets('投資今日 says how many stocks are not in it yet, in place of '
+      'the day, and in full to a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, 360, 1, height: 800, book: _oneLate());
+    final plan = find.byType(PlanSection);
+    Finder text(String words) =>
+        find.descendant(of: plan, matching: find.text(words));
+    // 8,000 of the 1,008,000 that 2330 alone was worth.
+    expect(text('0.8%'), findsOneWidget);
+    expect(text('1 檔尚未更新'), findsOneWidget);
+    expect(text('10/2 收盤'), findsNothing);
+    expect(
+      find.semantics.byPredicate(
+        (n) => n.label == '投資今日，跌 8,000 元，當日跌 0.8%，10/2 收盤，1 檔尚未更新',
+      ),
+      findsOne,
+    );
+    semantics.dispose();
+  });
+
   for (final (share, filled) in [(1, 1), (55, 6), (99, 9), (100, 10)]) {
     testWidgets('$share% of the budget used fills $filled of ten segments', (
       tester,
@@ -180,5 +200,26 @@ void main() {
     });
   }
 }
+
+/// 1,000 shares of 2330 down 8 to 1,000, and 1,000 of 0050 whose close is
+/// of the day before.
+Ledger _oneLate() => Ledger(
+  today: DateTime.utc(2026, 10, 4),
+  accounts: const [],
+  categories: [],
+  entries: const [],
+  holdings: const [
+    Holding('2330', '台積電', shares: 1000, price: 1000, cost: 900000, change: 0),
+    Holding('0050', '元大台灣50', shares: 1000, price: 100, cost: 90000, change: 0),
+  ],
+  budgets: const [],
+  recurring: const [],
+  moves: const {'2330': -8, '0050': 2},
+  quotedOn: DateTime.utc(2026, 10, 2),
+  quoteDays: {
+    '2330': DateTime.utc(2026, 10, 2),
+    '0050': DateTime.utc(2026, 10, 1),
+  },
+);
 
 final _bar = find.byType(DayBar);

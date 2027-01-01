@@ -375,6 +375,18 @@ final class TrackedHoldingReader implements HoldingReader {
   }
 
   @override
+  int get worthBeforeDay {
+    _cache.noteReads(_topics);
+    return _inner.worthBeforeDay;
+  }
+
+  @override
+  int get lateCloses {
+    _cache.noteReads(_topics);
+    return _inner.lateCloses;
+  }
+
+  @override
   int get realizedGain {
     _cache.noteReads(_topics);
     return _inner.realizedGain;

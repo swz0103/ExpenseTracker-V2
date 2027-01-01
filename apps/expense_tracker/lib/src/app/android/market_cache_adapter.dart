@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:market/market_data.dart';
 
 import 'platform_channel.dart';
+import '../../core/ledger/app_holidays.dart';
 import '../../core/time/app_clock.dart';
 import '../../core/diagnostics/error_log.dart';
 import '../../core/diagnostics/error_steps.dart';
@@ -41,48 +44,51 @@ final class CachedMarketTransport implements MarketTransport {
   /// longer read.
   static const _oldRateFile = 'rates.txt';
 
-  /// How long a day list is kept at most: the last close stays the
-  /// latest until the next.
-  static const stockMaxAge = Duration(hours: 12);
+  /// How long a day list that lacks the last session's closes is read
+  /// before it is asked for again: TWSE's list of a day comes out the next
+  /// morning, and the lists are a few MiB.
+  static const behindMaxAge = Duration(hours: 1);
 
   /// How long the rates are kept: the central banks publish theirs at
   /// different hours of the day.
   static const rateMaxAge = Duration(hours: 6);
 
-  /// How many closes, from the last one on, the background job is told
-  /// of each time the list is written: a week and a day, so it keeps
+  /// How many sessions, from the last one on, the background job is told
+  /// of each time the list is written: a week and a half, so it keeps
   /// the closes coming while the app stays closed that long.
-  static const toldCloses = 8;
+  static const toldSessions = 8;
 
   /// The job's half-written copy is `.worker.part` (`MarketWorker.kt`);
   /// the app's has its own name, so the two never write into one file.
   static const _partSuffix = '.app.part';
 
-  /// The exchanges' close ([marketClose]) on the market's day at [now]
-  /// ([marketDate]), [days] later.
-  static DateTime _close(DateTime now, [int days = 0]) =>
-      marketCloseOn(marketDate(now).addDays(days));
-
-  /// The last close at or before [now], then the next ones: in all
-  /// [toldCloses].
-  static List<DateTime> closesFrom(DateTime now) {
-    final first = now.isBefore(_close(now)) ? -1 : 0;
-    return [for (var i = 0; i < toldCloses; i++) _close(now, first + i)];
+  /// The last session over at [now] ([lastSession]), then the next ones by
+  /// the exchanges' days off: in all [toldSessions].
+  static List<BusinessDate> sessionsFrom(DateTime now) {
+    final days = [lastSession(now, AppHolidays.market)];
+    while (days.length < toldSessions) {
+      days.add(AppHolidays.market.nextBusinessDay(days.last).value);
+    }
+    return days;
   }
 
   /// Tells the background job what to fetch, a line each, tabs between:
   /// a name, an address, and when its kept copy goes stale by [fresh]'s
-  /// rule: its most age in milliseconds, and the closes (as instants in
-  /// milliseconds, commas between) a copy kept before goes stale at; the
-  /// job only compares (`MarketWorker.kt`). The exchanges' day lists only
+  /// rule: its most age in milliseconds, and, for the day lists, when each
+  /// session is over (as instants in milliseconds, commas between) and its
+  /// day as the lists write it: a copy of the last one over is kept, one
+  /// of an earlier day only for its most age; the job only compares
+  /// (`MarketWorker.kt`). The exchanges' day lists only
   /// while [stocks] are held, the rates only while an account is
   /// kept in another currency ([rates]); nothing for a ledger that needs
   /// neither. True when there is anything to fetch.
   Future<bool> writeList({required bool stocks, required bool rates}) async {
     final wanted = {if (stocks) ...stockLists, if (rates) rateBoard};
-    final closes = [
-      for (final close in closesFrom(_clock())) close.millisecondsSinceEpoch,
+    final sessions = sessionsFrom(_clock());
+    final over = [
+      for (final day in sessions) marketCloseOn(day).millisecondsSinceEpoch,
     ].join(',');
+    final days = sessions.map(rocText).join(',');
     await dir.create(recursive: true);
     final old = File('${dir.path}/$_oldRateFile');
     if (old.existsSync()) await old.delete();
@@ -92,7 +98,7 @@ final class CachedMarketTransport implements MarketTransport {
           if (wanted.contains(key))
             key == rateBoard
                 ? '$key\t$value\t${rateMaxAge.inMilliseconds}\t'
-                : '$key\t$value\t${stockMaxAge.inMilliseconds}\t$closes',
+                : '$key\t$value\t${behindMaxAge.inMilliseconds}\t$over\t$days',
       ].join('\n'),
     );
     return wanted.isNotEmpty;
@@ -107,18 +113,32 @@ final class CachedMarketTransport implements MarketTransport {
     return null;
   }
 
-  /// Whether a list fetched at [at] still holds the latest close: fetched
-  /// within [stockMaxAge], and after today's close ([marketClose] in
-  /// Taipei) once that has passed. The rates come through the day, so they
-  /// are kept [rateMaxAge].
-  bool fresh(Uri uri, DateTime at) {
+  /// Whether a copy fetched at [at] still stands. A day list by the day it
+  /// is [of], not by when it was fetched: one of the last session
+  /// ([lastSession]) has the latest closes until the next is over, and one
+  /// of an earlier day, or that has none, stands [behindMaxAge]. The rates
+  /// come through the day, so they are kept [rateMaxAge].
+  bool fresh(Uri uri, DateTime at, {BusinessDate? of}) {
     final now = _clock();
     final age = now.difference(at);
     if (age.isNegative) return false;
     if (uri == MarketDataGateway.ratesUri) return age < rateMaxAge;
-    if (age >= stockMaxAge) return false;
-    final close = _close(now);
-    return now.isBefore(close) || !at.isBefore(close);
+    if (of != null && of.compareTo(lastSession(now, AppHolidays.market)) >= 0) {
+      return true;
+    }
+    return age < behindMaxAge;
+  }
+
+  /// The day of the day list kept in [file] ([dayOfList]), by its start
+  /// alone, as the lists are a few MiB.
+  static BusinessDate? _dayIn(File file) {
+    final open = file.openSync();
+    try {
+      final start = open.readSync(listStartBytes);
+      return dayOfList(utf8.decode(start, allowMalformed: true));
+    } finally {
+      open.closeSync();
+    }
   }
 
   @override
@@ -126,7 +146,8 @@ final class CachedMarketTransport implements MarketTransport {
     final file = fileOf(uri);
     if (file == null) return inner.get(uri);
     try {
-      if (file.existsSync() && fresh(uri, file.lastModifiedSync())) {
+      if (file.existsSync() &&
+          fresh(uri, file.lastModifiedSync(), of: _dayIn(file))) {
         return MarketResponse(200, await file.readAsString());
       }
     } on FileSystemException catch (error, stack) {

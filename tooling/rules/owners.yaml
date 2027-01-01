@@ -657,6 +657,19 @@ items:
       - apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/expensetracker/ChannelHandler.kt
     target: apps/expense_tracker/android/
     status: owned
+  # Which day the latest closes are to be of: the last session over, by
+  # the exchanges' days off. The fetch, the kept lists and the background
+  # job ask it; the job is handed the days and only compares.
+  - id: market-last-session
+    what: 收盤價該是哪一天的（最後一個已收盤的交易日）
+    layer: data
+    owner:
+      - infrastructure/market/lib/src/market_data/market_day.dart
+    target: infrastructure/market/lib/src/market_data/
+    status: owned
+    guard:
+      - infrastructure/market/test/market_data/market_day_test.dart
+      - apps/expense_tracker/test/scenarios/ledger/late_closes_test.dart
   - id: market-refresh
     what: 行情與匯率的更新與失敗處理
     layer: app

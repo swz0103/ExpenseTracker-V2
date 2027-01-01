@@ -88,6 +88,13 @@ final class FetchedCloses {
       return;
     }
     final day = close.asOf.asUtcMidnight;
+    // A day list still of an earlier day than the close kept, which the
+    // quote board gave: the newer one stands. One kept of a day ahead (an
+    // earlier version's) is no newer close.
+    if (_days[code] case final on?
+        when day.isBefore(on) && !on.isAfter(_marketToday)) {
+      return;
+    }
     // A close dated after today is no close; one too far from the one
     // kept is doubted. Either way the one kept stays, with its day, and
     // the day the holdings are quoted on does not move for it.

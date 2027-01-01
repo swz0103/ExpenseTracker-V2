@@ -144,6 +144,8 @@ void main() {
       'rateBack',
       'marketDaysOff',
       'holidaysTried',
+      'boardSession',
+      'boardStocks',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
@@ -151,12 +153,13 @@ void main() {
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still, and which
-    // budgets were told and the bills' password are.
+    // budgets were told, the bills' password and the stocks asked for are.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
-        'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword',
+        'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword', //
+        'boardSession', 'boardStocks',
       },
     );
   });
@@ -678,7 +681,12 @@ void main() {
       // Every part with private keys, whether or not it had any there.
       expect(
         jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
-        containsPair('elsewhere', ['reminders', 'backup', 'mail']),
+        containsPair('elsewhere', [
+          'reminders',
+          'backup',
+          'quote-board',
+          'mail',
+        ]),
       );
       await IOOverrides.runWithIOOverrides(() async {
         final c = await open(keystore: keystore);

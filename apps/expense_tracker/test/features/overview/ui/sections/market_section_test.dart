@@ -84,6 +84,34 @@ void main() {
     });
   }
 
+  testWidgets('a stock whose close is of an earlier day is out of the day\'s '
+      'figure and of what it is a share of, and is said to be', (tester) async {
+    await _showMarket(tester, _oneLate(DateTime.utc(2026, 10, 16)));
+    // 1,000 shares of 2330 fell 8 to 1,000: 8,000 of 1,008,000 is 0.79%.
+    // With the 1,000,000 of 0050, still of the day before, it read 0.4%.
+    expect(find.text('▼\u00A08,000'), findsWidgets);
+    expect(find.text('當日跌 0.8%'), findsOneWidget);
+    expect(find.text('10/17 收盤'), findsOneWidget);
+    expect(find.text('1 檔尚未更新'), findsOneWidget);
+  });
+
+  testWidgets('with every close of the day nothing is said to be late, nor '
+      'of a stock no longer traded', (tester) async {
+    await _showMarket(tester, _twoHoldings(-8));
+    expect(find.textContaining('尚未更新'), findsNothing);
+    // Its last close two months before.
+    await _showMarket(tester, _oneLate(DateTime.utc(2026, 8, 17)));
+    expect(find.textContaining('尚未更新'), findsNothing);
+    expect(find.text('當日跌 0.8%'), findsOneWidget);
+  });
+
+  testWidgets('no holding with a close of the day: no figure rather than a '
+      'move of nothing', (tester) async {
+    await _showMarket(tester, _allLate());
+    expect(find.text('1 檔尚未更新'), findsOneWidget);
+    expect(find.textContaining('0.0%'), findsNothing);
+  });
+
   // The dots hide which way the book moved; the line under them
   // once said 當日漲 or 當日跌 and the dots were red or green. The share
   // stays, as every share does with amounts hidden (hidden_amounts_test).
@@ -344,6 +372,48 @@ Ledger _twoHoldings(double move) => Ledger(
   recurring: const [],
   moves: {'2330': move, '0050': -move / 4},
   quotedOn: DateTime.utc(2026, 10, 17),
+);
+
+/// [_oneHolding] down 8, and 10,000 shares of 0050 at 100 whose close is of
+/// [day], up 2 then.
+Ledger _oneLate(DateTime day) => Ledger(
+  today: DateTime.utc(2026, 10, 20),
+  accounts: const [],
+  categories: [],
+  entries: const [],
+  holdings: const [
+    Holding('2330', '台積電', shares: 1000, price: 1000, cost: 900000, change: 0),
+    Holding(
+      '0050',
+      '元大台灣50',
+      shares: 10000,
+      price: 100,
+      cost: 900000,
+      change: 0,
+    ),
+  ],
+  budgets: const [],
+  recurring: const [],
+  moves: const {'2330': -8, '0050': 2},
+  quotedOn: DateTime.utc(2026, 10, 17),
+  quoteDays: {'2330': DateTime.utc(2026, 10, 17), '0050': day},
+);
+
+/// A book whose one stock has a close of the day before the newest, which
+/// was of a stock sold since.
+Ledger _allLate() => Ledger(
+  today: DateTime.utc(2026, 10, 20),
+  accounts: const [],
+  categories: [],
+  entries: const [],
+  holdings: const [
+    Holding('2330', '台積電', shares: 1000, price: 1000, cost: 900000, change: 0),
+  ],
+  budgets: const [],
+  recurring: const [],
+  moves: const {'2330': -8},
+  quotedOn: DateTime.utc(2026, 10, 17),
+  quoteDays: {'2330': DateTime.utc(2026, 10, 16)},
 );
 
 /// Every run of words drawn, [Text.rich]'s spans among them, with the

@@ -154,6 +154,9 @@ void main() {
     );
     expect(ledger.holding('2317')!.change, 0);
     expect(ledger.holdings.dayChange, -5500);
+    // Of what 2330 alone was worth the day before: 1,000,000 + 5,500.
+    expect(ledger.holdings.worthBeforeDay, 1005500);
+    expect(ledger.holdings.lateCloses, 1);
     // Its close is still what it is valued at.
     expect(ledger.holdings.marketValue, 1020000);
   });
