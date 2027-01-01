@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
+import 'package:design/number_pad.dart' show spokenKey;
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-
-import 'calculator.dart' show spokenKey;
 
 /// 記一筆's keys, under the form as it opens (2026-12-20, keys B):
 ///

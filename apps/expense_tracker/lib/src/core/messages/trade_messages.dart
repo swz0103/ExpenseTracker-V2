@@ -1,5 +1,7 @@
+import 'package:core/money/amount_parser.dart' show parseDecimal;
 import 'package:design/setting_topic.dart';
 
+import 'package:ledger_trade_costs/calc/broker_discount.dart' show discountUnit;
 import 'package:ledger_trade_costs/calc/charges.dart'
     show defaultMinimumFee, defaultOddLotMinimumFee;
 
@@ -17,6 +19,11 @@ abstract final class BrokerDiscountText {
   /// The field of an account's own discount, and what it says empty: the
   /// two ways of writing one, as the same discount.
   static const accountHint = '例如 6 折或 0.6，空白照券商設定';
+
+  /// A discount typed on keys with no [discountUnit]: a number past 1 is
+  /// one in it, as no share of the fee is, so 6 is 6 折 and 0.6 stays.
+  static String fromKeys(String typed) =>
+      (parseDecimal(typed) ?? 0) > 1 ? '$typed $discountUnit' : typed;
 
   /// On an account form where the field is not shown yet: a
   /// cash or bank account is seldom where stocks are paid from.

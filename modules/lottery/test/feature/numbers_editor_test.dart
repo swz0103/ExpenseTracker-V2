@@ -1,3 +1,4 @@
+import 'package:design/keys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_lottery/src/calc/winning_numbers.dart';
@@ -51,6 +52,45 @@ void main() {
         typed: true,
       ),
     ]);
+  });
+
+  testWidgets('the numbers are typed on the app\'s own keys, one field after '
+      'the other', (tester) async {
+    await open(tester);
+    Future<void> press(String keys) async {
+      for (final key in keys.split('')) {
+        await tester.tap(find.byKey(Keys.pad(key)));
+        await tester.pump();
+      }
+    }
+
+    String text(int i) =>
+        tester.widget<TextField>(find.byType(TextField).at(i)).controller!.text;
+
+    // The eighth digit goes on to the next field; back in the first, what
+    // is typed past it is left out.
+    for (var i = 1; i <= 5; i++) {
+      await press('1234567$i');
+      await tester.pumpAndSettle();
+    }
+    await press('9');
+    expect(
+      [for (var i = 0; i < 5; i++) text(i)],
+      [for (var i = 1; i <= 5; i++) '1234567$i'],
+    );
+    await tester.tap(find.byType(TextField).at(1));
+    await tester.pumpAndSettle();
+    await press('C');
+    expect((text(0), text(1)), ('12345671', ''));
+    await press('87654321');
+    expect(text(1), '87654321');
+    expect(
+      tester.testTextInput.setClientArgs!['inputType'],
+      containsPair('name', 'TextInputType.none'),
+    );
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(answers.single!.grand, '87654321');
   });
 
   testWidgets('each number says which it is, once', (tester) async {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:design/display/date.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/number_pad.dart';
 
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
@@ -97,6 +98,7 @@ extension LoanFields on AccountEditorState {
         controller: rateField,
         suffix: '%',
         picks: const ['1.5', '2', '2.5', '3', '5', '8'],
+        decimals: 3,
       ),
       onMonths: () => _number(
         title: '期數',
@@ -239,6 +241,7 @@ extension LoanFields on AccountEditorState {
     required String suffix,
     required List<String> picks,
     String Function(String)? label,
+    int decimals = 0,
   }) async {
     final picked = await showPanel<String>(
       context,
@@ -250,6 +253,7 @@ extension LoanFields on AccountEditorState {
         suffix: suffix,
         picks: picks,
         label: label,
+        decimals: decimals,
       ),
     );
     if (picked != null && mounted) controller.text = picked.trim();
@@ -277,7 +281,7 @@ extension LoanFields on AccountEditorState {
 }
 
 /// The panel for a loan's rate or months: preset pills over a field to
-/// type another. It owns its text controller, so the controller lives
+/// type another on the app's own keys. It owns its text controller, so the controller lives
 /// until the panel has finished closing, not only until it pops.
 class _NumberPanel extends StatefulWidget {
   const _NumberPanel({
@@ -289,6 +293,7 @@ class _NumberPanel extends StatefulWidget {
     required this.picks,
     this.label,
     this.ways,
+    this.decimals = 0,
   });
 
   final Glyph glyph;
@@ -299,6 +304,9 @@ class _NumberPanel extends StatefulWidget {
   final List<String> picks;
   final String Function(String)? label;
 
+  /// How many decimals may be typed.
+  final int decimals;
+
   /// The two ways the number can be typed, the one it opens on, and what
   /// turning to the other makes of what is typed.
   final ({List<String> names, int at, String Function(String) turn})? ways;
@@ -308,8 +316,14 @@ class _NumberPanel extends StatefulWidget {
 }
 
 class _NumberPanelState extends State<_NumberPanel> {
-  late final _typed = TextEditingController(text: widget.initial);
+  late final _typed = TextEditingController(text: widget.initial)
+    ..addListener(() => setState(() {}));
   late int _way = widget.ways?.at ?? 0;
+
+  /// At most three figures before the point: months, or a percentage.
+  late final _plain = [
+    PlainNumberFormatter(whole: 3, decimals: widget.decimals),
+  ];
 
   @override
   void dispose() {
@@ -336,10 +350,11 @@ class _NumberPanelState extends State<_NumberPanel> {
                   selected: i == _way,
                   onTap: i == _way
                       ? null
-                      : () => setState(() {
+                      : () {
                           _way = i;
                           _typed.text = ways.turn(_typed.text);
-                        }),
+                          setState(() {});
+                        },
                 ),
             for (final v in widget.picks)
               ChoicePill(
@@ -352,9 +367,9 @@ class _NumberPanelState extends State<_NumberPanel> {
         const SizedBox(height: Space.s4),
         TextField(
           controller: _typed,
-          autofocus: false,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
+          autofocus: true,
+          keyboardType: PadTyping.keyboard,
+          inputFormatters: _plain,
           onSubmitted: (v) => Navigator.of(context).pop(v),
           style: const TextStyle(
             fontSize: TextSize.large,
@@ -371,6 +386,13 @@ class _NumberPanelState extends State<_NumberPanel> {
               borderSide: BorderSide.none,
             ),
           ),
+        ),
+        // The caret's own handle under the field stays off the keys.
+        const SizedBox(height: Space.s4),
+        NumberKeys(
+          field: _typed,
+          decimal: widget.decimals > 0,
+          formatters: _plain,
         ),
       ],
     ),

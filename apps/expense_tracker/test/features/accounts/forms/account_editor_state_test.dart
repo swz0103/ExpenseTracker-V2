@@ -20,6 +20,7 @@ import 'package:expense_tracker/src/core/messages/validation_messages.dart'
     show LoanFormWords;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/keys_typed.dart';
 import '../../../support/places.dart';
 
 void main() {
@@ -73,12 +74,13 @@ void main() {
       (a) => a.kind == AccountKind.bank && !a.foreign,
     );
     await open(tester, account: bank);
-    await tester.enterText(find.byKey(Keys.accountDiscount), '6');
-    await tester.pumpAndSettle();
-    // Six times the fee is no discount: said under the field, not kept.
+    await typeIn(tester, find.byKey(Keys.accountDiscount), '28');
+    // Twenty-eight 折 is no discount: said under the field, not kept.
+    expect(find.text('28 折'), findsOneWidget);
     expect(find.text('折扣要大於 0、最多 1（不打折），例如 6 折或 0.6'), findsOneWidget);
-    await tester.enterText(find.byKey(Keys.accountDiscount), '2.8 折');
-    await tester.pumpAndSettle();
+    // The keys have no 折: a number past 1 is one in it.
+    await typeIn(tester, find.byKey(Keys.accountDiscount), '2.8');
+    expect(find.text('2.8 折'), findsOneWidget);
     await go(tester, ['儲存']);
     expect(ledger.account(bank.id).brokerDiscount, 2800);
   });
@@ -124,8 +126,9 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '旅遊卡');
     await go(tester, ['信用卡', '圖示：鑽石', '結帳日', '20', '繳款日', '^5']);
     // 信用額度, then 卡號末四碼: digits alone, parted by four.
-    await tester.enterText(find.byType(TextField).at(2), '80000');
-    await tester.enterText(find.byType(TextField).last, '00-125678');
+    await typeIn(tester, find.byKey(Keys.accountLimit), '80000');
+    expect(find.text('80,000'), findsOneWidget);
+    await typeIn(tester, find.byKey(Keys.accountLastFour), '00125678');
     expect(find.text('0012、5678'), findsOneWidget);
     await go(tester, ['卡片顏色']);
     // The first colour after 預設.
@@ -170,7 +173,6 @@ void main() {
     await go(tester, ['信用卡', '結帳日']);
     expect(find.text(lateMonthDayHint), findsOneWidget);
     await go(tester, ['30', '繳款日', '31']);
-    await tester.enterText(find.byType(TextField).at(2), '50000');
     await go(tester, ['儲存']);
     final card = added(count);
     expect((card.closingDay, card.dueDay), (30, 31));
@@ -324,7 +326,8 @@ void main() {
     final count = ledger.accounts.all.length;
     await open(tester);
     await tester.enterText(find.byType(TextField).first, '透支戶');
-    await tester.enterText(find.byType(TextField).at(1), '-5000');
+    await typeIn(tester, find.byKey(Keys.accountBalance), '±5000');
+    expect(find.text('−5,000'), findsOneWidget);
     await go(tester, ['儲存']);
     expect(find.text(negativeOpeningWords), findsOneWidget);
     await go(tester, [Words.cancel]);
@@ -337,22 +340,53 @@ void main() {
 
   testWidgets('a balance typed on an account is kept', (tester) async {
     await open(tester, account: ledger.account('cash'));
-    await tester.enterText(find.byType(TextField).at(1), '2500');
+    await typeIn(tester, find.byKey(Keys.accountBalance), '2500');
     await go(tester, ['儲存']);
     expect(ledger.balanceService.balance('cash'), 2500);
   });
 
-  testWidgets('a balance that is no amount is said under it and the '
-      'balance stays', (tester) async {
-    final before = ledger.balanceService.balance('cash');
-    await open(tester, account: ledger.account('cash'));
-    await tester.enterText(find.byType(TextField).at(1), '1000.5');
-    await tester.pumpAndSettle();
+  testWidgets('a balance that is no amount in the currency picked after is '
+      'said under it, and the account not kept', (tester) async {
+    final count = ledger.accounts.all.length;
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, '美元戶');
+    await go(tester, ['USD']);
+    await typeIn(tester, find.byKey(Keys.accountBalance), '1000.5');
+    expect(find.text('1,000.50'), findsOneWidget);
+    await go(tester, ['JPY']);
     // Under the field as typed, and above 儲存 once pressed.
     expect(find.text('小數位數比這個幣別多'), findsOneWidget);
     await go(tester, ['儲存']);
     expect(find.text('小數位數比這個幣別多'), findsNWidgets(2));
-    expect(ledger.balanceService.balance('cash'), before);
+    expect(ledger.accounts.all, hasLength(count));
+  });
+
+  testWidgets('no number of the form brings up the phone\'s keyboard', (
+    tester,
+  ) async {
+    await open(tester);
+    await go(tester, ['信用卡']);
+    for (final key in [
+      Keys.accountBalance,
+      Keys.accountLimit,
+      Keys.accountLastFour,
+    ]) {
+      await typeIn(tester, find.byKey(key), '12', keep: false);
+      for (final field in tester.widgetList<EditableText>(
+        find.byType(EditableText),
+      )) {
+        if (!field.focusNode.hasFocus) continue;
+        expect(field.keyboardType, TextInputType.none, reason: '$key');
+      }
+      await tester.tap(
+        find.byKey(
+          key == Keys.accountLastFour
+              ? Keys.pad(Words.done)
+              : Keys.calc(Words.done),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('an account with records keeps its kind, and says why', (
@@ -385,7 +419,8 @@ void main() {
       'with the loan\'s terms', (tester) async {
     await open(tester, account: ledger.account('car-loan'));
     await go(tester, ['推算']);
-    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.enterText(find.byType(TextField).last, '');
+    await tester.tap(find.byKey(Keys.pad('5')));
     await go(tester, [Words.done]);
     expect(find.text('5 期'), findsOneWidget);
     // The same count as the periods left; closed without 完成, it is

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
+import 'package:design/number_pad.dart';
 
 import '../../../core/ledger/ledger.dart';
 
@@ -14,6 +15,7 @@ import 'package:design/words/words.dart';
 import '../../../core/messages/account_messages.dart';
 import '../../../core/messages/trade_messages.dart';
 import 'account_editor_state.dart';
+import 'account_typing.dart';
 import 'fours_formatter.dart';
 
 /// The card on top of the form, and its first fields: the mark, the name
@@ -29,6 +31,7 @@ class AccountEditCard extends StatelessWidget {
     required this.balance,
     required this.balanceLabel,
     required this.onColor,
+    required this.onBalance,
     this.balanceError,
     this.balanceNote,
   });
@@ -37,9 +40,14 @@ class AccountEditCard extends StatelessWidget {
   final Glyph icon;
   final String kind;
   final TextEditingController name;
-  final TextEditingController balance;
+
+  /// The balance as shown, empty until one is typed.
+  final String balance;
   final String balanceLabel;
   final VoidCallback onColor;
+
+  /// Opens the calculator on the balance.
+  final VoidCallback onBalance;
 
   /// What is wrong with the balance typed, shown under it.
   final String? balanceError;
@@ -123,84 +131,80 @@ class AccountEditCard extends StatelessWidget {
     );
   }
 
-  /// [balanceLabel] and the balance typed at the end of the line.
+  /// [balanceLabel] and the balance at the end of the line, typed on the
+  /// calculator.
   Widget _balanceRow() {
     return Row(
       children: [
         Text(balanceLabel, style: mutedSmall),
         const SizedBox(width: Space.s3),
         Expanded(
-          child: TextField(
-            controller: balance,
+          child: PadBox(
+            key: Keys.accountBalance,
+            label: balanceLabel,
+            text: balance,
+            hint: '0',
+            error: balanceError,
+            note: balanceNote,
+            sum: true,
+            onTap: onBalance,
             textAlign: TextAlign.end,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: const TextStyle(
               fontSize: TextSize.large,
               fontWeight: FontWeight.w700,
             ),
-            decoration: bareField.copyWith(
-              hintText: '0',
-              errorText: balanceError,
-              errorMaxLines: 2,
-              helperText: balanceNote,
-              helperMaxLines: 2,
-            ),
+            decoration: bareField,
           ),
         ),
-        const SizedBox(width: Space.s2),
       ],
     );
   }
 }
 
+/// A number of the account form in its box, typed on the app's own keys
+/// ([PadBox]): [sum] for an amount, on the calculator.
 class AccountField extends StatelessWidget {
   const AccountField({
     super.key,
-    required this.controller,
+    required this.label,
+    required this.text,
     required this.hint,
-    this.number = false,
-    this.fours = false,
+    required this.onTap,
+    this.sum = false,
     this.error,
   });
 
-  final TextEditingController controller;
+  final String label;
+  final String text;
   final String hint;
-  final bool number;
-
-  /// Whether it takes a card's last fours, and nothing else.
-  final bool fours;
+  final VoidCallback onTap;
+  final bool sum;
 
   /// What is wrong with what was typed, shown under the field.
   final String? error;
 
   @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: fours
-          ? TextInputType.number
-          : number
-          ? const TextInputType.numberWithOptions(decimal: true)
-          : TextInputType.text,
-      inputFormatters: [if (fours) const FoursFormatter()],
-      decoration: InputDecoration(
-        hintText: hint,
-        hintMaxLines: hintLines(context),
-        errorText: error,
-        errorMaxLines: 2,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: Space.s3,
-          vertical: Space.s3,
-        ),
-        filled: true,
-        fillColor: AppColors.group,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.large),
-          borderSide: BorderSide.none,
-        ),
+  Widget build(BuildContext context) => PadBox(
+    label: label,
+    text: text,
+    hint: hint,
+    error: error,
+    sum: sum,
+    onTap: onTap,
+    style: const TextStyle(fontSize: TextSize.title),
+    decoration: InputDecoration(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Space.s3,
+        vertical: Space.s3,
       ),
-    );
-  }
+      filled: true,
+      fillColor: AppColors.group,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.large),
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
 }
 
 /// A day of the month in the closing or due day picker: a 48 dp key
@@ -280,9 +284,13 @@ extension AccountBlocks on AccountEditorState {
         child: FormGroup(
           title: AccountWords.creditLimit,
           child: AccountField(
-            controller: limitField,
+            key: Keys.accountLimit,
+            label: AccountWords.creditLimit,
+            text: shownSum(accountForm.limit),
             hint: AccountWords.limitHint,
-            number: true,
+            sum: true,
+            onTap: () =>
+                typeSum(limitField, AccountWords.creditLimit, noneAtZero: true),
             error: accountForm.limitProblem,
           ),
         ),
@@ -293,9 +301,15 @@ extension AccountBlocks on AccountEditorState {
           title: AccountWords.lastFour,
           child: AccountField(
             key: Keys.accountLastFour,
-            controller: lastFourField,
+            label: AccountWords.lastFour,
+            text: accountForm.lastFour,
             hint: AccountWords.lastFourHint,
-            fours: true,
+            onTap: () => typeNumber(
+              lastFourField,
+              AccountWords.lastFour,
+              hint: AccountWords.lastFourHint,
+              formatters: const [FoursFormatter()],
+            ),
             error: accountForm.lastFourProblem,
           ),
         ),
@@ -309,9 +323,10 @@ extension AccountBlocks on AccountEditorState {
     title: BrokerDiscountText.title,
     child: AccountField(
       key: Keys.accountDiscount,
-      controller: discountField,
+      label: BrokerDiscountText.title,
+      text: accountForm.discount,
       hint: BrokerDiscountText.accountHint,
-      number: true,
+      onTap: typeDiscount,
       error: accountForm.discountProblem,
     ),
   );

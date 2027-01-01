@@ -1,6 +1,5 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:design/sizes.dart';
-import 'package:core/money/amount_parser.dart';
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -60,25 +59,12 @@ class _FilterSheetState extends State<_FilterSheet> {
   late var _account = widget.initial.account;
   late var _category = widget.initial.category;
   late var _range = widget.initial.range;
-  late final _least = TextEditingController(
-    text: widget.initial.least?.toString() ?? '',
-  )..addListener(() => setState(() {}));
-  late final _most = TextEditingController(
-    text: widget.initial.most?.toString() ?? '',
-  )..addListener(() => setState(() {}));
+  late var _least = widget.initial.least;
+  late var _most = widget.initial.most;
 
-  /// A bound as typed, in whole NT\$, and why it is not one ([_problem]).
-  static AmountResult _bound(TextEditingController c) =>
-      parseAmount(c.text, scale: 0);
-  static String? _problem(TextEditingController c) => typedProblem(_bound(c));
-
-  /// Why 最多 is not taken: what is typed, or a bound below 最少, which
-  /// would leave nothing listed.
+  /// Why 最多 is not taken: below 最少, it would leave nothing listed.
   String? get _mostProblem {
-    final typed = _problem(_most);
-    if (typed != null) return typed;
-    final least = _bound(_least).minorOrNull;
-    final most = _bound(_most).minorOrNull;
+    final (least, most) = (_least, _most);
     return least != null && most != null && least > most
         ? boundsReversedWords
         : null;
@@ -87,13 +73,6 @@ class _FilterSheetState extends State<_FilterSheet> {
   /// Today as a UTC midnight, so the quick spans step by calendar days
   /// whatever the phone's daylight saving does.
   DateTime get _today => dayOf(widget.ledger.today);
-
-  @override
-  void dispose() {
-    _least.dispose();
-    _most.dispose();
-    super.dispose();
-  }
 
   /// The quick span [_range] is, or 自訂 for any other days.
   _Span get _span {
@@ -171,21 +150,21 @@ class _FilterSheetState extends State<_FilterSheet> {
       _account = null;
       _category = null;
       _range = null;
-      _least.clear();
-      _most.clear();
+      _least = null;
+      _most = null;
     });
   }
 
   void _apply() {
-    if (_problem(_least) != null || _mostProblem != null) return;
+    if (_mostProblem != null) return;
     Navigator.of(context).pop(
       EntryFilter(
         kind: _kind,
         account: _account,
         category: _category,
         range: _range,
-        least: _bound(_least).minorOrNull,
-        most: _bound(_most).minorOrNull,
+        least: _least,
+        most: _most,
       ),
     );
   }
@@ -222,17 +201,32 @@ class _FilterSheetState extends State<_FilterSheet> {
           Row(
             children: [
               Expanded(
-                child: FilterAmountField(_least, '最少', error: _problem(_least)),
+                child: FilterAmountField(
+                  _least,
+                  '最少',
+                  onChanged: (v) => setState(() => _least = v),
+                ),
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: Space.s2),
                 child: ExcludeSemantics(child: Text('–', style: mutedText)),
               ),
               Expanded(
-                child: FilterAmountField(_most, '最多', error: _mostProblem),
+                child: FilterAmountField(
+                  _most,
+                  '最多',
+                  onChanged: (v) => setState(() => _most = v),
+                ),
               ),
             ],
           ),
+          if (_mostProblem case final problem?) ...[
+            const SizedBox(height: Space.s1),
+            Semantics(
+              liveRegion: true,
+              child: Text(problem, style: dangerText),
+            ),
+          ],
           const SizedBox(height: Space.s4),
           ..._choices(),
         ],

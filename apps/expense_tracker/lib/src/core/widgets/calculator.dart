@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show KeyUpEvent, LogicalKeyboardKey;
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/haptics.dart';
+import 'package:design/number_pad.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
@@ -23,7 +24,9 @@ export 'amount_keys.dart';
 /// The amount calculator: digits and the four operations; 完成 returns
 /// the amount in the smallest unit of [unit] (whole NT$, US cents), or
 /// null when dismissed. A sum that is not an amount (÷0, below zero,
-/// past 999,999,999) says why, and 完成 waits until it is one.
+/// past 999,999,999) says why, and 完成 waits until it is one. [signed]
+/// takes an amount below zero too, such as an overdrawn account's: ± in
+/// place of 00.
 Future<int?> showCalculator(
   BuildContext context, {
   required String title,
@@ -31,6 +34,7 @@ Future<int?> showCalculator(
   required Color color,
   String unit = Currency.ntd,
   String? drop,
+  bool signed = false,
 }) async {
   // The currency's own decimals; a unit that is no
   // currency is typed whole.
@@ -39,8 +43,12 @@ Future<int?> showCalculator(
     context,
     (_) => _Calculator(
       title: title,
-      // The keys type no minus: a balance below zero starts from nothing.
-      initial: initial <= 0 ? '' : keyedAmount(initial, scale),
+      // The keys type no minus: a balance below zero starts from nothing,
+      // but where ± gives it one.
+      initial: initial == 0 || initial < 0 && !signed
+          ? ''
+          : keyedAmount(initial.abs(), scale),
+      below: signed ? initial < 0 : null,
       color: color,
       unit: unit,
       scale: scale,
@@ -147,20 +155,6 @@ class AmountTap extends StatelessWidget {
   }
 }
 
-/// What a key is called aloud: 減 for −, 兩個零 for 00.
-String spokenKey(String key) => switch (key) {
-  '÷' => '除以',
-  '×' => '乘以',
-  '−' => '減',
-  '+' => '加',
-  'C' => '清除',
-  '⌫' => Words.delete,
-  '00' => '兩個零',
-  '000' => '三個零',
-  '.' => '小數點',
-  _ => key,
-};
-
 class _Calculator extends StatefulWidget {
   const _Calculator({
     required this.title,
@@ -169,6 +163,7 @@ class _Calculator extends StatefulWidget {
     required this.unit,
     this.scale = 0,
     this.drop,
+    this.below,
   });
 
   final String title;
@@ -182,6 +177,9 @@ class _Calculator extends StatefulWidget {
   /// The word that does away with what the amount is of, closing at none.
   final String? drop;
 
+  /// Whether the amount starts below zero; null where none may be.
+  final bool? below;
+
   @override
   State<_Calculator> createState() => _CalculatorState();
 }
@@ -193,8 +191,12 @@ class _CalculatorState extends State<_Calculator> {
     scale: widget.scale,
   );
 
+  /// Whether ± was pressed: the amount is below zero.
+  late bool _below = widget.below ?? false;
+
   void _press(String key) {
     Haptics.selection();
+    if (key == '±') return setState(() => _below = !_below);
     if (key == Words.done) {
       // Only an amount is kept, the one shown; otherwise the reason
       // stays on screen.
@@ -202,7 +204,9 @@ class _CalculatorState extends State<_Calculator> {
       if (amount is! AmountOk) return;
       WidgetsBinding.instance
         ..addPostFrameCallback((_) {
-          if (mounted) EditGuard.close(context, amount.minor);
+          if (mounted) {
+            EditGuard.close(context, _below ? -amount.minor : amount.minor);
+          }
         })
         // A key typed draws nothing, unlike a tap's ripple: a frame is
         // asked for, or the closing would wait for one.
@@ -217,7 +221,9 @@ class _CalculatorState extends State<_Calculator> {
     // A sum typed is not lost to a slip: leaving it asks first; the
     // keys' C clears it, a swipe or back with nothing typed leaves.
     return EditGuard(
-      changed: _keys.expression != widget.initial,
+      changed:
+          _keys.expression != widget.initial ||
+          _below != (widget.below ?? false),
       // A keyboard types on it too: a Bluetooth keyboard, a Chromebook's,
       // or switch access sending keys.
       child: Focus(autofocus: true, onKeyEvent: _typed, child: _pad()),
@@ -320,7 +326,8 @@ class _CalculatorState extends State<_Calculator> {
     final amount = _keys.amount;
     final scale = _keys.scale;
     final shown = switch (amount) {
-      AmountOk(:final minor) => keyedResult(minor, scale),
+      AmountOk(:final minor) =>
+        '${_below ? minusSign : ''}${keyedResult(minor, scale)}',
       AmountRefused(:final cameTo?) when cameTo.isValidInt =>
         cameTo.isNegative
             ? '−${keyedResult(-cameTo.toInt(), scale)}'
@@ -391,7 +398,11 @@ class _CalculatorState extends State<_Calculator> {
         ['7', '8', '9'],
         ['4', '5', '6'],
         ['1', '2', '3'],
-        ['00', '0', if (widget.scale > 0) '.' else '000'],
+        [
+          if (widget.below == null) '00' else '±',
+          '0',
+          if (widget.scale > 0) '.' else '000',
+        ],
       ].indexed) ...[
         if (i > 0) const SizedBox(height: Space.s2),
         Expanded(
@@ -424,64 +435,14 @@ class _CalculatorState extends State<_Calculator> {
   );
 
   Widget _key(String key) {
-    final operator = '÷×−+'.contains(key);
     final done = key == Words.done;
-    // 完成 waits while the sum is not an amount.
-    final held = done && _keys.amount is! AmountOk;
-    final background = held
-        ? PressColors.pill
-        : done
-        ? solidFill(AppColors.accent)
-        : operator || key == 'C' || key == '⌫'
-        ? PressColors.padSide
-        : PressColors.pill;
-    final ink = held
-        ? PressColors.quiet
-        : done
-        ? solidInk(AppColors.accent)
-        : operator || key == 'C' || key == '⌫'
-        ? PressColors.accent
-        : AppColors.ink;
-    return Pressable(
+    return PadKey(
+      key,
       key: Keys.calc(key),
-      depth: 0.93,
-      child: Material(
-        color: background,
-        borderRadius: BorderRadius.circular(Radii.large),
-        child: Semantics(
-          button: true,
-          enabled: !held,
-          label: spokenKey(key),
-          // The key itself, as the words inside are left out.
-          onTap: held ? null : () => _press(key),
-          excludeSemantics: true,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.large),
-            onTap: () => _press(key),
-            child: Center(
-              child: key == '⌫'
-                  ? GlyphIcon(
-                      Glyph.backspace,
-                      size: 24,
-                      color: PressColors.accent,
-                    )
-                  // 000 on a narrow phone with its largest text shrinks a
-                  // little rather than wraps.
-                  : FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        key,
-                        style: TextStyle(
-                          fontSize: done ? TextSize.title : TextSize.large,
-                          fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                          color: ink,
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-        ),
-      ),
+      main: done,
+      // 完成 waits while the sum is not an amount.
+      held: done && _keys.amount is! AmountOk,
+      onTap: () => _press(key),
     );
   }
 }

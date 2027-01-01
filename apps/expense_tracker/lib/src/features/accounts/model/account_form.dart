@@ -318,14 +318,14 @@ final class AccountForm {
     if (!_openingTyped) return null;
     if (_balanceTyped) return OpeningWords.bothChanged;
     return typedProblem(
-      parseAmount(opening, scale: Currency.scaleOf(_balanceCurrency)),
+      parseAmount(opening, scale: Currency.scaleOf(typedCurrency)),
     );
   }
 
   /// The opening typed, in the ledger's sign; null when not changed.
   int? get typedOpening {
     if (!_openingTyped || openingProblem != null) return null;
-    final typed = _amountOf(opening, _balanceCurrency) ?? 0;
+    final typed = _amountOf(opening, typedCurrency) ?? 0;
     return kind.isDebt ? -typed : typed;
   }
 
@@ -455,11 +455,11 @@ final class AccountForm {
   /// 8萬 or 1.234,5 is not a balance, and is said so rather than kept as
   /// none. Null when it is fine or left empty.
   String? get balanceProblem => typedProblem(
-    parseAmount(balance, scale: Currency.scaleOf(_balanceCurrency)),
+    parseAmount(balance, scale: Currency.scaleOf(typedCurrency)),
   );
 
   /// The currency the balance is typed in: cards and loans in NT\$.
-  String get _balanceCurrency => foreignAllowed ? currency : homeCode;
+  String get typedCurrency => foreignAllowed ? currency : homeCode;
 
   /// [text] in minor units of [code], exactly as typed; null when it is
   /// empty or not an amount.
@@ -470,7 +470,7 @@ final class AccountForm {
   /// keeps the balance of an account being changed.
   int? get typedBalance {
     final typed =
-        _amountOf(balance, _balanceCurrency) ??
+        _amountOf(balance, typedCurrency) ??
         (loan && old == null ? typedPrincipal : null);
     if (typed == null) return null;
     return kind.isDebt ? -typed : typed;

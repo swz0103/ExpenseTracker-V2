@@ -21,6 +21,7 @@ void main() {
     List<String> keys, {
     int initial = 500,
     String unit = 'TWD',
+    bool signed = false,
   }) async {
     int? kept;
     var closed = false;
@@ -36,6 +37,7 @@ void main() {
                   initial: initial,
                   color: Colors.red,
                   unit: unit,
+                  signed: signed,
                 );
                 closed = true;
               },
@@ -112,6 +114,21 @@ void main() {
     expect(find.text('1,234,567,890'), findsOneWidget);
     expect(problem(), '金額不能超過 999,999,999');
     expect(doneGreyed(tester), isTrue);
+  });
+
+  testWidgets('± takes an amount below zero, where one may be', (tester) async {
+    final (kept, closed) = await press(tester, ['C', '±', '7'], signed: true);
+    expect((kept, closed), (-7, true));
+    // One that starts below zero starts as it is, and ± takes it back.
+    await tester.pumpWidget(const SizedBox());
+    final (same, _) = await press(tester, [], initial: -1250, signed: true);
+    expect(same, -1250);
+    await tester.pumpWidget(const SizedBox());
+    final (back, _) = await press(tester, ['±'], initial: -1250, signed: true);
+    expect(back, 1250);
+    await tester.pumpWidget(const SizedBox());
+    await press(tester, ['÷', '0']);
+    expect(find.byKey(Keys.calc('±')), findsNothing);
   });
 
   testWidgets('an amount is kept as shown', (tester) async {

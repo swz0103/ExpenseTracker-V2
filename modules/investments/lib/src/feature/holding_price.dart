@@ -1,10 +1,9 @@
 import 'package:core/money/amount_parser.dart' show parseDecimal;
-import 'package:core/money/typed_text.dart' show halfWidth;
 import 'package:core/time/utc_days.dart' show dayOf;
 import 'package:design/design_system.dart';
-import 'package:design/dialogs.dart' show askText;
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
+import 'package:design/number_pad.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
@@ -48,14 +47,16 @@ class HoldingPrice extends StatelessWidget {
   Future<void> _typePrice(BuildContext context) async {
     final quotes = book.reads.quotes;
     if (quotes == null) return;
-    final text = await askText(
+    final text = await showNumberPad(
       context,
-      InvestWords.typePrice,
+      title: InvestWords.typePrice,
       body: InvestWords.typePriceWhy,
-      keyboard: const TextInputType.numberWithOptions(decimal: true),
+      decimal: true,
+      // A share's price has two decimals, a fund's unit four.
+      formatters: [PlainNumberFormatter(whole: 7, decimals: 4)],
     );
     if (text == null || !context.mounted) return;
-    final price = parseDecimal(halfWidth(text).trim().replaceAll(',', ''));
+    final price = parseDecimal(text);
     if (price == null || !price.isFinite || price <= 0) {
       showNote(context, InvestWords.notAPrice);
       return;
