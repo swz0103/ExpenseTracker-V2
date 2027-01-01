@@ -128,11 +128,21 @@ void main() {
       await tester.tap(find.byKey(Keys.install));
       await installing;
     });
-    await tester.pumpAndSettle();
-    // Android's installer is open over it. Installed, the app is gone.
+    // With Android until the app is ended: that it is under way is said,
+    // by a bar that runs on, and nothing can be tapped.
+    await tester.pump();
     expect(port.installs, 2);
     expect(find.text('新版 0.9.6'), findsOneWidget);
     expect(find.textContaining('請允許'), findsNothing);
+    expect(find.text('安裝中，裝好 App 會自動關閉'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      isNull,
+    );
+    expect(find.byKey(Keys.install), findsNothing);
+    expect(find.byKey(Keys.later), findsNothing);
     // Not installed: why, in the same place.
     await tester.runAsync(() async {
       port.ended.complete(InstallEnd.unverified);
@@ -140,6 +150,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('還沒向 Google 登記'), findsOneWidget);
+    expect(find.textContaining('安裝中'), findsNothing);
     // It can be tried again, or put off.
     expect(find.byKey(Keys.install), findsOneWidget);
     await tester.tap(find.byKey(Keys.later));

@@ -64,6 +64,9 @@ abstract final class UpdateMessages {
   /// A download under way, [share] of it done.
   static String downloading(double share) => '下載中 ${ratioWholePercent(share)}';
 
+  /// With Android, which ends the app once the new version is in its place.
+  static const installing = '安裝中，裝好 App 會自動關閉';
+
   /// This build's name in 關於: 「第 186 版（2.0.0 · 8af812b）」, the
   /// [version] and [commit] each left out when empty.
   static String build(int build, String version, String commit) =>
@@ -84,6 +87,7 @@ abstract final class UpdateMessages {
         UpdateCurrent() => version.isEmpty ? '已是最新版本' : '已是最新版本（$version）',
         UpdateAvailable(version: final newer) => '有新版 $newer',
         UpdateDownloading(:final share) => downloading(share),
+        UpdateInstalling() => '安裝中…',
         UpdateFailed(failure: final why) => failure(why),
       };
 }

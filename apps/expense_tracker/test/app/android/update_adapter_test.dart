@@ -83,6 +83,38 @@ void main() {
     expect(File('${into.path}.part').existsSync(), isFalse);
   });
 
+  test('what became of handing the file over is read by its name', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    String? answers;
+    messenger.setMockMethodCallHandler(platformChannel, (call) async {
+      expect(call.method, 'installApk');
+      return answers;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(platformChannel, null),
+    );
+    final apk = File('${directory.path}/ExpenseTracker-190.apk');
+    for (final outcome in UpdateInstall.values) {
+      answers = outcome.name;
+      expect(await const AndroidUpdatePort().install(apk, 'x'), outcome);
+    }
+    // Every word the Android side says is one of them.
+    final kotlin = File(
+      'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+      'UpdateHandler.kt',
+    ).readAsStringSync();
+    final words = kotlin.substring(
+      kotlin.indexOf('private fun install('),
+      kotlin.indexOf('private fun open('),
+    );
+    expect(
+      {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
+      {for (final outcome in UpdateInstall.values) outcome.name},
+    );
+  });
+
   test('how an install ended is read by its name', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final messenger =

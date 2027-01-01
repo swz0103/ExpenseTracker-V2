@@ -69,12 +69,16 @@ class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
             }
             return "needsPermission"
         }
-        try {
-            if (InstallEnds.opensFile) open(apk) else InstallSession.begin(activity, apk)
-        } catch (e: Exception) {
-            open(apk)
+        if (!InstallEnds.opensFile) {
+            try {
+                InstallSession.begin(activity, apk)
+                return "started"
+            } catch (e: Exception) {
+                // No session to be had: the file itself, below.
+            }
         }
-        return "started"
+        open(apk)
+        return "opened"
     }
 
     /** Opens the installer with the file itself, where no session can be had: how it ends is not heard. */

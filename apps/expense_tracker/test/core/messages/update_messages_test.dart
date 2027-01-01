@@ -14,6 +14,7 @@ void main() {
     expect(say(const UpdateAvailable('2.1.0')), '有新版 2.1.0');
     // 0.624 of it is here: 62%.
     expect(say(const UpdateDownloading(0.624)), '下載中 62%');
+    expect(say(const UpdateInstalling()), '安裝中…');
     expect(say(const UpdateHandBuilt()), '自行建置的版本');
     expect(say(const UpdateFailed(UpdateFailure.offline)), '連不上 GitHub，請稍後再試');
     // The play build is updated by Google Play, and says only that.

@@ -283,7 +283,7 @@ class AboutSection extends StatelessWidget {
 }
 
 /// The version and how it stands: 已是最新; 有新版 0.9.1 with 更新 in
-/// green; or 下載中 62% with a bar.
+/// green; or 下載中 62%, then 安裝中…, with a bar.
 class _VersionCard extends StatefulWidget {
   const _VersionCard({this.update});
 
@@ -345,6 +345,7 @@ class _VersionCardState extends State<_VersionCard> {
     final update = widget.update;
     final newer = update?.newer != null;
     final progress = update?.progress;
+    final under = progress != null || (update?.installing ?? false);
     final color = newer ? AppColors.positive : SettingsColors.main;
     return ColorCard(
       key: Keys.checkUpdate,
@@ -385,15 +386,19 @@ class _VersionCardState extends State<_VersionCard> {
                     color: deepOf(color),
                   ),
                 ),
-                if (progress != null)
+                if (under)
                   Padding(
                     padding: const EdgeInsets.only(top: Space.s2),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.extraSmall),
                       child: LinearProgressIndicator(
                         value: progress,
-                        semanticsLabel: ProgressWords.downloading,
-                        semanticsValue: ratioWholePercent(progress),
+                        semanticsLabel: progress == null
+                            ? ProgressWords.installing
+                            : ProgressWords.downloading,
+                        semanticsValue: progress == null
+                            ? null
+                            : ratioWholePercent(progress),
                         minHeight: 5,
                         color: markOf(SettingsColors.main),
                         backgroundColor: AppColors.white,
@@ -403,7 +408,7 @@ class _VersionCardState extends State<_VersionCard> {
               ],
             ),
           ),
-          if (newer && progress == null)
+          if (newer && !under)
             FilledButton(
               onPressed: () => _tap(context, update!),
               style: solidButton(

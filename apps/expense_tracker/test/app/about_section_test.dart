@@ -178,6 +178,21 @@ void main() {
       expect(find.byKey(Keys.install), findsOneWidget);
     });
 
+    testWidgets('a new version with Android says 安裝中 on the card, with '
+        'nothing to tap', (tester) async {
+      await opened(tester);
+      port.build = 191;
+      await tester.runAsync(() async {
+        await update.check();
+        await update.install();
+      });
+      await tester.pump();
+      expect(find.text('安裝中…'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      update.dispose();
+    });
+
     testWidgets('no network says why, on the card and in a note', (
       tester,
     ) async {
