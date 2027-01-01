@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_accounts/model/category.dart';
 
 /// Which category an id stands for. Records are kept under a category's id,
@@ -14,8 +15,12 @@ final class CategoryRefs {
   final _names = <String, String>{};
   final _ids = <String, String>{};
 
-  /// The id of the category named [name]; null when there is none.
-  String? idOf(String name) => _ids[name];
+  /// The id of the category named [name]; null when there is none. An id
+  /// [nameOf] gave back in place of a name is that id still: a record
+  /// written again while its category's row is set aside (a later
+  /// version's) goes on naming it, and is under it once it can be read.
+  String? idOf(String name) =>
+      _ids[name] ?? (PublicId.isOne(name) ? name : null);
 
   /// The name of the category with [id]; the id itself when there is none,
   /// so what cannot be placed is still shown.

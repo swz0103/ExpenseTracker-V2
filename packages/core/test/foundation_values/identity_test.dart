@@ -13,6 +13,7 @@ void main() {
       a.replaceAll('-', ''),
     ]) {
       expect(() => PublicId.parse(value), throwsFormatException);
+      expect(PublicId.isOne(value), isFalse);
     }
   });
   test('generated IDs round trip and sample contains no duplicate', () {
@@ -20,6 +21,8 @@ void main() {
     expect(values.toSet().length, values.length);
     for (final id in values) {
       expect(PublicId.parse(id.value), id);
+      expect(PublicId.isOne(id.value), isTrue);
+      expect(PublicId.isOne(id.value.toUpperCase()), isFalse);
     }
   });
   test('a name id is the same for the same name and salt, says nothing of '

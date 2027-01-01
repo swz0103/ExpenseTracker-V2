@@ -71,6 +71,19 @@ void main() {
     },
   );
 
+  test('an id shown for want of its category is that id, kept again', () {
+    const id = '01a2d1f6-7054-7cf1-bdb5-2f2f44161c46';
+    final refs = CategoryRefs([_category('a', '飲食')]);
+    expect(refs.nameOf(id), id);
+    expect(refs.idOf(id), id);
+    // A name in the shape of one that a category has is that category's.
+    refs.set(_category('b', id));
+    expect(refs.idOf(id), 'b');
+    for (final name in ['01a2d1f6', id.toUpperCase(), '$id ', '']) {
+      expect(refs.idOf(name), isNull, reason: name);
+    }
+  });
+
   test('renaming a category moves its name, not its id', () {
     final refs = CategoryRefs([_category('a', '飲食')]);
     refs.set(_category('a', '吃飯'));

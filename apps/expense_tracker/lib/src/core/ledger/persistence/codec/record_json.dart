@@ -551,6 +551,8 @@ Map<String, Object?> _ref(
 }
 
 /// The name of the category [json] keeps under [key], by id or by name.
+/// Up to 0.30.0 an id whose category was set aside was written back as the
+/// name, so a name that is a category's id is that category.
 String? _refName(
   Map<String, Object?> json,
   String key,
@@ -558,6 +560,6 @@ String? _refName(
   String? idKey,
 }) {
   final id = json[idKey ?? '${key}Id'];
-  if (id is String) return refs?.nameOf(id) ?? id;
-  return wordsOrNone(json, key);
+  final kept = id is String ? id : wordsOrNone(json, key);
+  return kept == null ? null : refs?.nameOf(kept) ?? kept;
 }
