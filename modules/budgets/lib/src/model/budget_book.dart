@@ -2,6 +2,7 @@ import 'package:ledger_accounts/model.dart' show Category;
 
 import '../calc/budget_service.dart';
 
+import 'package:ledger_entries/model/budget.dart' show Budget;
 import 'package:ledger_entries/model/budget_reads.dart';
 
 /// What 預算管理 reads of the book and changes in it, past what the
@@ -23,8 +24,15 @@ abstract interface class BudgetBook implements BudgetSpending {
   List<String> get tags;
 
   /// Sets the budget on [category] to [limit] from this month on, with
-  /// [warning] and [carry] when given, else as they were.
-  void setBudget(String category, int limit, {int? warning, bool? carry});
+  /// [warning], [carry] and, on the whole budget, [investing]
+  /// ([Budget.investing]) when given, else as they were.
+  void setBudget(
+    String category,
+    int limit, {
+    int? warning,
+    bool? carry,
+    bool? investing,
+  });
 
   /// Leaves the spending under [categories], and no others, out of the
   /// whole budget.

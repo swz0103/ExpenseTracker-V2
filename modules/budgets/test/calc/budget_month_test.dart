@@ -37,6 +37,13 @@ void main() {
     expect(month(const []).spent, 500);
   });
 
+  test('a month tells its limits coming to more than the whole budget', () {
+    final book = FakeBook(
+      budgets: const [Budget(allSpending, 1000), Budget('飲食', 1300)],
+    );
+    expect(_month(book, 10).overAllotted, 300);
+  });
+
   test('lines come the most used first; one that allows nothing is left '
       'out', () {
     final book = FakeBook(

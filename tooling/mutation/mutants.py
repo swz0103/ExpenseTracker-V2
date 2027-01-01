@@ -496,7 +496,7 @@ M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) 
 M('budget',BU,'if (budget.tag case final tag?) return spentOnTag','if (budget.tag case final tag? when false) return spentOnTag')
 M('budget',BU,'if (rest * 2 < denominator) return 0;','if (rest * 2 <= denominator) return 0;')
 M('budget',BU,'return numerator < 0 ? -1 : 1;','return 1;')
-M('budget',BU,'return max(0, heading + earlier);','return heading + earlier;')
+M('budget',BU,'return max(0, heading + standing);','return heading + standing;')
 M('budget',BU,'if (original == null || original.date.isBefore(first)) {','if (original == null || !original.date.isAfter(first)) {')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      final of','for (final e in _book.inMonth(year, month)) {\n      final of')
 M('budget',BU,'perDay: spent > 0 ? divideRounded(spent, days) : 0,','perDay: spent > 0 ? divideRounded(spent, days - 1) : 0,')
@@ -521,13 +521,26 @@ M('budget',BU,'if (lineOf(name, _book.parentOf).any(outside.contains)) left += v
 M('budget',BU,'total += e.spending - _leftOut(e, _book.outside);','total += e.spending;')
 M('budget',BU,'return entry.spending != _leftOut(entry, _book.outside);','return true;')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      left +=','for (final e in _book.inMonth(year, month)) {\n      left +=')
-M('budget',BU,'if (e.date == day) left += _leftOut(e, out);','left += _leftOut(e, out);')
-M('budget',BU,'? wholeSpending(last.year, last.month, outside: outside)','? wholeSpending(last.year, last.month)')
+M('budget',BU,'if (e.date != day) continue;','')
+M('budget',BU,'outside: outside,\n            investing: investing,','')
 # What buying shares took, its own budget.
 M('budget',BU,'if (budget.category == allInvesting) return investedIn(year, month);','')
-M('budget',BU,'if (budget.category == allInvesting) return entry.invested != 0;','')
+M('budget',BU,'if (budget.category == allInvesting) return bought;','')
 M('budget',BU,'if (entry.spending <= 0 && entry.invested == 0) return false;','if (entry.spending <= 0) return false;')
 M('budget',BU,'for (final e in countedOn(_book.inMonth(year, month), _today())) {\n      total += e.invested;','for (final e in _book.inMonth(year, month)) {\n      total += e.invested;')
+# The whole budget counting them too.
+M('budget',BU,'investing ?? _investing ? investedIn(year, month) : 0;','investedIn(year, month);')  # 50
+M('budget',BU,'(_investing ? investedIn(year, month) : 0);','0;')
+M('budget',BU,'if (investing) beside += e.invested;','')
+M('budget',BU,'if (budget.category == allSpending && bought) return budget.investing;','')
+# How much more than the whole budget its limits come to.
+M('budget',BU,'allInvesting => bought,','allInvesting => true,')
+M('budget',BU,"_ when name.startsWith('#') => false,","_ when name.startsWith('#') => true,")  # 55
+M('budget',BU,'!line.any(out.contains) && !line.skip(1).any(set.containsKey),','!line.any(out.contains),')
+M('budget',BU,'!line.any(out.contains) && !line.skip(1).any(set.containsKey),','!line.skip(1).any(set.containsKey),')
+M('budget',BU,'if (b.countsIn(year, month)) b.category: b.limitIn','b.category: b.limitIn')
+M('budget',BU,'..removeWhere((_, limit) => limit == 0);',';')
+M('budget',BU,'return max(0, inside - whole);','return inside - whole;')  # 60
 
 # ---------------- goals ----------------
 # The savings goals' calc, in the goals module.
@@ -958,14 +971,10 @@ EQUIVALENT = {
                   'whole day, and flows sum each side apart',
     'budget-03': 'forecast: on the last day (passed == days) the pace path '
                  'gives own * days ~/ days = own with nothing left to round, '
-                 'so max(0, own + earlier) = max(0, spent), what the guard '
+                 'so max(0, own + standing) = max(0, spent), what the guard '
                  'returns; passed is never above days',
     'budget-04': 'forecast: no day of a month leaves 0 days gone (daysGone '
                  'is at least 1), so the guard is never reached',
-    'budget-21': '_roundsUp, as forecast asks it: own spending below '
-                 'nothing has a heading below nothing however it rounds, '
-                 'and earlier refunds only lower it, so max(0, ...) gives 0 '
-                 'either way',
     'statement-13': 'unbilled: of the entries kept by the card, only a '
                     'transfer into it is not its own, and posted() leaves '
                     'transfers out already',

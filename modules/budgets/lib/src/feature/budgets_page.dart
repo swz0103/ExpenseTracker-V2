@@ -153,7 +153,15 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   total: total,
                 ),
               ],
-              _LimitsHeading(month: month, current: current),
+              _LimitsHeading(
+                current
+                    ? shown.overAllotted == 0
+                          ? null
+                          : BudgetWords.overAllotted(
+                              book.money(shown.overAllotted),
+                            )
+                    : BudgetWords.monthName(month),
+              ),
               CardGrid(
                 columns: 3,
                 gap: Space.s2,
@@ -186,31 +194,29 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 }
 
-/// The heading over the allowances: 各項額度, and on the right which month
-/// they are, when not this one.
+/// The heading over the allowances: 各項額度, and [beside] it at the end of
+/// the line (under it where both do not fit) which month they are, when not
+/// this one, or that they come to more than the whole budget.
 class _LimitsHeading extends StatelessWidget {
-  const _LimitsHeading({required this.month, required this.current});
+  const _LimitsHeading(this.beside);
 
-  final int month;
-
-  /// Whether [month] is this month.
-  final bool current;
+  final String? beside;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: Space.s6, bottom: Space.s3),
-    child: Row(
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Expanded(
-          child: OneLine(
-            BudgetWords.limitsHeading,
-            style: TextStyle(
-              fontSize: TextSize.heading,
-              fontWeight: FontWeight.w800,
-            ),
+        const Text(
+          BudgetWords.limitsHeading,
+          style: TextStyle(
+            fontSize: TextSize.heading,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        if (!current) Text(BudgetWords.monthName(month), style: mutedSmall),
+        if (beside case final words?) Text(words, style: mutedSmall),
       ],
     ),
   );
@@ -274,7 +280,9 @@ class _Main extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = book.reads.service;
-    final outside = book.reads.outside;
+    final apart = BudgetWords.apart([
+      ...book.reads.outside,
+    ], withInvesting: whole.investing);
     final carried = service.carriedIn(whole, year, month);
     final (passed, days) = service.daysGone(year, month);
     final next = YearMonth(year, month).addMonths(1);
@@ -306,11 +314,7 @@ class _Main extends StatelessWidget {
                   text:
                       '${BudgetWords.ofTotal(book.money(total))}'
                       '${carried > 0 ? BudgetWords.withCarried(book.money(carried)) : ''}'
-                      '${outside.isNotEmpty
-                          ? BudgetWords.without([...outside])
-                          : current
-                          ? ''
-                          : BudgetWords.ended}',
+                      '${apart.isNotEmpty || current ? apart : BudgetWords.ended}',
                 ),
               ],
             ),

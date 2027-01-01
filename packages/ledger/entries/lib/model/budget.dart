@@ -13,8 +13,8 @@ import 'entry.dart' show Entry;
 const allSpending = '全部支出';
 
 /// What the budget for buying shares ([Entry.invested]) is kept under, in
-/// place of a category. Buying is no spending: [allSpending] never counts
-/// it.
+/// place of a category. Buying is no spending: [allSpending] counts it
+/// only when asked to ([Budget.investing]).
 // Exception to ledger words: a name the book keeps as data, as above.
 const allInvesting = '全部投資';
 
@@ -27,6 +27,7 @@ final class Budget {
     this.carryTurns = const [],
     this.since,
     this.earlier = const [],
+    this.investing = false,
   });
 
   /// The share a budget warns at unless it is set otherwise.
@@ -78,6 +79,11 @@ final class Budget {
   /// was: [limit] then counts for every month.
   final List<BudgetStep> earlier;
 
+  /// Whether the whole budget ([allSpending]) counts what buying shares
+  /// took beside the spending; for every month, as what it leaves out is.
+  /// Nothing on any other budget.
+  final bool investing;
+
   /// Whether the budget counts in [year]/[month]: from the month of
   /// [since] on, and every month when that is not known. Before it the
   /// budget did not exist: it allows nothing and is not shown.
@@ -121,6 +127,7 @@ final class Budget {
     carryTurns: carryTurns,
     since: within ? since : _earlier(since, other.since),
     earlier: within ? earlier : _summedSteps(this, other),
+    investing: investing,
   );
 
   /// This budget under the name [category], as when it is renamed.
@@ -132,6 +139,7 @@ final class Budget {
     carryTurns: carryTurns,
     since: since,
     earlier: earlier,
+    investing: investing,
   );
 }
 

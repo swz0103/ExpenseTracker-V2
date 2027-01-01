@@ -94,6 +94,36 @@ void main() {
     expect(find.text('1,200'), findsOneWidget);
   });
 
+  testWidgets('the whole budget with 投資買進 in it says so', (tester) async {
+    final book = _book(
+      budgets: const [Budget(allSpending, 20000, investing: true)],
+    );
+    book.entries.add(trade('buy', 9000, fee: 12));
+    await _show(tester, book);
+    expect(
+      find.text('已用 10,212 / 20,000 · 含投資買進', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('limits that come to more than the whole budget say by how '
+      'much, this month only', (tester) async {
+    await _show(
+      tester,
+      _book(
+        budgets: const [
+          Budget(allSpending, 3000),
+          Budget('飲食', 2000),
+          Budget('交通', 1500),
+        ],
+      ),
+    );
+    expect(find.text('合計比總預算多 500'), findsOneWidget);
+    await turnPeriod(tester, -1);
+    expect(find.textContaining('合計'), findsNothing);
+    expect(find.text('9 月'), findsOneWidget);
+  });
+
   testWidgets('every limit says 剩 what is left, or 超支 by how much', (
     tester,
   ) async {

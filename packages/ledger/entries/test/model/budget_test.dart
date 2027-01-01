@@ -153,6 +153,10 @@ void main() {
     );
     // Never turned: for every month.
     expect(const Budget('飲食', 1, carry: true).carriesIn(1990, 1), isTrue);
+    const whole = Budget(allSpending, 1, investing: true);
+    expect(whole.renamed('餐飲').investing, isTrue);
+    expect(whole.mergedWith(b, within: false).investing, isTrue);
+    expect(b.mergedWith(whole, within: false).investing, isFalse);
     expect(b.renamed('餐飲').carryTurns, b.carryTurns);
     expect(
       b.mergedWith(const Budget('零食', 1), within: false).carryTurns,

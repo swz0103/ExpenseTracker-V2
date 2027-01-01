@@ -123,6 +123,7 @@ void main() {
       carryTurns: [day],
       since: day,
       earlier: [BudgetStep(day, 2)],
+      investing: true,
     );
     allKnown('budget', budgetToJson(budget));
     allKnown('budget', budgetToJson(budget, refs));

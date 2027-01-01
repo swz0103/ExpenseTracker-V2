@@ -80,17 +80,18 @@ final class BudgetService {
   /// ([wholeSpending]), is heading by the
   /// month's end at the pace so far: only the month's own spending
   /// is scaled by its days; a refund of a purchase of an earlier month
-  /// counts in what was spent but is not scaled, and the forecast is
+  /// and the shares bought, when it counts them, are in what was spent but
+  /// not scaled ([_asItStands]), and the forecast is
   /// never below nothing: on the month's last day, and for a month gone
   /// by, its spending, or nothing when its refunds outweigh it (the last day
   /// read a negative forecast where the day before read 0).
   int forecast(int spent, int year, int month) {
     final (passed, days) = daysGone(year, month);
     if (passed >= days || passed == 0) return max(0, spent);
-    final earlier = _earlierRefunds(year, month);
-    final own = spent - earlier;
+    final standing = _asItStands(year, month);
+    final own = spent - standing;
     final heading = own * days ~/ passed + _roundsUp(own * days, passed);
-    return max(0, heading + earlier);
+    return max(0, heading + standing);
   }
 
   /// 1 when [numerator] / [denominator] rounds up, half away from zero.
@@ -99,6 +100,12 @@ final class BudgetService {
     if (rest * 2 < denominator) return 0;
     return numerator < 0 ? -1 : 1;
   }
+
+  /// What of the whole budget's [year]/[month] says nothing of its pace:
+  /// the refunds of purchases of before ([_earlierRefunds]), and the shares
+  /// bought, a purchase or two a month rather than some every day.
+  int _asItStands(int year, int month) =>
+      _earlierRefunds(year, month) + (_investing ? investedIn(year, month) : 0);
 
   /// What the refunds of [year]/[month] that give back a purchase of an
   /// earlier month (or one no longer kept) take off its spending: a
@@ -146,12 +153,23 @@ final class BudgetService {
     );
   }
 
+  /// Whether the whole budget counts the shares bought
+  /// ([Budget.investing]).
+  bool get _investing => _book.budgetFor(allSpending).investing;
+
   /// What the whole budget counts of [year]/[month]: all spending but
-  /// that under a category left out of it ([BudgetSpending.outside], or
-  /// [outside] as its form has them before they are saved).
-  int wholeSpending(int year, int month, {Set<String>? outside}) {
+  /// that under a category left out of it ([BudgetSpending.outside]), and
+  /// the shares bought when it counts them ([Budget.investing]); by
+  /// [outside] and [investing] as its form has them before they are saved.
+  int wholeSpending(
+    int year,
+    int month, {
+    Set<String>? outside,
+    bool? investing,
+  }) {
+    final bought = investing ?? _investing ? investedIn(year, month) : 0;
     final out = outside ?? _book.outside;
-    final all = _book.expense(year, month);
+    final all = _book.expense(year, month) + bought;
     if (out.isEmpty) return all;
     var left = 0;
     for (final e in countedOn(_book.inMonth(year, month), _today())) {
@@ -160,16 +178,20 @@ final class BudgetService {
     return all - left;
   }
 
-  /// What the whole budget leaves out of the spending on [day], counted
-  /// as of that day: what the home widget takes off the day's spending.
-  int leftOutOn(DateTime day) {
+  /// What the whole budget counts of [day] beside its spending, as of that
+  /// day: the shares bought when it counts them, less what it leaves out.
+  /// What the home widget adds to the day's spending.
+  int besideSpendingOn(DateTime day) {
     final out = _book.outside;
-    if (out.isEmpty) return 0;
-    var left = 0;
+    final investing = _investing;
+    if (out.isEmpty && !investing) return 0;
+    var beside = 0;
     for (final e in countedOn(_book.inMonth(day.year, day.month), day)) {
-      if (e.date == day) left += _leftOut(e, out);
+      if (e.date != day) continue;
+      beside -= _leftOut(e, out);
+      if (investing) beside += e.invested;
     }
-    return left;
+    return beside;
   }
 
   /// What of [e]'s spending is under a category of [outside].
@@ -213,14 +235,16 @@ final class BudgetService {
   /// Whether [entry]'s spending counts against [budget]: what
   /// [spentAgainst] adds of it is not nothing. The
   /// same rule: any spending for the total but what it leaves out, a
-  /// transfer's fee included;
+  /// transfer's fee included, and a purchase of shares when it counts them;
   /// spending carrying its tag for a tag budget; a part of its spending
   /// ([Entry.spendingParts]) under its category, subcategories included,
   /// a fee under the fee's category; a purchase of shares for
   /// [allInvesting]. A reconciliation, an income or any other trade spends
   /// nothing and touches none.
   bool touches(Budget budget, Entry entry) {
-    if (budget.category == allInvesting) return entry.invested != 0;
+    final bought = entry.invested != 0;
+    if (budget.category == allInvesting) return bought;
+    if (budget.category == allSpending && bought) return budget.investing;
     if (entry.spending == 0) return false;
     if (budget.category == allSpending) {
       return entry.spending != _leftOut(entry, _book.outside);
@@ -243,6 +267,44 @@ final class BudgetService {
       }
     }
     return false;
+  }
+
+  /// How much more than the whole budget the limits inside it come to in
+  /// [year]/[month], as set, without what is carried in: 0 when they fit,
+  /// or when no whole budget is set. Each part of the spending is counted
+  /// once: a category under one with a limit of its own is inside that
+  /// one's; a tag's spending is some category's too, so its limit is not
+  /// added, nor is one the whole budget leaves out. By [limits], [outside]
+  /// and [investing] as a form has them before they are saved.
+  int overAllotted(
+    int year,
+    int month, {
+    Map<String, int> limits = const {},
+    Set<String>? outside,
+    bool? investing,
+  }) {
+    final set = {
+      for (final b in _book.budgets)
+        if (b.countsIn(year, month)) b.category: b.limitIn(year, month),
+      ...limits,
+    }..removeWhere((_, limit) => limit == 0);
+    final whole = set.remove(allSpending);
+    if (whole == null) return 0;
+    final out = outside ?? _book.outside;
+    final bought = investing ?? _investing;
+    var inside = 0;
+    for (final MapEntry(key: name, value: limit) in set.entries) {
+      final counted = switch (name) {
+        allInvesting => bought,
+        _ when name.startsWith('#') => false,
+        _ => switch (lineOf(name, _book.parentOf)) {
+          final line =>
+            !line.any(out.contains) && !line.skip(1).any(set.containsKey),
+        },
+      };
+      if (counted) inside += limit;
+    }
+    return max(0, inside - whole);
   }
 
   /// Each budget that allows something in [year]/[month] ([allowance]),
@@ -304,7 +366,8 @@ final class BudgetService {
 
   /// What [budget] would allow in [year]/[month] with [limit] that month
   /// and [carry] on or off, and, for the whole budget, [outside] left out
-  /// of it: [allowance] as it reads once they are saved.
+  /// of it and the shares bought counted when [investing]: [allowance] as
+  /// it reads once they are saved.
   /// The budget form's bar reads it while they are changed, so it is held
   /// against what 預算管理 will show, a carry in included.
   int allowanceAsSet(
@@ -314,13 +377,20 @@ final class BudgetService {
     required int limit,
     required bool carry,
     Set<String>? outside,
+    bool? investing,
   }) {
     if (!carry || limit == 0) return limit;
     final last = monthStart(DateTime.utc(year, month), -1);
     if (!budget.countsIn(last.year, last.month)) return limit;
     final before = budget.limitIn(last.year, last.month);
-    final spent = outside != null && budget.category == allSpending
-        ? wholeSpending(last.year, last.month, outside: outside)
+    final asSet = outside != null || investing != null;
+    final spent = asSet && budget.category == allSpending
+        ? wholeSpending(
+            last.year,
+            last.month,
+            outside: outside,
+            investing: investing,
+          )
         : spentAgainst(budget, last.year, last.month);
     final left = before - spent;
     return limit + left.clamp(0, before);

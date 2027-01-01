@@ -158,7 +158,13 @@ final class FakeBook implements BudgetBook {
   );
 
   @override
-  void setBudget(String category, int limit, {int? warning, bool? carry}) {
+  void setBudget(
+    String category,
+    int limit, {
+    int? warning,
+    bool? carry,
+    bool? investing,
+  }) {
     final old = budgetFor(category);
     budgets.removeWhere((b) => b.category == category);
     budgets.add(
@@ -168,6 +174,7 @@ final class FakeBook implements BudgetBook {
         warning: warning ?? old.warning,
         carry: carry ?? old.carry,
         since: old.since,
+        investing: investing ?? old.investing,
       ),
     );
     changes++;

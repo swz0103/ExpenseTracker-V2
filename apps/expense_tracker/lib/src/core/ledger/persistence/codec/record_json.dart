@@ -386,6 +386,7 @@ Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
       for (final step in b.earlier)
         {'until': dayText(step.until), 'limit': step.limit},
     ],
+  if (b.investing) 'investing': true,
 };
 
 Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
@@ -412,6 +413,7 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
           ],
           _ => const [],
         },
+        investing: json['investing'] == true,
       ),
     );
 
