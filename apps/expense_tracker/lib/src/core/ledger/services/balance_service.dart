@@ -389,6 +389,12 @@ final class BalanceService {
     return _market.valueAtHomeOn(balance(a.id, until: day), a.currency, day);
   }
 
+  /// [owed] of the card [a] (what its statement asks, or the next one
+  /// will) in whole NT$ at today's rates, as [worthOf] counts a debt; 0
+  /// without a rate.
+  int owedAtHome(Account a, int owed) =>
+      -(_market.valueAtHomeOn(-owed, a.currency, _today()) ?? 0);
+
   /// Counted foreign accounts left out of the totals for want of a rate:
   /// those today's [netWorth] finds no rate for; not an archived one
   /// holding nothing, which leaves nothing out.

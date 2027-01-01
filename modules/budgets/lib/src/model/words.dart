@@ -66,7 +66,7 @@ abstract final class BudgetWords {
   /// What the whole budget leaves out: on its form, in the sheet that
   /// picks them, and after what is used on 預算管理.
   static const leaveOut = '不算進去的分類';
-  static const leaveOutNone = '沒有';
+  static const leaveOutNone = '全部都算';
   static String leftOut(List<String> names) => _few(names);
   static const leaveOutTitle = '哪些不算進總預算';
   static const leaveOutHint = '買賣股票本來就不算，這裡選其他的';

@@ -62,16 +62,15 @@ class AccountGroup extends StatelessWidget {
   /// rate and one without a rate left out, as the net worth counts them.
   Widget _heading() {
     final cards = kind == AccountKind.card;
+    final balances = ledger.balanceService;
+    final bills = ledger.statementService;
     int sumOf(int Function(Account) of) =>
         accounts.fold(0, (sum, a) => sum + of(a));
-    int billed(int Function(Account) of) => sumOf(
-      (a) =>
-          ledger.marketData.valueAtHomeOn(of(a), a.currency, ledger.today) ?? 0,
-    );
-    final bills = ledger.statementService;
+    int billed(int Function(Account) of) =>
+        sumOf((a) => balances.owedAtHome(a, of(a)));
     final due = cards ? billed(bills.statementDue) : 0;
     final sum = !cards
-        ? sumOf(ledger.balanceService.worthOf)
+        ? sumOf(balances.worthOf)
         : due > 0
         ? due
         : billed(bills.notBilled);

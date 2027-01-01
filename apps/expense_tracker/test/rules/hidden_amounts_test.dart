@@ -189,6 +189,8 @@ final _places = <Place>[
 /// being changed, as 記一筆 does with amounts hidden.
 const _forms = {
   '預算 編輯',
+  '總預算 編輯',
+  '總預算 不算進去的分類',
   '編輯貸款',
   '編輯信用卡',
   '新增信用卡 有欠款',

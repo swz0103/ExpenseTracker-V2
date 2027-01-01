@@ -386,25 +386,7 @@ class _VersionCardState extends State<_VersionCard> {
                     color: deepOf(color),
                   ),
                 ),
-                if (under)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s2),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.extraSmall),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        semanticsLabel: progress == null
-                            ? ProgressWords.installing
-                            : ProgressWords.downloading,
-                        semanticsValue: progress == null
-                            ? null
-                            : ratioWholePercent(progress),
-                        minHeight: 5,
-                        color: markOf(SettingsColors.main),
-                        backgroundColor: AppColors.white,
-                      ),
-                    ),
-                  ),
+                if (under) _bar(progress),
               ],
             ),
           ),
@@ -425,6 +407,25 @@ class _VersionCardState extends State<_VersionCard> {
       ),
     );
   }
+
+  /// How far the download is, or, with no [progress], that Android is
+  /// installing it.
+  static Widget _bar(double? progress) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.extraSmall),
+      child: LinearProgressIndicator(
+        value: progress,
+        semanticsLabel: progress == null
+            ? ProgressWords.installing
+            : ProgressWords.downloading,
+        semanticsValue: progress == null ? null : ratioWholePercent(progress),
+        minHeight: 5,
+        color: markOf(SettingsColors.main),
+        backgroundColor: AppColors.white,
+      ),
+    ),
+  );
 }
 
 /// Which build this is, set by the APK build (android.yml); empty in a

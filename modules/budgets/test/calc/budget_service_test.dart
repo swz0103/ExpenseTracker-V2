@@ -56,6 +56,8 @@ void main() {
         spend('sept fund', 5000, month: 9, category: '定期定額'),
         spend('a', 1000),
         spend('fund', 6000, day: 5, category: '定期定額'),
+        // 預定, not yet spent: not taken off either.
+        spend('later', 900, day: 20, category: '投資'),
         // Gives back an investment of August: none of it counts.
         spend('back', 300, category: '投資', refundOf: 'old'),
       ],

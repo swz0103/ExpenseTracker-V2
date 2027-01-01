@@ -381,6 +381,26 @@ final class AppUpdate extends ChangeNotifier {
     await _ended?.future;
   }
 
+  /// Hands [apk], complete, to Android: too late to stop, 取消下載 goes.
+  Future<UpdateInstall> _hand(File apk, UpdateInfo info) async {
+    _cancel = null;
+    _progress = null;
+    _handing = true;
+    notifyListeners();
+    final outcome = await _port.install(apk, info.sha256);
+    switch (outcome) {
+      case UpdateInstall.started:
+        unawaited(_hearEnd());
+      case UpdateInstall.damaged:
+        _failure = UpdateFailure.damaged;
+      case UpdateInstall.rejected:
+        _failure = UpdateFailure.notThisApp;
+      case UpdateInstall.opened || UpdateInstall.needsPermission:
+        break;
+    }
+    return outcome;
+  }
+
   /// Waits for how the install handed to Android ended, and says why when
   /// Android did not install it: [failure], as of any other step.
   Future<void> _hearEnd() async {
@@ -447,20 +467,7 @@ final class AppUpdate extends ChangeNotifier {
         if (apk.existsSync()) await apk.delete();
         return null;
       }
-      // Complete: too late to stop, 取消下載 goes, and it is Android's.
-      _cancel = null;
-      _progress = null;
-      _handing = true;
-      notifyListeners();
-      final outcome = await _port.install(apk, info.sha256);
-      if (outcome == UpdateInstall.damaged) {
-        _failure = UpdateFailure.damaged;
-      } else if (outcome == UpdateInstall.rejected) {
-        _failure = UpdateFailure.notThisApp;
-      } else if (outcome == UpdateInstall.started) {
-        unawaited(_hearEnd());
-      }
-      return outcome;
+      return await _hand(apk, info);
     } on Object catch (error, stack) {
       if (apk.existsSync()) await apk.delete();
       // Stopped as asked: whatever the transfer ended with is the stop's,

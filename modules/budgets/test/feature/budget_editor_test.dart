@@ -77,7 +77,7 @@ void main() {
       budgets: const [Budget(allSpending, 3000)],
     );
     await _open(tester, book, book.budgetFor(allSpending));
-    expect(find.text('沒有'), findsOneWidget);
+    expect(find.text('全部都算'), findsOneWidget);
     await tester.tap(find.text('不算進去的分類'));
     await tester.pumpAndSettle();
     expect(find.text('哪些不算進總預算'), findsOneWidget);
