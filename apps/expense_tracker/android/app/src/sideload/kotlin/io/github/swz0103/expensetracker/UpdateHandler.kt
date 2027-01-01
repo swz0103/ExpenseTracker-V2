@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -93,18 +94,34 @@ class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
 
 /** Reads [PackageFacts] through Android's PackageManager. */
 internal object PlatformApks {
+    /**
+     * What Android [sdk] is asked for to tell who signed a package: one
+     * installed, or an APK [file]. Android 9 and 10, and the first builds
+     * of 13, read an APK file's certificates only for the older
+     * GET_SIGNATURES, and asked for the newer alone say it has none: a
+     * file is asked for with both.
+     */
+    @SuppressLint("InlinedApi")
     @Suppress("DEPRECATION")
-    private val flags =
-        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
-        else PackageManager.GET_SIGNATURES
+    fun flags(file: Boolean, sdk: Int = Build.VERSION.SDK_INT): Int = when {
+        sdk < 28 -> PackageManager.GET_SIGNATURES
+        file -> PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        else -> PackageManager.GET_SIGNING_CERTIFICATES
+    }
 
     fun inspector(manager: PackageManager) = ApkInspector { apk ->
-        factsOf(manager.getPackageArchiveInfo(apk.path, flags))
+        factsOf(manager.getPackageArchiveInfo(apk.path, flags(file = true)))
     }
 
     fun facts(manager: PackageManager, packageName: String): PackageFacts? =
-        factsOf(manager.getPackageInfo(packageName, flags))
+        factsOf(manager.getPackageInfo(packageName, flags(file = false)))
 
+    /**
+     * The facts of [info]. From Android 9 the signers are those of
+     * `signingInfo` and never of `signatures`, which names a key passed on
+     * by the first it was: none told there is none at all, and the gate
+     * refuses it.
+     */
     @Suppress("DEPRECATION")
     private fun factsOf(info: PackageInfo?): PackageFacts? {
         if (info == null) return null
