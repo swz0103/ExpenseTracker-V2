@@ -79,6 +79,26 @@ void main() {
     expect((off.billPassword, off.billRead), (null, null));
   });
 
+  test('that the password opened a bill is kept with it alone', () async {
+    final files = Directory.systemTemp.createTempSync('mail_settings');
+    addTearDown(() => files.deleteSync(recursive: true));
+    final settings = await keptIn(MailSettings(), files);
+    settings.openedBill();
+    expect(settings.billOpened, isFalse);
+    settings
+      ..openBillsWith('A123456789')
+      ..openedBill();
+    await settings.saved;
+    final again = await keptIn(MailSettings(), files);
+    expect(again.billOpened, isTrue);
+    again.openBillsWith('B123456789');
+    expect(again.billOpened, isFalse);
+    again
+      ..openedBill()
+      ..turnOff();
+    expect(again.billOpened, isFalse);
+  });
+
   test('how often a mail was tried is kept until it is done with, or none is '
       'read any more', () async {
     final files = Directory.systemTemp.createTempSync('mail_settings');

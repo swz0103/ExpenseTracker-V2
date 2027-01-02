@@ -21,7 +21,7 @@ final class MailSettings extends SavedState<MailTopic> {
 
   static const savedAs = StatePart(
     'mail',
-    keys: ['mailSince', 'mailReadOn', 'mailBill', 'mailTries'],
+    keys: ['mailSince', 'mailReadOn', 'mailBill', 'billOpened', 'mailTries'],
     privateKeys: ['billPassword'],
   );
 
@@ -29,6 +29,7 @@ final class MailSettings extends SavedState<MailTopic> {
   DateTime? _readOn;
   String? _billRead;
   String? _billPassword;
+  var _billOpened = false;
   var _tries = const <String, int>{};
 
   @override
@@ -39,6 +40,7 @@ final class MailSettings extends SavedState<MailTopic> {
     _since = _day(json.text('mailSince'));
     _readOn = _day(json.text('mailReadOn'));
     _billRead = json.text('mailBill');
+    _billOpened = json.json['billOpened'] == true;
     final tries = json.object('mailTries');
     _tries = {
       for (final id in tries?.json.keys ?? const <String>[])
@@ -70,6 +72,7 @@ final class MailSettings extends SavedState<MailTopic> {
     'mailSince': ?_text(_since),
     'mailReadOn': ?_text(_readOn),
     'mailBill': ?_billRead,
+    if (_billOpened) 'billOpened': true,
     if (_tries.isNotEmpty) 'mailTries': _tries,
   };
 
@@ -95,6 +98,10 @@ final class MailSettings extends SavedState<MailTopic> {
   /// given, and none is read.
   String? get billPassword => _billPassword;
 
+  /// Whether that has opened one: it is the person's then, whatever else
+  /// does not open with it.
+  bool get billOpened => _billOpened;
+
   /// The mail of the last bill read that told nothing the book lacks.
   String? get billRead => _billRead;
 
@@ -102,8 +109,16 @@ final class MailSettings extends SavedState<MailTopic> {
   void openBillsWith(String? password) => change(() {
     privateChosen = true;
     _billPassword = password;
+    _billOpened = false;
     _billRead = null;
   });
+
+  /// Notes that the password opened a bill.
+  void openedBill() {
+    if (_billPassword != null && !_billOpened) {
+      change(() => _billOpened = true);
+    }
+  }
 
   /// Notes that the bill of the mail [id] was read and told nothing new.
   void readBill(String id) => change(() => _billRead = id);
@@ -130,6 +145,7 @@ final class MailSettings extends SavedState<MailTopic> {
   void turnOff() => change(() {
     if (_billPassword != null) privateChosen = true;
     _billPassword = null;
+    _billOpened = false;
     _billRead = null;
     _since = null;
     _readOn = null;

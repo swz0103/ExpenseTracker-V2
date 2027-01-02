@@ -58,6 +58,10 @@ final class PdfFile {
   final _trailer = <String, Object?>{};
   PdfLock? _lock;
 
+  /// Whether its password opened it: one that is not locked needs none, and
+  /// reads with any.
+  bool get unlocked => _lock != null;
+
   /// How far from the end the last table's place is written.
   static const _tail = 1024;
 

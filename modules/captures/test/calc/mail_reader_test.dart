@@ -151,6 +151,8 @@ void main() {
     expect(read.single.id, 'm1.0');
     final not = reader.unreadable('m2', DateTime.utc(2026, 12, 21));
     expect((not.id, not.text), ('m2.0', '消費彙整通知'));
+    // It did not come, and neither did who it is from.
+    expect(not.unverified, isTrue);
     expect(not.at, DateTime.utc(2026, 12, 21));
   });
 
@@ -341,6 +343,27 @@ void main() {
           readBy(bank, billMail(billPdf(pages)), password: password),
           isNull,
         );
+      }
+    });
+
+    test('tells whether its password opened it', () {
+      for (final (file, unlocked) in [
+        (billPdf(pages), true),
+        (billPdf(pages, password: null), false),
+        (
+          billPdf([
+            [(40, 700, '綜合對帳單', 50)],
+          ]),
+          true,
+        ),
+        (const <int>[], false),
+      ]) {
+        final read = bank.read(billMail(file), (
+          noteOf: (items, number) => number,
+          inflate: zlib.decode,
+          billPassword: 'A123456789',
+        ));
+        expect(read!.unlocked, unlocked);
       }
     });
 

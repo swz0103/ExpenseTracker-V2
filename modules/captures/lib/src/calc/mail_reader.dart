@@ -119,12 +119,11 @@ enum MailReader {
   /// it ([mailOf]), read with [desk]: work for a thread of its own. One in
   /// words not known, such as a refund, is not guessed at: its own words
   /// are kept ([Capture.text]) for the person to read; and of a mail with
-  /// none that is known, its subject. Null when its file stayed shut: the
-  /// password is not its.
+  /// none that is known, its subject ([unread]). Null when its file stayed
+  /// shut: the password is not its.
   MailRead? read(Mail mail, MailDesk desk) {
     try {
-      return _read(this, mail, desk) ??
-          _Purchases(mail, [_unread(mail, 0, mail.subject)]);
+      return _read(this, mail, desk) ?? _Purchases(mail, [_subjectOf(mail)]);
     } on WrongPassword {
       // Told by the null: the person is asked for it again.
       return null;
@@ -147,10 +146,17 @@ enum MailReader {
     if (count > most) _unread(mail, most, CaptureWords.mailOver(count - most)),
   ];
 
-  /// What stands for the mail [id], found and opened on [day], when it came
-  /// in a form no reader gets to: its subject, for the person to look for.
+  /// What stands for a [mail] that cannot be read: its subject, for the
+  /// person to look for.
+  Capture unread(Mail mail) =>
+      mail.verified ? _subjectOf(mail) : _subjectOf(mail).asUnverified();
+
+  /// What stands for the mail [id], looked for on [day], when it did not
+  /// come: nothing of it is known but what it was looked for by.
   Capture unreadable(String id, DateTime day) =>
-      _unread(Mail(id: id, from: '', at: day, subject: subject), 0, subject);
+      unread(Mail(id: id, from: '', at: day, subject: subject));
+
+  Capture _subjectOf(Mail mail) => _unread(mail, 0, mail.subject);
 
   /// The id of the mail a purchase's [source] is; null for one of another
   /// reader.
@@ -202,9 +208,12 @@ enum MailReader {
 /// What a mail was read as ([MailReader.read]), still to be held against the
 /// book.
 sealed class MailRead {
-  const MailRead(this._mail);
+  const MailRead(this._mail, {this.unlocked = false});
 
   final Mail _mail;
+
+  /// Whether the password opened its file: it is the right one, then.
+  final bool unlocked;
 
   /// The purchases to ask about in [book]: all of them, but of a bill,
   /// which tells of a whole month, only what is not in it yet; how much of
@@ -225,7 +234,7 @@ sealed class MailRead {
 }
 
 final class _Purchases extends MailRead {
-  const _Purchases(super._mail, this._all);
+  const _Purchases(super._mail, this._all, {super.unlocked});
 
   final List<Capture> _all;
 
@@ -237,7 +246,7 @@ final class _Purchases extends MailRead {
 }
 
 final class _Billed extends MailRead {
-  const _Billed(super._mail, this._reader, this._bill);
+  const _Billed(super._mail, this._reader, this._bill, {super.unlocked});
 
   final MailReader _reader;
   final CardBill _bill;
@@ -381,20 +390,23 @@ MailRead? _invoices(MailReader reader, Mail mail, MailDesk desk) {
 /// bought was given away.
 final _ofNothing = RegExp(r'^(?:[^|]*\|){7}\s*0+(?:\.0+)?\s*\|');
 
-/// The bill sent along, without the file. Null for one laid out some other
-/// way, or none.
-MailRead? _bill(MailReader reader, Mail mail, MailDesk desk) {
-  final CardBill? bill;
+/// The bill sent along, without the file; its subject alone for one laid
+/// out some other way, or none.
+MailRead _bill(MailReader reader, Mail mail, MailDesk desk) {
+  final alone = mail.withFile(const []);
+  var unlocked = false;
   try {
     final file = PdfFile(
       Uint8List.fromList(mail.file),
       inflate: desk.inflate,
       password: desk.billPassword,
     );
-    bill = billOn(linesOf(file), sent: mail.at);
+    unlocked = file.unlocked;
+    if (billOn(linesOf(file), sent: mail.at) case final bill?) {
+      return _Billed(alone, reader, bill, unlocked: unlocked);
+    }
   } on FormatException {
     // Told as one that could not be read, by its subject.
-    return null;
   }
-  return bill == null ? null : _Billed(mail.withFile(const []), reader, bill);
+  return _Purchases(alone, [reader._subjectOf(mail)], unlocked: unlocked);
 }

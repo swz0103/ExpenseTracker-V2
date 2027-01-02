@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:domain/testing.dart' show writtenPdf;
 import 'package:expense_tracker/src/app/ledger_captures.dart';
 import 'package:expense_tracker/src/app/mail_book.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -246,7 +247,10 @@ void main() {
     expect(gmail.opened, ['m', 'b1', 'b2']);
     expect(
       {for (final c in ledger!.captures.waiting) c.id: c.text},
-      {'m.0': null, 'b1.0': '電子帳單', 'b2.0': '國泰世華銀行信用卡2026年12月電子帳單'},
+      {
+        'm.0': null,
+        for (final id in ['b1.0', 'b2.0']) id: '國泰世華銀行信用卡2026年12月電子帳單',
+      },
     );
     expect((feed.problem, settings.readOn), (null, today));
   });
@@ -527,6 +531,93 @@ void main() {
       await feed.openBills(billPassword);
       expect(feed.bill, BillLock.open);
       expect(waiting(), hasLength(5));
+    });
+
+    /// A bill's file that [password] opens, or none needs to.
+    List<int> lockedWith(String? password) => writtenPdf(
+      [
+        [(40, 700, '綜合對帳單', 50)],
+      ],
+      pack: zlib.encode,
+      password: password,
+    );
+    const subject = '國泰世華銀行信用卡2026年12月電子帳單';
+    Map<String, (String?, bool)> unread() => {
+      for (final c in ledger!.captures.waiting)
+        if (c.amount == 0) c.id: (c.text, c.unverified),
+    };
+
+    test('locked with something else shuts out no other, whichever comes '
+        'first', () async {
+      for (final order in [
+        ['b', 'x'],
+        ['x', 'b'],
+      ]) {
+        ledger = ledgerOf(today: today);
+        settings = MailSettings();
+        gmail.bills = {
+          for (final id in order)
+            id: id == 'b'
+                ? billMail(billFile)
+                : billMail(lockedWith('B123456789'), over: []),
+        };
+        final feed = feedOf();
+        await feed.connect();
+        await feed.openBills(billPassword);
+        expect(feed.bill, BillLock.open, reason: '$order');
+        expect(settings.billPassword, billPassword);
+        expect(ledger!.captures.waiting, hasLength(5));
+        expect(unread(), {'x.0': (subject, true)});
+        await feed.refresh(force: true);
+        expect(ledger!.captures.waiting, hasLength(5));
+      }
+    });
+
+    test('opened once, its password is kept when another does not '
+        'open', () async {
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(billPassword);
+      gmail.bills = {'x': billMail(lockedWith('B123456789'))};
+      // As at a later start.
+      final later = feedOf();
+      await later.refresh(force: true);
+      expect((later.bill, later.problem), (BillLock.open, null));
+      expect(settings.billPassword, billPassword);
+      expect(unread(), {'x.0': (subject, false)});
+      gmail.opened.clear();
+      await later.refresh(force: true);
+      expect(gmail.opened, isEmpty);
+    });
+
+    test('that needs no password shows none to be right', () async {
+      gmail.bills = {
+        'b': billMail(billFile),
+        'x': billMail(lockedWith(null), over: []),
+      };
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills('B123456789');
+      expect((feed.bill, settings.billPassword), (BillLock.wrong, null));
+      expect(unread(), {'x.0': (subject, true)});
+      await feed.openBills(billPassword);
+      expect(feed.bill, BillLock.open);
+      expect(ledger!.captures.waiting, hasLength(5));
+    });
+
+    test('that did not come is waited for before its password is called '
+        'wrong', () async {
+      gmail.bills = {'b': 500, 'x': billMail(lockedWith('B123456789'))};
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(billPassword);
+      expect((feed.bill, settings.billPassword), (BillLock.open, billPassword));
+      expect(ledger!.captures.waiting, isEmpty);
+      gmail.bills['b'] = billMail(billFile);
+      await feed.refresh(force: true);
+      expect(feed.bill, BillLock.open);
+      expect(unread(), {'x.0': (subject, false)});
+      expect(ledger!.captures.waiting, hasLength(5));
     });
 
     test('that tells nothing new is not fetched again, at the next start '
