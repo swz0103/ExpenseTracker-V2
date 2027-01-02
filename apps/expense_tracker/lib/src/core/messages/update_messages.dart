@@ -21,6 +21,10 @@ abstract final class UpdateMessages {
   /// The step named in the error log when Android does not install it.
   static const installStep = '安裝更新';
 
+  /// The step named in the error log when the phone cannot say whether the
+  /// app may open itself, or open its page for that.
+  static const openingStep = '更新後自動打開';
+
   /// update.json gives a size above the most an update may weigh.
   static const absurdSize = '更新檔大小不合理，已取消下載';
 
@@ -117,6 +121,16 @@ abstract final class AboutWords {
   /// It looks and tells; installing is always the person's own choice.
   static const updatesDetail = '有新版會通知你，按了才更新';
 
+  /// The app opening itself once an update is in, and what it says: where
+  /// to allow it, as Android names it there, on turning it on; that it
+  /// stays off, on coming back without; and the way to take it back.
+  static const opening = UpdateMessages.openingStep;
+  static const openingDetail = '更新裝好就回到 App';
+  static const allowOpening = '請在接下來的畫面允許「${Words.appName}」顯示在其他應用程式上層';
+  static const openingRefused = '沒有允許，更新後不會自動打開';
+  static const openingNoPage = '這支手機沒有這項設定，更新後不會自動打開';
+  static const openingTakeBack = '到系統設定收回權限';
+
   static const diagnostics = '診斷';
 
   /// The diagnostics' three figures, each a name and its figure in the report.
@@ -143,6 +157,11 @@ abstract final class AboutTopics {
   static const version = SettingTopic('版本與更新', words: ['新版', '版本']);
 
   static const updates = SettingTopic(AboutWords.updates, words: ['更新', '版本']);
+
+  static const opening = SettingTopic(
+    AboutWords.opening,
+    words: ['更新', '權限', '上層'],
+  );
 
   static const diagnostics = SettingTopic(
     AboutWords.diagnostics,

@@ -8,6 +8,7 @@ import '../../../core/messages/legal_messages.dart';
 import '../../../core/messages/update_messages.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/platform/distribution.dart';
+import 'update_opening.dart';
 import 'update_settings.dart';
 import '../../../core/platform/update_status.dart';
 import '../../../core/diagnostics/error_log.dart';
@@ -168,8 +169,16 @@ abstract interface class UpdatePort {
   /// complete: installed, the app is gone.
   Future<InstallEnd?> installEnd();
 
-  /// What comes once an install has taken the running app's place.
-  Future<AfterInstall> afterInstall();
+  /// What comes once an install has taken the running app's place, with
+  /// 更新後自動打開 as it was chosen ([opens], null when never).
+  Future<AfterInstall> afterInstall({required bool? opens});
+
+  /// Whether the app may come to the screen by itself.
+  Future<OverlayAccess> overlayAccess();
+
+  /// Opens the system's page to allow that, or take it back; false when
+  /// this phone has none.
+  Future<bool> askOverlayAccess();
 }
 
 /// Asks a download under way to stop ([UpdatePort.download]).
@@ -205,6 +214,9 @@ final class AppUpdate extends ChangeNotifier {
 
   final UpdatePort _port;
   final UpdateSettings _preferences;
+
+  /// 更新後自動打開.
+  late final opening = UpdateOpening(_port, _preferences);
   final Directory _cache;
   final int _build;
   final DateTime Function() _clock;
@@ -403,7 +415,7 @@ final class AppUpdate extends ChangeNotifier {
     _downloaded = info.build;
     notifyListeners();
     try {
-      _after = await _port.afterInstall();
+      _after = await _port.afterInstall(opens: _preferences.updateOpens);
     } on Object catch (error, stack) {
       // Only what the panel says of it: the update goes on.
       ErrorLog.instance.record(UpdateMessages.installStep, error, stack);
@@ -449,6 +461,7 @@ final class AppUpdate extends ChangeNotifier {
   @override
   void dispose() {
     _installWait?.cancel();
+    opening.dispose();
     super.dispose();
   }
 

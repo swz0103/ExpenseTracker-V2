@@ -57,7 +57,7 @@
 | 工作 | 做什麼 |
 | --- | --- |
 | `build` | 只有讀取權限，看不到簽章 Secrets。建置側載版 APK，沒有正式簽章；檢查 16 KB 分頁對齊；在模擬器上安裝、打開、切到背景再打開（`.github/scripts/launch-check.sh`），閃退就不發布 |
-| `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES`、沒有自我更新的程式碼 |
+| `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES` 與 `SYSTEM_ALERT_WINDOW`、沒有自我更新的程式碼 |
 | `sign` | 只在驗證過的 main 執行，不取出程式碼。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
 | `publish` | 唯一能寫 release 的工作，只取出 `.github/scripts` 的發布腳本，不建置 |
 

@@ -120,3 +120,16 @@ enum AfterInstall {
   /// Nothing: the app is opened from its icon.
   closes,
 }
+
+/// How the phone stands on an app coming to the screen by itself
+/// (`Reopening.access` in AfterUpdate.kt).
+enum OverlayAccess {
+  /// Android 9 and earlier let any app: nothing to ask for.
+  notNeeded,
+
+  /// The person allowed this one to show over other apps.
+  allowed,
+
+  /// Not allowed: only the person can, on a page of the system settings.
+  missing,
+}

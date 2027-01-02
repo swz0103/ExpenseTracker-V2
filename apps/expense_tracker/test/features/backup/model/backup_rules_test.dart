@@ -85,6 +85,7 @@ void main() {
       updateChecks: true,
       updateSkipped: 412,
       updateLaterUntil: DateTime.utc(2026, 10, 29),
+      updateOpens: true,
       drive: (
         photos: false,
         photosOnWifi: true,
@@ -107,6 +108,7 @@ void main() {
       'updateChecks',
       'updateSkipped',
       'updateLaterUntil',
+      'updateOpens',
       'drive',
       'phone',
     ]);
@@ -149,6 +151,18 @@ void main() {
     expect(update, contains('optBoolean("updateChecks", true)'));
     expect(update, contains('optInt("updateSkipped", 0)'));
     expect(update, contains('optLong("updateLaterUntil", 0L)'));
+    expect(handed['updateOpens'], isTrue);
+    expect(
+      File(
+        'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+        'AfterUpdate.kt',
+      ).readAsStringSync(),
+      allOf(
+        contains('AppFiles.BACKGROUND'),
+        contains('handed.isNull("updateOpens")'),
+        contains('handed.getBoolean("updateOpens")'),
+      ),
+    );
     // The folder opens with what the app sealed it for.
     expect(
       File('$kotlin/QuickSeal.kt').readAsStringSync(),

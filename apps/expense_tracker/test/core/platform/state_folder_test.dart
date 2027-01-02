@@ -119,7 +119,8 @@ void main() {
     // plan was first seen, whether Gmail is read and up to when, the
     // last bill read and what the bills open with, whether purchases
     // heard of are booked by themselves, and 匯率's rates and how that
-    // page was left, and the exchange's days off of the next year.
+    // page was left, the exchange's days off of the next year, and whether
+    // the app opens itself once an update is in.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -146,6 +147,7 @@ void main() {
       'holidaysTried',
       'boardSession',
       'boardStocks',
+      'updateOpens',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});

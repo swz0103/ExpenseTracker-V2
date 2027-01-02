@@ -1,14 +1,19 @@
 package io.github.swz0103.expensetracker
 
+import android.app.Activity
 import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -25,10 +30,13 @@ internal enum class AfterUpdate {
 }
 
 /**
- * Whether this app may come to the screen by itself: any may up to Android
- * 9, and from Android 10 one allowed to show over other apps ([overlays]).
+ * Whether the app opens itself after an update. Any app may up to Android
+ * 9, and this one does unless 更新後自動打開 was turned off ([wanted], null
+ * while it was never touched). From Android 10 only an app allowed to show
+ * over others may ([overlays]), and only one it was turned on in does.
  */
-internal fun mayOpenItself(sdk: Int, overlays: Boolean): Boolean = sdk <= 28 || overlays
+internal fun mayOpenItself(sdk: Int, wanted: Boolean?, overlays: Boolean): Boolean =
+    if (sdk <= 28) wanted != false else wanted == true && overlays
 
 /**
  * What an update is followed by. Only one of the app's own ([itself]) is
@@ -83,7 +91,7 @@ internal object Reopening {
      * screen soon after is told of instead.
      */
     fun updated(context: Context) {
-        if (next(context, mayOpen(context)) == AfterUpdate.OPEN && start(context)) {
+        if (next(context, mayOpen(context, wanted(context))) == AfterUpdate.OPEN && start(context)) {
             onScreen.await(OPENS_WITHIN_SECONDS, TimeUnit.SECONDS)
         }
         if (next(context, mayOpen = false) == AfterUpdate.TELL) tell(context)
@@ -94,17 +102,51 @@ internal object Reopening {
 
     /**
      * What the person is told comes next while an update installs, by its
-     * name in `AfterInstall` (app_update.dart): the newer version goes by
-     * the same rule.
+     * name in `AfterInstall` (update_status.dart), with 更新後自動打開 as the
+     * app has it ([wanted]): the newer version goes by the same rule.
      */
-    fun expected(context: Context): String =
-        when (afterUpdate(true, false, mayOpen(context), true, mayTell(context))) {
+    fun expected(context: Context, wanted: Boolean?): String =
+        when (afterUpdate(true, false, mayOpen(context, wanted), true, mayTell(context))) {
             AfterUpdate.OPEN -> "opens"
             AfterUpdate.TELL -> "tells"
             AfterUpdate.NOTHING -> "closes"
         }
 
-    private fun mayOpen(context: Context) = mayOpenItself(Build.VERSION.SDK_INT, Settings.canDrawOverlays(context))
+    private fun mayOpen(context: Context, wanted: Boolean?) =
+        mayOpenItself(Build.VERSION.SDK_INT, wanted, Settings.canDrawOverlays(context))
+
+    /** 更新後自動打開 as the app handed it over; null when never touched, or not to be read. */
+    private fun wanted(context: Context): Boolean? = try {
+        val handed = JSONObject(File(context.filesDir, AppFiles.BACKGROUND).readText())
+        if (handed.isNull("updateOpens")) null else handed.getBoolean("updateOpens")
+    } catch (e: Exception) {
+        // As when the app has not handed anything over yet.
+        null
+    }
+
+    /**
+     * How this phone stands on an app opening itself, by its name in
+     * `OverlayAccess` (update_status.dart).
+     */
+    fun access(context: Context): String = when {
+        Build.VERSION.SDK_INT <= 28 -> "notNeeded"
+        Settings.canDrawOverlays(context) -> "allowed"
+        else -> "missing"
+    }
+
+    /**
+     * Opens the system's page for it, the app's own on Android 10 and the
+     * list of all apps after; false where a phone has none.
+     */
+    fun askAccess(activity: Activity): Boolean = try {
+        activity.startActivity(
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${activity.packageName}")),
+        )
+        true
+    } catch (e: Exception) {
+        // The app says so.
+        false
+    }
 
     private fun mayTell(context: Context) = Reminders.allowed(context) && !channelOff(context, TAG)
 

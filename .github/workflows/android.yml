@@ -426,6 +426,10 @@ jobs:
               echo "::error::$manifest asks for REQUEST_INSTALL_PACKAGES: Google Play rejects an app that installs packages itself."
               exit 1
             fi
+            if grep -aq 'SYSTEM_ALERT_WINDOW' "$manifest"; then
+              echo "::error::$manifest asks for SYSTEM_ALERT_WINDOW: only the sideload app opens itself after an update."
+              exit 1
+            fi
           done
           # Nor the installer's channel method or the update feed's address
           # in the code.

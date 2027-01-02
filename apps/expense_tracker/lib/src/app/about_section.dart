@@ -23,6 +23,7 @@ import '../core/platform/update_status.dart';
 import '../core/platform/build_kind.dart';
 import '../core/platform/distribution.dart';
 import '../features/settings/model/app_update.dart';
+import '../features/settings/ui/update_opening_card.dart';
 import '../features/settings/ui/update_panel.dart';
 import 'about_legal.dart';
 import 'platform_services.dart';
@@ -44,7 +45,7 @@ import 'package:design/words/progress_words.dart';
 
 /// 關於: the main card says the version and how it stands against the
 /// newest (已是最新, 有新版 with 更新, or the download with its bar); then
-/// rows: 自動檢查新版本; 診斷, whose panel has the load, frame and fault
+/// rows: 自動檢查新版本; 更新後自動打開 (update_opening_card.dart); 診斷, whose panel has the load, frame and fault
 /// figures, the build's details, and 複製 or 下載, in a build that shows it
 /// ([diagnosticsShown]), else behind a long press on the version;
 /// 資料與隱私 and 開源授權 (about_legal.dart). In the preview, starting
@@ -67,6 +68,7 @@ class AboutSection extends StatelessWidget {
   static const topics = [
     AboutTopics.version,
     AboutTopics.updates,
+    AboutTopics.opening,
     AboutTopics.diagnostics,
     AboutTopics.privacy,
     AboutTopics.licenses,
@@ -74,12 +76,15 @@ class AboutSection extends StatelessWidget {
   ];
 
   /// The [topics] whose cards the section shows with [services]: 自動檢查新版本
-  /// only where the app can update itself, 診斷 only in a build that shows
+  /// and 更新後自動打開 only where the app can update itself, 診斷 only in a build that shows
   /// it, 重設範例資料 only in the preview.
   static List<SettingTopic> offered(PlatformServices services) => [
     AboutTopics.version,
-    if (services.preferences != null && (services.update?.possible ?? false))
+    if (services.preferences != null &&
+        (services.update?.possible ?? false)) ...[
       AboutTopics.updates,
+      AboutTopics.opening,
+    ],
     if (diagnosticsShown) AboutTopics.diagnostics,
     AboutTopics.privacy,
     AboutTopics.licenses,
@@ -199,6 +204,22 @@ class AboutSection extends StatelessWidget {
     );
   }
 
+  /// What the person chooses about updates.
+  List<Widget> _updateCards(AppUpdate update, UpdateSettings preferences) => [
+    SettingCard(
+      topic: AboutTopics.updates,
+      glyph: Glyph.reset,
+      color: SettingsColors.main,
+      title: AboutWords.updates,
+      // It looks and tells; installing is always the person's own choice.
+      detail: AboutWords.updatesDetail,
+      value: preferences.updateChecks,
+      onChanged: (on) => preferences.update(updateChecks: on),
+      onTap: () => preferences.update(updateChecks: !preferences.updateChecks),
+    ),
+    UpdateOpeningCard(update.opening),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final update = services.update;
@@ -221,22 +242,8 @@ class AboutSection extends StatelessWidget {
           const SizedBox(height: Space.s3),
           CardGrid(
             [
-              if (preferences != null && (update?.possible ?? false))
-                SettingCard(
-                  topic: AboutTopics.updates,
-                  glyph: Glyph.reset,
-                  color: SettingsColors.main,
-                  title: AboutWords.updates,
-                  // It looks and tells; installing is always the person's
-                  // own choice (Android lets no app from outside the store
-                  // update itself).
-                  detail: AboutWords.updatesDetail,
-                  value: preferences.updateChecks,
-                  onChanged: (on) => preferences.update(updateChecks: on),
-                  onTap: () => preferences.update(
-                    updateChecks: !preferences.updateChecks,
-                  ),
-                ),
+              if (preferences != null && update != null && update.possible)
+                ..._updateCards(update, preferences),
               if (diagnostics)
                 SettingCard(
                   topic: AboutTopics.diagnostics,

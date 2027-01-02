@@ -17,14 +17,25 @@ class AfterUpdateTest {
     ) = afterUpdate(itself, opened, mayOpen, free, mayTell)
 
     @Test
-    fun anyAppMayOpenItselfUpToAndroid9AndOneAllowedOverOthersAfter() {
+    fun upToAndroid9ItOpensItselfUnlessTurnedOff() {
         for (sdk in 24..28) {
-            assertTrue(mayOpenItself(sdk, overlays = false))
-            assertTrue(mayOpenItself(sdk, overlays = true))
+            for (overlays in listOf(true, false)) {
+                assertTrue(mayOpenItself(sdk, wanted = null, overlays = overlays))
+                assertTrue(mayOpenItself(sdk, wanted = true, overlays = overlays))
+                assertFalse(mayOpenItself(sdk, wanted = false, overlays = overlays))
+            }
         }
+    }
+
+    @Test
+    fun fromAndroid10ItOpensItselfOnlyTurnedOnAndAllowed() {
         for (sdk in 29..37) {
-            assertFalse(mayOpenItself(sdk, overlays = false))
-            assertTrue(mayOpenItself(sdk, overlays = true))
+            assertTrue(mayOpenItself(sdk, wanted = true, overlays = true))
+            // Allowed once and taken away since, or never.
+            assertFalse(mayOpenItself(sdk, wanted = true, overlays = false))
+            // Turned off, or never on, with the permission still given.
+            assertFalse(mayOpenItself(sdk, wanted = false, overlays = true))
+            assertFalse(mayOpenItself(sdk, wanted = null, overlays = true))
         }
     }
 

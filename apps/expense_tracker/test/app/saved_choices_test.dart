@@ -511,6 +511,7 @@ void main() {
           'updateChecks': true,
           'updateSkipped': null,
           'updateLaterUntil': null,
+          'updateOpens': null,
           'drive': {
             'photos': false,
             'photosOnWifi': false,
@@ -553,6 +554,7 @@ void main() {
         'updateChecks': false,
         'updateSkipped': null,
         'updateLaterUntil': null,
+        'updateOpens': null,
         'drive': null,
         'phone': null,
       });
@@ -577,6 +579,13 @@ void main() {
         (plan()['updateSkipped'], plan()['updateLaterUntil']),
         (412, 1793232000000),
       );
+      // 更新後自動打開 too, turned on and off again.
+      for (final on in [true, false]) {
+        choices.updates.update(updateOpens: on);
+        await choices.saved;
+        expect(plan()['updateOpens'], on);
+        expect((await open()).updates.updateOpens, on);
+      }
     });
 
     test('a file already opened is handed over once, then only when it '
@@ -702,6 +711,7 @@ void main() {
       choices.overview.update(widgetFigures: WidgetFigures.amounts);
       choices.updates.update(updateChecks: false);
       choices.updates.updateLater(skip: 3);
+      choices.updates.update(updateOpens: true);
       choices.overview.overviewSet(['flow']);
       choices.lock.update(autoLock: AutoLock.never);
       choices.app.update(started: true);
@@ -716,6 +726,7 @@ void main() {
         'homeWidget': 1,
         'updates': 1,
         'putOff': 1,
+        'opening': 1,
         'overview': 1,
         'lock': 1,
         'start': 1,

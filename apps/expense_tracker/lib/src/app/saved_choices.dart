@@ -150,7 +150,11 @@ final class SavedChoices {
         .watch(const {BackupTopic.phoneBackup, BackupTopic.driveBackup})
         .addListener(plan.save);
     choices.updates
-        .watch(const {UpdateTopic.updates, UpdateTopic.putOff})
+        .watch(const {
+          UpdateTopic.updates,
+          UpdateTopic.putOff,
+          UpdateTopic.opening,
+        })
         .addListener(plan.save);
     return choices;
   }
@@ -195,6 +199,7 @@ final class SavedChoices {
     updateChecks: updates.updateChecks,
     updateSkipped: updates.updateSkipped,
     updateLaterUntil: updates.updateLaterUntil,
+    updateOpens: updates.updateOpens,
     drive: backup.handedDrive,
     phone: backup.handedPhone,
   );

@@ -119,8 +119,20 @@ final class AndroidUpdatePort implements UpdatePort {
   }
 
   @override
-  Future<AfterInstall> afterInstall() async {
-    final after = await platformChannel.invokeMethod<String>('afterInstall');
+  Future<AfterInstall> afterInstall({required bool? opens}) async {
+    final after = await platformChannel.invokeMethod<String>('afterInstall', {
+      'wanted': opens,
+    });
     return AfterInstall.values.byName(after!);
   }
+
+  @override
+  Future<OverlayAccess> overlayAccess() async {
+    final access = await platformChannel.invokeMethod<String>('overlayAccess');
+    return OverlayAccess.values.byName(access!);
+  }
+
+  @override
+  Future<bool> askOverlayAccess() async =>
+      await platformChannel.invokeMethod<bool>('askOverlayAccess') ?? false;
 }

@@ -56,7 +56,14 @@ final class _Port implements UpdatePort {
   Future<InstallEnd?> installEnd() => Completer<InstallEnd?>().future;
 
   @override
-  Future<AfterInstall> afterInstall() async => AfterInstall.closes;
+  Future<AfterInstall> afterInstall({required bool? opens}) async =>
+      AfterInstall.closes;
+
+  @override
+  Future<OverlayAccess> overlayAccess() async => OverlayAccess.missing;
+
+  @override
+  Future<bool> askOverlayAccess() async => false;
 }
 
 void main() {
@@ -91,6 +98,7 @@ void main() {
         PlatformServices(preferences: preferences, update: update),
       );
       expect(find.text('自動檢查新版本'), findsOneWidget);
+      expect(find.text('更新後自動打開'), findsOneWidget);
       expect(port.fetched, 1);
       expect(find.text('有新版 2.0.0'), findsOneWidget);
     },

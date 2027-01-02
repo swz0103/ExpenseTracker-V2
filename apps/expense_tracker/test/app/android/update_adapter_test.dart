@@ -123,6 +123,7 @@ void main() {
     late String answers;
     messenger.setMockMethodCallHandler(platformChannel, (call) async {
       expect(call.method, 'afterInstall');
+      expect(call.arguments, {'wanted': true});
       return answers;
     });
     addTearDown(
@@ -130,7 +131,7 @@ void main() {
     );
     for (final after in AfterInstall.values) {
       answers = after.name;
-      expect(await const AndroidUpdatePort().afterInstall(), after);
+      expect(await const AndroidUpdatePort().afterInstall(opens: true), after);
     }
     // Every word the Android side says is one of them.
     final kotlin = File(
@@ -144,6 +145,44 @@ void main() {
     expect(
       {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
       {for (final after in AfterInstall.values) after.name},
+    );
+  });
+
+  test('whether the app may open itself is read by its name, and asking '
+      'for it says whether there was a page', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Object? answers;
+    final asked = <String>[];
+    messenger.setMockMethodCallHandler(platformChannel, (call) async {
+      asked.add(call.method);
+      return answers;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(platformChannel, null),
+    );
+    for (final access in OverlayAccess.values) {
+      answers = access.name;
+      expect(await const AndroidUpdatePort().overlayAccess(), access);
+    }
+    for (final opened in [true, false]) {
+      answers = opened;
+      expect(await const AndroidUpdatePort().askOverlayAccess(), opened);
+    }
+    expect(asked.toSet(), {'overlayAccess', 'askOverlayAccess'});
+    // Every word the Android side says is one of them.
+    final kotlin = File(
+      'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+      'AfterUpdate.kt',
+    ).readAsStringSync();
+    final words = kotlin.substring(
+      kotlin.indexOf('fun access('),
+      kotlin.indexOf('fun askAccess('),
+    );
+    expect(
+      {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
+      {for (final access in OverlayAccess.values) access.name},
     );
   });
 

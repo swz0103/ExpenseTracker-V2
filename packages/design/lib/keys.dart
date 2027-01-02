@@ -214,4 +214,7 @@ abstract final class Keys {
 
   /// 取消下載 of an update under way.
   static const cancelDownload = ValueKey('update:cancel-download');
+
+  /// 到系統設定收回權限 under 更新後自動打開.
+  static const openingTakeBack = ValueKey('update:opening-take-back');
 }

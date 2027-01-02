@@ -69,7 +69,13 @@ final class _Port implements UpdatePort {
   var after = AfterInstall.closes;
 
   @override
-  Future<AfterInstall> afterInstall() async => after;
+  Future<AfterInstall> afterInstall({required bool? opens}) async => after;
+
+  @override
+  Future<OverlayAccess> overlayAccess() async => OverlayAccess.missing;
+
+  @override
+  Future<bool> askOverlayAccess() async => false;
 }
 
 /// The version is downloaded: whether to have it was answered, so 安裝 and

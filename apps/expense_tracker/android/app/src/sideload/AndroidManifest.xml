@@ -5,6 +5,12 @@
          Google Play does not allow an app to update itself, so the play
          build carries neither this nor the update code. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- 更新後自動打開 in 關於, off until the person turns it on and allows it:
+         from Android 10 only an app allowed to show over others may come to
+         the screen by itself, as this one does once an update is in
+         (AfterUpdate.kt). That is all it is for: the app shows nothing over
+         another (play_reservation_test.dart). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <application>
         <!-- How an update handed to Android ended (InstallSession.kt): only
              the app's own PendingIntent reaches it. -->
