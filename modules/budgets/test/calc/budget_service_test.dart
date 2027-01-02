@@ -345,6 +345,26 @@ void main() {
     expect(s.touches(const Budget(allSpending, 1), pay), isFalse);
   });
 
+  test("a tag's budget is touched by spending under it alone: no income and "
+      'no purchase of shares', () {
+    const tagged = ['家用'];
+    final bought = trade('buy', 9000, tags: tagged);
+    final paid = trade('dividend', 500, type: EntryType.dividend, tags: tagged);
+    const home = Budget('#家用', 100);
+    final s = FakeBook(
+      entries: [
+        spend('over', 900, tags: tagged),
+        bought,
+        paid,
+      ],
+      budgets: const [home],
+    ).service;
+    expect(s.touches(home, bought), isFalse);
+    expect(s.touches(home, paid), isFalse);
+    // Over already, but not by the shares.
+    expect(s.overAfter(bought), isFalse);
+  });
+
   test('a saved entry is over when a budget it counts against is', () {
     final entry = spend('a', 900, category: '早餐');
     FakeBook book(List<Budget> budgets) =>
