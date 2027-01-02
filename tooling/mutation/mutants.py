@@ -145,7 +145,7 @@ M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee
 M('trade',CH,'minimumFee < 0 ||','minimumFee <= 0 ||')
 M('trade',CH,'oddLotMinimumFee < 0) {','oddLotMinimumFee <= 0) {')
 M('trade',CH,'dayTrade ? rates.dayTradeTax : rates.stockTax','dayTrade ? rates.stockTax : rates.dayTradeTax')
-M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.stockTax,')
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.stockTax,')
 M('trade',CH,'InstrumentKind.bondEtf => rates.bondEtfTax,','InstrumentKind.bondEtf => rates.etfTax,')
 M('trade',CH,'BigInt.from(perTenThousand) ~/ BigInt.from(10000)','BigInt.from(perTenThousand) ~/ BigInt.from(1000)')
 M('trade',CH,'gross.minorUnits < BigInt.from(rates.premiumThreshold)','gross.minorUnits <= BigInt.from(rates.premiumThreshold)')
@@ -195,7 +195,10 @@ M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      a
 M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 10')
 M('trade',IN,"'D' => InstrumentKind.activeBondEtf","'D' => InstrumentKind.bondEtf")
 # A receipt or a note is taxed as an ETF, not as a stock.
-M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf => rates.etfTax,\n      InstrumentKind.receiptOrNote => rates.stockTax,')
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf || InstrumentKind.warrant => rates.etfTax,\n      InstrumentKind.receiptOrNote => rates.stockTax,')
+# So is a warrant, and a real estate trust is exempt.
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,\n      InstrumentKind.warrant => rates.stockTax,')
+M('trade',CH,'InstrumentKind.realEstateTrust => 0,','InstrumentKind.realEstateTrust => rates.etfTax,')
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/src/calc/loan_plan.dart'
