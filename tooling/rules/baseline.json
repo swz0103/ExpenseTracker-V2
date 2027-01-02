@@ -66,7 +66,7 @@
     "apps/expense_tracker/lib/src/features/entries/forms/entry_view_card.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/form_rows.dart": 12,
     "apps/expense_tracker/lib/src/features/entries/forms/holding_choices.dart": 3,
-    "apps/expense_tracker/lib/src/features/entries/forms/investment_fields.dart": 39,
+    "apps/expense_tracker/lib/src/features/entries/forms/investment_fields.dart": 38,
     "apps/expense_tracker/lib/src/features/entries/forms/lend_fields.dart": 12,
     "apps/expense_tracker/lib/src/features/entries/forms/merchant_tag_pickers.dart": 4,
     "apps/expense_tracker/lib/src/features/entries/forms/note_field.dart": 1,

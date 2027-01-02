@@ -116,6 +116,11 @@ abstract final class TradeWords {
   static const reductionRate = '每千股換回幾股';
   static const workOut = '計算';
   static String countedOn(String shares) => '照持有的 $shares 股算，不足一股不算';
+
+  /// Under a dividend's 二代健保: worked out from the amount, or only on
+  /// the notice of the payment, as an ETF's is.
+  static const premiumWorkedOut = '單筆股息 2 萬以上才扣二代健保，會自動算';
+  static const premiumOnNotice = '二代健保不自動算，照收益分配通知書填';
 }
 
 /// The square after a trade's row of holdings, which opens them all.

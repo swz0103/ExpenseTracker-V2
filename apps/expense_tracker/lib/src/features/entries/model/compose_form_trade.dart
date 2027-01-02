@@ -195,6 +195,10 @@ extension TradeFields on ComposeForm {
     };
   }
 
+  /// Whether the dividend's premium is worked out from its amount; when
+  /// not, it is none until typed from the notice.
+  bool get premiumKnown => premiumFollowsAmount(holding ?? '');
+
   /// How the dividend being written changes the shares held.
   ShareChange get shareChangeKind => !shareChange
       ? ShareChange.none

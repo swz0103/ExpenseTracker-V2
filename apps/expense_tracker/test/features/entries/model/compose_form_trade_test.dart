@@ -213,4 +213,66 @@ void main() {
       expect(form.sharesFromRate(600), 0);
     });
   });
+
+  group('二代健保 of a dividend', () {
+    ComposeForm dividend(String code, int amount) =>
+        ComposeForm(demoLedger(), type: EntryType.dividend)
+          ..holding = code
+          ..setAmount(amount);
+
+    test('of shares is worked out from the amount', () {
+      // 30,000 x 2.11% = 633; below 20,000 none is taken.
+      expect(dividend('2330', 30000).build().tax, 633);
+      expect(dividend('2881A', 20000).build().tax, 422);
+      expect(dividend('2330', 19999).build().tax, 0);
+    });
+
+    test('of an ETF, a receipt or a note is not: only the notice says', () {
+      for (final code in [
+        '0056',
+        '00919',
+        '00679B',
+        '00982D',
+        '00631L',
+        '9105',
+        '020000',
+      ]) {
+        final form = dividend(code, 30000);
+        expect(form.premiumKnown, isFalse, reason: code);
+        expect(form.build().tax, 0, reason: code);
+      }
+      expect(dividend('2330', 30000).premiumKnown, isTrue);
+    });
+
+    test('typed from the notice, it stays when the amount is changed', () {
+      final form = dividend('0056', 30000)
+        ..premium = 120
+        ..setAmount(31000);
+      expect(form.build().tax, 120);
+      // That of shares is worked out again, as their amount decides it:
+      // 31,000 x 2.11% = 654.1.
+      final shares = dividend('2330', 30000)
+        ..premium = 120
+        ..setAmount(31000);
+      expect(shares.build().tax, 654);
+    });
+
+    test('kept with an ETF before, it stays as it was kept', () {
+      final ledger = demoLedger();
+      final kept = Entry(
+        id: 'd',
+        date: DateTime.utc(2026, 10, 2),
+        type: EntryType.dividend,
+        amount: 30000,
+        account: ledger.accounts.all.first.id,
+        category: dividendCategory,
+        holding: '0056',
+        tax: 633,
+      );
+      ledger.entryCommands.add(kept);
+      final form = ComposeForm(ledger, type: kept.type, editing: kept)
+        ..note = '第三季';
+      expect(form.build().tax, 633);
+    });
+  });
 }

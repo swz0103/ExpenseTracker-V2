@@ -174,7 +174,8 @@ final class ComposeForm {
   int? received;
 
   /// The 二代健保 premium withheld from a cash dividend, as typed; null
-  /// works it out from the amount and day.
+  /// works it out from the amount and day, where they tell it
+  /// ([TradeFields.premiumKnown]).
   int? premium;
   var installments = 0;
   var average = false;
@@ -383,7 +384,8 @@ final class ComposeForm {
     amount = value;
     home = null;
     received = null;
-    premium = null;
+    // One taken from the notice does not follow from the amount: it stays.
+    if (premiumKnown) premium = null;
     if (trading && shares > 0) price = value / shares;
   }
 
@@ -442,14 +444,17 @@ final class ComposeForm {
   bool get crossing => type == EntryType.transfer && currency != toCurrency;
 
   /// The premium withheld from the cash dividend being written, the
-  /// shares given beside it (配股) counted at par.
+  /// shares given beside it (配股) counted at par; none until typed where
+  /// only the notice tells it.
   int get withheld =>
       premium ??
-      dividendPremium(
-        amount,
-        date,
-        stockShares: shareChange && !reduce && !splitShares ? shares : 0,
-      );
+      (premiumKnown
+          ? dividendPremium(
+              amount,
+              date,
+              stockShares: shareChange && !reduce && !splitShares ? shares : 0,
+            )
+          : 0);
 
   /// Why the entry cannot be kept yet; null when it can: the ledger's
   /// write rules, which the save asks again, on the entry as it stands

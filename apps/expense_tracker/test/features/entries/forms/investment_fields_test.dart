@@ -177,7 +177,7 @@ void main() {
   testWidgets('a dividend is recorded with its premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await go(tester, ['股息', '2330 台積電', '股息金額']);
     await type(tester, '30000');
     // Over 20,000, the premium is worked out: 2.11%.
     await go(tester, ['二代健保 633']);
@@ -187,8 +187,24 @@ void main() {
     final made = added(count).single;
     expect(
       (made.type, made.holding, made.amount, made.tax, made.shares),
-      (EntryType.dividend, '0056', 30000, 600, 0),
+      (EntryType.dividend, '2330', 30000, 600, 0),
     );
+  });
+
+  testWidgets("an ETF's is kept with no premium until the one on its notice "
+      'is typed', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.dividend);
+    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await type(tester, '30000');
+    await go(tester, ['配股、二代健保、備註']);
+    expect(find.text('二代健保不自動算，照收益分配通知書填'), findsOneWidget);
+    expect(find.textContaining('會自動算'), findsNothing);
+    await go(tester, ['二代健保：0']);
+    await type(tester, '120');
+    await save(tester);
+    final made = added(count).single;
+    expect((made.holding, made.amount, made.tax), ('0056', 30000, 120));
   });
 
   testWidgets('shares given as a dividend are added to the holding', (
@@ -208,7 +224,7 @@ void main() {
       'premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await go(tester, ['股息', '2330 台積電', '股息金額']);
     await type(tester, '15000');
     await go(tester, ['配股、二代健保、備註', '配股', '配股增加']);
     // 15,000 cash and 1,000 shares at NT\$10: 25,000, so 2.11% is 528,

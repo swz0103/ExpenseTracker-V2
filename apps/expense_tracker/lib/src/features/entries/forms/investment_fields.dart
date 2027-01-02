@@ -239,7 +239,9 @@ final class InvestmentFields {
             child: Text(
               _f.shareChange
                   ? TradeWords.countedOn(_f.ledger.shares(_f.heldShares ?? 0))
-                  : '單筆股息 2 萬以上才扣二代健保，會自動算',
+                  : _f.premiumKnown
+                  ? TradeWords.premiumWorkedOut
+                  : TradeWords.premiumOnNotice,
               style: mutedSmall,
             ),
           ),
