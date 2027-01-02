@@ -51,6 +51,40 @@ void main() {
   });
 
   group('what is kept is an allow-list', () {
+    test('an argument refused keeps its name and why, never what it was', () {
+      for (final value in ['Mary"s Cafe Soho', 'Mary Cafe Soho', 'a\nb']) {
+        expect(
+          ErrorLog.describe(ArgumentError.value(value, 'payee', 'too long')),
+          'ArgumentError: Invalid argument (payee): too long',
+        );
+        expect(
+          ErrorLog.describe(ArgumentError.value([value], 'payees')),
+          'ArgumentError: Invalid argument (payees)',
+        );
+      }
+      expect(
+        ErrorLog.describe(RangeError.range(98765, 0, 10, 'amount')),
+        'RangeError: RangeError (amount): Invalid value: Not in inclusive '
+        'range #..#: #',
+      );
+    });
+
+    test('words in quotes are taken out up to the last quote, whatever '
+        'quotes are in them', () {
+      for (final quote in ["'", '"']) {
+        expect(
+          ErrorLog.describe(
+            StateError('No entry ${quote}Mary${quote}s Cafe$quote there'),
+          ),
+          'StateError: Bad state: No entry … there',
+        );
+      }
+      expect(
+        ErrorLog.describe(StateError('No entry 「Mary」s Cafe」 there')),
+        'StateError: Bad state: No entry … there',
+      );
+    });
+
     test('an exception not the app\'s keeps its type, never its words', () {
       expect(
         ErrorLog.describe(

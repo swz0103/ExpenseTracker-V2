@@ -223,15 +223,21 @@ final class ErrorLog {
   /// [OSError]: a file, a socket, a TLS fault), a channel's code or
   /// SQLite's (extended) result code; its
   /// words only when the app wrote them ([AppFault], or [_ownPackages]'s)
-  /// or the SDK did for a file fault. Of an [Error], a fault of the code, its words;
-  /// of words the app passed itself, those. What is kept is cleaned of
-  /// what could still be the person's (names, notes, amounts, addresses,
-  /// tokens, paths).
+  /// or the SDK did for a file fault. Of an [Error], a fault of the code,
+  /// its words, an [ArgumentError]'s without what was refused; of words
+  /// the app passed itself, those. What is kept is cleaned of what could
+  /// still be the person's (names, notes, amounts, addresses, tokens,
+  /// paths).
   static String describe(Object error) {
     if (error is CarriedFault) {
       return '${error.runtimeType}(${describe(error.cause)})';
     }
     final said = switch (error) {
+      // Its words end with what was refused, which may be the person's;
+      // a [RangeError]'s are numbers only, cleaned as any.
+      ArgumentError(:final name, :final message) when error is! RangeError =>
+        'Invalid argument${name == null ? '(s)' : ' ($name)'}'
+            '${message == null ? '' : ': $message'}',
       AppFault() || Error() || String() => '$error',
       _ when _ownPackages(error) => '$error',
       // Words of the CSV reader's own: what is wrong, and the line.
@@ -277,7 +283,9 @@ final class ErrorLog {
     _ => false,
   };
 
-  static final _quoted = RegExp(r"""'[^']*'|"[^"]*"|「[^」]*」|“[^”]*”""");
+  // From the first quote to the last of its kind: words in quotes may hold
+  // one themselves.
+  static final _quoted = RegExp(r"""'.*'|".*"|「.*」|“.*”""");
   static final _path = RegExp(r'\S*[/\\]\S*');
   static final _foreign = RegExp(r'[^\x20-\x7e]+');
   // An address (`alice@example.com`) or a query (`?token=…`).
