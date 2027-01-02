@@ -115,6 +115,43 @@ abstract final class BoundedHttps {
     }
   }
 
+  /// Sends [body] as [request]'s, given up with a [TimeoutException] once
+  /// none of it was taken for [stall]: [open]'s `wait` is for the answer,
+  /// which comes only after all of it.
+  static Future<void> sendBody(
+    HttpClientRequest request,
+    Stream<List<int>> body, {
+    required Duration stall,
+  }) async {
+    final stalled = Completer<void>();
+    Timer? waiting;
+    void taken() {
+      waiting?.cancel();
+      waiting = Timer(stall, () {
+        final error = TimeoutException('The body is not taken.', stall);
+        stalled.completeError(error);
+        // An error put in the body would wait behind it: the connection
+        // itself is closed.
+        request.abort(error);
+      });
+    }
+
+    taken();
+    try {
+      await Future.any([
+        request.addStream(
+          body.map((part) {
+            taken();
+            return part;
+          }),
+        ),
+        stalled.future,
+      ]);
+    } finally {
+      waiting?.cancel();
+    }
+  }
+
   static const _redirects = {301, 302, 303, 307, 308};
 
   /// [response]'s body as UTF-8 words, refused past [limit] bytes; [stall]

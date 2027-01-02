@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -157,6 +158,73 @@ void main() {
       await http.send('PUT', server.url('/upload'), file: file);
       expect(server.asked.single.headers['content-length'], '5000');
       expect(server.asked.single.size, 5000);
+    });
+
+    group('an upload given up once none of it was taken for 400 ms', () {
+      const quick = IoDriveHttp(
+        saveLimit: 1,
+        sendStall: Duration(milliseconds: 400),
+      );
+      // More than a connection holds on its way, so what the other side
+      // does not read waits to be sent.
+      const size = 48 * 1024 * 1024;
+
+      /// Sends [size] bytes to one who reads 3 MiB, then rests as [rest]
+      /// says, and answers once all are there.
+      Future<DriveResponse> send(Future<void> Function() rest) async {
+        final file = File('${directory.path}/large.etbk');
+        file.openSync(mode: FileMode.write)
+          ..truncateSync(size)
+          ..closeSync();
+        final peer = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(peer.close);
+        peer.listen((socket) {
+          addTearDown(socket.destroy);
+          var got = 0;
+          var rested = 0;
+          late final StreamSubscription<List<int>> reading;
+          reading = socket.listen((part) {
+            got += part.length;
+            if (got - rested > 3 * 1024 * 1024) {
+              rested = got;
+              reading.pause(rest());
+            }
+            // The request's own lines come before the file.
+            if (got > size) {
+              socket.write('HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}');
+              got = 0;
+            }
+          }, onError: (Object _) {});
+        });
+        return quick
+            .send(
+              'PUT',
+              Uri.parse('http://${peer.address.host}:${peer.port}/up'),
+              file: file,
+            )
+            .timeout(
+              const Duration(seconds: 20),
+              onTimeout: () => fail('still waiting'),
+            );
+      }
+
+      test('is over when the other side stops taking it', () async {
+        await expectLater(
+          send(() => Completer<void>().future),
+          throwsA(isA<TimeoutException>()),
+        );
+      });
+
+      test('goes on for as long as it takes while it is taken', () async {
+        // Rests of 100 ms, over and over: twice as long in all as is waited
+        // for one.
+        final rested = Stopwatch()..start();
+        final response = await send(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        expect(response.ok, isTrue);
+        expect(rested.elapsedMilliseconds, greaterThan(800));
+      });
     });
 
     test('a request with nothing to send says so', () async {

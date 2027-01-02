@@ -34,6 +34,7 @@ final class IoDriveHttp implements DriveHttp {
   const IoDriveHttp({
     required this.saveLimit,
     this.answerLimit = maxAnswerBytes,
+    this.sendStall = bodyStall,
   });
 
   /// The most any body saved to a file may weigh: no backup is larger
@@ -55,6 +56,11 @@ final class IoDriveHttp implements DriveHttp {
   /// How long a body, a backup saved or an answer read, may stop
   /// arriving before it is given up on.
   static const bodyStall = Duration(minutes: 1);
+
+  /// How long none of an upload may be taken before it is given up on: a
+  /// network joined that carries nothing would hold it, and every backup
+  /// to Drive after it, for as long as the phone keeps the connection.
+  final Duration sendStall;
 
   /// Any `https` address: Drive's own hosts move; the token goes only to
   /// the origin first asked ([BoundedHttps.open]).
@@ -86,7 +92,11 @@ final class IoDriveHttp implements DriveHttp {
         send: (request) async {
           if (file != null) {
             request.contentLength = await file.length();
-            await request.addStream(file.openRead());
+            await BoundedHttps.sendBody(
+              request,
+              file.openRead(),
+              stall: sendStall,
+            );
           } else if (text != null) {
             final bytes = utf8.encode(text);
             request.contentLength = bytes.length;
