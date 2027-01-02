@@ -26,6 +26,7 @@ on:
       - '.github/actions/gradle-retries/**'
       - '.github/scripts/failed_device_tests.py'
       - '.github/scripts/launch-check.sh'
+      - '.github/scripts/patient-adb.sh'
       - '.github/scripts/sign-alike.sh'
       - '.github/scripts/update-check.sh'
       - '.github/scripts/version-before.sh'
@@ -188,6 +189,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: bash .github/scripts/patient-adb.sh
           # The device tests' build has the same id and another key: the
           # test app goes before it.
           script: |
