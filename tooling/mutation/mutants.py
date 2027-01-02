@@ -906,7 +906,7 @@ M('statement',SS,'payBy: payByOf(due).value,','payBy: null,')
 M('statement',SS,'today: BusinessDate.of(today),','today: BusinessDate.of(today.add(const Duration(days: 1))),')
 M('statement',SS,'() => billing.closedBy(card, closedBy),','() => billing.closedBy(card, _today()),')
 M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].date.isBefore(end)) {')
-M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
+M('statement',SS,']..sort(newestFirst(_entries));',']..sort((a, b) => newestFirst(_entries)(b, a));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
 M('statement',SS,'max(0, owedFromClose(card) - openedSince(card))','max(0, owedFromClose(card) + openedSince(card))')  # the opening not billed
@@ -918,6 +918,7 @@ M('statement',SS,'nextClose(card) == _today()\n','nextClose(card) == statement(c
 M('statement',SS,'(sum, e) => sum + _balances.nextBilled(e),','(sum, e) => sum - _balances.nextBilled(e),')
 M('statement',SS,'max(0, openedSince(card) - owedFromClose(card))','max(0, openedSince(card) + owedFromClose(card))')
 M('statement',SS,'statement(card).$2.add(const Duration(days: 1)))','statement(card).$2.add(const Duration(days: 0)))')
+M('statement',SS,']..sort(newestFirst(_entries));',']..sort((a, b) => b.date.compareTo(a.date));')  # of one day, the last written first
 
 # ---------------- reminders ----------------
 # What falls due shared per change and day.
