@@ -230,9 +230,13 @@ void main() {
       isEmpty,
       reason: '${failures.length} of $_walks walks',
     );
-    // Every kind of step was taken, and many times.
+    // Every kind of step was taken, one in four walks at least.
     for (final step in _kinds) {
-      expect(done[step] ?? 0, greaterThan(200), reason: '$step of $done');
+      expect(
+        done[step] ?? 0,
+        greaterThan(_walks ~/ 4),
+        reason: '$step of $done',
+      );
     }
   });
 }
