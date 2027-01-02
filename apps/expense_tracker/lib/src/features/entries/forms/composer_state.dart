@@ -9,6 +9,7 @@ import 'package:design/words/words.dart';
 import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 
 import '../../../core/ledger/ledger.dart';
+import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import '../model/compose_form_transfer.dart';
 import '../../../core/messages/compose_messages.dart';
@@ -67,7 +68,16 @@ class ComposerState extends State<Composer>
       widget.entry != null || (_heard != null && _heard.text == null);
 
   /// The forms of the tabs, those left and those put aside included.
-  late final _tabs = ComposerTabs(form, typing);
+  late final _tabs = ComposerTabs(
+    form,
+    typing,
+    drafts: ComposeDrafts(
+      composerLedger.drafts,
+      composerLedger.attachmentCommands,
+      composerLedger.categories,
+    ),
+    today: () => composerLedger.today,
+  );
 
   /// A choice open in place of the form, if any.
   ComposerPage? _page;

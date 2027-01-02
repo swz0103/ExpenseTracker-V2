@@ -1,4 +1,3 @@
-import '../../../core/ledger/ledger.dart';
 import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import 'pad_typing.dart';
@@ -14,7 +13,12 @@ import 'pad_typing.dart';
 /// [closed]). A book locked or an app closed meanwhile leaves no such
 /// word, so the forms are there the next time 記一筆 opens.
 final class ComposerTabs {
-  ComposerTabs(this.form, this._typing);
+  ComposerTabs(
+    this.form,
+    this._typing, {
+    required this._drafts,
+    required this._today,
+  });
 
   /// The fields of the tab shown.
   final ComposeForm form;
@@ -22,14 +26,11 @@ final class ComposerTabs {
   /// What its keypad has typed.
   final PadTyping _typing;
 
-  Ledger get _ledger => form.ledger;
+  /// The book's forms put aside, by tab.
+  final ComposeDrafts _drafts;
 
-  /// This ledger's forms put aside, by tab.
-  ComposeDrafts get _drafts => ComposeDrafts(
-    _ledger.drafts,
-    _ledger.attachmentCommands,
-    _ledger.categories,
-  );
+  /// The book's day, which may turn while the sheet is open.
+  final DateTime Function() _today;
 
   /// What each tab kept as the app left had put aside before, as text, put
   /// back when the sheet is left on purpose.
@@ -71,7 +72,7 @@ final class ComposerTabs {
 
   /// What [tab] had put aside before anything typed here was kept there.
   String? _asideOn(ComposeMode tab) =>
-      _before.containsKey(tab) ? _before[tab] : _ledger.drafts.of(tab.name);
+      _before.containsKey(tab) ? _before[tab] : _drafts.textOf(tab);
 
   /// Whether a form put aside waits on [tab].
   bool keptOn(ComposeMode tab) => _asideOn(tab) != null;
@@ -79,7 +80,7 @@ final class ComposerTabs {
   /// Starts on the form put aside on this tab, if there is one.
   void takeUp() {
     final tab = form.tab;
-    final draft = ComposeDraft.read(_asideOn(tab), _ledger.categories.all);
+    final draft = _drafts.read(_asideOn(tab));
     if (draft == null) return;
     _fill(draft);
     _taken.add(tab);
@@ -89,7 +90,7 @@ final class ComposerTabs {
   /// 今天 is for [today]: by default the day the form was opened for.
   void _fill(ComposeDraft draft, {DateTime? today}) {
     form.restore(draft.entry, draft.receipt, picked: draft.picked);
-    form.date = draft.dateOn(today ?? form.day ?? _ledger.today);
+    form.date = draft.dateOn(today ?? form.day ?? _today());
     if (draft.lent != null && form.mode == ComposeMode.expense) {
       form.lent = draft.lent;
       form.notePeopleGone();
@@ -100,7 +101,7 @@ final class ComposerTabs {
 
   /// The form as it stands, to put aside.
   ComposeDraft get _asDraft =>
-      ComposeDraft.of(form, _ledger.today, sum: _typing.sum);
+      ComposeDraft.of(form, _today(), sum: _typing.sum);
 
   /// Moves to another tab: the fields start afresh, as that tab's draft
   /// left them, or as they were typed before it was left. A receipt photo
@@ -124,7 +125,7 @@ final class ComposerTabs {
     }
     noteOpened();
     if (typed != null) {
-      _fill(typed, today: _ledger.today);
+      _fill(typed, today: _today());
       form.receipt = photo;
     }
     form.receipt ??= photo;
@@ -170,10 +171,10 @@ final class ComposerTabs {
     if (was == null || !canPutBack) return;
     _cleared = null;
     if (was.aside case final aside?) {
-      _ledger.attachmentCommands.setDraft(was.tab.name, aside);
+      _drafts.put(was.tab, aside);
       _taken.add(was.tab);
     }
-    _fill(was.form, today: _ledger.today);
+    _fill(was.form, today: _today());
     form.more = was.more;
     _opened = was.opened;
     _photo = was.photo;
@@ -198,19 +199,15 @@ final class ComposerTabs {
       if (!forms.containsKey(tab)) _restoreAside(tab);
     }
     forms.forEach((tab, draft) {
-      final before = _before.putIfAbsent(
-        tab,
-        () => _ledger.drafts.of(tab.name),
-      );
+      final before = _before.putIfAbsent(tab, () => _drafts.textOf(tab));
       // One taken up here goes on as this; one never seen waits under it.
       _drafts[tab] = draft.over(
-        _taken.contains(tab) ? ComposeDraft.read(before)?.under : before,
+        _taken.contains(tab) ? _drafts.read(before)?.under : before,
       );
     });
   }
 
-  void _restoreAside(ComposeMode tab) =>
-      _ledger.attachmentCommands.setDraft(tab.name, _before.remove(tab));
+  void _restoreAside(ComposeMode tab) => _drafts.put(tab, _before.remove(tab));
 
   /// The sheet was left on purpose: nothing typed here stays kept but what
   /// [saved] or [putAside] left.

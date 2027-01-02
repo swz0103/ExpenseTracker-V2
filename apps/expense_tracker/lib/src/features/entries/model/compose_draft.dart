@@ -210,15 +210,23 @@ final class ComposeDrafts {
   /// The book's categories, by whose ids a draft names its own.
   final CategoryReader _categories;
 
-  ComposeDraft? operator [](ComposeMode tab) =>
-      ComposeDraft.read(_drafts.of(tab.name), _categories.all);
+  ComposeDraft? operator [](ComposeMode tab) => read(textOf(tab));
 
   void operator []=(ComposeMode tab, ComposeDraft draft) =>
       _commands.setDraft(tab.name, draft.toJson(_categories.all));
 
+  /// The form put aside on [tab] as the book holds it, to [put] back later
+  /// just as it was; null when there is none.
+  String? textOf(ComposeMode tab) => _drafts.of(tab.name);
+
+  /// Puts [text] of [textOf] on [tab] again, or nothing when null.
+  void put(ComposeMode tab, String? text) => _commands.setDraft(tab.name, text);
+
+  /// The form [text] of [textOf] holds.
+  ComposeDraft? read(String? text) => ComposeDraft.read(text, _categories.all);
+
   /// Done with the form on [tab]; one it was put aside over is there again.
-  void remove(ComposeMode tab) =>
-      _commands.setDraft(tab.name, this[tab]?.under);
+  void remove(ComposeMode tab) => put(tab, this[tab]?.under);
 }
 
 /// What [form] holds, as text to tell whether it changed since it opened:
