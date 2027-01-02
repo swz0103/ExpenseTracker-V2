@@ -8,7 +8,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:ledger_captures/ledger_captures.dart'
     show
         BillFound,
-        BillLock,
+        MailLock,
         CaptureSources,
         MailAccess,
         NoticeAccess,
@@ -255,21 +255,41 @@ final class DemoMail extends ChangeNotifier implements MailAccess {
   bool get stuck => false;
 
   @override
-  BillLock get bill => _bill;
-  var _bill = BillLock.shut;
+  MailLock get bill => _bill;
+  var _bill = MailLock.shut;
 
   @override
   BillFound? get billFound => null;
 
   @override
   Future<void> openBills(String? password) async {
-    _bill = password == null ? BillLock.shut : BillLock.open;
+    _bill = password == null ? MailLock.shut : MailLock.open;
     notifyListeners();
   }
 
+  @override
+  bool get tradesOn => _trades != MailLock.shut;
+
+  @override
+  MailLock get trades => _trades;
+  var _trades = MailLock.shut;
+
+  @override
+  int? get tradesFound => null;
+
+  @override
+  Future<void> openTrades(String? password) async {
+    _trades = password == null ? MailLock.shut : MailLock.open;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> openTradesAsBills() => openTrades('');
+
   Future<void> _turn({required bool on}) async {
     _on = on;
-    _bill = BillLock.shut;
+    _bill = MailLock.shut;
+    _trades = MailLock.shut;
     notifyListeners();
   }
 

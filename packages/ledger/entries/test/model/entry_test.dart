@@ -132,6 +132,10 @@ void main() {
         (bare.group, bare.recurring, bare.mark, bare.dayTrade),
         (null, null, null, false),
       );
+      // What it settles stays, unless said anew.
+      final back = e.withLinks(settles: const ['l1']);
+      expect(back.withLinks().settles, ['l1']);
+      expect(back.withLinks(settles: const []).settles, isEmpty);
     });
   });
 

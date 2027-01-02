@@ -133,6 +133,7 @@ void main() {
     expect(refundHomeWords(null), contains('大於 0'));
     expect(refundHomeWords(0), contains('全部退完'));
     expect(refundHomeWords(1200), contains('1,200'));
+    expect(refundHomeWords(1200, hidden: true), isNot(contains('1,200')));
     expect(importFileTooLargeWords(20 * 1024 * 1024), contains('20 MB'));
     expect(importSkippedTitle(3), '略過 3 行');
     expect(importNegativeReadWords(SpendingSigns.signed), '算支出');

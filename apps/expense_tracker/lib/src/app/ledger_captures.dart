@@ -5,13 +5,22 @@ import 'package:ledger_import_export/ledger_import_export.dart'
     show guessCategory;
 
 import '../core/ledger/ledger.dart';
+import '../core/ledger/repositories/market_data_repository.dart'
+    show ListsStocks;
+import 'ledger_heard_trades.dart';
 
 /// What waits in 通知匣 as the captures module's pages read and change it
 /// ([CapturesBook]), over the app's [ledger] and its capture commands.
 final class LedgerCaptures implements CapturesBook {
-  const LedgerCaptures(this.ledger);
+  const LedgerCaptures(this.ledger, {this._names});
 
   final Ledger ledger;
+
+  /// Where every listed stock's name comes from; none in the preview.
+  final ListsStocks? _names;
+
+  @override
+  TradesBook get trades => LedgerHeardTrades(ledger, names: _names);
 
   @override
   List<Capture> get waiting => ledger.captures.waiting;

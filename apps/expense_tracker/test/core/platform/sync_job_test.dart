@@ -77,10 +77,18 @@ void main() {
     expect(tidyCode(' 2330.tw '), '2330');
     expect(tidyCode('00679b.TWO'), '00679B');
     expect(tidyCode('0 0 5 0'), '0050');
-    for (final code in ['2330', '0050', '00679B', '6488', '006208']) {
+    for (final code in [
+      '2330',
+      '0050',
+      '00679B',
+      '6488',
+      '006208',
+      '910322',
+      '020028',
+    ]) {
       expect(quotable(code), isTrue, reason: code);
     }
-    for (final code in ['台積電', 'AAPL', '123', '0123']) {
+    for (final code in ['台積電', 'AAPL', '123', '0123', '00668K']) {
       expect(quotable(code), isFalse, reason: code);
     }
   });

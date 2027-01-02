@@ -33,9 +33,14 @@ class ImportAccountChoices extends StatelessWidget {
     this.added = const [],
     this.examples = const {},
     this.enabled = true,
+    this.hidden = false,
   });
 
   final bool enabled;
+
+  /// Whether amounts are hidden: a line is then told by its day and what
+  /// it was for.
+  final bool hidden;
 
   final List<AccountQuestion> asking;
   final Map<AccountKey, String> chosen;
@@ -51,6 +56,15 @@ class ImportAccountChoices extends StatelessWidget {
   final Map<AccountKey, List<LineExample>> examples;
 
   final void Function(AccountKey key, String? id) onChoose;
+
+  LineExample _told(LineExample line) =>
+      hidden ? (day: line.day, amount: '', what: line.what) : line;
+
+  LineExample? _latest(AccountQuestion q, Account a) =>
+      switch (q.latest[a.id]) {
+        final line? => _told(line),
+        null => null,
+      };
 
   /// What [account] is offered as: its place among the book's accounts of
   /// its name added when another of them is kept in the same currency and
@@ -105,7 +119,7 @@ class ImportAccountChoices extends StatelessWidget {
                 q.lines,
                 q.among.length,
                 several: q.several,
-                examples: q.examples,
+                examples: [for (final line in q.examples) _told(line)],
                 renamed: q.renamed,
                 archived: q.archived,
                 learned: q.learned,
@@ -123,8 +137,8 @@ class ImportAccountChoices extends StatelessWidget {
                   _label(
                     a,
                     about: q.adding.contains(a.id)
-                        ? importAccountAddingWords(q.latest[a.id])
-                        : importAccountLatestWords(q.latest[a.id]),
+                        ? importAccountAddingWords(_latest(q, a))
+                        : importAccountLatestWords(_latest(q, a)),
                   ),
                   () => choose(q.key, a.id),
                 ),
@@ -159,7 +173,11 @@ class ImportAccountChoices extends StatelessWidget {
                       label,
                       examples: key.fileId == null
                           ? const []
-                          : examples[key] ?? const [],
+                          : [
+                              for (final line
+                                  in examples[key] ?? const <LineExample>[])
+                                _told(line),
+                            ],
                     ),
                     style: style,
                   ),

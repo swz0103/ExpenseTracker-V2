@@ -23,7 +23,35 @@ extension TradeFields on ComposeForm {
   /// The broker's fee and tax the ledger's Taiwan rules suggest for the
   /// trade being written.
   (int, int) get suggested =>
-      suggestedFor(type, holding ?? '', amount, shares, date, dayTrade);
+      suggestedFor(type, holding ?? '', amount, shares, date, dayTraded);
+
+  /// Whether the sale is taxed as a day trade: chosen, and still one that
+  /// can be.
+  bool get dayTraded => dayTrade && dayTradeOffered;
+
+  /// Whether the sale can be a day trade: of a company's shares, and of no
+  /// more than were bought that day and not sold as one already. So can one
+  /// the book keeps as such, as its buy may be in no record here, until its
+  /// stock or day is changed.
+  bool get dayTradeOffered {
+    final code = holding;
+    if (type != EntryType.sell || code == null) return false;
+    final own = editing;
+    if (own != null &&
+        own.dayTrade &&
+        own.holding == code &&
+        own.date == date) {
+      return true;
+    }
+    if (!dayTradeTaxed(code)) return false;
+    var left = 0;
+    for (final e in ledger.entryQueryService.tradesInBookOrder(code)) {
+      if (e.date != date || e.id == own?.id) continue;
+      if (e.type == EntryType.buy) left += e.shares;
+      if (e.dayTrade) left -= e.shares;
+    }
+    return left > 0 && shares <= left;
+  }
 
   /// The broker's discount a trade from or into [account] is charged at:
   /// the account's own, else the phone-wide [brokerDiscount].
@@ -195,6 +223,10 @@ extension TradeFields on ComposeForm {
     };
   }
 
+  /// Whether the dividend's premium is worked out from its amount; when
+  /// not, it is none until typed from the notice.
+  bool get premiumKnown => premiumFollowsAmount(holding ?? '');
+
   /// How the dividend being written changes the shares held.
   ShareChange get shareChangeKind => !shareChange
       ? ShareChange.none
@@ -223,7 +255,8 @@ extension SaveWarning on ComposeForm {
   /// shows it.
   String? get warning {
     final made = buildAll();
-    final key = '${ledger.revision}|$closeNear|${made.map(_fields).join('|')}';
+    final key =
+        '${ledger.revision}|$figures|$closeNear|${made.map(_fields).join('|')}';
     if (key == keptWarningFor) return keptWarning;
     keptWarningFor = key;
     return keptWarning = _warningOf(made);
@@ -244,7 +277,7 @@ extension SaveWarning on ComposeForm {
         said ??= issue;
       }
     }
-    if (said != null) return validationMessage(said);
+    if (said != null) return validationMessage(said, figures: figures);
     return trading && priceFarFromClose
         ? TradeWords.farFromClose(stockPrice(closeNear!))
         : null;

@@ -38,6 +38,60 @@ void main() {
     });
   });
 
+  test('a close kept of an ETF quoted in a foreign currency is not read: it '
+      'was taken for NT\$', () {
+    final market = readMarket([
+      const StoredRow(
+        0,
+        marketShelf,
+        'quotes',
+        '{"prices":{"00668K":18.28,"2330":1000},'
+            '"moves":{"00668K":0.1,"2330":5},'
+            '"names":{"00668K":"國泰美國道瓊+U"},'
+            '"days":{"00668K":"2026-11-24T00:00:00.000Z",'
+            '"2330":"2026-11-24T00:00:00.000Z"},'
+            '"on":"2026-11-24T00:00:00.000Z",'
+            '"doubted":{"00668K":40},'
+            '"doubtedOn":{"00668K":"2026-11-24T00:00:00.000Z"}}',
+      ),
+      day('2026-11-23', '{"closes":{"00668K":18.2,"2330":995}}'),
+    ]);
+    expect(market.prices, {'2330': 1000});
+    expect(market.moves, {'2330': 5});
+    expect(market.days.keys, ['2330']);
+    expect(market.doubtedCloses, isEmpty);
+    expect(
+      market.history.closes.exactly('00668K', BusinessDate(2026, 11, 23)),
+      isNull,
+    );
+    expect(
+      market.history.closes.exactly('2330', BusinessDate(2026, 11, 23)),
+      995,
+    );
+    expect([for (final h in holdingsOf(market)) h.code], ['2330']);
+  });
+
+  test('a price in NT\$ typed for one stands, under its name', () {
+    final market = readMarket(const [
+      StoredRow(
+        0,
+        marketShelf,
+        'quotes',
+        '{"prices":{"00668K":18.28},"names":{"00668K":"國泰美國道瓊+U"},'
+            '"days":{"00668K":"2026-11-24T00:00:00.000Z"}}',
+      ),
+      StoredRow(
+        0,
+        typedShelf,
+        typedRow,
+        '{"prices":{"00668K":600},"on":{"00668K":"2026-11-20"}}',
+      ),
+    ]);
+    final held = holdingsOf(market).single;
+    expect((held.price, held.name), (600, '國泰美國道瓊+U'));
+    expect(typedCodesOf(market), {'00668K'});
+  });
+
   group('foldStillApplies', () {
     final from = {
       'day:2025-03-03': '{"rates":{"USD":30.1}}',

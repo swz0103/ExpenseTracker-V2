@@ -249,6 +249,42 @@ void main() {
       expect([for (final e in past.written) e.id], ['b', 'a']);
     });
 
+    test('of par value is made up for in trades written now, and changes '
+        'none a book already had', () {
+      // 5904 was cut into ten on 2026-08-10.
+      final had = book(
+        entries: [
+          trade('a', EntryType.buy, '5904', 100, 70000, day(2025, 1, 6)),
+        ],
+      );
+      LedgerPastTrades.catchUp(had);
+      expect(had.holding('5904')!.shares, 100);
+      LedgerPastTrades(
+        had,
+      ).keep([trade('b', EntryType.buy, '5904', 50, 36000, day(2025, 2, 6))]);
+      expect(had.holding('5904')!.shares, 150);
+
+      final fresh = book();
+      final past = LedgerPastTrades(fresh);
+      final undo = past.keep([
+        trade('a', EntryType.buy, '5904', 100, 70000, day(2025, 1, 6)),
+      ]);
+      expect(past.splitsOf('5904').single.shares, 900);
+      expect(fresh.holding('5904')!.shares, 1000);
+      expect(fresh.holding('5904')!.cost, 70000);
+      // Opened again it stands, and one more bought before it joins.
+      LedgerPastTrades.catchUp(fresh);
+      expect(fresh.holding('5904')!.shares, 1000);
+      past.keep([
+        trade('b', EntryType.buy, '5904', 50, 36000, day(2025, 2, 6)),
+      ]);
+      expect(fresh.holding('5904')!.shares, 1500);
+      past.keep(const [], replacing: const ['b']);
+      undo();
+      expect(fresh.holding('5904')?.shares ?? 0, 0);
+      expect(past.splitsOf('5904'), isEmpty);
+    });
+
     test('comes as the book opens on a day after it', () {
       var now = day(2025, 6, 10);
       final l = book(

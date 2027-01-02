@@ -55,6 +55,16 @@ final class FileCategories {
     return name;
   }
 
+  /// The category a fee said to be spending under [name] is kept with
+  /// ([Entry.feeAs]), added when the book has none; null for the one every
+  /// fee with none of its own goes under.
+  String? ofFee(String name) {
+    final plain = _standing[feeCategory]!;
+    if (name == plain || name == feeCategory) return null;
+    final under = named(name, income: false);
+    return under == plain ? null : under;
+  }
+
   /// The category whose name is [name] but for its capitals: CoffeeT and
   /// coffeet are one.
   Category? _inOtherCapitals(String name) {

@@ -230,8 +230,7 @@ final class Entry {
   /// A sale closing a position opened the same day (當日沖銷), whose
   /// securities transaction tax is the day-trade rate of the dated table
   /// (`TaiwanRates.dayTradeTax`) while that rate lasts. Only a sale may
-  /// be one; kept by the model and commands, with no field on screen
-  /// yet.
+  /// be one.
   bool get dayTrade => _more?.dayTrade ?? false;
 
   /// For spending or income in a foreign-currency account: what it was
@@ -396,6 +395,7 @@ final class Entry {
     Object? recurring = _keep,
     Object? mark = _keep,
     bool? dayTrade,
+    List<String>? settles,
     String? feeAs,
     Object? feeFiled = _keep,
   }) => Entry(
@@ -424,7 +424,7 @@ final class Entry {
     group: _kept(group, this.group),
     dayTrade: dayTrade ?? this.dayTrade,
     mark: _kept(mark, this.mark),
-    settles: settles,
+    settles: settles ?? this.settles,
     feeAs: feeAs ?? this.feeAs,
     feeFiled: _kept(feeFiled, _more?.feeFiled),
     loanPeriod: loanPeriod,
@@ -455,14 +455,21 @@ final class Entry {
 
   /// This entry with what ties it to others and what marks it as given:
   /// its [group], the [recurring] item it books, its [mark] and whether
-  /// it is a [dayTrade], each replaced, as a file read back writes them.
+  /// it is a [dayTrade], each replaced, as a file read back writes them;
+  /// and the sums it [settles], when given.
   Entry withLinks({
     String? group,
     String? recurring,
     EntryMark? mark,
     bool dayTrade = false,
-  }) =>
-      _with(group: group, recurring: recurring, mark: mark, dayTrade: dayTrade);
+    List<String>? settles,
+  }) => _with(
+    group: group,
+    recurring: recurring,
+    mark: mark,
+    dayTrade: dayTrade,
+    settles: settles,
+  );
 
   /// This refund with what it gives back of its spending as that
   /// spending now stands: the [account] it went back to, its

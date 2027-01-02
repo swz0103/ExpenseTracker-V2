@@ -787,6 +787,7 @@ class _ImportPageState extends State<ImportPage> {
     accounts: _book.accounts,
     added: [...found.accounts, for (final q in found.asking) ...q.among],
     examples: _askedLines,
+    hidden: widget.book.view.amountsHidden,
     // The questions shown are of the file last read: none taken while
     // another is read.
     enabled: _shownWith?.text == _text,
@@ -835,6 +836,7 @@ class _ImportPageState extends State<ImportPage> {
         // Whether its worth at home is an estimate.
         if (found.estimated[e.id] case final how?)
           importEstimatedWords(how, oldBoard: looks.boardTooOld),
+        if (found.unpriced.contains(e.id)) importPriceLeftWords,
       ],
       change: doubt?.other == null
           ? null

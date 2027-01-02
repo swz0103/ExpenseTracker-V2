@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:design/design_system.dart';
 import 'package:design/haptics.dart';
-import 'package:design/theme.dart';
+import 'package:design/keyboard.dart';
+import 'package:design/motion.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -23,6 +24,30 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
   /// The entries picked for a change at once; a long press starts it.
   final _picked = <String>{};
 
+  /// The row the picking started on, while it does, and where it is.
+  String? _startedOn;
+  final _startedAt = GlobalKey();
+
+  /// Starts picking with [e], from its menu: its row stays in sight, which
+  /// the bar at the foot would cover were it the lowest.
+  void _start(Entry e) {
+    letKeyboardGo();
+    _startedOn = e.id;
+    _toggle(e);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startedOn = null;
+      final row = _startedAt.currentContext;
+      if (row == null || !row.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          row,
+          duration: Motion.of(row, Motion.short4),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    });
+  }
+
   void _toggle(Entry e) {
     Haptics.selection();
     setState(() {
@@ -35,11 +60,11 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
     for (final id in _picked) ?book.entries.byId(id),
   ];
 
-  /// Says how many of [total] entries a change reached, and ends the
-  /// picking.
-  void _done(String what, int changed, int total) {
+  /// Ends the picking, and the words of how many of [total] entries a
+  /// change of [what] reached.
+  String _done(String what, int changed, int total) {
     setState(_picked.clear);
-    showNote(context, RecordMenuWords.done(what, changed, total));
+    return RecordMenuWords.done(what, changed, total);
   }
 
   /// Puts [picked] under a category chosen: those picked, or the one a
@@ -53,11 +78,10 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
       options: categoryOptions(book, income: income),
     );
     if (name == null || !mounted) return;
-    _done(
-      RecordMenuWords.changeCategory,
-      book.entryCommands.recategorize(picked, name),
-      picked.length,
-    );
+    final (:changed, :undo) = book.entryCommands.recategorize(picked, name);
+    final done = _done(RecordMenuWords.changeCategory, changed, picked.length);
+    if (changed == 0) return showNote(context, done);
+    showUndo(context, done, undo);
   }
 
   /// Moves [picked] to an account chosen, as [_pickCategory].
@@ -77,11 +101,10 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
       options: options,
     );
     if (id == null || !mounted) return;
-    _done(
-      RecordMenuWords.changeAccount,
-      book.entryCommands.moveToAccount(picked, id),
-      picked.length,
-    );
+    final (:changed, :undo) = book.entryCommands.moveToAccount(picked, id);
+    final done = _done(RecordMenuWords.changeAccount, changed, picked.length);
+    if (changed == 0) return showNote(context, done);
+    showUndo(context, done, undo);
   }
 
   /// Deletes every picked entry as one change, with one way back for all
@@ -97,7 +120,7 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
     setState(_picked.clear);
   }
 
-  /// The bar above the entries with what to do with those picked; null
+  /// The bar under the entries with what to do with those picked; null
   /// while none are.
   Widget? pickBar() => _picked.isEmpty
       ? null
@@ -106,8 +129,12 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
           onCategory: () => _pickCategory(_pickedEntries),
           onAccount: () => _pickAccount(_pickedEntries),
           onRemove: _removePicked,
-          onCancel: () => setState(_picked.clear),
+          onCancel: endPicking!,
         );
+
+  /// Lets go of those picked; null while none are.
+  VoidCallback? get endPicking =>
+      _picked.isEmpty ? null : () => setState(_picked.clear);
 
   /// One of a day's entries, a slice of the day's card: a tap opens it,
   /// or, while some are picked, picks it.
@@ -119,16 +146,15 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
   }) {
     final line = (above: !first, below: !last);
     if (_picked.isNotEmpty) {
-      return Container(
-        color: _picked.contains(e.id)
-            ? AppColors.accent.withValues(alpha: 0.12)
-            : null,
+      return KeyedSubtree(
+        key: e.id == _startedOn ? _startedAt : null,
         child: EntryTile(
           ledger: book,
           entry: e,
           divider: !last,
           merge: merge,
           line: line,
+          picked: _picked.contains(e.id),
           onTap: () => _toggle(e),
         ),
       );
@@ -160,7 +186,7 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
           onLend: change == null || !canLend(book.accounts, e)
               ? null
               : () => change(e, ComposeStart.lend),
-          onPick: () => _toggle(e),
+          onPick: () => _start(e),
           onDelete: () => deleteEntries(context, book, [e]),
         ),
       ),

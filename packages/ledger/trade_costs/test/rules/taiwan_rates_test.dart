@@ -28,18 +28,20 @@ void main() {
             r.etfTax,
             r.bondEtfTax,
             r.activeBondEtfTax,
+            r.bondTax,
             r.premiumBasisPoints,
           ),
       ],
       [
-        // From, stock, day trade, ETF, bond ETF, active bond ETF, premium.
-        (2016, 30, 30, 10, 10, 10, 191),
-        (2017, 30, 30, 10, 0, 10, 191),
-        (2017, 30, 15, 10, 0, 10, 191),
-        (2021, 30, 15, 10, 0, 10, 211),
-        (2027, 30, 15, 10, 0, 0, 211),
-        (2028, 30, 30, 10, 0, 0, 211),
-        (2037, 30, 30, 10, 10, 10, 211),
+        // From, stock, day trade, ETF, bond ETF, active bond ETF, bond,
+        // premium.
+        (2016, 30, 30, 10, 10, 10, 0, 191),
+        (2017, 30, 30, 10, 0, 10, 0, 191),
+        (2017, 30, 15, 10, 0, 10, 0, 191),
+        (2021, 30, 15, 10, 0, 10, 0, 211),
+        (2027, 30, 15, 10, 0, 0, 0, 211),
+        (2028, 30, 30, 10, 0, 0, 0, 211),
+        (2037, 30, 30, 10, 10, 10, 10, 211),
       ],
     );
   });
@@ -58,6 +60,12 @@ void main() {
     expect(TaiwanRates.on(BusinessDate(2028, 1, 1)).dayTradeTax, 30);
     expect(TaiwanRates.on(BusinessDate(2036, 12, 31)).bondEtfTax, 0);
     expect(TaiwanRates.on(BusinessDate(2037, 1, 1)).bondEtfTax, 10);
+  });
+
+  test('bonds are exempt through 2036, from before the first row', () {
+    expect(TaiwanRates.on(BusinessDate(2016, 1, 1)).bondTax, 0);
+    expect(TaiwanRates.on(BusinessDate(2036, 12, 31)).bondTax, 0);
+    expect(TaiwanRates.on(BusinessDate(2037, 1, 1)).bondTax, 10);
   });
 
   test('active bond ETFs are exempt from 2027, not before', () {

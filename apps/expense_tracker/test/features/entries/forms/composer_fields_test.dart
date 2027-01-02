@@ -4,6 +4,8 @@
 /// of accounts a spending is paid from.
 library;
 
+import 'dart:ui' show Tristate;
+
 import 'package:design/display/amount.dart' show CountUnit;
 import 'package:design/keys.dart';
 import 'package:ledger_loans/ledger_loans.dart' show LoanProgress;
@@ -18,6 +20,7 @@ import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:expense_tracker/src/features/entries/model/compose_form.dart'
     show Picks;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/compose_sheet.dart';
@@ -200,4 +203,58 @@ void main() {
     expect(chip(last).right, lessThanOrEqualTo(360));
     expect(chip(last).left, greaterThanOrEqualTo(0));
   });
+
+  for (final type in [EntryType.expense, EntryType.income]) {
+    testWidgets('an old ${type.name} keeps its own account in the row though '
+        'archived since, and says so', (tester) async {
+      final handle = tester.ensureSemantics();
+      final ledger = demoLedger();
+      ledger.accountCommands.addAccount(
+        const Account('old', '舊錢包', AccountKind.cash, 0),
+      );
+      final entry = Entry(
+        id: 'kept',
+        date: ledger.today,
+        type: type,
+        amount: 120,
+        account: 'old',
+        category: ledger.categories
+            .forEntries(income: type == EntryType.income)
+            .first
+            .name,
+      );
+      ledger.entryCommands.add(entry);
+      ledger.accountCommands.updateAccount(
+        ledger.account('old').copyWith(archived: true),
+      );
+      // Read as the one picked, for what it is.
+      FinderBase<SemanticsNode> own() => find.semantics.byPredicate(
+        (n) =>
+            n.label.endsWith('帳戶：舊錢包，已封存') &&
+            n.flagsCollection.isSelected == Tristate.isTrue,
+      );
+      await openSheet(tester, ledger, entry: entry, width: 360);
+      await go(tester, [Words.edit]);
+      expect(own(), findsOne);
+      // Another picked, the way back stays.
+      Future<void> press(String id) async {
+        final chip = find.byKey(ValueKey('account:$id'));
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+      }
+
+      await press(ledger.accounts.open.first.id);
+      expect(own(), findsNothing);
+      await press('old');
+      expect(own(), findsOne);
+      await pressSave(tester);
+      expect(ledger.entries.byId('kept')!.account, 'old');
+      // A new entry is not offered it.
+      await openSheet(tester, ledger, type: type, width: 360);
+      expect(find.byKey(const ValueKey('account:old')), findsNothing);
+      handle.dispose();
+    });
+  }
 }

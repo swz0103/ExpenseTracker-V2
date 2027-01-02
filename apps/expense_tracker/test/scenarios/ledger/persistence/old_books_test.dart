@@ -469,6 +469,23 @@ void _fill(Ledger live) {
       price: 96.35,
     ),
   );
+  // Bought and sold on one day, at the tax a day trade pays.
+  c
+    ..add(e('day-buy', 11, EntryType.buy, 50050, holding: '2881', shares: 500))
+    ..add(
+      Entry(
+        id: 'day-sell',
+        date: ago(11),
+        type: EntryType.sell,
+        amount: 50400,
+        account: 'bank',
+        holding: '2881',
+        shares: 500,
+        fee: 20,
+        tax: 75,
+        dayTrade: true,
+      ),
+    );
   // A split purchase and its refund, the refund in the trash:
   // later versions bring it back with its share.
   c.add(
@@ -584,13 +601,47 @@ void _fill(Ledger live) {
       heard('wallet', 2, from: 'wallet'),
       heard('left', 30),
       heard('mail', 45, from: 'cathayMail').asUnverified(),
+      // Two trades a broker's mail told of, not booked yet: one with no
+      // more than it must say, one with all it may.
+      Capture.traded(
+        id: 'statement.0',
+        at: DateTime.utc(2026, 10, 2),
+        trade: const CaptureTrade(
+          sell: false,
+          name: '範例電子',
+          shares: 3,
+          amount: 289,
+        ),
+        text: '範例電子 3 股',
+        sources: const [CaptureSource('statement.0', 'cathayTrades')],
+      ),
+      Capture.traded(
+        id: 'statement.1',
+        at: DateTime.utc(2026, 10, 2),
+        trade: CaptureTrade(
+          sell: true,
+          name: '測試金控',
+          code: '9902',
+          shares: 300,
+          price: 51.05,
+          amount: 15315,
+          fee: 20,
+          tax: 22,
+          dayTrade: true,
+          agrees: false,
+          settles: DateTime.utc(2026, 10, 6),
+        ),
+        text: '測試金控 300 股',
+        sources: const [CaptureSource('statement.1', 'cathayTrades')],
+      ),
     ])
     ..ignore(['left']);
   // A form put aside as the entry form keeps it, with a share for someone.
   live.attachmentCommands.setDraft(
     'expense',
-    ComposeDraft(e('draft', 0, EntryType.expense, 99, category: '飲食'), null, [
-      ('ann', 40),
-    ]).toJson(),
+    ComposeDraft(
+      e('draft', 0, EntryType.expense, 99, category: '飲食'),
+      lent: const [('ann', 40)],
+    ).toJson(),
   );
 }

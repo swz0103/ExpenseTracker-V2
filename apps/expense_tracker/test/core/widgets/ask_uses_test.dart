@@ -50,7 +50,7 @@ void main() {
     await ask(tester, (c) => askNameDeleted(c, uses, '早餐店'));
     expect(find.text('刪除「早餐店」？'), findsOneWidget);
     expect(find.text('紀錄會留著，只拿掉這個名稱'), findsOneWidget);
-    expect(find.text('固定收支'), findsNothing);
+    expect(find.text('定期交易'), findsNothing);
     await tester.tap(find.byKey(Keys.confirmCancel));
     await tester.pumpAndSettle();
     expect(answers, [false]);

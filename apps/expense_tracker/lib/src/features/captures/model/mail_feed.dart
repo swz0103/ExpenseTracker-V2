@@ -11,6 +11,7 @@ import '../../../core/platform/unpacked.dart';
 import 'mail_box.dart';
 import 'mail_settings.dart';
 import 'self_booked.dart';
+import 'statement_trades.dart';
 
 /// What the reading takes of the open book: what it has of the purchases
 /// read, and where those a mail tells of go, which says what it booked of
@@ -99,31 +100,69 @@ final class MailFeed extends SyncJob implements MailAccess {
     }
   }, force: true);
 
+  /// Those whose password opened none of their files, this run of the app.
+  final _wrong = <MailReader>{};
+
+  MailLock _lockOf(MailReader reader) => _settings.passwordOf(reader) != null
+      ? MailLock.open
+      : _wrong.contains(reader)
+      ? MailLock.wrong
+      : MailLock.shut;
+
   @override
-  BillLock get bill => _settings.billPassword != null
-      ? BillLock.open
-      : _billWrong
-      ? BillLock.wrong
-      : BillLock.shut;
-  var _billWrong = false;
+  MailLock get bill => _lockOf(MailReader.cathayBill);
 
   @override
   BillFound? get billFound => _billFound;
   BillFound? _billFound;
 
-  /// A person's number has its letter in capitals, as the bank wants it.
   @override
   Future<void> openBills(String? password) async {
-    _billWrong = false;
+    _wrong.remove(MailReader.cathayBill);
     _billFound = null;
-    _settings.openBillsWith(password?.trim().toUpperCase());
+    _settings.openBillsWith(password == null ? null : _typed(password));
+    notifyListeners();
+    if (password != null) await refresh(force: true);
+  }
+
+  /// A person's number has its letter in capitals, as the banks want it.
+  static String _typed(String password) => password.trim().toUpperCase();
+
+  @override
+  bool get tradesOn => _settings.tradesSince != null;
+
+  @override
+  MailLock get trades => _lockOf(MailReader.cathayTrades);
+
+  @override
+  int? get tradesFound => _tradesFound;
+  int? _tradesFound;
+
+  @override
+  Future<void> openTrades(String? password) async {
+    final today = _book()?.captures.today;
+    if (password != null && today == null) return;
+    _wrong.remove(MailReader.cathayTrades);
+    _tradesFound = null;
+    if (password == null) {
+      _settings.stopTrades();
+    } else {
+      _settings.readTrades(today!.subtract(lookBack), _typed(password));
+    }
     notifyListeners();
     if (password != null) await refresh(force: true);
   }
 
   @override
+  Future<void> openTradesAsBills() async {
+    if (_settings.passwordOf(MailReader.cathayBill) case final password?) {
+      await openTrades(password);
+    }
+  }
+
+  @override
   Future<void> disconnect() async {
-    _billWrong = false;
+    _wrong.clear();
     _settings.turnOff();
     notifyListeners();
     await _box.signOut(keepLeave: _leaveShared());
@@ -166,7 +205,7 @@ final class MailFeed extends SyncJob implements MailAccess {
     final failed = <MailException>[];
     try {
       for (final reader in MailReader.values) {
-        if (reader.locked && _settings.billPassword == null) continue;
+        if (reader.locked && _settings.passwordOf(reader) == null) continue;
         await for (final told in _new(reader, book, failed)) {
           booked = bothBooked(booked, book.take(told));
         }
@@ -202,12 +241,13 @@ final class MailFeed extends SyncJob implements MailAccess {
       reader.searchSince(_from(captures.today, reader)),
     );
     if (_over) return;
+    final bills = reader == MailReader.cathayBill;
     final read = _readOf(reader, captures);
     final shut = <Capture>[];
     final failedBefore = failed.length;
     for (final id in found.reversed) {
       if (read.contains(id) || _passed.contains(id)) continue;
-      if (reader.locked && id == _settings.billRead) continue;
+      if (bills && id == _settings.billRead) continue;
       final _Opened opened;
       try {
         opened = await _open(reader, id, captures);
@@ -225,7 +265,7 @@ final class MailFeed extends SyncJob implements MailAccess {
       } else if (told.isEmpty) {
         _passed.add(id);
         // A large file: not fetched again at the next start either.
-        if (reader.locked) _settings.readBill(id);
+        if (bills) _settings.readBill(id);
       } else {
         yield told;
         // One the book has all of already is not opened again this run.
@@ -233,12 +273,12 @@ final class MailFeed extends SyncJob implements MailAccess {
       }
     }
     if (shut.isEmpty) return;
-    if (_settings.billOpened) {
+    if (_settings.hasOpened(reader)) {
       yield shut;
     } else if (failed.length == failedBefore) {
       // None that may still come could show it to be right.
-      _settings.openBillsWith(null);
-      _billWrong = true;
+      _settings.letGoOf(reader);
+      _wrong.add(reader);
     }
   }
 
@@ -294,11 +334,13 @@ final class MailFeed extends SyncJob implements MailAccess {
       final read = await compute(_readApart, (
         reader,
         mail,
-        _settings.billPassword,
+        _settings.passwordOf(reader),
       ));
       if (read == null) return (told: [reader.unread(mail)], shut: true);
-      if (read.unlocked) _settings.openedBill();
-      return all(read.newIn(captures, onBill: (found) => _billFound = found));
+      if (read.unlocked) _settings.opened(reader);
+      final told = read.newIn(captures, onBill: (found) => _billFound = found);
+      if (reader == MailReader.cathayTrades) _countTrades(told);
+      return all(told);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(label, error, stack);
       return all([reader.unread(mail)]);
@@ -307,6 +349,9 @@ final class MailFeed extends SyncJob implements MailAccess {
     }
   }
 
+  void _countTrades(List<Capture> told) => _tradesFound =
+      (_tradesFound ?? 0) + told.where((c) => c.trade != null).length;
+
   /// What a mail tells of, on a thread of its own: a page or a file can be
   /// made to take a while.
   static MailRead? _readApart((MailReader, Mail, String? password) asked) {
@@ -314,7 +359,8 @@ final class MailFeed extends SyncJob implements MailAccess {
     return reader.read(mail, (
       noteOf: invoiceNote,
       inflate: unpacked,
-      billPassword: password,
+      password: password,
+      readTrades: readTradesOn,
     ));
   }
 
@@ -322,9 +368,14 @@ final class MailFeed extends SyncJob implements MailAccess {
   /// before they were last all read (that day's own may have come after),
   /// or [lookBack] where that is earlier; never before it was turned on,
   /// but for how much earlier the last one may have come
-  /// ([MailReader.before]).
+  /// ([MailReader.before]), nor before the trades were.
   DateTime _from(DateTime today, MailReader reader) {
-    final since = (_settings.since ?? today).subtract(reader.before);
+    final on = (_settings.since ?? today).subtract(reader.before);
+    final since = switch (_settings.tradesSince) {
+      final own? when reader == MailReader.cathayTrades && own.isAfter(on) =>
+        own,
+      _ => on,
+    };
     final readOn = _settings.readOn;
     if (readOn == null) return since;
     final last = readOn.subtract(const Duration(days: 1));

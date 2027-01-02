@@ -10,6 +10,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.da
 import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../support/captures.dart';
 import '../../../../support/records_doc.dart';
 
 /// The fields the data source keeps of a record it was read with but does
@@ -205,6 +206,7 @@ void main() {
         ),
       ),
     );
+    allKnown('capture', captureToJson(tradedOf('t')));
     final trashed = Trashed(entry, day, order: 1, letGo: day, spentOn: day);
     allKnown('trash', trashedToJson(trashed));
     allKnown('trash', trashedToJson(trashed, refs));

@@ -43,6 +43,8 @@ class HoldingPrice extends StatelessWidget {
   /// when it is a close fetched, or the cost.
   DateTime? get _typed => book.reads.typedOn(held.code);
 
+  bool get _foreign => book.reads.inForeignCurrency(held.code);
+
   /// Asks for a price and keeps it as the holding's, typed by hand.
   Future<void> _typePrice(BuildContext context) async {
     final quotes = book.reads.quotes;
@@ -50,7 +52,7 @@ class HoldingPrice extends StatelessWidget {
     final text = await showNumberPad(
       context,
       title: InvestWords.typePrice,
-      body: InvestWords.typePriceWhy,
+      body: _foreign ? InvestWords.foreignPriceWhy : InvestWords.typePriceWhy,
       decimal: true,
       // A share's price has two decimals, a fund's unit four.
       formatters: [PlainNumberFormatter(whole: 7, decimals: 4)],
@@ -102,7 +104,10 @@ class HoldingPrice extends StatelessWidget {
           ),
         ),
         if (!quoted && !typed)
-          const Sentence(InvestWords.noClose, style: mutedSmall),
+          Sentence(
+            _foreign ? InvestWords.foreignClose : InvestWords.noClose,
+            style: mutedSmall,
+          ),
         if ((!quoted || typed) && book.reads.quotes != null)
           TextButton(
             onPressed: () => _typePrice(context),

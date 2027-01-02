@@ -56,6 +56,8 @@ final class CardDigits {
 ///
 /// A message that tells of a purchase in words no reader knows is one too,
 /// with its own [text] and no [amount], for the person to read and book.
+/// So is a trade in shares ([Capture.traded]): its figures are in [trade],
+/// and to a version that knows none it is one of those.
 final class Capture {
   const Capture({
     required this.id,
@@ -69,13 +71,29 @@ final class Capture {
     this.text,
     this.unverified = false,
     this.state = CaptureState.waiting,
-  });
+  }) : trade = null;
+
+  /// A [trade] on the day [at], which is [text] in words. It has no
+  /// [amount]: a version before would book one as spending.
+  const Capture.traded({
+    required this.id,
+    required this.at,
+    required CaptureTrade this.trade,
+    required String this.text,
+    required this.sources,
+    this.unverified = false,
+    this.state = CaptureState.waiting,
+  }) : amount = 0,
+       merchant = '',
+       lastFour = null,
+       kind = null,
+       invoice = null;
 
   /// What it is known by for good: its first message's id.
   final String id;
 
   /// In the home currency; above nothing, unless it could not be read
-  /// ([text]).
+  /// ([text]) or is a [trade].
   final int amount;
 
   /// The minute it was spent, as the clock on the wall said, kept in UTC
@@ -98,8 +116,12 @@ final class Capture {
   /// tells of; an invoice in turn never says what paid it.
   final String? invoice;
 
-  /// The message itself, when it could not be read; null for one that was.
+  /// The message itself, when it could not be read, or its [trade] in
+  /// words; null for one that was.
   final String? text;
+
+  /// The shares bought or sold, when it is that; null for a purchase.
+  final CaptureTrade? trade;
 
   /// Whether nothing that told of it was found to be from who it says it
   /// is, such as a mail anyone could have written: it waits for the person
@@ -161,17 +183,81 @@ final class Capture {
     List<CaptureSource>? sources,
     bool? unverified,
     CaptureState? state,
-  }) => Capture(
-    id: id,
-    amount: amount,
-    at: at,
-    merchant: merchant ?? this.merchant,
-    lastFour: lastFour,
-    kind: kind ?? this.kind,
-    invoice: invoice,
-    text: text,
-    unverified: unverified ?? this.unverified,
-    sources: sources ?? this.sources,
-    state: state ?? this.state,
-  );
+  }) => switch (trade) {
+    final trade? => Capture.traded(
+      id: id,
+      at: at,
+      trade: trade,
+      text: text!,
+      unverified: unverified ?? this.unverified,
+      sources: sources ?? this.sources,
+      state: state ?? this.state,
+    ),
+    null => Capture(
+      id: id,
+      amount: amount,
+      at: at,
+      merchant: merchant ?? this.merchant,
+      lastFour: lastFour,
+      kind: kind ?? this.kind,
+      invoice: invoice,
+      text: text,
+      unverified: unverified ?? this.unverified,
+      sources: sources ?? this.sources,
+      state: state ?? this.state,
+    ),
+  };
+}
+
+/// Shares bought, or sold, as a broker's statement has it, in the home
+/// currency.
+final class CaptureTrade {
+  const CaptureTrade({
+    required this.sell,
+    required this.name,
+    required this.shares,
+    required this.amount,
+    this.code,
+    this.price,
+    this.fee = 0,
+    this.tax = 0,
+    this.dayTrade = false,
+    this.agrees = true,
+    this.settles,
+  });
+
+  final bool sell;
+
+  /// The stock as the statement calls it; empty when by its code alone.
+  final String name;
+
+  /// Its code, when the statement says it.
+  final String? code;
+  final int shares;
+
+  /// The price of one, as the statement writes it; null when it does not.
+  /// Not to be worked out from [amount], which is cut to the dollar.
+  final double? price;
+
+  /// What the shares came to, before the fee and the tax.
+  final int amount;
+  final int fee;
+  final int tax;
+
+  /// A sale closing a position of the same day.
+  final bool dayTrade;
+
+  /// Whether the statement's own figures say the same.
+  final bool agrees;
+
+  /// The day the statement says it is paid on, as a UTC midnight; null
+  /// when it does not say. Shown only: an entry is dated on the trade's.
+  final DateTime? settles;
+
+  /// What is paid for it in the end, or got for a sale.
+  int get paid => sell ? amount - fee - tax : amount + fee;
+
+  /// What tells two trades of one day to be the same, as where two
+  /// messages have it.
+  Object get key => (sell, code ?? name, shares, amount, fee, tax);
 }

@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import '../model/words.dart';
 
 /// What is done with what is ticked, at the foot of 通知匣: left out, or
-/// booked, [count] of them making [sum]. Neither while none is.
+/// booked, [count] of them making [sum]; with trades in shares among them
+/// they make none. Neither while none is.
 class CapturesFoot extends StatelessWidget {
   const CapturesFoot({
     super.key,
@@ -19,10 +20,10 @@ class CapturesFoot extends StatelessWidget {
   });
 
   final int count;
-  final String sum;
+  final String? sum;
 
   /// [sum] as a screen reader says it.
-  final String spokenSum;
+  final String? spokenSum;
   final VoidCallback onSkip;
   final VoidCallback onBook;
 

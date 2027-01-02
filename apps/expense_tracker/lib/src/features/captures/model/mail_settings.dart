@@ -1,4 +1,5 @@
 import 'package:core/time/utc_days.dart';
+import 'package:ledger_captures/ledger_captures.dart' show MailReader;
 
 import '../../../core/formatting/json_fields.dart';
 import '../../../core/platform/saved_state.dart';
@@ -6,8 +7,21 @@ import '../../../core/platform/saved_state.dart';
 /// The part of [MailSettings] to follow.
 enum MailTopic {
   /// Whether the person's Gmail is read, from which day on, and whether
-  /// the bills in it open.
+  /// the files in it open.
   reading,
+}
+
+/// What the files of one kind of mail open with ([password], null while
+/// there is none), and whether that [opened] one. One kind knows nothing
+/// of another's.
+final class _Key {
+  String? password;
+  var opened = false;
+
+  void turn(String? to) {
+    password = to;
+    opened = false;
+  }
 }
 
 /// Whether the person's Gmail is read (從 Gmail 帶入), kept on this phone in
@@ -21,15 +35,24 @@ final class MailSettings extends SavedState<MailTopic> {
 
   static const savedAs = StatePart(
     'mail',
-    keys: ['mailSince', 'mailReadOn', 'mailBill', 'billOpened', 'mailTries'],
-    privateKeys: ['billPassword'],
+    keys: [
+      'mailSince',
+      'mailReadOn',
+      'mailBill',
+      'billOpened',
+      'tradesSince',
+      'tradesOpened',
+      'mailTries',
+    ],
+    privateKeys: ['billPassword', 'tradesPassword'],
   );
 
   DateTime? _since;
   DateTime? _readOn;
   String? _billRead;
-  String? _billPassword;
-  var _billOpened = false;
+  DateTime? _tradesSince;
+  final _bills = _Key();
+  final _trades = _Key();
   var _tries = const <String, int>{};
 
   @override
@@ -40,7 +63,9 @@ final class MailSettings extends SavedState<MailTopic> {
     _since = _day(json.text('mailSince'));
     _readOn = _day(json.text('mailReadOn'));
     _billRead = json.text('mailBill');
-    _billOpened = json.json['billOpened'] == true;
+    _bills.opened = json.json['billOpened'] == true;
+    _tradesSince = _day(json.text('tradesSince'));
+    _trades.opened = json.json['tradesOpened'] == true;
     final tries = json.object('mailTries');
     _tries = {
       for (final id in tries?.json.keys ?? const <String>[])
@@ -50,8 +75,10 @@ final class MailSettings extends SavedState<MailTopic> {
 
   @override
   bool readPrivate(JsonFields json) {
+    final trades = json.text('tradesPassword');
     if (!json.json.containsKey('billPassword')) return false;
-    _billPassword = json.text('billPassword');
+    _bills.password = json.text('billPassword');
+    _trades.password = trades;
     return true;
   }
 
@@ -72,20 +99,29 @@ final class MailSettings extends SavedState<MailTopic> {
     'mailSince': ?_text(_since),
     'mailReadOn': ?_text(_readOn),
     'mailBill': ?_billRead,
-    if (_billOpened) 'billOpened': true,
+    if (_bills.opened) 'billOpened': true,
+    'tradesSince': ?_text(_tradesSince),
+    if (_trades.opened) 'tradesOpened': true,
     if (_tries.isNotEmpty) 'mailTries': _tries,
   };
 
-  /// The bill's password, which is who the person is: sealed, or not kept.
+  /// The passwords, which are who the person is: sealed, or not kept.
   @override
-  Map<String, Object?> get privateFields => {'billPassword': _billPassword};
+  Map<String, Object?> get privateFields => {
+    'billPassword': _bills.password,
+    'tradesPassword': ?passwordOf(MailReader.cathayTrades),
+  };
 
   @override
-  bool get noPrivate => _billPassword == null;
+  bool get noPrivate =>
+      MailReader.values.every((reader) => passwordOf(reader) == null);
 
   @override
   List<Object?> of(MailTopic topic) => switch (topic) {
-    MailTopic.reading => [_since, _billPassword],
+    MailTopic.reading => [
+      _since,
+      for (final reader in MailReader.values) passwordOf(reader),
+    ],
   };
 
   /// The first day whose mails are read; null while none are.
@@ -94,13 +130,29 @@ final class MailSettings extends SavedState<MailTopic> {
   /// The day the mails were last all read; null when they never were.
   DateTime? get readOn => _readOn;
 
-  /// What the bills of the person's card open with; null while none was
-  /// given, and none is read.
-  String? get billPassword => _billPassword;
+  /// What the files of [reader]'s mails open with; null for one whose
+  /// mails are not [MailReader.locked].
+  _Key? _keyOf(MailReader reader) => switch (reader) {
+    MailReader.cathayBill => _bills,
+    MailReader.cathayTrades => _trades,
+    MailReader.cathayMail || MailReader.invoiceMail => null,
+  };
+
+  /// What the files of [reader]'s mails open with; null while none was
+  /// given, and none is read. An older version keeps the one of the
+  /// statements of trades, but not that they are read: there is none then.
+  String? passwordOf(MailReader reader) =>
+      reader == MailReader.cathayTrades && _tradesSince == null
+      ? null
+      : _keyOf(reader)?.password;
 
   /// Whether that has opened one: it is the person's then, whatever else
   /// does not open with it.
-  bool get billOpened => _billOpened;
+  bool hasOpened(MailReader reader) => _keyOf(reader)?.opened ?? false;
+
+  /// The first day whose statements of trades are read; null while the
+  /// person does not have them read.
+  DateTime? get tradesSince => _tradesSince;
 
   /// The mail of the last bill read that told nothing the book lacks.
   String? get billRead => _billRead;
@@ -108,16 +160,40 @@ final class MailSettings extends SavedState<MailTopic> {
   /// Opens the bills with [password] from now on; null reads none.
   void openBillsWith(String? password) => change(() {
     privateChosen = true;
-    _billPassword = password;
-    _billOpened = false;
+    _bills.turn(password);
     _billRead = null;
   });
 
-  /// Notes that the password opened a bill.
-  void openedBill() {
-    if (_billPassword != null && !_billOpened) {
-      change(() => _billOpened = true);
-    }
+  /// Reads the statements of trades from [since] on, opened with
+  /// [password]; a day already set stays.
+  void readTrades(DateTime since, String password) => change(() {
+    privateChosen = true;
+    _trades.turn(password);
+    _tradesSince ??= since;
+  });
+
+  /// Reads no statement any more, and lets go of what they open with.
+  void stopTrades() => change(_stopTrades);
+
+  void _stopTrades() {
+    if (_trades.password != null) privateChosen = true;
+    _trades.turn(null);
+    _tradesSince = null;
+  }
+
+  /// Lets go of a password that opened none of [reader]'s files, and of no
+  /// other: it is to be asked for again.
+  void letGoOf(MailReader reader) => reader == MailReader.cathayBill
+      ? openBillsWith(null)
+      : change(() {
+          privateChosen = true;
+          _keyOf(reader)?.turn(null);
+        });
+
+  /// Notes that the password opened one of [reader]'s files.
+  void opened(MailReader reader) {
+    final key = _keyOf(reader);
+    if (key?.password != null && !key!.opened) change(() => key.opened = true);
   }
 
   /// Notes that the bill of the mail [id] was read and told nothing new.
@@ -141,12 +217,12 @@ final class MailSettings extends SavedState<MailTopic> {
   /// Reads the mails from the day [since] on; one already set stays.
   void turnOn(DateTime since) => change(() => _since ??= since);
 
-  /// Reads no more, and lets go of what the bills open with.
+  /// Reads no more, and lets go of what the files open with.
   void turnOff() => change(() {
-    if (_billPassword != null) privateChosen = true;
-    _billPassword = null;
-    _billOpened = false;
+    if (_bills.password != null) privateChosen = true;
+    _bills.turn(null);
     _billRead = null;
+    _stopTrades();
     _since = null;
     _readOn = null;
     _tries = const {};

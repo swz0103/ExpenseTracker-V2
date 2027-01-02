@@ -5,3 +5,4 @@ library;
 
 export 'src/feature/investments_looks.dart' show InvestmentsLooks;
 export 'src/feature/investments_module.dart';
+export 'src/feature/stock_picker.dart' show pickStock;

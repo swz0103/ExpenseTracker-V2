@@ -8,9 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/state_fingerprint.dart';
 
 void main() {
-  test('BULK1 recategorize / moveToAccount, then put the originals back', () {
+  test('BULK1 recategorize / moveToAccount, then 復原 of each', () {
     final r = inverse(
-      'BULK1 bulk edit then replaceAll(originals)',
+      'BULK1 bulk edits then their undo',
       (l, t) {
         final all = l.entries.all;
         final i = all.indexWhere((e) => e.id == t.id);
@@ -18,16 +18,17 @@ void main() {
           for (var k = i; k < min(i + 6, all.length); k++) all[k],
         ];
         final s0 = state(l, order: true);
-        final n1 = l.entryCommands.recategorize(
+        final first = l.entryCommands.recategorize(
           picked,
           t.category == '購物' ? '娛樂' : '購物',
         );
-        final n2 = l.entryCommands.moveToAccount(
+        final second = l.entryCommands.moveToAccount(
           picked,
           t.account == 'bank' ? 'cash' : 'bank',
         );
-        if (n1 + n2 == 0) return null;
-        l.entryCommands.replaceAll(picked);
+        if (first.changed + second.changed == 0) return null;
+        second.undo();
+        first.undo();
         return diff(s0, state(l, order: true));
       },
       targets: 8,

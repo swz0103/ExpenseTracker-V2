@@ -6,8 +6,10 @@ import '../model/mail_access.dart';
 import '../model/words.dart';
 import 'bill_sheet.dart';
 import 'captures_looks.dart';
+import 'lock_sheet.dart';
 import 'quiet_row.dart';
 import 'reading_sheet.dart';
+import 'statements_sheet.dart';
 
 /// Says what is read of the person's mail and where it goes, before
 /// Google's own screens ask for leave.
@@ -40,10 +42,15 @@ class MailSheet extends StatelessWidget {
       final going = mail.on && mail.problem == null;
       return ReadingSheet(
         title: CaptureWords.mail,
-        facts: const [
-          (Glyph.card, CaptureWords.mailReads),
-          (Glyph.eyeOff, CaptureWords.mailRest),
-          (Glyph.shield, CaptureWords.accessHere),
+        facts: [
+          (
+            Glyph.card,
+            mail.tradesOn
+                ? CaptureWords.mailReadsTrades
+                : CaptureWords.mailReads,
+          ),
+          const (Glyph.eyeOff, CaptureWords.mailRest),
+          const (Glyph.shield, CaptureWords.accessHere),
         ],
         note: mail.busy ? null : mail.problem,
         action: mail.busy
@@ -64,6 +71,14 @@ class MailSheet extends StatelessWidget {
               label: CaptureWords.bill,
               value: lockWords(mail.bill),
               onTap: () => showBillAccess(context, mail),
+            ),
+          if (mail.on && !mail.busy)
+            QuietRow(
+              label: CaptureWords.statements,
+              value: mail.tradesOn
+                  ? lockWords(mail.trades)
+                  : CaptureWords.accessOff,
+              onTap: () => showStatementsAccess(context, mail),
             ),
           if (mail.on && !going && !mail.busy)
             QuietRow(

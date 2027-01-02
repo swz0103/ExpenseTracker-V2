@@ -1,6 +1,8 @@
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
+import 'trades_book.dart';
+
 /// A card a purchase can be booked on, or another account that can have
 /// paid an e-invoice: its [name], and the last four digits a card is known
 /// by, more than one when a phone pays with it under a number of its own;
@@ -49,6 +51,9 @@ abstract interface class CapturesBook {
   /// The one of [payers] most of the last e-invoices booked from here went
   /// on; null before any was.
   String? get lastPayer;
+
+  /// What is read of the book for the trades in shares that wait.
+  TradesBook get trades;
 
   /// The book's day today, as a UTC midnight.
   DateTime get today;

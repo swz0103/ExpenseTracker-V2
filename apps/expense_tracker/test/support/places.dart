@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'built_places.dart';
+import 'captures.dart';
 import 'fake_calendar.dart';
 import 'fake_folder.dart';
 import 'large_book.dart';
@@ -64,7 +65,7 @@ const places = <(String, List<String>)>[
   ('搜尋 結果', ['~搜尋', '=家']),
   ('搜尋 含設定', ['~搜尋', '=每']),
   ('搜尋 一種', ['~搜尋', '=家', '^紀錄 ']),
-  ('搜尋 這種沒有', ['~搜尋', '=超市', '固定收支 0']),
+  ('搜尋 這種沒有', ['~搜尋', '=超市', '定期交易 0']),
   ('搜尋 找不到', ['~搜尋', '=沒有這種東西']),
   ('紀錄', ['紀錄']),
   ('檢視紀錄', ['紀錄', '週末點心']),
@@ -155,6 +156,8 @@ const places = <(String, List<String>)>[
   ('記一筆 轉帳', ['~記一筆', '轉帳']),
   ('記一筆 投資', ['~記一筆', '^投資']),
   ('記一筆 賣出', ['~記一筆', '^投資', '賣出']),
+  ('記一筆 賣出 填好', [..._selling, '手續費']),
+  ('記一筆 買進 超過餘額', _buying),
   ('記一筆 分割', ['~記一筆', '^投資', '股息', '配股、二代健保、備註', '分割']),
   ('記一筆 全部標的', ['~記一筆', '^投資', '@全部標的']),
   ('記一筆 展開', ['~記一筆', '商家、標籤、備註']),
@@ -164,6 +167,19 @@ const places = <(String, List<String>)>[
   ('記一筆 全部分類', ['~記一筆', '全部']),
   ('記一筆 計算機', ['~記一筆', '~金額']),
   ('定期交易 已入帳', ['更多', '定期交易', '已入帳']),
+];
+
+/// 記一筆 with 100 shares to sell at 900 each.
+const _selling = [
+  ...['~記一筆', '^投資', '賣出', '1', '0', '0'],
+  ...['成交價', '9', '0', '0'],
+];
+
+/// 記一筆 with 900,000 shares to buy at 900 each, more than the account has
+/// money for.
+const _buying = [
+  ...['~記一筆', '^投資', '9', '0', '0', '0', '0', '0'],
+  ...['成交價', '9', '0', '0'],
 ];
 
 /// More places, reached on [reviewLedger] with a password, a fingerprint,
@@ -198,13 +214,9 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
     Place('review: $name', (tester, look) async {
       final dir = Directory.systemTemp.createTempSync('places-');
       addTearDown(() => dir.deleteSync(recursive: true));
-      await show(
+      await showAs(
         tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
+        look,
         book: book(),
         keys: ReviewKeys(),
         calendar: CalendarSync(FakeCalendars(), dir),
@@ -224,15 +236,7 @@ List<Place> placesOn([
 ]) => [
   for (final (name, taps) in paths)
     Place(name, (tester, look) async {
-      await show(
-        tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
-        book: book?.call(),
-      );
+      await showAs(tester, look, book: book?.call());
       // Scrolled to where needed: with large text a name takes more
       // lines, and an entry further down the list lies past
       // the first screen.
@@ -289,6 +293,59 @@ Ledger foreignLedger() => demoLedger()
   )
   ..accountCommands.setBalance('usd', 128050);
 
+/// The demo with the trades of two days heard of: a buy, a sale on the
+/// same day, one of a stock the book does not know, one it does not hold
+/// so many of, and one left out.
+Ledger tradesLedger() {
+  final ledger = demoLedger();
+  final name = ledger.holding('0050')!.name;
+  Capture heard(String id, {String? code, int day = 1}) => tradedOf(
+    id,
+    on: DateTime.utc(2026, 10, day),
+    name: name,
+    code: code,
+    settles: DateTime.utc(2026, 10, 5),
+  );
+  // Exception to undo rule: the book as the place opens on it.
+  ledger.captureCommands
+    ..hear([
+      heard('a.0', code: '0050'),
+      tradedOf(
+        'a.1',
+        on: DateTime.utc(2026, 10, 1),
+        sell: true,
+        name: name,
+        code: '0050',
+        shares: 12,
+        price: 1234.5,
+        amount: 14814,
+        fee: 1,
+        tax: 14,
+        settles: DateTime.utc(2026, 10, 5),
+      ),
+      tradedOf(
+        'b.0',
+        on: DateTime.utc(2026, 9, 30),
+        name: '示範精選高股息',
+        code: null,
+        unverified: true,
+        settles: DateTime.utc(2026, 10, 2),
+      ),
+      tradedOf(
+        'b.1',
+        on: DateTime.utc(2026, 9, 30),
+        sell: true,
+        name: '示範海運',
+        code: '9903',
+        agrees: false,
+        settles: DateTime.utc(2026, 10, 2),
+      ),
+      heard('c.0', code: '0050', day: 2),
+    ])
+    ..ignore(['c.0']);
+  return ledger;
+}
+
 /// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
 /// waits, a card to be told, one opened to be changed before it is
 /// booked, one no reader could read, those done with, and what is said
@@ -312,8 +369,21 @@ const capturePaths = <(String, List<String>)>[
   ('從 Gmail 帶入 未經驗證', [..._carried, '從 Gmail 帶入', '出現「未經驗證」的畫面？']),
   ('從 Gmail 帶入 開著', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入']),
   ('信用卡帳單 密碼', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入', '信用卡帳單']),
+  ('證券對帳單 密碼', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入', '證券對帳單']),
 ];
 const _inbox = '~通知匣，14 筆待處理';
+
+/// A broker's trades waiting in 通知匣 ([tradesLedger]): on the last
+/// account or one still to be picked, a stock to be told, and those done
+/// with.
+const tradePaths = <(String, List<String>)>[
+  ('通知匣 股票交易', [_trades]),
+  ('通知匣 股票交易 選帳戶', [_trades, '選帳戶']),
+  ('通知匣 股票交易 選好帳戶', [_trades, '選帳戶', '^隨身現金']),
+  ('通知匣 股票交易 選股票', [_trades, '選帳戶', '^隨身現金', '買進 示範精選高股息']),
+  ('通知匣 股票交易 處理過的', [_trades, '處理過的']),
+];
+const _trades = '~通知匣，4 筆待處理';
 const _carried = ['更多', '設定', '匯入與匯出'];
 
 /// To 紀錄, with those ticked booked.
@@ -325,7 +395,8 @@ const _turnOn = ['讀刷卡通知', '去關閉', '讀刷卡通知'];
 /// Every place, to check: the paths of [places] on the demo ledger, the
 /// paths of [recapPaths] on [recapLedger], those of [lotteryPaths],
 /// [ratePaths] and [capturePaths] on [previewLedger], those of
-/// [foreignPaths] on [foreignLedger], those of [pastPaths] on
+/// [foreignPaths] on [foreignLedger], those of [tradePaths] on
+/// [tradesLedger], those of [pastPaths] on
 /// [pastLedger] and its [pastImports], the paths of
 /// [reviewPaths] on [reviewLedger], 總覽 of a new book with its first
 /// steps ([newBookPlace]), the people who owe nothing ([settledPlace]),
@@ -337,6 +408,7 @@ final allPlaces = <Place>[
   ...placesOn(previewLedger, ratePaths),
   ...placesOn(foreignLedger, foreignPaths),
   ...placesOn(previewLedger, capturePaths),
+  ...placesOn(tradesLedger, tradePaths),
   ...placesOn(pastLedger, pastPaths),
   ...pastImports,
   ...reviewPlaces,
@@ -374,16 +446,7 @@ PhoneBackup noFolderYet(BackupSettings settings) => PhoneBackup(
 /// 開始使用 under it, which no other book shows, as each has entries
 /// from long ago; on a phone that can back up, so all four are listed.
 final newBookPlace = Place('首頁 新帳本', (tester, look) async {
-  await show(
-    tester,
-    look.width,
-    look.text,
-    height: look.height,
-    still: look.still,
-    scaler: look.scaler,
-    book: newLedger(),
-    phone: noFolderYet,
-  );
+  await showAs(tester, look, book: newLedger(), phone: noFolderYet);
   expect(find.byType(StartSteps), findsOneWidget);
   expect(find.byType(StartSection), findsOneWidget);
 });
@@ -392,16 +455,7 @@ final newBookPlace = Place('首頁 新帳本', (tester, look) async {
 /// too (投資行情, 財務分布, 收支對照).
 Place everyBlockPlace(Ledger Function() book) =>
     Place('首頁 全部區塊', (tester, look) async {
-      await show(
-        tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
-        book: book(),
-        everyBlock: true,
-      );
+      await showAs(tester, look, book: book(), everyBlock: true);
     });
 
 /// 代墊與借貸's people who owe nothing now: the demo ledger's one person
@@ -417,15 +471,7 @@ final settledPlace = Place('代墊 已結清', (tester, look) async {
       amount: book.balanceService.balance('lent'),
     ),
   );
-  await show(
-    tester,
-    look.width,
-    look.text,
-    height: look.height,
-    still: look.still,
-    scaler: look.scaler,
-    book: book,
-  );
+  await showAs(tester, look, book: book);
   await go(tester, const ['更多', '代墊與借貸', '已結清 1 人'], scroll: true);
 });
 
@@ -521,6 +567,30 @@ Future<void> show(
   await tester.pumpAndSettle();
   settled?.stop();
 }
+
+/// [show] as [look] says, its book's amounts hidden when asked: how every
+/// place opens the app, so none is left out of what is checked of a look.
+Future<void> showAs(
+  WidgetTester tester,
+  Look look, {
+  Ledger? book,
+  bool everyBlock = false,
+  BackupManager? keys,
+  CalendarSync? calendar,
+  PhoneBackup Function(BackupSettings settings)? phone,
+}) => show(
+  tester,
+  look.width,
+  look.text,
+  height: look.height,
+  still: look.still,
+  scaler: look.scaler,
+  book: look.on(book ?? demoLedger()),
+  everyBlock: everyBlock,
+  keys: keys,
+  calendar: calendar,
+  phone: phone,
+);
 
 /// Goes through [taps] as a screen reader user would: each step is what
 /// a screen reader calls the thing to press, and pressing it is the

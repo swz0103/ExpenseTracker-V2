@@ -159,6 +159,43 @@ void main() {
       expect(file.refused, isEmpty);
     });
 
+    // The file the ministry mails names its columns on two lines first.
+    const mailed =
+        '\u{FEFF}表頭=M|載具名稱|載具號碼|發票日期|商店統編|商店店名|'
+        '發票號碼|總金額|發票狀態|\r\n'
+        '明細=D|發票號碼|小計|品項名稱|\r\n'
+        'M|手機條碼|/ABC1234|20261105|12345678|早餐店|AB00000001|65|開立|\r\n'
+        'D|AB00000001|40|拿鐵|\r\n'
+        'D|AB00000001|25|御飯糰|\r\n';
+
+    test('the file the ministry mails, which names its columns first', () {
+      final file = readableInvoiceFile(mailed);
+      final read = file?.invoices.single;
+      expect((read?.number, read?.seller), ('AB00000001', '早餐店'));
+      expect((read?.amount, read?.line), (ntd(65), 3));
+      expect(read?.items, ['拿鐵', '御飯糰']);
+      expect(file?.refused, isEmpty);
+    });
+
+    test('lines with no such names, or an item named as the column is', () {
+      for (final lines in [
+        mailed.split('\r\n').skip(2).join('\n'),
+        'M|手機條碼|/A|20261105|1|早餐店|AB00000001|65|開立\n'
+            'D|AB00000001|65|發票號碼貼紙',
+      ]) {
+        expect(
+          readableInvoiceFile(lines)?.invoices,
+          hasLength(1),
+          reason: lines,
+        );
+      }
+      // And the consumption CSV with an item or a shop that has a bar.
+      final csv = readableInvoiceFile(
+        download(['x,AB1,20261001,M|店,開立,發票號碼|貼紙,10']),
+      );
+      expect(csv?.invoices.single.seller, 'M|店');
+    });
+
     test('a line that cannot be booked is left out, named; the rest read', () {
       final file = readInvoiceLines(
         'M|x|y|20261340|1|甲|AB1|10|開立\n'

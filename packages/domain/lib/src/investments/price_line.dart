@@ -16,14 +16,24 @@ abstract interface class PriceHistory {
 /// price from TWSE's year report ([averages]). Such a point is drawn
 /// and read as the month's 均價, never as a day's close.
 final class PriceLine extends UnmodifiableListView<(DateTime, double)> {
-  PriceLine(super.source, {this.averages = const {}});
+  PriceLine(super.source, {this.averages = const {}, this.splits = const []});
 
   /// No line at all.
   static final none = PriceLine(const []);
 
   /// The days of the points that are a month's average, not a close.
   final Set<DateTime> averages;
+
+  /// The splits [splitAdjusted] read off the prices alone, the book saying
+  /// none, oldest first: a guess, to be asked about and never booked by
+  /// itself. Shares put together are left out, as a capital reduction
+  /// looks the same.
+  final List<PricedSplit> splits;
 }
+
+/// A split the prices tell of: one share became [into] on [day], the first
+/// traded in the new ones.
+typedef PricedSplit = ({DateTime day, int into});
 
 /// [line] in the shares of its last day: every close before a split, a
 /// reverse split or a capital reduction divided by how many shares one
@@ -54,15 +64,25 @@ PriceLine splitAdjusted(
   }
   var by = 1.0;
   final points = <(DateTime, double)>[];
+  final splits = <PricedSplit>[];
   for (var i = line.length - 1; i >= start; i--) {
     final (day, close) = line[i];
     if (i < line.length - 1 && !average(i) && !average(i + 1)) {
       final (next, after) = line[i + 1];
-      by *= _multiplied(close, after, booked?.call(day, next) ?? 1);
+      final said = booked?.call(day, next) ?? 1;
+      final became = _multiplied(close, after, said);
+      by *= became;
+      if (became > 1 && became != said) {
+        splits.add((day: next, into: became.round()));
+      }
     }
     points.add((day, by == 1 ? close : close / by));
   }
-  return PriceLine(points.reversed.toList(), averages: line.averages);
+  return PriceLine(
+    points.reversed.toList(),
+    averages: line.averages,
+    splits: splits.reversed.toList(),
+  );
 }
 
 /// The least a close moves by over one day for it to be read as a split

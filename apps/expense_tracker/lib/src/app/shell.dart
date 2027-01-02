@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:design/edit_guard.dart';
 import 'package:design/haptics.dart';
 import 'package:design/motion.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
 import '../features/entries/forms/composer.dart';
+import '../features/entries/forms/composer_state.dart' show ComposerState;
 import 'composer_editors.dart';
 import '../core/ledger/ledger.dart';
 import '../core/widgets/problem_note.dart';
@@ -21,6 +23,7 @@ import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
+import '../core/navigation/back_first.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'recap_row.dart';
@@ -94,7 +97,11 @@ class _AppShellState extends State<AppShell> {
     changeEntry: (entry, start) => _compose(entry: entry, start: start),
     market: widget.services.market,
     saveFile: widget.services.backupManager?.exportBytes,
+    backSteps: _backSteps,
   );
+
+  /// What the page open closes first on a press of the system back.
+  final _backSteps = BackSteps();
 
   @override
   void initState() {
@@ -143,14 +150,35 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
+  void _quickAction() => unawaited(_openAsked());
+
+  /// The form of 記一筆 opened last from here, while it is open.
+  GlobalKey<ComposerState>? _form;
+
   /// Opens what a shortcut, the widget or a notification asked for, once:
-  /// the composer, 預算管理, or 桌面小工具's choice of figures.
-  void _quickAction() {
+  /// the composer, 預算管理, or 桌面小工具's choice of figures. Nothing half
+  /// written goes for it: a new entry of the kind asked for stays as it
+  /// is, one of another kind is put aside (暫存), and any other form with
+  /// changes is asked about first.
+  Future<void> _openAsked() async {
     final quick = widget.services.quick;
     final asked = quick?.value;
     if (quick == null || asked == null || !mounted) return;
     quick.value = null;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    final navigator = Navigator.of(context);
+    final form = _form?.currentState;
+    if (form?.halfWritten case final written? when form != null) {
+      final kind = switch (asked) {
+        QuickAction.expense => ComposeMode.expense,
+        QuickAction.income => ComposeMode.income,
+        QuickAction.budgets || QuickAction.figures => null,
+      };
+      if (written == kind) return;
+      final sheet = ModalRoute.of(form.context);
+      if (!await EditGuard.leaveAll(navigator, downTo: sheet)) return;
+      if (form.mounted) form.putAside();
+    }
+    if (!await EditGuard.leaveAll(navigator) || !mounted) return;
     switch (asked) {
       case QuickAction.expense:
         _compose().ignore();
@@ -189,7 +217,7 @@ class _AppShellState extends State<AppShell> {
     final error = problem.value;
     if (error == null || !mounted) return;
     problem.value = null;
-    showProblem(context, error);
+    showProblem(context, error, figures: !widget.ledger.amounts.hidden);
   }
 
   /// Where back leads from the open page: a holding returns to 投資與股息.
@@ -214,6 +242,7 @@ class _AppShellState extends State<AppShell> {
     final result = await openComposer(
       context,
       ledger,
+      key: _form = GlobalKey<ComposerState>(),
       editors: composerEditors,
       type: type,
       entry: entry,
@@ -396,7 +425,8 @@ class _AppShellState extends State<AppShell> {
     return PopScope(
       canPop: first && leave == null,
       onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
+        // The tour hears the press too, and ends by it.
+        if (popped || _touring || _backSteps.take()) return;
         if (first) {
           leave?.call().ignore();
           return;

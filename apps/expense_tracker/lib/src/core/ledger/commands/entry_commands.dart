@@ -195,8 +195,9 @@ final class EntryCommands {
   );
 
   /// Puts each of [entries] in place of the one with the same id, as one
-  /// change; those the ledger does not hold are left out.
-  void replaceAll(List<Entry> entries) {
+  /// change; those the ledger does not hold are left out. Returns each
+  /// entry changed, as it was and as it is now.
+  List<(Entry, Entry)> replaceAll(List<Entry> entries) {
     entries = _book.kept(_book.withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
@@ -206,7 +207,7 @@ final class EntryCommands {
       before.putIfAbsent(index, () => _entries[index]);
       _entries[index] = e;
     }
-    if (before.isEmpty) return;
+    if (before.isEmpty) return const [];
     _book.replayOrUndo(() {
       for (final MapEntry(key: index, value: e) in before.entries) {
         _entries[index] = e;
@@ -215,6 +216,10 @@ final class EntryCommands {
     _context.keep(
       WriteBatch(entries: [for (final i in before.keys) _entries[i]]),
     );
+    return [
+      for (final MapEntry(key: index, value: e) in before.entries)
+        (e, _entries[index]),
+    ];
   }
 
   /// Keeps what a form wrote: [entries], written as one, in place of the
@@ -530,11 +535,11 @@ final class EntryCommands {
       _trashed.discardTrashed(trashed);
 
   /// [EntryBulkEdits.recategorize].
-  int recategorize(Iterable<Entry> entries, String name) =>
+  BulkChange recategorize(Iterable<Entry> entries, String name) =>
       _bulk.recategorize(entries, name);
 
   /// [EntryBulkEdits.moveToAccount].
-  int moveToAccount(Iterable<Entry> entries, String id) =>
+  BulkChange moveToAccount(Iterable<Entry> entries, String id) =>
       _bulk.moveToAccount(entries, id);
 
   /// [EntryBulkEdits.movesToAccount].

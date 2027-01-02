@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:core/time/calendar_day.dart';
 import 'package:domain/investments.dart' show DoubtedFigure;
 import 'package:core/fx/dated_figures.dart' show MarketHistory;
+import 'package:ledger_trade_costs/rules/instruments.dart'
+    show quotedInForeignCurrency;
 import 'package:storage/storage.dart';
 
 import '../models/models.dart';
@@ -159,6 +161,12 @@ Market _marketFrom(
   final typed = <String, TypedClose>{};
   Map<String, Object?> part(Map<String, Object?> json, String key) =>
       json[key] as Map<String, Object?>? ?? const {};
+  // A close kept of an ETF quoted in a foreign currency, by a version that
+  // took it for NT$, is left out; its name and a price typed stay.
+  Iterable<MapEntry<String, Object?>> closesIn(
+    Map<String, Object?> json,
+    String key,
+  ) => part(json, key).entries.where((e) => !quotedInForeignCurrency(e.key));
   // What the last fetch doubted, kept beside the figures, each
   // with its day under [field]`On`; a row kept before has none. A doubt
   // kept with no day (by an older app) is read as too old to weigh.
@@ -168,7 +176,7 @@ Market _marketFrom(
     Map<String, DoubtedFigure> to,
   ) {
     final days = part(json, '${field}On');
-    for (final MapEntry(:key, :value) in part(json, field).entries) {
+    for (final MapEntry(:key, :value) in closesIn(json, field)) {
       if (value is! num) throw FormatException(field);
       if (days[key] case final String on) {
         if (DateTime.tryParse(on) case final d?) {
@@ -187,16 +195,16 @@ Market _marketFrom(
     final json = decoded() as Map<String, Object?>;
     switch (id) {
       case 'quotes':
-        for (final MapEntry(:key, :value) in part(json, 'prices').entries) {
+        for (final MapEntry(:key, :value) in closesIn(json, 'prices')) {
           prices[key] = (value! as num).toDouble();
         }
-        for (final MapEntry(:key, :value) in part(json, 'moves').entries) {
+        for (final MapEntry(:key, :value) in closesIn(json, 'moves')) {
           moves[key] = (value! as num).toDouble();
         }
         for (final MapEntry(:key, :value) in part(json, 'names').entries) {
           names[key] = value! as String;
         }
-        for (final MapEntry(:key, :value) in part(json, 'days').entries) {
+        for (final MapEntry(:key, :value) in closesIn(json, 'days')) {
           days[key] = DateTime.parse(value! as String);
         }
         if (json['on'] case final String on) quotedOn = DateTime.parse(on);

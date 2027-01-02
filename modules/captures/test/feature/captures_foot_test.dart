@@ -6,10 +6,10 @@ import '../support/screen.dart';
 
 void main() {
   final pressed = <String>[];
-  Widget foot(int count) => CapturesFoot(
+  Widget foot(int count, {bool summed = true}) => CapturesFoot(
     count: count,
-    sum: '343',
-    spokenSum: '343 元',
+    sum: summed ? '343' : null,
+    spokenSum: summed ? '343 元' : null,
     onSkip: () => pressed.add('skip'),
     onBook: () => pressed.add('book'),
   );
@@ -35,5 +35,15 @@ void main() {
     await tester.tap(find.text('略過'));
     await tester.tap(find.text('入帳'));
     expect(pressed, isEmpty);
+  });
+
+  testWidgets('says only how many where they add up to nothing', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await onScreen(tester, foot(2, summed: false));
+    expect(find.text('入帳 2 筆'), findsOneWidget);
+    expect(find.bySemanticsLabel('入帳 2 筆'), findsOneWidget);
+    handle.dispose();
   });
 }

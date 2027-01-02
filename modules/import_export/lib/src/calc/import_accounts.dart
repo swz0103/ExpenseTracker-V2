@@ -167,7 +167,7 @@ final class ImportAccounts {
         fileId,
         name,
         code,
-      );
+      )..kind ??= kindSaid(cell, into: into);
       if (noted.lines.add(line) && noted.examples.length < 2) {
         noted.examples.add(lineExampleOf(cell, into: into));
       }
@@ -420,7 +420,7 @@ final class ImportAccounts {
                     a,
               ];
         if (may.isEmpty) {
-          _byFileAccount[id] = _made(name, code, id);
+          _byFileAccount[id] = _made(name, code, id, noted.kind);
         } else {
           _ask(id, AskedAccount(may, several: false, lost: true));
         }
@@ -445,7 +445,7 @@ final class ImportAccounts {
       ..examples.addAll(noted.examples);
     if (_answer(key, asked.among) case final answer?) {
       _byFileAccount[id] = answer == addAccountAnswer
-          ? _made(noted.name, noted.currency, id)
+          ? _made(noted.name, noted.currency, id, noted.kind)
           : answer;
     }
   }
@@ -486,7 +486,9 @@ final class ImportAccounts {
     final noted = _noted[key] = FileAccount(fileId, name, code)
       ..lines.add(line);
     if (cell case final cell?) {
-      noted.examples.add(lineExampleOf(cell, into: into));
+      noted
+        ..kind = kindSaid(cell, into: into)
+        ..examples.add(lineExampleOf(cell, into: into));
     }
     _settleGroup(name, code, [key]);
     return _byFileAccount[key];
@@ -494,11 +496,12 @@ final class ImportAccounts {
 
   String? _findByName(String name, String? code, {required bool into}) {
     final key = (name: name, currency: code, fileId: null);
+    final kind = kindSaid(cell, into: into);
     // An answer to add one, kept whatever else is answered, though the
     // name be asked about no more.
     if (chosen[key] == addAccountAnswer) {
       _used.add(key);
-      return _addedFor[key] ??= _made(name, code, '');
+      return _addedFor[key] ??= _made(name, code, '', kind);
     }
     final all = _named[name] ?? const <Account>[];
     // Only accounts this import adds (or none), none of the currency the
@@ -520,7 +523,7 @@ final class ImportAccounts {
     ];
     if (same.isEmpty) {
       if (all.isEmpty || code != null && added) {
-        return _foundUnasked(key, _made(name, code, ''));
+        return _foundUnasked(key, _made(name, code, '', kind));
       }
       // Of another currency than the line's: refused, said why.
       if (says != null) return all.first.id;
@@ -590,15 +593,16 @@ final class ImportAccounts {
     return ok ? answer : null;
   }
 
-  /// An account named [name] added ([addedAccount]), in [code]; of the
-  /// id [fileId] the file gives it when the book has no account of that
-  /// id and it is of an account id's shape.
-  String _made(String name, String? code, String fileId) {
+  /// An account named [name] added ([addedAccount]), in [code], of [kind]
+  /// when the file says it; of the id [fileId] the file gives it when the
+  /// book has no account of that id and it is of an account id's shape.
+  String _made(String name, String? code, String fileId, AccountKind? kind) {
     final steady =
         keepableFileId(fileId) &&
         !book.holdsAccount(fileId) &&
         !made.any((a) => a.id == fileId);
-    final account = addedAccount(steady ? fileId : _newId(), name, code);
+    final id = steady ? fileId : _newId();
+    final account = addedAccount(id, name, code, kind: kind);
     if (!steady) _unsteady.add(account.id);
     made.add(account);
     (_named[name] ??= []).add(account);

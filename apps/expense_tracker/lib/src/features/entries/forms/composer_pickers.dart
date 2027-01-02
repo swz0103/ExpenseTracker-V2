@@ -19,12 +19,15 @@ import 'package:design/popover.dart';
 import '../model/compose_form.dart';
 import '../../../core/messages/installment_messages.dart';
 import '../../../core/messages/problem_messages.dart';
+import '../../../core/messages/trade_messages.dart';
 import '../../../core/messages/validation_messages.dart' show newCategoryTitle;
 import '../../../core/messages/scan_messages.dart';
 import '../../../core/platform/scan.dart';
 import '../../../core/widgets/shown_amounts.dart';
 
 import 'package:ledger_import_export/ledger_import_export.dart';
+import 'package:ledger_trade_costs/rules/instruments.dart'
+    show quotedInForeignCurrency;
 
 import 'compose_widgets.dart';
 import 'holding_choices.dart';
@@ -87,7 +90,7 @@ extension ComposerPickers on ComposerState {
       form.setAmount(value);
       // It takes the place of what the keypad under the form had typed,
       // and of what that was refused for.
-      typing.keys = null;
+      typing.forget();
       shownProblem = null;
     });
   }
@@ -188,7 +191,12 @@ extension ComposerPickers on ComposerState {
     if (code.isEmpty) return;
     update(() => form.holding = code);
     if (!quotable(code) && mounted) {
-      showNote(context, '找不到「$code」的股價，市值以成本估算');
+      showNote(
+        context,
+        quotedInForeignCurrency(code)
+            ? TradeWords.foreignPrice(code)
+            : TradeWords.noPrice(code),
+      );
     }
   }
 

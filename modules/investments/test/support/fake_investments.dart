@@ -114,6 +114,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.started = const {},
     this.ever = const {},
     this.etfs = const {},
+    this.foreign = const {},
     this.paid = const {},
     this.quotedOn,
     this.typedDays = const {},
@@ -141,6 +142,7 @@ final class FakeInvestments implements InvestmentsBook {
   final Set<String> started;
   final Map<String, Holding> ever;
   final Set<String> etfs;
+  final Set<String> foreign;
 
   /// The dividends received, by (year, month).
   final Map<(int, int), int> paid;
@@ -280,6 +282,9 @@ final class FakeInvestments implements InvestmentsBook {
   bool isEtf(String code) => etfs.contains(code);
 
   @override
+  bool inForeignCurrency(String code) => foreign.contains(code);
+
+  @override
   late final Returns returns = Returns(this, today: today);
 }
 
@@ -406,6 +411,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   final FakeInvestments book;
   final asked = <String>[];
 
+  /// What the composer was opened from, each time.
+  final drafts = <Entry?>[];
+
   @override
   Listenable watch(Set<BookTopic> topics) => book.changes;
 
@@ -490,8 +498,10 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   void open(PageKey page, {String? id}) => asked.add('open ${page.value} $id');
 
   @override
-  Future<void> compose({required EntryType type, Entry? draft}) async =>
-      asked.add('compose ${type.name} ${draft?.holding} ${draft?.account}');
+  Future<void> compose({required EntryType type, Entry? draft}) async {
+    drafts.add(draft);
+    asked.add('compose ${type.name} ${draft?.holding} ${draft?.account}');
+  }
 
   @override
   void showEntry(Entry entry) => asked.add('show ${entry.id}');

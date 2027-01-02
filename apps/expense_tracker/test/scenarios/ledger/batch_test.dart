@@ -19,7 +19,9 @@ void main() {
       ledger.today.year,
       ledger.today.month,
     );
-    expect(ledger.entryCommands.recategorize(picked, '居家生活'), fits.length);
+    final was = [for (final e in fits) ledger.entries.byId(e.id)];
+    final done = ledger.entryCommands.recategorize(picked, '居家生活');
+    expect(done.changed, fits.length);
     expect(
       ledger.reportService.expense(ledger.today.year, ledger.today.month),
       before,
@@ -30,6 +32,9 @@ void main() {
       );
       expect(now.category, '居家生活');
     }
+    // 復原: each under the one it had.
+    done.undo();
+    expect([for (final e in fits) ledger.entries.byId(e.id)], was);
   });
 
   test('a batch moves spending between accounts of one currency', () {
@@ -50,9 +55,13 @@ void main() {
     final bank = ledger.balanceService.balance('bank');
     final cash = ledger.balanceService.balance('cash');
     final total = spent.fold(0, (sum, e) => sum + e.amount);
-    expect(ledger.entryCommands.moveToAccount(spent, 'cash'), spent.length);
+    final done = ledger.entryCommands.moveToAccount(spent, 'cash');
+    expect(done.changed, spent.length);
     expect(ledger.balanceService.balance('bank'), bank + total);
     expect(ledger.balanceService.balance('cash'), cash - total);
+    done.undo();
+    expect(ledger.balanceService.balance('bank'), bank);
+    expect(ledger.balanceService.balance('cash'), cash);
   });
 
   test('a batch counts the picked spending moved, not the shares '
@@ -92,19 +101,23 @@ void main() {
     expect(
       ledger.entryCommands.moveToAccount([
         ledger.entries.byId('a-paid')!,
-      ], 'cash'),
+      ], 'cash').changed,
       1,
     );
     expect(ledger.entries.byId('a-lent')!.account, 'cash');
     // A share picked on its own (as a list narrowed to the person shows
     // it) is no spending to move: 1 of the 2 picked.
-    expect(
-      ledger.entryCommands.moveToAccount([
-        ledger.entries.byId('b-paid')!,
-        ledger.entries.byId('a-lent')!,
-      ], 'home-cash'),
-      1,
-    );
+    final both = ledger.entryCommands.moveToAccount([
+      ledger.entries.byId('b-paid')!,
+      ledger.entries.byId('a-lent')!,
+    ], 'home-cash');
+    expect(both.changed, 1);
     expect(ledger.entries.byId('b-lent')!.account, 'home-cash');
+    // 復原 brings the share back with its spending, and what was moved
+    // before it stays.
+    both.undo();
+    expect(ledger.entries.byId('b-paid')!.account, 'bank');
+    expect(ledger.entries.byId('b-lent')!.account, 'bank');
+    expect(ledger.entries.byId('a-lent')!.account, 'cash');
   });
 }

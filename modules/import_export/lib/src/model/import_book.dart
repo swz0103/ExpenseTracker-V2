@@ -101,6 +101,10 @@ abstract interface class ImportBook {
   /// is not given to an entry read, so putting it back never joins it.
   bool groupInTrash(String group);
 
+  /// Whether its amounts are hidden: why a line is left out then names
+  /// none the book holds.
+  bool get amountsHidden;
+
   /// What the book says of [issue], as a form says it.
   String explain(RecordIssue issue);
 

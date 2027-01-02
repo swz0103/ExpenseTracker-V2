@@ -70,6 +70,9 @@ abstract final class Words {
   static const tag = '標籤';
   static const merchant = '商家';
 
+  /// What comes round by itself, its page's name as well.
+  static const recurring = '定期交易';
+
   /// Writing what waits into the book: a recurring item due, a purchase
   /// of 通知匣.
   static const book = '入帳';
@@ -252,6 +255,12 @@ abstract final class Words {
   /// A list with nothing in it yet (the app's 紀錄, a loan's payments, an
   /// account a file names).
   static const noRecords = '還沒有紀錄';
+
+  // A trade a statement tells of (過往投資 and 通知匣).
+  static const inBook = '帳本裡已經有了';
+  static const figuresDiffer = '金額對不起來';
+  static const whichStock = '點這裡選是哪一檔';
+  static const noTrades = '對帳單裡沒有交易';
 
   /// A file that could not be written out.
   static const exportFailed = '匯出失敗';

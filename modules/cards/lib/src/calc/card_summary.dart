@@ -39,6 +39,15 @@ final class CardSummary {
   /// Purchases since the statement closed, and refunds against them.
   late final List<Entry> unbilled = _book.unbilled(card);
 
+  /// [unbilled] by the day, in its order.
+  late final List<(DateTime, List<Entry>)> unbilledByDay = () {
+    final days = <DateTime, List<Entry>>{};
+    for (final e in unbilled) {
+      (days[e.date] ??= []).add(e);
+    }
+    return [for (final MapEntry(:key, :value) in days.entries) (key, value)];
+  }();
+
   /// What was owed when the card was added that the statement did not
   /// bill, on no entry of its own.
   late final int openedWith = _book.openedSince(card);

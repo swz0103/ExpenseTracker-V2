@@ -21,6 +21,9 @@ AREAS = {
  'lottery': ('modules/lottery', 'flutter test test/calc'),
  'rates': ('modules/rates', 'flutter test test/calc'),
  'captures': ('modules/captures', 'flutter test test/calc'),
+ 'imports': ('modules/import_export', 'flutter test test/calc/import_prices_test.dart test/calc/line_entries_test.dart'),
+ # The reading of the person's mail stays in the app.
+ 'mail': flt('test/features/captures/model'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart','test/scenarios/cards/next_statement_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -47,7 +50,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','imports','mail','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 # The packages with no mutant, and why: every other one has an area
@@ -145,7 +148,7 @@ M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee
 M('trade',CH,'minimumFee < 0 ||','minimumFee <= 0 ||')
 M('trade',CH,'oddLotMinimumFee < 0) {','oddLotMinimumFee <= 0) {')
 M('trade',CH,'dayTrade ? rates.dayTradeTax : rates.stockTax','dayTrade ? rates.stockTax : rates.dayTradeTax')
-M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.stockTax,')
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.stockTax,')
 M('trade',CH,'InstrumentKind.bondEtf => rates.bondEtfTax,','InstrumentKind.bondEtf => rates.etfTax,')
 M('trade',CH,'BigInt.from(perTenThousand) ~/ BigInt.from(10000)','BigInt.from(perTenThousand) ~/ BigInt.from(1000)')
 M('trade',CH,'gross.minorUnits < BigInt.from(rates.premiumThreshold)','gross.minorUnits <= BigInt.from(rates.premiumThreshold)')
@@ -195,7 +198,11 @@ M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      a
 M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 10')
 M('trade',IN,"'D' => InstrumentKind.activeBondEtf","'D' => InstrumentKind.bondEtf")
 # A receipt or a note is taxed as an ETF, not as a stock.
-M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf => rates.etfTax,\n      InstrumentKind.receiptOrNote => rates.stockTax,')
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf || InstrumentKind.warrant => rates.etfTax,\n      InstrumentKind.receiptOrNote => rates.stockTax,')
+# So is a warrant, and a real estate trust is exempt.
+M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,\n      InstrumentKind.warrant => rates.stockTax,')
+M('trade',CH,'InstrumentKind.realEstateTrust => 0,','InstrumentKind.realEstateTrust => rates.etfTax,')
+M('trade',CH,'InstrumentKind.convertibleBond => rates.bondTax,','InstrumentKind.convertibleBond => rates.etfTax,')
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/src/calc/loan_plan.dart'
@@ -335,6 +342,13 @@ TP = 'packages/ledger/entries/lib/model/trade_price.dart'
 M('entries',TP,'if (off.abs() >= priceScale) return null;','if (off.abs() > priceScale) return null;')
 M('entries',TP,'if (steps / priceScale != price) return null;','')
 M('entries',TP,'scaledPrice(amount / shares) == steps ? null : price','price')
+# Which entry is the trade a broker tells of.
+SM = 'packages/ledger/entries/lib/rules/same_trade.dart'
+M('entries',SM,'(e.isUndated || e.date == day)','(e.date == day)')
+M('entries',SM,'(e.isUndated || e.date == day)','true')
+M('entries',SM,'    e.shares == shares &&\n','')
+M('entries',SM,'max(100, amount)','amount')
+M('entries',SM,'.abs() * 100','.abs() * 10')
 
 # ---------------- domain ----------------
 LM = 'packages/domain/lib/src/investments/lot_math.dart'
@@ -415,6 +429,14 @@ M('domain',PT,'left < other.right && right > other.left','left < other.right')
 M('domain',PT,'left < other.right && right > other.left','right > other.left')
 M('domain',PT,'one.left - words.last.last.right < one.size * _gap','false')
 M('domain',PW,'++mapped > _mostCodes','false')
+# A share's price in the app's CSV.
+CE = 'packages/domain/lib/src/data_exchange/cells.dart'
+M('domain',CE,'    if (text.trim().isEmpty) return 0;\n    final steps','    final steps')
+M('domain',CE,'text.trim().replaceFirstMapped(AmountCell._dollar, (m) => m[1]!)','text.trim()')
+M('domain',CE,'steps == null ? null : steps / priceScale','steps == null ? null : steps / 100')
+M('domain',CE,'trimmedDecimals(price, _decimals, grouped: false)','trimmedDecimals(price, 2, grouped: false)')
+M('domain',CE,'trimmedDecimals(price, _decimals, grouped: false)','trimmedDecimals(price, _decimals)')
+M('domain','packages/domain/lib/src/data_exchange/columns.dart',"PriceCell(), whenUsed: true","PriceCell()")
 
 # ---------------- app: balance ----------------
 # Retargeted to the code of 2026-11 where the review-11 text is gone; the
@@ -788,7 +810,7 @@ M('captures',CK,'entries.removeAt(at);','')
 M('captures',CK,' && mayBeOn(e.account, one, _cards)','')
 M('captures',CK,'(final its?, final billed?) => _digits.one(its, billed),','(final its?, final billed?) => true,')
 M('captures',CR,"words: '$seller $number'","words: number")
-M('captures',CR,"CaptureSource('${mail.id}$_place$place', name)","CaptureSource(mail.id, name)")
+M('captures',CR,"=> '$mail$_place$place';",'=> mail;')
 M('captures',CR,'source.from == name ? source.id.split(_place).first : null','source.id.split(_place).first')
 M('captures',CR,'captureIssues(read, currency: homeCode).isEmpty ? read : null','read')
 M('captures',CR,'kind: told.kind.isEmpty ? null : told.kind','kind: told.kind')
@@ -810,6 +832,58 @@ M('captures',SN,'from.length == 1 &&','from.isNotEmpty &&')
 M('captures',SN,"'authentication-results').firstOrNull","'authentication-results').lastOrNull")
 M('captures',CS,'!draft.capture.unverified &&','')
 M('captures',CR,'return _mail.verified ? all :','return true ? all :')
+# The trades in shares a broker's mail tells of: what is not ticked, as the
+# book has it, another mail told of it, or it may be wrong; what was not read.
+TD = 'modules/captures/lib/src/calc/trade_draft.dart'
+M('captures',TD,'            !capture.unverified &&\n','')
+M('captures',TD,'            trade.agrees &&\n','')
+M('captures',TD,'            !known.contains(capture.id) &&\n','')
+M('captures',TD,' &&\n            !twice.contains(capture.id);',';')
+M('captures',TD,'ready && !beyond && (','ready && (')
+M('captures',TD,'if (ticked) run.add(entry);','')
+M('captures',TD,'o.key != mail && o.value >= nth','o.key != mail')
+M('captures',TD,'if (capture.unverified) ...?doubtful','...?doubtful')
+M('captures',TD,'          !e.id.startsWith(own) &&\n','')
+M('captures',TD,'if (!twice.contains(capture.id)) trades.removeAt(at);','')
+M('captures',TD,'trade.sell && trade.dayTrade ? 1 : 0','0')
+M('captures',CD,'if (c.trade == null) c,','c,')
+M('captures',CR,'one == null ? left++ : told.add(one);','if (one != null) told.add(one);')
+M('captures',CR,'unreadAs ?? mail.subject','mail.subject')
+M('captures',CR,'if (trade.name.length > mostSaid) return null;','')
+
+# ---------------- imports ----------------
+# The price of a trade in the app's CSV: written where the book keeps it,
+# read on a trade alone, said when it does not make the amount, and no part
+# of what tells one trade from another.
+IX = 'modules/import_export/lib/src/calc/'
+M('imports',IX + 'import_file.dart','price.cell.write(e.price)','price.cell.write(e.shares == 0 ? null : e.sharePrice)')
+M('imports',IX + 'line_entries.dart','final price = trade\n','final price = kind != LineKind.split\n')
+M('imports',IX + 'line_entries.dart','      price: price,\n','')
+M('imports',IX + 'line_entries.dart','if (price != 0 && ','if (')
+M('imports',IX + 'line_entries.dart','scaledPrice(made.sharePrice) != scaledPrice(price)','made.price != price')
+M('imports',IX + 'line_entries.dart','      unpriced.add(_id);\n','')
+M('imports',IX + 'import_reader.dart','          if (_entries.unpriced.contains(e.id)) e.id,','          e.id,')
+M('imports',IX + 'import.dart','          if (unpriced.contains(e.id)) e.id,','          e.id,')
+M('imports',IX + 'import.dart','      unpriced: unpriced,\n','')
+M('imports',IX + 'import_lines.dart','    e.holding,\n    e.shares,\n','    e.holding,\n    e.shares,\n    e.price,\n')
+
+# ---------------- mail ----------------
+# What the app keeps of each kind of mail, and which it reads: a password
+# that opened nothing is let go of alone, and a broker's statements are read
+# only once turned on, and not before then.
+MF = APP + 'lib/src/features/captures/model/mail_feed.dart'
+ME = APP + 'lib/src/features/captures/model/mail_settings.dart'
+M('mail',ME,'          _keyOf(reader)?.turn(null);','          _bills.turn(null);\n          _trades.turn(null);')
+M('mail',ME,'reader == MailReader.cathayTrades && _tradesSince == null','false')
+M('mail',ME,'_tradesSince ??= since;','_tradesSince = since;')
+M('mail',ME,'    _stopTrades();\n','')
+M('mail',MF,'_settings.letGoOf(reader);','_settings.letGoOf(MailReader.cathayBill);')
+M('mail',MF,'if (reader.locked && _settings.passwordOf(reader) == null) continue;','')
+M('mail',MF,'if (_settings.hasOpened(reader)) {','if (_settings.hasOpened(MailReader.cathayBill)) {')
+M('mail',MF,'today!.subtract(lookBack)','today!.subtract(lookBack * 2)')
+M('mail',MF,'reader == MailReader.cathayTrades && own.isAfter(on)','reader == MailReader.cathayTrades')
+M('mail',MF,'if (bills) _settings.readBill(id);','_settings.readBill(id);')
+M('mail',APP + 'lib/src/features/captures/model/statement_trades.dart','if (!trade.credit) trade,','trade,')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'
@@ -832,7 +906,7 @@ M('statement',SS,'payBy: payByOf(due).value,','payBy: null,')
 M('statement',SS,'today: BusinessDate.of(today),','today: BusinessDate.of(today.add(const Duration(days: 1))),')
 M('statement',SS,'() => billing.closedBy(card, closedBy),','() => billing.closedBy(card, _today()),')
 M('statement',SS,'if (byDate[middle].date.isAfter(end)) {','if (!byDate[middle].date.isBefore(end)) {')
-M('statement',SS,')..sort((a, b) => b.date.compareTo(a.date));',')..sort((a, b) => a.date.compareTo(b.date));')
+M('statement',SS,']..sort(newestFirst(_entries));',']..sort((a, b) => newestFirst(_entries)(b, a));')
 M('statement',SS,"('due', card.id, closedBy, _today()),","('due', card.id, closedBy),")
 M('statement',SS,'      for (final e in countedOn(\n        _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)),\n        _today(),\n      ))','      for (final e in _after(card, monthStart(closedBy, -maxInstallments - _billedWithin)))')
 M('statement',SS,'max(0, owedFromClose(card) - openedSince(card))','max(0, owedFromClose(card) + openedSince(card))')  # the opening not billed
@@ -844,6 +918,7 @@ M('statement',SS,'nextClose(card) == _today()\n','nextClose(card) == statement(c
 M('statement',SS,'(sum, e) => sum + _balances.nextBilled(e),','(sum, e) => sum - _balances.nextBilled(e),')
 M('statement',SS,'max(0, openedSince(card) - owedFromClose(card))','max(0, openedSince(card) + owedFromClose(card))')
 M('statement',SS,'statement(card).$2.add(const Duration(days: 1)))','statement(card).$2.add(const Duration(days: 0)))')
+M('statement',SS,']..sort(newestFirst(_entries));',']..sort((a, b) => b.date.compareTo(a.date));')  # of one day, the last written first
 
 # ---------------- reminders ----------------
 # What falls due shared per change and day.

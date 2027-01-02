@@ -121,6 +121,52 @@ void main() {
     );
   });
 
+  group('a change of par value', () {
+    // 5904 was cut into ten on 2026-08-10.
+    Entry bought(int month, int shares) =>
+        past(EntryType.buy, on(2025, month, 3), shares, code: '5904');
+    List<int> added(List<Entry> trades, List<Entry> standing) => [
+      for (final e in splitsKept(
+        '5904',
+        trades,
+        today: today,
+        standing: standing,
+      ))
+        e.shares,
+    ];
+
+    test('is made up for when the trades from before it are new', () {
+      expect(added([bought(1, 100)], const []), [900]);
+      final [kept] = splitsKept('5904', [bought(1, 100)], today: today);
+      expect((kept.date, kept.split), (on(2026, 8, 9), true));
+      // One more bought before it: the one kept grows.
+      expect(added([bought(1, 100), bought(2, 50)], [bought(1, 100), kept]), [
+        1350,
+      ]);
+    });
+
+    test('is left to the person where the book had such trades without it: '
+        'they may be in the new shares', () {
+      final had = [bought(1, 1000)];
+      expect(added(had, had), isEmpty);
+      expect(added([...had, bought(2, 50)], had), isEmpty);
+      // Those since it say nothing of it.
+      final since = past(EntryType.buy, on(2026, 9, 1), 10, code: '5904');
+      expect(added([bought(1, 100), since], [since]), [900]);
+    });
+
+    test("an ETF's split is made up for either way", () {
+      final had = [past(EntryType.buy, on(2024, 1, 5), 100)];
+      expect(
+        [
+          for (final e in splitsKept('0050', had, today: today, standing: had))
+            e.shares,
+        ],
+        [300],
+      );
+    });
+  });
+
   group('a day not remembered', () {
     DateTime undated(List<Entry> trades, {String code = '2330'}) =>
         undatedDay(code, trades, today: today, began: on(2026, 9, 1));

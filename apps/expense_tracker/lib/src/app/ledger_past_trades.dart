@@ -8,6 +8,13 @@ import '../core/ledger/repositories/market_data_repository.dart'
 import '../core/platform/unpacked.dart';
 import '../features/backup/model/backup_manager.dart';
 
+/// The names of the stocks [ledger] has, by code: those that say more than
+/// the code does.
+Map<String, String> namesHeld(Ledger ledger) => {
+  for (final h in ledger.holdings.every)
+    if (h.name.isNotEmpty && h.name != h.code) h.code: h.name,
+};
+
 /// 過往投資 over the app's [ledger] ([PastTrades]): its trades are entries
 /// of the built-in account `pastInvestmentsId`, beside them the splits
 /// they have been through, kept by [keep] and [catchUp] alone.
@@ -92,14 +99,20 @@ final class LedgerPastTrades implements PastTrades {
     final now = <Entry>[];
     for (final code in codes) {
       now.addAll(_splitsOf(ledger, code));
+      // Exception to as-of-today: a write rule over the whole timeline.
+      final standing = ledger.entries.ofHolding(code);
       next.addAll(
-        splitsKept(code, [
-          // Exception to as-of-today: a write rule over the whole timeline.
-          for (final e in ledger.entries.ofHolding(code))
-            if (!gone.contains(e.id)) e,
-          for (final e in trades)
-            if (e.holding == code) e,
-        ], today: ledger.today),
+        splitsKept(
+          code,
+          [
+            for (final e in standing)
+              if (!gone.contains(e.id)) e,
+            for (final e in trades)
+              if (e.holding == code) e,
+          ],
+          today: ledger.today,
+          standing: standing,
+        ),
       );
     }
     return (next, now);
@@ -123,11 +136,8 @@ final class LedgerPastTrades implements PastTrades {
   }
 
   @override
-  Future<StockNames> stocks() async => StockNames({
-    ...?await listed?.listedNames(),
-    for (final h in ledger.holdings.every)
-      if (h.name.isNotEmpty && h.name != h.code) h.code: h.name,
-  });
+  Future<StockNames> stocks() async =>
+      StockNames({...?await listed?.listedNames(), ...namesHeld(ledger)});
 
   @override
   bool get choosesFiles => files != null;

@@ -37,14 +37,44 @@ abstract final class CaptureWords {
   static const noShop = '沒寫商家';
   static String mailOver(int count) => '這封信還有 ${_entries(count)}沒列出';
 
+  // A trade in shares.
+  static const trades = '股票交易';
+  static String traded(String stock, {required bool sell}) =>
+      '${sell ? '賣出' : '買進'} $stock';
+
+  /// A trade in words: what a version that knows none shows of it.
+  static String tradeText(
+    String stock,
+    int shares,
+    int amount, {
+    required bool sell,
+  }) =>
+      '${traded(stock, sell: sell)} ${countOf(shares, CountUnit.shares)} · '
+      '${spokenAmount(amount)}';
+  static String sharesOf(String shares) => '$shares ${CountUnit.shares.word}';
+  static String fee(String amount) => '${Words.fee} $amount';
+  static String tax(String amount) => '交易稅 $amount';
+  static String settles(String day) => '交割 $day';
+  static const inBook = Words.inBook;
+  static const toldTwice = '和另一封信同一筆';
+  static const beyond = '帳本裡的股數不夠，先補過往投資';
+  static const differs = Words.figuresDiffer;
+  static const whichStock = Words.whichStock;
+  static const whichSettler = '這些股票從哪個帳戶交割';
+  static String spokenSettler(String name) => '交割帳戶，$name';
+
   // What can be done with it.
   static String tick(String shop) => '選取 $shop';
   static const skip = '略過';
   static const skipAll = '都略過';
-  static String book(int count, String sum) =>
-      count == 0 ? bookNone : '$bookNone ${_entries(count)} · $sum';
-  static String spokenBook(int count, String sum) =>
-      count == 0 ? bookNone : spokenLine(['$bookNone ${_entries(count)}', sum]);
+
+  /// Booking [count] of them, making [sum]: none of trades in shares, which
+  /// add up to nothing with what was spent.
+  static String book(int count, String? sum) =>
+      count == 0 ? bookNone : line(['$bookNone ${_entries(count)}', ?sum]);
+  static String spokenBook(int count, String? sum) => count == 0
+      ? bookNone
+      : spokenLine(['$bookNone ${_entries(count)}', ?sum]);
   static const bookNone = Words.book;
   static const pickCard = '選卡片';
   static const pickPayer = '選帳戶';
@@ -86,6 +116,9 @@ abstract final class CaptureWords {
   // Reading the person's mail.
   static const mail = '從 Gmail 帶入';
   static const mailReads = '只讀國泰世華的刷卡信和帳單、財政部的載具信';
+
+  /// The same, once the broker's statements are read too.
+  static const mailReadsTrades = '$mailReads、國泰證券的日對帳單';
   static const mailRest = '其他信都不打開，也不寄信、刪信';
   static const mailBusy = '正在讀信';
   static const mailNotAllowed = '要重新允許讀信';
@@ -117,8 +150,41 @@ abstract final class CaptureWords {
   static String billOff(int off) =>
       '帳單總額和讀到的明細差 ${amountIn(off.abs(), homeCode)}';
 
-  /// What a person may type to find that setting.
-  static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件', '載具', Words.eInvoices];
+  // A broker's statements, which only a password opens too.
+  static const statements = '證券對帳單';
+  static const statementsWhich = '只讀國泰證券的日對帳單';
+  static const statementsAsk = '每一筆都等你按才入帳';
+  static const statementsHint = '$billHint或統一編號';
+  static const statementsRead = '讀對帳單';
+  static const statementsForget = '不讀對帳單';
+  static const samePassword = '用$bill的密碼';
+  static const statementsCard = '$statements$billShut';
+  static const statementsCardWrong = '$statements$billWrong';
+  static String tradesFound(int? count) => switch (count) {
+    null => '沒有新的日對帳單，收到就會讀',
+    // Also when none could be read: what it was waits there.
+    0 => '沒有讀到$trades，原因在$title',
+    final count => '讀到 ${_entries(count)}$trades，在$title等你確認',
+  };
+  static const tradesUnread = '日對帳單讀不出來，請看原信';
+  static String tradesLeft(int count) => '有 ${_entries(count)}看不懂，請看原信';
+  static const noTrades = Words.noTrades;
+
+  /// What a person may type to find that setting: what is read behind it,
+  /// and the words for that.
+  static const mailTopics = [
+    '自動帶入',
+    '刷卡',
+    '信箱',
+    '電子郵件',
+    '載具',
+    Words.eInvoices,
+    bill,
+    statements,
+    trades,
+    '券商',
+    Words.investment,
+  ];
 
   // Booking what leaves nothing to ask.
   static const selfBooking = '刷卡自動入帳';
@@ -134,6 +200,7 @@ abstract final class CaptureWords {
   static const cathayMail = '國泰世華信件';
   static const invoiceMail = '財政部載具信';
   static const cathayBill = '國泰世華帳單';
+  static const cathayTrades = '國泰證券日對帳單';
   static const otherSource = '通知';
 }
 
@@ -180,6 +247,10 @@ abstract final class MailWords {
   /// 國泰世華's bill of the month ([BillWords]): 「國泰世華銀行信用卡2026年
   /// 12月電子帳單」, its file one only a password opens.
   static const billSubject = '電子帳單';
+
+  /// 國泰綜合證券's statement of a day's trades: 「國泰綜合證券日對帳單」, its
+  /// file one only a password opens.
+  static const tradesSubject = '日對帳單';
 }
 
 /// The words 國泰世華 heads the columns and the sums of a card's bill with:

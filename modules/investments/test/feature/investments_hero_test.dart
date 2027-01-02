@@ -23,6 +23,22 @@ void main() {
     expect(find.text('資料不足'), findsOneWidget);
   });
 
+  testWidgets('shares bought this month say the time is too short for a '
+      'yearly rate, not that something is missing', (tester) async {
+    final book = FakeInvestments(
+      holdings: const [
+        Holding('2330', '台積電', shares: 1, price: 1100, cost: 1000, change: 0),
+      ],
+      entries: [
+        trade('b', EntryType.buy, DateTime.utc(2026, 10, 2), 1000, shares: 1),
+      ],
+      day: DateTime.utc(2026, 10, 9),
+    );
+    await onScreen(tester, InvestHero(book: pageBook(book), onOthers: () {}));
+    expect(find.text('期間太短'), findsOneWidget);
+    expect(find.text('資料不足'), findsNothing);
+  });
+
   testWidgets('the day\'s move is a share of the stocks it is of, and the '
       'others are said to be late', (tester) async {
     final book = FakeInvestments(

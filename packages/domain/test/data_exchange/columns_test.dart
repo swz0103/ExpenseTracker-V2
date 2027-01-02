@@ -36,7 +36,34 @@ void main() {
       // What tells two accounts of one name apart.
       '帳戶編號',
       '轉入帳戶編號',
+      '還款期數',
+      '抵銷對象',
+      '手續費分類',
+      '帳戶種類',
+      '轉入帳戶種類',
+      '成交價',
     ]);
+  });
+
+  test('a column added since is written only when a line has words in it, so '
+      'a file with no use for it is the file written before', () {
+    List<String> row(Map<ExchangeColumn, String> cells) => [
+      for (final c in ExchangeColumn.values) cells[c] ?? '',
+    ];
+    const before = 25;
+    final plain = exchangeTable([
+      row({ExchangeColumn.date: '2026-10-01', ExchangeColumn.amount: '120'}),
+    ]);
+    expect(plain.first, exchangeHeader.take(before));
+    expect(plain.last, hasLength(before));
+    expect(exchangeTable(const []), [exchangeHeader.take(before)]);
+
+    final used = exchangeTable([
+      row({ExchangeColumn.amount: '120'}),
+      row({ExchangeColumn.amount: '500', ExchangeColumn.settles: 'l2'}),
+    ]);
+    expect(used.first, [...exchangeHeader.take(before), '抵銷對象']);
+    expect([for (final r in used.skip(1)) r.last], ['', 'l2']);
   });
 
   test('only 日期 and 金額 are required', () {

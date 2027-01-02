@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'place.dart';
-import 'places.dart' show go, show;
+import 'places.dart' show go, showAs;
 
 /// The demo ledger with 過往投資: a stock bought twice before its split and
 /// once since, sold in part; one bought on a day not remembered; and one
@@ -105,7 +105,7 @@ const pastPaths = <(String, List<String>)>[
   ('過往投資 展開', [..._past, '元大台灣50']),
   ('過往投資 加一筆', [..._past, '加一筆']),
   ('過往投資 選股票', [..._past, '加一筆', '股票']),
-  ('過往投資 改一筆', [..._past, '元大台灣50', '賣出 500 股']),
+  ('過往投資 改一筆', [..._past, '元大台灣50', '2025/12/1']),
   ('一檔持股 有過往', ['更多', '投資與股息', '台灣50']),
 ];
 
@@ -118,16 +118,7 @@ final pastImports = <Place>[
     ('過往投資 對帳單密碼', lockedStatement, '對帳單有密碼'),
   ])
     Place(name, (tester, look) async {
-      await show(
-        tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
-        book: pastLedger(),
-        keys: PastFiles([file]),
-      );
+      await showAs(tester, look, book: pastLedger(), keys: PastFiles([file]));
       await openImport(tester, until);
     }),
 ];

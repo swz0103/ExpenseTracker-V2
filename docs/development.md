@@ -97,6 +97,14 @@ Flutter 與 `sqlite3` 只能自己升。`Supply chain` 每週一看一次（`too
   1. 碰得到：立刻升，不等上面的日期；先看它的[變更紀錄](https://pub.dev/packages/sqlite3/changelog)哪一版換掉了。
   2. 碰不到：把編號、日期與原因寫進 `tooling/ci/native_libraries.json`，issue 下次自己關。
 
+## 內建的表
+
+稅率、分割、休市日、代號這些從官方抄進程式的表，註解裡有來源、`Last checked:`（上次核對的日子）與 `Next check:`（從哪一天起要再看）。到了那天，每晚的檢查會失敗並開 issue。
+
+1. 照註解裡的來源看有沒有新的或改過的，有就改表與它的測試。
+2. 沒有變也把兩個日期往後移；下次核對離這次不超過一年。
+3. 新抄的表照同樣的寫法加這一行，並列進 `built_in_tables_test`；只寫了抄下來的日期而沒有這一行，測試不會過。
+
 ## CI
 
 工作流程在 `.github/workflows/`；確切的觸發路徑寫在各檔的 `on:`。
@@ -110,7 +118,7 @@ Flutter 與 `sqlite3` 只能自己升。`Supply chain` 每週一看一次（`too
 | `Android versions` | 改到 Android、版號或加密儲存的 PR；每週六 | 在能安裝的最舊與目標的最新 Android（`minSdk`、`targetSdk`）打開 App、跑裝置測試，再從上一版更新過來，確認開的是同一本帳。不是必過的檢查，發布也不等它；每週那次失敗時開一個 issue，修好後自動關 |
 | `Gradle locks` | 改到 Android 建置、App 的 `pubspec.lock` 或工作流程的 PR | 重產 Gradle lockfile 與授權聲明，和已提交的不同就失敗 |
 | `Supply chain` | 改到鎖檔或工作流程的 PR；每週一 | 相依的已知弱點（含建置外掛，那邊先不處理的寫在 `tooling/ci/osv-build-plugins.toml`，附原因與到期日）、套件授權在[允許清單](../tooling/licenses/README.md)上、每個 action 釘住的 SHA 對得上它的版本；每週看[沒有機器人會升的](#沒有機器人會升的)版本，與 `sqlite3` 帶的函式庫新公布的弱點 |
-| `Mutation score (nightly)` | 每天 | [變異測試](../tooling/mutation/README.md)分數不得下降；內建的休市表快用完時提醒。失敗時開一個 issue，修好後自動關 |
+| `Mutation score (nightly)` | 每天 | [變異測試](../tooling/mutation/README.md)分數不得下降；內建的休市表快用完、或[內建的表](#內建的表)該再核對時提醒。失敗時開一個 issue，修好後自動關 |
 | `Docs` | 每個 PR | 文件的連結、錨點、摘要、路徑與程式名稱 |
 
 - 必過的檢查每個 PR 都會跑，只改文件的也一樣，約 15 分鐘；是哪幾項見[分支保護](release.md#分支保護)。

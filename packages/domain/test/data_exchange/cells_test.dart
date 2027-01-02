@@ -116,6 +116,30 @@ void main() {
     expect(cell.read('0'), 0);
   });
 
+  test('a share\'s price: a plain decimal as the quote writes it, empty for '
+      'none', () {
+    const cell = PriceCell();
+    expect(cell.write(96.35), '96.35');
+    expect(cell.write(96.3571), '96.3571');
+    expect(cell.write(1200), '1200');
+    expect(cell.write(0.05), '0.05');
+    expect(cell.write(null), '');
+    for (final price in [96.35, 96.3571, 1200.0, 0.05, 999999999.0]) {
+      expect(cell.read(cell.write(price)), price);
+    }
+    expect(cell.read(''), 0);
+    expect(cell.read(' 1,234.5 '), 1234.5);
+    expect(cell.read('NT\$96.35'), 96.35);
+    expect(cell.read('-96.35'), -96.35);
+    // Finer than a step of a quote: rounded to it.
+    expect(cell.read('96.33335'), 96.3334);
+    for (final odd in ['市價', '96,35', '1.234,5', '96.35 元', 'USD 96.35']) {
+      expect(cell.read(odd), isNull, reason: odd);
+    }
+    // More than any amount is.
+    expect(cell.read('1,000,000,000'), isNull);
+  });
+
   test('flags: 是 or empty; other words say neither', () {
     const cell = FlagCell();
     expect(cell.write(true), '是');
@@ -291,6 +315,20 @@ void main() {
     }
     expect((cell.read('') as MarkNamed).mark, isNull);
     expect((cell.read('紅利') as MarkUnknown).words, '紅利');
+  });
+
+  test('kinds of account, or none for words that name none', () {
+    const cell = AccountKindCell();
+    expect(
+      [for (final k in FileAccountKind.values) cell.write(k)],
+      ['現金', '銀行帳戶', '電子支付', '信用卡', '貸款', '代墊與應收'],
+    );
+    expect(cell.write(null), '');
+    for (final kind in FileAccountKind.values) {
+      expect(cell.read(kind.word), kind);
+    }
+    expect(cell.read(''), isNull);
+    expect(cell.read('保險'), isNull);
   });
 
   test('costing: 平均成本 for the average price', () {

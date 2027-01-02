@@ -248,6 +248,23 @@ void main() {
     expect(find.text('轉到 國泰卡'), findsOneWidget);
   });
 
+  testWidgets('a trade whose price does not make its amount says it is '
+      'brought in without it', (tester) async {
+    clipboard(
+      tester,
+      '日期,類型,金額,帳戶,代號,股數,成交價\n'
+      '2026-10-02,買進,289,證券,9999,3,96.35\n'
+      '2026-10-02,買進,289,證券,9999,3,97.35\n',
+    );
+    await open(tester, made());
+    await tap(tester, '貼上');
+    expect(find.byType(ImportRow), findsNWidgets(2));
+    expect(find.text('成交價和金額對不起來，沒有帶入'), findsOneWidget);
+    // Ticked all the same: its amount is the file's.
+    await tap(tester, '匯入 2 筆');
+    expect([for (final e in book.entries) e.price], [96.35, null]);
+  });
+
   group('a file chosen', () {
     Future<void> pick(WidgetTester tester, FakeFiles files) async {
       await open(tester, made(files: files));

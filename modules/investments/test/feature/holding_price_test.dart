@@ -66,6 +66,32 @@ void main() {
       expect(quotes.typed, [('2330', 1085.5)]);
     });
 
+    testWidgets('an ETF quoted in a foreign currency says why it has no '
+        'close, and asks for a price in NT\$', (tester) async {
+      await open(
+        tester,
+        FakeInvestments(
+          holdings: const [
+            Holding(
+              '00668K',
+              '00668K',
+              shares: 1000,
+              price: 604.9,
+              cost: 604900,
+              change: 0,
+            ),
+          ],
+          foreign: const {'00668K'},
+          quotes: FakeQuotes(),
+        ),
+      );
+      expect(find.text('以外幣交易，不抓股價，以成本估算'), findsOneWidget);
+      expect(find.text('尚無收盤價，以成本估算'), findsNothing);
+      await tester.tap(find.text('輸入股價'));
+      await tester.pumpAndSettle();
+      expect(find.text('輸入換算成新台幣的價格，之後不會自動更新'), findsOneWidget);
+    });
+
     testWidgets('what is not a price is not kept', (tester) async {
       final quotes = FakeQuotes();
       await open(tester, book(quoted: false, quotes: quotes));

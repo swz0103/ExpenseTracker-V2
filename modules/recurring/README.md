@@ -1,6 +1,6 @@
 # ledger_recurring
 
-> 定期交易模組（Flutter 套件）：一個定期項目哪幾天到期、每一期的狀態、固定支出一年與一個月合計多少，以及「定期交易」頁。依賴 `core`、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
+> 定期交易模組（Flutter 套件）：一筆定期交易哪幾天到期、每一期的狀態、固定支出一年與一個月合計多少，以及「定期交易」頁。依賴 `core`、`design`、`kernel`、`shell`、`ledger_entries`，不依賴其他模組。
 
 ## 做什麼
 

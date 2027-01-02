@@ -14,6 +14,7 @@ final class FakeBook implements ImportBook {
     List<Category>? categories,
     List<Entry>? entries,
     DateTime? today,
+    this.amountsHidden = false,
     this.rates = const {},
     this.trashed = const {},
     this.recurring = const {},
@@ -46,6 +47,9 @@ final class FakeBook implements ImportBook {
   final List<Entry> entries;
   @override
   final DateTime today;
+
+  @override
+  final bool amountsHidden;
 
   /// The rate of each currency, and how it was found.
   final Map<String, (double, FoundOn)> rates;
@@ -188,6 +192,9 @@ final class FakeBook implements ImportBook {
           entry.received == null) {
         return const MissingReceivedAmount();
       }
+    }
+    if (entry.installments > 1 && from?.kind != AccountKind.card) {
+      return const InstallmentsOffCard();
     }
     final issues = entryShapeIssues(entry);
     return issues.isEmpty ? null : issues.first;

@@ -384,8 +384,13 @@ CardsLooks looks(List<String> asked, {bool edited = false}) => CardsLooks(
   glyphOf: (_) => Glyph.card,
   action: ({required icon, required label, required onTap, required solid}) =>
       TextButton(onPressed: onTap, child: Text(label)),
-  entryRow: (book, entry, {required onOpen, required line}) =>
-      TextButton(onPressed: () => onOpen(entry), child: Text(entry.id)),
+  entryRow: (book, entry, {required onOpen, required line}) => TextButton(
+    // Where its mark's line goes on to, for a test to find it by.
+    key: ValueKey((entry.id, above: line.above, below: line.below)),
+    onPressed: () => onOpen(entry),
+    child: Text(entry.id),
+  ),
+  dayHeading: (day, {required today}) => Text('${day.month}月${day.day}日'),
   billWords: (status, {postponed}) =>
       '${status.runtimeType}${postponed == null ? '' : ' $postponed'}',
   pickDate:

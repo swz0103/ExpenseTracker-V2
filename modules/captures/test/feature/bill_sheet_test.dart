@@ -66,7 +66,7 @@ void main() {
     await tester.enterText(find.byType(TextField), FakeMail.opensBill);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(mail.bill, BillLock.open);
+    expect(mail.bill, MailLock.open);
     expect(find.byType(BillSheet), findsNothing);
   });
 
@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('while it is tried there is nothing to press', (tester) async {
     final mail = FakeMail(on: true)
-      ..bill = BillLock.open
+      ..bill = MailLock.open
       ..busy = true;
     await open(tester, mail);
     expect(pressOf(tester, '正在讀信'), isNull);
@@ -90,16 +90,12 @@ void main() {
   });
 
   testWidgets('one kept is never shown, and is let go of', (tester) async {
-    final mail = FakeMail(on: true)..bill = BillLock.open;
+    final mail = FakeMail(on: true)..bill = MailLock.open;
     await open(tester, mail);
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('不讀帳單'));
     await tester.pumpAndSettle();
     expect(mail.asked, ['openBills null']);
     expect(find.byType(BillSheet), findsNothing);
-  });
-
-  test('what the line that leads here says', () {
-    expect(BillLock.values.map(lockWords), ['要密碼', '密碼不對', '密碼設好了']);
   });
 }

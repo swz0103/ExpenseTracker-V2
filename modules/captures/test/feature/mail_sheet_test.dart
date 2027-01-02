@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/src/feature/bill_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
+import 'package:ledger_captures/src/feature/quiet_row.dart';
+import 'package:ledger_captures/src/feature/statements_sheet.dart';
 
 import '../support/screen.dart';
 
@@ -78,9 +80,35 @@ void main() {
     expect(find.byType(BillSheet), findsOneWidget);
   });
 
-  testWidgets('off, there is no bill to open', (tester) async {
+  testWidgets('off, there is no bill and no statement to open', (tester) async {
     await open(tester, FakeMail());
     expect(find.text('信用卡帳單'), findsNothing);
+    expect(find.text('證券對帳單'), findsNothing);
+  });
+
+  testWidgets("while on, the broker's statements are offered, and are among "
+      'what is read only once turned on', (tester) async {
+    final mail = FakeMail(on: true);
+    await open(tester, mail);
+    Finder line(String value) => find.descendant(
+      of: find.ancestor(
+        of: find.text('證券對帳單'),
+        matching: find.byType(QuietRow),
+      ),
+      matching: find.text(value),
+    );
+    expect(line('沒開'), findsOneWidget);
+    expect(find.text('只讀國泰世華的刷卡信和帳單、財政部的載具信'), findsOneWidget);
+    await mail.openTrades('B123456789');
+    await tester.pump();
+    expect(line('密碼不對'), findsOneWidget);
+    await mail.openTrades(FakeMail.opensTrades);
+    await tester.pump();
+    expect(line('密碼設好了'), findsOneWidget);
+    expect(find.text('只讀國泰世華的刷卡信和帳單、財政部的載具信、國泰證券的日對帳單'), findsOneWidget);
+    await tester.tap(find.text('證券對帳單'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StatementsSheet), findsOneWidget);
   });
 
   testWidgets('on but stuck, it can be connected again or stopped', (

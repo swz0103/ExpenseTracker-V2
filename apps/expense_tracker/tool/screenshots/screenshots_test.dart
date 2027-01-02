@@ -36,6 +36,7 @@ void main() {
     for (final (name, taps) in pastPaths) (name, taps, pastLedger),
     for (final (name, taps) in [...lotteryPaths, ...ratePaths, ...capturePaths])
       (name, taps, previewLedger),
+    for (final (name, taps) in tradePaths) (name, taps, tradesLedger),
   ];
   for (final (i, (name, taps, book)) in all.indexed) {
     if (only != null && !only.contains(name)) continue;

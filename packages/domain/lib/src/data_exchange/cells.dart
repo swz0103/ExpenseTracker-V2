@@ -1,8 +1,9 @@
 // Exception to shared words: the words a cell of the app's CSV holds
 // are a file format; they keep their spelling whatever the screens say.
 import 'package:core/foundation_values.dart' show BusinessDate, Currency;
-import 'package:core/money/amount_format.dart' show figures;
+import 'package:core/money/amount_format.dart' show figures, trimmedDecimals;
 import 'package:core/money/amount_parser.dart';
+import 'package:core/money/price.dart' show priceScale;
 
 import 'import_day.dart';
 
@@ -105,6 +106,31 @@ final class CountCell extends CellCodec {
   }
 
   String write(int count) => count == 0 ? '' : '$count';
+}
+
+/// What a share was traded at, in NT\$: a plain decimal to the step a quote
+/// is written in ([priceScale]), such as `96.35`; empty for none. Commas
+/// and `NT\$` are read as in an amount, more decimals rounded to the step.
+final class PriceCell extends CellCodec {
+  const PriceCell();
+
+  /// The price written; 0 for an empty cell, null for one that is no
+  /// number.
+  double? read(String text) {
+    if (text.trim().isEmpty) return 0;
+    final steps = parseAmount(
+      text.trim().replaceFirstMapped(AmountCell._dollar, (m) => m[1]!),
+      scale: _decimals,
+      decimals: Decimals.round,
+    ).minorOrNull;
+    return steps == null ? null : steps / priceScale;
+  }
+
+  String write(double? price) =>
+      price == null ? '' : trimmedDecimals(price, _decimals, grouped: false);
+
+  /// The decimals of a step of [priceScale]: 4 for 1/10,000.
+  static final _decimals = '$priceScale'.length - 1;
 }
 
 /// Yes or no: written 是 or left empty.
@@ -460,6 +486,32 @@ final class MarkCell extends CellCodec {
   }
 
   String write(LineMark? mark) => mark?.word ?? '';
+}
+
+/// The kinds of account a file names, each by the word written.
+enum FileAccountKind {
+  cash('現金'),
+  bank('銀行帳戶'),
+  wallet('電子支付'),
+  card('信用卡'),
+  loan('貸款'),
+  receivable('代墊與應收');
+
+  const FileAccountKind(this.word);
+
+  final String word;
+}
+
+/// An account's kind ([FileAccountKind]), by its word; empty for one its
+/// name says.
+final class AccountKindCell extends CellCodec {
+  const AccountKindCell();
+
+  /// The kind written; null for none, or words that name none.
+  FileAccountKind? read(String text) =>
+      FileAccountKind.values.where((k) => k.word == text).firstOrNull;
+
+  String write(FileAccountKind? kind) => kind?.word ?? '';
 }
 
 /// How a sale is costed: 平均成本 for the average price, empty for first

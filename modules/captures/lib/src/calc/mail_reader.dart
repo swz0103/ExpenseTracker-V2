@@ -20,12 +20,24 @@ import 'mail.dart';
 /// invoice's [number].
 typedef InvoiceNote = String Function(List<String> items, String number);
 
+/// What a broker's statement tells of: each trade and its day, midnight
+/// UTC, and how many more rows there are that no trade was read from.
+typedef TradesTold = ({
+  List<({DateTime day, CaptureTrade trade})> trades,
+  int unread,
+});
+
+/// The trades on a broker's statement, opened; null for a file with nothing
+/// that heads any.
+typedef TradesReader = TradesTold? Function(PdfFile file);
+
 /// What a mail is read with: what writes an e-invoice's note, what unpacks
-/// a bill's file and the password it opens with.
+/// a file and the password it opens with, and what reads a statement.
 typedef MailDesk = ({
   InvoiceNote noteOf,
   Inflate inflate,
-  String? billPassword,
+  String? password,
+  TradesReader readTrades,
 });
 
 /// The mails that are read, each with how: a bank's is added once there is
@@ -61,6 +73,18 @@ enum MailReader {
     file: '.pdf',
     locked: true,
     before: Duration(days: 24),
+  ),
+
+  /// 國泰綜合證券's statement of a day's trades in shares, in a file only the
+  /// person's password opens, one apart from the bill's.
+  cathayTrades(
+    'cathaysec.com.tw',
+    MailWords.tradesSubject,
+    CaptureWords.cathayTrades,
+    _trades,
+    file: '.pdf',
+    locked: true,
+    unreadAs: CaptureWords.tradesUnread,
   );
 
   const MailReader(
@@ -71,6 +95,7 @@ enum MailReader {
     this.file,
     this.locked = false,
     this.before = Duration.zero,
+    this.unreadAs,
   });
 
   /// The one [capture] was first heard of through; null for a notice's.
@@ -100,6 +125,9 @@ enum MailReader {
   /// How much longer ago than the others such a mail may have come and
   /// still be read, as the reading is turned on.
   final Duration before;
+
+  /// What is told of one that cannot be read; null for its own subject.
+  final String? unreadAs;
 
   final MailRead? Function(MailReader reader, Mail mail, MailDesk desk) _read;
 
@@ -147,7 +175,7 @@ enum MailReader {
   ];
 
   /// What stands for a [mail] that cannot be read: its subject, for the
-  /// person to look for.
+  /// person to look for, or [unreadAs].
   Capture unread(Mail mail) =>
       mail.verified ? _subjectOf(mail) : _subjectOf(mail).asUnverified();
 
@@ -156,7 +184,7 @@ enum MailReader {
   Capture unreadable(String id, DateTime day) =>
       unread(Mail(id: id, from: '', at: day, subject: subject));
 
-  Capture _subjectOf(Mail mail) => _unread(mail, 0, mail.subject);
+  Capture _subjectOf(Mail mail) => _unread(mail, 0, unreadAs ?? mail.subject);
 
   /// The id of the mail a purchase's [source] is; null for one of another
   /// reader.
@@ -165,8 +193,21 @@ enum MailReader {
 
   static const _place = '.';
 
+  /// The id of what is at [place] of the mail [mail].
+  static String idAt(String mail, Object place) => '$mail$_place$place';
+
+  /// The mail [source] is in and its place there, as [idAt] wrote them; one
+  /// of no mail is at the first place of its own.
+  static ({String mail, int place}) placeOf(CaptureSource source) {
+    final at = source.id.lastIndexOf(_place);
+    final place = at < 0 ? null : int.tryParse(source.id.substring(at + 1));
+    return place == null
+        ? (mail: source.id, place: 0)
+        : (mail: source.id.substring(0, at), place: place);
+  }
+
   CaptureSource _source(Mail mail, int place) =>
-      CaptureSource('${mail.id}$_place$place', name);
+      CaptureSource(idAt(mail.id, place), name);
 
   Capture? _purchase(Mail mail, int place, _Told told) {
     final _Told(:amount, :at) = told;
@@ -189,8 +230,32 @@ enum MailReader {
       invoice: told.invoice,
       sources: [source],
     );
-    return captureIssues(read, currency: homeCode).isEmpty ? read : null;
+    return _sound(read);
   }
+
+  /// The [trade] of [day] at [place] of [mail]; null for one no entry could
+  /// be.
+  Capture? _trade(Mail mail, int place, DateTime day, CaptureTrade trade) {
+    if (trade.name.length > mostSaid) return null;
+    final source = _source(mail, place);
+    final read = Capture.traded(
+      id: source.id,
+      at: day,
+      trade: trade,
+      text: CaptureWords.tradeText(
+        trade.name.isEmpty ? trade.code ?? '' : trade.name,
+        trade.shares,
+        trade.amount,
+        sell: trade.sell,
+      ),
+      sources: [source],
+    );
+    return _sound(read);
+  }
+
+  /// [read], null where the book would not keep it.
+  static Capture? _sound(Capture read) =>
+      captureIssues(read, currency: homeCode).isEmpty ? read : null;
 
   Capture _unread(Mail mail, int place, String text) {
     final source = _source(mail, place);
@@ -394,19 +459,63 @@ final _ofNothing = RegExp(r'^(?:[^|]*\|){7}\s*0+(?:\.0+)?\s*\|');
 /// out some other way, or none.
 MailRead _bill(MailReader reader, Mail mail, MailDesk desk) {
   final alone = mail.withFile(const []);
+  final (:read, :unlocked) = _opened(
+    mail,
+    desk,
+    (file) => billOn(linesOf(file), sent: mail.at),
+  );
+  return read == null
+      ? _Purchases(alone, [reader._subjectOf(mail)], unlocked: unlocked)
+      : _Billed(alone, reader, read, unlocked: unlocked);
+}
+
+/// The trades on the statement sent along, without the file. Of a row that
+/// was not read only how many there are is told, as its words say more
+/// than the trade; and so is a statement with none.
+MailRead _trades(MailReader reader, Mail mail, MailDesk desk) {
+  final (:read, :unlocked) = _opened(mail, desk, desk.readTrades);
+  final told = <Capture>[];
+  if (read == null) {
+    told.add(reader._subjectOf(mail));
+  } else {
+    final (:trades, :unread) = read;
+    var left = unread;
+    for (final (i, (:day, :trade)) in trades.take(MailReader.most).indexed) {
+      final one = reader._trade(mail, i, day, trade);
+      one == null ? left++ : told.add(one);
+    }
+    told.addAll(reader._over(mail, trades.length));
+    if (left > 0 || told.isEmpty) {
+      told.add(
+        reader._unread(
+          mail,
+          MailReader.most + 1,
+          left > 0 ? CaptureWords.tradesLeft(left) : CaptureWords.noTrades,
+        ),
+      );
+    }
+  }
+  return _Purchases(mail.withFile(const []), told, unlocked: unlocked);
+}
+
+/// What [read] makes of the file of [mail] once it is open, null for none
+/// or one that is no such file, and whether the password opened it.
+({T? read, bool unlocked}) _opened<T>(
+  Mail mail,
+  MailDesk desk,
+  T? Function(PdfFile file) read,
+) {
   var unlocked = false;
   try {
     final file = PdfFile(
       Uint8List.fromList(mail.file),
       inflate: desk.inflate,
-      password: desk.billPassword,
+      password: desk.password,
     );
     unlocked = file.unlocked;
-    if (billOn(linesOf(file), sent: mail.at) case final bill?) {
-      return _Billed(alone, reader, bill, unlocked: unlocked);
-    }
+    return (read: read(file), unlocked: unlocked);
   } on FormatException {
-    // Told as one that could not be read, by its subject.
+    // Told as one that could not be read.
+    return (read: null, unlocked: unlocked);
   }
-  return _Purchases(alone, [reader._subjectOf(mail)], unlocked: unlocked);
 }

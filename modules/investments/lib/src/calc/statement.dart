@@ -24,7 +24,9 @@ final class StatementTrade {
     this.fee = 0,
     this.tax = 0,
     this.dayTrade = false,
+    this.credit = false,
     this.agrees = true,
+    this.settles,
   });
 
   /// Midnight UTC of the day.
@@ -51,9 +53,17 @@ final class StatementTrade {
   /// A sale closing a position of the same day (沖賣).
   final bool dayTrade;
 
+  /// Whether the broker lent money for it (融資): what is paid for it is
+  /// then not what the shares came to.
+  final bool credit;
+
   /// Whether the shares, the price, the charges and what was paid in the
   /// end say the same.
   final bool agrees;
+
+  /// Midnight UTC of the day a statement of one day says it is settled on;
+  /// null when it does not say.
+  final DateTime? settles;
 
   /// What makes two rows the same trade.
   Object get key => (day, sell, code ?? name, shares, amount, fee, tax);
@@ -170,6 +180,11 @@ final class _PageReader {
   PdfWords? _dayOver;
   var _days = <DateTime>{};
 
+  /// What heads the day those are settled on, beside it, and the days it
+  /// has said.
+  PdfWords? _settledOver;
+  var _settled = <DateTime>{};
+
   /// The last words met that could head what was paid.
   PdfWords? _paidNamed;
 
@@ -210,24 +225,32 @@ final class _PageReader {
     _headings = headings;
     _columns = columns;
     _dayOver = null;
+    _settledOver = null;
     _paidOver = holds ? paid : null;
     _paid = '';
   }
 
   void _noteDay(List<PdfWords> line) {
-    for (final words in line) {
-      if (StatementWords.tradeDay.contains(_plain(words.text))) {
-        _dayOver = words;
-        _days = {};
-        return;
-      }
+    PdfWords? headed(List<String> names) =>
+        line.where((w) => names.contains(_plain(w.text))).firstOrNull;
+    if (headed(StatementWords.tradeDay) case final over?) {
+      _dayOver = over;
+      _days = {};
+      _settledOver = headed(StatementWords.settledDay);
+      _settled = {};
+      return;
     }
-    final over = _dayOver;
-    if (over == null) return;
-    for (final words in line.where(over.inColumnOf)) {
-      if (_Rows.dayOf(words.text) case final day?) _days.add(day);
-    }
+    _days.addAll(_daysUnder(_dayOver, line));
+    _settled.addAll(_daysUnder(_settledOver, line));
   }
+
+  static Iterable<DateTime> _daysUnder(PdfWords? over, List<PdfWords> line) =>
+      over == null
+      ? const []
+      : line
+            .where(over.inColumnOf)
+            .map((words) => _Rows.dayOf(words.text))
+            .nonNulls;
 
   void _notePaid(List<PdfWords> line) {
     for (final words in line) {
@@ -251,7 +274,11 @@ final class _PageReader {
         : cells[_columns[column]] ?? '';
     if (_columns.containsKey(_Column.day)) {
       _rows.take(cell);
-    } else if (_rows.takeOn(_days.singleOrNull, cell)) {
+    } else if (_rows.takeOn(
+      _days.singleOrNull,
+      cell,
+      settles: _settled.singleOrNull,
+    )) {
       _paid = '';
     }
   }
@@ -309,9 +336,13 @@ final class _Rows {
 
   /// Takes the row whose cells [cell] gives, of a table whose rows do not
   /// say their [day]; null when that is not known, and no trade is read
-  /// then. Returns whether it is one: a sum says of no stock how it was
-  /// traded.
-  bool takeOn(DateTime? day, String Function(_Column column) cell) {
+  /// then. It [settles] on the day said beside that. Returns whether it is
+  /// one: a sum says of no stock how it was traded.
+  bool takeOn(
+    DateTime? day,
+    String Function(_Column column) cell, {
+    DateTime? settles,
+  }) {
     final kind = cell(_Column.kind).trim();
     final isRow =
         kind.isNotEmpty &&
@@ -321,7 +352,9 @@ final class _Rows {
           _Column.code,
           _Column.shares,
         ].any((column) => cell(column).trim().isNotEmpty);
-    if (isRow) _keep(day == null ? null : _tradeOn(day, cell));
+    if (isRow) {
+      _keep(day == null ? null : _tradeOn(day, cell, settles: settles));
+    }
     return isRow;
   }
 
@@ -338,8 +371,9 @@ final class _Rows {
 
   static StatementTrade? _tradeOn(
     DateTime day,
-    String Function(_Column column) cell,
-  ) {
+    String Function(_Column column) cell, {
+    DateTime? settles,
+  }) {
     final sell = _sells(cell(_Column.kind));
     final shares = _figure(cell(_Column.shares));
     final price = _figure(cell(_Column.price));
@@ -370,6 +404,8 @@ final class _Rows {
       fee: fee,
       tax: tax,
       dayTrade: sell && cell(_Column.kind).contains(StatementWords.sameDay),
+      credit: cell(_Column.kind).contains(StatementWords.lent),
+      settles: settles,
       agrees:
           (worked == null || (worked - amount).abs() <= 1) &&
           (paid == null ||

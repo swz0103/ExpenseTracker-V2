@@ -39,8 +39,15 @@ final class DraftRepository implements DraftReader {
   Iterable<String> get receipts sync* {
     for (final json in _byTab.values) {
       try {
-        final file = JsonFields.decode(json).text('receipt');
-        if (file != null) yield file;
+        // With those of the forms put aside under it.
+        for (
+          JsonFields? form = JsonFields.decode(json);
+          form != null;
+          form = form.object('under')
+        ) {
+          final file = form.text('receipt');
+          if (file != null) yield file;
+        }
       } on FormatException catch (error, stack) {
         // A form that cannot be read keeps no photo.
         ErrorLog.instance.record(ErrorSteps.draft, error, stack);

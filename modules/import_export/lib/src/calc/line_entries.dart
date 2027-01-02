@@ -1,4 +1,5 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/money/price.dart' show scaledPrice;
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
@@ -40,6 +41,10 @@ final class LineEntries {
 
   /// The entries whose worth at home is an estimate (`Import.estimated`).
   final estimated = <String, FoundOn>{};
+
+  /// The trades whose 成交價 does not make their amount
+  /// (`Import.unpriced`).
+  final unpriced = <String>{};
 
   /// The book's entries that book a fee as a category ([Entry.feeAs]), in
   /// the order written: all a loan's interest is looked for among, found
@@ -118,7 +123,12 @@ final class LineEntries {
     }
     final (home, homeProblem) = readCellAmount(book, cell, ExchangeColumn.home);
     if (homeProblem != null) return homeProblem;
-    final card = from.kind == AccountKind.card;
+    final installments = income
+        ? 0
+        : ExchangeColumn.installments.cell.read(
+                cell(ExchangeColumn.installments),
+              ) ??
+              0;
     return Entry(
       id: _id,
       date: day,
@@ -130,11 +140,9 @@ final class LineEntries {
       note: note,
       merchant: cell(ExchangeColumn.merchant),
       tags: ExchangeColumn.tags.cell.read(cell(ExchangeColumn.tags)),
-      installments: card && !income
-          ? ExchangeColumn.installments.cell.read(
-                  cell(ExchangeColumn.installments),
-                ) ??
-                0
+      // More than one off a card is the ledger's to refuse, as typed in.
+      installments: installments > 1 || from.kind == AccountKind.card
+          ? installments
           : 0,
       home: from.foreign ? home ?? _atRateOf(amount, from.currency, day) : null,
     );
@@ -168,7 +176,7 @@ final class LineEntries {
       ).home;
       if (typed != null && typed <= 0) return refundHomeWords(null);
       if (typed != null && left != null && typed > left) {
-        return refundHomeWords(left);
+        return refundHomeWords(left, hidden: book.amountsHidden);
       }
       home = typed ?? share.home ?? _atRateOf(amount, from.currency, day);
     }
@@ -267,25 +275,14 @@ final class LineEntries {
         : readCellAmount(book, cell, ExchangeColumn.received, target.currency);
     if (feeProblem ?? receivedProblem case final why?) return why;
     final fee = charged ?? 0;
+    final repays = target.kind == AccountKind.loan;
+    final period = repays
+        ? ExchangeColumn.loanPeriod.cell.read(cell(ExchangeColumn.loanPeriod))
+        : 0;
+    if (period == null) return ImportLineWords.loanPeriod;
     // A card's transfer out, a fee on a card's payment or on a foreign
     // transfer: refused by the book's rules when the line is checked as
     // typed in, in their words.
-    // Into a loan, interest, as the composer books it.
-    final interest = fee > 0 && target.kind == AccountKind.loan
-        ? loanInterestAmong(
-            book.categoryNamed,
-            // Exception to as-of-today: the latest interest of any day. By
-            // day, the order written breaking a tie: the latest dated, not
-            // the latest written.
-            _withFees ??= _byDay([
-              for (final e in book.entries)
-                if (e.feeAs != null) e,
-            ]),
-            categories.made,
-            loan: target.id,
-            today: book.today,
-          )
-        : null;
     return TransferDrafts.between(
       id: _id,
       date: day,
@@ -294,10 +291,32 @@ final class LineEntries {
       note: note,
       to: to,
       fee: fee,
-      feeAs: interest,
+      feeAs: switch (cell(ExchangeColumn.feeAs)) {
+        '' => repays && fee > 0 ? _interestOf(target) : null,
+        final named => categories.ofFee(named),
+      },
       received: received,
+      loanPeriod: period == 0 ? null : period,
+      // By their 編號 in the file, until every line is made.
+      settles: ExchangeColumn.settles.cell.read(cell(ExchangeColumn.settles)),
     );
   }
+
+  /// What the fee into [loan] is spending under where the line does not
+  /// say: interest, as the composer books it.
+  String? _interestOf(Account loan) => loanInterestAmong(
+    book.categoryNamed,
+    // Exception to as-of-today: the latest interest of any day. By day, the
+    // order written breaking a tie: the latest dated, not the latest
+    // written.
+    _withFees ??= _byDay([
+      for (final e in book.entries)
+        if (e.feeAs != null) e,
+    ]),
+    categories.made,
+    loan: loan.id,
+    today: book.today,
+  );
 
   Object _investment(ReadLine l) {
     final ReadLine(:cell, :kind, :day, :account, :from, :amount, :note) = l;
@@ -316,7 +335,11 @@ final class LineEntries {
         ? (null, null)
         : readCellAmount(book, cell, ExchangeColumn.tax);
     if (feeProblem ?? taxProblem case final why?) return why;
-    return Entry(
+    final price = trade
+        ? ExchangeColumn.price.cell.read(cell(ExchangeColumn.price))
+        : 0.0;
+    if (price == null) return ImportLineWords.price;
+    final made = Entry(
       id: _id,
       date: day,
       type: switch (kind) {
@@ -340,7 +363,15 @@ final class LineEntries {
       average:
           kind == LineKind.sell &&
           ExchangeColumn.costing.cell.read(cell(ExchangeColumn.costing)),
+      price: price,
     );
+    // The entry keeps a price that makes its amount, or says it by the
+    // amount over the shares ([Entry.sharePrice]): one it says otherwise
+    // was let go of, the amount staying as the file has it.
+    if (price != 0 && scaledPrice(made.sharePrice) != scaledPrice(price)) {
+      unpriced.add(_id);
+    }
+    return made;
   }
 
   /// The account [id]: one this file adds, or the book's.

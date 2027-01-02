@@ -38,7 +38,7 @@ String _shelf(String shelf) => switch (shelf) {
   'category' => Words.category,
   'entry' => Words.records,
   'budget' => '預算',
-  'recurring' => '定期項目',
+  'recurring' => Words.recurring,
   'trash' => '最近刪除',
   _ => shelf,
 };

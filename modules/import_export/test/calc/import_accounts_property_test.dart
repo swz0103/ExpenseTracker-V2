@@ -364,15 +364,17 @@ String _fileOf(_Case c, List<Entry> entries, {bool hand = true}) {
   );
   final ids = {for (final s in c.src) s.inner: s.fileId};
   final lines = toCsv(source.account, entries).split('\r\n');
+  final head = lines.first.split(',');
+  final idsAt = [head.indexOf('帳戶編號'), head.indexOf('轉入帳戶編號')];
   return [
     lines.first,
     for (final line in lines.skip(1))
       if (line.isNotEmpty)
         () {
           final cells = line.split(',');
-          final n = cells.length;
-          cells[n - 2] = ids[cells[n - 2]] ?? cells[n - 2];
-          cells[n - 1] = ids[cells[n - 1]] ?? cells[n - 1];
+          for (final at in idsAt) {
+            cells[at] = ids[cells[at]] ?? cells[at];
+          }
           return cells.join(',');
         }(),
     if (hand) ...c.hand,

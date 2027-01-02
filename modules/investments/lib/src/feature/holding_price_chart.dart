@@ -11,7 +11,7 @@ import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:domain/investments.dart'
-    show PriceHistory, PriceLine, splitAdjusted;
+    show PriceHistory, PriceLine, PricedSplit, splitAdjusted;
 import 'package:flutter/material.dart';
 import 'package:ledger_entries/model.dart' show Entry;
 
@@ -40,6 +40,7 @@ class HoldingPriceChart extends StatefulWidget {
     required this.buys,
     required this.record,
     this.reshapedBy,
+    this.under,
     this.hidden = false,
   });
 
@@ -50,6 +51,10 @@ class HoldingPriceChart extends StatefulWidget {
   /// How many times the book multiplied the shares after a day
   /// ([InvestmentsBook.reshapedBy]); null for none.
   final double? Function(DateTime day)? reshapedBy;
+
+  /// What is shown under the line, given the closes as the exchanges have
+  /// them and the splits read off them; null for nothing.
+  final Widget? Function(PriceLine closes, List<PricedSplit> splits)? under;
 
   /// Whether amounts are dotted (隱藏金額): the book's own direction is
   /// hidden with them. No average cost to set the close against,
@@ -99,6 +104,10 @@ class _PriceChartState extends State<HoldingPriceChart> {
 
   /// The days of [_closes] that are a month's average, not a close.
   Set<DateTime> _averages = const {};
+
+  /// The closes as the exchanges have them, and the splits read off them.
+  PriceLine _asClosed = PriceLine.none;
+  List<PricedSplit> _splits = const [];
 
   /// What the finger reads: the day under it, kept by date while the
   /// line fills, or the buys picked. Only the reading and the mark on the
@@ -216,6 +225,8 @@ class _PriceChartState extends State<HoldingPriceChart> {
     );
     _closes = closes;
     _averages = all.averages;
+    _asClosed = all;
+    _splits = closes.splits;
     _points = [
       for (final (day, close) in closes) (day: day, value: _hundredths(close)),
     ];
@@ -398,6 +409,7 @@ class _PriceChartState extends State<HoldingPriceChart> {
           last: typed,
         ),
       ],
+      ?widget.under?.call(_asClosed, _splits),
     ];
   }
 }

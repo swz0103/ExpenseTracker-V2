@@ -21,6 +21,18 @@ void main() {
     expect(CaptureWords.didCard('5678', '日常卡'), '以後末四碼 5678 就記在「日常卡」');
   });
 
+  test('a trade in shares is told whole in words, for a version that knows '
+      'of none', () {
+    expect(
+      CaptureWords.tradeText('台灣範例', 1000, 50050, sell: false),
+      '買進 台灣範例 1,000 股 · 50,050 元',
+    );
+    expect(
+      CaptureWords.tradeText('台灣範例', 30, 1203, sell: true),
+      '賣出 台灣範例 30 股 · 1,203 元',
+    );
+  });
+
   test('facts on a line, and as a screen reader says them', () {
     expect(CaptureWords.line(['今天', '餐飲']), '今天 · 餐飲');
     expect(CaptureWords.spokenLine(['今天', '餐飲']), '今天，餐飲');

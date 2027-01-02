@@ -109,6 +109,20 @@ abstract final class TradeWords {
   static String close(String price) => '收盤 $price';
   static String farFromClose(String close) => '成交價和收盤 $close 差很多，再看一下';
 
+  /// A new stock whose price is not fetched: none is found under its code,
+  /// or it is an ETF quoted in a foreign currency.
+  static String noPrice(String code) => '找不到「$code」的股價，市值以成本估算';
+  static String foreignPrice(String code) => '「$code」以外幣交易，不抓股價，市值以成本估算';
+
+  /// How a sale of shares bought that day is taxed, and its two ways.
+  static const soldAs = '賣出方式';
+  static const dayTrade = '當沖';
+  static const soldAsChoices = ['一般', dayTrade];
+
+  /// How a sale's cost is worked out, and its two ways.
+  static const costBy = '成本算法';
+  static const costByChoices = ['先進先出', '平均成本'];
+
   /// What a company says of a split, a 配股 and a 減資, to work the shares
   /// out from.
   static const splitRate = '1 股變幾股';
@@ -116,6 +130,11 @@ abstract final class TradeWords {
   static const reductionRate = '每千股換回幾股';
   static const workOut = '計算';
   static String countedOn(String shares) => '照持有的 $shares 股算，不足一股不算';
+
+  /// Under a dividend's 二代健保: worked out from the amount, or only on
+  /// the notice of the payment, as an ETF's is.
+  static const premiumWorkedOut = '單筆股息 2 萬以上才扣二代健保，會自動算';
+  static const premiumOnNotice = '二代健保不自動算，照收益分配通知書填';
 }
 
 /// The square after a trade's row of holdings, which opens them all.

@@ -13,10 +13,17 @@ void main() {
     List<List<DailyRow>> pages, {
     List<String> days = const ['2025/03/12'],
     String dayOver = '成交日期',
+    List<String> settles = const ['2025/03/14'],
   }) => readStatementPages(
     linesOf(
       PdfFile(
-        dailyStatementPdf(pages, days: days, dayOver: dayOver, password: null),
+        dailyStatementPdf(
+          pages,
+          days: days,
+          dayOver: dayOver,
+          settles: settles,
+          password: null,
+        ),
         inflate: zlib.decode,
       ),
       every: true,
@@ -143,6 +150,47 @@ void main() {
       ], dayOver: '交割日期'),
       isNull,
     );
+  });
+
+  test('each is settled on the day the statement says, and on none where it '
+      'says none, or two', () {
+    List<DateTime?> settled(List<String> said, {List<String>? days}) => [
+      for (final t in read(
+        [
+          [bought, sold],
+        ],
+        settles: said,
+        days: days ?? const ['2025/03/12'],
+      )!.trades)
+        t.settles,
+    ];
+    final friday = DateTime.utc(2025, 3, 14);
+    expect(settled(const ['2025/03/14']), [friday, friday]);
+    expect(settled(const []), [null, null]);
+    expect(
+      settled(
+        const ['2025/03/14', '2025/03/17'],
+        days: const ['2025/03/12', '2025/03/12'],
+      ),
+      [null, null],
+    );
+  });
+
+  test('one paid in part with money lent says so', () {
+    DailyRow of(String kind) => (
+      name: '示範永續高股息',
+      kind: kind,
+      shares: '1,000',
+      price: '20',
+      amount: '20,000',
+      fee: '20',
+      tax: '0',
+      paid: '-20,020',
+    );
+    final found = read([
+      [of('集買'), of('資買'), of('融資買進'), of('現沖買')],
+    ])!;
+    expect(found.trades.map((t) => t.credit), [false, true, true, false]);
   });
 
   test('a trade not whole is counted, not read', () {

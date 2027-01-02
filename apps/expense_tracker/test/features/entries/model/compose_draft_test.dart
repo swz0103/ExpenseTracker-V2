@@ -20,21 +20,25 @@ void main() {
   );
 
   test('a draft put aside reads back as it was', () {
-    final kept = ComposeDraft(entry, 'r1.etr', [('ann', 300), ('bo', 200)]);
+    final kept = ComposeDraft(
+      entry,
+      receipt: 'r1.etr',
+      lent: const [('ann', 300), ('bo', 200)],
+    );
     final back = ComposeDraft.read(kept.toJson())!;
     expect(jsonEncode(entryToJson(back.entry)), jsonEncode(entryToJson(entry)));
     expect(back.receipt, 'r1.etr');
     expect(back.lent, [('ann', 300), ('bo', 200)]);
 
-    final plain = ComposeDraft.read(ComposeDraft(entry, null).toJson())!;
+    final plain = ComposeDraft.read(ComposeDraft(entry).toJson())!;
     expect((plain.receipt, plain.lent), (null, null));
     expect(plain.picked, isEmpty);
     // What the person picked comes back picked; a
     // name this version does not know is left out.
-    final picked = ComposeDraft(entry, null, null, null, {
-      DraftPick.account,
-      DraftPick.category,
-    });
+    final picked = ComposeDraft(
+      entry,
+      picked: const {DraftPick.account, DraftPick.category},
+    );
     expect(ComposeDraft.read(picked.toJson())!.picked, {
       DraftPick.account,
       DraftPick.category,
@@ -47,18 +51,47 @@ void main() {
   test('a draft left on 今天 follows today when reopened', () {
     // Put aside on 10/4 with the date it opened on, 10/4.
     final left = ComposeDraft.read(
-      ComposeDraft(entry, null, null, DateTime.utc(2026, 10, 4)).toJson(),
+      ComposeDraft(entry, savedOn: DateTime.utc(2026, 10, 4)).toJson(),
     )!;
     expect(left.savedOn, DateTime.utc(2026, 10, 4));
     // Reopened on 10/6: the date is 10/6.
     expect(left.dateOn(DateTime.utc(2026, 10, 6)), DateTime.utc(2026, 10, 6));
     // Put aside on 10/5 with 10/4 picked: it stays 10/4.
-    final picked = ComposeDraft(entry, null, null, DateTime.utc(2026, 10, 5));
+    final picked = ComposeDraft(entry, savedOn: DateTime.utc(2026, 10, 5));
     expect(picked.dateOn(DateTime.utc(2026, 10, 6)), DateTime.utc(2026, 10, 4));
     // A draft kept before the day was noted keeps its date.
     expect(
-      ComposeDraft(entry, null).dateOn(DateTime.utc(2026, 10, 6)),
+      ComposeDraft(entry).dateOn(DateTime.utc(2026, 10, 6)),
       DateTime.utc(2026, 10, 4),
+    );
+  });
+
+  test('a price without shares, a sum half typed and the form put aside '
+      'under it read back', () {
+    final older = ComposeDraft(entry, receipt: 'r1.etr').toJson();
+    final back = ComposeDraft.read(
+      ComposeDraft(
+        entry,
+        price: 612.5,
+        sum: (field: 'amount', keys: '12−20'),
+        under: older,
+      ).toJson(),
+    )!;
+    expect(back.price, 612.5);
+    expect(back.sum, (field: 'amount', keys: '12−20'));
+    expect(jsonDecode(back.under!), jsonDecode(older));
+    expect(ComposeDraft.read(back.under)!.receipt, 'r1.etr');
+    // What the keypad cannot have typed is left out, the rest kept.
+    final odd = jsonDecode(back.toJson()) as Map<String, Object?>;
+    odd['sum'] = {'field': 'amount', 'keys': '12 apples'};
+    odd['price'] = -3;
+    odd['under'] = 'words';
+    final read = ComposeDraft.read(jsonEncode(odd))!;
+    expect((read.sum, read.price, read.under), (null, null, null));
+    // One under it that no version could open is not kept either.
+    expect(
+      jsonDecode(ComposeDraft(entry, under: 'not json').toJson()),
+      isNot(contains('under')),
     );
   });
 
@@ -200,9 +233,11 @@ void main() {
         BusinessDate(2026, 10, 4): 32.0,
       });
       final form = ComposeForm(l, type: EntryType.expense)..setAmount(400);
-      drafts(l)[ComposeMode.expense] = ComposeDraft(form.build(), null, const [
-        ('amy', 200),
-      ], l.today);
+      drafts(l)[ComposeMode.expense] = ComposeDraft(
+        form.build(),
+        lent: const [('amy', 200)],
+        savedOn: l.today,
+      );
       l.accountCommands.updateAccount(
         l.account('amy').copyWith(archived: true),
       );

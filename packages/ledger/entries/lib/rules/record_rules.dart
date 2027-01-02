@@ -1,7 +1,7 @@
 import '../model/account_kind.dart';
 import '../model/capture.dart';
 import '../model/goal.dart';
-import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf;
+import 'entry_rules.dart' show maxAmountAnyCurrency, maxAmountOf, maxShares;
 import 'issues.dart';
 
 /// The highest yearly rate a loan is kept at, in hundredths of a
@@ -97,6 +97,10 @@ List<RecordIssue> accountShapeIssues({
     AmountTooLarge(_mostIn(currency)),
 ];
 
+/// Whether [price] can be one; none said is as good.
+bool _isPrice(double? price) =>
+    price == null || (price > 0 && price < double.infinity);
+
 /// The most an amount in [currency] may be, in its smallest unit; any
 /// currency's for none, as a record read back is checked.
 int _mostIn(String? currency) =>
@@ -160,9 +164,19 @@ List<RecordIssue> goalShapeIssues(Goal goal, {String? currency}) {
 /// Why a purchase read from outside the book cannot be kept to be booked:
 /// an amount of nothing, or more than an amount of [currency] may be (any
 /// currency's when none is given, as one read back is checked). One kept as
-/// the message it came in ([Capture.text]) has no amount yet.
+/// the message it came in ([Capture.text]) has no amount yet. A trade
+/// ([Capture.trade]) has to be a whole one, as an entry's is.
 List<RecordIssue> captureIssues(Capture capture, {String? currency}) => [
   if (capture.amount <= 0 && capture.text == null)
     const MissingAmount(trade: false),
   if (capture.amount > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
+  if (capture.trade case final trade?) ...[
+    if (trade.name.isEmpty && trade.code == null) const MissingHolding(),
+    if (trade.shares <= 0) const MissingShares(),
+    if (trade.shares > maxShares) const SharesTooLarge(maxShares),
+    if (trade.amount <= 0 || !_isPrice(trade.price))
+      const MissingAmount(trade: true),
+    if (trade.amount > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
+    if (trade.fee < 0 || trade.tax < 0) const NegativeCharge(),
+  ],
 ];

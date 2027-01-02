@@ -138,6 +138,28 @@ void main() {
       expect(ledger.captures.waiting, hasLength(2));
     });
 
+    test('writes several in the order they were spent, whatever the order '
+        'given, so a day lists the latest first', () {
+      Capture at(String id, int hour) =>
+          captureOf(id, amount: hour, at: DateTime.utc(2026, 12, 20, hour));
+      final heard = [at('noon', 12), at('night', 20), at('morning', 8)];
+      captures
+        ..hear(heard)
+        ..book([for (final c in heard) entryFor(c)]);
+      expect(
+        [for (final e in ledger.entries.inMonth(2026, 12)) e.amount],
+        [20, 12, 8],
+      );
+    });
+
+    test('keeps two of one moment in the order given', () {
+      final heard = [captureOf('a'), captureOf('b', amount: 30)];
+      captures
+        ..hear(heard)
+        ..book([for (final c in heard) entryFor(c)]);
+      expect([for (final e in ledger.entries.all) e.amount], [75, 30]);
+    });
+
     test('one with its entry in the book already is only marked', () {
       ledger.entryCommands.add(entryFor(of('a')));
       captures.book([entryFor(of('a'))]);

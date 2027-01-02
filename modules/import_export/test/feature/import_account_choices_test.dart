@@ -127,6 +127,54 @@ void main() {
     expect([for (final e in book.entries) e.account], ['w2', 'w2']);
   });
 
+  testWidgets('with amounts hidden, a line is told by its day and what it '
+      'was for', (tester) async {
+    const key = (name: '現金', currency: null, fileId: 'f');
+    const line = (day: '2026-10-01', amount: '12,500', what: '早餐店');
+    final accounts = [
+      Account('w1', '現金', AccountKind.cash, 0),
+      Account('w2', '現金', AccountKind.cash, 0),
+    ];
+    Future<void> show({required bool answered}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ImportAccountChoices(
+            asking: [
+              if (!answered)
+                (
+                  key: key,
+                  among: accounts,
+                  lines: 1,
+                  examples: const [line],
+                  several: false,
+                  latest: const {'w1': line},
+                  adding: const {},
+                  renamed: null,
+                  archived: false,
+                  learned: false,
+                  shared: false,
+                  lost: false,
+                  joins: false,
+                ),
+            ],
+            chosen: {if (answered) key: 'w1'},
+            examples: const {
+              key: [line],
+            },
+            accounts: accounts,
+            hidden: true,
+            onChoose: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    for (final answered in [false, true]) {
+      await show(answered: answered);
+      expect(find.textContaining('12,500'), findsNothing);
+      expect(find.textContaining('2026-10-01 早餐店'), findsWidgets);
+    }
+  });
+
   testWidgets('questions not enabled take no answer', (tester) async {
     const key = (name: '現金', currency: null, fileId: null);
     final accounts = [

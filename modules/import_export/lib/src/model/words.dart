@@ -140,6 +140,10 @@ String importEstimatedWords(FoundOn found, {required String oldBoard}) =>
     ? '$oldBoard；新台幣金額以今日匯率估算'
     : '新台幣金額以今日匯率估算';
 
+/// Under an imported trade whose 成交價 does not make its amount, which
+/// stays as the file writes it.
+final importPriceLeftWords = '${ExchangeColumn.price.name}和金額對不起來，沒有帶入';
+
 /// An amount of an imported line that is not one.
 const importAmountWords = '金額看不懂';
 
@@ -168,6 +172,11 @@ String importCurrencyWords(
 
 /// How a line left out for its account's currency begins: by the account.
 String _accountNamed(String account) => '帳戶「$account」';
+
+/// A line paid in instalments from [account], which is no card: the file
+/// does not say it is one.
+String importInstallmentsWords(String account) =>
+    '${_accountNamed(account)}不是信用卡，不能分期；先新增這張信用卡再匯入';
 
 /// Whether [problem], a line's reason to be left out, is that [account]
 /// cannot take it: then another account for the lines with none may.
@@ -302,10 +311,11 @@ const importMissingHomeWords =
 
 /// A refund's worth at home written not above zero (no [left]), or
 /// larger than what of its purchase's worth is not yet given back
-/// ([left]).
-String refundHomeWords(int? left) => switch (left) {
+/// ([left]), which is told in no figure while amounts are [hidden].
+String refundHomeWords(int? left, {bool hidden = false}) => switch (left) {
   null => '「$homeAmountColumn」要大於 0',
   <= 0 => '原支出的「$homeAmountColumn」已經全部退完',
+  _ when hidden => '「$homeAmountColumn」超過原支出還可退的金額',
   _ => '「$homeAmountColumn」超過原支出還可退的 ${groupDigits(left)}',
 };
 
@@ -363,6 +373,12 @@ abstract final class ImportLineWords {
 
   /// A transfer with no 轉入帳戶.
   static const transferInto = '轉帳要填轉入帳戶';
+
+  /// A repayment whose 還款期數 is no count.
+  static final loanPeriod = '${ExchangeColumn.loanPeriod.name}看不懂';
+
+  /// A trade whose 成交價 is no number.
+  static final price = '${ExchangeColumn.price.name}看不懂';
 
   /// A trade with no stock code.
   static const code = '投資要填股票代號';

@@ -44,37 +44,40 @@ String endSentence(String sentence) =>
 
 /// Why [error] stopped a step, in words a person can act on; null when
 /// it is not such an error, but a fault of the phone, its storage or the
-/// app, which only [failureNote] tells.
-String? actionableProblem(Object error) => switch (error) {
-  KeepFailed(cause: DataSourceException(cause: RowSetAside())) ||
-  DataSourceException(cause: RowSetAside()) => '沒有存下：會蓋掉一筆讀不出來的資料',
-  DataSourceException() || KeepFailed() => '帳本無法寫入，請重新打開 App 再試',
-  ReloadFailed() => '畫面可能不是最新的，請重新打開 App',
-  RecordRefused(:final first) => validationMessage(first),
-  StayedInTrash(:final count) => stayedInTrashNote(count),
-  GoneForGood(:final count, :final also?) =>
-    '${endSentence(goneForGoodNote(count))}'
-        '${actionableProblem(also) ?? failureNote('其他的沒有復原')}',
-  GoneForGood(:final count) => goneForGoodNote(count),
-  StayedInBook(:final count, :final marks) => stayedInBookNote(
-    count,
-    marks: marks,
-  ),
-  NameTaken() => '這個分類名稱已經有了，或不能使用',
-  MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
-  MoneyException() => '請輸入有效的金額',
-  PlatformException(code: 'busy') => '上一個檔案還在處理，請稍候再試',
-  // The web preview's saving of a file: it makes none, and says so rather
-  // than seeming to do nothing.
-  PlatformException(code: 'preview-keeps-no-files') =>
-    '網頁預覽不會產生檔案，請在 Android 版試用',
-  _ => null,
-};
+/// app, which only [failureNote] tells. A refusal tells the book's
+/// [figures] as [validationMessage] does.
+String? actionableProblem(Object error, {bool figures = false}) =>
+    switch (error) {
+      KeepFailed(cause: DataSourceException(cause: RowSetAside())) ||
+      DataSourceException(cause: RowSetAside()) => '沒有存下：會蓋掉一筆讀不出來的資料',
+      DataSourceException() || KeepFailed() => '帳本無法寫入，請重新打開 App 再試',
+      ReloadFailed() => '畫面可能不是最新的，請重新打開 App',
+      RecordRefused(:final first) => validationMessage(first, figures: figures),
+      StayedInTrash(:final count) => stayedInTrashNote(count),
+      GoneForGood(:final count, :final also?) =>
+        '${endSentence(goneForGoodNote(count))}'
+            '${actionableProblem(also) ?? failureNote('其他的沒有復原')}',
+      GoneForGood(:final count) => goneForGoodNote(count),
+      StayedInBook(:final count, :final marks) => stayedInBookNote(
+        count,
+        marks: marks,
+      ),
+      NameTaken() => '這個分類名稱已經有了，或不能使用',
+      MoneyException(code: MoneyError.precision) => '金額的小數位數太多',
+      MoneyException() => '請輸入有效的金額',
+      PlatformException(code: 'busy') => '上一個檔案還在處理，請稍候再試',
+      // The web preview's saving of a file: it makes none, and says so rather
+      // than seeming to do nothing.
+      PlatformException(code: 'preview-keeps-no-files') =>
+        '網頁預覽不會產生檔案，請在 Android 版試用',
+      _ => null,
+    };
 
 /// Why a command was refused or a step failed, as a sentence of its own:
-/// what to do, or that it was not done and where the details are.
-String describeProblem(Object error) =>
-    actionableProblem(error) ?? failureNote('沒有完成這個動作');
+/// what to do, or that it was not done and where the details are; the
+/// book's [figures] in it as [validationMessage] tells them.
+String describeProblem(Object error, {bool figures = false}) =>
+    actionableProblem(error, figures: figures) ?? failureNote('沒有完成這個動作');
 
 /// [what] did not happen because of [error], in one line: `what：` and
 /// what to do when the person can act on it, otherwise [failureNote].

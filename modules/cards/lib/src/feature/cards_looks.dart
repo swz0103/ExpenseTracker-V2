@@ -5,14 +5,15 @@ import 'package:ledger_entries/model.dart' show Entry;
 import 'package:shell/book.dart';
 
 /// What the app draws and asks for on a card's page: a category's icon,
-/// an account's action tile, a row of an entry, the words of where a
-/// statement stands (the one look 帳戶 and the overview show too),
+/// an account's action tile, a row of an entry, the heading of a day, the
+/// words of where a statement stands (the one look 帳戶 and the overview show too),
 /// the day picker, how a refusal is told, and the account's form.
 final class CardsLooks {
   const CardsLooks({
     required this.glyphOf,
     required this.action,
     required this.entryRow,
+    required this.dayHeading,
     required this.billWords,
     required this.pickDate,
     required this.refusalShown,
@@ -42,6 +43,10 @@ final class CardsLooks {
     required ({bool above, bool below}) line,
   })
   entryRow;
+
+  /// The heading over the entries of `day`, its month written too, and
+  /// its year when that is not `today`'s.
+  final Widget Function(DateTime day, {required DateTime today}) dayHeading;
 
   /// Where a statement stands, in words, with the day it is put off to
   /// when its due day is a day off.

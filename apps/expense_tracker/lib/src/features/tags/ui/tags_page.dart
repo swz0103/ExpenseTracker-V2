@@ -14,6 +14,7 @@ import 'package:design/search_box.dart';
 
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/tags_messages.dart';
+import '../../../core/navigation/back_first.dart';
 import '../../../core/navigation/nav.dart';
 import '../model/merchant_ranks.dart';
 import '../model/name_search.dart';
@@ -121,6 +122,14 @@ class _TagsPageState extends State<TagsPage> {
 
   @override
   Widget build(BuildContext context) {
+    return BackFirst(
+      steps: widget.nav.backSteps,
+      onBack: _searching ? _toggleSearch : null,
+      child: _listed(),
+    );
+  }
+
+  Widget _listed() {
     return ListenableBuilder(
       // Tags and merchants of the entries, categories' colours.
       listenable: ledger.watch(const {Topic.entries, Topic.categories}),

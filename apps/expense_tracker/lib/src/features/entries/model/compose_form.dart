@@ -174,14 +174,15 @@ final class ComposeForm {
   int? received;
 
   /// The 二代健保 premium withheld from a cash dividend, as typed; null
-  /// works it out from the amount and day.
+  /// works it out from the amount and day, where they tell it
+  /// ([TradeFields.premiumKnown]).
   int? premium;
   var installments = 0;
   var average = false;
 
-  /// A sale that is a day trade (當日沖銷), as the entry being changed
-  /// was kept: no field shows it yet, but it is kept, and its tax
-  /// suggested at the day-trade rate.
+  /// A sale chosen to be a day trade (當日沖銷), or kept as one by the
+  /// entry being changed; it is one while it can be
+  /// ([TradeFields.dayTraded]).
   var dayTrade = false;
   var splitShares = false;
 
@@ -383,7 +384,8 @@ final class ComposeForm {
     amount = value;
     home = null;
     received = null;
-    premium = null;
+    // One taken from the notice does not follow from the amount: it stays.
+    if (premiumKnown) premium = null;
     if (trading && shares > 0) price = value / shares;
   }
 
@@ -432,6 +434,10 @@ final class ComposeForm {
   String get currency => ledger.account(account).currency;
   String get toCurrency => ledger.account(to).currency;
 
+  /// A trade's price typed before its shares, which the entry made cannot
+  /// hold: it has only what the two come to. Null when there is none.
+  double? get loosePrice => trading && shares == 0 && price > 0 ? price : null;
+
   /// Spending or income in a foreign-currency account, which also needs
   /// its worth in NT$.
   bool get foreign =>
@@ -442,14 +448,21 @@ final class ComposeForm {
   bool get crossing => type == EntryType.transfer && currency != toCurrency;
 
   /// The premium withheld from the cash dividend being written, the
-  /// shares given beside it (配股) counted at par.
+  /// shares given beside it (配股) counted at par; none until typed where
+  /// only the notice tells it.
   int get withheld =>
       premium ??
-      dividendPremium(
-        amount,
-        date,
-        stockShares: shareChange && !reduce && !splitShares ? shares : 0,
-      );
+      (premiumKnown
+          ? dividendPremium(
+              amount,
+              date,
+              stockShares: shareChange && !reduce && !splitShares ? shares : 0,
+            )
+          : 0);
+
+  /// Whether what the book holds is told in figures: not while amounts
+  /// are hidden.
+  bool get figures => !ledger.amounts.hidden;
 
   /// Why the entry cannot be kept yet; null when it can: the ledger's
   /// write rules, which the save asks again, on the entry as it stands
@@ -462,17 +475,17 @@ final class ComposeForm {
       build(wholeSplit: true),
       replacing: editing,
     );
-    if (found != null) return validationMessage(found);
+    if (found != null) return validationMessage(found, figures: figures);
     return prepayProblem ?? _refundsProblem(build());
   }
 
   /// Why the refunds of the spending being changed cannot follow [e],
   /// as the save asks again; null when they can.
-  String? _refundsProblem(Entry e) =>
-      switch (ledger.entryQueryService.refundsAfter(e)) {
-        RefundsRefused(:final issue) => validationMessage(issue),
-        RefundsCarried() => null,
-      };
+  String? _refundsProblem(Entry e) => switch (ledger.entryQueryService
+      .refundsAfter(e)) {
+    RefundsRefused(:final issue) => validationMessage(issue, figures: figures),
+    RefundsCarried() => null,
+  };
 
   /// What [warning] and [saleCost] were last worked out for, and what
   /// they came to (compose_form_trade.dart).
@@ -490,7 +503,7 @@ final class ComposeForm {
     for (final e in buildAll()) {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
-      if (found != null) return validationMessage(found);
+      if (found != null) return validationMessage(found, figures: figures);
       if (_refundsProblem(e) case final said?) return said;
     }
     return null;

@@ -93,6 +93,7 @@ final class Import {
     this.categories = const [],
     this.problems = const [],
     this.estimated = const {},
+    this.unpriced = const {},
     this.signs = SpendingSigns.none,
     this.negativeSpending = false,
     this.doubtful = const {},
@@ -169,6 +170,7 @@ final class Import {
       categories: categories,
       problems: problems,
       estimated: estimated,
+      unpriced: unpriced,
       signs: signs,
       negativeSpending: negativeSpending,
       untyped: untyped,
@@ -232,15 +234,16 @@ final class Import {
   /// to remove one by one after.
   bool get addsMany => accounts.length + categories.length >= manyAddedAtLeast;
 
-  /// Whether 匯入 would change the book: an entry to add, or a purchase
-  /// to mark as booked from a line.
-  bool get addsAnything => entries.isNotEmpty || marking.isNotEmpty;
-
   /// The entries, by id, whose worth at home is an estimate at today's
   /// rate, as their row says ([importEstimatedWords]): how
   /// the rate was found, no board of their day or a recent day before it
   /// being kept.
   final Map<String, FoundOn> estimated;
+
+  /// The trades, by id, whose 成交價 in the file does not make their
+  /// amount, as their row says ([importPriceLeftWords]): the amount stays
+  /// as written and the price is left out.
+  final Set<String> unpriced;
 
   /// Why each line was left out, such as 「第 3 行：日期看不懂」, as
   /// 略過 N 行 lists them.
@@ -347,6 +350,10 @@ final class Import {
       ],
       problems: problems,
       estimated: {for (final e in chosen) e.id: ?estimated[e.id]},
+      unpriced: {
+        for (final e in chosen)
+          if (unpriced.contains(e.id)) e.id,
+      },
       signs: signs,
       negativeSpending: negativeSpending,
       untyped: untyped,

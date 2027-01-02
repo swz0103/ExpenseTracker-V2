@@ -94,7 +94,7 @@ extension Building on ComposeForm {
       refundOf: refunded?.id ?? editing?.refundOf,
       installments: onCard ? installments : 0,
       average: kind == EntryType.sell && average,
-      dayTrade: kind == EntryType.sell && dayTrade,
+      dayTrade: dayTraded,
       split: stock && splitShares && !reducing,
       home: foreign ? homeValue : null,
       received: backAcross ? (across == null ? null : amount) : across,

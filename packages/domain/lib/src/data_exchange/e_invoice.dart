@@ -1,3 +1,5 @@
+import 'dart:convert' show LineSplitter;
+
 import 'package:core/foundation_values.dart';
 import 'package:core/money/typed_text.dart' show plainText;
 
@@ -89,10 +91,19 @@ typedef EInvoiceFile = ({
 /// consumption CSV, which has a 發票號碼 column ([readEInvoices]), or a
 /// carrier's M and D lines ([readInvoiceLines], [latest] the last day an
 /// invoice may be dated). The one reader of e-invoice files.
-EInvoiceFile readInvoiceFile(String text, {BusinessDate? latest}) =>
-    text.contains(_numberColumn)
-    ? readEInvoices(text)
-    : readInvoiceLines(text, latest: latest);
+///
+/// The file the ministry mails names its columns too, 發票號碼 among them,
+/// so the first line with that name tells which it is: a carrier's is cut
+/// by bars.
+EInvoiceFile readInvoiceFile(String text, {BusinessDate? latest}) {
+  final naming = const LineSplitter()
+      .convert(text)
+      .where((line) => line.contains(_numberColumn))
+      .firstOrNull;
+  return naming == null || naming.contains('|')
+      ? readInvoiceLines(text, latest: latest)
+      : readEInvoices(text);
+}
 
 /// [readInvoiceFile], or null for a file it cannot read at all (a
 /// consumption CSV whose quotes are broken): an expected failure of a

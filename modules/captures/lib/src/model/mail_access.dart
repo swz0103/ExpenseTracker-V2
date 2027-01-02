@@ -1,6 +1,8 @@
-/// Whether the bills of the person's card open (信用卡帳單).
-enum BillLock {
-  /// No password was given for them: none is read.
+/// Whether the files of one kind of mail open, which only the person's
+/// password does: the bills of their card (信用卡帳單), or a broker's
+/// statements (證券對帳單), each with a password of its own.
+enum MailLock {
+  /// There is no password for them: none is read.
   shut,
 
   /// The one given did not open the last, and is not kept.
@@ -45,7 +47,7 @@ abstract interface class MailAccess {
   Future<void> disconnect();
 
   /// Whether the bills of the person's card open.
-  BillLock get bill;
+  MailLock get bill;
 
   /// What the bill last read held; null while none was read since the
   /// password was given.
@@ -55,6 +57,25 @@ abstract interface class MailAccess {
   /// null reads none any more, and lets go of the password. One that does
   /// not open it is told as [bill], not thrown.
   Future<void> openBills(String? password);
+
+  /// Whether the person has their broker's statements read, which is off
+  /// until they turn it on ([openTrades]).
+  bool get tradesOn;
+
+  /// Whether those open.
+  MailLock get trades;
+
+  /// How many trades in shares were read since their password was given;
+  /// null while no statement was.
+  int? get tradesFound;
+
+  /// As [openBills], for the broker's statements: [password] turns their
+  /// reading on, null turns it off.
+  Future<void> openTrades(String? password);
+
+  /// [openTrades] with what the bills open with, for who says it is the
+  /// same: it is never tried unasked. Nothing while there is none.
+  Future<void> openTradesAsBills();
 
   /// Has [listener] told of each change, until it is removed.
   void addListener(void Function() listener);
@@ -81,13 +102,28 @@ final class NoMail implements MailAccess {
   bool get stuck => false;
 
   @override
-  BillLock get bill => BillLock.shut;
+  MailLock get bill => MailLock.shut;
 
   @override
   BillFound? get billFound => null;
 
   @override
   Future<void> openBills(String? password) async {}
+
+  @override
+  bool get tradesOn => false;
+
+  @override
+  MailLock get trades => MailLock.shut;
+
+  @override
+  int? get tradesFound => null;
+
+  @override
+  Future<void> openTrades(String? password) async {}
+
+  @override
+  Future<void> openTradesAsBills() async {}
 
   @override
   Future<void> connect() async {}

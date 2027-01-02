@@ -1,4 +1,5 @@
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/feedback.dart';
 import 'package:design/glyphs.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,7 @@ final class CapturesLooks {
     required this.cardLook,
     required this.pickCard,
     required this.pickPayer,
+    required this.pickStock,
     required this.refusalShown,
   });
 
@@ -76,6 +78,15 @@ final class CapturesLooks {
     required List<CaptureCard> among,
   })
   pickPayer;
+
+  /// Asks which stock it is that a statement calls `title`: its code, or
+  /// null when closed.
+  final Future<String?> Function(
+    BuildContext context,
+    PageContext page, {
+    required String title,
+  })
+  pickStock;
 
   /// Runs `command`; when the book refuses it, says why and returns
   /// false.
@@ -113,9 +124,17 @@ final class CapturesScope {
   /// [value] as it is written, dots while amounts are hidden.
   String money(int value) => shownAmount(value, hidden: _hidden);
 
+  /// What is written of a trade in shares, dots while amounts are hidden.
+  Shown get shown => Shown(_hidden);
+
   /// [value] spent as a screen reader says it.
   String spoken(int value) =>
       spokenAmount(value, sense: AmountSense.spending, hidden: _hidden);
+
+  /// A message that could not be read as it is written, and as a screen
+  /// reader says it: no figure of it while amounts are hidden.
+  String message(String text) => Shown(_hidden).othersWords(text);
+  String spokenMessage(String text) => Shown(_hidden).spokenOthersWords(text);
 
   /// Tells when what the pages show changes.
   Listenable get changes => Listenable.merge([

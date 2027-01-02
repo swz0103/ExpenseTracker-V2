@@ -1102,16 +1102,103 @@ void main() {
 
     test('改分類 carries the category to the refunds', () {
       final l = refunded(split: false);
-      expect(l.entryCommands.recategorize([l.entries.byId('p')!], '交通'), 1);
+      final done = l.entryCommands.recategorize([l.entries.byId('p')!], '交通');
+      expect(done.changed, 1);
       expect(l.entries.byId('r')!.category, '交通');
       expect(october(l), {'交通': 20});
+      done.undo();
+      expect(l.entries.byId('r')!.category, '飲食');
+      expect(october(l), {'飲食': 20});
     });
 
     test('移到帳戶 moves refunded spending and its refund', () {
       final l = refunded(paid: 'bank', split: false);
-      expect(l.entryCommands.moveToAccount([l.entries.byId('p')!], 'bank2'), 1);
+      final done = l.entryCommands.moveToAccount([
+        l.entries.byId('p')!,
+      ], 'bank2');
+      expect(done.changed, 1);
       expect(l.entries.byId('r')!.account, 'bank2');
       expect(l.balanceService.balance('bank'), 100000);
+      done.undo();
+      expect(l.entries.byId('r')!.account, 'bank');
+      expect(l.balanceService.balance('bank'), 99980);
+      expect(l.balanceService.balance('bank2'), 100000);
+    });
+
+    group('復原 of a change to those picked', () {
+      test('leaves one changed again since, and its refund with it', () {
+        final l = refunded(paid: 'bank', split: false);
+        final p = l.entries.byId('p')!;
+        final done = l.entryCommands.recategorize([p], '交通');
+        final noted = l.entries.byId('p')!.withLabels(merchant: '改過');
+        l.entryCommands.replace(noted);
+        done.undo();
+        expect(l.entries.byId('p')!.merchant, '改過');
+        expect(l.entries.byId('p')!.category, '交通');
+        expect(l.entries.byId('r')!.category, '交通');
+      });
+
+      test('takes a refund written since along with its spending', () {
+        final l = refunded(paid: 'bank', split: false);
+        l.entryCommands.remove('r');
+        final done = l.entryCommands.recategorize([l.entries.byId('p')!], '交通');
+        l.entryCommands.add(
+          Entry(
+            id: 'r2',
+            date: DateTime.utc(2026, 10, 4),
+            type: EntryType.income,
+            amount: 30,
+            account: 'bank',
+            category: '交通',
+            tags: const ['a'],
+            refundOf: 'p',
+          ),
+        );
+        done.undo();
+        expect(l.entries.byId('r2')!.category, '飲食');
+        expect(october(l), {'飲食': 70});
+      });
+
+      test('goes by what the category is called by then', () {
+        final l = refunded(paid: 'bank', split: false);
+        final done = l.entryCommands.recategorize([l.entries.byId('p')!], '交通');
+        l.categoryCommands.updateCategory(
+          '飲食',
+          l.categories.byName('飲食').copyWith(name: '吃的'),
+        );
+        done.undo();
+        expect(l.entries.byId('p')!.category, '吃的');
+        expect(l.entries.byId('r')!.category, '吃的');
+      });
+
+      test('puts nothing on an account gone since', () {
+        final l = refunded(paid: 'bank', split: false);
+        final done = l.entryCommands.moveToAccount([
+          l.entries.byId('p')!,
+        ], 'bank2');
+        l.accountCommands.removeAccount('bank');
+        expect(l.accounts.byId('bank'), isNull);
+        done.undo();
+        expect(l.entries.byId('p')!.account, 'bank2');
+        expect(l.entries.byId('r')!.account, 'bank2');
+      });
+
+      test('is kept as one change, and nothing is when none was made', () {
+        final l = refunded(paid: 'bank', split: false);
+        var told = 0;
+        l.watch(const {Topic.entries}).addListener(() => told++);
+        final none = l.entryCommands.recategorize([l.entries.byId('p')!], '飲食');
+        expect(none.changed, 0);
+        none.undo();
+        expect(told, 0);
+        final done = l.entryCommands.recategorize([l.entries.byId('p')!], '交通');
+        expect(told, 1);
+        done.undo();
+        expect(told, 2);
+        // Meant to run once; again, it finds nothing as the change left it.
+        done.undo();
+        expect(told, 2);
+      });
     });
 
     test('an account none of the picked can go to is not offered', () {
@@ -1129,7 +1216,7 @@ void main() {
         final moved = l.entryCommands.moveToAccount([
           l.entries.byId('p')!,
         ], a.id);
-        expect(moved > 0, offered, reason: '$before to ${a.id}');
+        expect(moved.changed > 0, offered, reason: '$before to ${a.id}');
       }
     });
   });

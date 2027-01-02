@@ -19,8 +19,10 @@ const defaultBrokerDiscount = 6000;
 /// `.TW` or `.TWO` ending.
 String tidyCode(String code) => tidyStockCode(code);
 
-/// Whether the exchanges quote [code], so its closing price can be fetched.
-bool quotable(String code) => isTaiwanSymbol(code);
+/// Whether the exchanges quote [code] in NT$, so its closing price can be
+/// fetched.
+bool quotable(String code) =>
+    isTaiwanSymbol(code) && !quotedInForeignCurrency(code);
 
 /// Suggested charges for the composer, from the ledger's own Taiwan rules
 /// (`TaiwanTradeCharges`, `TaiwanRates`), so what it suggests is what the
@@ -78,6 +80,12 @@ int saleTax(
   }
 }
 
+/// Whether a sale of [code] the day it was bought pays another tax
+/// ([saleTax]): a company's shares alone; anything else pays its own
+/// either way.
+bool dayTradeTaxed(String code) =>
+    instrumentKindOf(code) == InstrumentKind.stock;
+
 /// The NHI supplementary premium (二代健保) withheld from a cash dividend
 /// of [gross] paid on [paidOn], with [stockShares] given beside it (配股):
 /// 2.11% once one payment reaches NT$20,000. Shares given count at their
@@ -95,6 +103,25 @@ int dividendPremium(int gross, DateTime paidOn, {int stockShares = 0}) {
     return 0;
   }
 }
+
+/// Whether the premium on a dividend of [code] follows from its amount
+/// ([dividendPremium]): for a company's own shares, and for the interest of
+/// its convertible bonds, asked at the same rate and threshold. What an ETF
+/// pays out is part dividends, part interest, gains and the investors' own
+/// money (收益平準金); the premium is asked of the first two, each on its
+/// own, and the shares of each are for the 收益分配通知書 to say. So are a
+/// depositary receipt's and an ETN's, which are no dividends of a Taiwan
+/// company.
+///
+/// Last checked: 2027-01-02. Next check: 2027-12-01.
+///
+/// Sources: 健保署「二代健保補充保險費-常見Q&A」 Q1 for what is asked, and
+/// 臺灣證券交易所 ETF e添富, the notice of 0056 of 2026-10-20 (dividends
+/// 17.97%, gains 82.03%). Retrieved: 2027-01-02.
+bool premiumFollowsAmount(String code) => switch (instrumentKindOf(code)) {
+  InstrumentKind.stock || InstrumentKind.convertibleBond => true,
+  _ => false,
+};
 
 /// The par value of one share given as a stock dividend, in NT$: what
 /// the NHI counts it at ([dividendPremium]).

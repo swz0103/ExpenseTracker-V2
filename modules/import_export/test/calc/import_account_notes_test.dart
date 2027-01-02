@@ -32,6 +32,22 @@ void main() {
     expect(foreign.closingDay, isNull);
   });
 
+  test('an account added is of the kind the file says, whatever its name '
+      'says', () {
+    final card = addedAccount('c', 'CUBE', null, kind: AccountKind.card);
+    expect(card.kind, AccountKind.card);
+    expect((card.closingDay, card.dueDay), isNot((null, null)));
+    expect(
+      addedAccount('d', '現金卡債', null, kind: AccountKind.loan).kind,
+      AccountKind.loan,
+    );
+    // A card in another currency still is none.
+    expect(
+      addedAccount('e', 'CUBE', 'USD', kind: AccountKind.card).kind,
+      AccountKind.bank,
+    );
+  });
+
   test('NT\$ written or not is one question', () {
     expect(keyedCurrency(homeCode), isNull);
     expect(keyedCurrency(null), isNull);

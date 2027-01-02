@@ -22,17 +22,18 @@ typedef DailyRow = ({
 ///
 /// One page for each of [pages], the headings on every one; [days] are
 /// what the table over the first says, one a line, and [dayOver] what it
-/// calls them.
+/// calls them, each with the day of [settles] it is settled on.
 Uint8List dailyStatementPdf(
   List<List<DailyRow>> pages, {
   List<String> days = const ['2025/03/12'],
   String dayOver = '成交日期',
+  List<String> settles = const ['2025/03/14'],
   String? password = 'A123456789',
 }) => writtenPdf(
   [
     for (final (i, rows) in pages.indexed)
       [
-        if (i == 0) ..._dayTable(dayOver, days),
+        if (i == 0) ..._dayTable(dayOver, days, settles),
         ..._headings,
         for (final (r, row) in rows.indexed) ..._row(row, _first - 50.0 * r),
         if (i == pages.length - 1) ..._sums(_first - 50.0 * rows.length),
@@ -45,7 +46,11 @@ Uint8List dailyStatementPdf(
 /// How high the first trade's figures stand.
 const _first = 425.0;
 
-List<Drawn> _dayTable(String dayOver, List<String> days) => [
+List<Drawn> _dayTable(
+  String dayOver,
+  List<String> days,
+  List<String> settles,
+) => [
   _at(619, 592, '客戶淨收(+)/付(-)金額'),
   _at(83, 585, dayOver),
   _at(240, 585, '交割日期'),
@@ -55,7 +60,7 @@ List<Drawn> _dayTable(String dayOver, List<String> days) => [
   for (final (i, day) in days.indexed) ...[
     _at(633, 564 - 24.0 * i, '-1,000'),
     _at(83, 557 - 24.0 * i, day),
-    _at(240, 557 - 24.0 * i, '2025/03/14'),
+    if (i < settles.length) _at(240, 557 - 24.0 * i, settles[i]),
     _at(362, 557 - 24.0 * i, '0'),
     _at(450, 557 - 24.0 * i, '0'),
     _at(633, 550 - 24.0 * i, '+0'),

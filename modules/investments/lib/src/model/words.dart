@@ -39,6 +39,10 @@ abstract final class InvestWords {
   static const realizedHead = '已實現';
   static const yearly = '年化';
   static const tooLittle = '資料不足';
+
+  /// Under 年化 when the shares were bought too short a time ago for a
+  /// yearly rate to mean anything.
+  static const tooShort = '期間太短';
   static const withDividends = '含股息';
 
   /// Under 年化 when stocks held from before the book began are left out:
@@ -83,6 +87,11 @@ abstract final class InvestWords {
   /// Where a holding's price stands.
   static const noClose = '尚無收盤價，以成本估算';
   static String closeOn(String day) => '$day 收盤';
+
+  /// The same of an ETF quoted in a foreign currency, and what its price
+  /// typed by hand is.
+  static const foreignClose = '以外幣交易，不抓股價，以成本估算';
+  static const foreignPriceWhy = '輸入換算成新台幣的價格，之後不會自動更新';
 
   /// A price typed by hand, and the day it is for (the third layer).
   static String typedOn(String day) => '手動 · $day';
@@ -136,6 +145,12 @@ abstract final class ChartWords {
   /// the holding's price is another, such as one typed by hand.
   static const lastClose = '最後收盤';
   static const endsAtLastClose = '線到$lastClose';
+
+  /// A split the prices tell of and the book does not, asked about, and
+  /// what writes it: 2025/8/25 起 1 股變 4 股？帳上的股數還沒跟著變.
+  static String unsaidSplit(String day, String into) =>
+      '$day 起 1 股變 $into 股？帳上的股數還沒跟著變';
+  static const saySplit = '補上${PastWords.split}';
 
   /// A buy under the finger: 買進 1,000 股.
   static String bought(String shares) => '${InvestWords.buy} $shares 股';
@@ -378,7 +393,7 @@ abstract final class PastWords {
   static String found(String files) => '$files檔案，讀到';
   static const allAgree = '都跟淨收付對得起來';
   static String disagree(String count) => '$count金額對不起來，先沒勾';
-  static const disagrees = '金額對不起來';
+  static const disagrees = Words.figuresDiffer;
   static String unread(String count) => '另有 $count看不懂，沒有列出';
   static String traded(String day, String kind, String shares, String price) =>
       '$day $kind $shares 股 · $price';
@@ -392,9 +407,9 @@ abstract final class PastWords {
   }) =>
       '${sell ? '已扣' : '含'}'
       '${[if (fee != null) '${Words.fee} $fee', if (tax != null) '交易稅 $tax'].join('、')}';
-  static const unknownStock = '點這裡選是哪一檔';
-  static const known = '帳本裡已經有了';
-  static const nothingNew = '對帳單裡沒有交易';
+  static const unknownStock = Words.whichStock;
+  static const known = Words.inBook;
+  static const nothingNew = Words.noTrades;
   static String addTicked(String count) => '加入 $count';
 
   /// A statement that is locked.
@@ -427,11 +442,15 @@ abstract final class PastWords {
 /// shown.
 abstract final class StatementWords {
   // Exception to shared words: a statement's own words, as brokers write them.
-  static const day = [...tradeDay, '日期', '交割日期'];
+  static const day = [...tradeDay, '日期', ...settledDay];
 
   /// The day of a trade and no other: what may head, over a table that
   /// does not say it, the day of every trade in it.
   static const tradeDay = ['交易日期', '成交日期', '交易日', '成交日'];
+
+  /// The day it is paid on, which stands for that of the trade only where
+  /// a statement says no other.
+  static const settledDay = ['交割日期'];
   static const kind = [
     'CD', '買賣別', '買賣', '交易別', '交易類別', '交易種類', '類別', //
     '種類', '買/賣', '委託類別',
@@ -457,11 +476,12 @@ abstract final class StatementWords {
   ];
 
   /// In the kind of a trade: a buy (集買), a sale (集賣), one bought and sold
-  /// on one day (現沖), and shares borrowed (券賣).
+  /// on one day (現沖), shares borrowed (券賣), and money lent (資買).
   static const buys = '買';
   static const sells = '賣';
   static const sameDay = '沖';
   static const borrowed = '券';
+  static const lent = '資';
 
   /// What stands where a trade's kind would is a sum's name: 買進總計：.
   static const sum = '計|[:：]\$';

@@ -12,6 +12,8 @@
   "lottery": 100,
   "rates": 100,
   "captures": 100,
+  "imports": 100,
+  "mail": 100,
   "loans": 100,
   "recurring": 100,
   "reminders": 100,

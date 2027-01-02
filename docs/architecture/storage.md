@@ -6,7 +6,7 @@
 
 | 資料 | 放在 | 隨備份走 |
 | --- | --- | --- |
-| 紀錄、帳戶、分類、預算、定期項目、存錢目標、讀到的刷卡、行情 | 帳本 `ledger.db`（SQLCipher），一筆一列 JSON，依「架」（shelf）分開 | 是 |
+| 紀錄、帳戶、分類、預算、定期交易、存錢目標、讀到的刷卡、行情 | 帳本 `ledger.db`（SQLCipher），一筆一列 JSON，依「架」（shelf）分開 | 是 |
 | 帳本自己的設定：券商折扣與最低手續費 `broker`、股票簡稱 `stockNames`、自動修正過什麼 `autoFixes` | 帳本的 `setting` 架 | 是 |
 | 收據照片 | `receipts/`，用帳本的金鑰逐張加密 | 是 |
 | 走勢圖讀過的月份 | `prices.sealed`，用帳本的金鑰封存；金鑰不符就刪掉重抓 | 否 |
@@ -42,11 +42,13 @@
 | 匯率 | Frankfurter 整理的各國央行每日匯率，抓不到時用期交所每日外幣參考匯率。只有一個中間價，適合估值；實際換匯照自己記的金額 |
 | 「匯率」頁的即時匯率 | 即匯站 RTER.info 的全球即時匯率（CC BY-SA 3.0 台灣，畫面上標示出處），抓不到時用上一列的。只給人看，不進帳本 |
 | 休市日 | 證交所每年公布的休市表 |
-| ETF 的分割 | 證交所「ETF 分割（反分割）恢復買賣參考價格」，抄成 `packages/domain` 的 `taiwan_splits.dart`；發版前對一次有沒有新的 |
+| ETF 的分割 | 證交所「ETF 分割（反分割）恢復買賣參考價格」，抄成 `packages/domain` 的 `taiwan_splits.dart`；[到期時再核對](../development.md#內建的表) |
+| 個股變更面額 | 櫃買中心「變更股票面額恢復買賣參考價格」，抄在同一個檔案。上市的還沒抄，靠走勢圖的收盤價看出來再問 |
 | 發票中獎號碼 | 財政部的中獎號碼檔 |
 
 - 來源怎麼讀、什麼時候重試在 [market](../../infrastructure/market/README.md)；抓來後比對、寫進行情列的是 `MarketSync`（`core/ledger/persistence/market_sync.dart`）。
 - 「最後一個交易日」照 `AppHolidays` 的休市表算，App、手機裡留著的清單（`market_cache_adapter.dart`）與背景工作（`MarketWorker.kt`）用同一個規則：清單是最後一個交易日的就一直用到下次收盤，比較舊的一小時後再下載。
+- 以外幣交易的 ETF（代號第六碼是 C、K、M、S、V，`quotedInForeignCurrency`）不抓收盤價，也沒有走勢圖：價格不是新台幣，App 不換算它。以成本估算，可以自己輸入新台幣的價格。以前抓到的當作沒有。
 - 臺灣銀行的牌價對程式回驗證頁，不繞過它，所以不用。
 - 每次請求帶了什麼、不帶什麼寫在[隱私權政策](../privacy.md#哪些功能會連網送出什麼)。
 

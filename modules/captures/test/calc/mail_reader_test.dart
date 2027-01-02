@@ -17,11 +17,13 @@ void main() {
     Mail mail, {
     CapturesBook? book,
     String? password,
+    TradesReader? trades,
   }) => reader
       .read(mail, (
         noteOf: (items, number) => [...items, '發票 $number'].join(' '),
         inflate: zlib.decode,
-        billPassword: password,
+        password: password,
+        readTrades: trades ?? (_) => null,
       ))
       ?.newIn(book ?? FakeBook());
   List<Capture> purchasesIn(Mail mail) => readBy(reader, mail)!;
@@ -361,7 +363,8 @@ void main() {
         final read = bank.read(billMail(file), (
           noteOf: (items, number) => number,
           inflate: zlib.decode,
-          billPassword: 'A123456789',
+          password: 'A123456789',
+          readTrades: (_) => null,
         ));
         expect(read!.unlocked, unlocked);
       }
@@ -386,12 +389,13 @@ void main() {
       expect(reader.reads(billMail(const [])), isFalse);
       expect(bank.reads(cathayMail([])), isFalse);
       expect((bank.file, bank.locked), ('.pdf', true));
+      // What it has again is of them: none that reads purchases is after it.
       expect(
         [
           for (final other in MailReader.values)
             if (other.locked) other,
         ],
-        [MailReader.values.last],
+        [bank, MailReader.cathayTrades],
       );
       expect(
         bank.before + const Duration(days: 7),
@@ -400,9 +404,187 @@ void main() {
     });
   });
 
+  group("國泰綜合證券's statement of a day", () {
+    const broker = MailReader.cathayTrades;
+    final opens = billPdf([
+      [(40, 700, '對帳單', 50)],
+    ]);
+
+    Mail statementMail({
+      List<int>? file,
+      bool verified = true,
+      String subject = '國泰綜合證券日對帳單 示範客戶',
+    }) => Mail(
+      id: 't1',
+      from: 'e-notification@ebill1.cathaysec.com.tw',
+      verified: verified,
+      at: DateTime.utc(2026, 12, 18, 19),
+      subject: subject,
+      text: '示範客戶 您好',
+      file: file ?? opens,
+    );
+
+    ({DateTime day, CaptureTrade trade}) traded({
+      String name = '台灣範例',
+      int shares = 1000,
+      int fee = 20,
+    }) => (
+      day: DateTime.utc(2026, 12, 18),
+      trade: CaptureTrade(
+        sell: false,
+        name: name,
+        shares: shares,
+        price: 50.05,
+        amount: 50050,
+        fee: fee,
+        tax: 0,
+        settles: DateTime.utc(2026, 12, 22),
+      ),
+    );
+
+    List<Capture>? read(
+      TradesTold? told, {
+      Mail? mail,
+      String? password = 'A123456789',
+    }) => readBy(
+      broker,
+      mail ?? statementMail(),
+      password: password,
+      trades: (_) => told,
+    );
+
+    test('has every trade wait, on its own day', () {
+      final all = read((trades: [traded(), traded(shares: 5)], unread: 0))!;
+      expect([for (final c in all) c.id], ['t1.0', 't1.1']);
+      final Capture(:at, :trade!, :text, :sources, :amount, :state) = all.first;
+      expect(at, DateTime.utc(2026, 12, 18));
+      expect((trade.shares, trade.amount, trade.price), (1000, 50050, 50.05));
+      expect(text, '買進 台灣範例 1,000 股 · 50,050 元');
+      expect(sources, [const CaptureSource('t1.0', 'cathayTrades')]);
+      // An older version counts it as no spending.
+      expect((amount, state), (0, CaptureState.waiting));
+      expect(MailReader.of(all.first), broker);
+    });
+
+    test('rows not read are told by how many there are', () {
+      for (final (told, texts) in [
+        ((trades: [traded()], unread: 2), [null, '有 2 筆看不懂，請看原信']),
+        (
+          // One no entry could be is not read either.
+          (trades: [traded(shares: 0), traded(fee: -1)], unread: 1),
+          ['有 3 筆看不懂，請看原信'],
+        ),
+        ((trades: [traded(name: '長' * 501)], unread: 0), ['有 1 筆看不懂，請看原信']),
+        ((trades: <Never>[], unread: 0), ['對帳單裡沒有交易']),
+      ]) {
+        final all = read(told)!;
+        expect(
+          [for (final c in all) c.trade == null ? c.text : null],
+          texts,
+          reason: '$texts',
+        );
+        expect({for (final c in all) c.id}, hasLength(all.length));
+      }
+    });
+
+    test('with more than is taken from one mail says so, apart from those not '
+        'read', () {
+      final all = read((
+        trades: [for (var i = 1; i <= 520; i++) traded(shares: i)],
+        unread: 1,
+      ))!;
+      expect(all, hasLength(502));
+      expect(all[499].trade?.shares, 500);
+      expect(
+        [for (final c in all.skip(500)) (c.id, c.text)],
+        [('t1.500', '這封信還有 20 筆沒列出'), ('t1.501', '有 1 筆看不懂，請看原信')],
+      );
+    });
+
+    test('that cannot be read is told in words of the app, not of the mail, '
+        'which may say a name', () {
+      for (final mail in [
+        statementMail(),
+        statementMail(file: const []),
+        statementMail(file: 'not a PDF'.codeUnits),
+      ]) {
+        final all = read(null, mail: mail)!;
+        expect(all.single.text, '日對帳單讀不出來，請看原信');
+      }
+      expect(broker.unread(statementMail()).text, '日對帳單讀不出來，請看原信');
+      expect(
+        broker.unreadable('t1', DateTime.utc(2026, 12, 18)).text,
+        '日對帳單讀不出來，請看原信',
+      );
+      expect(
+        readBy(
+          broker,
+          statementMail(),
+          password: 'A123456789',
+          trades: (_) => throw const FormatException('示範客戶'),
+        )!.single.text,
+        '日對帳單讀不出來，請看原信',
+      );
+    });
+
+    test('stays shut without its password, and tells whether that opened '
+        'it', () {
+      expect(read((trades: [traded()], unread: 0), password: null), isNull);
+      expect(read((trades: [], unread: 0), password: 'B123456789'), isNull);
+      MailRead readWith(List<int> file) =>
+          broker.read(statementMail(file: file), (
+            noteOf: (items, number) => number,
+            inflate: zlib.decode,
+            password: 'A123456789',
+            readTrades: (_) => null,
+          ))!;
+      expect(readWith(opens).unlocked, isTrue);
+      expect(readWith(const []).unlocked, isFalse);
+    });
+
+    test("in a mail that may not be the broker's is not verified", () {
+      final all = read((
+        trades: [traded()],
+        unread: 1,
+      ), mail: statementMail(verified: false))!;
+      expect([for (final c in all) c.unverified], [true, true]);
+      expect(
+        tradesIn(FakeBook(all), codeOf: (_) => '9901').single.ticked,
+        isFalse,
+      );
+    });
+
+    test('is a mail of its own, by who sends it and what it is called', () {
+      final mail = statementMail();
+      expect(
+        [
+          for (final reader in MailReader.values)
+            if (reader.reads(mail)) reader,
+        ],
+        [broker],
+      );
+      for (final (from, subject) in [
+        ('a@cathaysec.com.tw.example', '國泰綜合證券日對帳單'),
+        ('a@notcathaysec.com.tw', '國泰綜合證券日對帳單'),
+        ('a@cathaysec.com.tw', '國泰綜合證券月對帳單'),
+      ]) {
+        final other = Mail(id: 'x', from: from, at: mail.at, subject: subject);
+        expect(broker.reads(other), isFalse, reason: '$from $subject');
+      }
+      expect((broker.file, broker.locked), ('.pdf', true));
+      expect(broker.before, Duration.zero);
+      expect(
+        broker.searchSince(DateTime.utc(2026, 11, 21)),
+        'in:anywhere -in:spam from:cathaysec.com.tw subject:日對帳單 '
+        'after:1795219200',
+      );
+    });
+  });
+
   test('a source is told by its reader, no two by one name', () {
     expect(sourceLabel('cathayMail'), '國泰世華信件');
     expect(sourceLabel('invoiceMail'), '財政部載具信');
+    expect(sourceLabel('cathayTrades'), '國泰證券日對帳單');
     final names = [
       for (final r in NoticeReader.values) r.name,
       for (final r in MailReader.values) r.name,

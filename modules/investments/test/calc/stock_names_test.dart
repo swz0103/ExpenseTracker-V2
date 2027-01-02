@@ -19,6 +19,14 @@ void main() {
     expect(names.codeOf(' 元大台灣50 正2 '), '00631L');
   });
 
+  test('by the very name, one cut short or like it is none', () {
+    expect(names.codeNamed('台積電'), '2330');
+    expect(names.codeNamed('元大臺灣５０'), '0050');
+    for (final name in ['示範永續高股', '示範永續高股息基金', '同名', '沒有這檔', '']) {
+      expect(names.codeNamed(name), isNull, reason: name);
+    }
+  });
+
   test('one cut short is the only stock that begins so', () {
     expect(names.codeOf('示範永續高股'), '00999');
     expect(names.codeOf('示範永續高股息基金'), '00999');
@@ -34,5 +42,24 @@ void main() {
     expect(names.like('台灣50').map((s) => s.$1), ['0050', '00631L']);
     expect(names.like('00', most: 1), hasLength(1));
     expect(names.like(' '), isEmpty);
+  });
+
+  test('a code typed is known by its shape, those of six characters too', () {
+    for (final (typed, code) in [
+      ('2330', '2330'),
+      (' 2881a ', '2881A'),
+      ('00679b', '00679B'),
+      // A receipt, two notes, a real estate trust and 台新新光己特.
+      ('910322', '910322'),
+      ('020028', '020028'),
+      ('02001l', '02001L'),
+      ('01001t', '01001T'),
+      ('2887z1', '2887Z1'),
+    ]) {
+      expect(stockCodeIn(typed), code);
+    }
+    for (final typed in ['', '台積電', '12345', '0123', '030001', '9103221']) {
+      expect(stockCodeIn(typed), isNull, reason: typed);
+    }
   });
 }

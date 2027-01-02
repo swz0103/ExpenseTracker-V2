@@ -1,11 +1,12 @@
 import 'package:design/page_zoom.dart';
 import 'package:design/theme.dart';
+import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// How a place is looked at: the phone's [width] and [height], the text at
-/// [text] times its size or exactly [scaler], and motion turned off when
-/// [still].
+/// [text] times its size or exactly [scaler], motion turned off when
+/// [still], and its book's amounts hidden when [hidden].
 final class Look {
   const Look(
     this.width,
@@ -13,6 +14,7 @@ final class Look {
     this.height = 2800,
     this.still = false,
     this.scaler,
+    this.hidden = false,
   });
 
   final double width;
@@ -20,6 +22,14 @@ final class Look {
   final double height;
   final bool still;
   final TextScaler? scaler;
+  final bool hidden;
+
+  /// [book] as it is looked at: every place that shows one takes it from
+  /// here.
+  Ledger on(Ledger book) {
+    if (hidden && !book.amounts.hidden) book.amounts.toggle();
+    return book;
+  }
 }
 
 /// A place a person reaches: its [name], and how to bring it to the

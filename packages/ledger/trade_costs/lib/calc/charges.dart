@@ -7,6 +7,11 @@ import '../rules/taiwan_rates.dart';
 /// The broker's full fee in Taiwan, before any discount, in millionths
 /// of the amount traded: 1425, that is 0.1425%. The one source of the
 /// rate, for the fee and for the words that name it.
+///
+/// Last checked: 2027-01-02. Next check: 2027-12-01. Source:
+/// 臺灣證券交易所營業細則第 94 條 (a broker asking more tells its customer
+/// first):
+/// https://twse-regulation.twse.com.tw/TW/law/DOC01.aspx?FLCODE=FL007304&FLNO=94
 const fullFeePerMillion = 1425;
 
 const _million = 1000000;
@@ -101,8 +106,9 @@ final class TaiwanTradeCharges {
 
   /// The securities transaction tax on a sell [tradedOn] that day, from
   /// [TaiwanRates.on]: today 0.3% for stocks, 0.15% for a day trade, 0.1%
-  /// for ETFs, depositary receipts and ETNs, none for bond ETFs while
-  /// exempt. Buys pay none.
+  /// for ETFs, depositary receipts, ETNs and warrants, none for bond ETFs
+  /// and convertible bonds while exempt, nor ever for real estate trusts.
+  /// Buys pay none.
   Money sellTax(
     Money gross,
     ShareQuantity quantity, {
@@ -113,7 +119,14 @@ final class TaiwanTradeCharges {
     _check(gross, quantity);
     final rates = TaiwanRates.on(tradedOn);
     final perTenThousand = switch (kind) {
-      InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,
+      InstrumentKind.etf ||
+      InstrumentKind.receiptOrNote ||
+      InstrumentKind.warrant => rates.etfTax,
+      // 不動產證券化條例第 49 條: 「免徵證券交易稅」, with no end set.
+      // https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380169,
+      // the text of 2017-12-06, retrieved 2027-01-02.
+      InstrumentKind.realEstateTrust => 0,
+      InstrumentKind.convertibleBond => rates.bondTax,
       InstrumentKind.bondEtf => rates.bondEtfTax,
       InstrumentKind.activeBondEtf => rates.activeBondEtfTax,
       InstrumentKind.stock => dayTrade ? rates.dayTradeTax : rates.stockTax,

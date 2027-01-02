@@ -11,7 +11,8 @@ import '../model/import_book.dart';
 import '../model/words.dart';
 import 'exchange_cells.dart';
 import 'import.dart';
-import 'import_lines.dart' show SpendingSigns, UntypedReading;
+import 'import_account_notes.dart' show accountNameOf;
+import 'import_lines.dart' show SpendingSigns, UntypedReading, accountKindNamed;
 import 'import_accounts.dart';
 import 'import_reader.dart';
 import 'invoices.dart';
@@ -25,20 +26,37 @@ export 'import_lines.dart'
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
 /// written with what it takes to read it back as it was: amounts in their
 /// account's currency, after its code when that is not NT$ (`USD 12.50`),
-/// a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
+/// a split as 分類=金額;分類=金額, fees and taxes in NT$, what a share was
+/// traded at where the book keeps it ([Entry.price]), its id,
 /// the ids of what it refunds, is written with and books, and the ids of
-/// its accounts, so two of one name are told apart.
-String toCsv(Account Function(String id) accountOf, List<Entry> entries) =>
-    writeCsv([
-      exchangeHeader,
-      for (final e in exportOrder(entries)) _row(accountOf, e),
-    ]);
+/// its accounts, so two of one name are told apart. A column few books
+/// use is left out of a file that has no use for it
+/// ([ExchangeColumn.whenUsed]).
+///
+/// Each account's kind is written when the name of one of them does not say
+/// it ([accountKindNamed]), as it is what a book without it adds.
+String toCsv(Account Function(String id) accountOf, List<Entry> entries) {
+  final accounts = {
+    for (final e in entries) ...[e.account, ?e.to],
+  }.map(accountOf);
+  final kinds = accounts.any(
+    (a) => accountKindNamed(accountNameOf(a)) != a.kind,
+  );
+  return writeCsv(
+    exchangeTable([
+      for (final e in exportOrder(entries)) _row(accountOf, e, kinds: kinds),
+    ]),
+  );
+}
 
-List<String> _row(Account Function(String id) accountOf, Entry e) {
+List<String> _row(
+  Account Function(String id) accountOf,
+  Entry e, {
+  required bool kinds,
+}) {
   final account = accountOf(e.account);
   final to = e.to == null ? null : accountOf(e.to!);
   final currency = account.currency;
-  final received = e.received;
   String cell(ExchangeColumn column) => switch (column) {
     ExchangeColumn.date => ExchangeColumn.date.cell.write(
       BusinessDate.of(e.date),
@@ -74,18 +92,7 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     ExchangeColumn.installments => ExchangeColumn.installments.cell.write(
       e.installments,
     ),
-    // What reached a foreign account names its currency, and is written
-    // when it is the amount sent, so the file says what the account is
-    // kept in.
-    ExchangeColumn.received => ExchangeColumn.received.cell.write(
-      switch (to) {
-        null => null,
-        Account(foreign: true) => received ?? e.amount,
-        _ => received,
-      },
-      to?.currency ?? homeCode,
-      coded: to?.foreign ?? false,
-    ),
+    ExchangeColumn.received => _receivedCell(e, to),
     ExchangeColumn.home => ExchangeColumn.home.cell.write(e.home, homeCode),
     ExchangeColumn.costing => ExchangeColumn.costing.cell.write(
       average: e.type == EntryType.sell && e.average,
@@ -101,16 +108,45 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     // Two accounts of one name told apart.
     ExchangeColumn.accountId => ExchangeColumn.accountId.cell.write(account.id),
     ExchangeColumn.intoId => ExchangeColumn.intoId.cell.write(to?.id),
+    ExchangeColumn.loanPeriod => ExchangeColumn.loanPeriod.cell.write(
+      e.loanPeriod ?? 0,
+    ),
+    ExchangeColumn.settles => ExchangeColumn.settles.cell.write(e.settles),
+    // A fee into a loan said to be no interest: read with none, it is.
+    ExchangeColumn.feeAs => ExchangeColumn.feeAs.cell.write(
+      e.fee > 0 && to?.kind == AccountKind.loan ? e.feeUnder : e.feeAs,
+    ),
+    ExchangeColumn.accountKind => _kindCell(kinds ? account : null),
+    ExchangeColumn.intoKind => _kindCell(kinds ? to : null),
+    ExchangeColumn.price => ExchangeColumn.price.cell.write(e.price),
   };
   return [for (final column in ExchangeColumn.values) cell(column)];
 }
+
+/// What reached [to]: of a foreign account it names its currency, and is
+/// written when it is the amount sent, so the file says what the account
+/// is kept in.
+String _receivedCell(Entry e, Account? to) => const AmountCell().write(
+  switch (to) {
+    null => null,
+    Account(foreign: true) => e.received ?? e.amount,
+    _ => e.received,
+  },
+  to?.currency ?? homeCode,
+  coded: to?.foreign ?? false,
+);
+
+String _kindCell(Account? account) => const AccountKindCell().write(
+  account == null ? null : fileAccountKindOf(account.kind),
+);
 
 /// Every kind of entry in [text], CSV with a header naming at least the
 /// required columns ([ExchangeColumn.required]: 日期 and 金額); the other
 /// columns of [toCsv] are read when there. Without a type a negative
 /// amount is spending. An account or category the book does not have is
-/// added, its kind told by its name (信用卡, 現金, 錢包…); a line without
-/// an account goes to [fallback]. A line whose 編號 the book has, or that
+/// added, an account's kind as the file says (帳戶種類), else told by its
+/// name (信用卡, 現金, 錢包…); a line without an account goes to [fallback].
+/// A line whose 編號 the book has, or that
 /// matches an entry already in the book, is left out, and so is one the
 /// book would refuse, such as a sale of more shares than are held then.
 ///

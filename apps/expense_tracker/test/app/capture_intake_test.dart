@@ -76,6 +76,16 @@ void main() {
     expect(waiting(), unorderedEquals(['a', 'b']));
   });
 
+  test('on, a trade in shares still waits, its account and stock known', () {
+    intake.turn(on: true);
+    expect(intake.take(ledger, [tradedOf('m.0'), captureOf('a')])!.count, 1);
+    expect(waiting(), ['m.0']);
+    expect([
+      for (final e in ledger.entries.all) e.id,
+    ], isNot(contains('capture-m.0')));
+    expect(ledger.holding('9901'), isNull);
+  });
+
   test('turned on, what waits already stays; heard of again, it is not '
       'booked, nor one booked before', () {
     intake

@@ -45,10 +45,12 @@ Entry trade(
   int day = 2,
   int fee = 0,
   EntryType type = EntryType.buy,
+  List<String> tags = const [],
 }) => Entry(
   id: id,
   date: DateTime.utc(2026, month, day),
   type: type,
+  tags: tags,
   amount: amount,
   account: 'bank',
   category: investmentCategory,

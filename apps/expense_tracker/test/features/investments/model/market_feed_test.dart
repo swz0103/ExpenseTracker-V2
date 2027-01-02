@@ -365,6 +365,23 @@ void main() {
     expect(feed.problem, '9999 抓不到收盤價');
   });
 
+  test('an ETF quoted in a foreign currency is not asked for, as its price is '
+      'no NT\$: it stands at its cost, and is no problem', () async {
+    final exchanges = _Exchanges();
+    final (ledger, feed) = await open(exchanges, held: ['00668K']);
+    await feed.refresh(force: true);
+    expect(exchanges.asked, isEmpty);
+    expect(feed.problem, isNull);
+    expect(ledger.holdings.hasQuote('00668K'), isFalse);
+    // Bought for 10,000.
+    expect(ledger.holding('00668K')!.value, 10000);
+    expect(await feed.history('00668K', DateTime.utc(2026, 8)), isEmpty);
+    expect(exchanges.asked, isEmpty);
+    // A price in NT\$ typed by hand stands.
+    await feed.typeClose('00668K', 1100);
+    expect(ledger.holding('00668K')!.value, 11000);
+  });
+
   test('a refresh within twenty minutes of the last is not made', () async {
     final exchanges = _Exchanges();
     final (_, feed) = await open(exchanges);

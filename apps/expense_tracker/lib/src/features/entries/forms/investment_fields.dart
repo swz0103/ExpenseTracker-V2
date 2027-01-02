@@ -124,6 +124,7 @@ final class InvestmentFields {
     // not worked out.
     final cost = open ? _f.saleCost : null;
     final settled = _f.settles;
+    final ledger = _f.ledger;
     return FieldsFold(
       viewing: _a.viewing,
       onToggle: () => _a.update(() => _f.more = !_f.more),
@@ -152,7 +153,20 @@ final class InvestmentFields {
               ? null
               : () => _change('證交稅', tax, (v) => _f.tradeTax = v),
         ),
-        if (sell && !_a.viewing) _costMethod(),
+        if (!_a.viewing && _f.dayTradeOffered)
+          _twoWays(
+            TradeWords.soldAs,
+            TradeWords.soldAsChoices,
+            second: _f.dayTrade,
+            onChanged: (second) => _f.dayTrade = second,
+          ),
+        if (sell && !_a.viewing)
+          _twoWays(
+            TradeWords.costBy,
+            TradeWords.costByChoices,
+            second: _f.average,
+            onChanged: (second) => _f.average = second,
+          ),
         if (_f.amount > 0)
           Padding(
             padding: const EdgeInsets.only(top: Space.s2),
@@ -160,13 +174,17 @@ final class InvestmentFields {
               title: cost == null ? '交割' : '已實現損益',
               sub: cost == null
                   ? settlesOn(settled)
-                  : '成本 ${groupDigits(cost)} · 交割 ${settlesOn(settled)}',
-              value: cost == null ? null : signed(settles - cost),
+                  : '成本 ${ledger.money(cost)} · 交割 ${settlesOn(settled)}',
+              // What the shares cost is the book's, not what is being
+              // typed: hidden with the rest, which way it went too.
+              value: cost == null ? null : ledger.moneySigned(settles - cost),
               spokenValue: cost == null
                   ? null
-                  : spokenAmount(settles - cost, sense: AmountSense.gain),
+                  : ledger.spoken(settles - cost, sense: AmountSense.gain),
               color: cost == null
                   ? AppColors.positive
+                  : ledger.amounts.hidden
+                  ? AppColors.ink
                   : AppColors.ofMarket(settles - cost),
             ),
           ),
@@ -175,16 +193,22 @@ final class InvestmentFields {
     );
   }
 
-  /// 成本算法 for a sale: first in, first out, or the average.
-  Widget _costMethod() => Padding(
+  /// A choice of two about a sale, [label] before them: whether it is the
+  /// [second], and what choosing does.
+  Widget _twoWays(
+    String label,
+    List<String> ways, {
+    required bool second,
+    required void Function(bool second) onChanged,
+  }) => Padding(
     padding: const EdgeInsets.only(top: Space.s2),
     child: Row(
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: Space.s1, right: Space.s2),
+        Padding(
+          padding: const EdgeInsets.only(left: Space.s1, right: Space.s2),
           child: Text(
-            '成本算法',
-            style: TextStyle(
+            label,
+            style: const TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
               color: AppColors.muted,
@@ -193,10 +217,10 @@ final class InvestmentFields {
         ),
         Expanded(
           child: Segments(
-            labels: const ['先進先出', '平均成本'],
-            selected: _f.average ? 1 : 0,
+            labels: ways,
+            selected: second ? 1 : 0,
             selectedColor: _a.color,
-            onChanged: (i) => _a.update(() => _f.average = i == 1),
+            onChanged: (i) => _a.update(() => onChanged(i == 1)),
           ),
         ),
       ],
@@ -239,7 +263,9 @@ final class InvestmentFields {
             child: Text(
               _f.shareChange
                   ? TradeWords.countedOn(_f.ledger.shares(_f.heldShares ?? 0))
-                  : '單筆股息 2 萬以上才扣二代健保，會自動算',
+                  : _f.premiumKnown
+                  ? TradeWords.premiumWorkedOut
+                  : TradeWords.premiumOnNotice,
               style: mutedSmall,
             ),
           ),

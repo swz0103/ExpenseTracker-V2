@@ -6,6 +6,7 @@ import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
+import '../../../core/messages/compose_messages.dart';
 import 'compose_widgets.dart';
 
 /// A choice opened inside the sheet in place of the form: [title] with
@@ -72,6 +73,31 @@ class FormMarks extends StatelessWidget {
       children: [
         for (final (label, color) in marks)
           Pill(label, color: color, tinted: true),
+      ],
+    ),
+  );
+}
+
+/// Said where 全部清掉 was just pressed, with 復原 beside it: a note at the
+/// foot of the screen would sit under the sheet. It stays until something
+/// else is written.
+class ClearedRow extends StatelessWidget {
+  const ClearedRow({super.key, required this.onPutBack});
+
+  final VoidCallback onPutBack;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Space.s5),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: const Text(clearedWords, style: mutedSmall),
+          ),
+        ),
+        SmallLink(Words.undo, onPutBack, key: Keys.putBackCleared),
       ],
     ),
   );

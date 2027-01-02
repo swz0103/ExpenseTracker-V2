@@ -132,4 +132,56 @@ void main() {
     expect(source, isNot(const CaptureSource('b', 'bank')));
     expect('$source', 'CaptureSource(a, bank)');
   });
+
+  group('a trade', () {
+    Capture trade({
+      bool sell = false,
+      String? code,
+      int fee = 20,
+      int tax = 0,
+    }) => Capture.traded(
+      id: 't',
+      at: DateTime.utc(2026, 12, 18),
+      trade: CaptureTrade(
+        sell: sell,
+        name: '台灣範例',
+        code: code,
+        shares: 1000,
+        amount: 50000,
+        fee: fee,
+        tax: tax,
+      ),
+      text: '買進 台灣範例',
+      sources: const [CaptureSource('t', 'statement')],
+    );
+
+    test('has words and no amount of its own, and is what it was however it '
+        'is kept', () {
+      final one = trade();
+      expect((one.amount, one.text, one.merchant), (0, '買進 台灣範例', ''));
+      for (final now in [
+        one.inState(CaptureState.ignored),
+        one.asUnverified(),
+        one.heardAs(of('b', merchant: '早餐店', kind: '餐飲')),
+      ]) {
+        expect(now.trade, same(one.trade));
+        expect((now.amount, now.text), (0, '買進 台灣範例'));
+      }
+      expect(one.inState(CaptureState.booked).state, CaptureState.booked);
+      expect(one.asUnverified().unverified, isTrue);
+    });
+
+    test('is paid with its fee, and a sale got less its fee and tax', () {
+      expect(trade().trade!.paid, 50020);
+      expect(trade(sell: true, tax: 150).trade!.paid, 49830);
+    });
+
+    test('is the same as one of the same figures, by its code where it has '
+        'one', () {
+      expect(trade().trade!.key, trade().trade!.key);
+      expect(trade().trade!.key, isNot(trade(sell: true).trade!.key));
+      expect(trade().trade!.key, isNot(trade(fee: 21).trade!.key));
+      expect(trade(code: '9901').trade!.key, isNot(trade().trade!.key));
+    });
+  });
 }

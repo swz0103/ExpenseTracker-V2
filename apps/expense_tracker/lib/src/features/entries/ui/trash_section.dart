@@ -71,7 +71,10 @@ class TrashSection extends StatelessWidget {
       }
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.trashRestore, error, stack);
-      showNote(context, describeProblem(error));
+      showNote(
+        context,
+        describeProblem(error, figures: !ledger.amounts.hidden),
+      );
     }
   }
 

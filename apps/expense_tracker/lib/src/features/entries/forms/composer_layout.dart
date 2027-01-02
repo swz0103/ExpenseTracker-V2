@@ -7,6 +7,7 @@ import '../model/compose_form_trade.dart';
 import 'compose_widgets.dart';
 import 'composer_fields.dart';
 import 'composer_state.dart';
+import 'form_frame.dart';
 
 /// How the parts of the entry form stand on its sheet.
 extension ComposerLayout on ComposerState {
@@ -83,7 +84,9 @@ extension ComposerLayout on ComposerState {
                   : const TextStyle(color: AppColors.goldText),
             ),
           ),
-        ),
+        )
+      else if (cleared)
+        ClearedRow(onPutBack: putBackCleared),
     ];
   }
 }

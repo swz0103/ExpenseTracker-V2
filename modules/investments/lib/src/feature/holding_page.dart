@@ -8,12 +8,15 @@ import 'package:ledger_entries/model.dart'
     show Entry, EntryType, PastInvestment;
 import 'package:shell/book.dart' show BookTopic, ShellNav;
 
+import '../calc/past_drafts.dart' show pastTrade;
+import '../calc/unsaid_split.dart';
 import '../model/words.dart';
 import 'holding_dividend_card.dart';
 import 'holding_figures.dart';
 import 'holding_price.dart';
 import 'holding_price_chart.dart';
 import 'holding_sold_out.dart';
+import 'holding_split_note.dart';
 import 'holding_trades.dart';
 import 'investments_looks.dart';
 import 'investments_page_book.dart';
@@ -62,7 +65,7 @@ class HoldingPage extends StatelessWidget {
             if (sold)
               HoldingSoldOut(book: book, held: book.reads.everHeld(code))
             else
-              ..._holding(held, trades),
+              ..._holding(context, held, trades),
             ...holdingTrades(
               book: book,
               trades: trades,
@@ -94,7 +97,11 @@ class HoldingPage extends StatelessWidget {
   }
 
   /// What the page shows over the trades of a stock still [held].
-  List<Widget> _holding(Holding held, List<Entry> trades) {
+  List<Widget> _holding(
+    BuildContext context,
+    Holding held,
+    List<Entry> trades,
+  ) {
     final quoted = book.reads.hasQuote(code);
     final average = held.shares == 0 ? 0.0 : held.cost / held.shares;
     final returns = book.reads.returns;
@@ -114,6 +121,14 @@ class HoldingPage extends StatelessWidget {
         ],
         record: book.reads.record,
         reshapedBy: (day) => book.reads.reshapedBy(code, day),
+        under: (closes, splits) =>
+            switch (unsaidSplit(closes, splits, trades)) {
+              final split? when _heldBefore(split) > 0 => HoldingSplitNote(
+                split: split,
+                onSay: () => _saySplit(context, split),
+              ),
+              _ => null,
+            },
       ),
       const SizedBox(height: Space.s1),
       HoldingFigures(
@@ -133,6 +148,39 @@ class HoldingPage extends StatelessWidget {
       const SizedBox(height: Space.s3),
       _actions(),
     ];
+  }
+
+  /// The day before [split], whose trades were the last in the old shares:
+  /// what it is dated, and the shares held then, as they were.
+  static DateTime _eve(UnsaidSplit split) =>
+      split.day.subtract(const Duration(days: 1));
+  int _heldBefore(UnsaidSplit split) =>
+      book.reads.sharesOn(code, _eve(split)) ~/
+      (book.reads.reshapedBy(code, _eve(split)) ?? 1);
+
+  /// Writes [split] as the person says it was: beside the past trades, with
+  /// 復原, when all the shares from before it are theirs; else as a record
+  /// of an account's, opened to be looked over and kept.
+  void _saySplit(BuildContext context, UnsaidSplit split) {
+    final day = _eve(split);
+    final shares = _heldBefore(split) * (split.into - 1);
+    if (!split.past) {
+      _compose(EntryType.dividend, day: day, added: shares);
+      return;
+    }
+    final scope = PastScope(book, looks);
+    final undo = scope.keep(context, [
+      pastTrade(
+        id: scope.past.newId(),
+        type: EntryType.dividend,
+        code: code,
+        shares: shares,
+        day: day,
+        undated: () => day,
+        split: true,
+      ),
+    ]);
+    if (undo != null) scope.tell(context, PastWords.added, undo);
   }
 
   /// ＋ 買進, 賣出 and 記股息, each opening a new entry of this stock.
@@ -155,16 +203,20 @@ class HoldingPage extends StatelessWidget {
     ],
   );
 
-  void _compose(EntryType type) => nav.compose(
+  /// Opens a new entry of this stock: of today, or a split on [day] that
+  /// added [added] shares.
+  void _compose(EntryType type, {DateTime? day, int added = 0}) => nav.compose(
     type: type,
     draft: Entry(
       id: '',
-      date: book.view.today,
+      date: day ?? book.view.today,
       type: type,
       amount: 0,
       account: book.reads.mainAccount,
       category: '',
       holding: code,
+      shares: added,
+      split: added > 0,
     ),
   );
 }

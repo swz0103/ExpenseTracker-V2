@@ -15,8 +15,8 @@ import 'package:design/words/words.dart';
 // settles at. The holdings to choose from are in holding_cards.dart.
 
 /// A white card to tap for a figure of a trade, such as 股數: a grey
-/// mark and the name on the left, the figure large on the right; ringed
-/// while [current].
+/// mark and the name on the left, the figure large on the right, or under
+/// its name where the card is half of a narrow page; ringed while [current].
 class TradeFigureCard extends StatelessWidget {
   const TradeFigureCard({
     super.key,
@@ -79,12 +79,72 @@ class TradeFigureCard extends StatelessWidget {
     },
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(Radii.large);
+  /// Its mark, name and figure, and what is said under them: the figure
+  /// beside its name, or under it where the room is less.
+  Widget _content(BuildContext context) {
     final mark = SquareIcon(icon, AppColors.accent, size: IconTile.small);
     const gap = SizedBox(width: Space.s2);
     final (name, figure, below) = _words();
+    final figureUnder = Align(alignment: Alignment.centerRight, child: figure);
+    // With the phone's largest text the figure goes under its name, where
+    // it has the card's whole width.
+    if (textGrowth(context) > 1.6) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                mark,
+                gap,
+                Flexible(child: name),
+              ],
+            ),
+            ?below,
+            figureUnder,
+          ],
+        ),
+      );
+    }
+    // Two cards share the row of a page until [largeText] gives each its
+    // own: in half of a crowded one, a figure of five digits beside its
+    // name would shrink until it cannot be read.
+    final half = crowdedPage(context) && !largeText(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: half ? Space.s1 : 0),
+      child: Row(
+        children: [
+          mark,
+          gap,
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (half) ...[
+                  name,
+                  figureUnder,
+                ] else
+                  Row(
+                    children: [
+                      name,
+                      const SizedBox(width: Space.s1),
+                      Expanded(child: figure),
+                    ],
+                  ),
+                ?below,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(Radii.large);
     return ReadAsButton(
       label: ['$label：$value', ?under].join('，'),
       onTap: onTap,
@@ -107,51 +167,7 @@ class TradeFigureCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: Controls.row),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-              // With the phone's largest text the figure goes under its
-              // name, where it has the card's whole width.
-              child: textGrowth(context) > 1.6
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              mark,
-                              gap,
-                              Flexible(child: name),
-                            ],
-                          ),
-                          ?below,
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: figure,
-                          ),
-                        ],
-                      ),
-                    )
-                  : Row(
-                      children: [
-                        mark,
-                        gap,
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  name,
-                                  const SizedBox(width: Space.s1),
-                                  Expanded(child: figure),
-                                ],
-                              ),
-                              ?below,
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+              child: _content(context),
             ),
           ),
         ),
@@ -199,7 +215,7 @@ class SettlementBox extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  WholeText(
+                  OneLine(
                     label,
                     style: const TextStyle(
                       fontSize: TextSize.tiny,
@@ -361,14 +377,35 @@ class SettlementRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trade = SettlementBox('成交', groupDigits(amount), onAmount);
+    final charges = [
+      (sell ? '−' : '＋', _charge(Words.fee, fee, suggestedFee, onFee)),
+      if (sell) ('−', _charge('證交稅', tax, suggestedTax, onTax)),
+    ];
+    // One under another with large text: a third of a narrow phone would
+    // shrink a figure of five digits until it cannot be read.
+    if (largeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s1,
+        children: [
+          trade,
+          for (final (sign, charge) in charges)
+            Row(
+              children: [
+                _operator(sign),
+                Expanded(child: charge),
+              ],
+            ),
+        ],
+      );
+    }
     return Row(
       children: [
-        Expanded(child: SettlementBox('成交', groupDigits(amount), onAmount)),
-        _operator(sell ? '−' : '＋'),
-        Expanded(child: _charge(Words.fee, fee, suggestedFee, onFee)),
-        if (sell) ...[
-          _operator('−'),
-          Expanded(child: _charge('證交稅', tax, suggestedTax, onTax)),
+        Expanded(child: trade),
+        for (final (sign, charge) in charges) ...[
+          _operator(sign),
+          Expanded(child: charge),
         ],
       ],
     );

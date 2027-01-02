@@ -12,6 +12,6 @@ abstract final class NameWords {
 
   /// What it reaches, one line each: 紀錄 43 筆.
   static const records = Words.records;
-  static const recurring = '固定收支';
+  static const recurring = Words.recurring;
   static String many(int count) => countOf(count, CountUnit.entries);
 }

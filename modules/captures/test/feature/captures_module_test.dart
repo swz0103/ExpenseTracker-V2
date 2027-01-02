@@ -20,7 +20,7 @@ void main() {
     CapturesModule.install(
       contributions,
       ModuleHost(),
-      reads: (view) {
+      reads: (view, _) {
         given.add(view);
         return book;
       },

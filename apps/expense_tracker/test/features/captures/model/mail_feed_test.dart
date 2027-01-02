@@ -13,11 +13,12 @@ import 'package:expense_tracker/src/features/captures/model/mail_settings.dart';
 import 'package:expense_tracker/src/features/captures/model/self_booked.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_captures/ledger_captures.dart'
-    show BillLock, CapturesBook;
+    show CapturesBook, MailLock, MailReader;
 
 import '../../../baseline/baseline_ledger.dart';
 import '../../../support/captures.dart';
 import '../../../support/gmail.dart';
+import '../../../support/statement_pdf.dart';
 
 /// The bank's mails, read from the person's Gmail into 通知匣.
 void main() {
@@ -477,7 +478,7 @@ void main() {
     test('is not looked for without its password', () async {
       final feed = feedOf();
       await feed.connect();
-      expect(feed.bill, BillLock.shut);
+      expect(feed.bill, MailLock.shut);
       expect(gmail.billSearches, isEmpty);
     });
 
@@ -488,8 +489,8 @@ void main() {
       final feed = feedOf();
       await feed.connect();
       await feed.openBills(' a123456789 ');
-      expect((feed.bill, feed.problem), (BillLock.open, null));
-      expect(settings.billPassword, billPassword);
+      expect((feed.bill, feed.problem), (MailLock.open, null));
+      expect(settings.passwordOf(MailReader.cathayBill), billPassword);
       expect(
         asked(),
         unorderedEquals([
@@ -522,14 +523,17 @@ void main() {
       final feed = feedOf();
       await feed.connect();
       await feed.openBills('B123456789');
-      expect((feed.bill, feed.problem), (BillLock.wrong, null));
-      expect((settings.billPassword, settings.billRead), (null, null));
+      expect((feed.bill, feed.problem), (MailLock.wrong, null));
+      expect(
+        (settings.passwordOf(MailReader.cathayBill), settings.billRead),
+        (null, null),
+      );
       expect(waiting(), [60]);
       gmail.billSearches.clear();
       await feed.refresh(force: true);
       expect(gmail.billSearches, isEmpty);
       await feed.openBills(billPassword);
-      expect(feed.bill, BillLock.open);
+      expect(feed.bill, MailLock.open);
       expect(waiting(), hasLength(5));
     });
 
@@ -564,8 +568,8 @@ void main() {
         final feed = feedOf();
         await feed.connect();
         await feed.openBills(billPassword);
-        expect(feed.bill, BillLock.open, reason: '$order');
-        expect(settings.billPassword, billPassword);
+        expect(feed.bill, MailLock.open, reason: '$order');
+        expect(settings.passwordOf(MailReader.cathayBill), billPassword);
         expect(ledger!.captures.waiting, hasLength(5));
         expect(unread(), {'x.0': (subject, true)});
         await feed.refresh(force: true);
@@ -582,8 +586,8 @@ void main() {
       // As at a later start.
       final later = feedOf();
       await later.refresh(force: true);
-      expect((later.bill, later.problem), (BillLock.open, null));
-      expect(settings.billPassword, billPassword);
+      expect((later.bill, later.problem), (MailLock.open, null));
+      expect(settings.passwordOf(MailReader.cathayBill), billPassword);
       expect(unread(), {'x.0': (subject, false)});
       gmail.opened.clear();
       await later.refresh(force: true);
@@ -598,10 +602,13 @@ void main() {
       final feed = feedOf();
       await feed.connect();
       await feed.openBills('B123456789');
-      expect((feed.bill, settings.billPassword), (BillLock.wrong, null));
+      expect(
+        (feed.bill, settings.passwordOf(MailReader.cathayBill)),
+        (MailLock.wrong, null),
+      );
       expect(unread(), {'x.0': (subject, true)});
       await feed.openBills(billPassword);
-      expect(feed.bill, BillLock.open);
+      expect(feed.bill, MailLock.open);
       expect(ledger!.captures.waiting, hasLength(5));
     });
 
@@ -611,11 +618,14 @@ void main() {
       final feed = feedOf();
       await feed.connect();
       await feed.openBills(billPassword);
-      expect((feed.bill, settings.billPassword), (BillLock.open, billPassword));
+      expect(
+        (feed.bill, settings.passwordOf(MailReader.cathayBill)),
+        (MailLock.open, billPassword),
+      );
       expect(ledger!.captures.waiting, isEmpty);
       gmail.bills['b'] = billMail(billFile);
       await feed.refresh(force: true);
-      expect(feed.bill, BillLock.open);
+      expect(feed.bill, MailLock.open);
       expect(unread(), {'x.0': (subject, false)});
       expect(ledger!.captures.waiting, hasLength(5));
     });
@@ -660,11 +670,17 @@ void main() {
       await feed.openBills(billPassword);
       final searched = gmail.billSearches.length;
       await feed.openBills(null);
-      expect((feed.bill, settings.billPassword), (BillLock.shut, null));
+      expect(
+        (feed.bill, settings.passwordOf(MailReader.cathayBill)),
+        (MailLock.shut, null),
+      );
       expect(gmail.billSearches, hasLength(searched));
       await feed.openBills('B123456789');
       await feed.disconnect();
-      expect((feed.bill, settings.billPassword), (BillLock.shut, null));
+      expect(
+        (feed.bill, settings.passwordOf(MailReader.cathayBill)),
+        (MailLock.shut, null),
+      );
     });
 
     test(
@@ -677,6 +693,230 @@ void main() {
         expect(ledger!.captures.waiting.single.text, '國泰世華銀行信用卡2026年12月電子帳單');
       },
     );
+  });
+
+  group("the broker's statements", () {
+    const bills = MailReader.cathayBill;
+    const trades = MailReader.cathayTrades;
+    const opens = 'C123456789';
+    List<Object?> told() => [
+      for (final c in ledger!.captures.waiting)
+        switch (c.trade) {
+          final trade? => (c.id, trade.name, trade.shares, trade.sell),
+          null => (c.id, c.text),
+        },
+    ];
+    DateTime from(List<String> searches) => DateTime.fromMillisecondsSinceEpoch(
+      int.parse(searches.last.split('after:').last) * 1000,
+      isUtc: true,
+    );
+    setUp(
+      () => gmail.statements = {
+        's': statementMail(statementPdf(const [boughtRow, soldRow])),
+      },
+    );
+
+    test('are asked of Gmail only once the person has them read', () async {
+      gmail.bills = {'b': billMail(billFile)};
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(billPassword);
+      expect((feed.tradesOn, feed.trades), (false, MailLock.shut));
+      expect(feed.tradesFound, isNull);
+      expect(gmail.statementSearches, isEmpty);
+      expect(settings.plainFields.keys, isNot(contains('tradesSince')));
+    });
+
+    test('open with their password, and every trade waits to be '
+        'confirmed', () async {
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openTrades(' c123456789 ');
+      expect((feed.tradesOn, feed.trades), (true, MailLock.open));
+      expect((feed.problem, feed.tradesFound), (null, 2));
+      expect(settings.passwordOf(trades), opens);
+      expect(
+        told(),
+        unorderedEquals([
+          ('s.0', '範例電子', 1000, false),
+          ('s.1', '測試金控', 300, true),
+        ]),
+      );
+      final first = ledger!.captures.byId('s.0')!;
+      expect(first.at, day(2026, 12, 18));
+      expect(first.unverified, isFalse);
+      expect(first.trade!.settles, day(2026, 12, 22));
+      expect(ledger!.entries.all, isEmpty);
+      await feed.refresh(force: true);
+      expect(gmail.opened, ['s']);
+    });
+
+    test('are read a month back at most, and no longer ago than any '
+        'mail', () async {
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openTrades(opens);
+      // Gmail was turned on today, for the last seven days.
+      expect(from(gmail.statementSearches), day(2026, 12, 14));
+      settings = MailSettings()
+        ..turnOn(day(2026, 6, 1))
+        ..readUpTo(day(2026, 12, 20));
+      final later = feedOf();
+      await later.openTrades(opens);
+      expect(from(gmail.statementSearches), day(2026, 11, 21));
+      // The app was not opened for months: from there on, but not before.
+      settings.readUpTo(day(2026, 8, 1));
+      await later.refresh(force: true);
+      expect(from(gmail.searches), day(2026, 7, 31));
+      expect(from(gmail.statementSearches), day(2026, 11, 21));
+    });
+
+    test('with a wrong password are let be, and nothing else with '
+        'them', () async {
+      gmail.bills = {'b': billMail(billFile)};
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openBills(billPassword);
+      await feed.openTrades('B123456789');
+      expect((feed.trades, feed.bill), (MailLock.wrong, MailLock.open));
+      expect((feed.tradesOn, feed.problem), (true, null));
+      expect(
+        (settings.passwordOf(trades), settings.passwordOf(bills)),
+        (null, billPassword),
+      );
+      expect(settings.hasOpened(bills), isTrue);
+      // The bill's own password was not tried in its place.
+      expect(told().whereType<(String, String, int, bool)>(), isEmpty);
+      final searched = gmail.statementSearches.length;
+      await feed.refresh(force: true);
+      expect(gmail.statementSearches, hasLength(searched));
+      // As at the next start: it is still to be given.
+      final later = feedOf();
+      expect((later.tradesOn, later.trades), (true, MailLock.shut));
+      await later.openTrades(opens);
+      expect((later.trades, later.tradesFound), (MailLock.open, 2));
+    });
+
+    test("are left alone by a wrong password of the bill's", () async {
+      gmail.bills = {'b': billMail(billFile)};
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openTrades(opens);
+      await feed.openBills('B123456789');
+      expect((feed.trades, feed.bill), (MailLock.open, MailLock.wrong));
+      expect(settings.passwordOf(trades), opens);
+      expect(settings.passwordOf(bills), isNull);
+      await feed.openBills(null);
+      expect(feed.trades, MailLock.open);
+    });
+
+    test("take the bill's password when told to, as a copy", () async {
+      gmail.statements = {
+        's': statementMail(
+          statementPdf(const [boughtRow], password: billPassword),
+        ),
+      };
+      final feed = feedOf();
+      await feed.connect();
+      // None is there yet.
+      await feed.openTradesAsBills();
+      expect(feed.tradesOn, isFalse);
+      await feed.openBills(billPassword);
+      await feed.openTradesAsBills();
+      expect((feed.trades, feed.tradesFound), (MailLock.open, 1));
+      await feed.openBills(null);
+      expect(feed.trades, MailLock.open);
+      expect(settings.passwordOf(trades), billPassword);
+    });
+
+    test('from who may not be the broker say so; from elsewhere they are '
+        'not read', () async {
+      gmail.statements = {
+        'x': statementMail(statementPdf(const [boughtRow]), over: []),
+        'y': statementMail(
+          statementPdf(const [soldRow]),
+          from: 'a@cathaysec.com.tw.example',
+        ),
+      };
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openTrades(opens);
+      final only = ledger!.captures.waiting.single;
+      expect((only.id, only.unverified), ('x.0', true));
+    });
+
+    test('that say nothing that can be read are told, without a word of '
+        'theirs', () async {
+      for (final (file, text) in [
+        (statementPdf(const []), '對帳單裡沒有交易'),
+        (statementPdf(const [], headed: false), '日對帳單讀不出來，請看原信'),
+        (const <int>[], '日對帳單讀不出來，請看原信'),
+        ('not a PDF'.codeUnits, '日對帳單讀不出來，請看原信'),
+        (statementPdf(const [boughtRow]).sublist(0, 400), '日對帳單讀不出來，請看原信'),
+        (_swollenPdf(), '日對帳單讀不出來，請看原信'),
+      ]) {
+        ledger = ledgerOf(today: today, entries: const []);
+        settings = MailSettings()..turnOn(day(2026, 12, 14));
+        // Beside one that shows the password to be right.
+        gmail.statements = {
+          'z': statementMail(file),
+          's': statementMail(statementPdf(const [boughtRow])),
+        };
+        final feed = feedOf();
+        await feed.openTrades(opens);
+        expect(feed.trades, MailLock.open, reason: text);
+        final other = ledger!.captures.waiting.singleWhere(
+          (c) => c.trade == null,
+        );
+        expect(other.text, text);
+      }
+    });
+
+    test('do not have the last bill fetched again', () async {
+      take = (_, heard) => null;
+      // Found by the search, but from elsewhere.
+      gmail.statements = {
+        'y': statementMail(
+          statementPdf(const [soldRow]),
+          from: 'a@cathaysec.com.tw.example',
+        ),
+      };
+      settings
+        ..turnOn(day(2026, 12, 14))
+        ..openBillsWith(billPassword)
+        ..readBill('b');
+      await feedOf().openTrades(opens);
+      expect(gmail.opened, ['y']);
+      expect(settings.billRead, 'b');
+    });
+
+    test('are not read any more once turned off, or with the '
+        'reading', () async {
+      final feed = feedOf();
+      await feed.connect();
+      await feed.openTrades(opens);
+      final searched = gmail.statementSearches.length;
+      await feed.openTrades(null);
+      expect((feed.tradesOn, feed.trades), (false, MailLock.shut));
+      await feed.refresh(force: true);
+      expect(gmail.statementSearches, hasLength(searched));
+      await feed.openTrades('B123456789');
+      await feed.disconnect();
+      expect((feed.tradesOn, feed.trades), (false, MailLock.shut));
+      expect(settings.passwordOf(trades), isNull);
+    });
+
+    test('before the ledger is open are not turned on', () async {
+      settings.turnOn(day(2026, 12, 14));
+      final open = ledger;
+      ledger = null;
+      final feed = feedOf();
+      await feed.openTrades(opens);
+      expect(feed.tradesOn, isFalse);
+      ledger = open;
+      await feed.openTrades(opens);
+      expect(feed.tradesOn, isTrue);
+    });
   });
 
   group('what is booked by itself', () {

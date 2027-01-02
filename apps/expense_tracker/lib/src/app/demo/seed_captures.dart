@@ -41,9 +41,10 @@ void hearDemoNotices(Ledger ledger) {
             ),
             (
               noteOf: invoiceNote,
-              // No bill is among them.
+              // No file that is packed or locked is among them.
               inflate: (packed) => packed,
-              billPassword: null,
+              password: null,
+              readTrades: (_) => null,
             ),
           )!
           .newIn(LedgerCaptures(ledger)),

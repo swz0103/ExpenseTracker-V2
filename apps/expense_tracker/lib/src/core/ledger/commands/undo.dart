@@ -5,6 +5,10 @@ import '../models/models.dart';
 /// once, right after; a record changed again since is left as it is.
 typedef Undo = void Function();
 
+/// What a change to the entries picked came to: how many of them it
+/// reached, and how to take it back.
+typedef BulkChange = ({int changed, Undo undo});
+
 /// What a change did to entries, kept so that [Undo] can put them back:
 /// each entry as it was, and as the change left it, by id.
 final class EntryImages {

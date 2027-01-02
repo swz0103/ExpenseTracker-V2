@@ -163,6 +163,43 @@ void main() {
     expect(ledger.holding('2330')!.shares, held - 100);
   });
 
+  testWidgets('a sale of shares bought that day can be 當沖, which halves '
+      'its tax', (tester) async {
+    final today = ledger.today;
+    ledger.entryCommands.add(
+      Entry(
+        id: 'morning',
+        date: today,
+        type: EntryType.buy,
+        amount: 1000000,
+        account: ledger.accounts.all.first.id,
+        category: investmentCategory,
+        holding: '2330',
+        shares: 1000,
+      ),
+    );
+    final count = ledger.entries.length;
+    await open(tester);
+    await go(tester, ['投資', '賣出']);
+    await trade(tester, '2330 台積電', '1000', '1000');
+    // 1,000,000 x 0.3% and, as a day trade, x 0.15%.
+    await go(tester, ['證交稅 3,000']);
+    await go(tester, ['當沖']);
+    expect(find.bySemanticsLabel('證交稅（試算）：1,500'), findsOneWidget);
+    await save(tester);
+    final made = added(count).single;
+    expect((made.dayTrade, made.tax), (true, 1500));
+  });
+
+  testWidgets('a sale of shares from before offers no 當沖', (tester) async {
+    await open(tester);
+    await go(tester, ['投資', '賣出']);
+    await trade(tester, '2330 台積電', '10', '1000');
+    await go(tester, ['證交稅 30']);
+    expect(find.text('成本算法'), findsOneWidget);
+    expect(find.text('當沖'), findsNothing);
+  });
+
   testWidgets('selling more than is held is refused', (tester) async {
     final count = ledger.entries.length;
     final held = ledger.holding('2330')!.shares;
@@ -177,7 +214,7 @@ void main() {
   testWidgets('a dividend is recorded with its premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await go(tester, ['股息', '2330 台積電', '股息金額']);
     await type(tester, '30000');
     // Over 20,000, the premium is worked out: 2.11%.
     await go(tester, ['二代健保 633']);
@@ -187,8 +224,24 @@ void main() {
     final made = added(count).single;
     expect(
       (made.type, made.holding, made.amount, made.tax, made.shares),
-      (EntryType.dividend, '0056', 30000, 600, 0),
+      (EntryType.dividend, '2330', 30000, 600, 0),
     );
+  });
+
+  testWidgets("an ETF's is kept with no premium until the one on its notice "
+      'is typed', (tester) async {
+    final count = ledger.entries.length;
+    await open(tester, type: EntryType.dividend);
+    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await type(tester, '30000');
+    await go(tester, ['配股、二代健保、備註']);
+    expect(find.text('二代健保不自動算，照收益分配通知書填'), findsOneWidget);
+    expect(find.textContaining('會自動算'), findsNothing);
+    await go(tester, ['二代健保：0']);
+    await type(tester, '120');
+    await save(tester);
+    final made = added(count).single;
+    expect((made.holding, made.amount, made.tax), ('0056', 30000, 120));
   });
 
   testWidgets('shares given as a dividend are added to the holding', (
@@ -208,7 +261,7 @@ void main() {
       'premium', (tester) async {
     final count = ledger.entries.length;
     await open(tester, type: EntryType.dividend);
-    await go(tester, ['股息', '0056 元大高股息', '股息金額']);
+    await go(tester, ['股息', '2330 台積電', '股息金額']);
     await type(tester, '15000');
     await go(tester, ['配股、二代健保、備註', '配股', '配股增加']);
     // 15,000 cash and 1,000 shares at NT\$10: 25,000, so 2.11% is 528,
@@ -219,6 +272,32 @@ void main() {
     final made = added(count).single;
     expect((made.amount, made.shares, made.tax), (15000, 1000, 528));
   });
+
+  // One far above what they cost, one far below.
+  for (final (made, amount) in [('a gain', 9000000), ('a loss', 100)]) {
+    testWidgets('with amounts hidden, $made on a sale is dots in the colour '
+        'of neither', (tester) async {
+      ledger.amounts.toggle();
+      await open(
+        tester,
+        draft: Entry(
+          id: '',
+          date: ledger.today,
+          type: EntryType.sell,
+          amount: amount,
+          account: 'bank',
+          category: '',
+          holding: ledger.holdings.all.first.code,
+          shares: 100,
+        ),
+      );
+      await go(tester, [Words.fee]);
+      expect(find.textContaining('成本 ••••'), findsOneWidget);
+      final told = tester.widget<Text>(find.text('••••'));
+      expect(told.style!.color, AppColors.ink);
+      expect(told.semanticsLabel, '金額已隱藏');
+    });
+  }
 
   testWidgets('a capital reduction takes shares away, no more than held', (
     tester,
@@ -250,6 +329,22 @@ void main() {
     await save(tester);
     expect(added(count).single.holding, '2603');
   });
+
+  for (final (code, said) in [
+    ('AAPL', '找不到「AAPL」的股價，市值以成本估算'),
+    ('00668k', '「00668K」以外幣交易，不抓股價，市值以成本估算'),
+  ]) {
+    testWidgets('a new stock, $code, whose price is not fetched says why', (
+      tester,
+    ) async {
+      await open(tester, type: EntryType.buy);
+      await go(tester, ['全部標的', Words.add]);
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text(said), findsOneWidget);
+    });
+  }
 
   testWidgets('a sale says how many are held and the last close; a price far '
       'from it is asked about', (tester) async {

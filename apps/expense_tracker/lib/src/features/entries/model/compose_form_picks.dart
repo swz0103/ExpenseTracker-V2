@@ -39,14 +39,17 @@ extension Picks on ComposeForm {
   set accountPicked(bool picked) => _accountPicked[this] = picked;
 
   /// The accounts to pay from or receive into, the last used first. Loans
-  /// and what others owe are left to 轉帳 and 代墊, but for [own], the one
-  /// the entry is already on.
-  List<Account> accountChoices({String? own}) => accountsByLastUse([
-    for (final a in ledger.accounts.open)
-      if (a.id == own ||
-          (a.kind != AccountKind.loan && a.kind != AccountKind.receivable))
-        a,
-  ], ledger.entryQueryService.lastUsedOn);
+  /// and what others owe are left to 轉帳 and 代墊, and those archived are
+  /// not offered, but for [own], the ones the entry is or was kept on.
+  List<Account> accountChoices({Set<String> own = const {}}) =>
+      accountsByLastUse([
+        for (final a in ledger.accounts.all)
+          if (own.contains(a.id) ||
+              (!a.archived &&
+                  a.kind != AccountKind.loan &&
+                  a.kind != AccountKind.receivable))
+            a,
+      ], ledger.entryQueryService.lastUsedOn);
 
   /// An account the person picked: kept when a merchant is picked after.
   void pickAccount(String id) => moveAccount(() {

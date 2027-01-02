@@ -11,14 +11,10 @@ import 'package:design/words/words.dart';
 
 import 'composer_state.dart';
 
-import 'package:core/foundation_values.dart' show Currency;
-
 import '../../../core/messages/amount_messages.dart' show amountProblemMessage;
 import '../../../core/widgets/amount_pad.dart';
-import '../../../core/widgets/amount_keys.dart';
 
 import 'package:core/money/amount_parser.dart';
-import 'package:core/money/amount_format.dart' show roundHalfAwayFromZero;
 
 import 'extras_fields.dart';
 
@@ -76,11 +72,8 @@ extension ComposerAmount on ComposerState {
       sub: refunded != null
           ? '最多可退 ${composerLedger.moneyIn(most, form.currency)}'
           // A sum being typed, such as 120+35, over what it comes to.
-          : padField == PadField.amount
-          ? switch (_typed) {
-              final keys? when keys.working => keys.expression,
-              _ => null,
-            }
+          : typing.field == PadField.amount
+          ? typing.sum?.keys
           : null,
       under: under,
     );
@@ -134,76 +127,21 @@ extension ComposerAmount on ComposerState {
   Widget amountPad(String done, VoidCallback onDone) => AmountPad(
     color: color,
     done: done,
-    decimal: form.mode == ComposeMode.investment || _scale > 0,
+    decimal: form.mode == ComposeMode.investment || typing.scale > 0,
     onKey: _press,
     onDone: onDone,
   );
 
-  int get _scale => Currency.scaleOf(form.currency);
-
-  /// What the keys type into: a buy or sale's boxed figure, otherwise
-  /// the amount.
-  PadField get padField => form.mode == ComposeMode.investment && form.trading
-      ? typing.tradeField
-      : PadField.amount;
-
-  /// [field]'s figure in minor units, and the decimals it keeps.
-  (int, int) _figure(PadField field) => switch (field) {
-    PadField.amount => (form.amount, _scale),
-    PadField.shares => (form.shares, 0),
-    PadField.price => (roundHalfAwayFromZero(form.price, 2), 2),
-  };
-
-  /// The keys as last typed on, while the figure is still the one they
-  /// gave, in the decimals they take; null once it was set another way,
-  /// such as by 常用 or the calculator, or the keys moved to another
-  /// figure or tab, or the account to another currency.
-  AmountKeys? get _typed =>
-      typing.keysFor == (form.tab, padField) &&
-          (typing.gave, typing.keys?.scale) == _figure(padField)
-      ? typing.keys
-      : null;
-
-  /// The keys to type on: as last typed on, or afresh from the figure.
-  AmountKeys get _keys {
-    if (_typed case final keys?) return keys;
-    final (value, scale) = _figure(padField);
-    typing
-      ..keysFor = (form.tab, padField)
-      ..gave = value;
-    return typing.keys = AmountKeys(
-      value <= 0 ? '' : keyedAmount(value, scale),
-      decimal: scale > 0,
-      scale: scale,
-    );
-  }
-
   /// Why the sum on the keys is not an amount, which ✓ says rather than
   /// keep the entry; null when it is one or nothing is typed.
-  String? get refusedSum => switch (_typed?.amount) {
+  String? get refusedSum => switch (typing.typed?.amount) {
     AmountRefused(:final problem) => amountProblemMessage(problem),
     AmountOk() || null => null,
   };
 
-  /// Takes [key] into the figure: what the keys come to, or nothing when
-  /// cleared. A sum that is no amount (below zero, past the most one may
-  /// be) says why and is nothing too: what it came to a key before is not
-  /// what was typed, and must not be kept as if it were.
-  void _press(String key) {
-    final keys = _keys..press(key);
-    final field = padField;
-    final minor = keys.amount.minorOrNull ?? 0;
-    update(() {
-      switch (field) {
-        case PadField.amount:
-          form.setAmount(minor);
-        case PadField.shares:
-          form.setShares(minor);
-        case PadField.price:
-          form.setPrice(minor / 100);
-      }
-      typing.gave = _figure(field).$1;
-      shownProblem = refusedSum;
-    });
-  }
+  /// Takes [key] into the figure; a sum that is no amount says why.
+  void _press(String key) => update(() {
+    typing.press(key);
+    shownProblem = refusedSum;
+  });
 }

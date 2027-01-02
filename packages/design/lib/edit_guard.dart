@@ -45,6 +45,43 @@ class EditGuard extends StatefulWidget {
   static Future<void> cancel(BuildContext context) =>
       Navigator.of(context).maybePop();
 
+  /// Leaves everything open over the first page, or over [downTo], the top
+  /// first: for a way in from outside the app, such as a widget, which
+  /// wants the screen for itself. A form holding changes is asked about
+  /// first, as any other way of leaving it is; a panel only its own button
+  /// closes, such as a new recovery code, is waited for. False when the
+  /// person stays in a form, with all under it, or the pages are gone.
+  static Future<bool> leaveAll(
+    NavigatorState navigator, {
+    Route<Object?>? downTo,
+  }) async {
+    while (navigator.mounted) {
+      final top = _topOf(navigator);
+      if (top == null || top.isFirst || top == downTo) return true;
+      if (_guards[top] case final guard? when guard._held != null) {
+        if (!await guard._leave()) return false;
+      } else if (top is DialogRoute && !top.barrierDismissible) {
+        await top.popped;
+      } else {
+        navigator.pop();
+      }
+      // Whoever waited for an answer there has it, and is done with it,
+      // before the next is looked at.
+      await Future<void>.delayed(Duration.zero);
+    }
+    return false;
+  }
+
+  /// The route on top of [navigator]'s.
+  static Route<Object?>? _topOf(NavigatorState navigator) {
+    Route<Object?>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top;
+  }
+
   @override
   State<EditGuard> createState() => _EditGuardState();
 }
@@ -118,7 +155,15 @@ class _EditGuardState extends State<EditGuard> {
     });
   }
 
-  Future<void> _ask() async {
+  /// Asks as a pop would; whether the form was left.
+  Future<bool> _leave() {
+    _let();
+    _asking = true;
+    return _ask();
+  }
+
+  /// Asks 要捨棄修改嗎？ and leaves on 捨棄; whether it did.
+  Future<bool> _ask() async {
     final route = ModalRoute.of(context);
     final drop = await confirm(
       context,
@@ -128,13 +173,14 @@ class _EditGuardState extends State<EditGuard> {
       cancel: Words.keepEditing,
     );
     _asking = false;
-    if (!mounted) return;
+    if (!mounted) return false;
     if (drop) {
       Navigator.of(context).pop();
-      return;
+      return true;
     }
     if (route is SheetRoute) route.riseAgain();
     _follow();
+    return false;
   }
 
   /// Taken out of the screen.

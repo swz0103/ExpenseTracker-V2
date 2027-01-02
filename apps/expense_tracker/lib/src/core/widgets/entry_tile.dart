@@ -94,12 +94,16 @@ class EntryTile extends StatelessWidget {
     this.merge = false,
     this.line,
     this.merged = true,
+    this.picked,
     this.on,
   });
 
   final Ledger ledger;
   final Entry entry;
   final VoidCallback onTap;
+
+  /// As [TimelineRecord.picked], for a row [line] draws.
+  final bool? picked;
 
   /// The account whose page the row is on ([entryDetail]), by its id.
   final String? on;
@@ -168,6 +172,7 @@ class EntryTile extends StatelessWidget {
         above: above,
         below: below,
         merge: merged,
+        picked: picked,
       );
     }
     return InkWell(
