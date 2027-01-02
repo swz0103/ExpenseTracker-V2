@@ -26,12 +26,15 @@ import 'package:expense_tracker/src/features/reminders/ui/reminders_section.dart
 import 'package:core/foundation_values.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_captures/ledger_captures.dart';
+import 'package:ledger_captures/testing.dart';
 import 'package:ledger_import_export/testing.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
 import 'fake_calendar.dart';
 import 'place.dart';
+import 'refusing_mail.dart';
 import 'review_book.dart';
 
 /// The password of the ledgers below.
@@ -277,6 +280,42 @@ final builtPlaces = <Place>[
         height: 800,
       ),
     ),
+
+  // A password that opened none of the mails it is for, said where it is
+  // typed again: the card's bills, and the broker's statements with all
+  // that may be done instead.
+  for (final (name, sheet, mail) in [
+    ('bill, wrong password', CaptureWords.bill, RefusingMail.new),
+    (
+      'statements, wrong password',
+      CaptureWords.statements,
+      () => RefusingMail(billsOpen: true),
+    ),
+  ])
+    Place(name, (tester, look) async {
+      await showScene(
+        tester,
+        look,
+        Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [MailCard(mail: mail())],
+          ),
+        ),
+        height: 800,
+      );
+      for (final row in [CaptureWords.mail, sheet]) {
+        final shown = find.text(row).last;
+        await tester.ensureVisible(shown);
+        await tester.tap(shown);
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(TextField), 'not the password');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      // By the field, and on the row under the sheet that led to it.
+      expect(find.text(CaptureWords.billWrong), findsNWidgets(2), reason: name);
+    }),
 
   // 通知與提醒: the phone allowing everything, short of the battery
   // setting, short of notifications; with a calendar to link.
