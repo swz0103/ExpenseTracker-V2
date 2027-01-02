@@ -16,6 +16,16 @@ const _rent = Recurring(
   category: '居家',
 );
 
+/// [_rent], due on the [day] instead.
+Recurring _rentOn(int day) => Recurring(
+  id: 'rent',
+  name: '房租',
+  amount: 12000,
+  day: day,
+  account: 'bank',
+  category: '居家',
+);
+
 const _phone = Recurring(
   id: 'phone',
   name: '電話費',
@@ -525,6 +535,44 @@ void main() {
       expect(sooner.recurringService.settled(_rent), {
         'sep': DateTime.utc(2026, 9, 1),
       });
+    });
+
+    test('one that slipped seven days past the month is still of the day '
+        'before; one of eight is of its own month', () {
+      final item = _rentOn(28);
+      for (final (late, settles) in [
+        // 2026-09-28 to 10-05 is 7 days, to 10-06 it is 8.
+        (5, DateTime.utc(2026, 9, 28)),
+        (6, DateTime.utc(2026, 10, 28)),
+      ]) {
+        final book = Book(
+          recurring: [item],
+          entries: [booking('aug', 8, 28), booking('late', 10, late)],
+        )..today = DateTime.utc(2026, 10, 10);
+        expect(book.recurringService.settled(item), {
+          'aug': DateTime.utc(2026, 8, 28),
+          'late': settles,
+        }, reason: 'booked on October $late');
+      }
+    });
+
+    test('paid ahead is less than 28 days ahead: one further off is one too '
+        'many', () {
+      for (final (day, settles) in [
+        // 2026-08-31 to 09-27 is 27 days, to 09-28 it is 28.
+        (27, DateTime.utc(2026, 9, 27)),
+        (28, null),
+      ]) {
+        final item = _rentOn(day);
+        final book = Book(
+          recurring: [item],
+          entries: [booking('aug', 8, day), booking('ahead', 8, 31)],
+        )..today = DateTime.utc(2026, 9, 30);
+        expect(book.recurringService.settled(item), {
+          'aug': DateTime.utc(2026, 8, day),
+          'ahead': ?settles,
+        }, reason: 'due on the $day');
+      }
     });
 
     test('bookings of a schedule it no longer has take none of its days to '
