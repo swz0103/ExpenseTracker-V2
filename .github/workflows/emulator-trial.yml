@@ -14,19 +14,14 @@ jobs:
   work:
     name: ${{ matrix.way.name }} ${{ matrix.time }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        time: [1, 2, 3, 4]
+        time: [1, 2, 3, 4, 5, 6]
         way:
-          - { name: as now, cores: 4, extra: '' }
-          - { name: two cores, cores: 2, extra: '' }
-          - { name: no screen memory, cores: 4, extra: '-feature -GLDMA,-GLDMA2,-GLDirectMem' }
-    env:
-      IMAGE: system-images;android-24;google_apis;x86_64
-      CORES: ${{ matrix.way.cores }}
-      EXTRA: ${{ matrix.way.extra }}
+          - { name: snapshot as now, extra: '' }
+          - { name: no snapshot, extra: '-no-snapshot' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -43,50 +38,44 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Update the app again and again
+      - name: Write the work
         run: |
-          set +e -uo pipefail
-          sudo apt-get update -qq > /dev/null && sudo apt-get install -qq -y libpulse0 libgl1 > /dev/null
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          (yes || true) | sdkmanager --install "$IMAGE" platform-tools emulator > sdk.log 2>&1 || tail -20 sdk.log
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force -n t -k "$IMAGE" > /dev/null
-          ini="$ANDROID_AVD_HOME/t.avd/config.ini"
-          [ -f "$ini" ] || { echo '::error::No phone was made.'; exit 1; }
-          { echo "hw.cpu.ncore=$CORES"; echo 'hw.ramSize=2048M'; } >> "$ini"
-          # shellcheck disable=SC2086
-          "$ANDROID_HOME/emulator/emulator" -avd t -port 5554 -no-window \
-            -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
-            -no-snapshot -show-kernel $EXTRA > emu.log 2>&1 &
-          sleep 4
-          pgrep -f qemu-system > /dev/null || { cat emu.log; echo '::error::The emulator did not start.'; exit 1; }
-          for _ in $(seq 1 60); do
-            [ "$(timeout 8 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
-            sleep 2
-          done
+          cat > "$RUNNER_TEMP/work.sh" <<'WORK'
+          set -uo pipefail
           app=io.github.swz0103.expensetracker.dev
           start=$SECONDS; done=0; ended=well
-          while [ $((SECONDS - start)) -lt 600 ]; do
+          while [ $((SECONDS - start)) -lt 720 ]; do
             if ! PAUSE=8 PATIENCE=60 timeout 180 bash .github/scripts/update-check.sh \
               "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" "$app" > one.log 2>&1; then
               ended="stopped at $((SECONDS - start)) s"; tail -5 one.log | cut -c1-200
-              timeout 10 adb shell echo 'still answers'
               break
             fi
             timeout 30 adb uninstall "$app" > /dev/null || { ended="stopped at $((SECONDS - start)) s, taking the app off"; break; }
             done=$((done + 1))
           done
-          sleep 3
-          echo "RESULT: $done updates, $ended; bad pages $(grep -c 'Bad page state' emu.log), panics $(grep -c 'Kernel panic' emu.log), qemu alive $(pgrep -fc qemu-system)"
-          echo '::group::The last the phone said'
-          grep -E '^\[ *[0-9]+\.|ERROR|WARNING|panic|BUG|RIP' emu.log | tail -60 | cut -c1-220
-          echo '::endgroup::'
-          free -m | head -2
-      # v7.0.2.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
+          echo "RESULT: $done updates, $ended"
+          pid=$(pgrep -f qemu-system | head -1)
+          ps -o pid,stat,etime,time,pcpu,rss,nlwp -p "$pid"
+          tr '\0' ' ' < "/proc/$pid/cmdline" | cut -c1-600; echo
+          ls -la "$HOME"/.android/avd/*.avd "$HOME"/.config/.android/avd/*.avd 2> /dev/null | head -40
+          if [ "$ended" != well ]; then
+            timeout 10 adb devices -l; timeout 10 adb shell uptime || echo 'adb shell does not answer'
+            (sleep 1; echo avd status; sleep 1; echo quit) | timeout 8 nc localhost 5554 | head -12
+            sudo sh -c "for t in /proc/$pid/task/*; do echo \"\$(cat \$t/comm) \$(cut -d' ' -f3 \$t/stat) \$(cat \$t/wchan)\"; done" | sort | uniq -c | sort -rn | head -30
+            timeout 20 adb kill-server; timeout 20 adb start-server; sleep 5
+            timeout 10 adb shell uptime && echo 'answers after a new adb server'
+            sudo dmesg | tail -15
+            timeout 10 adb emu kill || sudo kill -9 "$pid"
+          fi
+          exit 0
+          WORK
+      - name: Update the app again and again
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          name: trial ${{ matrix.way.name }} ${{ matrix.time }}
-          path: emu.log
-          retention-days: 3
+          api-level: 24
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 2048M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.way.extra }}
+          script: bash "$RUNNER_TEMP/work.sh"
