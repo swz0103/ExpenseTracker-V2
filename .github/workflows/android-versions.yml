@@ -5,9 +5,9 @@ name: Android versions
 # emulator.yml and android.yml have Android 14 alone: the test app, with
 # its made-up book (lib/main_dev.dart), is opened, and the Android side's
 # own tests (src/androidTest) run there; then the version before is
-# updated to this one, and must still open its book. Not the release build: it holds
-# arm64 code alone, which an emulator of Android 7 cannot run; android.yml
-# opens that one. No timings: emulator.yml measures, on one version, so its
+# updated to this one, and must still open its book. Not the release build:
+# it holds arm64 code alone, which an emulator of Android 7 cannot run;
+# android.yml opens that one. No timings: emulator.yml measures, on one version, so its
 # figures compare.
 #
 # Every week, and on a pull request that changes the Android side or
@@ -26,6 +26,7 @@ on:
       - '.github/actions/gradle-retries/**'
       - '.github/scripts/failed_device_tests.py'
       - '.github/scripts/launch-check.sh'
+      - '.github/scripts/sign-alike.sh'
       - '.github/scripts/update-check.sh'
       - '.github/scripts/version-before.sh'
       - 'tooling/sqlite3_prebuilt/**'
@@ -83,9 +84,8 @@ jobs:
           # build takes their room.
           rm -rf build
       - name: Build the version before as well
-        # On the same runner, so both carry its debug key and one can be
-        # put over the other, as a release over the last. Built with the
-        # Flutter that version pins, which may be an older one.
+        # Built with the Flutter that version pins, which may be an older
+        # one.
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' apps/expense_tracker/pubspec.yaml)
@@ -111,6 +111,9 @@ jobs:
             --build-number=1 \
             --target-platform android-x64
           cp build/app/outputs/flutter-apk/app-sideload-profile.apk "$RUNNER_TEMP/apks/before.apk"
+      - name: Sign both with one key
+        # So one can be put over the other, as a release over the last.
+        run: bash .github/scripts/sign-alike.sh "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk"
       # v7.0.2.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -182,8 +185,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # The device tests' build has the same id and, made on another
-          # runner, another debug key: the test app goes before it.
+          # The device tests' build has the same id and another key: the
+          # test app goes before it.
           script: |
             bash .github/scripts/launch-check.sh "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
             adb uninstall io.github.swz0103.expensetracker.dev
@@ -220,6 +223,7 @@ jobs:
           WHAT: The weekly run on the oldest and the newest Android
           HELP: |-
             `Android API <n>` names the version: its log has the crash, the book
-            an update did not open, or the device test that failed and why. An emulator that did not boot is no
-            fault of the app: run the failed jobs again.
+            an update did not open, or the device test that failed and why. An
+            emulator that did not boot is no fault of the app: run the failed
+            jobs again.
         run: bash .github/scripts/scheduled-alarm.sh "$RESULT"

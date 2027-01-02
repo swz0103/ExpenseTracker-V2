@@ -56,6 +56,22 @@ void main() {
     expect(lines.last, contains(':app:connectedSideloadDebugAndroidTest'));
   });
 
+  test('the version before and this one are signed alike once both are '
+      'built, before the phones are handed them', () {
+    final steps = [
+      for (final step in (jobs['apks'] as YamlMap)['steps'] as YamlList)
+        '${(step as YamlMap)['run'] ?? step['uses']}',
+    ];
+    final signed = steps.indexOf(
+      r'bash .github/scripts/sign-alike.sh '
+      r'"$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk"',
+    );
+    final built = steps.lastIndexWhere((s) => s.contains('flutter build apk'));
+    final handed = steps.indexWhere((s) => s.contains('upload-artifact'));
+    expect(signed, allOf(greaterThan(built), lessThan(handed)));
+    expect(built, isNonNegative);
+  });
+
   test('every week, and for a change of the Android side or of the '
       'version', () {
     final on = workflow['on'] as YamlMap;
@@ -114,6 +130,43 @@ done
       expect(none.exitCode, isNot(0));
       expect(none.stderr, contains('No version is tagged below 0.1.0'));
       expect(none.stdout, isEmpty);
+    });
+  });
+
+  group('signing alike', () {
+    late Directory temp;
+    setUp(() {
+      temp = Directory.systemTemp.createTempSync('sign_alike');
+      _tool(temp, 'keytool', 'exit 0');
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    /// What it says of two APKs, the [signer] telling whose each is.
+    ProcessResult signed(String signer) {
+      final tools = Directory(p.join(temp.path, 'build-tools', '36.0.0'))
+        ..createSync(recursive: true);
+      _tool(temp, 'apksigner', '[ "\$1" = sign ] && exit 0\n$signer');
+      File(p.join(temp.path, 'bin', 'apksigner'))
+          .renameSync(p.join(tools.path, 'apksigner'));
+      return Process.runSync(
+        'bash',
+        [
+          p.join(root, '.github', 'scripts', 'sign-alike.sh'),
+          'before.apk',
+          'now.apk',
+        ],
+        environment: {..._path(temp), 'ANDROID_HOME': temp.path},
+      );
+    }
+
+    test('passes APKs of one signer alone', () {
+      const line = 'echo "Signer #1 certificate SHA-256 digest:';
+      final alike = signed('$line 06819c"');
+      expect(alike.exitCode, 0, reason: '${alike.stdout}${alike.stderr}');
+      final other = signed('$line \$3"');
+      expect(other.exitCode, isNot(0));
+      expect(other.stdout, contains('not signed alike'));
+      expect(signed('exit 1').exitCode, isNot(0));
     });
   });
 
