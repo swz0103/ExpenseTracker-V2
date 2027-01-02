@@ -6,8 +6,9 @@
 Two versions are moved by hand alone: the Flutter SDK (the workflows'
 `flutter-version`, which Dependabot does not read) and the sqlite3
 package, which brings SQLite, SQLCipher and OpenSSL (.github/dependabot.yml
-says why it is held). Neither has an advisory feed the vulnerability scan
-reads, so a fix in one shows only as a newer version.
+says why it is held). The vulnerability scan reads neither, so a fix in
+one shows only as a newer version; what is published of the libraries
+sqlite3 brings is asked for beside it (native_advisories.py).
 
 A version counts once it has been out for [SETTLED] days, so the first
 fixes of a new line are in. One issue, [TITLE], is kept up to date; closed
@@ -85,11 +86,9 @@ def behind(version, releases, today):
     }
 
 
-def _mark(report):
-    """The lines told of, kept in the issue so one closed by hand is not
-    opened again for the same."""
-    lines = ', '.join(f"{name} {r['settled'].rsplit('.', 1)[0]}" for name, r in sorted(report.items()))
-    return f'<!-- told of: {lines} -->'
+def lines(report):
+    """The line of each version [report] tells of, such as Flutter 3.50."""
+    return {f"{name} {r['settled'].rsplit('.', 1)[0]}" for name, r in report.items()}
 
 
 def body(report):
@@ -104,30 +103,34 @@ def body(report):
         'What to read and how to move each: docs/development.md, 套件升級. '
         'To leave it for now, write why and close this; it opens again when '
         'the next line (the middle number) has been out for 30 days.',
-        '',
-        _mark(report),
     ])
 
 
-def tell(report, gh):
-    """Opens, updates or closes the one issue, by [gh](method, path,
-    fields)."""
+_TOLD = re.compile(r'<!-- told of: (.*?) -->')
+
+
+def tell(title, told, text, gh):
+    """Opens, updates or closes the one issue [title], by [gh](method,
+    path, fields): [text] on what [told] names, closed when that is
+    nothing. What it told of is kept in it, so one closed by hand is opened
+    again only for something none has told of."""
     ours = [i for i in gh('GET', 'issues?state=all&per_page=100')
-            if i['title'] == TITLE and 'pull_request' not in i]
+            if i['title'] == title and 'pull_request' not in i]
     open_now = next((i for i in ours if i['state'] == 'open'), None)
-    if not report:
+    if not told:
         if open_now:
             gh('PATCH', f"issues/{open_now['number']}", {'state': 'closed'})
         return
-    text = body(report)
+    text = f"{text}\n\n<!-- told of: {', '.join(sorted(told))} -->"
+    before = {name for i in ours for found in _TOLD.findall(i['body'] or '') for name in found.split(', ')}
     if open_now:
         if (open_now['body'] or '').strip() != text.strip():
             gh('PATCH', f"issues/{open_now['number']}", {'body': text})
-    elif not any(_mark(report) in (i['body'] or '') for i in ours):
-        gh('POST', 'issues', {'title': TITLE, 'body': text})
+    elif told - before:
+        gh('POST', 'issues', {'title': title, 'body': text})
 
 
-def _gh(method, path, fields=None):
+def gh(method, path, fields=None):
     """The repository's [path] through `gh api`, decoded."""
     command = ['gh', 'api', '-X', method, f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"]
     if method == 'GET':
@@ -138,7 +141,7 @@ def _gh(method, path, fields=None):
     return [item for page in answer for item in page] if method == 'GET' else answer
 
 
-def _read(url):
+def read(url):
     with urllib.request.urlopen(url, timeout=60) as answer:
         return answer.read().decode('utf-8')
 
@@ -148,8 +151,8 @@ def main():
     parser.add_argument('--tell', action='store_true', help='keep the issue up to date')
     options = parser.parse_args()
     releases = {
-        'Flutter': flutter_releases(_read(_FLUTTER)),
-        'sqlite3': pub_releases(_read(_SQLITE3)),
+        'Flutter': flutter_releases(read(_FLUTTER)),
+        'sqlite3': pub_releases(read(_SQLITE3)),
     }
     today = datetime.datetime.now(datetime.timezone.utc).date()
     report = {}
@@ -158,7 +161,7 @@ def main():
             report[name] = {'pinned': version, **found}
     print(body(report) if report else 'Every version moved by hand is up to date.')
     if options.tell:
-        tell(report, _gh)
+        tell(TITLE, lines(report), body(report), gh)
 
 
 if __name__ == '__main__':

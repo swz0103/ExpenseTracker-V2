@@ -101,7 +101,7 @@ def issue(number, state, body, title=p.TITLE, **more):
 class IssueTest(unittest.TestCase):
     def tell(self, report, *issues):
         gh = FakeGh(issues)
-        p.tell(report, gh)
+        p.tell(p.TITLE, p.lines(report), p.body(report), gh)
         return gh.sent
 
     def test_behind_with_no_issue_opens_one_that_says_what_and_where(self):
@@ -114,10 +114,14 @@ class IssueTest(unittest.TestCase):
         sent = self.tell(REPORT, issue(7, 'open', 'old'))
         self.assertEqual([(m, path) for m, path, _ in sent], [('PATCH', 'issues/7')])
         self.assertIn('3.50.4', sent[0][2]['body'])
-        self.assertEqual(self.tell(REPORT, issue(7, 'open', p.body(REPORT))), [])
+        self.assertEqual(self.tell(REPORT, issue(7, 'open', sent[0][2]['body'])), [])
 
     def test_one_closed_by_hand_stays_closed_until_a_newer_line_comes(self):
-        closed = issue(7, 'closed', p.body(REPORT))
+        both = {**REPORT, 'sqlite3': {'pinned': '3.8.0', 'settled': '3.9.5', 'newest': '3.9.5', 'since': '2026-11-05'}}
+        (_, _, told), = self.tell(both)
+        closed = issue(7, 'closed', told['body'])
+        self.assertEqual(self.tell(both, closed), [])
+        # Nor for one of the two once the other is moved.
         self.assertEqual(self.tell(REPORT, closed), [])
         fix = {'Flutter': {**REPORT['Flutter'], 'settled': '3.50.4'}}
         self.assertEqual(self.tell(fix, closed), [])
@@ -125,7 +129,7 @@ class IssueTest(unittest.TestCase):
         self.assertEqual([path for _, path, _ in self.tell(newer, closed)], ['issues'])
 
     def test_nothing_behind_closes_the_open_issue(self):
-        sent = self.tell({}, issue(7, 'open', p.body(REPORT)))
+        sent = self.tell({}, issue(7, 'open', 'old'))
         self.assertEqual(sent, [('PATCH', 'issues/7', {'state': 'closed'})])
         self.assertEqual(self.tell({}), [])
 

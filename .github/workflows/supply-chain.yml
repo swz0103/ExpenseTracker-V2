@@ -10,7 +10,9 @@ name: Supply chain
 # the commit of a release tag of the action's own repository
 # (tooling/ci/verify_action_pins.py). `moved-by-hand` opens an issue when
 # the Flutter SDK or sqlite3, which no bot moves, has fallen behind
-# (tooling/ci/pinned_versions.py). Runs when a lockfile or a workflow
+# (tooling/ci/pinned_versions.py), and `native-libraries` one when a
+# weakness is published in what sqlite3 brings, which is in no lockfile
+# (tooling/ci/native_advisories.py). Runs when a lockfile or a workflow
 # changes, and weekly, because new advisories and versions appear without
 # any change here.
 on:
@@ -82,8 +84,10 @@ jobs:
           persist-credentials: false
       - name: The check's own tests
         run: python3 tooling/ci/test_verify_action_pins.py
-      - name: The tests of the watch below
-        run: python3 tooling/ci/test_pinned_versions.py
+      - name: The tests of the watches below
+        run: |
+          python3 tooling/ci/test_pinned_versions.py
+          python3 tooling/ci/test_native_advisories.py
       - name: Every pinned action is a release tag's commit
         run: python3 -I tooling/ci/verify_action_pins.py
 
@@ -104,3 +108,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tooling/ci/pinned_versions.py --tell
+
+  # The same for SQLite, SQLCipher and OpenSSL. A list that cannot be read
+  # fails it: the next week's run, or one by hand, asks again.
+  native-libraries:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Say which weakness of theirs none has looked at
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tooling/ci/native_advisories.py --tell

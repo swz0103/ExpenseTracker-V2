@@ -1,0 +1,59 @@
+{
+  "versions": {
+    "OpenSSL": "4.0.3",
+    "SQLCipher": "4.19.0",
+    "SQLite": "3.53.4"
+  },
+  "reviewed": [
+    {
+      "on": "2027-01-02",
+      "why": "Of OpenSSL only SQLCipher's calls are used: AES-256-CBC, HMAC, PBKDF2 and random bytes. No connection, certificate, message or key file is read with it, nor any other cipher mode or encoding.",
+      "cves": [
+        "CVE-2026-35190",
+        "CVE-2026-72896",
+        "CVE-2026-84785",
+        "CVE-2026-84786",
+        "CVE-2026-88822",
+        "CVE-2026-88823",
+        "CVE-2026-95690",
+        "CVE-2026-95691",
+        "CVE-2026-95692",
+        "CVE-2026-107493",
+        "CVE-2026-107494",
+        "CVE-2026-107495",
+        "CVE-2026-107496",
+        "CVE-2026-120664",
+        "CVE-2026-120665",
+        "CVE-2026-120666",
+        "CVE-2026-120667",
+        "CVE-2026-121481",
+        "CVE-2026-121482",
+        "CVE-2026-123780",
+        "CVE-2026-124709",
+        "CVE-2026-133887"
+      ]
+    },
+    {
+      "on": "2027-01-02",
+      "why": "Needs SQL or views written by someone else. Every statement is this app's own, and it opens only the file it made, each page checked with the book's key.",
+      "cves": ["CVE-2026-119371", "CVE-2026-119376", "CVE-2026-119591"]
+    },
+    {
+      "on": "2027-01-02",
+      "why": "In a part of SQLite this app does not use: full text search, R-Tree, sessions and the authorizer.",
+      "cves": [
+        "CVE-2026-119372",
+        "CVE-2026-119373",
+        "CVE-2026-119374",
+        "CVE-2026-119377",
+        "CVE-2026-119378",
+        "CVE-2026-119379"
+      ]
+    },
+    {
+      "on": "2027-01-02",
+      "why": "Needs a made-up file and log in the app's own folder, and a query that reads back what comes of it. Only this app writes there, and each page is checked with the book's key before it is read.",
+      "cves": ["CVE-2026-119375"]
+    }
+  ]
+}

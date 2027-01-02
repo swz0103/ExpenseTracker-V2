@@ -192,6 +192,27 @@ void main() {
     expect(read, hasLength(23));
   });
 
+  test('the versions asked about for known weaknesses, and the one the '
+      'notice names, are those of the libraries in use', () {
+    final db = connectionOf(open());
+    String says(String sql) => '${db.select(sql).single.values.single}';
+    final ssl = RegExp(r'^OpenSSL (\S+) ')
+        .firstMatch(says('PRAGMA cipher_provider_version'))![1]!;
+    final asked = jsonDecode(
+      File('../../tooling/ci/native_libraries.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    expect(asked['versions'], {
+      'OpenSSL': ssl,
+      'SQLCipher': says('PRAGMA cipher_version').split(' ').first,
+      'SQLite': says('SELECT sqlite_version()'),
+    });
+    expect(
+      File('../../apps/expense_tracker/assets/licenses/OpenSSL-NOTICE.txt')
+          .readAsStringSync(),
+      startsWith('OpenSSL $ssl, '),
+    );
+  });
+
   test('a new store is encrypted, empty and in WAL mode', () {
     final store = open();
     expect(store.journalMode, 'wal');
