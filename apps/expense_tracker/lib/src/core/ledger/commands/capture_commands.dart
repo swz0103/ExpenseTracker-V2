@@ -98,9 +98,14 @@ final class CaptureCommands {
     final capture = _captures.byId(id);
     return capture != null &&
         capture.state != CaptureState.waiting &&
-        _book.byId(capture.entryId) == null &&
-        !_trash.all.any((t) => t.entry.id == capture.entryId);
+        _unwritten(capture);
   }
+
+  /// Whether the entry of [capture] is neither in the book nor in the
+  /// trash, so booking it writes no second one of its id.
+  bool _unwritten(Capture capture) =>
+      _book.byId(capture.entryId) == null &&
+      !_trash.all.any((t) => t.entry.id == capture.entryId);
 
   /// Has the capture [id], done with, wait again; null when it cannot
   /// ([canAskAgain]).
@@ -108,7 +113,7 @@ final class CaptureCommands {
       canAskAgain(id) ? _move([id], CaptureState.waiting) : null;
 
   /// Moves the captures [ids] to [state]; what moves them back to how
-  /// they stood, but for one with its entry in the book.
+  /// they stood, but for one with its entry in the book or the trash.
   Undo? _move(List<String> ids, CaptureState state) {
     final before = {
       for (final id in ids)
@@ -123,7 +128,7 @@ final class CaptureCommands {
       final back = [
         for (final MapEntry(key: id, value: was) in before.entries)
           if (_captures.byId(id) case final c?
-              when c.state == state && _book.byId(c.entryId) == null)
+              when c.state == state && _unwritten(c))
             c.inState(was),
       ];
       if (back.isEmpty) return;
