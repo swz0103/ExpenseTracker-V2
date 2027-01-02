@@ -136,21 +136,21 @@ class FolderCopyTest {
     }
 
     @Test
-    fun onlyPartsOfThisLedgerADayOldAreLeftovers() {
-        val day = 86_400_000L
-        val now = 1_000 * day
+    fun onlyPartsOfThisLedgerHalfADayOldAreLeftovers() {
+        val half = 12 * 60 * 60 * 1000L
+        val now = 1_000 * half
         fun left(found: String, modified: Long) = FolderCopy.left(found, modified, name, now)
-        assertTrue(left("記帳本-abc123-20261027-1104.etbk.part", now - day - 1))
-        assertTrue(left("記帳本-abc123-20261027-1104.etbk (1).part", now - day - 1))
+        assertTrue(left("記帳本-abc123-20261027-1104.etbk.part", now - half - 1))
+        assertTrue(left("記帳本-abc123-20261027-1104.etbk (1).part", now - half - 1))
         // Another phone may still be writing it.
-        assertFalse(left("記帳本-abc123-20261027-1104.etbk.part", now - day))
+        assertFalse(left("記帳本-abc123-20261027-1104.etbk.part", now - half))
         // Its age is not known, or noted by a clock set wrong.
         assertFalse(left("記帳本-abc123-20261027-1104.etbk.part", 0))
-        assertFalse(left("記帳本-abc123-20261027-1104.etbk.part", now + day))
+        assertFalse(left("記帳本-abc123-20261027-1104.etbk.part", now + half))
         // A backup, another ledger's, another app's.
-        assertFalse(left("記帳本-abc123-20261027-1104.etbk", now - 9 * day))
-        assertFalse(left("記帳本-zzz999-20261027-1104.etbk.part", now - 9 * day))
-        assertFalse(left("film.part", now - 9 * day))
-        assertFalse(FolderCopy.left("film.part", now - 9 * day, "backup.etbk", now))
+        assertFalse(left("記帳本-abc123-20261027-1104.etbk", now - 9 * half))
+        assertFalse(left("記帳本-zzz999-20261027-1104.etbk.part", now - 9 * half))
+        assertFalse(left("film.part", now - 9 * half))
+        assertFalse(FolderCopy.left("film.part", now - 9 * half, "backup.etbk", now))
     }
 }

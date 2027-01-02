@@ -59,10 +59,10 @@ internal class FolderCopy<D>(private val folder: Folder<D>) {
         const val PART = ".part"
 
         /**
-         * How long a part is left alone (a day, in ms): another phone
+         * How long a part is left alone (12 hours, in ms): another phone
          * writing into the same folder may still be at it.
          */
-        const val PART_KEPT_MS = 24L * 60 * 60 * 1000
+        const val PART_KEPT_MS = 12L * 60 * 60 * 1000
 
         /** Where a backup's name says when it was taken, after its ledger's mark (`BackupRules.phoneName`). */
         private val STAMP = Regex("\\d{8}-\\d{4}\\.\\w+$")
