@@ -23,6 +23,7 @@ import '../features/tags/ui/tag_page.dart';
 import '../features/tags/ui/tags_page.dart';
 import '../features/entries/ui/entries_page.dart';
 import 'more_page.dart';
+import '../core/navigation/back_first.dart';
 import '../core/navigation/nav.dart';
 import '../features/overview/ui/overview.dart';
 import 'recap_row.dart';
@@ -96,7 +97,11 @@ class _AppShellState extends State<AppShell> {
     changeEntry: (entry, start) => _compose(entry: entry, start: start),
     market: widget.services.market,
     saveFile: widget.services.backupManager?.exportBytes,
+    backSteps: _backSteps,
   );
+
+  /// What the page open closes first on a press of the system back.
+  final _backSteps = BackSteps();
 
   @override
   void initState() {
@@ -420,7 +425,8 @@ class _AppShellState extends State<AppShell> {
     return PopScope(
       canPop: first && leave == null,
       onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
+        // The tour hears the press too, and ends by it.
+        if (popped || _touring || _backSteps.take()) return;
         if (first) {
           leave?.call().ignore();
           return;

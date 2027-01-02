@@ -9,6 +9,7 @@ import 'package:design/theme.dart';
 import 'package:expense_tracker/src/core/navigation/nav.dart';
 import 'package:expense_tracker/src/core/platform/preference_choices.dart';
 import 'package:expense_tracker/src/core/platform/quick_action.dart';
+import 'package:expense_tracker/src/core/widgets/tour.dart';
 import 'package:expense_tracker/src/app/platform_services.dart';
 import 'package:expense_tracker/src/features/overview/ui/overview.dart';
 import 'package:design/words/words.dart';
@@ -84,6 +85,31 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(left, 1);
+  });
+
+  testWidgets('back during the tour ends the tour, and leaves nothing', (
+    tester,
+  ) async {
+    var left = 0;
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: AppShell(
+          ledger: demoLedger(),
+          services: PlatformServices(leave: () async => left++),
+          tour: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Tour), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(Tour), findsNothing);
+    expect(left, 0);
   });
 
   testWidgets('where the app cannot be put behind, back on 總覽 closes it as '

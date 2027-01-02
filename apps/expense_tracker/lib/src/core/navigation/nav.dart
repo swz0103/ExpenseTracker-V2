@@ -7,6 +7,7 @@ import 'package:design/words/words.dart';
 
 import '../platform/sync_job.dart';
 import '../ledger/ledger.dart';
+import 'back_first.dart';
 
 /// The pages under 更多, each opened over the tab with a back arrow.
 enum MoreDestination { categories, settings, tags, review }
@@ -270,6 +271,7 @@ final class Nav {
     this.changeEntry,
     this.market,
     this.saveFile,
+    this.backSteps,
   });
 
   /// Opens a page from [AppRoutes].
@@ -308,4 +310,8 @@ final class Nav {
   /// person to keep outside the app; false when they cancel. None in the
   /// preview.
   final Future<bool> Function(String name, List<int> bytes)? saveFile;
+
+  /// What the page does with the system back before the frame leaves it
+  /// ([BackFirst]).
+  final BackSteps? backSteps;
 }

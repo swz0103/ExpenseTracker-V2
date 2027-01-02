@@ -22,6 +22,7 @@ import 'entries_search.dart';
 import 'entry_filter.dart';
 import 'record_lines.dart';
 import 'week_fold.dart';
+import '../../../core/navigation/back_first.dart';
 import '../../../core/navigation/nav.dart';
 
 import 'package:design/search_box.dart';
@@ -204,8 +205,20 @@ class _EntriesPageState extends State<EntriesPage>
     if (applied != null && mounted) _relist(() => _filter = applied);
   }
 
+  /// Back ends the picking, then the search opened here, before it leaves
+  /// the page; a search the page was opened with goes back to where it
+  /// was asked for.
+  VoidCallback? get _closeFirst =>
+      endPicking ?? (_searching && widget.search.isEmpty ? _closeSearch : null);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BackFirst(
+    steps: nav.backSteps,
+    onBack: _closeFirst,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     return ListenableBuilder(
       listenable: _changes,
       builder: (context, _) {

@@ -129,8 +129,12 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
           onCategory: () => _pickCategory(_pickedEntries),
           onAccount: () => _pickAccount(_pickedEntries),
           onRemove: _removePicked,
-          onCancel: () => setState(_picked.clear),
+          onCancel: endPicking!,
         );
+
+  /// Lets go of those picked; null while none are.
+  VoidCallback? get endPicking =>
+      _picked.isEmpty ? null : () => setState(_picked.clear);
 
   /// One of a day's entries, a slice of the day's card: a tap opens it,
   /// or, while some are picked, picks it.

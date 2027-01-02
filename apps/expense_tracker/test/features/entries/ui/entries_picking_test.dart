@@ -7,7 +7,9 @@ import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/messages/record_menu_messages.dart';
 import 'package:expense_tracker/src/core/widgets/entry_tile.dart';
+import 'package:expense_tracker/src/features/entries/ui/entries_page.dart';
 import 'package:expense_tracker/src/features/entries/ui/pick_bar.dart';
+import 'package:expense_tracker/src/features/overview/ui/overview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -138,6 +140,34 @@ void main() {
     expect(said('e1'), Tristate.isTrue);
     expect(mark('e0'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('back lets go of those picked, then closes the search, and '
+      'only then leaves the page', (tester) async {
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    await show(tester, 360, 1, height: 800, book: lunches(3));
+    await go(tester, ['紀錄', '~搜尋紀錄']);
+    await tester.enterText(find.byType(TextField), '午餐');
+    await tester.pump(searchPause);
+    await tester.pumpAndSettle();
+    await pick(tester, ['e0', 'e1']);
+    await back();
+    expect(find.byType(PickBar), findsNothing);
+    expect(find.byType(EntriesPage), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await back();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(EntriesPage), findsOneWidget);
+    await back();
+    expect(find.byType(EntriesPage), findsNothing);
+    // On the page left, back is the app's own again.
+    await go(tester, ['帳戶']);
+    await back();
+    expect(find.byType(OverviewPage), findsOneWidget);
   });
 
   group('a change to those picked is told with 復原', () {
