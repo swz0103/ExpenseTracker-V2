@@ -1,4 +1,5 @@
 import 'package:design/display/amount.dart' show CountUnit, countOf;
+import 'package:design/words/words.dart';
 
 import '../ledger/review/old_shapes.dart';
 import '../ledger/ledger.dart';
@@ -76,7 +77,7 @@ abstract final class ReviewMessages {
 
   /// A name records are under that no category has ([LooseCategory]).
   static String looseTitle(LooseCategory c) =>
-      '${c.income ? '收入' : '支出'}分類「${c.name}」';
+      '${c.income ? Words.income : Words.expense}分類「${c.name}」';
   static const looseProblem = '這個分類已經不在帳本裡';
   static const looseAction = '新增同名的分類接回';
 
