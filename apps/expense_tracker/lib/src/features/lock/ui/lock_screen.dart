@@ -152,9 +152,9 @@ class _LockScreenState extends State<LockScreen> {
     },
   );
 
-  /// Whether the password or the code of this phone's own ledger is asked
-  /// for: what the attempt limit slows down (a backup's secret is not).
-  bool get _limited => widget.startup.state is Locked && !_restoring && !_quiet;
+  /// Whether a password or a code is asked for, this phone's own ledger's
+  /// or a backup's: the attempt limit slows both down ([Startup.restore]).
+  bool get _limited => _restoring || widget.startup.state is Locked && !_quiet;
 
   /// What was typed when [_problem] was said: typing something else
   /// takes the words away.
@@ -370,6 +370,8 @@ class _LockScreenState extends State<LockScreen> {
     final read = await readBackupAbout(widget.startup.folder, path);
     if (!mounted) return;
     setState(() => _read = (path: path, about: read.about, facts: read.facts));
+    // What opens it is asked for from here on.
+    await _countdown.refresh();
   }
 
   /// Lists the backups in 記帳本備份 on Google Drive, after Google's
@@ -541,6 +543,7 @@ class _LockScreenState extends State<LockScreen> {
         recovery: _recovery || _codeOnly,
         busy: _busy,
         problem: _problem,
+        waiting: _waiting,
         onSubmit: _submit,
         onToggleRecovery: _codeOnly ? null : _toggleRecovery,
         hint: chosen == null ? KeyWords.restoreHint : restoreNeeds(chosen),

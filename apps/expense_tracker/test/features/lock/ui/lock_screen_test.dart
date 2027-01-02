@@ -307,12 +307,30 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a backup being restored is not held up by it', (tester) async {
+    testWidgets('what opens a backup waits the same wait, counted down on '
+        'its form too', (tester) async {
       final startup = await lockedAfter(tester, 5);
       startup.lockToRestore();
       await show(tester, startup);
       expect(find.text('從備份還原'), findsOneWidget);
+      expect(waitWords(tester), '輸入錯誤太多次，請等 30 秒再試');
+      FilledButton restore() => tester.widget(find.byKey(Keys.restoreGo));
+      bool takesSecret() {
+        final field = tester.widgetList<TextField>(find.byType(TextField)).last;
+        return !field.readOnly && (field.enabled ?? true);
+      }
+
+      expect(restore().onPressed, isNull);
+      expect(takesSecret(), isFalse);
+      clock.advance(const Duration(seconds: 12));
+      await tester.pump(const Duration(seconds: 1));
+      // 30 s - 12 s
+      expect(waitWords(tester), '輸入錯誤太多次，請等 18 秒再試');
+      clock.advance(const Duration(seconds: 18));
+      await tester.pump(const Duration(seconds: 1));
       expect(wait, findsNothing);
+      expect(restore().onPressed, isNotNull);
+      expect(takesSecret(), isTrue);
     });
   });
 
