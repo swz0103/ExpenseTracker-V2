@@ -554,6 +554,14 @@ final class KeyringCodec {
     return _unlocked(keyring, master);
   }
 
+  /// Opens [keyring] with what is typed where the recovery code is asked
+  /// for: the code, or the backup passphrase where one is set
+  /// ([looksLikeRecoveryCode] tells them apart).
+  Future<UnlockedKeyring> unlockWithCode(Keyring keyring, String typed) =>
+      looksLikeRecoveryCode(typed) || !keyring.hasPassphrase
+      ? unlockWithRecovery(keyring, typed)
+      : unlockWithPassphrase(keyring, typed);
+
   Future<UnlockedKeyring> unlockWithDevice(
     Keyring keyring,
     String deviceId,

@@ -106,24 +106,25 @@ final class QuickKey {
   /// place, or before one was given up for it. Kept, it would say there is
   /// no password, and the ledger would never lock.
   ///
-  /// [unlock] tries it on the ledger's keys. Null when the password was
-  /// typed: the ledger has one, and any key kept goes. One the Keystore
-  /// does not open now proves nothing and stays. Never thrown, as the
-  /// ledger is open.
-  Future<void> dropStale(Future<Object?> Function(String key)? unlock) async {
+  /// It is tried on the ledger's keys, [refusedBy], and one the Keystore
+  /// does not open now proves nothing and stays. Without them the password
+  /// was typed: the ledger has one, and any key kept goes. Never thrown,
+  /// as the ledger is open.
+  Future<void> dropStale({Keyring? refusedBy, KeyringCodec? codec}) async {
     if (!exists) return;
     try {
-      if (unlock == null || await _refused(unlock)) await forget();
+      if (refusedBy == null || await _refused(refusedBy, codec!)) {
+        await forget();
+      }
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);
     }
   }
 
-  /// Whether the ledger's keys refuse the key kept ([open]), which is
-  /// noted.
-  Future<bool> _refused(Future<Object?> Function(String key) unlock) async {
+  /// Whether [keyring] refuses the key kept ([open]), which is noted.
+  Future<bool> _refused(Keyring keyring, KeyringCodec codec) async {
     try {
-      await open(unlock);
+      await open((key) => codec.unlockWithPassword(keyring, key));
       return false;
     } on KeyringException catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);

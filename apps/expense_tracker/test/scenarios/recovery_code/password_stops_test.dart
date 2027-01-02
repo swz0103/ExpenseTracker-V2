@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
-import 'startup_keys.dart' show FakeKeystore;
+import '../../core/platform/startup_keys.dart' show FakeKeystore;
 
 const _password = 'correct horse battery';
 

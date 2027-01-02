@@ -12,6 +12,7 @@ import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/lock/ui/security_section.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/core/messages/key_failures.dart';
 import 'package:vault/backup_security.dart';
@@ -450,20 +451,27 @@ void main() {
     for (final i in [0, 1]) {
       await tester.enterText(find.byType(TextField).at(i), 'a new long phrase');
     }
-    await tester.tap(find.text('設定').last);
-    await tester.pump();
-    // Back, the dark beside the panel, 取消 and 停用.
+    // Whether the panel's [button] can be pressed.
+    bool pressable(String button) => find.semantics
+        .byPredicate(
+          (node) =>
+              node.label == button &&
+              node.getSemanticsData().hasAction(SemanticsAction.tap),
+        )
+        .evaluate()
+        .isNotEmpty;
+    final semantics = tester.ensureSemantics();
+    expect([pressable('取消'), pressable('停用')], [true, true]);
+    await go(tester, ['設定']);
+    expect([pressable('取消'), pressable('停用')], [false, false]);
+    semantics.dispose();
+    // Nor by going back, or pressing the dark beside it.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2), reason: 'after back');
     await tester.tapAt(const Offset(200, 8));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2), reason: 'after the dark');
-    for (final button in ['取消', '停用']) {
-      await tester.tap(find.text(button), warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNWidgets(2), reason: 'after $button');
-    }
     slow.complete();
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);

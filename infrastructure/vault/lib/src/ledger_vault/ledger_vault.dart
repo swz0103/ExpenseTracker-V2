@@ -201,6 +201,13 @@ final class LedgerVault {
     return _openKept(await codec.unlockWithRecovery(keyring, recoveryCode));
   }
 
+  /// Opens with the recovery code, or with the backup passphrase where one
+  /// is set ([KeyringCodec.unlockWithCode]).
+  Future<OpenVault> unlockWithCode(String typed) async {
+    final keyring = await _keyring();
+    return _openKept(await codec.unlockWithCode(keyring, typed));
+  }
+
   /// Opens with the backup passphrase, as a ledger restored from a backup
   /// does until a password is set for it.
   Future<OpenVault> unlockWithPassphrase(String passphrase) async {

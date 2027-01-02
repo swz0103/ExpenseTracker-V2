@@ -279,7 +279,7 @@ final class Startup extends ChangeNotifier {
   /// wait after wrong tries is on, without trying [password].
   Future<void> unlockWithPassword(String password) async {
     final open = await _limited(() => _vault.unlockWithPassword(password));
-    await _quick.dropStale(null);
+    await _quick.dropStale();
     _belowRule = codec.policy.isBelow(password);
     await _devices.afterPassword(open);
     await _opened(open);
@@ -369,28 +369,13 @@ final class Startup extends ChangeNotifier {
   /// Wrong codes are counted and slowed down as wrong passwords are
   /// ([UnlockDelayed]).
   Future<void> unlockWithRecovery(String secret) async {
-    final open = await _limited(
-      () => looksLikeRecoveryCode(secret) || !_lockedWithPassphrase
-          ? _vault.unlockWithRecovery(secret)
-          : _vault.unlockWithPassphrase(secret),
-    );
+    final open = await _limited(() => _vault.unlockWithCode(secret));
     // The code was just typed: the person has it.
     await _unseen.markGiven();
     _newPassword = true;
-    await _quickTried(open);
+    await _quick.dropStale(refusedBy: open.keys.keyring, codec: codec);
     await _opened(open);
   }
-
-  /// [open] was opened by neither its password nor the key kept for a
-  /// ledger without one: a key kept that it refuses goes.
-  Future<void> _quickTried(OpenVault open) => _quick.dropStale(
-    (key) => codec.unlockWithPassword(open.keys.keyring, key),
-  );
-
-  bool get _lockedWithPassphrase => switch (_state) {
-    Locked(:final passphrase) => passphrase,
-    _ => false,
-  };
 
   var _newPassword = false;
 
@@ -468,7 +453,7 @@ final class Startup extends ChangeNotifier {
       (id, key) => _watchDamage(() => _vault.unlockWithDevice(id, key)),
     );
     if (opened != null) {
-      await _quickTried(opened);
+      await _quick.dropStale(refusedBy: opened.keys.keyring, codec: codec);
       await _opened(opened);
     }
     return answer;
