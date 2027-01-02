@@ -250,6 +250,9 @@ class _EntriesPageState extends State<EntriesPage>
                 ),
               ),
             ),
+            // Under the list, not a line of it: in reach however far down
+            // the records picked are, and none moves as it comes.
+            ?pickBar(),
           ],
         );
       },
@@ -294,8 +297,8 @@ class _EntriesPageState extends State<EntriesPage>
     onClear: _closeSearch,
   );
 
-  /// What sits above the entries: the title and month, what to do with
-  /// the picked entries, the kinds, search and the filters on.
+  /// What sits above the entries: the title and month, the kinds, search
+  /// and the filters on.
   List<Widget> _head(_Shown shown) {
     final filter = _filter;
     final account = filter.account;
@@ -313,7 +316,6 @@ class _EntriesPageState extends State<EntriesPage>
           onChanged: _showMonth,
         ),
       },
-      ?pickBar(),
       EntriesTools(
         kind: filter.kind,
         onKind: (kind) {

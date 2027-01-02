@@ -1,12 +1,14 @@
 import 'package:design/design_system.dart';
 import 'package:design/glyphs.dart';
+import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
 import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/messages/record_menu_messages.dart';
 
-/// What can be done to the picked entries at once.
+/// What can be done to the picked entries at once, along the foot of the
+/// page over the app's own bar.
 class PickBar extends StatelessWidget {
   const PickBar({
     super.key,
@@ -32,7 +34,15 @@ class PickBar extends StatelessWidget {
           style: wordButton(color ?? AppColors.accent),
           child: Text(label),
         );
-    return GroupBox(
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.panel,
+        border: Border(top: rowRule),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s5,
+        vertical: Space.s2,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
