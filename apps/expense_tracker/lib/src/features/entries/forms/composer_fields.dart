@@ -85,20 +85,26 @@ extension ComposerFields on ComposerState {
 
   /// The accounts to pay from or into, one row that slides sideways
   /// (記一筆, 2026-12-20): the last used first, the entry's own picked
-  /// and in sight ([Picks.accountChoices]).
+  /// and in sight ([Picks.accountChoices]); the one a kept entry was on
+  /// stays to go back to, and one archived says so.
   Widget _accountRow() {
     final label = form.mode == ComposeMode.income ? '收款帳戶' : '付款帳戶';
-    final accounts = form.accountChoices(own: form.account);
+    final accounts = form.accountChoices(
+      own: {form.account, ?form.editing?.account},
+    );
     return _spaced(
       WordRow([
         for (final a in accounts)
           WordChip(
-            a.name,
+            a.archived ? '${a.name} · ${Words.archivedHead}' : a.name,
             key: ValueKey('account:${a.id}'),
             () => update(() => form.receiveInto(a.id)),
             color: color,
             picked: a.id == form.account,
-            spoken: '$label：${a.name}',
+            spoken: [
+              '$label：${a.name}',
+              if (a.archived) Words.archivedHead,
+            ].join('，'),
           ),
       ], picked: accounts.indexWhere((a) => a.id == form.account)),
     );
