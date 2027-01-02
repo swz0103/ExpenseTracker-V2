@@ -41,7 +41,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Start it twice and ask it on and on
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -qq -y libpulse0 libgl1 > /dev/null
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           export PATH="$tools:$ANDROID_HOME/platform-tools:$PATH"
           (yes || true) | sdkmanager --install "$IMAGE" platform-tools emulator > sdk.log 2>&1 || tail -20 sdk.log
