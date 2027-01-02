@@ -243,6 +243,47 @@ void main() {
     expect((loss.rows, loss.files), (4, null));
   });
 
+  // A copy cut short on a card that had set the file's length already ends
+  // in zeros: each four of them read as a frame of no bytes, 262144 here.
+  test('zeros from a point on cost all after it, and are not read one by '
+      'one', () async {
+    final bytes = file.readAsBytesSync();
+    var at = 8;
+    for (final part in frames(file).take(3)) {
+      at += 4 + part.length;
+    }
+    file.writeAsBytesSync([...bytes.sublist(0, at), ...Uint8List(1 << 20)]);
+    await expectLater(
+      restored(salvage: false),
+      fails(BackupProblem.invalidFormat),
+    );
+    final (rows, photos, loss) = await restored();
+    expect(rows, ['e0', 'e1', 'e2', 'e3', 'e4', 'e5']);
+    expect(photos, isEmpty);
+    expect((loss.rows, loss.files), (4, null));
+    expect(await LedgerBackup.spareHeader(file), isNull);
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
+  test('a header longer than any can be is not read as one', () async {
+    // Spaces after the text are still JSON.
+    List<int> padded(List<int> header, int length) => [
+      ...header,
+      ...List.filled(length - header.length, 0x20),
+    ];
+    final header = frames(file)[first];
+    expect(
+      BackupHeader.parse(padded(header, LedgerBackup.mostHeader)).rows,
+      10,
+    );
+    final over = padded(header, LedgerBackup.mostHeader + 1);
+    expect(() => BackupHeader.parse(over), fails(BackupProblem.invalidFormat));
+    rewrite((parts) => parts[first] = Uint8List.fromList(over));
+    await expectLater(
+      LedgerBackup.readHeader(file),
+      fails(BackupProblem.invalidFormat),
+    );
+  });
+
   test('a record the app cannot read is left out and told', () async {
     const refused = 'e4';
     void accept(String shelf, String id, String body) {
