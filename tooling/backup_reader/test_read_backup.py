@@ -83,6 +83,49 @@ class ReaderTest(unittest.TestCase):
             whole[:at] + b'?' + whole[at + 1:], code)
         self.assertEqual(len(backup.files), 2)
 
+    def test_any_one_bit_of_the_first_header_may_be_damaged(self):
+        # Whatever it turns into: words that no longer read, a field of
+        # another name, a key that is no longer one, a later version.
+        whole, code, _ = self.parcel()
+        for at in range(frames(whole)[1]):
+            data = bytearray(whole)
+            data[at] ^= 1 << at % 7
+            with self.subTest(at):
+                backup = read_backup.Backup(bytes(data), code)
+                self.assertEqual(sorted(backup.records['entry']),
+                                 ['e1', 'e2', 'e3'])
+                self.assertEqual(len(backup.files), 2)
+                self.assertEqual(backup.lost, ['照片 gone.etr 打不開'])
+
+    def test_the_start_of_a_backup_with_no_spare_header_is_not_needed(self):
+        # Up to version 5: the header itself still says where it ends.
+        path, code = kept()['0.25.0']
+        for at in range(12):
+            data = bytearray(path.read_bytes())
+            data[at] ^= 1
+            with self.subTest(at):
+                backup = read_backup.Backup(bytes(data), code)
+                self.assertEqual(backup.records['entry']['lunch']['amount'],
+                                 120)
+
+    def test_a_header_of_a_later_version_alone_is_said_to_be_one(self):
+        whole, code, _ = self.parcel()
+        later = whole.replace(b'"version":6', b'"version":7')
+        self.assertNotEqual(later, whole)
+        with self.assertRaisesRegex(SystemExit, '較新版本'):
+            read_backup.Backup(later, code)
+
+    def test_a_file_of_zeros_from_a_point_on_is_read_up_to_there(self):
+        # A copy cut short where the file already had its whole length.
+        whole, code, _ = self.parcel()
+        starts = frames(whole)
+        for kept_frames, left in ((2, ['e1', 'e2']), (3, ['e1', 'e2', 'e3'])):
+            data = whole[:starts[kept_frames]] + bytes(8 * 1024 * 1024)
+            backup = read_backup.Backup(data, code)
+            self.assertEqual(sorted(backup.records['entry']), left)
+            self.assertIn(f'第 {kept_frames} 段起都讀不出來', backup.lost)
+            self.assertLess(len(backup.lost), 5)
+
     def test_a_damaged_chunk_costs_its_own_records_alone(self):
         whole, code, _ = self.parcel()
         starts = frames(whole)
