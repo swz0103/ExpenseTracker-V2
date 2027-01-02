@@ -46,4 +46,13 @@ internal object NativeWords {
     /** With the version in place of `%s`. */
     const val UPDATE_TITLE_OF = "Extra 記帳 %s 可以更新"
     const val UPDATE_TEXT = "打開 App 就能更新"
+
+    /** An update installed, the app not open again by itself (Reopening, sideload build). */
+    const val UPDATED_CHANNEL = "更新完成"
+    const val UPDATED_CHANNEL_ABOUT = "新版裝好、App 沒有自己打開時"
+    const val UPDATED_TITLE = "Extra 記帳已更新"
+
+    /** With the version in place of `%s`. */
+    const val UPDATED_TITLE_OF = "Extra 記帳已更新到 %s"
+    const val UPDATED_TEXT = "點一下打開"
 }

@@ -108,6 +108,13 @@ final class _Port implements UpdatePort {
 
   @override
   Future<InstallEnd?> installEnd() => ended.future;
+
+  /// What the phone says comes once it is installed; null when it cannot.
+  AfterInstall? after = AfterInstall.closes;
+
+  @override
+  Future<AfterInstall> afterInstall() async =>
+      after ?? (throw StateError('no channel'));
 }
 
 void main() {
@@ -614,5 +621,26 @@ void main() {
     // Nothing under way: asking stops nothing.
     await app.cancelDownload();
     expect(port.installed, hasLength(1));
+  });
+
+  test('what comes after is asked before the file is handed over, and a '
+      'phone that cannot say holds nothing up', () async {
+    final app = update();
+    await app.check();
+    port.after = AfterInstall.opens;
+    expect(await app.install(), UpdateInstall.started);
+    expect(app.afterInstall, AfterInstall.opens);
+    port.ended.complete(InstallEnd.cancelled);
+    await pumpEventQueue();
+
+    port
+      ..ended = Completer()
+      ..after = null;
+    ErrorLog.instance.clear();
+    expect(await app.install(), UpdateInstall.started);
+    expect(app.afterInstall, AfterInstall.closes);
+    expect(port.installed, hasLength(2));
+    expect(ErrorLog.instance.count, 1);
+    app.dispose();
   });
 }

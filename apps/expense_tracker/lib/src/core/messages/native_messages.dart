@@ -35,6 +35,15 @@ abstract final class NativeWords {
       '${Words.appName} $version 可以更新';
   static const updateText = '打開 App 就能更新';
 
+  /// The notification that an update is in its place, where the app may
+  /// not open again by itself: its channel in the system settings, and the
+  /// notice itself, with the version now running.
+  static const updatedChannel = '更新完成';
+  static const updatedChannelAbout = '新版裝好、App 沒有自己打開時';
+  static const updatedTitle = '${Words.appName}已更新';
+  static String updatedTitleOf(String version) => '$updatedTitle到 $version';
+  static const updatedText = '點一下打開';
+
   /// The reminder words, as `Reminders.kt` keeps them.
   static const reminders = <String, String>{
     'confirm': reminderConfirm,

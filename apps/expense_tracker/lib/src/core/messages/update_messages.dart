@@ -66,8 +66,13 @@ abstract final class UpdateMessages {
   /// A download under way, [share] of it done.
   static String downloading(double share) => '下載中 ${ratioWholePercent(share)}';
 
-  /// With Android, which ends the app once the new version is in its place.
-  static const installing = '安裝中，裝好 App 會自動關閉';
+  /// With Android, which ends the app once the new version is in its
+  /// place, and what comes [after] that.
+  static String installing(AfterInstall after) => switch (after) {
+    AfterInstall.opens => '安裝中，裝好會自動打開',
+    AfterInstall.tells => '安裝中，裝好後點通知打開',
+    AfterInstall.closes => '安裝中，裝好 App 會自動關閉',
+  };
 
   /// This build's name in 關於: 「第 186 版（2.0.0 · 8af812b）」, the
   /// [version] and [commit] each left out when empty.

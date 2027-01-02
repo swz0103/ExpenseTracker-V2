@@ -71,7 +71,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     /** Says there is [version]; false when notifications, or this kind of them, are off. */
     private fun notify(context: Context, version: String?): Boolean {
-        if (!Reminders.allowed(context)) return false
+        if (!Reminders.allowed(context) || Reopening.channelOff(context, CHANNEL)) return false
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(
@@ -79,11 +79,6 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
                     description = NativeWords.UPDATE_CHANNEL_ABOUT
                 },
             )
-        }
-        if (Build.VERSION.SDK_INT >= 26 &&
-            manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
-        ) {
-            return false
         }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)

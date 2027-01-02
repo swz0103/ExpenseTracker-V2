@@ -184,7 +184,7 @@ class _UpdatePanelState extends State<_UpdatePanel> {
   ];
 
   /// With Android: a bar that runs on, as how far it is is not told, and
-  /// that the app will close.
+  /// what comes once it is done.
   List<Widget> _installing() => [
     _bar(
       LinearProgressIndicator(
@@ -195,8 +195,8 @@ class _UpdatePanelState extends State<_UpdatePanel> {
       ),
     ),
     const SizedBox(height: Space.s2),
-    const Text(
-      UpdateMessages.installing,
+    Text(
+      UpdateMessages.installing(widget.update.afterInstall),
       textAlign: TextAlign.center,
       style: mutedBody,
     ),

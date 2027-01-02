@@ -25,12 +25,16 @@ import java.security.MessageDigest
  * the person confirms in the installer, which installs it only when it is
  * signed so, and the app's data stays. `installEnd` answers once an
  * install handed over ended with nothing installed, and why
- * ([InstallSession]).
+ * ([InstallSession]); `afterInstall`, what comes once it is ([Reopening]).
  */
 class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         if (call.method == "installEnd") {
             InstallEnds.ask(result)
+            return true
+        }
+        if (call.method == "afterInstall") {
+            result.success(Reopening.expected(activity))
             return true
         }
         if (call.method != "installApk") return false

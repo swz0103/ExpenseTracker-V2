@@ -33,6 +33,11 @@ void main() {
     expect(NativeWords.updateTitle, 'Extra 記帳有新版本');
     expect(NativeWords.updateTitleOf('0.23.0'), 'Extra 記帳 0.23.0 可以更新');
     expect(NativeWords.updateText, '打開 App 就能更新');
+    expect(NativeWords.updatedChannel, '更新完成');
+    expect(NativeWords.updatedChannelAbout, '新版裝好、App 沒有自己打開時');
+    expect(NativeWords.updatedTitle, 'Extra 記帳已更新');
+    expect(NativeWords.updatedTitleOf('0.31.0'), 'Extra 記帳已更新到 0.31.0');
+    expect(NativeWords.updatedText, '點一下打開');
   });
 
   test('the fallbacks NativeWords.kt keeps are the app\'s words', () {
@@ -54,6 +59,11 @@ void main() {
       'UPDATE_TITLE': NativeWords.updateTitle,
       'UPDATE_TITLE_OF': NativeWords.updateTitleOf('%s'),
       'UPDATE_TEXT': NativeWords.updateText,
+      'UPDATED_CHANNEL': NativeWords.updatedChannel,
+      'UPDATED_CHANNEL_ABOUT': NativeWords.updatedChannelAbout,
+      'UPDATED_TITLE': NativeWords.updatedTitle,
+      'UPDATED_TITLE_OF': NativeWords.updatedTitleOf('%s'),
+      'UPDATED_TEXT': NativeWords.updatedText,
     });
   });
 

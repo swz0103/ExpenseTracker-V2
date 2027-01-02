@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../core/platform/bounded_https.dart';
+import '../../core/platform/update_status.dart';
 import '../../features/settings/model/app_update.dart';
 import 'platform_channel.dart';
 
@@ -115,5 +116,11 @@ final class AndroidUpdatePort implements UpdatePort {
   Future<InstallEnd?> installEnd() async {
     final end = await platformChannel.invokeMethod<String>('installEnd');
     return end == null ? null : InstallEnd.values.byName(end);
+  }
+
+  @override
+  Future<AfterInstall> afterInstall() async {
+    final after = await platformChannel.invokeMethod<String>('afterInstall');
+    return AfterInstall.values.byName(after!);
   }
 }

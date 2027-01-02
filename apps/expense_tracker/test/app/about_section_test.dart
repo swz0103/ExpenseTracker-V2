@@ -54,6 +54,9 @@ final class _Port implements UpdatePort {
 
   @override
   Future<InstallEnd?> installEnd() => Completer<InstallEnd?>().future;
+
+  @override
+  Future<AfterInstall> afterInstall() async => AfterInstall.closes;
 }
 
 void main() {

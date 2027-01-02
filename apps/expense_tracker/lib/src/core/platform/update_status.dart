@@ -107,3 +107,16 @@ enum UpdateFailure {
   /// log has it.
   installUnforeseen,
 }
+
+/// What comes once Android has installed an update, which ends the running
+/// app: what its side will do then (`Reopening` in AfterUpdate.kt).
+enum AfterInstall {
+  /// The app opens again by itself.
+  opens,
+
+  /// A notification says it is done, and a tap on it opens the app.
+  tells,
+
+  /// Nothing: the app is opened from its icon.
+  closes,
+}

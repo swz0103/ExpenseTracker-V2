@@ -167,6 +167,9 @@ abstract interface class UpdatePort {
   /// nothing installed; null when another began meanwhile. It may never
   /// complete: installed, the app is gone.
   Future<InstallEnd?> installEnd();
+
+  /// What comes once an install has taken the running app's place.
+  Future<AfterInstall> afterInstall();
 }
 
 /// Asks a download under way to stop ([UpdatePort.download]).
@@ -262,6 +265,11 @@ final class AppUpdate extends ChangeNotifier {
   bool get installing => _handing || (_installWait?.isActive ?? false);
   var _handing = false;
   Timer? _installWait;
+
+  /// What comes once the install under way is done, for the panel to say
+  /// while it waits: asked as the file is handed over.
+  AfterInstall get afterInstall => _after;
+  var _after = AfterInstall.closes;
 
   /// How long [installing] holds without a word from Android.
   final Duration installWait;
@@ -393,6 +401,14 @@ final class AppUpdate extends ChangeNotifier {
     _progress = null;
     _handing = true;
     _downloaded = info.build;
+    notifyListeners();
+    try {
+      _after = await _port.afterInstall();
+    } on Object catch (error, stack) {
+      // Only what the panel says of it: the update goes on.
+      ErrorLog.instance.record(UpdateMessages.installStep, error, stack);
+      _after = AfterInstall.closes;
+    }
     notifyListeners();
     final outcome = await _port.install(apk, info.sha256);
     switch (outcome) {

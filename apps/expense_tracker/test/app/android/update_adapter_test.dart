@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:expense_tracker/src/app/android/platform_channel.dart';
 import 'package:expense_tracker/src/app/android/update_adapter.dart';
+import 'package:expense_tracker/src/core/platform/update_status.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -112,6 +113,37 @@ void main() {
     expect(
       {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
       {for (final outcome in UpdateInstall.values) outcome.name},
+    );
+  });
+
+  test('what comes after an install is read by its name', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late String answers;
+    messenger.setMockMethodCallHandler(platformChannel, (call) async {
+      expect(call.method, 'afterInstall');
+      return answers;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(platformChannel, null),
+    );
+    for (final after in AfterInstall.values) {
+      answers = after.name;
+      expect(await const AndroidUpdatePort().afterInstall(), after);
+    }
+    // Every word the Android side says is one of them.
+    final kotlin = File(
+      'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+      'AfterUpdate.kt',
+    ).readAsStringSync();
+    final words = kotlin.substring(
+      kotlin.indexOf('fun expected('),
+      kotlin.indexOf('private fun mayOpen('),
+    );
+    expect(
+      {for (final m in RegExp('"(\\w+)"').allMatches(words)) m[1]},
+      {for (final after in AfterInstall.values) after.name},
     );
   });
 
