@@ -81,6 +81,7 @@ Map<String, Object?>? _tradeToJson(CaptureTrade? t) => t == null
         'name': t.name,
         'code': ?t.code,
         'shares': t.shares,
+        'price': ?t.price,
         'amount': t.amount,
         if (t.fee != 0) 'fee': t.fee,
         if (t.tax != 0) 'tax': t.tax,
@@ -98,6 +99,7 @@ const _tradeKeys = {
   'name',
   'code',
   'shares',
+  'price',
   'amount',
   'fee',
   'tax',
@@ -118,10 +120,17 @@ CaptureTrade? _tradeOrNone(Map<String, Object?> capture) {
           } &&
           final Map<String, Object?> json
       when _tradeKeys.containsAll(json.keys)) {
-    final told = (json['code'], json['fee'], json['tax'], json['settles']);
+    final told = (
+      json['code'],
+      json['price'],
+      json['fee'],
+      json['tax'],
+      json['settles'],
+    );
     if (told
         case (
           final String? code,
+          final num? price,
           final int? fee,
           final int? tax,
           final String? settles,
@@ -132,6 +141,7 @@ CaptureTrade? _tradeOrNone(Map<String, Object?> capture) {
         name: name,
         code: code,
         shares: shares,
+        price: price?.toDouble(),
         amount: amount,
         fee: fee ?? 0,
         tax: tax ?? 0,

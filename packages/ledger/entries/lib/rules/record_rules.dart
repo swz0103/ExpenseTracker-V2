@@ -97,6 +97,10 @@ List<RecordIssue> accountShapeIssues({
     AmountTooLarge(_mostIn(currency)),
 ];
 
+/// Whether [price] can be one; none said is as good.
+bool _isPrice(double? price) =>
+    price == null || (price > 0 && price < double.infinity);
+
 /// The most an amount in [currency] may be, in its smallest unit; any
 /// currency's for none, as a record read back is checked.
 int _mostIn(String? currency) =>
@@ -170,7 +174,8 @@ List<RecordIssue> captureIssues(Capture capture, {String? currency}) => [
     if (trade.name.isEmpty && trade.code == null) const MissingHolding(),
     if (trade.shares <= 0) const MissingShares(),
     if (trade.shares > maxShares) const SharesTooLarge(maxShares),
-    if (trade.amount <= 0) const MissingAmount(trade: true),
+    if (trade.amount <= 0 || !_isPrice(trade.price))
+      const MissingAmount(trade: true),
     if (trade.amount > _mostIn(currency)) AmountTooLarge(_mostIn(currency)),
     if (trade.fee < 0 || trade.tax < 0) const NegativeCharge(),
   ],

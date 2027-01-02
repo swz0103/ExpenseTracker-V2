@@ -79,7 +79,8 @@ void main() {
         'name': '台灣範例',
         'code': '9901',
         'shares': 1000,
-        'amount': 50000,
+        'price': 50.05,
+        'amount': 50050,
         'fee': 21,
         'tax': 150,
         'dayTrade': true,
@@ -93,7 +94,14 @@ void main() {
     final back = captureFromJson(kept(sale));
     expect(kept(back), kept(sale));
     expect(back.trade?.settles, DateTime.utc(2026, 12, 22));
-    expect(back.trade?.agrees, isFalse);
+    expect((back.trade?.agrees, back.trade?.price), (false, 50.05));
+    // A price without cents may come back written without them.
+    final trade = kept(sale)['trade']! as Map<String, Object?>;
+    final whole = captureFromJson({
+      ...kept(sale),
+      'trade': {...trade, 'price': 50},
+    });
+    expect(whole.trade?.price, 50.0);
 
     // A buy, its stock known by name alone: what is not so is left out.
     final plain = Capture.traded(
@@ -114,6 +122,7 @@ void main() {
       (read.sell, read.code, read.fee, read.tax, read.agrees, read.settles),
       (false, null, 0, 0, true, null),
     );
+    expect(read.price, isNull);
   });
 
   test('a trade written as a later version would is told by its words, and '
@@ -127,6 +136,7 @@ void main() {
       {...trade, 'settles': 'someday'},
       {...trade, 'settles': '2026-02-30'},
       {...trade, 'fee': '20'},
+      {...trade, 'price': '50.05'},
       {...trade}..remove('name'),
       ['買進'],
     ]) {

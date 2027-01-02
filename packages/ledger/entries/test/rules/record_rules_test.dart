@@ -185,6 +185,7 @@ void main() {
       String? code = '9901',
       int shares = 1000,
       int amount = 50000,
+      double? price = 50,
       int fee = 20,
       int tax = 0,
     }) => _types(
@@ -197,6 +198,7 @@ void main() {
             name: name,
             code: code,
             shares: shares,
+            price: price,
             amount: amount,
             fee: fee,
             tax: tax,
@@ -215,6 +217,10 @@ void main() {
     expect(found(shares: 1000000001), [SharesTooLarge]);
     expect(found(amount: 0), [MissingAmount]);
     expect(found(amount: 1000000000001), [AmountTooLarge]);
+    expect(found(price: null), isEmpty);
+    for (final none in [0.0, -1.0, double.infinity, double.nan]) {
+      expect(found(price: none), [MissingAmount], reason: '$none');
+    }
     expect(found(fee: -1), [NegativeCharge]);
     expect(found(tax: -1), [NegativeCharge]);
   });

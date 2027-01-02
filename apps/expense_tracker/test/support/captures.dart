@@ -46,7 +46,7 @@ Capture invoiced(
 );
 
 /// A trade a broker's statement tells of: 1,000 shares of 台灣範例 bought
-/// for NT\$50,000 on 18 December 2026, paid for on the 22nd.
+/// at 50.05, for NT\$50,050, on 18 December 2026, paid for on the 22nd.
 Capture tradedOf(
   String id, {
   DateTime? on,
@@ -54,7 +54,8 @@ Capture tradedOf(
   String name = '台灣範例',
   String? code = '9901',
   int shares = 1000,
-  int amount = 50000,
+  double? price = 50.05,
+  int amount = 50050,
   int fee = 20,
   int tax = 0,
   bool dayTrade = false,
@@ -70,6 +71,7 @@ Capture tradedOf(
     name: name,
     code: code,
     shares: shares,
+    price: price,
     amount: amount,
     fee: fee,
     tax: tax,

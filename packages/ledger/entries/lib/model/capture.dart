@@ -218,6 +218,7 @@ final class CaptureTrade {
     required this.shares,
     required this.amount,
     this.code,
+    this.price,
     this.fee = 0,
     this.tax = 0,
     this.dayTrade = false,
@@ -233,6 +234,10 @@ final class CaptureTrade {
   /// Its code, when the statement says it.
   final String? code;
   final int shares;
+
+  /// The price of one, as the statement writes it; null when it does not.
+  /// Not to be worked out from [amount], which is cut to the dollar.
+  final double? price;
 
   /// What the shares came to, before the fee and the tax.
   final int amount;
