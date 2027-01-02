@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import '../calc/period_check.dart';
 import '../model/words.dart';
 
-/// 怎麼領: where with a paper invoice, how with one on a carrier, and the
-/// tax when a prize won here comes under it. By when is on the card over
-/// it.
+/// 怎麼領: where with a paper invoice, by the largest prize won here, how
+/// with one on a carrier, and the tax and stamp duty when a prize won here
+/// comes under them. By when is on the card over it.
 class ClaimCard extends StatelessWidget {
   const ClaimCard(this.check, {super.key});
 
@@ -19,10 +19,18 @@ class ClaimCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GroupBox(
     child: Sections([
-      const _Fact(Glyph.receipt, LotteryWords.paperHead, LotteryWords.paper),
+      _Fact(
+        Glyph.receipt,
+        LotteryWords.paperHead,
+        check.wins.every((win) => win.prize.isPaidInShops)
+            ? LotteryWords.paper
+            : LotteryWords.paperLarge,
+      ),
       const _Fact(Glyph.phone, LotteryWords.carrierHead, LotteryWords.carrier),
       if (check.wins.any((win) => win.prize.isTaxed))
         const _Fact(Glyph.tax, LotteryWords.taxHead, LotteryWords.tax),
+      if (check.wins.any((win) => win.prize.isStamped))
+        const _Fact(Glyph.tax, LotteryWords.stampHead, LotteryWords.stamp),
     ], gap: Space.s3),
   );
 }

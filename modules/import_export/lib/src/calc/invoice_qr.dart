@@ -21,6 +21,7 @@ final class InvoiceQr {
     required this.date,
     required this.total,
     required this.seller,
+    required this.toBusiness,
     required this.items,
     required this.itemCount,
     required this.encoding,
@@ -37,6 +38,10 @@ final class InvoiceQr {
 
   /// The seller's tax id (統一編號).
   final String seller;
+
+  /// Whether it is made out to a business or an office, by its tax id:
+  /// then it wins nothing in the invoice lottery.
+  final bool toBusiness;
   final List<InvoiceItem> items;
 
   /// How many items the invoice has in all, both codes together.
@@ -57,6 +62,7 @@ final class InvoiceQr {
       date: date,
       total: total,
       seller: seller,
+      toBusiness: toBusiness,
       items: [
         ...items,
         ..._items(
@@ -85,7 +91,9 @@ final class InvoiceQr {
     final total = int.tryParse(code.substring(29, 37), radix: 16);
     if (total == null || total <= 0) return null;
     final seller = code.substring(45, 53);
-    if (!RegExp(r'^\d{8}$').hasMatch(seller)) return null;
+    if (!_taxId.hasMatch(seller)) return null;
+    // Zeros where the buyer is a person.
+    final buyer = code.substring(37, 45);
     // After the 77: [''], own use, items here, items in all, encoding,
     // then name, count, price for each.
     final rest = code.substring(77).split(':');
@@ -102,11 +110,14 @@ final class InvoiceQr {
       date: date,
       total: total,
       seller: seller,
+      toBusiness: _taxId.hasMatch(buyer) && int.parse(buyer) != 0,
       items: items,
       itemCount: itemCount < items.length ? items.length : itemCount,
       encoding: encoding,
     );
   }
+
+  static final _taxId = RegExp(r'^\d{8}$');
 
   /// name:count:price, again and again; a broken last one is dropped.
   static List<InvoiceItem> _items(List<String> cells, int encoding) => [
@@ -133,10 +144,12 @@ final class InvoiceQr {
   /// 「乾電池 等 3 項 發票 AB12345678」, as an imported invoice's note.
   /// While items are still on the right code, which could not be read
   /// ([wantsMore]), it names the seller and says the items are missing:
-  /// 「乾電池 發票 AB12345678 · 統編 12345678 · 品項未讀到」.
+  /// 「乾電池 發票 AB12345678 · 統編 12345678 · 品項未讀到」. One made out
+  /// [toBusiness] says so ([namesBusiness]).
   String get note => invoiceNote(
     [for (final item in items) item.name],
     number,
+    toBusiness: toBusiness,
     tail: wantsMore
         ? ' · ${InvoiceMessages.seller} $seller · ${InvoiceMessages.itemsUnread}'
         : '',

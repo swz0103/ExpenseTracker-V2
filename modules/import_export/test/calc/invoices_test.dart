@@ -121,4 +121,13 @@ void main() {
     expect(invoiceNumberIn('電子發票'), isNull);
     expect(RegExp('^$invoiceNumberShape\$').hasMatch('AB12345678'), isTrue);
   });
+
+  test('an invoice made out to a business is told by its note', () {
+    final note = invoiceNote(['文具'], 'AB12345678', toBusiness: true);
+    expect(note, '文具 發票 AB12345678 · 買方有統編');
+    expect(namesBusiness(note), isTrue);
+    expect(invoiceNumberIn(note), 'AB12345678');
+    // The seller's own tax id says nothing of the buyer.
+    expect(namesBusiness('文具 發票 AB12345678 · 統編 12345678'), isFalse);
+  });
 }

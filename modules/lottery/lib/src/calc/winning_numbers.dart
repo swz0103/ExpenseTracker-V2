@@ -27,6 +27,13 @@ enum Prize {
 
   /// Whether tax is held back from it: from 三獎 up.
   bool get isTaxed => pays >= third.pays;
+
+  /// Whether stamp duty is paid on it: from 五獎 up.
+  bool get isStamped => pays >= fifth.pays;
+
+  /// Whether the convenience stores and supermarkets pay it out: 五獎 and
+  /// 六獎; a larger one only a bank does.
+  bool get isPaidInShops => pays <= fifth.pays;
 }
 
 /// The numbers drawn for a period: one 特別獎, one 特獎, and those of 頭獎,

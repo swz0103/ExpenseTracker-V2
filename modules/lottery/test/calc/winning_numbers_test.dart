@@ -84,6 +84,23 @@ void main() {
         [Prize.special, Prize.grand, Prize.first, Prize.second, Prize.third],
       );
     });
+
+    test('a shop pays 五獎 and 六獎; only 六獎 is free of stamp duty', () {
+      expect(
+        [
+          for (final prize in Prize.values)
+            if (prize.isPaidInShops) prize,
+        ],
+        [Prize.fifth, Prize.sixth],
+      );
+      expect(
+        [
+          for (final prize in Prize.values)
+            if (!prize.isStamped) prize,
+        ],
+        [Prize.sixth],
+      );
+    });
   });
 
   group("the ministry's file", () {

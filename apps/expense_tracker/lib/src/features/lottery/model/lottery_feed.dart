@@ -1,5 +1,5 @@
 import 'package:ledger_import_export/ledger_import_export.dart'
-    show invoiceNumberIn, invoiceNumberShape;
+    show invoiceNumberIn, invoiceNumberShape, namesBusiness;
 import 'package:ledger_lottery/ledger_lottery.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -56,7 +56,7 @@ final class LotteryFeed extends SyncJob {
 
 /// The invoices of [period] among [entries] as of [today]: each entry
 /// whose note carries an invoice's number, as a scan or an import writes
-/// it.
+/// it, and does not say it is made out to a business, which cannot claim.
 List<LotteryInvoice> lotteryInvoices(
   EntryReader entries,
   DrawPeriod period,
@@ -76,7 +76,9 @@ List<LotteryInvoice> lotteryInvoices(
 /// then anything.
 String? _numberIn(Entry entry) {
   final number = invoiceNumberIn(entry.note);
-  return number != null && _whole.hasMatch(number) ? number : null;
+  return number != null && _whole.hasMatch(number) && !namesBusiness(entry.note)
+      ? number
+      : null;
 }
 
 final _whole = RegExp('^$invoiceNumberShape\$');

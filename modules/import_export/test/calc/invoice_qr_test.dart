@@ -39,6 +39,18 @@ void main() {
     expect(invoice.withRight(head).items, hasLength(2));
   });
 
+  test('one made out to a business says so in its note', () {
+    final code = head.replaceRange(37, 45, '87654321');
+    final invoice = InvoiceQr.parse('$code:**********:1:1:1:文具:1:105')!;
+    expect(invoice.note, '文具 發票 AB12345678 · 買方有統編');
+    final some = InvoiceQr.parse('$code:**********:1:2:1:文具:1:105')!;
+    expect(some.note, '文具 發票 AB12345678 · 買方有統編 · 統編 12345678 · 品項未讀到');
+    expect(some.withRight('**筆:1:5').note, '文具 等 2 項 發票 AB12345678 · 買方有統編');
+    // Not a tax id at all: a person's, as far as can be told.
+    final blank = InvoiceQr.parse(head.replaceRange(37, 45, ' ' * 8))!;
+    expect(blank.note, '發票 AB12345678');
+  });
+
   test('names written in Base64', () {
     final name = base64.encode(utf8.encode('咖啡'));
     final invoice = InvoiceQr.parse('$head:**********:1:1:2:$name:1:105')!;

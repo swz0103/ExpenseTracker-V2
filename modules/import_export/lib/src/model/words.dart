@@ -35,6 +35,10 @@ abstract final class InvoiceMessages {
   /// The right code was not read: the items it carries are not known.
   static const itemsUnread = '品項未讀到';
 
+  /// In the note of an invoice made out to a business, which wins nothing
+  /// in the lottery.
+  static const toBusiness = '買方有統編';
+
   /// Before the seller's tax id in the note.
   static const seller = '統編';
 
