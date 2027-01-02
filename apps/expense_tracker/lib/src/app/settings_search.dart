@@ -12,6 +12,7 @@ import 'package:shell/points.dart'
     show SettingsItem, SettingsPageKey, ShellPoints;
 
 import '../core/messages/settings_messages.dart';
+import '../core/navigation/back_first.dart';
 import '../core/navigation/nav.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/entries/ui/trash_section.dart';
@@ -144,6 +145,7 @@ class SettingsSearch extends StatefulWidget {
     required this.onBack,
     required this.onOpen,
     required this.services,
+    this.backSteps,
     this.contributions,
     this.padding = EdgeInsets.zero,
   });
@@ -162,6 +164,9 @@ class SettingsSearch extends StatefulWidget {
   /// The page's own sides, its header's too.
   final EdgeInsets padding;
   final VoidCallback onBack;
+
+  /// As [Nav.backSteps]: the system back closes the field first.
+  final BackSteps? backSteps;
   final ValueChanged<FoundSetting> onOpen;
 
   @override
@@ -186,12 +191,16 @@ class _SettingsSearchState extends State<SettingsSearch> {
   });
 
   @override
-  Widget build(BuildContext context) => HeadedList(
-    padding: widget.padding,
-    header: _header(),
-    children: _searching && _text.text.trim().isNotEmpty
-        ? [_found()]
-        : widget.children,
+  Widget build(BuildContext context) => BackFirst(
+    steps: widget.backSteps,
+    onBack: _searching ? _toggle : null,
+    child: HeadedList(
+      padding: widget.padding,
+      header: _header(),
+      children: _searching && _text.text.trim().isNotEmpty
+          ? [_found()]
+          : widget.children,
+    ),
   );
 
   Widget _header() {

@@ -115,6 +115,7 @@ class SettingsPage extends StatelessWidget {
           child: part == null
               ? SettingsSearch(
                   onBack: nav.back,
+                  backSteps: nav.backSteps,
                   onOpen: _find,
                   services: services,
                   contributions: _modules.contributions,

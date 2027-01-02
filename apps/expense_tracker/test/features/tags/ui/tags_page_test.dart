@@ -96,6 +96,15 @@ void main() {
     await go(tester, ['~關閉搜尋']);
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(TagSummaryCard), findsOneWidget);
+    // Back closes it too, before it leaves the page.
+    await go(tester, ['~搜尋標籤和商家']);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(TagsPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TagsPage), findsNothing);
     semantics.dispose();
   });
 
