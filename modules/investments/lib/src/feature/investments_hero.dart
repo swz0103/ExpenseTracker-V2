@@ -184,6 +184,7 @@ class InvestHero extends StatelessWidget {
         value: rate == null ? '—' : book.ratio(rate),
         color: _tone(rate ?? 0),
         sub: switch (rate) {
+          null when book.reads.returns.tooShort() => InvestWords.tooShort,
           null => InvestWords.tooLittle,
           _ when book.reads.returns.leavesOutStarting =>
             InvestWords.withoutStarting,

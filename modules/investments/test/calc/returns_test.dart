@@ -29,6 +29,51 @@ void main() {
     expect(xirr([(day, -10000), (day.add(shortestYearly), 10200)]), isNotNull);
   });
 
+  test('a rate not given for want of time is told from one with too little '
+      'to work out', () {
+    final day = DateTime.utc(2026);
+    DateTime on(int days) => day.add(Duration(days: days));
+    // Bought and valued the same day, or within 30 days of it.
+    expect(tooShortForYearly([(day, -1000), (day, 1000)]), isTrue);
+    expect(tooShortForYearly([(day, -1000), (on(29), 1020)]), isTrue);
+    // 2% in 30 days has one; half as much again in them is over a
+    // hundredfold a year, and half of it lost next to nothing left.
+    expect(tooShortForYearly([(day, -1000), (on(30), 1020)]), isFalse);
+    expect(tooShortForYearly([(day, -1000), (on(30), 1500)]), isTrue);
+    expect(tooShortForYearly([(day, -1000), (on(30), 450)]), isTrue);
+    // A year is long enough, whatever became of it.
+    expect(tooShortForYearly([(day, -1), (on(365), 200)]), isFalse);
+    // Nothing come back, or nothing at all: no matter of time.
+    expect(tooShortForYearly([(day, -1000)]), isFalse);
+    expect(tooShortForYearly([(day, -1000), (on(5), -10)]), isFalse);
+    expect(tooShortForYearly(const []), isFalse);
+  });
+
+  test('a book says its rate wants time, of a stock and of everything', () {
+    Returns returns(DateTime bought, {Set<String> started = const {}}) =>
+        Returns(
+          FakeInvestments(
+            day: DateTime.utc(2026, 10, 9),
+            holdings: const [
+              Holding('0056', '高股息', shares: 1, price: 33, cost: 30, change: 0),
+            ],
+            entries: [
+              trade('b', EntryType.buy, bought, 30, code: '0056', shares: 1),
+            ],
+            started: started,
+          ),
+          today: DateTime.utc(2026, 10, 9),
+        );
+    final fresh = returns(DateTime.utc(2026, 10));
+    expect((fresh.rate(), fresh.tooShort()), (null, true));
+    expect(fresh.tooShort(code: '0056'), isTrue);
+    final old = returns(DateTime.utc(2025, 10, 9));
+    expect((old.rate() == null, old.tooShort()), (false, false));
+    // Its cost is not known, however long it is held.
+    final started = returns(DateTime.utc(2026, 10), started: {'0056'});
+    expect((started.rate(), started.tooShort()), (null, false));
+  });
+
   group('over a book of one stock', () {
     final book = FakeInvestments(
       holdings: const [

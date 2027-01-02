@@ -15,14 +15,10 @@ import '../model/trade_reads.dart';
 /// the first to the last, too short a time for a yearly rate to mean
 /// anything (a zero-fee buy valued at what it cost read
 /// 年化 +4950%; One bought yesterday, up 1%, read
-/// +3,678%). The pages then show 「—」.
+/// +3,678%). The pages then show 「—」, and why ([tooShortForYearly]).
 double? xirr(List<(DateTime, int)> flows) {
-  if (flows.length < 2) return null;
-  if (!flows.any((f) => f.$2 < 0) || !flows.any((f) => f.$2 > 0)) {
-    return null;
-  }
-  final first = flows.map((f) => f.$1).reduce((a, b) => a.isBefore(b) ? a : b);
-  final last = flows.map((f) => f.$1).reduce((a, b) => a.isAfter(b) ? a : b);
+  if (!_bothWays(flows)) return null;
+  final (first, last) = _span(flows);
   if (last.difference(first) < shortestYearly) return null;
   double worth(double rate) {
     var sum = 0.0;
@@ -53,6 +49,28 @@ double? xirr(List<(DateTime, int)> flows) {
   return (low + high) / 2;
 }
 
+/// Whether [flows] have no yearly rate ([xirr]) only because they are over
+/// too short a time: less than [shortestYearly], or less than a year for
+/// so great a gain or loss that a year of it is past any rate given.
+bool tooShortForYearly(List<(DateTime, int)> flows) {
+  if (!_bothWays(flows) || xirr(flows) != null) return false;
+  final (first, last) = _span(flows);
+  return last.difference(first) < const Duration(days: 365);
+}
+
+/// Whether money went out and came back in [flows].
+bool _bothWays(List<(DateTime, int)> flows) =>
+    flows.any((f) => f.$2 < 0) && flows.any((f) => f.$2 > 0);
+
+/// The first and the last day of [flows], of which there is one at least.
+(DateTime, DateTime) _span(List<(DateTime, int)> flows) {
+  final days = flows.map((f) => f.$1);
+  return (
+    days.reduce((a, b) => a.isBefore(b) ? a : b),
+    days.reduce((a, b) => a.isAfter(b) ? a : b),
+  );
+}
+
 /// The shortest time from the first flow to the last that [xirr] gives a
 /// yearly rate for.
 const shortestYearly = Duration(days: 30);
@@ -77,8 +95,9 @@ final class Returns {
   final TradeReads book;
   final DateTime today;
 
-  /// Each rate asked for, by stock; under null, that of everything.
-  final _rates = <String?, double?>{};
+  /// Each rate asked for, by stock, and whether only time is wanting for
+  /// one; under null, that of everything.
+  final _rates = <String?, ({double? rate, bool tooShort})>{};
 
   /// Each stock's guesses, as [expectedDividends] lists them.
   final _guesses = <String, List<DividendGuess>>{};
@@ -100,8 +119,16 @@ final class Returns {
   /// ([TradeReads.codes]): a buy, sale or dividend that names no stock (a
   /// record an old or imported book may hold, flagged `MissingHolding`)
   /// is not in it, as the holdings' replay leaves it out too.
-  double? rate({String? code}) =>
-      _rates.containsKey(code) ? _rates[code] : (_rates[code] = _rate(code));
+  double? rate({String? code}) => _rated(code).rate;
+
+  /// Whether [rate] gives none only because the shares were bought too
+  /// short a time ago ([tooShortForYearly]).
+  bool tooShort({String? code}) => _rated(code).tooShort;
+
+  ({double? rate, bool tooShort}) _rated(String? code) =>
+      _rates[code] ??= switch (_flows(code)) {
+        final flows => (rate: xirr(flows), tooShort: tooShortForYearly(flows)),
+      };
 
   /// Whether everything's [rate] leaves out a stock held from before the
   /// book began, whose cost is not known.
@@ -120,7 +147,9 @@ final class Returns {
   bool dayUnknown(String code) =>
       book.tradesInBookOrder(code).any((e) => e.isUndated);
 
-  double? _rate(String? code) {
+  /// The money in and out that [rate] is worked out from, by day: none for
+  /// a [code] whose cost is not known, or when that is so of every stock.
+  List<(DateTime, int)> _flows(String? code) {
     // The investments that count, by stock, each from its own list in the
     // order written: those of [code], or of every stock an entry names
     // that has one. Never the whole book, which a save of any entry would
@@ -140,9 +169,9 @@ final class Returns {
     // one such stock does not take the whole book's away.
     // So is one bought on a day not remembered.
     bool unknown(String c) => book.startedWith(c) || dayUnknown(c);
-    if (code != null && unknown(code)) return null;
+    if (code != null && unknown(code)) return const [];
     invested.removeWhere((c, _) => unknown(c));
-    if (invested.isEmpty) return null;
+    if (invested.isEmpty) return const [];
     final codes = invested.keys.toSet();
     final flows = <(DateTime, int)>[
       for (final trades in invested.values)
@@ -154,7 +183,7 @@ final class Returns {
         if (codes.contains(h.code)) h.value,
     ].fold(0, (sum, v) => sum + v);
     if (held > 0) flows.add((today, held));
-    return xirr(flows);
+    return flows;
   }
 
   /// The cash dividends expected in the next twelve months: each one paid in

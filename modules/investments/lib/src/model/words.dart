@@ -39,6 +39,10 @@ abstract final class InvestWords {
   static const realizedHead = '已實現';
   static const yearly = '年化';
   static const tooLittle = '資料不足';
+
+  /// Under 年化 when the shares were bought too short a time ago for a
+  /// yearly rate to mean anything.
+  static const tooShort = '期間太短';
   static const withDividends = '含股息';
 
   /// Under 年化 when stocks held from before the book began are left out:
