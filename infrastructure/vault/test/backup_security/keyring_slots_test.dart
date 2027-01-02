@@ -99,10 +99,32 @@ void main() {
     );
   });
 
-  test('a recovery code is told from a password by its prefix', () {
-    expect(looksLikeRecoveryCode(created.recoveryCode), isTrue);
-    expect(looksLikeRecoveryCode(' etr1 abcd'), isTrue);
+  test('a recovery code is told from a password by its prefix and its '
+      'length', () {
+    final code = created.recoveryCode;
+    expect(looksLikeRecoveryCode(code), isTrue);
+    expect(looksLikeRecoveryCode(' ${code.toLowerCase()} '), isTrue);
+    // Some of it left out, which is said as a code written wrong: 40 of
+    // its 56 letters and up.
+    final letters = code.replaceAll('-', '');
+    expect(looksLikeRecoveryCode(letters.substring(0, 4 + 40)), isTrue);
+    expect(looksLikeRecoveryCode(letters.substring(0, 4 + 39)), isFalse);
+    expect(looksLikeRecoveryCode('etr1 green lanterns walk'), isFalse);
     expect(looksLikeRecoveryCode(password), isFalse);
+  });
+
+  test('a recovery code is no backup passphrase: where either is typed it '
+      'would be read as the code', () async {
+    await expectLater(
+      created.unlocked.setPassphrase(created.recoveryCode),
+      throwsA(
+        isA<KeyringException>().having(
+          (e) => e.passwordProblem,
+          'problem',
+          PasswordProblem.recoveryCode,
+        ),
+      ),
+    );
   });
 
   group('reset', () {

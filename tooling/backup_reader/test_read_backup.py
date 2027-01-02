@@ -274,6 +274,15 @@ class WithCryptographyTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             read_backup.Backup(whole, 'not the passphrase')
 
+    def test_a_passphrase_that_starts_as_a_code_is_still_one(self):
+        whole = (FIXTURES / 'backup_parcel' / 'whole.etbk').read_bytes()
+        for typed in ('etr1 green lanterns walk', 'ETR1-ABCD'):
+            # Tried, and not its passphrase: not told as a code mistyped.
+            with self.assertRaisesRegex(SystemExit, '救援碼或密碼不對'):
+                read_backup.Backup(whole, typed)
+        with self.assertRaisesRegex(SystemExit, '格式不對'):
+            read_backup.Backup(whole, 'ETR1' + '-ABCD' * 13)
+
     def test_a_photo_in_pieces_of_version_5_is_put_together(self):
         path = (HERE.parent.parent / 'infrastructure' / 'vault' / 'test'
                 / 'ledger_backup' / 'fixtures' / 'v5-pieces.etbk')

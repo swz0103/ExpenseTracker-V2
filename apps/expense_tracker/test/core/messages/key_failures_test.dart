@@ -161,6 +161,16 @@ void main() {
       expect(passphraseRefusal('apple pie 1'), '至少要 12 個字');
       expect(passphraseRefusal('123456789012'), '不能全是數字，請加上文字或符號');
       expect(passphraseRefusal('apple pie 12'), isNull);
+      expect(passphraseRefusal('ETR1${'-AB12' * 14}'), '不能用救援碼當備份密碼，請換一個');
+      expect(
+        describeKeyProblem(
+          const KeyringException(
+            KeyringError.weakPassword,
+            passwordProblem: PasswordProblem.recoveryCode,
+          ),
+        ),
+        '不能用救援碼當備份密碼，請換一個',
+      );
     });
   });
 

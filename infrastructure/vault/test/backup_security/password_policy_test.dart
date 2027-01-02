@@ -118,6 +118,8 @@ void main() {
 
   test('the backup passphrase rule: 12 characters at least', () {
     const rule = PasswordPolicy.passphrase;
+    expect(rule.check('etr1 green lanterns walk'), isNull);
+    expect(rule.check('ETR1-${'AB12-' * 14}'), PasswordProblem.recoveryCode);
     expect(rule.minimumLength, 12);
     expect(rule.lengthAlone, isFalse);
     // 11 characters ("correct hor") are refused, 12 ("correct hors") pass.

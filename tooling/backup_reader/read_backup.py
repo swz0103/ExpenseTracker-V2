@@ -178,10 +178,14 @@ def open_sealed(key, sealed, aad):
 
 # --- The keys --------------------------------------------------------------
 
+def letters(typed):
+    """What was typed, without its spaces and dashes."""
+    return ''.join(c for c in typed.upper() if not c.isspace() and c != '-')
+
+
 def recovery_key(code):
     """The 32 bytes of a recovery code as typed: ETR1-XXXX-…"""
-    text = ''.join(c for c in code.upper() if not c.isspace() and c != '-')
-    text = text[4:].replace('O', '0').replace('I', '1').replace('L', '1')
+    text = letters(code)[4:].replace('O', '0').replace('I', '1').replace('L', '1')
     if len(text) != 56 or any(c not in DIGITS for c in text):
         raise SystemExit('救援碼的格式不對，請檢查是否少打或打錯字')
     value = 0
@@ -219,7 +223,11 @@ class Keys:
             aad = f"{ring['format']}/1/{ring['id']}/{purpose}".encode()
             return open_sealed(key, sealed, aad)
 
-        if ''.join(secret.upper().split()).startswith('ETR1'):
+        # A passphrase may start as a code does; a code has 56 letters
+        # more, and one with a few left out is told as such.
+        typed = letters(secret)
+        if typed.startswith('ETR1') and (
+                len(typed) >= 4 + 40 or not ring.get('passphrase')):
             master = box(recovery_key(secret), ring['recovery'], 'recovery')
         elif ring.get('passphrase'):
             slot = ring['passphrase']
