@@ -89,7 +89,7 @@ void main() {
       expect(find.text('尚無收盤價，以成本估算'), findsNothing);
       await tester.tap(find.text('輸入股價'));
       await tester.pumpAndSettle();
-      expect(find.text('輸入換算成台幣的價格，之後不會自動更新'), findsOneWidget);
+      expect(find.text('輸入換算成新台幣的價格，之後不會自動更新'), findsOneWidget);
     });
 
     testWidgets('what is not a price is not kept', (tester) async {
