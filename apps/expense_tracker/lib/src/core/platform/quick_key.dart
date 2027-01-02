@@ -119,12 +119,14 @@ final class QuickKey {
     }
   }
 
-  /// Whether the ledger's keys refuse the key kept ([open]).
+  /// Whether the ledger's keys refuse the key kept ([open]), which is
+  /// noted.
   Future<bool> _refused(Future<Object?> Function(String key) unlock) async {
     try {
       await open(unlock);
       return false;
-    } on KeyringException catch (error) {
+    } on KeyringException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);
       return error.error == KeyringError.wrongSecret ||
           error.error == KeyringError.noSuchSlot;
     }
