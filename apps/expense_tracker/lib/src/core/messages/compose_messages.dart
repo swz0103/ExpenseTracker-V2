@@ -30,7 +30,8 @@ abstract final class EndWords {
 /// A tab with a form put aside, as a screen reader says it, and what is
 /// said as one is.
 const draftKeptWords = '有暫存';
-String draftKeptNote(String tab) => '已暫存在「$tab」';
+String draftKeptNote(List<String> tabs) =>
+    '已暫存在${[for (final tab in tabs) '「$tab」'].join()}';
 
 /// On the card of a sum someone still owes.
 abstract final class OwedWords {

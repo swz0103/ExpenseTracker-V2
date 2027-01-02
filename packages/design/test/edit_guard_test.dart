@@ -3,6 +3,8 @@
 library;
 
 import 'package:design/design_system.dart';
+import 'package:design/dialogs.dart';
+import 'package:design/recovery_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -146,5 +148,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked(), isFalse);
     expect(result, ['x']);
+  });
+
+  group('asked for from outside the app', () {
+    /// What [EditGuard.leaveAll] came to; null while it waits.
+    bool? left;
+    setUp(() => left = null);
+
+    NavigatorState navigator(WidgetTester tester) =>
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+
+    Future<void> leave(WidgetTester tester) async {
+      EditGuard.leaveAll(navigator(tester)).then((all) => left = all).ignore();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('everything over the first page closes, the top first, with '
+        'nothing to ask', (tester) async {
+      final result = await open(tester);
+      tell(tester.element(find.byType(_Form)), 'a', 'b').ignore();
+      await tester.pumpAndSettle();
+      await leave(tester);
+      expect(left, isTrue);
+      expect(asked(), isFalse);
+      expect(find.byType(_Form), findsNothing);
+      expect(result, [null]);
+    });
+
+    testWidgets('a form with changes is asked about before it goes: 捨棄 '
+        'goes on, 繼續編輯 stays in it', (tester) async {
+      await open(tester);
+      await type(tester);
+      // A question of its own open over it, left without an answer.
+      confirm(tester.element(find.byType(_Form)), 'c', 'd').ignore();
+      await tester.pumpAndSettle();
+      await leave(tester);
+      expect(asked(), isTrue);
+      expect(left, isNull);
+      await tester.tap(find.byKey(Keys.confirmCancel));
+      await tester.pumpAndSettle();
+      expect(left, isFalse);
+      expect(find.text('x'), findsOneWidget);
+      // Still guarded, and asked again the next time.
+      left = null;
+      await leave(tester);
+      await tester.tap(find.byKey(Keys.confirm));
+      await tester.pumpAndSettle();
+      expect(left, isTrue);
+      expect(find.byType(_Form), findsNothing);
+      expect(asked(), isFalse);
+    });
+
+    testWidgets('asked for again while the question is open, it is asked '
+        'once', (tester) async {
+      await open(tester);
+      await type(tester);
+      await leave(tester);
+      bool? first;
+      EditGuard.leaveAll(navigator(tester)).then((all) => first = all).ignore();
+      await tester.pumpAndSettle();
+      expect(left, isFalse, reason: 'the newer one goes on');
+      expect(find.text('要捨棄修改嗎？'), findsOneWidget);
+      await tester.tap(find.byKey(Keys.confirm));
+      await tester.pumpAndSettle();
+      expect(first, isTrue);
+      expect(find.byType(_Form), findsNothing);
+    });
+
+    testWidgets('a panel that only its own button closes is waited for', (
+      tester,
+    ) async {
+      await open(tester);
+      showRecoveryCode(
+        tester.element(find.byType(_Form)),
+        'AAAA-BBBB',
+      ).ignore();
+      await tester.pumpAndSettle();
+      await leave(tester);
+      expect(left, isNull);
+      expect(find.text('新的救援碼'), findsOneWidget);
+      await tester.tap(find.text('存好了'));
+      await tester.pumpAndSettle();
+      expect(left, isTrue);
+      expect(find.byType(_Form), findsNothing);
+    });
+
+    testWidgets('down to the page asked for and no further', (tester) async {
+      await open(tester);
+      await type(tester);
+      final form = tester.element(find.byType(_Form));
+      tell(form, 'a', 'b').ignore();
+      await tester.pumpAndSettle();
+      EditGuard.leaveAll(
+        navigator(tester),
+        downTo: ModalRoute.of(form),
+      ).then((all) => left = all).ignore();
+      await tester.pumpAndSettle();
+      expect(left, isTrue);
+      expect(asked(), isFalse);
+      expect(find.text('a'), findsNothing);
+      expect(find.byType(_Form), findsOneWidget);
+    });
   });
 }

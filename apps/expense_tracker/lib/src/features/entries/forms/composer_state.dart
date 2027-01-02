@@ -120,6 +120,15 @@ class ComposerState extends State<Composer>
     }
   }
 
+  /// Whether the form is a new entry of its own, which can be put aside:
+  /// not one being changed or looked at, a purchase read or a refund,
+  /// each of which is still there where it was opened from.
+  bool get _ownEntry => !_changing && _heard == null && form.refunded == null;
+
+  /// The tab of a new entry half written here, which [putAside] keeps; null
+  /// when there is none.
+  ComposeMode? get halfWritten => _ownEntry && _tabs.changed ? form.tab : null;
+
   /// Whether there is anything to ask about before leaving; of an entry
   /// only looked at never.
   bool get _changed => !viewing && _tabs.changed;
@@ -270,7 +279,7 @@ class ComposerState extends State<Composer>
   /// is away ([ComposerTabs.appLeft]).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_changing || _heard != null || form.refunded != null) return;
+    if (!_ownEntry) return;
     switch (state) {
       case AppLifecycleState.paused || AppLifecycleState.hidden:
         _tabs.appLeft();
@@ -307,9 +316,10 @@ class ComposerState extends State<Composer>
     EditGuard.close(context, (ComposeOutcome.saved, entry));
   }
 
-  void _putAside() {
-    _tabs.putAside();
-    showNote(context, draftKeptNote(form.tab.label));
+  /// 暫存: keeps the form for the next time, and closes it.
+  void putAside() {
+    final kept = _tabs.putAside();
+    showNote(context, draftKeptNote([for (final tab in kept) tab.label]));
     EditGuard.close(context);
   }
 
@@ -411,7 +421,7 @@ class ComposerState extends State<Composer>
           ? Glyph.skip
           : Glyph.archive,
       danger: entry != null,
-      onDiscard: gone != null ? () => _leaveOut(gone) : _putAside,
+      onDiscard: gone != null ? () => _leaveOut(gone) : putAside,
     );
   }
 

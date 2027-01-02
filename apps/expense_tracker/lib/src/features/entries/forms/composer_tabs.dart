@@ -190,10 +190,19 @@ final class ComposerTabs {
   }
 
   /// 暫存: the form, with what was typed on the tabs left, each on its
-  /// own.
-  void putAside() {
-    _keep({..._left, form.tab: _asDraft});
+  /// own; the tabs kept, in their order. A tab only passed through is not,
+  /// but with nothing typed anywhere it is the one meant.
+  List<ComposeMode> putAside() {
+    final forms = {
+      ..._left,
+      if (_tabChanged || _left.isEmpty) form.tab: _asDraft,
+    };
+    _keep(forms);
     _before.clear();
     _done = true;
+    return [
+      for (final tab in ComposeForm.tabs)
+        if (forms.containsKey(tab)) tab,
+    ];
   }
 }

@@ -59,8 +59,9 @@ enum ComposeOutcome { saved, deleted, refund }
 /// [day] rather than today, and filled in from [draft], if given), to show
 /// and change [entry], or to refund [refundOf]; [entry] opens to be
 /// changed, not looked at, with a [start].
-/// A trade's fee is suggested at [brokerDiscount]. Returns
-/// what happened and the entry, or null when closed.
+/// A trade's fee is suggested at [brokerDiscount]. [key], when given, finds
+/// the form while it is open. Returns what happened and the entry, or null
+/// when closed.
 Future<(ComposeOutcome, Entry)?> openComposer(
   BuildContext context,
   Ledger ledger, {
@@ -76,6 +77,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   BrokerMinimums brokerMinimums = BrokerMinimums.standard,
   String? note,
   ComposeStart? start,
+  Key? key,
 }) async {
   if (!await editors.ensureAccount(context, ledger) || !context.mounted) {
     return null;
@@ -85,6 +87,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
     context,
     cap: 0.92,
     (_) => Composer(
+      key: key,
       ledger: ledger,
       type: entry?.type ?? draft?.type ?? type,
       entry: entry,
