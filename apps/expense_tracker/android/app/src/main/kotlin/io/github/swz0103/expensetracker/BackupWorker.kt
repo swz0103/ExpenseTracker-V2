@@ -86,22 +86,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     /**
      * The rules the app handed over with the backup; null from an app that
-     * handed none. Those of a v2 ready.json keep the app's days, weeks and
-     * months ([BackupPlan.keeping]).
+     * handed none.
      */
     private fun handed(json: JSONObject?): BackupPlan.Handed? = try {
         json?.let {
             fun whole(name: String): Int? = if (it.has(name)) it.getInt(name) else null
-            val (days, weeks, months) = BackupPlan.keeping(
-                whole("keepDays"),
-                whole("keepWeeks"),
-                whole("keepMonths"),
-                whole("keep"),
-            ) ?: return@let null
             BackupPlan.Handed(
-                keepDays = days,
-                keepWeeks = weeks,
-                keepMonths = months,
+                // From a ready.json of v8 on.
+                keepMost = whole("keepMost"),
+                keepOthers = whole("keepOthers") ?: 0,
                 daily = it.getLong("daily"),
                 weekly = it.getLong("weekly"),
                 drive = it.getLong("drive"),
@@ -241,7 +234,11 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                 stopIfAsked()
                 try {
                     DriveUploader(applicationContext, plan) { isStopped }
-                        .upload(copy(withPhotos), ledger, lineage, UploadSession.In(File(outbox, UploadSession.FILE)))
+                        .upload(
+                            copy(withPhotos),
+                            DriveUploader.Marks(ledger, lineage, revision),
+                            UploadSession.In(File(outbox, UploadSession.FILE)),
+                        )
                     delivered.put("drive", entry(now, revision, ledger))
                     problems.remove("drive")
                 } catch (e: Exception) {

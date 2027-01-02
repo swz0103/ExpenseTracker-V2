@@ -14,8 +14,8 @@ import 'backup_rules.dart';
 /// Backups on the person's Google Drive: linked once with Google's
 /// sign-in, then sent by hand from the settings and daily by themselves
 /// when the ledger changed. Each carries the ledger, and the receipt
-/// photos only when asked ([photos]); the newest of the last days, weeks
-/// and months are kept (`BackupKeeping`).
+/// photos only when asked ([photos]); the newest five are kept
+/// (`BackupKeeping`).
 final class DriveSync extends ChangeNotifier {
   DriveSync(
     this._drive,
@@ -47,8 +47,8 @@ final class DriveSync extends ChangeNotifier {
   /// on Drive so those of keys since replaced can be found.
   final int Function()? _epoch;
 
-  /// How a backup tells the lineage of the book it holds, marked on
-  /// Drive with it so each lineage's newest is kept there. None
+  /// How a backup tells the lineage and revision of the book it holds,
+  /// marked on Drive with both so the newest are kept there. None
   /// (as in tests of other things): marked with none.
   final BackupFacts? _facts;
 
@@ -194,6 +194,7 @@ final class DriveSync extends ChangeNotifier {
           ledger: _ledger,
           epoch: _epoch?.call(),
           lineage: mark?.lineage,
+          revision: mark?.revision,
           interactive: interactive,
         );
       }, withPhotos: photos);

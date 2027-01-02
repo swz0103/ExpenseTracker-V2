@@ -20,6 +20,7 @@ final class DriveFile {
     this.size, {
     this.epoch,
     this.lineage,
+    this.revision,
   });
 
   final String id;
@@ -41,6 +42,10 @@ final class DriveFile {
   /// The history of the book it holds, as marked when it went up
   /// (`DriveBackup.lineageProperty`); null for one sent before.
   final String? lineage;
+
+  /// The ledger's revision it holds, as marked when it went up
+  /// (`DriveBackup.revisionProperty`); null for one sent before.
+  final int? revision;
 }
 
 /// Why talking to Google Drive stopped.

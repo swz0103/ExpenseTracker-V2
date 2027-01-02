@@ -138,32 +138,28 @@ void main() {
   });
 
   group('how many backups stay', () {
-    const days = BackupKeeping.days;
-    const weeks = BackupKeeping.weeks;
-    const months = BackupKeeping.months;
+    const most = BackupKeeping.most;
     final privacy = File('../../docs/privacy.md').readAsStringSync();
 
-    const perLine = days + weeks + months;
-
     test('docs/privacy.md says what BackupKeeping keeps', () {
+      expect(privacy, contains('**每個地方各留最近 $most 份**'));
+      expect(privacy, contains('新的一份寫好並確認無誤，才刪舊的'));
+      // One of them for each other history, a few at most; those of
+      // another book, without a history, or unread, never let go.
       expect(
         privacy,
-        contains('**有備份的**最近 $days 天、最近 $weeks 週、最近 $months 個月各最新一份'),
+        contains('別段歷史的最新一份也留在 $most 份裡，最多留 ${BackupKeeping.others} 段'),
       );
-      expect(privacy, contains('每段歷史最多約 $perLine 份'));
-      // Each lineage on its own;
-      // those without one, and those unread, never let go.
-      expect(privacy, contains('每段歷史各自照上面保留'));
-      expect(privacy, contains('最新的一份一定留下'));
-      expect(privacy, contains('沒有記歷史的備份，與這次讀不出內容的備份，App 都不刪'));
-      expect(privacy, contains('每還原一次多一段歷史，約多 $perLine 份'));
-      expect(privacy, isNot(contains('到第 8 段為止')));
-      // The app's own backups keep a few lineages only: they can be
-      // removed no other way than by uninstalling.
-      const own = BackupKeeping.ownLineages;
-      expect(privacy, contains('App 自己的備份最多 $own 段歷史'));
-      expect(privacy, contains('最多約 ${own * perLine} 份'));
-      expect(privacy, isNot(contains('App 自己的備份越多，沒有上限')));
+      expect(
+        privacy,
+        contains(
+          '別本帳本的備份、沒有記歷史的舊備份，與這次讀不出內容的備份，App 都不刪，'
+          '也不算在 $most 份裡',
+        ),
+      );
+      expect(PrivacyItem.drive.told.join(), contains('只留最近 $most 份'));
+      final product = File('../../docs/product.md').readAsStringSync();
+      expect(product, contains('每個地方各留最近 $most 份'));
     });
 
     test('what the policy names is what BackupKeeping keeps, '
@@ -173,9 +169,8 @@ void main() {
       var revision = 0;
       // Twelve lineages, an older-version line and an unread line, each
       // with two years of daily backups.
-      const lineages = 12;
       for (final lineage in [
-        for (var l = 0; l < lineages; l++) 'L$l',
+        for (var l = 0; l < 12; l++) 'L$l',
         null,
         'unread',
       ]) {
@@ -188,24 +183,21 @@ void main() {
           ));
         }
       }
-      final gone = BackupKeeping.beyond(backups).toSet();
-      final kept = backups.length - gone.length;
-      // The two without a lineage all stay; each lineage at most its 17.
-      expect(kept, lessThanOrEqualTo(lineages * perLine + 2 * 730));
-      expect(kept, greaterThan(lineages * 7 + 2 * 730));
-      // A book with one history keeps no more than one line's worth.
-      final one = backups.where((b) => b.lineage == 'L0').toList();
-      expect(
-        one.length - BackupKeeping.beyond(one).length,
-        lessThanOrEqualTo(perLine),
-      );
+      for (final written in [0, 729, 8000]) {
+        final gone = BackupKeeping.beyond(
+          backups,
+          written: (i) => i == written,
+        ).toSet();
+        // The two without a lineage all stay.
+        expect(backups.length - gone.length, most + 2 * 730);
+        expect(gone, isNot(contains(written)));
+      }
     });
 
     test('no document promises a time limit '
         'BackupKeeping does not keep', () {
-      // A backup is made only when the book changed, and the days, weeks
-      // and months counted are those with a backup: a book changed once a
-      // quarter keeps backups from long before $months months ago.
+      // A backup is made only when the book changed: one changed once a
+      // quarter keeps backups of a year ago.
       final now = DateTime(2026, 12, 9);
       final backups = [
         for (var i = 0; i < 12; i++)
@@ -216,16 +208,19 @@ void main() {
             lineage: 'L',
           ),
       ];
-      final gone = BackupKeeping.beyond(backups).toSet();
+      final gone = BackupKeeping.beyond(
+        backups,
+        written: (i) => i == 0,
+      ).toSet();
       final oldestKept = backups.lastWhere((b) => !gone.contains(b.item)).at;
       expect(
         now.difference(oldestKept).inDays,
-        greaterThan(months * 31),
+        90 * (most - 1),
         reason: 'BackupKeeping now keeps a time limit: say so in the docs',
       );
       // So the policy says so, and nothing says a backup lasts at most so
       // long.
-      expect(privacy, contains('留下的最舊一份可能早於 $months 個月前'));
+      expect(privacy, contains('沒有依日期的期限'));
       final limit = RegExp(
         r'最久(約)?\s*\d+\s*(天|週|個月|年)|'
         r'(只|最多)(保留|留)\s*\d+\s*(天|週|個月|年)|'
@@ -252,7 +247,8 @@ void main() {
       }
     });
 
-    test('no document still says only the newest five stay', () {
+    test('no document still says the days, weeks and months once kept', () {
+      final once = RegExp(r'\d+ 天、(最近 )?\d+ 週、(最近 )?\d+ 個月');
       final docs = [
         File('../../README.md'),
         ...Directory('../../docs')
@@ -262,14 +258,11 @@ void main() {
             .where((f) => !f.path.toLowerCase().contains('changelog')),
       ];
       for (final file in docs) {
-        for (final line in file.readAsLinesSync()) {
-          if (!line.contains('5 份')) continue;
-          expect(
-            line,
-            contains('後來改為'),
-            reason: '${file.path} still says five backups stay',
-          );
-        }
+        expect(
+          file.readAsStringSync(),
+          isNot(matches(once)),
+          reason: '${file.path} still tells the rule before',
+        );
       }
     });
   });

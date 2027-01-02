@@ -3,14 +3,16 @@ import 'dart:math';
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The reviewer's simulator, kept as a test with fixed seeds.
-/// Its oracle knows nothing of lineages, revisions' order or tiers: it
-/// follows each book's real history (which state holds which) and asks,
-/// after every prune, whether a backup still holds
+/// A simulator with fixed seeds, whose oracle knows nothing of revisions'
+/// order or of which backups stay: it follows each book's real history
+/// (which state holds which) and asks, after every prune, whether a backup
+/// still holds
 ///
-/// - I1: the last state each phone backed up;
-/// - I2, I3: the state a book stood at before each of its last six
-///   restores (a restore made by mistake is undone from it),
+/// - the last state the phone that wrote it backed up, always;
+/// - while the folder has seen no more than four histories, which the five
+///   kept can all stand for: the last state every phone backed up, and the
+///   state a book stood at before each of its restores (a restore made by
+///   mistake is undone from it),
 ///
 /// across two phones writing into one folder, restores, clocks set a year
 /// on or back, backups written by a version before they carried their
@@ -18,13 +20,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// that cannot be read.
 void main() {
   for (final mode in ['all', 'noclock', 'clean']) {
-    test('a phone\'s newest, and the book before each of its last six '
-        'restores, always held ($mode)', () {
+    test('a phone\'s newest, and the book before each of its restores, '
+        'held ($mode)', () {
       var prunes = 0;
+      var all = 0;
       for (var seed = 0; seed < 150; seed++) {
-        prunes += _Lives(seed, mode).run();
+        final lives = _Lives(seed, mode);
+        prunes += lives.run();
+        all += lives.checkedWhole;
       }
       expect(prunes, greaterThan(10000));
+      expect(all, greaterThan(3000));
     });
   }
 }
@@ -68,6 +74,9 @@ final class _Lives {
   /// Each history's parent: the state it was restored from.
   final _parent = <String, _State?>{};
   var _lines = 0;
+
+  /// How many prunes were asked for every phone and restore.
+  var checkedWhole = 0;
 
   String _newLine(_State? parent) {
     final id = 'l${_lines++}';
@@ -150,21 +159,24 @@ final class _Lives {
               at: f.at,
               lineage: f.unread || !f.tagged ? null : f.state.line,
             ),
-        ], kept: (f) => identical(f, written));
+        ], written: (f) => identical(f, written));
         files.removeWhere(gone.contains);
         prunes++;
         bool held(_State s) => files.any((f) => _holds(f.state, s));
         String where() => 'seed $seed $mode day $day ${p.name}';
+        if (!held(written.state)) fail('${written.state} gone: ${where()}');
+        if (_lines > 4) continue;
+        checkedWhole++;
         for (final o in phones) {
           if (o.lastBacked >= 0 && !held(_State(o.line, o.lastBacked))) {
             fail(
-              'I1 ${o.name}\'s newest ${o.line}@${o.lastBacked} gone: '
+              '${o.name}\'s newest ${o.line}@${o.lastBacked} gone: '
               '${where()}',
             );
           }
         }
-        for (final s in abandoned.skip(max(0, abandoned.length - 6))) {
-          if (!held(s)) fail('I3 $s, before a restore, gone: ${where()}');
+        for (final s in abandoned) {
+          if (!held(s)) fail('$s, before a restore, gone: ${where()}');
         }
       }
     }

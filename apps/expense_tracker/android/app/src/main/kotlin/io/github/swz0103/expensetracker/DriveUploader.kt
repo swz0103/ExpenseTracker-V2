@@ -156,16 +156,18 @@ internal class DriveUploader(
         return JSONObject(made.body).getString("id")
     }
 
+    /** What a backup goes up marked with: its [ledger], and the book's history ([lineage]) and [revision] it holds. */
+    class Marks(val ledger: String, val lineage: String?, val revision: Int)
+
     /**
-     * Uploads [parcel] into the folder marked as a backup of [ledger] and of
-     * the book's history [lineage], then moves that ledger's
+     * Uploads [parcel] into the folder with its [marks], then moves that ledger's
      * backups beyond those the plan keeps ([BackupPlan.beyond]) to the
      * Drive trash, once Drive holds what was sent ([ended]); pruning is
      * best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
      * time the same file is uploaded, rather than from the start.
      */
-    fun upload(parcel: BackupParcel, ledger: String, lineage: String?, sessions: UploadSession.Store) {
+    fun upload(parcel: BackupParcel, marks: Marks, sessions: UploadSession.Store) {
         val parent = folder()
         val size = parcel.size
         var location: String? = null
@@ -191,11 +193,11 @@ internal class DriveUploader(
                     location = saved.location
                     from = ResumableUpload.nextByte(asked.range)
                 }
-                else -> return ended(asked.body, parcel, parent, ledger, sessions)
+                else -> return ended(asked.body, parcel, parent, marks.ledger, sessions)
             }
         }
         if (stopped()) throw BackgroundWork.Stopped()
-        val target = location ?: start(parcel, ledger, lineage, parent).also {
+        val target = location ?: start(parcel, marks, parent).also {
             sessions.write(UploadSession(it, parcel.name, size))
         }
         var said = ""
@@ -217,7 +219,7 @@ internal class DriveUploader(
             said = answer.body
             if (answer.status == ResumableUpload.INCOMPLETE) ResumableUpload.nextByte(answer.range) else null
         }
-        ended(said, parcel, parent, ledger, sessions)
+        ended(said, parcel, parent, marks.ledger, sessions)
     }
 
     /**
@@ -258,9 +260,9 @@ internal class DriveUploader(
     }
 
     /** Asks Drive for an upload address of [parcel] into [parent]. */
-    private fun start(parcel: BackupParcel, ledger: String, lineage: String?, parent: String): String {
-        val marks = JSONObject().put("ledger", ledger)
-        if (lineage != null) marks.put(LINEAGE, lineage)
+    private fun start(parcel: BackupParcel, marks: Marks, parent: String): String {
+        val properties = JSONObject().put("ledger", marks.ledger).put(REVISION, marks.revision.toString())
+        if (marks.lineage != null) properties.put(LINEAGE, marks.lineage)
         val start = send(
             "POST",
             "$UPLOAD?uploadType=resumable&fields=${encode(HELD_FIELDS)}",
@@ -273,7 +275,7 @@ internal class DriveUploader(
                 .put("name", parcel.name)
                 .put("parents", JSONArray().put(parent))
                 .put("mimeType", "application/octet-stream")
-                .put("appProperties", marks)
+                .put("appProperties", properties)
                 .toString(),
         )
         val location = start.location ?: throw Refused(0, "no upload address")
@@ -306,16 +308,20 @@ internal class DriveUploader(
                 answer.optString("nextPageToken")
         }
         if (!ended || !complete || all.none { it.optString("id") == sent }) return
-        // Told apart by Drive's own clock, never the phone's; each
-        // lineage on its own.
+        // Those sent before backups were marked with their revision are
+        // older than any that is, the last to come to Drive first: below 0,
+        // where no revision is.
         val ours = all
             .filter { it.optString("name").endsWith(plan.suffix) }
-            .map {
+            .map { it to (BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L) }
+            .sortedByDescending { (_, at) -> at }
+            .mapIndexed { i, (file, at) ->
+                val marks = file.optJSONObject("appProperties")
                 BackupPlan.Kept(
-                    it,
-                    0,
-                    BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L,
-                    it.optJSONObject("appProperties")?.optString(LINEAGE)?.ifEmpty { null },
+                    file,
+                    marks?.optString(REVISION)?.toIntOrNull() ?: (-1 - i),
+                    at,
+                    marks?.optString(LINEAGE)?.ifEmpty { null },
                 )
             }
         for (old in BackupPlan.beyond(ours, plan) { it.optString("id") == sent }) trash(old.getString("id"))
@@ -344,6 +350,9 @@ internal class DriveUploader(
 
         /** The property a backup's lineage is marked with (`DriveBackup.lineageProperty`). */
         private const val LINEAGE = "lineage"
+
+        /** The property the ledger's revision it holds is marked with (`DriveBackup.revisionProperty`). */
+        private const val REVISION = "revision"
 
         /**
          * The most of an answer read: Drive's answers here are a folder's

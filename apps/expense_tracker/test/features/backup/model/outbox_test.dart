@@ -94,7 +94,7 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(scheduled, [true]);
     expect(ready(), {
-      'v': 7,
+      'v': 8,
       'file': '記帳本-1.etbk',
       'photos': true,
       // For the job to add: the file only names them.
@@ -109,9 +109,8 @@ void main() {
       'at': DateTime.utc(2026, 10, 28, 9).millisecondsSinceEpoch,
       // The rules the job follows; it keeps none of its own.
       'plan': {
-        'keepDays': 7,
-        'keepWeeks': 4,
-        'keepMonths': 6,
+        'keepMost': 5,
+        'keepOthers': 3,
         'daily': 86400000, // 24 × 60 × 60 × 1000
         'weekly': 604800000, // 7 × 86,400,000
         'drive': 86400000,
@@ -136,11 +135,11 @@ void main() {
     final box = outbox();
     expect(await box.prepare(), isTrue);
     final old = ready()
-      ..['v'] = 6
+      ..['v'] = 7
       ..remove('photoFiles');
     File('${folder().path}/ready.json').writeAsStringSync(jsonEncode(old));
     expect(await box.prepare(), isTrue);
-    expect(ready()['v'], 7);
+    expect(ready()['v'], 8);
     expect(ready()['photoFiles'], hasLength(2));
     expect(backups(), ['記帳本-2.etbk']);
     expect(await box.prepare(), isFalse);

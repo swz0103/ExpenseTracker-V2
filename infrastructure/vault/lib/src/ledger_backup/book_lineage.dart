@@ -9,7 +9,7 @@ import 'package:storage/storage.dart';
 /// the one of the higher revision is the newer; the revisions of two
 /// lineages say nothing of each other (a restore of an older backup goes
 /// on from its revision; a second phone counts on its own). The keeping
-/// rules (the app's `BackupKeeping`) keep each lineage's newest.
+/// rules (the app's `BackupKeeping`) tell backups apart by it.
 ///
 /// A backup carries it at the end of its id (`BackupHeader.lineage`), so
 /// the header keeps its keys and every version of the app reads it.

@@ -175,7 +175,7 @@ final class Outbox {
       'drivePhotos': photos,
       'revision': mark?.revision ?? revision,
       // The history of the book it holds: the job marks it so on
-      // Drive, and keeps each lineage's newest there.
+      // Drive, and tells the backups there apart by it.
       'lineage': ?mark?.lineage,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
@@ -211,12 +211,13 @@ final class Outbox {
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
-  /// in place of a count; from 4 on, how many lineages keep theirs, and
-  /// the lineage of the backup waiting; from 5 on, the header versions the
+  /// in place of a count; from 4 on, the lineage of the backup waiting; from 5 on, the header versions the
   /// app reads; from 6 on, whether its file holds the photos; from 7 on,
   /// the photos its file names, for the job to add (before, the file held
-  /// them). One of an older version is written again.
-  static const _version = 7;
+  /// them); from 8 on, how many backups stay in all in place of the days,
+  /// weeks and months. One of an older version is written again; the job
+  /// delivers one still there, and lets nothing go for it.
+  static const _version = 8;
 
   /// Takes away the backup waiting for the job, and what says it is
   /// ready: after a reset of the keys it is sealed with the old ones. The

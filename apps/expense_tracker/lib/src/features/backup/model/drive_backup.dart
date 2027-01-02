@@ -294,6 +294,7 @@ final class DriveBackup implements DriveBackups {
               _size(row) ?? 0,
               epoch: row.object('appProperties')?.text(epochProperty),
               lineage: row.object('appProperties')?.text(lineageProperty),
+              revision: _whole(row.object('appProperties'), revisionProperty),
             ),
       ]..sort((a, b) => b.modified.compareTo(a.modified)),
       whole: whole && (page == null || page.isEmpty),
@@ -303,7 +304,11 @@ final class DriveBackup implements DriveBackups {
   /// The size in bytes [json] gives; null when it gives none. Drive
   /// writes sizes as words.
   static int? _size(JsonFields json) =>
-      int.tryParse(json.text('size') ?? '') ?? json.whole('size');
+      _whole(json, 'size') ?? json.whole('size');
+
+  /// The whole number [json] gives as words under [name]; null for none.
+  static int? _whole(JsonFields? json, String name) =>
+      int.tryParse(json?.text(name) ?? '');
 
   /// The property a backup goes up marked with: the backup key epoch it
   /// was sealed with, so those of keys since replaced can be found.
@@ -314,9 +319,15 @@ final class DriveBackup implements DriveBackups {
   /// lineage's newest is kept.
   static const lineageProperty = 'lineage';
 
+  /// The property a backup goes up marked with: the ledger's revision it
+  /// holds, which tells the newer of two of a lineage whatever order they
+  /// came to Drive in.
+  static const revisionProperty = 'revision';
+
   /// Uploads [file] into the folder, marked as a backup of [ledger], with
   /// the key [epoch] it was sealed with ([epochProperty]) and the
-  /// [lineage] of the book it holds ([lineageProperty]), then moves that
+  /// [lineage] and [revision] of the book it holds ([lineageProperty],
+  /// [revisionProperty]), then moves that
   /// ledger's older backups beyond those kept ([BackupKeeping]) to the
   /// Drive trash. Backups of other ledgers, and those made before backups
   /// were marked, are never touched, and none goes unless Drive holds
@@ -327,6 +338,7 @@ final class DriveBackup implements DriveBackups {
     required String ledger,
     int? epoch,
     String? lineage,
+    int? revision,
     bool interactive = true,
   }) async {
     final folder = await _folderId(interactive: interactive);
@@ -350,6 +362,7 @@ final class DriveBackup implements DriveBackups {
           'ledger': ledger,
           if (epoch != null) epochProperty: '$epoch',
           lineageProperty: ?lineage,
+          if (revision != null) revisionProperty: '$revision',
         },
       }),
     );
@@ -376,12 +389,18 @@ final class DriveBackup implements DriveBackups {
         ledger: ledger,
       );
       if (!whole || !there.any((f) => f.id == sent)) return;
-      // Newest first by Drive's own clock, never the phone's;
-      // each lineage on its own.
+      // Those sent before backups were marked with their revision are
+      // older than any that is, the last to come to Drive first: below 0,
+      // where no revision is.
       for (final old in BackupKeeping.beyond([
-        for (final f in there)
-          (item: f, revision: 0, at: f.modified, lineage: f.lineage),
-      ], kept: (f) => f.id == sent)) {
+        for (final (i, f) in there.indexed)
+          (
+            item: f,
+            revision: f.revision ?? -1 - i,
+            at: f.modified,
+            lineage: f.lineage,
+          ),
+      ], written: (f) => f.id == sent)) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {

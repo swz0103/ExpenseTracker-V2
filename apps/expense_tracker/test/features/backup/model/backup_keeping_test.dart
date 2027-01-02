@@ -1,28 +1,37 @@
 import 'package:expense_tracker/src/features/backup/model/backup_keeping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The backups kept are the newest of the last days, weeks and
-/// months, as BackupPlan.kt keeps them (BackupPlanTest.kt checks the same
-/// numbers there, and the same cases: backup_keeping_cases.txt). What the
-/// rules promise over whole histories:
+/// The five backups of a book kept in a place, as BackupPlan.kt keeps them
+/// (BackupPlanTest.kt checks the same cases: backup_keeping_cases.txt).
+/// What the rules promise over whole histories:
 /// test/scenarios/backup/backup_keeping_property_test.dart.
 void main() {
   /// 9:00 on the [n]th day after Monday 2026-01-05, on the phone's clock.
   DateTime dayAt(int n) => DateTime(2026, 1, 5 + n, 9);
 
   /// A backup of lineage [lineage].
-  KeptBackup<T> of<T>(T item, int? revision, DateTime at, [String? l = 'L']) =>
-      (item: item, revision: revision, at: at, lineage: l);
+  KeptBackup<String> of(
+    String item,
+    int? revision,
+    DateTime at, [
+    String? l = 'L',
+  ]) => (item: item, revision: revision, at: at, lineage: l);
 
-  List<T> keptOf<T>(
-    List<KeptBackup<T>> backups, {
-    bool Function(T item)? kept,
-    int? lineages,
-  }) {
+  /// [n] daily backups `<name>0`… of lineage [l], the first on day [from].
+  List<KeptBackup<String>> daily(
+    String name,
+    int n, {
+    int from = 0,
+    int revision = 0,
+    String? l = 'L',
+  }) => [
+    for (var i = 0; i < n; i++) of('$name$i', revision + i, dayAt(from + i), l),
+  ];
+
+  List<String> keptOf(List<KeptBackup<String>> backups, String written) {
     final gone = BackupKeeping.beyond(
       backups,
-      kept: kept,
-      lineages: lineages,
+      written: (item) => item == written,
     ).toSet();
     return [
       for (final b in backups)
@@ -30,209 +39,137 @@ void main() {
     ];
   }
 
-  test('7 days, 4 weeks and 6 months, for each lineage', () {
-    expect(BackupKeeping.days, 7);
-    expect(BackupKeeping.weeks, 4);
-    expect(BackupKeeping.months, 6);
+  test('five in all, at most three of them another lineage\'s newest', () {
+    expect(BackupKeeping.most, 5);
+    expect(BackupKeeping.others, 3);
   });
 
-  test('a year of daily backups keeps a week of days, then weeks, then '
-      'months: one from before a mistake found weeks later', () {
-    final backups = [for (var i = 0; i < 365; i++) of(i, i, dayAt(i))];
-    final kept = keptOf(backups);
-    expect(kept, containsAll([for (var i = 358; i <= 364; i++) i]));
-    expect(kept.length, lessThanOrEqualTo(7 + 4 + 6));
-    // 2027-01-04 back to the newest of August 2026: about four months.
-    expect(kept.first, 238);
-    // Four weeks: the newest of each week back from the last.
-    expect(kept, containsAll([356, 349]));
-  });
-
-  test('backups made weekly keep seven of them, then a month apart', () {
-    final backups = [for (var i = 0; i < 40; i++) of(i, i, dayAt(i * 7))];
-    final kept = keptOf(backups);
-    expect(kept, containsAll([for (var i = 33; i <= 39; i++) i]));
-    expect(kept.length, lessThan(7 + 6));
-    expect(kept.first, lessThan(39 - 13));
-  });
-
-  test('a few backups all stay; several the same day keep the newest', () {
-    final few = [for (var i = 0; i < 3; i++) of(i, i, dayAt(i))];
-    expect(BackupKeeping.beyond(few), isEmpty);
-    final oneDay = [
-      for (var i = 0; i < 5; i++) of(i, i, dayAt(0).add(Duration(minutes: i))),
+  test('a year of daily backups, as an older version kept them or not, is '
+      'cut to the newest five at once', () {
+    expect(keptOf(daily('d', 365), 'd364'), [
+      'd360',
+      'd361',
+      'd362',
+      'd363',
+      'd364',
+    ]);
+    // A seventh kept of each month and week by the older rules.
+    final sparse = [
+      for (final i in [10, 40, 71, 99, 127, 134, 141, 143, 144, 145, 146])
+        of('$i', i, dayAt(i)),
     ];
-    expect(BackupKeeping.beyond(oneDay), [3, 2, 1, 0]);
+    expect(keptOf(sparse, '146'), ['141', '143', '144', '145', '146']);
   });
 
-  test('within a lineage the newest is told by its revision, not '
-      'the clock: one written while the clock was reset to 2016, or set a '
-      'year on, is never let go for being old, nor taken for the newest', () {
-    final days = [for (var i = 0; i < 30; i++) of(i, i, dayAt(i))];
-    final reset = [...days, of(30, 30, DateTime(2016))];
-    expect(keptOf(reset), containsAll([30, 29, 24]));
+  test('five or fewer all stay', () {
+    for (var n = 1; n <= 5; n++) {
+      final few = daily('d', n);
+      expect(keptOf(few, 'd${n - 1}'), hasLength(n));
+    }
+  });
+
+  test('the newest is told by its revision, not the clock: one written '
+      'while the clock was reset to 2016, or set a year on', () {
+    final reset = [...daily('d', 30), of('2016', 30, DateTime(2016))];
+    expect(keptOf(reset, '2016'), ['d26', 'd27', 'd28', 'd29', '2016']);
     // A year on, then the clock put right: the later ones are newer.
     final ahead = [
-      ...days.take(10),
-      of(10, 10, dayAt(375)),
-      for (var i = 11; i < 30; i++) of(i, i, dayAt(i)),
+      ...daily('d', 10),
+      of('ahead', 10, dayAt(375)),
+      ...daily('e', 6, from: 11, revision: 11),
     ];
-    expect(keptOf(ahead), containsAll([29, 23]));
+    expect(keptOf(ahead, 'e5'), ['e1', 'e2', 'e3', 'e4', 'e5']);
   });
 
-  test('the one just written stays whatever its place', () {
-    final backups = [for (var i = 0; i < 30; i++) of(i, 5, dayAt(i))];
-    final gone = BackupKeeping.beyond(backups, kept: (item) => item == 3);
-    expect(gone, isNot(contains(3)));
-    expect(gone, contains(2));
+  test('the one just written stays even where one of a higher revision is '
+      'there already', () {
+    final backups = daily('d', 30);
+    expect(keptOf(backups, 'd3'), ['d3', 'd26', 'd27', 'd28', 'd29']);
   });
 
-  test('after a restore of an older book, its backups and those '
-      'from before it each keep their newest, and days of their own', () {
-    // A backup a day for 60 days, revisions 0 to 590; the book restored
-    // to revision 300 (a new lineage), then the backup of 301 written.
+  test('just restored, the place still holds five: the new lineage\'s '
+      'first and the newest four from before', () {
+    final backups = [...daily('a', 30, l: 'A'), of('b0', 4, dayAt(30), 'B')];
+    expect(keptOf(backups, 'b0'), ['a26', 'a27', 'a28', 'a29', 'b0']);
+  });
+
+  test('one of the five keeps the lineage before the restore once the new '
+      'one has four', () {
     final backups = [
-      for (var i = 0; i < 60; i++) of('d$i', i * 10, dayAt(i), 'A'),
-      of('new', 301, dayAt(60), 'B'),
+      ...daily('a', 30, revision: 500, l: 'A'),
+      ...daily('b', 9, from: 30, l: 'B'),
     ];
-    final kept = keptOf(backups, kept: (b) => b == 'new');
-    expect(kept, containsAll([for (var i = 53; i < 60; i++) 'd$i']));
-    expect(kept, contains('new'));
-    expect(kept.length, lessThanOrEqualTo(2 * (7 + 4 + 6)));
+    expect(keptOf(backups, 'b8'), ['a29', 'b5', 'b6', 'b7', 'b8']);
   });
 
-  test('restored twice, the book between the two restores '
-      'keeps its newest and its days', () {
+  test('two phones writing into one place each keep the other\'s newest, '
+      'whatever the revisions and however far one\'s clock is behind', () {
     final backups = [
-      for (var i = 0; i < 60; i++) of('d$i', i * 10, dayAt(i), 'A'),
-      for (var i = 0; i < 10; i++) of('m$i', 301 + i, dayAt(60 + i), 'B'),
-      of('n', 101, dayAt(70), 'C'),
+      ...daily('a', 40, revision: 1000, l: 'A'),
+      ...daily('b', 40, from: -365, revision: 300, l: 'B'),
     ];
-    final kept = keptOf(backups, kept: (b) => b == 'n');
-    // B is the latest of the others: all ten (seven days and their weeks).
-    expect(kept, containsAll([for (var i = 3; i < 10; i++) 'm$i']));
-    // A keeps its newest, and its days.
-    expect(kept, containsAll([for (var i = 53; i < 60; i++) 'd$i']));
+    expect(keptOf(backups, 'a39'), ['a36', 'a37', 'a38', 'a39', 'b39']);
+    expect(keptOf(backups, 'b39'), ['a39', 'b36', 'b37', 'b38', 'b39']);
   });
 
-  test('two phones of one book writing into one folder keep '
-      'their own: the higher revisions of one never push out the other', () {
+  test('with many lineages the three taken last keep their newest, and the '
+      'book\'s own its two', () {
     final backups = [
-      for (var i = 0; i < 40; i++) ...[
-        of('a$i', 1000 + i, dayAt(i).add(const Duration(minutes: 1)), 'A'),
-        of('b$i', 300 + i, dayAt(i), 'B'),
-      ],
+      for (var l = 0; l < 6; l++) ...daily('$l.', 4, from: l * 30, l: 'L$l'),
     ];
-    final kept = keptOf(backups, kept: (b) => b == 'a39');
-    for (var i = 33; i < 40; i++) {
-      expect(kept, containsAll(['a$i', 'b$i']));
-    }
+    expect(keptOf(backups, '5.3'), ['2.3', '3.3', '4.3', '5.2', '5.3']);
+    // Its own just begun: a fourth lineage's newest before a second of
+    // the others.
+    expect(keptOf([...backups, of('new', 9, dayAt(200), 'N')], 'new'), [
+      '2.3',
+      '3.3',
+      '4.3',
+      '5.3',
+      'new',
+    ]);
   });
 
-  test('however many lineages, each keeps its days, weeks '
-      'and months, whatever its phone\'s clock said', () {
+  test('backups of one revision made over and over push out no older one, '
+      'the one written last standing for them', () {
     final backups = [
-      for (var l = 0; l < 12; l++)
-        for (var i = 0; i < 5; i++)
-          of('$l.$i', i, dayAt(l * 10 + i - (l.isEven ? 365 : 0)), 'L$l'),
+      ...daily('d', 10),
+      for (var i = 0; i < 6; i++)
+        of('again$i', 9, dayAt(9).add(Duration(minutes: 1 + i))),
     ];
-    final kept = keptOf(backups, kept: (b) => b == '11.4');
-    expect(kept, hasLength(backups.length));
-    // One lineage's many backups never make another's go.
-    final more = [
-      ...backups,
-      for (var i = 0; i < 400; i++) of('x$i', 1000 + i, dayAt(i), 'X'),
-    ];
-    final after = keptOf(more);
-    for (final b in backups) {
-      expect(after, contains(b.item));
-    }
-    expect(after.where((k) => k.startsWith('x')).length, lessThanOrEqualTo(17));
-  });
-
-  test('the app\'s own backups keep three lineages: the one just written '
-      'and the two used last; older ones go whole', () {
-    expect(BackupKeeping.ownLineages, 3);
-    // Five restores, each a lineage of ten daily backups, a month apart;
-    // the newest lineage is the book's own, its last backup just written.
-    final backups = [
-      for (var l = 0; l < 6; l++)
-        for (var i = 0; i < 10; i++) of('$l.$i', i, dayAt(l * 30 + i), 'L$l'),
-      // Older versions' backups and unread ones still never go.
-      of('old', 1, dayAt(0), null),
-      of('unread', null, dayAt(0), null),
-    ];
-    final kept = keptOf(
-      backups,
-      kept: (b) => b == '5.9',
-      lineages: BackupKeeping.ownLineages,
-    );
-    final lineagesKept = {
-      for (final k in kept)
-        if (k.contains('.')) k.split('.').first,
-    };
-    expect(lineagesKept, {'5', '4', '3'});
-    expect(kept, containsAll(['5.9', '4.9', '3.9', 'old', 'unread']));
-    // Each lineage kept is still tiered as before.
+    expect(keptOf(backups, 'again5'), ['d5', 'd6', 'd7', 'd8', 'again5']);
+    // With nothing else to keep, they fill the five, the last first.
     expect(
-      kept.where((k) => k.startsWith('4.')),
       keptOf([
         for (final b in backups)
-          if (b.lineage == 'L4') b,
-      ]),
+          if (b.revision == 9) b,
+      ], 'again5'),
+      ['again1', 'again2', 'again3', 'again4', 'again5'],
     );
-    // Without the limit, every lineage stays.
-    expect({
-      for (final k in keptOf(backups, kept: (b) => b == '5.9'))
-        if (k.contains('.')) k.split('.').first,
-    }, hasLength(6));
   });
 
-  test('the lineage of the one just written stays whatever its clock '
-      'said', () {
+  test('unread backups and those from before backups carried a lineage '
+      'never go, and take none of the five', () {
     final backups = [
-      for (var l = 0; l < 4; l++) of('$l', l, dayAt(100 + l), 'L$l'),
-      // Written now by a clock set a year back.
-      of('now', 1, dayAt(-365), 'N'),
-    ];
-    final kept = keptOf(backups, kept: (b) => b == 'now', lineages: 2);
-    expect(kept, ['3', 'now']);
-  });
-
-  test('those written before backups carried a lineage are '
-      'never let go here: the history before the upgrade keeps its newest', () {
-    final backups = [
-      for (var i = 0; i < 30; i++) of('o$i', i, dayAt(i), null),
-      for (var i = 0; i < 40; i++) of('n$i', 31 + i, dayAt(30 + i)),
-    ];
-    final kept = keptOf(backups, kept: (b) => b == 'n39');
-    expect(kept, containsAll([for (var i = 0; i < 30; i++) 'o$i']));
-    expect(kept, isNot(contains('n0')), reason: 'the lineage still tiered');
-  });
-
-  test('unread backups are never let go, and make none go', () {
-    final backups = [
-      for (var i = 0; i < 30; i++) of('r$i', i, dayAt(i)),
       for (var i = 0; i < 30; i++) of('u$i', null, dayAt(i), null),
+      ...daily('o', 30, l: null),
+      ...daily('d', 30),
     ];
-    final kept = keptOf(backups);
-    expect(kept, containsAll([for (var i = 0; i < 30; i++) 'u$i']));
-    final alone = keptOf([for (var i = 0; i < 30; i++) of('r$i', i, dayAt(i))]);
-    expect(kept.where((k) => k.startsWith('r')), alone);
+    expect(keptOf(backups, 'd29'), [
+      for (var i = 0; i < 30; i++) 'u$i',
+      for (var i = 0; i < 30; i++) 'o$i',
+      for (var i = 25; i < 30; i++) 'd$i',
+    ]);
   });
 
-  test('days, weeks (Monday to Sunday) and months', () {
-    expect(BackupKeeping.dayOf(DateTime(1970, 1, 1, 12)), 0);
-    expect(BackupKeeping.dayOf(DateTime(1969, 12, 31, 23)), -1);
-    // 1970-01-01 was a Thursday.
-    expect(BackupKeeping.weekOf(-3), 0);
-    expect(BackupKeeping.weekOf(3), 0);
-    expect(BackupKeeping.weekOf(4), 1);
-    expect(BackupKeeping.weekOf(-4), -1);
-    final monday = BackupKeeping.dayOf(DateTime(2026, 1, 5));
-    final sunday = BackupKeeping.dayOf(DateTime(2026, 1, 11, 23));
-    expect(BackupKeeping.weekOf(monday), BackupKeeping.weekOf(sunday));
-    expect(BackupKeeping.weekOf(monday), BackupKeeping.weekOf(sunday + 1) - 1);
-    expect(BackupKeeping.monthOf(DateTime(2026, 2, 4)), 2026 * 12 + 1);
+  test('nothing goes while the one just written is not there, is unread or '
+      'has no lineage', () {
+    final backups = [
+      ...daily('d', 30),
+      of('unread', null, dayAt(31), null),
+      of('old', 31, dayAt(31), null),
+    ];
+    for (final written in ['elsewhere', 'unread', 'old']) {
+      expect(keptOf(backups, written), hasLength(32), reason: written);
+    }
   });
 }

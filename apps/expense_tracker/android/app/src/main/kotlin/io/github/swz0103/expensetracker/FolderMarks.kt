@@ -9,9 +9,8 @@ package io.github.swz0103.expensetracker
  * again: only the one just written (read back) and any new or
  * changed since are. Each read costs three openings of a file through the
  * folder's provider (the header's length, the header, then the walk to
- * the file's end): with the
- * app's 7 days, 4 weeks and 6 months kept, a run opened about 50 files,
- * and now about 4.
+ * the file's end), so a run opens one file, not each of those
+ * kept.
  *
  * What is kept holds for one [Kept.folder] and one set of header versions
  * read ([Kept.readable]): another folder chosen, or an app that reads

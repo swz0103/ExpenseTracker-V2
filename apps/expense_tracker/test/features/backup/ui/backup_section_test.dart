@@ -109,6 +109,9 @@ final class _MemoryBackup implements File {
   Future<Uint8List> readAsBytes() async => _bytes;
 
   @override
+  Stream<List<int>> openRead([int? start, int? end]) => Stream.value(_bytes);
+
+  @override
   Object? noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName} is not sent to Drive');
 }

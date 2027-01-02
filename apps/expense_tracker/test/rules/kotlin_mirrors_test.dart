@@ -17,8 +17,7 @@ import 'package:vault/ledger_backup.dart';
 /// names, the update hosts) stays in Kotlin, as handing it over in that
 /// same file would leave nothing to check against, and is held here.
 ///
-/// A value of a ready.json of an older version (`V2_KEEP_*`,
-/// `V4_READABLE`) is pinned to what that version handed, not to the app's
+/// A value of a ready.json of an older version (`V4_READABLE`) is pinned to what that version handed, not to the app's
 /// value now.
 void main() {
   const kotlin = 'android/app/src';
@@ -109,12 +108,6 @@ void main() {
       expect(versions.toSet(), {3, 4, 5});
       expect(BackupHeader.readable.containsAll(versions), isTrue);
     });
-
-    test('a v2 count keeps the days, weeks and months of then', () {
-      expect(whole(valueOf(plan, 'V2_KEEP_DAYS')), 7);
-      expect(whole(valueOf(plan, 'V2_KEEP_WEEKS')), 4);
-      expect(whole(valueOf(plan, 'V2_KEEP_MONTHS')), 6);
-    });
   });
 
   test('DriveUploader.kt lists, marks and reads Drive as the app does', () {
@@ -125,6 +118,7 @@ void main() {
       whole(valueOf(drive, '_mostPages')),
     );
     expect(text(valueOf(uploader, 'LINEAGE')), DriveBackup.lineageProperty);
+    expect(text(valueOf(uploader, 'REVISION')), DriveBackup.revisionProperty);
     expect(text(valueOf(uploader, 'HELD_FIELDS')), DriveBackup.heldFields);
     expect(whole(valueOf(uploader, 'MAX_ANSWER')), IoDriveHttp.maxAnswerBytes);
     // The waits are named, and the app's own.

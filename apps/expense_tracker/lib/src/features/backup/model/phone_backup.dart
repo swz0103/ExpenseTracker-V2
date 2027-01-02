@@ -187,8 +187,8 @@ abstract interface class FolderPort {
 /// Backups to a folder on the phone, such as one in Documents that the
 /// phone's own backup or a computer can copy: chosen once, then written
 /// daily or weekly when the ledger changed, each with the receipt photos.
-/// The newest of the last days, weeks and months are kept
-/// ([BackupKeeping]); the app only touches its own files there.
+/// The newest five are kept ([BackupKeeping]); the app only touches its
+/// own files there.
 final class PhoneBackup extends ChangeNotifier {
   PhoneBackup(
     this._folder,
@@ -476,7 +476,7 @@ final class PhoneBackup extends ChangeNotifier {
           lineage: read?.lineage,
         ));
       }
-      gone = BackupKeeping.beyond(seen, kept: (file) => file.id == written);
+      gone = BackupKeeping.beyond(seen, written: (f) => f.id == written);
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.phoneTrim, error, stack);
       return;

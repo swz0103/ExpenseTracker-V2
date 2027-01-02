@@ -10,11 +10,10 @@ import 'package:vault/ledger_backup.dart' show BackupHeader;
 void main() {
   const kotlin = 'android/app/src/main/kotlin/io/github/swz0103/expensetracker';
 
-  test('7 days, 4 weeks and 6 months stay; the phone daily or '
-      'weekly, Drive daily, the app weekly', () {
-    expect(BackupRules.keepDays, 7);
-    expect(BackupRules.keepWeeks, 4);
-    expect(BackupRules.keepMonths, 6);
+  test('five stay, three of them at most of other histories; the phone '
+      'daily or weekly, Drive daily, the app weekly', () {
+    expect(BackupRules.keepMost, 5);
+    expect(BackupRules.keepOthers, 3);
     expect(BackupRules.phoneEvery(daily: true), const Duration(days: 1));
     expect(BackupRules.phoneEvery(daily: false), const Duration(days: 7));
     expect(BackupRules.drive, const Duration(days: 1));
@@ -40,9 +39,8 @@ void main() {
       readable: [...BackupHeader.readable]..sort(),
     );
     expect(handed, {
-      'keepDays': 7,
-      'keepWeeks': 4,
-      'keepMonths': 6,
+      'keepMost': 5,
+      'keepOthers': 3,
       'daily': 86400000, // 24 × 60 × 60 × 1000
       'weekly': 604800000, // 7 × 86,400,000
       'drive': 86400000,
@@ -54,8 +52,8 @@ void main() {
       // in the job as here, whatever versions come.
       'readable': [...BackupHeader.readable]..sort(),
     });
-    // BackupWorker.kt reads each into BackupPlan.Handed, and reads no other
-    // but the count a v2 ready.json handed.
+    // BackupWorker.kt reads each into BackupPlan.Handed, and reads no
+    // other.
     final worker = File('$kotlin/BackupWorker.kt').readAsStringSync();
     final start = worker.indexOf('private fun handed(');
     final body = worker.substring(
@@ -71,7 +69,7 @@ void main() {
       ).allMatches(body))
         m[1]!,
     };
-    expect(read, {...handed.keys, 'keep'});
+    expect(read, {...handed.keys});
     final plan = File('$kotlin/BackupPlan.kt').readAsStringSync();
     for (final field in handed.keys) {
       expect(plan, contains('val $field: '), reason: field);

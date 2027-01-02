@@ -12,12 +12,11 @@ import 'backup_keeping.dart';
 /// them with each backup ([handover], in the outbox's `ready.json`): it
 /// keeps no number, name or word of its own.
 abstract final class BackupRules {
-  /// Which of a ledger's backups stay, in the app's own folder, the
-  /// phone's folder and on Drive alike: the newest of each of the last
-  /// days, weeks and months ([BackupKeeping]).
-  static const keepDays = BackupKeeping.days;
-  static const keepWeeks = BackupKeeping.weeks;
-  static const keepMonths = BackupKeeping.months;
+  /// How many of a ledger's backups stay, in the app's own folder, the
+  /// phone's folder and on Drive alike, and how many of those at most are
+  /// of other histories of the book ([BackupKeeping]).
+  static const keepMost = BackupKeeping.most;
+  static const keepOthers = BackupKeeping.others;
 
   /// The two rhythms the person chooses between for the phone's folder;
   /// the app's own backups are weekly and Drive's daily.
@@ -110,9 +109,8 @@ abstract final class BackupRules {
     DateTime at, {
     required List<int> readable,
   }) => {
-    'keepDays': keepDays,
-    'keepWeeks': keepWeeks,
-    'keepMonths': keepMonths,
+    'keepMost': keepMost,
+    'keepOthers': keepOthers,
     'daily': daily.inMilliseconds,
     'weekly': weekly.inMilliseconds,
     'drive': drive.inMilliseconds,

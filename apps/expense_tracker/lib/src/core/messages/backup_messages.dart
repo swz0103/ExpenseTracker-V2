@@ -100,8 +100,8 @@ abstract final class BackupWords {
   /// The heading over the two backups made by hand.
   static const byHand = '手動';
 
-  /// Under them: the backups the app keeps on the phone, which grow with
-  /// each restore and go only with the app.
+  /// Under them: the backups the app keeps on the phone, which go only
+  /// with the app.
   static String ownBackups(int count, String size) =>
       '手機裡還自動留著 $count 份（$size）';
 

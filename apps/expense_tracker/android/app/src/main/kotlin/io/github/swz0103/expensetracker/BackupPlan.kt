@@ -2,7 +2,6 @@ package io.github.swz0103.expensetracker
 
 import java.util.Calendar
 import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
 /**
  * How the background job (BackupWorker.kt) decides; kept apart from
@@ -13,18 +12,19 @@ import java.util.concurrent.TimeUnit
 internal object BackupPlan {
     /**
      * The rules handed over with a backup (`plan` in the outbox's
-     * ready.json, `BackupRules.handover`): which backups stay (the newest
-     * of the last [keepDays] days, [keepWeeks] weeks and [keepMonths]
-     * months, in each lineage), the
-     * phone folder's two rhythms and Drive's (milliseconds), the name this
+     * ready.json, `BackupRules.handover`): how many backups stay in all
+     * ([keepMost]) and how many of those at most are of other lineages
+     * ([keepOthers]), the phone folder's two rhythms and Drive's (milliseconds), the name this
      * backup takes in the phone's folder and how this ledger's names start
      * and end there, the Drive folder's name, and the header versions the
-     * app reads ([readable], `BackupHeader.readable`).
+     * app reads ([readable], `BackupHeader.readable`). [keepMost] is
+     * null from an app before v8, which handed the days, weeks and months
+     * it kept: its backup is delivered and nothing goes, until the app is
+     * next opened and hands over its rules of now.
      */
     data class Handed(
-        val keepDays: Int,
-        val keepWeeks: Int,
-        val keepMonths: Int,
+        val keepMost: Int?,
+        val keepOthers: Int,
         val daily: Long,
         val weekly: Long,
         val drive: Long,
@@ -165,91 +165,62 @@ internal object BackupPlan {
     data class Kept<T>(val item: T, val revision: Int?, val at: Long, val lineage: String?)
 
     /**
-     * Of [backups], those to let go, as the app's `BackupKeeping.beyond`
-     * tells them: each lineage on its own, whichever
-     * phone prunes, in which the higher revision is the newer whatever
-     * the clock said: its newest, and the newest of each of its
-     * last [Handed.keepDays] days, [Handed.keepWeeks] weeks (Monday to
-     * Sunday) and [Handed.keepMonths] months. No lineage is let go whole;
-     * those written before backups carried a lineage, and those unread,
-     * are never let go here. Never one [kept] says is to stay (the one
-     * just written).
+     * Of [backups], a place's of one book, those to let go once the one
+     * [written] was written, as the app's `BackupKeeping.beyond` tells
+     * them, which says why: [Handed.keepMost] stay, taken in this order:
+     * the one written; the newest of each other lineage, of
+     * [Handed.keepOthers] at most, those taken last first; the next newest
+     * of its own lineage, the higher revision the newer whatever the clock
+     * said; what else the others have; and last those of a revision of
+     * their lineage that is there already. Those written before backups
+     * carried a lineage, and those unread, never go and do not count. None
+     * goes while [written] is not told apart among them, or from a
+     * ready.json of an older app, which handed no such numbers.
      */
-    fun <T> beyond(
-        backups: List<Kept<T>>,
-        plan: Handed,
-        kept: (T) -> Boolean = { false },
-    ): List<T> {
+    fun <T> beyond(backups: List<Kept<T>>, plan: Handed, written: (T) -> Boolean): List<T> {
+        val most = plan.keepMost ?: return emptyList()
         val lines = HashMap<String, MutableList<Placed<T>>>()
         backups.forEachIndexed { i, b ->
-            val lineage = b.lineage
-            if (b.revision != null && lineage != null) lines.getOrPut(lineage) { mutableListOf() }.add(Placed(i, b))
+            if (b.revision != null && b.lineage != null) {
+                lines.getOrPut(b.lineage) { mutableListOf() }.add(Placed(i, b.lineage, b.revision, b))
+            }
         }
-        val gone = mutableListOf<T>()
-        for (lineage in lines.keys.sorted()) {
-            keep(lines.getValue(lineage).sortedWith(byRevision()), Buckets(), plan, kept, gone)
+        val made = lines.values.flatten().firstOrNull { written(it.backup.item) } ?: return emptyList()
+        val own = mutableListOf<Placed<T>>()
+        val other = mutableListOf<Placed<T>>()
+        val again = mutableListOf<Placed<T>>()
+        for ((lineage, line) in lines) {
+            val mine = lineage == made.lineage
+            val seen = mutableSetOf<Int>()
+            if (mine) seen.add(made.revision)
+            for (p in line.sortedWith(compareByDescending<Placed<T>> { it.revision }.then(byLast()))) {
+                if (p === made) continue
+                if (!seen.add(p.revision)) {
+                    again.add(p)
+                } else {
+                    p.depth = seen.size
+                    (if (mine) own else other).add(p)
+                }
+            }
         }
-        return gone
-    }
-
-    /** A backup with its place in the list handed: two alike keep that order. */
-    private class Placed<T>(val index: Int, val backup: Kept<T>)
-
-    /** The days, weeks and months a group of backups has taken. */
-    private class Buckets {
-        val days = HashSet<Long>()
-        val weeks = HashSet<Long>()
-        val months = HashSet<Int>()
+        other.sortWith(compareBy<Placed<T>> { it.depth }.then(byLast()))
+        val first = minOf(plan.keepOthers, other.count { it.depth == 1 })
+        val order = listOf(made) + other.take(first) + own + other.drop(first) + again.sortedWith(byLast())
+        return order.drop(most).map { it.backup.item }
     }
 
     /**
-     * Keeps of [group], newest first, the first, those [kept] keeps, and
-     * the newest of each day, week and month [buckets] still has room
-     * for; adds the others to [gone].
+     * A backup told apart by [lineage] and [revision], with its place in
+     * the list handed: two alike keep that order.
      */
-    private fun <T> keep(
-        group: List<Placed<T>>,
-        buckets: Buckets,
-        plan: Handed,
-        kept: (T) -> Boolean,
-        gone: MutableList<T>,
-    ) {
-        group.forEachIndexed { j, placed ->
-            val b = placed.backup
-            val day = dayOf(b.at)
-            // Each taken in turn, whatever came before.
-            val byDay = take(buckets.days, day, plan.keepDays)
-            val byWeek = take(buckets.weeks, weekOf(day), plan.keepWeeks)
-            val byMonth = take(buckets.months, monthOf(b.at), plan.keepMonths)
-            if (!(j == 0 || kept(b.item) || byDay || byWeek || byMonth)) gone.add(b.item)
-        }
+    private class Placed<T>(val index: Int, val lineage: String, val revision: Int, val backup: Kept<T>) {
+        /** Which of its lineage's revisions it is, the newest 1. */
+        var depth = 0
     }
 
-    /** Newest first by revision, then by time, then as handed. */
-    private fun <T> byRevision(): Comparator<Placed<T>> =
-        compareByDescending<Placed<T>> { it.backup.revision ?: 0 }
-            .thenByDescending { it.backup.at }
-            .thenBy { it.index }
-
-    private fun <K> take(seen: MutableSet<K>, bucket: K, most: Int): Boolean =
-        seen.size < most && seen.add(bucket)
-
-    /** The day [at] falls on in [zone], counted from 1970-01-01. */
-    fun dayOf(at: Long, zone: TimeZone = TimeZone.getDefault()): Long =
-        Math.floorDiv(at + zone.getOffset(at), DAY)
-
-    /** The week, Monday to Sunday, of [day] ([dayOf]): 1970-01-01 was a Thursday. */
-    fun weekOf(day: Long): Long = Math.floorDiv(day + 3, 7L)
-
-    /** The calendar month [at] falls in, in [zone]. */
-    fun monthOf(at: Long, zone: TimeZone = TimeZone.getDefault()): Int {
-        val calendar = Calendar.getInstance(zone)
-        calendar.timeInMillis = at
-        return calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
-    }
-
-    // A calendar day of the clock, not a period handed over (BackupRules).
-    private val DAY = TimeUnit.DAYS.toMillis(1)
+    /** The one taken last first, then by lineage, then as handed. */
+    private fun <T> byLast(): Comparator<Placed<T>> =
+        compareByDescending<Placed<T>> { it.backup.at }.thenBy { it.lineage }.thenBy { it.index }
 
     /**
      * A file in the phone's folder: its id and name, the revision and
@@ -422,24 +393,6 @@ internal object BackupPlan {
         }
         throw unread
     }
-
-    /**
-     * The days, weeks and months handed over to keep ([Handed]); from a
-     * ready.json of v2, left before the app was updated, which handed a
-     * count alone ([keep]), the app's own 7, 4 and 6 (`BackupKeeping`);
-     * null when none is handed.
-     */
-    fun keeping(keepDays: Int?, keepWeeks: Int?, keepMonths: Int?, keep: Int?): Triple<Int, Int, Int>? = when {
-        keepDays != null && keepWeeks != null && keepMonths != null -> Triple(keepDays, keepWeeks, keepMonths)
-        keepDays == null && keepWeeks == null && keepMonths == null && keep != null ->
-            Triple(V2_KEEP_DAYS, V2_KEEP_WEEKS, V2_KEEP_MONTHS)
-        else -> null
-    }
-
-    // What a v2 count is kept as: the app's numbers when ready.json v3 came.
-    private const val V2_KEEP_DAYS = 7
-    private const val V2_KEEP_WEEKS = 4
-    private const val V2_KEEP_MONTHS = 6
 
     /**
      * The last delivery to a place, time to revision: the later of the

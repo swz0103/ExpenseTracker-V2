@@ -328,12 +328,15 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   /// yet, the last is older than [every] and the ledger changed since, or
   /// the last was taken by a clock set wrong, after now. The new
   /// one is read through before any is let go; then only those
-  /// [BackupKeeping] keeps stay, of [BackupKeeping.ownLineages] lineages
-  /// at most. Returns the new backup's path, or null
-  /// when none was due.
+  /// [BackupKeeping] keeps of this book stay. Returns the new backup's
+  /// path, or null when none was due.
   Future<String?> backUpIfDue({Duration every = BackupRules.own}) async {
     final now = AppClock.now();
-    final kept = await readBackups(_backups(), LedgerBackup.readHeader);
+    final kept = await readBackups(
+      _backups(),
+      LedgerBackup.readHeader,
+      ledger: ledgerId,
+    );
     // The last taken, of those read and not taken after now.
     KeptBackup<File>? last;
     for (final backup in kept) {
@@ -363,12 +366,9 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
       at: written.createdAt,
       lineage: written.lineage,
     ));
-    // Only this phone writes here, and nothing but uninstalling would
-    // remove them: the lineages kept have a limit (BackupKeeping).
     for (final old in BackupKeeping.beyond(
       kept,
-      kept: (f) => f.path == path,
-      lineages: BackupKeeping.ownLineages,
+      written: (f) => f.path == path,
     )) {
       await old.delete();
     }

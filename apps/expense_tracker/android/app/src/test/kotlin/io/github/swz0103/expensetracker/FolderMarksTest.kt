@@ -13,9 +13,8 @@ class FolderMarksTest {
     private val day = 86_400_000L
 
     private val plan = BackupPlan.Handed(
-        keepDays = 7,
-        keepWeeks = 4,
-        keepMonths = 6,
+        keepMost = 5,
+        keepOthers = 3,
         daily = day,
         weekly = 604_800_000L,
         drive = day,
@@ -96,14 +95,12 @@ class FolderMarksTest {
         var kept: FolderMarks.Kept? = null
         // A year of daily runs, as before this change: every header read.
         for (n in 0 until 365) kept = run(folder, n, kept = null)
-        // 7 days, 4 weeks and 6 months, some the same backup: 14 here, 17
-        // at most.
         val others = folder.files.size
-        assertTrue(others in 14..17)
+        assertEquals(5, others)
         folder.opens = 0
         folder.reads = 0
         run(folder, 365, kept = null)
-        // The list, the copy read back, and each of the others: 1 + 3 + 3 × 14.
+        // The list, the copy read back, and each of the others: 1 + 3 + 3 × 5.
         assertEquals(4 + 3 * others, folder.opens)
 
         // With what the last run kept: the list and the copy read back.

@@ -6,16 +6,20 @@ import '../../../core/platform/startup_state.dart' show BackupFacts;
 import 'backup_keeping.dart' show KeptBackup;
 
 /// What each of [files], the app's own backups, says it holds and when it
-/// was taken, read by [headerOf]. One that cannot be read, noted, holds no
-/// revision: no backup to wait for, and let go as the others.
+/// was taken, read by [headerOf]; those of another book than [ledger], as
+/// of one started or restored in its place, are left out. One that cannot
+/// be read, noted, holds no revision: no backup to wait for, and never let
+/// go.
 Future<List<KeptBackup<File>>> readBackups(
   List<File> files,
-  Future<BackupFacts> Function(File file) headerOf,
-) async {
+  Future<BackupFacts> Function(File file) headerOf, {
+  required String ledger,
+}) async {
   final read = <KeptBackup<File>>[];
   for (final file in files) {
     try {
       final header = await headerOf(file);
+      if (header.keyring.id != ledger) continue;
       read.add((
         item: file,
         revision: header.revision,

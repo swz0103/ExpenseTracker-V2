@@ -17,6 +17,7 @@ final class DriveRow {
     this.ledger, {
     this.epoch,
     this.lineage,
+    this.revision,
   });
 
   final String name;
@@ -30,6 +31,9 @@ final class DriveRow {
   /// The history of the book it holds it went up marked with; null when
   /// unmarked.
   final String? lineage;
+
+  /// The ledger's revision it went up marked with; null when unmarked.
+  final String? revision;
   var trashed = false;
 }
 
@@ -141,11 +145,14 @@ final class FakeDrive implements DriveHttp {
               'name': row.name,
               'size': '${row.bytes.length}',
               'modifiedTime': row.at.toIso8601String(),
-              if (row.epoch != null || row.lineage != null)
+              if (row.epoch != null ||
+                  row.lineage != null ||
+                  row.revision != null)
                 'appProperties': {
                   'ledger': ?row.ledger,
                   DriveBackup.epochProperty: ?row.epoch,
                   DriveBackup.lineageProperty: ?row.lineage,
+                  DriveBackup.revisionProperty: ?row.revision,
                 },
             },
       ];
@@ -194,6 +201,7 @@ final class FakeDrive implements DriveHttp {
         _sessions[id]?['ledger'] as String?,
         epoch: _sessions[id]?[DriveBackup.epochProperty] as String?,
         lineage: _sessions[id]?[DriveBackup.lineageProperty] as String?,
+        revision: _sessions[id]?[DriveBackup.revisionProperty] as String?,
       );
       final said = {
         'id': id,
