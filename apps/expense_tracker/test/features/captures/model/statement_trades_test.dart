@@ -21,12 +21,12 @@ void main() {
 
   /// All a trade says, in the order of its parts.
   List<Object?> said(CaptureTrade t) => [
-    t.sell, t.name, t.code, t.shares, t.amount, t.fee, t.tax, //
+    t.sell, t.name, t.code, t.shares, t.price, t.amount, t.fee, t.tax, //
     t.dayTrade, t.agrees, t.settles,
   ];
 
-  test('a buy and a sale, each with the fee and the tax of its own and the '
-      'day it is settled on', () {
+  test('a buy and a sale, each at the price written, with the fee and the tax '
+      'of its own and the day it is settled on', () {
     final (:trades, :unread) = readOf([boughtRow, soldRow])!;
     final settles = DateTime.utc(2026, 12, 22);
     expect(
@@ -36,8 +36,8 @@ void main() {
     expect(
       [for (final t in trades) said(t.trade)],
       [
-        [false, '範例電子', null, 1000, 50050, 20, 0, false, true, settles],
-        [true, '測試金控', null, 300, 15300, 20, 45, false, true, settles],
+        [false, '範例電子', null, 1000, 50.05, 50050, 20, 0, false, true, settles],
+        [true, '測試金控', null, 300, 51.0, 15300, 20, 45, false, true, settles],
       ],
     );
     expect(unread, 0);

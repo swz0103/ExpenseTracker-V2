@@ -27,6 +27,7 @@ CaptureTrade _heard(StatementTrade trade) => CaptureTrade(
   name: trade.name,
   code: trade.code,
   shares: trade.shares,
+  price: trade.price,
   amount: trade.amount,
   fee: trade.fee,
   tax: trade.tax,

@@ -7,7 +7,7 @@ typedef StatementRow = List<String>;
 
 /// What a made-up statement says besides its trades, which is to be kept
 /// nowhere: whose it is, their account, the branch and a trade's number.
-const notKept = ['示範客戶', '900T-0001234', '示範分公司', 'T00098'];
+const notKept = ['示範客戶', '900T-0001234', '示範分公司', 'A0001'];
 
 /// A buy of 1,000 at 50.05 with its fee, and a sale with its tax too.
 const boughtRow = [
