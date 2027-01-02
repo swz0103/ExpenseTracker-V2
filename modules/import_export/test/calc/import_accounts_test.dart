@@ -2,6 +2,7 @@ import 'package:core/fx/dated_figures.dart' show FoundOn;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_import_export/src/calc/import_accounts.dart';
 import 'package:ledger_import_export/src/calc/import_file.dart';
 import 'package:ledger_import_export/src/model/words.dart';
 
@@ -176,5 +177,29 @@ void main() {
     );
     final found = _import(book, text, chosen: {q.key: 'x'});
     expect(_booked(found).values.single, ('x', 120));
+  });
+
+  test('a line read on its own, not noted first, is found by its id as the '
+      'others are, and asked about once when its account is unsure', () {
+    final found = ImportAccounts(
+      FakeBook(
+        accounts: [
+          Account('cash', '現金', AccountKind.cash, 0),
+          Account('a1', '國泰', AccountKind.bank, 0),
+          Account('b1', '郵局', AccountKind.bank, 0),
+          Account('b2', '郵局', AccountKind.bank, 0),
+        ],
+      ),
+      'cash',
+    );
+    expect(found.find('國泰', fileId: 'theirs'), 'a1');
+    expect(found.find('國泰', fileId: 'theirs'), 'a1');
+    for (var read = 0; read < 2; read++) {
+      expect(found.find('郵局', fileId: 'other'), isNull);
+    }
+    final asked = found.questions.single;
+    expect([for (final a in asked.among) a.id], ['b1', 'b2']);
+    expect(asked.lines, 1);
+    expect(found.made, isEmpty);
   });
 }

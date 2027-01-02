@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/src/calc/import_file.dart';
+import 'package:ledger_import_export/src/model/words.dart';
 
 import '../support/fake_book.dart';
 
@@ -148,5 +149,22 @@ void main() {
       answers: {asked.key: addAccountAnswer},
     );
     expect(_kinds(added), {'CUBE': AccountKind.card});
+  });
+
+  test('instalments on an account that is no card are said, and the other '
+      'lines are read', () {
+    final found = _read(
+      _empty(),
+      '日期,類型,金額,帳戶,分類,分期\n'
+      '2026-11-01,支出,12000,CUBE,飲食日常,12\n'
+      '2026-11-02,支出,300,CUBE,飲食日常,1\n',
+    );
+    expect(found.problems, [
+      ImportLineWords.skipped(2, importInstallmentsWords('CUBE')),
+    ]);
+    expect(
+      [for (final e in found.entries) (e.amount, e.installments)],
+      [(300, 0)],
+    );
   });
 }

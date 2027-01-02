@@ -234,10 +234,6 @@ final class Import {
   /// to remove one by one after.
   bool get addsMany => accounts.length + categories.length >= manyAddedAtLeast;
 
-  /// Whether 匯入 would change the book: an entry to add, or a purchase
-  /// to mark as booked from a line.
-  bool get addsAnything => entries.isNotEmpty || marking.isNotEmpty;
-
   /// The entries, by id, whose worth at home is an estimate at today's
   /// rate, as their row says ([importEstimatedWords]): how
   /// the rate was found, no board of their day or a recent day before it

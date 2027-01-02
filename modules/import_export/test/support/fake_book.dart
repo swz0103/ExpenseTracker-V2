@@ -193,6 +193,9 @@ final class FakeBook implements ImportBook {
         return const MissingReceivedAmount();
       }
     }
+    if (entry.installments > 1 && from?.kind != AccountKind.card) {
+      return const InstallmentsOffCard();
+    }
     final issues = entryShapeIssues(entry);
     return issues.isEmpty ? null : issues.first;
   }
