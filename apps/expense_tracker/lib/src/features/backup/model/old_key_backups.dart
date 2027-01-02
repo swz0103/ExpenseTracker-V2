@@ -3,15 +3,19 @@ import 'dart:io';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import 'drive_backup.dart';
-import 'phone_backup.dart' show FolderFile, sealedBefore;
+import 'drive_sync.dart';
+import 'encrypted_backup_manager.dart';
+import 'phone_backup.dart';
 
 /// The backups sealed with keys a reset has since replaced: their
 /// headers carry the old keyring, which the old recovery code and
 /// password still open. Found after a reset of the keys, listed with
-/// their dates, and taken away only once the person confirms.
+/// their dates, and taken away only once the person confirms; in a place
+/// only once it holds a backup sealed with the keys of now ([renew]).
 final class OldKeyBackups {
   const OldKeyBackups({
     required this.epoch,
+    required this.renew,
     required this.localBackups,
     this.driveFiles,
     this.trashOnDrive,
@@ -21,9 +25,46 @@ final class OldKeyBackups {
     this.deleteDatabase,
   });
 
+  /// The backups and kept databases sealed with the keys before a reset at
+  /// [resetAt]: on Drive when linked, in the folder chosen on the phone
+  /// (those written before the reset), those the app keeps, and the
+  /// damaged or old-format copies beside the ledger.
+  factory OldKeyBackups.before(
+    DateTime? resetAt, {
+    required EncryptedBackupManager backups,
+    DriveSync? drive,
+    PhoneBackup? phone,
+  }) => OldKeyBackups(
+    epoch: backups.backupEpoch,
+    renew: (place) async => switch (place) {
+      BackedUpTo.app => await backups.backUpIfDue(anyway: true) != null,
+      BackedUpTo.folder => await phone?.backUpIfDue(anyway: true) ?? false,
+      BackedUpTo.drive => await drive?.backUpIfDue(anyway: true) ?? false,
+    },
+    localBackups: backups.keptBackups,
+    driveFiles: drive != null && drive.linked ? drive.backups : null,
+    trashOnDrive: drive?.trash,
+    folderBackups: phone != null && phone.on && resetAt != null
+        ? () => phone.writtenBefore(
+            resetAt,
+            epoch: backups.backupEpoch,
+            head: EncryptedBackupManager.head,
+          )
+        : null,
+    deleteInFolder: phone?.remove,
+    keptDatabases: backups.keptDatabases,
+    deleteDatabase: backups.deleteKeptDatabase,
+  );
+
   /// The backup key epoch backups are sealed with now: one of an earlier
   /// epoch was sealed before the reset.
   final int epoch;
+
+  /// Writes a backup sealed with the keys of now to a place whose older
+  /// ones are about to be offered, whether or not one is due: the day's or
+  /// week's own may be days away, and until then the place would hold none
+  /// at all. Whether it is there; without it nothing there is offered.
+  final Future<bool> Function(BackedUpTo place) renew;
 
   /// The backups the app keeps on the phone (its weekly backups, the
   /// copies kept before a restore or an upgrade), each with the key epoch
@@ -53,53 +94,87 @@ final class OldKeyBackups {
   /// Deletes one of [keptDatabases], with its log.
   final Future<void> Function(File file)? deleteDatabase;
 
-  /// The backups of earlier keys, on Drive and on the phone. On Drive,
+  /// The old backups [listed] of [place], once that place holds one of the
+  /// keys of now too (`renewed`, or one is written); none, and told so,
+  /// while it does not. Listed again after one was written: it may have
+  /// let older ones go.
+  Future<({List<T> old, bool kept})> _renewed<T>(
+    BackedUpTo place,
+    Future<({List<T> old, bool renewed})> Function() listed,
+  ) async {
+    final there = await listed();
+    if (there.old.isEmpty || there.renewed) {
+      return (old: there.old, kept: false);
+    }
+    try {
+      if (await renew(place)) return (old: (await listed()).old, kept: false);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
+    }
+    return (old: <T>[], kept: true);
+  }
+
+  /// The backups of earlier keys, on Drive and on the phone, in the places
+  /// that hold a new one ([renew]). On Drive,
   /// every one not marked with the epoch of now ([DriveFile.epoch]): one
   /// sent before backups were marked was sent by an earlier version of
   /// the app, so before this reset; asked right after a reset, none is
   /// marked with a later epoch.
   /// Drive not answering leaves its list out ([OldKeyBackupsFound.driveUnreached]).
   Future<OldKeyBackupsFound> find() async {
-    var drive = const <DriveFile>[];
+    var drive = (old: const <DriveFile>[], kept: false);
     var unreached = false;
     if (driveFiles case final list?) {
       try {
-        drive = [
-          for (final file in await list())
-            // Drive keeps the mark as text: told by the one rule, as
-            // the epoch of now or not marked with it.
-            if (sealedBefore(file.epoch == '$epoch' ? epoch : null, epoch))
-              file,
-        ];
+        drive = await _renewed(BackedUpTo.drive, () async {
+          final there = await list();
+          // Drive keeps the mark as text: told by the one rule, as
+          // the epoch of now or not marked with it.
+          bool old(DriveFile file) =>
+              sealedBefore(file.epoch == '$epoch' ? epoch : null, epoch);
+          final found = [...there.where(old)];
+          return (old: found, renewed: found.length < there.length);
+        });
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
         unreached = true;
       }
     }
-    var folder = const <FolderFile>[];
+    var folder = (old: const <FolderFile>[], kept: false);
     var folderUnreached = false;
     if (folderBackups case final list?) {
       try {
-        folder = await list();
+        folder = await _renewed(
+          BackedUpTo.folder,
+          () async => (old: await list(), renewed: false),
+        );
       } on Object catch (error, stack) {
         ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
         folderUnreached = true;
       }
     }
-    final local = [
-      for (final (file, sealed, at) in await localBackups())
-        if (sealed < epoch) (file, at),
-    ];
-    local.sort((a, b) => b.$2.compareTo(a.$2));
+    final local = await _renewed(BackedUpTo.app, () async {
+      final there = await localBackups();
+      final found = [
+        for (final (file, sealed, at) in there)
+          if (sealed < epoch) (file, at),
+      ];
+      return (old: found, renewed: found.length < there.length);
+    });
     final databases = [...?keptDatabases?.call()]
       ..sort((a, b) => b.$2.compareTo(a.$2));
     return OldKeyBackupsFound(
-      drive,
-      local,
-      folder: folder,
+      drive.old,
+      local.old..sort((a, b) => b.$2.compareTo(a.$2)),
+      folder: folder.old,
       databases: databases,
       driveUnreached: unreached,
       folderUnreached: folderUnreached,
+      kept: {
+        if (local.kept) BackedUpTo.app,
+        if (folder.kept) BackedUpTo.folder,
+        if (drive.kept) BackedUpTo.drive,
+      },
     );
   }
 
@@ -143,6 +218,18 @@ final class OldKeyBackups {
   }
 }
 
+/// A place backups of the book are kept in.
+enum BackedUpTo {
+  /// The app's own, on this phone.
+  app,
+
+  /// The folder chosen on the phone.
+  folder,
+
+  /// Google Drive.
+  drive,
+}
+
 /// What [OldKeyBackups.find] found: newest first on each side.
 final class OldKeyBackupsFound {
   const OldKeyBackupsFound(
@@ -152,6 +239,7 @@ final class OldKeyBackupsFound {
     this.databases = const [],
     this.driveUnreached = false,
     this.folderUnreached = false,
+    this.kept = const {},
   });
 
   final List<DriveFile> drive;
@@ -171,6 +259,10 @@ final class OldKeyBackupsFound {
   /// The folder on the phone could not be read: its backups are not
   /// listed.
   final bool folderUnreached;
+
+  /// The places whose old backups are not listed, as no backup sealed
+  /// with the keys of now is there yet: they are the only ones.
+  final Set<BackedUpTo> kept;
 
   bool get isEmpty =>
       drive.isEmpty && local.isEmpty && folder.isEmpty && databases.isEmpty;

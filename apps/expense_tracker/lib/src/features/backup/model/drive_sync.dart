@@ -141,9 +141,12 @@ final class DriveSync extends ChangeNotifier {
 
   /// Sends a backup when linked and one is due ([BackupRules.due]: the
   /// last one older than [every] and the ledger changed since, or noted
-  /// by a clock set wrong), on Wi-Fi when it carries the photos; never
-  /// shows Google's screens. True when one was sent.
-  Future<bool> backUpIfDue({Duration every = BackupRules.drive}) async {
+  /// by a clock set wrong) or [anyway], on Wi-Fi when it carries the
+  /// photos; never shows Google's screens. True when one was sent.
+  Future<bool> backUpIfDue({
+    Duration every = BackupRules.drive,
+    bool anyway = false,
+  }) async {
     if (!linked || _busy) return false;
     final due =
         (photos && _preferences.drivePhotosWaiting) ||
@@ -153,7 +156,7 @@ final class DriveSync extends ChangeNotifier {
           every: every,
           changed: _preferences.driveRevision != _revision(),
         );
-    if (!due) return false;
+    if (!due && !anyway) return false;
     if (photos && !await _onAllowedNetwork()) return false;
     await _send(interactive: false);
     return true;

@@ -283,9 +283,9 @@ final class PhoneBackup extends ChangeNotifier {
   Future<void> backUpNow() => _write();
 
   /// Writes a backup when one is due by the chosen rhythm and the ledger
-  /// changed since the last. True when one was written; a failure is
-  /// kept in [problem] rather than thrown.
-  Future<bool> backUpIfDue() async {
+  /// changed since the last, or [anyway]. True when one was written; a
+  /// failure is kept in [problem] rather than thrown.
+  Future<bool> backUpIfDue({bool anyway = false}) async {
     if (!on || _busy) return false;
     final due = BackupRules.due(
       backedUp,
@@ -293,7 +293,7 @@ final class PhoneBackup extends ChangeNotifier {
       every: BackupRules.phoneEvery(daily: daily),
       changed: _preferences.phoneRevision != _revision(),
     );
-    if (!due) return false;
+    if (!due && !anyway) return false;
     try {
       await _write();
       return true;

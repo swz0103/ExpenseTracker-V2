@@ -10,16 +10,20 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late List<String> trashed;
 
-  OldKeyBackups old(List<DriveFile> files, {bool unreached = false}) =>
-      OldKeyBackups(
-        epoch: 2,
-        localBackups: () async => const [],
-        driveFiles: () async {
-          if (unreached) throw StateError('offline');
-          return files;
-        },
-        trashOnDrive: (id) async => trashed.add(id),
-      );
+  OldKeyBackups old(
+    List<DriveFile> files, {
+    bool unreached = false,
+    bool renewed = true,
+  }) => OldKeyBackups(
+    renew: (_) async => renewed,
+    epoch: 2,
+    localBackups: () async => const [],
+    driveFiles: () async {
+      if (unreached) throw StateError('offline');
+      return files;
+    },
+    trashOnDrive: (id) async => trashed.add(id),
+  );
 
   setUp(() => trashed = []);
 
@@ -74,5 +78,13 @@ void main() {
     await offer(tester, old(const [], unreached: true));
     expect(find.text('刪除舊金鑰的備份？'), findsNothing);
     expect(find.text('連不上雲端硬碟，那裡的舊備份沒有列出'), findsOneWidget);
+  });
+
+  testWidgets('with no new backup on Drive yet, those there are not offered, '
+      'and it is said why', (tester) async {
+    await offer(tester, old(files, renewed: false));
+    expect(find.text('刪除舊金鑰的備份？'), findsNothing);
+    expect(find.text('Google 雲端硬碟還沒有新的備份，舊的先留著'), findsOneWidget);
+    expect(trashed, isEmpty);
   });
 }

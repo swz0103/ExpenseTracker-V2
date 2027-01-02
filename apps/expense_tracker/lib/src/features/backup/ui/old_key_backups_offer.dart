@@ -11,14 +11,21 @@ import '../model/old_key_backups.dart';
 
 /// After a reset of the keys: finds the backups still sealed with
 /// the old ones, lists how many and their dates on Drive and on the
-/// phone, and takes them away only once the person confirms.
+/// phone, and takes them away only once the person confirms. Those in a
+/// place without a new backup are said to stay.
 Future<void> offerToRemoveOldKeyBackups(
   BuildContext context,
   OldKeyBackups old,
 ) async {
   final found = await old.find();
   if (!context.mounted) return;
+  final kept = KeyWords.oldBackupsKept(
+    drive: found.kept.contains(BackedUpTo.drive),
+    phone: found.kept.contains(BackedUpTo.app),
+    folder: found.kept.contains(BackedUpTo.folder),
+  );
   if (found.isEmpty) {
+    if (kept != null) showNote(context, kept);
     if (found.driveUnreached) showNote(context, KeyWords.oldBackupsUnreached);
     if (found.folderUnreached) {
       showNote(context, KeyWords.oldBackupsFolderUnreached);
@@ -43,6 +50,7 @@ Future<void> offerToRemoveOldKeyBackups(
     note: KeyWords.oldBackupsRest(
       driveUnreached: found.driveUnreached,
       folderUnreached: found.folderUnreached,
+      kept: kept,
     ),
   );
   if (!sure) return;
