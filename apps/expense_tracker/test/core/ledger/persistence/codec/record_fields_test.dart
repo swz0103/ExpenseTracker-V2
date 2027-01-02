@@ -45,6 +45,16 @@ void main() {
     feeAs: '飲食',
     loanPeriod: 3,
   );
+  final bought = Entry(
+    id: 'p',
+    date: day,
+    type: EntryType.buy,
+    amount: 289,
+    account: 'a',
+    holding: '2330',
+    shares: 3,
+    price: 96.35,
+  );
   final refs = CategoryRefs([
     Category('飲食', 'food', 1, id: 'c1'),
     Category('交通', 'travel', 1, id: 'c2'),
@@ -117,6 +127,7 @@ void main() {
     allKnown('category', categoryToJson(child, refs));
     allKnown('entry', entryToJson(entry));
     allKnown('entry', entryToJson(entry, refs));
+    allKnown('entry', entryToJson(bought));
     final budget = Budget(
       '飲食',
       1,

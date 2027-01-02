@@ -15,6 +15,7 @@ import 'package:ledger_entries/model.dart'
 import '../model/words.dart';
 import 'holding_dividend_card.dart' show dividendColor;
 import 'investments_page_book.dart';
+import 'traded_price.dart';
 
 /// The colours of a buy's and of a sale's row. A dividend's is
 /// [dividendColor].
@@ -116,7 +117,7 @@ class HoldingTradeRow extends StatelessWidget {
       _ => formatYMd(e.date),
     };
     final priced = shares != 0 && e.type != EntryType.dividend
-        ? stockPrice(e.amount / shares)
+        ? tradedPrice(e.price, amount: e.amount, shares: shares)
         : null;
     String dated(String price) =>
         priced == null ? day : HoldingWords.tradedAt(day, price);

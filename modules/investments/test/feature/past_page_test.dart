@@ -38,6 +38,37 @@ void main() {
     ];
   }
 
+  testWidgets('a trade has the price it was written with', (tester) async {
+    await openPast(
+      tester,
+      FakeInvestments(
+        holdings: const [etf],
+        entries: [
+          past(
+            'a',
+            shares: 3,
+            amount: 289,
+            price: 96.35,
+            day: DateTime.utc(2025, 3, 10),
+          ),
+          // An average of several fills; the other is worked back.
+          past(
+            'b',
+            shares: 7,
+            amount: 7674,
+            price: 1096.3571,
+            day: DateTime.utc(2025, 3, 11),
+          ),
+          past('c', shares: 3, amount: 289, day: DateTime.utc(2025, 3, 12)),
+        ],
+      ),
+    );
+    await tapOn(tester, '3 筆 · 剩 13 股');
+    for (final words in ['3 股 · 96.35', '7 股 · 1,096.3571', '3 股 · 96.33']) {
+      expect(find.text(words), findsOneWidget);
+    }
+  });
+
   testWidgets('a stock is worth its past shares still held, and folds its '
       'trades out', (tester) async {
     await openPast(

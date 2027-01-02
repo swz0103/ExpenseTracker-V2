@@ -14,6 +14,7 @@ import '../model/words.dart';
 import 'investments_looks.dart';
 import 'past_trade_sheet.dart';
 import 'statement_import.dart';
+import 'traded_price.dart';
 
 /// 過往投資: what was bought before the book was kept, a card for each
 /// stock, worth what it is today; a trade added by hand or read from a
@@ -154,7 +155,11 @@ String pastSharesWords(PastScope scope, Entry e) =>
 String pastTradeWords(PastScope scope, Entry e) => [
   pastSharesWords(scope, e),
   if (e.type != EntryType.dividend)
-    scope.book.orDots(e.shares == 0 ? '' : stockPrice(e.amount / e.shares)),
+    scope.book.orDots(
+      e.shares == 0
+          ? ''
+          : tradedPrice(e.price, amount: e.amount, shares: e.shares),
+    ),
 ].join(' · ');
 
 String _dayWords(Entry e) =>

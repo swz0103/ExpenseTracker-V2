@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:core/app_core.dart' show FixedClock;
+import 'package:core/money/price.dart' show timesPrice;
 import 'package:core/time/calendar_day.dart' show BusinessDate;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 
@@ -283,19 +284,26 @@ final class BookWalk {
     },
   );
 
-  void _buy() => _add(
-    entryOf(
-      _l.newId(),
-      _l.today.subtract(Duration(days: _r.nextInt(90))),
-      EntryType.buy,
-      1000 * (1 + _r.nextInt(50)),
-      'bank',
-      holding: _of(['2330', '0050', '2412']),
-      shares: 100 * (1 + _r.nextInt(9)),
-      fee: 20,
-      category: investmentCategory,
-    ),
-  );
+  /// Shares at a price to the cent, which the dollars they come to seldom
+  /// tell.
+  void _buy() {
+    final shares = 1 + _r.nextInt(900);
+    final price = (1000 + _r.nextInt(9000)) / 100;
+    _add(
+      Entry(
+        id: _l.newId(),
+        date: _l.today.subtract(Duration(days: _r.nextInt(90))),
+        type: EntryType.buy,
+        amount: timesPrice(shares, price),
+        account: 'bank',
+        holding: _of(['2330', '0050', '2412']),
+        shares: shares,
+        price: price,
+        fee: 20,
+        category: investmentCategory,
+      ),
+    );
+  }
 
   void _sell() => _ofHeld(
     (h) => entryOf(

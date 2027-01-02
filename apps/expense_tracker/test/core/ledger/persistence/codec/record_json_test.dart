@@ -178,6 +178,43 @@ void main() {
     });
   });
 
+  group('a price a share', () {
+    Map<String, Object?> row(String type, {Object? price = 96.35}) => {
+      'id': 's',
+      'date': '2026-10-08',
+      'type': type,
+      'amount': 289,
+      'account': 'bank',
+      'holding': '2330',
+      'shares': 3,
+      'price': price,
+    };
+    test('is read back as written', () {
+      for (final type in ['buy', 'sell']) {
+        final trade = entryFromJson(row(type));
+        expect(trade.price, 96.35);
+        expect(entryToJson(trade)['price'], 96.35);
+      }
+      expect(entryFromJson(row('buy', price: 96)).sharePrice, 289 / 3);
+    });
+    test('an older book, without the field, has none', () {
+      final old = entryFromJson(row('buy')..remove('price'));
+      expect(old.price, isNull);
+      expect(entryToJson(old).containsKey('price'), isFalse);
+    });
+    test('the field left behind by an older version is not one', () {
+      // Made a spending there, or the shares changed.
+      expect(entryFromJson(row('expense')).price, isNull);
+      expect(entryFromJson(row('buy')..['shares'] = 4).price, isNull);
+    });
+    test('a field that is no number leaves the trade to be read', () {
+      for (final odd in ['96.35', true, const <int>[]]) {
+        final trade = entryFromJson(row('buy', price: odd));
+        expect((trade.price, trade.amount), (null, 289), reason: '$odd');
+      }
+    });
+  });
+
   test('a card keeps the last four of its number, and what is not four '
       'digits is read as none', () {
     const card = Account('c', '卡', AccountKind.card, 0, lastFour: '0012');

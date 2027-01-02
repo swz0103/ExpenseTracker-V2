@@ -235,6 +235,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'to': ?e.to,
   'holding': ?e.holding,
   if (e.shares != 0) 'shares': e.shares,
+  'price': ?e.price,
   'recurring': ?e.recurring,
   if (e.merchant.isNotEmpty) 'merchant': e.merchant,
   if (e.tags.isNotEmpty) 'tags': e.tags,
@@ -327,27 +328,18 @@ Entry _entryNamed(
         ...{for (final t in tags) _same(same, t! as String)},
       ],
     },
-    parts: switch (listOrNone(json, 'parts')) {
-      null => const [],
-      final parts => [
-        for (final p in parts)
-          if (p case {'amount': final int amount}
-              when p is Map<String, Object?>)
-            (
-              categoryNameOf(p, 'name', refs, idKey: 'categoryId') ??
-                  (throw const FormatException('parts')),
-              amount,
-            )
-          else
-            throw const FormatException('parts'),
-      ],
-    },
+    parts: _partsOf(json, refs),
     fee: intOf(json['fee']),
     tax: intOf(json['tax']),
     refundOf: wordsOrNone(json, 'refundOf'),
     installments: intOf(json['installments']),
     average: json['average'] == true,
     split: json['split'] == true,
+    // Said to the person alone, so one that cannot be read is none.
+    price: switch (json['price']) {
+      final num price => price.toDouble(),
+      _ => null,
+    },
     // Only a sale is a day trade: an older version that kept the field
     // of a sale it changed into something else left it behind.
     dayTrade: json['dayTrade'] == true && json['type'] == EntryType.sell.name,
@@ -370,6 +362,25 @@ Entry _entryNamed(
     },
   ),
 );
+
+/// The categories an entry is split over and the amount of each; none for
+/// one that is not.
+List<(String, int)> _partsOf(Map<String, Object?> json, CategoryRefs? refs) =>
+    switch (listOrNone(json, 'parts')) {
+      null => const [],
+      final parts => [
+        for (final p in parts)
+          if (p case {'amount': final int amount}
+              when p is Map<String, Object?>)
+            (
+              categoryNameOf(p, 'name', refs, idKey: 'categoryId') ??
+                  (throw const FormatException('parts')),
+              amount,
+            )
+          else
+            throw const FormatException('parts'),
+      ],
+    };
 
 /// [json], an entry or a deleted one as kept in [collection], with the
 /// mark of a reconciliation told by its shape alone

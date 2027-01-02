@@ -66,6 +66,7 @@ const recordFields = <String, Set<String>>{
     'to',
     'holding',
     'shares',
+    'price',
     'recurring',
     'merchant',
     'tags',

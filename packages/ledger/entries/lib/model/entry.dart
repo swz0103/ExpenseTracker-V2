@@ -3,6 +3,7 @@ import 'package:ledger_trade_costs/calc/settlement.dart';
 import 'package:ledger_trade_costs/model/trade_values.dart';
 
 import 'entry_reads.dart';
+import 'trade_price.dart';
 
 // Exception to ledger words: 轉帳, 投資, 股息收入 and 其他支出 are names the
 // book keeps as data, the categories a transfer, a trade, a dividend and
@@ -127,6 +128,7 @@ final class Entry {
     String? feeAs,
     String? feeFiled,
     int? loanPeriod,
+    double? price,
   }) : _more = _More.of(
          holding: holding,
          shares: shares,
@@ -147,6 +149,9 @@ final class Entry {
          feeAs: feeAs,
          feeFiled: feeFiled,
          loanPeriod: loanPeriod,
+         price: type == EntryType.buy || type == EntryType.sell
+             ? keptPrice(price, shares: shares, amount: _amount)
+             : null,
        );
 
   final String id;
@@ -177,6 +182,18 @@ final class Entry {
   /// The stock code of an investment entry.
   String? get holding => _more?.holding;
   int get shares => _more?.shares ?? 0;
+
+  /// What a share was traded at, as it was typed or as the broker's
+  /// statement writes it, where [amount] over [shares] does not tell it:
+  /// 3 at 96.35 are 289 to the dollar, a third of which is 96.33. Null
+  /// where it does, for none written, and for one that no longer makes
+  /// [amount], as an older version changing the shares leaves it. Said
+  /// to the person alone: every sum is of [amount].
+  double? get price => _more?.price;
+
+  /// What a share was traded at: [price], else [amount] over [shares]; 0
+  /// of none.
+  double get sharePrice => price ?? (shares == 0 ? 0 : amount / shares);
 
   /// The recurring item this entry confirms.
   String? get recurring => _more?.recurring;
@@ -411,6 +428,7 @@ final class Entry {
     feeAs: feeAs ?? this.feeAs,
     feeFiled: _kept(feeFiled, _more?.feeFiled),
     loanPeriod: loanPeriod,
+    price: price,
   );
 
   /// This entry as one of those written together as [group] (none when
@@ -577,6 +595,7 @@ final class _More {
     required this.feeAs,
     required this.feeFiled,
     required this.loanPeriod,
+    required this.price,
   });
 
   /// These fields, or null when each is its default.
@@ -600,6 +619,7 @@ final class _More {
     required String? feeAs,
     required String? feeFiled,
     required int? loanPeriod,
+    required double? price,
   }) {
     if (holding == null &&
         shares == 0 &&
@@ -619,7 +639,8 @@ final class _More {
         settles.isEmpty &&
         feeAs == null &&
         feeFiled == null &&
-        loanPeriod == null) {
+        loanPeriod == null &&
+        price == null) {
       return null;
     }
     return _More(
@@ -642,6 +663,7 @@ final class _More {
       feeAs: feeAs,
       feeFiled: feeFiled,
       loanPeriod: loanPeriod,
+      price: price,
     );
   }
 
@@ -664,4 +686,5 @@ final class _More {
   final String? feeAs;
   final String? feeFiled;
   final int? loanPeriod;
+  final double? price;
 }

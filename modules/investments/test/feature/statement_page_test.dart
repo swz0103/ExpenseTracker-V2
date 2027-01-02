@@ -52,10 +52,10 @@ void main() {
     expect(of.entries, isEmpty);
   });
 
-  testWidgets('a trade says its price as written, and its fee and tax', (
+  testWidgets('a trade says its price as written, and keeps it', (
     tester,
   ) async {
-    await start(
+    final of = await start(
       tester,
       statementBook(
         files: [
@@ -92,6 +92,35 @@ void main() {
     );
     expect(find.text('2024/7/1 買進 3 股 · 96.35'), findsOneWidget);
     expect(find.text('2024/7/2 買進 7 股 · 1,096.3571'), findsOneWidget);
+    await tapOn(tester, '加入 4 筆');
+    // The price stays with the trade where its sum does not tell it.
+    expect(of.entries.map((e) => e.price), [120.5, 96.35, 1096.3571, null]);
+  });
+
+  testWidgets('a trade says its fee and tax', (tester) async {
+    await start(
+      tester,
+      statementBook(
+        files: [
+          statementPdf([
+            [
+              bought,
+              sold,
+              statementRow(
+                '113/07/01',
+                '集買',
+                '台積電',
+                '3',
+                '96.35',
+                fee: '0',
+                amount: '289',
+                paid: '-289',
+              ),
+            ],
+          ], password: null),
+        ],
+      ),
+    );
     // What the sum beside it holds besides the shares.
     expect(find.text('含手續費 14'), findsOneWidget);
     expect(find.text('已扣手續費 163、交易稅 345'), findsOneWidget);

@@ -1,4 +1,3 @@
-import 'package:core/money/amount_format.dart' show trimmedDecimals;
 import 'package:design/design_system.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
@@ -14,6 +13,7 @@ import '../calc/stock_names.dart';
 import '../model/words.dart';
 import 'investments_looks.dart';
 import 'stock_picker.dart';
+import 'traded_price.dart';
 
 /// What was added of the statements, and what takes it back.
 typedef StatementDone = ({String words, VoidCallback undo});
@@ -224,17 +224,6 @@ class StatementTradeRow extends StatelessWidget {
   static TextStyle get _askStyle =>
       mutedSmall.copyWith(color: AppColors.goldText);
 
-  /// How many decimals a statement writes a price with: an average of
-  /// several fills has up to four.
-  static const _priceDecimals = 4;
-
-  /// The price of [trade] as its statement writes it; worked back from the
-  /// sum where it writes none.
-  static String _priceOf(StatementTrade trade) => switch (trade.price) {
-    final price? => trimmedDecimals(price, _priceDecimals),
-    null => stockPrice(trade.amount / trade.shares),
-  };
-
   Widget _tickMark() => Container(
     width: _tick,
     height: _tick,
@@ -258,7 +247,13 @@ class StatementTradeRow extends StatelessWidget {
             formatDay(trade.day, today: book.view.today),
             trade.sell ? InvestWords.sell : InvestWords.buy,
             book.shares(trade.shares),
-            book.orDots(_priceOf(trade)),
+            book.orDots(
+              tradedPrice(
+                trade.price,
+                amount: trade.amount,
+                shares: trade.shares,
+              ),
+            ),
           );
     final charged = trade.fee > 0 || trade.tax > 0;
     return Column(
