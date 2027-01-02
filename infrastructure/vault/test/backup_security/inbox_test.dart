@@ -98,6 +98,29 @@ void main() {
     },
   );
 
+  test('a file that is no item, of any bytes, is told as one and keeps '
+      'none of the others back', () async {
+    final keys = (await codec.create('inbox password')).unlocked;
+    final inbox = await LedgerInbox.open(directory, keys);
+    await LedgerInbox.post(directory, utf8.encode('good'));
+    final folder = LedgerInbox.folder(directory);
+    for (final (i, bytes) in [
+      [0xff, 0xfe, 0x00],
+      List.filled(64, 0),
+      <int>[],
+      'nonsense'.codeUnits,
+    ].indexed) {
+      File('${folder.path}/0-$i.json').writeAsBytesSync(bytes);
+    }
+    expect(
+      [
+        for (final item in await inbox.read())
+          if (item.plain case final plain?) utf8.decode(plain) else null,
+      ],
+      [null, null, null, null, 'good'],
+    );
+  });
+
   test('the same ledger keeps its key; another ledger makes its own', () async {
     final keys = (await codec.create('inbox password')).unlocked;
     await LedgerInbox.open(directory, keys);
