@@ -37,7 +37,7 @@ void main() {
 
   DateTime daysAgo(int days) => _now.subtract(Duration(days: days));
 
-  DriveSync drive({Future<String?> Function()? token}) {
+  DriveSync drive({Future<String?> Function()? token, bool open = true}) {
     final sync = DriveSync(
       DriveBackup(
         FakeDrive(),
@@ -51,7 +51,7 @@ void main() {
       ledger: 'L1',
       unmetered: () async => wifi,
     );
-    addTearDown(sync.dispose);
+    if (open) addTearDown(sync.dispose);
     return sync;
   }
 
@@ -148,6 +148,16 @@ void main() {
       final sync = drive();
       await sync.backUpIfDue();
       expect(said(sync.lateAt(_now)), ('雲端硬碟：請檢查手機時間', '收據照片在等 Wi-Fi'));
+    });
+
+    test('asked of a book locked meanwhile, it ends without a word', () async {
+      // The ledger at revision 1 waits for Wi-Fi, at 9 is backed up.
+      for (final revision in [1, 9]) {
+        waiting(daysAgo(40));
+        settings.driveBackup(daysAgo(40), revision);
+        final sync = drive(open: false)..dispose();
+        expect(await sync.backUpIfDue(), isFalse, reason: '$revision');
+      }
     });
 
     test('unlinked, nothing is said of it', () async {

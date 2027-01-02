@@ -104,7 +104,8 @@ final class DriveSync extends ChangeNotifier {
   void _tried(_Try how, [DriveException? problem]) {
     _last = how;
     _problem = problem;
-    notifyListeners();
+    // None after a lock closed this one while it was being asked.
+    if (hasListeners) notifyListeners();
   }
 
   /// Lets backups with the photos go up on any network, or only on Wi-Fi.
