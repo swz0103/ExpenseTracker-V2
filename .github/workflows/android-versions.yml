@@ -126,7 +126,7 @@ jobs:
     name: Android API ${{ matrix.api }}
     needs: apks
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       # What fails on one version says nothing of the other.
       fail-fast: false

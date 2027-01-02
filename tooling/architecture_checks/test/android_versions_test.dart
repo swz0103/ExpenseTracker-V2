@@ -252,6 +252,7 @@ done
         'RUNNER_TEMP': temp.path,
         'PAUSE': '0',
         'TRIES': '2',
+        'PATIENCE': '1',
       },
     );
 
@@ -308,6 +309,33 @@ done
       File(p.join(temp.path, 'now.refused')).createSync();
       refused('The new version could not be installed over the one before.');
     });
+
+    test('a phone that never answers an install fails, and is said to', () {
+      keeps('before');
+      keeps('now');
+      File(p.join(temp.path, 'now.hangs')).createSync();
+      refused('The new version could not be installed over the one before.');
+    }, timeout: const Timeout(Duration(seconds: 20)));
+  });
+
+  // Android 7 now and then never answers one that is streamed to it.
+  test('no script streams an app to the phone, nor waits for ever', () {
+    final scripts = Directory(p.join(root, '.github', 'scripts'))
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.sh'));
+    final installs = [
+      for (final script in scripts)
+        for (final line in script.readAsLinesSync())
+          if (line.contains('adb install')) line,
+    ];
+    expect(installs, hasLength(3));
+    expect(
+      installs,
+      everyElement(
+        startsWith(r'timeout "${PATIENCE:-180}" adb install --no-streaming '),
+      ),
+    );
   });
 }
 
@@ -327,7 +355,7 @@ void _tool(Directory temp, String name, String script) {
 /// is the folder the app keeps its copy in. Opening the app keeps
 /// `<apk>.keeps` there when the app has one and the folder is empty;
 /// `<apk>.stops` is an app that stops as it opens, `<apk>.refused` an APK
-/// the phone does not take.
+/// the phone does not take, `<apk>.hangs` one it never answers for.
 const _fakeAdb = r'''
 cloud="$PHONE/cloud"
 apk="$(cat "$PHONE/installed" 2> /dev/null)"
@@ -338,6 +366,7 @@ case "$command" in
   install)
     new="$(cat "${@: -1}")"
     [ -e "$PHONE/$new.refused" ] && exit 1
+    [ -e "$PHONE/$new.hangs" ] && sleep 30
     echo "$new" > "$PHONE/installed"
     ;;
   exec-out) cat "$cloud"/* ;;

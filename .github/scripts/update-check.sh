@@ -16,7 +16,9 @@
 #
 # Needs an emulator that lets adb be root (google_apis, not
 # google_apis_playstore). Env: RUNNER_TEMP; PAUSE, seconds an opening is
-# given (20), and TRIES, how often a copy is waited for (3).
+# given (20), TRIES, how often a copy is waited for (3), and PATIENCE, the
+# seconds an install may take (180): Android 7 now and then never answers,
+# one streamed to it above all, so none is.
 set -uo pipefail
 old="${1:?the APK before}" new="${2:?the APK after}" app="${3:?its application id}"
 pause="${PAUSE:-20}" tries="${TRIES:-3}"
@@ -64,10 +66,10 @@ PY
 
 adb root > /dev/null
 adb wait-for-device
-adb install "$old" || fail 'The version before could not be installed.'
+timeout "${PATIENCE:-180}" adb install --no-streaming "$old" || fail 'The version before could not be installed.'
 book 'before the update' "$RUNNER_TEMP/book-before.json"
 adb shell "rm $kept/*" || fail 'The copy kept before the update could not be taken away.'
-adb install -r "$new" || fail 'The new version could not be installed over the one before.'
+timeout "${PATIENCE:-180}" adb install --no-streaming -r "$new" || fail 'The new version could not be installed over the one before.'
 book 'after the update' "$RUNNER_TEMP/book-after.json"
 # The app may have added records of its own since (a close fetched, a
 # recurring item booked), never taken one away.
