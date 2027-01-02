@@ -62,3 +62,4 @@
 | `backup_security.dart` | keyring、`PasswordKdf`、`PasswordPolicy`、救援碼、`DeviceKeyWrapper` |
 | `ledger_vault.dart` | 建立、解鎖、`restore`、`resetKeys`、`OpenVault.changeKeys`（一次改一件）、`TakeTurns` |
 | `ledger_backup.dart` | 備份的寫出、檢查與還原 |
+| `take_turns.dart` | `TakeTurns`，不碰檔案（沒有 `dart:ffi`），網頁預覽也能用 |

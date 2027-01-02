@@ -1,6 +1,6 @@
 import 'dart:async';
 
-export 'package:vault/ledger_vault.dart' show TakeTurns;
+export 'package:vault/take_turns.dart' show TakeTurns;
 
 /// Runs a piece of work never twice at once: asked for while it runs, it
 /// runs once more after, not beside it, however often it was asked

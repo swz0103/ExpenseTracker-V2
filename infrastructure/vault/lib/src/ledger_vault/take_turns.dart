@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'ledger_vault.dart' show LedgerVault;
-
 /// Runs each piece of work handed to it after the one handed before has
 /// ended, failed or not, in the order handed (the changes of the keys,
-/// [LedgerVault.keyChanges]; the app's outbox).
+/// `LedgerVault.keyChanges`; the app's outbox).
 /// One handed while none runs starts at once, with nothing chained to an
 /// earlier one: a step never waits on a future of another zone (a test's
 /// fake clock) that has long ended.
