@@ -7,4 +7,3 @@ main.dart::_clearLeftovers
 main.dart::main
 main_preview.dart::main
 src/app/android/folder_adapter.dart::AndroidFolder
-src/app/android/keystore_adapter.dart::androidDeviceUnlock
