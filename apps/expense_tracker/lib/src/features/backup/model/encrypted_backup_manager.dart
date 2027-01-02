@@ -354,8 +354,7 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
       changed: last?.revision != _vault.store.revision,
     );
     if (!due && !anyway) return null;
-    final path = await backUp();
-    final file = File(path);
+    final file = File(await backUp());
     final BackupHeader written;
     try {
       written = await LedgerBackup.verify(file, _vault.keys);
@@ -372,12 +371,12 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     ));
     for (final old in BackupKeeping.beyond(
       kept,
-      written: (f) => f.path == path,
+      written: (f) => f.path == file.path,
     )) {
       await old.delete();
     }
     ownBackupsChanged.changed();
-    return path;
+    return file.path;
   }
 
   /// Keeps `LedgerFolder.cloudCopy`, the copy Android's own backup takes to
