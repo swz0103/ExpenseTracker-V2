@@ -38,6 +38,9 @@ const _variants = <String, String>{
   "^['\"]好了": '完成 (Words.done)',
   // A number and its unit have a space between.
   '\\d折': 'a space between the number and 折, as 6 折',
+  // What comes round by itself is 定期交易, the page's own name, wherever
+  // it is spoken of; 固定支出 is not it but what it comes to.
+  '固定(收支|收入|交易)|定期項目': '定期交易',
   // Records deleted wait in 最近刪除, one name for the place.
   // Google Drive's own 垃圾桶 is Google's word for its folder and stays,
   // written as the Drive's (雲端硬碟的垃圾桶, Drive 的垃圾桶).
@@ -58,13 +61,22 @@ List<String> variantsIn(List<String> lines) {
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
     if (line.trimLeft().startsWith('//')) continue;
-    for (final m in _literal.allMatches(line)) {
+    final said = [
+      for (final m in _literal.allMatches(line)) m[0]!,
+      // A string within a string's `\${…}` ends the outer one for
+      // [_literal]: such a line is read from its first quote to its last.
+      if (line.contains(r'${') && line.contains("'"))
+        line.substring(line.indexOf("'"), line.lastIndexOf("'") + 1),
+    ];
+    final here = <String>{};
+    for (final words in said) {
       for (final MapEntry(key: variant, value: instead) in _variants.entries) {
-        final hit = RegExp(variant).firstMatch(m[0]!);
+        final hit = RegExp(variant).firstMatch(words);
         if (hit == null || excusedAt(lines, i, 'glossary')) continue;
-        found.add('${i + 1}: ${hit[0]} → $instead');
+        here.add('${i + 1}: ${hit[0]} → $instead');
       }
     }
+    found.addAll(here);
   }
   return found;
 }
@@ -115,6 +127,13 @@ void main() {
       '1: 6折 → a space between the number and 折, as 6 折',
     ]);
     expect(variantsIn(["  t: '無法開啟相機',"]), isEmpty);
+    expect(variantsIn(["  t: '固定收支',"]), ['1: 固定收支 → 定期交易']);
+    expect(variantsIn(["  t: '1 個定期項目',"]), ['1: 定期項目 → 定期交易']);
+    expect(variantsIn(["  t: '本月固定支出',"]), isEmpty);
+    // One string within another is read too.
+    expect(variantsIn([r"  t: '用在 ${[if (n > 0) '$n 個定期項目'].join()}',"]), [
+      '1: 定期項目 → 定期交易',
+    ]);
     expect(variantsIn(["  t: '從垃圾桶還原',"]), [
       '1: 垃圾桶 → 最近刪除 (the records deleted)',
     ]);

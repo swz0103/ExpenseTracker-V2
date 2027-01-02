@@ -95,7 +95,7 @@ void main() {
       final book = await showMain(tester, FakeBook([]));
       expect(find.text('房租、訂閱、薪水這些固定的，\n記一次就會每期提醒'), findsOneWidget);
       expect(find.byType(Segments), findsNothing);
-      await tester.tap(find.text('新增固定交易'));
+      await tester.tap(find.text('新增定期交易'));
       expect(book.asked, ['edit null']);
     });
 

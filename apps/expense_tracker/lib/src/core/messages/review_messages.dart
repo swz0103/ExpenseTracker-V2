@@ -83,7 +83,7 @@ abstract final class ReviewMessages {
 
   /// What of the book is under it: 用在 3 筆紀錄、1 筆手續費、預算.
   static String looseUses(LooseCategory c) =>
-      '用在 ${[if (c.entries > 0) '${countOf(c.entries, CountUnit.entries)}紀錄', if (c.fees > 0) '${countOf(c.fees, CountUnit.entries)}手續費', if (c.recurring > 0) '${countOf(c.recurring, CountUnit.pieces)}定期項目', if (c.budget) '預算', if (c.subcategories > 0) '${countOf(c.subcategories, CountUnit.pieces)}子分類'].join('、')}';
+      '用在 ${[if (c.entries > 0) '${countOf(c.entries, CountUnit.entries)}紀錄', if (c.fees > 0) '${countOf(c.fees, CountUnit.entries)}手續費', if (c.recurring > 0) '${countOf(c.recurring, CountUnit.entries)}定期交易', if (c.budget) '預算', if (c.subcategories > 0) '${countOf(c.subcategories, CountUnit.pieces)}子分類'].join('、')}';
 
   /// What the book step did, for [AutoFixKind] other than moved.
   static String autoFixedOf(AutoFixKind kind) => switch (kind) {

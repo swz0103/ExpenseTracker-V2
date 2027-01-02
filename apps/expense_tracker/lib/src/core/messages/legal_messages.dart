@@ -89,7 +89,7 @@ enum PrivacyItem {
   ]),
   system('Android 系統備份', '加密後的帳本，不含照片', ['手機開了 Google 備份時，由 Android 帶走一份']),
   calendar('Google 日曆', '預設關 · 寫入卡名與項目名稱', [
-    '把卡名、定期項目名稱與扣款帳戶或入帳帳戶名寫進你選的日曆；Google 帳戶的日曆會同步到 Google',
+    '把卡名、定期交易名稱與扣款帳戶或入帳帳戶名寫進你選的日曆；Google 帳戶的日曆會同步到 Google',
     '金額預設不寫',
   ]),
   scan('掃描電子發票', '在手機上辨識', ['由手機上的 Google Play 服務辨識']),

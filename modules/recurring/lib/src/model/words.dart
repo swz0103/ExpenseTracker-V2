@@ -16,7 +16,7 @@ abstract final class RecurringWords {
 
   /// 定期交易 before anything is added.
   static const empty = '房租、訂閱、薪水這些固定的，\n記一次就會每期提醒';
-  static const addFirst = '新增固定交易';
+  static const addFirst = '新增定期交易';
 
   // The month shown.
   static const backToToday = '回到今天';

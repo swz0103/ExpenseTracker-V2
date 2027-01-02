@@ -77,7 +77,7 @@ InboxOutcome applyInbox(List<InboxItem> items, InboxBook book) {
       if (r.id == id) found = r;
     }
     if (found == null) {
-      review.add('$label 確認的定期項目已刪除，沒有入帳');
+      review.add('$label 確認的定期交易已刪除，沒有入帳');
       continue;
     }
     if (!found.active) {

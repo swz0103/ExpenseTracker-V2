@@ -403,7 +403,7 @@ items:
   # stands for; recurring_schedule.dart only sets a month out by day and
   # asks it (RecurringReads.byHand).
   - id: recurring-due
-    what: 定期項目哪幾期到期
+    what: 定期交易哪幾期到期
     layer: ledger
     owner:
       - apps/expense_tracker/lib/src/core/ledger/services/recurring_service.dart

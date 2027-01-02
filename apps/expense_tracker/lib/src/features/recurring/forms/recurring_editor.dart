@@ -190,8 +190,8 @@ class _RecurringEditorState extends State<_RecurringEditor> {
                   editing
                       ? Words.save
                       : _f.income
-                      ? '儲存固定收入'
-                      : '儲存固定支出',
+                      ? '儲存定期收入'
+                      : '儲存定期支出',
                   color: editing
                       ? AppColors.accent
                       : (_f.income ? AppColors.positive : AppColors.negative),
