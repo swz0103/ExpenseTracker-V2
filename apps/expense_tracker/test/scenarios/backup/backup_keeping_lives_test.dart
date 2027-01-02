@@ -12,12 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// - while the folder has seen no more than four histories, which the five
 ///   kept can all stand for: the last state every phone backed up, and the
 ///   state a book stood at before each of its restores (a restore made by
-///   mistake is undone from it),
+///   mistake is undone from it). One backed up by a version before backups
+///   carried their history, told apart by its day alone, goes only where
+///   five others stand,
 ///
 /// across two phones writing into one folder, restores, clocks set a year
-/// on or back, backups written by a version before they carried their
-/// history (pruned by that version's own rules, so not here), and headers
-/// that cannot be read.
+/// on or back, such older versions (whose own rules prune what they write,
+/// so not here), and headers that cannot be read.
 void main() {
   for (final mode in ['all', 'noclock', 'clean']) {
     test('a phone\'s newest, and the book before each of its restores, '
@@ -35,23 +36,22 @@ void main() {
   }
 }
 
-/// A state of a book: [rev] of the history [line].
+/// A state of a book: [rev] of the history [line], which the backup of it
+/// carries when [tagged].
 final class _State {
-  _State(this.line, this.rev);
+  _State(this.line, this.rev, {this.tagged = true});
   final String line;
   final int rev;
+  final bool tagged;
 
   @override
   String toString() => '$line@$rev';
 }
 
 final class _File {
-  _File(this.state, this.at, {required this.tagged});
+  _File(this.state, this.at);
   final _State state;
   final DateTime at;
-
-  /// Whether its header carries its history.
-  final bool tagged;
   bool unread = false;
 }
 
@@ -62,7 +62,9 @@ final class _Phone {
   int rev;
   int offset = 0;
   bool legacy;
-  int lastBacked = -1;
+
+  /// The state it backed up last since its book began or was restored.
+  _State? lastBacked;
 }
 
 final class _Lives {
@@ -132,21 +134,21 @@ final class _Lives {
             final from = r.nextBool()
                 ? readable[r.nextInt(readable.length)]
                 : readable.reduce((x, y) => x.at.isAfter(y.at) ? x : y);
-            if (p.lastBacked >= 0) abandoned.add(_State(p.line, p.lastBacked));
+            if (p.lastBacked case final last?) abandoned.add(last);
             p
               ..line = _newLine(from.state)
               ..rev = max(p.rev, from.state.rev) + 1
-              ..lastBacked = -1;
+              ..lastBacked = null;
           }
         }
         if (r.nextDouble() < 0.7) p.rev += 1 + r.nextInt(5);
-        if (p.rev == p.lastBacked || r.nextDouble() >= 0.85) continue;
+        if (p.rev == p.lastBacked?.rev || r.nextDouble() >= 0.85) continue;
         final at = base.add(
           Duration(days: day + p.offset, minutes: r.nextInt(600)),
         );
-        final written = _File(_State(p.line, p.rev), at, tagged: !p.legacy);
+        final written = _File(_State(p.line, p.rev, tagged: !p.legacy), at);
         files.add(written);
-        p.lastBacked = p.rev;
+        p.lastBacked = written.state;
         if (mode != 'clean' && r.nextDouble() < 0.02 && files.length > 1) {
           files[r.nextInt(files.length - 1)].unread = true;
         }
@@ -157,7 +159,7 @@ final class _Lives {
               item: f,
               revision: f.unread ? null : f.state.rev,
               at: f.at,
-              lineage: f.unread || !f.tagged ? null : f.state.line,
+              lineage: f.unread || !f.state.tagged ? null : f.state.line,
             ),
         ], written: (f) => identical(f, written));
         files.removeWhere(gone.contains);
@@ -166,17 +168,19 @@ final class _Lives {
         String where() => 'seed $seed $mode day $day ${p.name}';
         if (!held(written.state)) fail('${written.state} gone: ${where()}');
         if (_lines > 4) continue;
+        final full = files.where((f) => !f.unread).length == BackupKeeping.most;
+        bool madeRoom(_State s) => !s.tagged && full;
         checkedWhole++;
         for (final o in phones) {
-          if (o.lastBacked >= 0 && !held(_State(o.line, o.lastBacked))) {
-            fail(
-              '${o.name}\'s newest ${o.line}@${o.lastBacked} gone: '
-              '${where()}',
-            );
+          final last = o.lastBacked;
+          if (last != null && !held(last) && !madeRoom(last)) {
+            fail('${o.name}\'s newest $last gone: ${where()}');
           }
         }
         for (final s in abandoned) {
-          if (!held(s)) fail('$s, before a restore, gone: ${where()}');
+          if (!held(s) && !madeRoom(s)) {
+            fail('$s, before a restore, gone: ${where()}');
+          }
         }
       }
     }
