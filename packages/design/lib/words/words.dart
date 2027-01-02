@@ -70,6 +70,9 @@ abstract final class Words {
   static const tag = '標籤';
   static const merchant = '商家';
 
+  /// What comes round by itself, its page's name as well.
+  static const recurring = '定期交易';
+
   /// Writing what waits into the book: a recurring item due, a purchase
   /// of 通知匣.
   static const book = '入帳';

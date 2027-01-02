@@ -12,7 +12,7 @@ import 'package:ledger_entries/model/recurring.dart';
 /// The words of 定期交易 and its tabs.
 abstract final class RecurringWords {
   /// The page's title, and its button on 更多.
-  static const title = '定期交易';
+  static const title = Words.recurring;
 
   /// 定期交易 before anything is added.
   static const empty = '房租、訂閱、薪水這些固定的，\n記一次就會每期提醒';
