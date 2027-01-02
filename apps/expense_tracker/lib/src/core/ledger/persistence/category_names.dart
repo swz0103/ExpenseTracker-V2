@@ -4,9 +4,14 @@ import 'package:storage/storage.dart';
 
 import 'book_migrations.dart' show budgetKeyAfter;
 import 'codec/category_refs.dart';
+import 'codec/record_json.dart' show adjustmentMarked;
 import 'codec/row_decoding.dart' show readableRecord;
 import 'quarantine.dart';
 import 'write_batch.dart';
+
+/// A category whose name is its own from now on: its `id`, and that of the
+/// one that `stood` for the name until now, if one did.
+typedef Claimed = ({String id, String? stood});
 
 /// The records kept naming a category by name, noted as the book is read
 /// and written, so a category made or renamed later reaches them: each is
@@ -48,10 +53,12 @@ final class NamedByName {
 
   /// The categories of [batch] whose name stands for them from now on,
   /// newly made or renamed, by that name: the records kept naming it by
-  /// name are to name it by id ([claim]).
-  Map<String, String> claimed(WriteBatch batch) => {
+  /// name are to name it by id ([claim]). Each with the category that
+  /// stood for the name until now, if one did, which is what showed them.
+  Map<String, Claimed> claimed(WriteBatch batch) => {
     for (final c in batch.categories)
-      if (_refs.idOf(c.name) != c.id) c.name: c.id,
+      if (_refs.idNamed(c.name) != c.id)
+        c.name: (id: c.id, stood: _refs.standingFor(c.name)),
   };
 
   /// Notes the categories [json], the record kept as [id] of [shelf],
@@ -83,10 +90,18 @@ final class NamedByName {
     }
   }
 
-  /// Each record kept naming [name] by name names it by [id] instead, so
+  /// Each record kept naming [name] by name names it by id instead, so
   /// a later rename reaches it; what to note once the write is
-  /// kept is added to [after].
-  void claim(RowWriter w, String name, String id, List<void Function()> after) {
+  /// kept is added to [after]. What was booked under the name and shown
+  /// under the category standing for it stays under that one; what the
+  /// person set on a name, a budget or what a category sits under, never
+  /// was another's (`CategoryRefs.idNamed`).
+  void claim(
+    RowWriter w,
+    String name,
+    Claimed by,
+    List<void Function()> after,
+  ) {
     for (final key in List.of(_named[name] ?? const <String>{})) {
       final slash = key.indexOf('/');
       final shelf = key.substring(0, slash);
@@ -94,7 +109,14 @@ final class NamedByName {
       if (row == null || _aside.holds(row.shelf, row.id)) continue;
       final json = readableRecord(row.body);
       if (json == null) continue;
-      final byId = namesToIds(shelf, json, (n) => n == name ? id : null);
+      final set =
+          shelf == Collection.budget.name || shelf == Collection.category.name;
+      final stood = set ? null : by.stood;
+      final byId = namesToIds(
+        shelf,
+        stood == null ? json : adjustmentMarked(shelf, json),
+        (n) => n == name ? stood ?? by.id : null,
+      );
       if (byId == null) continue;
       var kept = row.id;
       if (shelf == Collection.budget.name) {

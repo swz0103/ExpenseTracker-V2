@@ -56,7 +56,7 @@ final class NamesUsed {
       case EntryType.buy || EntryType.sell:
         return;
       case EntryType.transfer:
-        if (e.fee > 0) _add(e.feeAs ?? feeCategory, fees: by);
+        if (e.fee > 0) _add(e.feeUnder, fees: by);
       case EntryType.expense || EntryType.income || EntryType.dividend:
         if (e.isReconciliation) return;
         final income = e.type != EntryType.expense && !e.isRefund;

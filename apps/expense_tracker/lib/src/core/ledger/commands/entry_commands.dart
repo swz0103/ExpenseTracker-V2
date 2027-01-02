@@ -19,6 +19,7 @@ import 'command_context.dart';
 import 'command_exceptions.dart';
 import 'entry_bookkeeping.dart';
 import 'entry_bulk_edits.dart';
+import 'fee_filing.dart';
 import 'held_notices.dart';
 import 'restore_hold.dart';
 import 'trash_commands.dart';
@@ -97,7 +98,13 @@ final class EntryCommands {
     if ([entries, accounts, categories, marking].every((l) => l.isEmpty)) {
       return () {};
     }
-    entries = EntryBookkeeping.kept(entries);
+    final seen = <String>{};
+    final named = [
+      for (final c in categories)
+        if (_categories.isNameFree(c.name) && seen.add(c.name.trim()))
+          CategoryRepository.trimmed(c),
+    ];
+    entries = _book.kept(entries, adding: named);
     _book.check(entries, opening: accounts);
     final count = _entries.length;
     _entries.addAll(entries);
@@ -105,14 +112,8 @@ final class EntryCommands {
       () => _entries.removeRange(count, _entries.length),
       trades: entries.any((e) => e.isInvestment),
     );
-    final seen = <String>{};
-    final named = [
-      for (final c in categories)
-        if (_categories.isNameFree(c.name) && seen.add(c.name.trim()))
-          CategoryRepository.trimmed(c),
-    ];
     final opened = _accounts.addNew(accounts);
-    _categories.addAll(named);
+    _fees.across(() => _categories.addAll(named));
     final first = _book.keepRecurring(const [], entries);
     final marks = _bulk.mark(marking);
     marked?.call(marks.length);
@@ -147,7 +148,7 @@ final class EntryCommands {
         };
         final going = {
           for (final MapEntry(key: id, value: (e, now)) in held.entries)
-            if (identical(e, now)) id,
+            if (FeeFiling.same(e, now)) id,
         };
         // A refund the book keeps keeps its purchase.
         going.removeAll([
@@ -166,7 +167,7 @@ final class EntryCommands {
           return false;
         }
         final removed = _entries.removeEach([
-          for (final id in going) held[id]!.$1,
+          for (final id in going) held[id]!.$2,
         ]);
         if (!_book.tryReplay(() {
           for (final (i, e) in removed) {
@@ -196,7 +197,7 @@ final class EntryCommands {
   /// Puts each of [entries] in place of the one with the same id, as one
   /// change; those the ledger does not hold are left out.
   void replaceAll(List<Entry> entries) {
-    entries = EntryBookkeeping.kept(_book.withRefunds(entries).$1);
+    entries = _book.kept(_book.withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
     for (final e in entries) {
@@ -243,7 +244,11 @@ final class EntryCommands {
       throw RecordRefused(const [EntryDeleted()]);
     }
     final (written, carried) = _book.withRefunds(entries);
-    entries = EntryBookkeeping.kept(written);
+    final named = [
+      for (final c in adding)
+        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
+    ];
+    entries = _book.kept(written, adding: named);
     _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
@@ -282,12 +287,8 @@ final class EntryCommands {
       if (updatingLoan != null) _accounts.setLoan(updating.id, updatingLoan.to);
       _told.changed(const {Topic.accounts});
     }
-    final named = [
-      for (final c in adding)
-        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
-    ];
     if (named.isNotEmpty) {
-      _categories.addAll(named);
+      _fees.across(() => _categories.addAll(named));
       _told.changed(const {Topic.categories});
     }
     final items = _book.keepRecurring(skipping, entries);
@@ -474,7 +475,11 @@ final class EntryCommands {
     trash: _trash,
     recurringService: _recurringService,
     validator: _entryValidator,
+    categories: _categories,
   );
+
+  /// The fees with no category of their own, as the categories change.
+  late final _fees = FeeFiling(_entries, _trash, _categories);
 
   late final _trashed = TrashCommands(
     context: _context,

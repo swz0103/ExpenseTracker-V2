@@ -19,6 +19,11 @@ abstract interface class CategoryReader {
   /// taken, in capitals or not, unless by [except].
   bool isNameFree(String name, {String? except});
 
+  /// What the app books under [name], one of [bookedNames], goes under
+  /// now: the category of that name, else the one standing for it
+  /// ([Category.standsFor]), else [name] itself.
+  String standing(String name);
+
   /// What the category named [name] is called when asked later, for an undo
   /// that puts back a record under it: its name then, or that of the one
   /// it was merged into since. [name] itself when none has it now, or none
@@ -36,13 +41,14 @@ final class CategoryRepository implements CategoryReader {
 
   final _items = <Category>[];
   Map<String, Category>? _byName;
+  Map<String, Category>? _byStanding;
 
   final _order = ArrivalOrder();
 
   /// The one each category taken away by a merge went into, by id.
   final _wentInto = <String, String>{};
 
-  void _changed() => _byName = null;
+  void _changed() => _byName = _byStanding = null;
 
   /// The placed ones first, by place, then the others in the order they
   /// came; those of one place in that order too.
@@ -64,6 +70,16 @@ final class CategoryRepository implements CategoryReader {
   Category byName(String name) =>
       (_byName ??= {for (final c in _items) c.name: c})[name] ??
       Category.unknown(name);
+
+  @override
+  String standing(String name) =>
+      byName(name).id.isNotEmpty ? name : standingFor(name)?.name ?? name;
+
+  /// The category standing for [name], whether or not another is called so.
+  Category? standingFor(String name) => (_byStanding ??= {
+    for (final c in _items)
+      for (final other in c.standsFor) other: c,
+  })[name];
 
   @override
   List<Category> forEntries({required bool income}) => [
@@ -162,14 +178,15 @@ final class CategoryRepository implements CategoryReader {
     return changed;
   }
 
-  /// Puts [updated] in place of the category named [name], keeping its id
-  /// and, when [updated] has none, the place it was dragged to; returns
-  /// what is kept, or null when there is no such category.
+  /// Puts [updated] in place of the category named [name], keeping its id,
+  /// the names it stands for and, when [updated] has none, the place it was
+  /// dragged to; returns what is kept, or null when there is no such
+  /// category.
   Category? replace(String name, Category updated) {
     final index = _items.indexWhere((c) => c.name == name);
     if (index < 0) return null;
     final kept = _items[index];
-    final next = updated.withId(kept.id);
+    final next = updated.withId(kept.id).copyWith(standsFor: kept.standsFor);
     _items[index] = next.place == null
         ? next.copyWith(place: kept.place)
         : next;
@@ -178,26 +195,78 @@ final class CategoryRepository implements CategoryReader {
   }
 
   /// Renames [from] to [to], the category and the parent of those under
-  /// it.
-  void rename(String from, String to) {
+  /// it. One called as the app books by itself ([bookedNames]) stands for
+  /// that name from now on, and for its new one no more; returns the one
+  /// that stood for it until now, if another did.
+  List<Category> rename(String from, String to) {
+    final renamed = byName(from);
     for (final (i, c) in _items.indexed) {
       if (c.name == from) _items[i] = c.copyWith(name: to);
       if (c.parent == from) _items[i] = _items[i].copyWith(parent: to);
     }
     _changed();
+    unstand(renamed.id, [to]);
+    final stood = stand(renamed.id, bookedOf(renamed));
+    return [
+      for (final c in stood)
+        if (c.id != renamed.id) c,
+    ];
+  }
+
+  /// The name of [category] when it is one the app books under by itself
+  /// ([bookedNames]), on the same side; none otherwise.
+  static List<String> bookedOf(Category category) => [
+    if (bookedNames[category.name] == category.income) category.name,
+  ];
+
+  /// Has the category [id] stand for [names], and no other; returns each
+  /// category that changes, its own included.
+  List<Category> stand(String id, List<String> names) {
+    final changed = <Category>[];
+    if (names.isEmpty) return changed;
+    for (final (i, c) in _items.indexed) {
+      final stands = [
+        for (final name in c.standsFor)
+          if (!names.contains(name)) name,
+        if (c.id == id)
+          for (final name in names)
+            if (name != c.name) name,
+      ];
+      if (stands.length == c.standsFor.length) continue;
+      changed.add(_items[i] = c.copyWith(standsFor: stands));
+    }
+    if (changed.isNotEmpty) _changed();
+    return changed;
+  }
+
+  /// Has the category [id] stand for none of [names]; returns it when it
+  /// did for any.
+  Category? unstand(String id, List<String> names) {
+    final index = _items.indexWhere((c) => c.id == id);
+    if (index < 0 || !_items[index].standsFor.any(names.contains)) return null;
+    final c = _items[index];
+    _changed();
+    return _items[index] = c.copyWith(
+      standsFor: [
+        for (final name in c.standsFor)
+          if (!names.contains(name)) name,
+      ],
+    );
   }
 
   /// Takes away [name], whose entries went elsewhere; those under it are
-  /// no longer under anything. Returns the one taken away, if any, and
-  /// those freed.
-  ({Category? removed, List<Category> freed}) removeMerged(
-    String name, {
-    String? into,
-  }) {
+  /// no longer under anything. What it stood for, its own name too when the
+  /// app books under it, [into] stands for from now on. Returns the one
+  /// taken away, if any, those freed and those that stand for others now.
+  ({Category? removed, List<Category> freed, List<Category> stood})
+  removeMerged(String name, {String? into}) {
     final index = _items.indexWhere((c) => c.name == name);
     final removed = index < 0 ? null : _items.removeAt(index);
+    var stood = const <Category>[];
     if (removed != null && into != null) {
-      _wentInto[removed.id] = byName(into).id;
+      _changed();
+      final target = _wentInto[removed.id] = byName(into).id;
+      stood = stand(target, [...removed.standsFor, ...bookedOf(removed)]);
     }
     final freed = <Category>[];
     for (final (i, c) in _items.indexed) {
@@ -210,7 +279,7 @@ final class CategoryRepository implements CategoryReader {
       }
     }
     _changed();
-    return (removed: removed, freed: freed);
+    return (removed: removed, freed: freed, stood: stood);
   }
 
   /// Puts [updated] in place of the category of its id.

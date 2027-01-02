@@ -106,7 +106,7 @@ final class OldShapes {
     final to = e.to ?? '';
     return [
       ?_missing(to),
-      if (e.fee > 0) ?_category(e.feeAs ?? feeCategory, income: false),
+      if (e.fee > 0) ?_category(e.feeUnder, income: false),
       if (e.fee > 0 && from.foreign) OldShape.foreignTransferFee,
       if (from.currency != _account(to).currency && e.received == null)
         OldShape.crossCurrencyWithoutReceived,

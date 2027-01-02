@@ -11,6 +11,7 @@ import '../repositories/recurring_repository.dart';
 import '../repositories/trash_repository.dart';
 import 'command_context.dart';
 import 'command_exceptions.dart';
+import 'fee_filing.dart';
 import 'undo.dart';
 
 /// Writes the categories: adding, changing, ordering and merging them; a
@@ -27,7 +28,8 @@ final class CategoryCommands {
        _entries = entryRepository,
        _trash = trashRepository,
        _recurring = recurringRepository,
-       _budgets = budgetRepository;
+       _budgets = budgetRepository,
+       _fees = FeeFiling(entryRepository, trashRepository, categoryRepository);
 
   final CommandContext _context;
   final CategoryRepository _categories;
@@ -35,6 +37,7 @@ final class CategoryCommands {
   final TrashRepository _trash;
   final RecurringRepository _recurring;
   final BudgetRepository _budgets;
+  final FeeFiling _fees;
 
   /// Puts the categories of [names] in that order, as dragged on 分類;
   /// the others keep their places after them.
@@ -62,19 +65,20 @@ final class CategoryCommands {
       return false;
     }
     category = CategoryRepository.trimmed(category);
-    _categories.add(category);
-    _context.changed(const {Topic.categories});
+    final moved = _fees.across(() => _categories.add(category));
+    _context.changed(moved ? Topic.all : const {Topic.categories});
     _context.keep(WriteBatch(categories: [category]));
     return true;
   }
 
   /// Gives the category [from] the name [to] everywhere, and registers
-  /// with [unit] the entries whose record the name changes: their category
+  /// with [unit] the category that stood for [from] until now and the
+  /// entries whose record the name changes: their category
   /// is kept by its id, but a reconciliation told by the old name is
   /// marked from now on (`Entry.withCategory`).
   void _renameCategory(String from, String to, UnitOfWork unit) {
     if (from == to || to.isEmpty) return;
-    _categories.rename(from, to);
+    unit.registerAllDirty(_categories.rename(from, to));
     final book = EntryImages();
     final trash = EntryImages();
     for (final record in _moveUses(from, to, book: book, trash: trash)) {
@@ -87,7 +91,6 @@ final class CategoryCommands {
       if (images.back(entry)?.mark != entry.mark) unit.registerDirty(record);
     }
     _budgets.rename(from, to);
-    _context.changed(Topic.all);
   }
 
   /// Puts the entries, the deleted entries and the recurring items of
@@ -126,7 +129,7 @@ final class CategoryCommands {
     next = CategoryRepository.trimmed(next);
     final renamed = next.name != name;
     final unit = UnitOfWork();
-    if (renamed) _renameCategory(name, next.name, unit);
+    if (renamed) _fees.across(() => _renameCategory(name, next.name, unit));
     // Whatever the edit built, it is still the category it was, in the
     // place it was dragged to.
     final kept = _categories.replace(renamed ? next.name : name, next)!;
@@ -192,6 +195,8 @@ final class CategoryCommands {
         for (final c in _categories.all)
           if (c.parent == from) c.id,
       },
+      heir: _categories.follow(into),
+      stood: _categories.standingFor(from)?.id,
     );
     final budgets = _budgets.all;
     final items = [
@@ -214,9 +219,14 @@ final class CategoryCommands {
       _budgets.put(merged);
       unit.registerDirty(merged);
     }
-    final (:removed, :freed) = _categories.removeMerged(from, into: into);
-    if (removed != null) unit.registerDeleted(Collection.category, removed.id);
-    unit.registerAllDirty(freed);
+    _fees.across(() {
+      final (:removed, :freed, :stood) = _categories.removeMerged(
+        from,
+        into: into,
+      );
+      unit.registerDeleted(Collection.category, removed!.id);
+      unit.registerAllDirty([...stood, ...freed]);
+    });
     final after = _budgets.all;
     _context.changed(Topic.all);
     _context.keep(unit.batch);
@@ -239,7 +249,14 @@ final class CategoryCommands {
   /// merged into, with what was changed of them since.
   /// Nothing when its name is a category's again (made anew since).
   void _unmerge(
-    ({Category from, Category into, String? parent, Set<String> under})
+    ({
+      Category from,
+      Category into,
+      String? parent,
+      Set<String> under,
+      String Function() heir,
+      String? stood,
+    })
     categories, {
     required ({List<Budget> before, List<Budget> after}) budgets,
     required List<Recurring> items,
@@ -285,10 +302,40 @@ final class CategoryCommands {
     final restored = parent == null || loops
         ? categories.from.copyWith(clearParent: true)
         : categories.from.copyWith(parent: parent);
-    _categories.putBack(restored);
-    unit.registerDirty(restored);
+    _fees.across(
+      () => _standAgain(
+        restored,
+        unit,
+        heir: _categories.byName(categories.heir()).id,
+        stood: categories.stood,
+      ),
+    );
     _context.changed(Topic.all);
     _context.keep(unit.putBack);
+  }
+
+  /// Puts [restored], a category merged away, back, standing for what it
+  /// stood for then: taken again from the category [heir], which the merge
+  /// gave it to, as its own name is given back to the one that [stood] for
+  /// it beside it. A name another category stands for since is that one's.
+  void _standAgain(
+    Category restored,
+    UnitOfWork unit, {
+    required String heir,
+    required String? stood,
+  }) {
+    final own = CategoryRepository.bookedOf(restored);
+    final given = _categories.unstand(heir, [...restored.standsFor, ...own]);
+    unit.registerAllDirty([?given]);
+    bool free(String name) => _categories.standingFor(name) == null;
+    final back = restored.copyWith(
+      standsFor: [...restored.standsFor.where(free)],
+    );
+    _categories.putBack(back);
+    unit.registerDirty(back);
+    if (stood != null && own.any(free)) {
+      unit.registerAllDirty(_categories.stand(stood, own));
+    }
   }
 }
 

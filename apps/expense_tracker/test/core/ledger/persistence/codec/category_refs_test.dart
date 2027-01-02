@@ -121,4 +121,74 @@ void main() {
     expect(refs.nameOf('anything'), 'anything');
     expect(refs.idOf('name'), isNull);
   });
+
+  group('a name a category stands for', () {
+    Category renamed([List<String> standsFor = const ['其他支出']]) =>
+        Category('雜項', 'other', 1, id: 'o', standsFor: standsFor);
+
+    test('is that category, for what is booked; no other name of it is', () {
+      final refs = CategoryRefs([_category('a', '飲食'), renamed()]);
+      expect(refs.anyStanding, isTrue);
+      expect((refs.idOf('其他支出'), refs.standing('其他支出')), ('o', '雜項'));
+      expect(refs.idNamed('其他支出'), isNull);
+      expect((refs.idNamed('雜項'), refs.standingFor('雜項')), ('o', null));
+      expect((refs.idOf('其他收入'), refs.standing('其他收入')), (null, '其他收入'));
+      // As the rows give it, before any category is built.
+      final filled = CategoryRefs()
+        ..fill(const [
+          ('a', '飲食', []),
+          ('o', '雜項', ['其他支出']),
+        ]);
+      expect((filled.idOf('其他支出'), filled.standing('其他支出')), ('o', '雜項'));
+      filled.fill(const [('a', '飲食', [])]);
+      expect((filled.anyStanding, filled.idOf('其他支出')), (false, null));
+    });
+
+    test('is the category so called while there is one, and that one again '
+        'once it is gone', () {
+      final refs = CategoryRefs([_category('x', '其他支出'), renamed()]);
+      expect((refs.idOf('其他支出'), refs.standing('其他支出')), ('x', '其他支出'));
+      expect(refs.standingFor('其他支出'), 'o');
+      refs.remove('x');
+      expect((refs.idOf('其他支出'), refs.standing('其他支出')), ('o', '雜項'));
+    });
+
+    test('goes with the one that takes it, in whatever order both are put '
+        'in', () {
+      final taker = Category('零碎', 'other', 1, id: 't', standsFor: ['其他支出']);
+      for (final order in [
+        [taker, renamed(const [])],
+        [renamed(const []), taker],
+      ]) {
+        final refs = CategoryRefs([renamed()]);
+        order.forEach(refs.set);
+        expect(refs.standing('其他支出'), '零碎');
+      }
+      final refs = CategoryRefs([renamed()])..remove('o');
+      expect(refs.anyStanding, isFalse);
+    });
+
+    test('is read from the row; what is no name there is passed over', () {
+      expect(keptNames({'id': 'a', 'name': '飲食'}), isNotNull);
+      final (id, name, standsFor) = keptNames({
+        'id': 'o',
+        'name': '雜項',
+        'standsFor': ['其他支出', 3],
+      })!;
+      expect((id, name), ('o', '雜項'));
+      expect(standsFor, ['其他支出']);
+      expect(
+        keptNames({'id': 'o', 'name': '雜項', 'standsFor': 'x'})!.$3,
+        isEmpty,
+      );
+      for (final json in [
+        null,
+        'x',
+        {'name': '雜項'},
+        {'id': 'o', 'name': 3},
+      ]) {
+        expect(keptNames(json), isNull, reason: '$json');
+      }
+    });
+  });
 }

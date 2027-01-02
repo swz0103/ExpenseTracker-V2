@@ -2,7 +2,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
 import 'package:domain/data_exchange.dart' show ShopMatch;
 import 'package:ledger_accounts/model/category.dart'
-    show Category, starterCategories;
+    show Category, standingName, starterCategories;
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
@@ -17,7 +17,7 @@ export 'month_entries.dart';
 /// The category for spending at [merchant]: [usedBefore], the one the
 /// book used last there, else one of [spending] (the book's spending
 /// categories, read only then) its name hints at ([merchantHints]), else
-/// 其他支出. A hint names a starter category: the one of [spending] by
+/// 其他支出, or the one standing for it ([standingName]). A hint names a starter category: the one of [spending] by
 /// that starter's name, else the first with its mark, so a starter
 /// renamed still takes its hints.
 String guessCategory(
@@ -37,7 +37,7 @@ String guessCategory(
         known.where((c) => c.icon == mark).firstOrNull;
     if (hinted != null) return hinted.name;
   }
-  return feeCategory;
+  return standingName(known, feeCategory);
 }
 
 /// The starter categories' names, by their marks.

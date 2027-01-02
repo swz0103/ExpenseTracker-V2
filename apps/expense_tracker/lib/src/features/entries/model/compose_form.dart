@@ -220,7 +220,10 @@ final class ComposeForm {
     date = entry.date;
     account = entry.account.isEmpty ? account : entry.account;
     to = entry.to ?? to;
-    category = entry.category.isEmpty ? category : entry.category;
+    // A draft the app made, such as a card's annual fee, names no one's pick.
+    category = entry.category.isEmpty
+        ? category
+        : ledger.categories.standing(entry.category);
     holding = entry.holding ?? holding;
     shares = entry.shares;
     price = entry.shares == 0 ? 0 : entry.amount / entry.shares;

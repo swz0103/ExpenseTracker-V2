@@ -240,6 +240,12 @@ final class TrackedCategoryReader implements CategoryReader {
   }
 
   @override
+  String standing(String name) {
+    _cache.noteReads(_topics);
+    return _inner.standing(name);
+  }
+
+  @override
   String Function() follow(String name) {
     _cache.noteReads(_topics);
     return _inner.follow(name);

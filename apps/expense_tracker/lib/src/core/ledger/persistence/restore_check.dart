@@ -42,12 +42,7 @@ void checkRestoredBook(
   }
   final rows = staging.rows(shelf: Collection.category.name);
   final json = decodeBodies([for (final r in rows) r.body]).values;
-  final refs = CategoryRefs()
-    ..fill([
-      for (final j in json)
-        if (j case {'id': final String id, 'name': final String name})
-          (id, name),
-    ]);
+  final refs = CategoryRefs()..fill([for (final j in json) ?keptNames(j)]);
   final categories = <Category>[];
   for (final j in json) {
     if (j is! Map<String, Object?>) continue;

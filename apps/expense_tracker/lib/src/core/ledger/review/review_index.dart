@@ -270,7 +270,7 @@ final class ReviewIndex implements EntryFollower, ReviewReader {
     for (final (name, _) in e.parts) {
       if (names.contains(name)) return true;
     }
-    return e.fee > 0 && names.contains(e.feeAs ?? feeCategory);
+    return e.fee > 0 && names.contains(e.feeUnder);
   }
 
   /// Reads [e], held, again with [reader]; whether what it has changed.

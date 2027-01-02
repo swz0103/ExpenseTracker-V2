@@ -41,6 +41,28 @@ void main() {
     expect(c.withId('c2').name, '午餐');
   });
 
+  test('what the app books by itself goes under the category so called, else '
+      'the one standing for it, else the name itself', () {
+    final renamed = Category('雜項', 'other', 1, standsFor: const [feeCategory]);
+    final other = Category('飲食', 'food', 1);
+    expect(standingName([other], feeCategory), '其他支出');
+    expect(standingName([other, renamed], feeCategory), '雜項');
+    expect(standingName([other, renamed], otherIncomeCategory), '其他收入');
+    expect(
+      standingName([renamed, Category(feeCategory, 'other', 1)], feeCategory),
+      '其他支出',
+    );
+  });
+
+  test('what a category stands for is kept through a copy', () {
+    expect(const Category.unknown('舊分類').standsFor, isEmpty);
+    expect(Category('雜項', 'other', 1).standsFor, isEmpty);
+    final c = Category('雜項', 'other', 1, standsFor: const [feeCategory]);
+    expect(c.withId('x').standsFor, ['其他支出']);
+    expect(c.copyWith(name: '零碎').standsFor, ['其他支出']);
+    expect(c.copyWith(standsFor: const []).standsFor, isEmpty);
+  });
+
   test('a loan\'s own latest interest decides, though another loan\'s is '
       'newer', () {
     final entries = [

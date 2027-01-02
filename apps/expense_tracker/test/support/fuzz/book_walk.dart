@@ -29,6 +29,7 @@ final class BookWalk {
     (5, _spend),
     (1, _spendAbroad),
     (1, _earn),
+    (2, _bookedByItself),
     (3, _transfer),
     (1, _share),
     (2, _refund),
@@ -180,6 +181,22 @@ final class BookWalk {
       category: _category(income: true),
     ),
   );
+
+  /// What the app books itself, under the name it always uses, whatever
+  /// the book calls that category now.
+  void _bookedByItself() {
+    final income = _r.nextInt(3) == 0;
+    _add(
+      entryOf(
+        _l.newId(),
+        _day(),
+        income ? EntryType.income : EntryType.expense,
+        1 + _r.nextInt(900),
+        'bank',
+        category: income ? otherIncomeCategory : feeCategory,
+      ),
+    );
+  }
 
   void _transfer() {
     final amount = 1 + _r.nextInt(4000);
@@ -396,20 +413,30 @@ final class BookWalk {
     _did('move ${[for (final e in some) e.id]} to $to');
   }
 
-  /// The names records are filed under by themselves stay as they are.
-  bool _fixed(Category c) => c.name == feeCategory;
+  /// A name the app books under by itself, or none of them.
+  String? _bookedName({required bool income}) => _r.nextInt(3) > 0
+      ? null
+      : _of([
+          for (final MapEntry(:key, value: of) in bookedNames.entries)
+            if (of == income) key,
+        ]);
 
   void _renameCategory() {
-    final c = _of(_l.categories.all);
-    if (_fixed(c)) return;
-    final name = '${c.name.split('~').first}~${_r.nextInt(4)}';
+    // Those the app books under by itself as often as all others.
+    final stand = [
+      for (final c in _l.categories.all)
+        if (bookedNames.containsKey(c.name) || c.standsFor.isNotEmpty) c,
+    ];
+    final c = _of(_r.nextBool() ? stand : _l.categories.all);
+    final name =
+        _bookedName(income: c.income) ??
+        '${c.name.split('~').first}~${_r.nextInt(4)}';
     _l.categoryCommands.updateCategory(c.name, c.copyWith(name: name));
     _did('rename ${c.name} to $name');
   }
 
   void _mergeCategory() {
     final from = _of(_l.categories.all), into = _of(_l.categories.all);
-    if (_fixed(from)) return;
     final merge = _l.categoryCommands.mergeCategory(from.name, into.name);
     _did(
       'merge ${from.name} into ${into.name}',
@@ -423,7 +450,7 @@ final class BookWalk {
       for (final c in _l.categories.forEntries(income: false))
         if (c.parent == null) c.name,
     ];
-    final name = '新${_r.nextInt(99)}';
+    final name = _bookedName(income: false) ?? '新${_r.nextInt(99)}';
     final parent = _r.nextBool() ? _of(tops) : null;
     _l.categoryCommands.addCategory(
       Category(name, 'food', 0xFF999999, parent: parent),
@@ -607,6 +634,7 @@ final class BookWalk {
         ('imported', _category()),
         ('cash', '匯入'),
         ('cash', _category()),
+        ('cash', feeCategory),
       ])
         entryOf(
           _l.newId(),
@@ -623,7 +651,10 @@ final class BookWalk {
       _l.entryCommands.addAll(
         entries,
         accounts: const [Account('imported', '匯入戶', AccountKind.cash, 0)],
-        categories: [Category('匯入', 'food', 0xFF999999)],
+        categories: [
+          Category('匯入', 'food', 0xFF999999),
+          if (_r.nextBool()) Category(feeCategory, 'other', 0xFF999999),
+        ],
         marking: marked,
       ),
     );

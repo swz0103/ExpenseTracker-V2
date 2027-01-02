@@ -64,6 +64,14 @@ void main() {
     expect(guessCategory(null, () => both, '某店', '咖啡'), '飲食日常');
   });
 
+  test('a merchant nothing tells of goes to the one standing for 其他支出', () {
+    final renamed = Category('雜項', 'other', 0, standsFor: const ['其他支出']);
+    final food = Category('飲食日常', 'food', 0);
+    expect(guessCategory(null, () => [food, renamed], '某間小店', ''), '雜項');
+    final both = [renamed, Category('其他支出', 'other', 0)];
+    expect(guessCategory(null, () => both, '某間小店', ''), '其他支出');
+  });
+
   test('an invoice is in the book once its number is in a note', () {
     final day = DateTime.utc(2026, 10, 3);
     expect(invoiceRecorded(monthOf([]), day, 'AB12345678'), isFalse);

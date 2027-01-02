@@ -12,6 +12,7 @@ import '../services/entry_query_service.dart';
 import '../services/entry_validator.dart';
 import 'command_context.dart';
 import 'entry_bookkeeping.dart';
+import 'fee_filing.dart';
 import 'held_notices.dart';
 import 'undo.dart';
 
@@ -48,6 +49,7 @@ final class EntryBulkEdits {
   final TrashRepository _trash;
   final EntryQueryService _entryQueries;
   final EntryValidator _validator;
+  late final _fees = FeeFiling(_entries, _trash, _categories);
 
   /// Puts the spending or income among [entries] under [name], and the
   /// refunds of that spending with it. Splits, refunds, entries of
@@ -255,7 +257,8 @@ final class EntryBulkEdits {
   /// Takes away those of [accounts] and [categories] that nothing in the
   /// book names: no entry, kept or in the trash, its fee's category too,
   /// no recurring item, no budget and no category left under one. A
-  /// category given another name since is the person's, and stays.
+  /// category given another name since is the person's, and stays; so does
+  /// one standing for a name ([Category.standsFor]), merged into since.
   void dropUnnamed(List<Account> accounts, List<Category> categories) {
     if (accounts.isEmpty && categories.isEmpty) return;
     final named = <String>{};
@@ -290,9 +293,9 @@ final class EntryBulkEdits {
     for (var again = true; again;) {
       again = false;
       for (final c in _categories.all) {
-        if (unused[c.id] != c.name) continue;
+        if (unused[c.id] != c.name || c.standsFor.isNotEmpty) continue;
         if (_categories.all.any((o) => o.parent == c.name)) continue;
-        _categories.removeMerged(c.name);
+        _fees.across(() => _categories.removeMerged(c.name));
         dropped.add((Collection.category, c.id));
         again = true;
       }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_import_export/src/calc/file_categories.dart';
 
@@ -25,6 +26,34 @@ void main() {
   test('a name of the other side goes to the side\'s 其他', () {
     expect(income('飲食日常'), otherIncomeCategory);
     expect(spending('薪資收入'), feeCategory);
+  });
+
+  group('in a book that calls its 其他支出 and 其他收入 otherwise', () {
+    final renamed = [
+      Category('飲食日常', 'food', 1),
+      Category('雜項', 'other', 1, standsFor: const ['其他支出']),
+      Category('外快', 'income', 1, income: true, standsFor: const ['其他收入']),
+    ];
+
+    test('no name, one of the other side, and the old name itself go to the '
+        'one standing for it', () {
+      final categories = FileCategories(FakeBook(categories: renamed));
+      for (final name in ['', '外快', '其他支出', '其他收入']) {
+        expect(categories.named(name, income: false), '雜項', reason: name);
+      }
+      for (final name in ['', '雜項', '其他支出', '其他收入']) {
+        expect(categories.named(name, income: true), '外快', reason: name);
+      }
+      expect(categories.made, isEmpty);
+    });
+
+    test('one so called again is that one', () {
+      final categories = FileCategories(
+        FakeBook(categories: [...renamed, Category('其他支出', 'other', 1)]),
+      );
+      expect(categories.named('其他支出', income: false), '其他支出');
+      expect(categories.named('', income: false), '其他支出');
+    });
   });
 
   test('a name the book keeps for itself is not made a category', () {

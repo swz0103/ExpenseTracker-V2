@@ -4,7 +4,7 @@
 
 ## 做什麼
 
-- `Entry`（一筆紀錄）、`EntryType`、`AccountKind` 與帳本固定的分類名稱（轉帳、投資、股息收入、其他支出）。
+- `Entry`（一筆紀錄）、`EntryType`、`AccountKind` 與帳本固定的分類名稱（轉帳、投資、股息收入、其他支出）；App 自己會記的名稱 `bookedNames`，與把它們歸到代替分類的 `Entry.filed`。
 - 帳本保存的預算與定期項目（`Budget`、`BudgetStep`、總預算與投資買進的名稱 `allSpending`、`allInvesting`；`Recurring`、`RepeatUnit`）與預算讀帳本的窄介面 `BudgetSpending`：App 的帳本保存與寫入，預算、定期模組讀它們算數字，所以 App 的 core 不必 import 模組。
 - 寫入規則，全部是純函式：輸入紀錄本身和少數事實（帳戶的種類與幣別、帳戶在不在、持股、可退金額、扣款後餘額），輸出問題清單。
 - 問題分兩種嚴重度：`error` 拒絕寫入；`warning` 儲存前提醒、仍可儲存（目前只有「買股票後扣款帳戶餘額為負」）。

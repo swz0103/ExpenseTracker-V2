@@ -110,6 +110,7 @@ void main() {
       archived: true,
       place: 1,
       outsideBudget: true,
+      standsFor: const ['股息收入'],
     );
     allKnown('category', categoryToJson(child));
     allKnown('category', categoryToJson(child, refs));

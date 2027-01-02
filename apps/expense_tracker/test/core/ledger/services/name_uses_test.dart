@@ -54,4 +54,21 @@ void main() {
     expect(usesOf(all, items, tag: '旅行'), (entries: 2, recurring: 0));
     expect(usesOf(all, items, tag: '沒用過'), (entries: 0, recurring: 0));
   });
+
+  test('a fee with no category of its own is on the one it goes under', () {
+    final fee = Entry(
+      id: 'f',
+      date: DateTime.utc(2026, 10, 2),
+      type: EntryType.transfer,
+      amount: 300,
+      account: 'bank',
+      to: 'cash',
+      category: transferCategory,
+      fee: 15,
+    );
+    final there = fee.filed((name) => '雜項');
+    expect(usesOf([fee], const [], category: '其他支出').entries, 1);
+    expect(usesOf([there], const [], category: '雜項').entries, 1);
+    expect(usesOf([there], const [], category: '其他支出').entries, 0);
+  });
 }

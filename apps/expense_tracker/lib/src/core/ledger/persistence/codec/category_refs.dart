@@ -1,12 +1,33 @@
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_accounts/model/category.dart';
 
+/// What a category's row says it goes by: its id, its name and the names
+/// it stands for ([Category.standsFor]).
+typedef KeptNames = (String id, String name, List<String> standsFor);
+
+/// The [KeptNames] of [json], a category's record as kept, as read before
+/// any category is built; null for one with no id or name.
+KeptNames? keptNames(Object? json) => switch (json) {
+  {'id': final String id, 'name': final String name} => (
+    id,
+    name,
+    switch (json['standsFor']) {
+      final List<Object?> names => [...names.whereType<String>()],
+      _ => const [],
+    },
+  ),
+  _ => null,
+};
+
 /// Which category an id stands for. Records are kept under a category's id,
 /// which never changes, and shown under its name, which can: so a category
 /// renamed is one row written, not every entry that carries it.
 ///
-/// A name no category has (an entry that still carries one since deleted)
-/// has no id and is kept as the name it is.
+/// A name no category has is that of the one standing for it, when one
+/// does ([Category.standsFor]): what an app before the field booked under
+/// 其他支出 while the book called its own otherwise. Any other (an entry
+/// that still carries one since deleted) has no id and is kept as the
+/// name it is.
 final class CategoryRefs {
   CategoryRefs([Iterable<Category> categories = const []]) {
     categories.forEach(set);
@@ -15,12 +36,35 @@ final class CategoryRefs {
   final _names = <String, String>{};
   final _ids = <String, String>{};
 
-  /// The id of the category named [name]; null when there is none. An id
-  /// [nameOf] gave back in place of a name is that id still: a record
+  /// The id of the category standing for each name one does.
+  final _standing = <String, String>{};
+
+  /// The id of the category named [name], else of the one standing for
+  /// it; null when there is neither. An id [nameOf] gave back in place of
+  /// a name is that id still: a record
   /// written again while its category's row is set aside (a later
   /// version's) goes on naming it, and is under it once it can be read.
-  String? idOf(String name) =>
-      _ids[name] ?? (PublicId.isOne(name) ? name : null);
+  String? idOf(String name) => _ids[name] ?? _standing[name] ?? _idIn(name);
+
+  /// The id of the category named [name] itself, not of one standing for
+  /// it: for what the person set on a name, a budget or what a category
+  /// sits under.
+  String? idNamed(String name) => _ids[name] ?? _idIn(name);
+
+  /// [name] when it is an id, as [nameOf] gives one back.
+  static String? _idIn(String name) => PublicId.isOne(name) ? name : null;
+
+  /// The id of the category standing for [name], though another may be
+  /// called so; null when none does.
+  String? standingFor(String name) => _standing[name];
+
+  /// The name what is kept under [name] shows under: that of the category
+  /// standing for it while none has it, else [name] itself.
+  String standing(String name) =>
+      _ids.containsKey(name) ? name : _names[_standing[name]] ?? name;
+
+  /// Whether any category stands for a name besides its own.
+  bool get anyStanding => _standing.isNotEmpty;
 
   /// The name of the category with [id]; the id itself when there is none,
   /// so what cannot be placed is still shown.
@@ -32,16 +76,24 @@ final class CategoryRefs {
     if (old != null) _ids.remove(old);
     _names[category.id] = category.name;
     _ids[category.name] = category.id;
+    _standing.removeWhere((_, id) => id == category.id);
+    for (final name in category.standsFor) {
+      _standing[name] = category.id;
+    }
   }
 
-  /// Starts again from [pairs] of an id and the name it stands for, as read
-  /// from the stored rows, before any category is built.
-  void fill(Iterable<(String, String)> pairs) {
+  /// Starts again from what each category goes by, as read from the
+  /// stored rows, before any category is built.
+  void fill(Iterable<KeptNames> kept) {
     _names.clear();
     _ids.clear();
-    for (final (id, name) in pairs) {
+    _standing.clear();
+    for (final (id, name, standsFor) in kept) {
       _names[id] = name;
       _ids[name] = id;
+      for (final other in standsFor) {
+        _standing[other] = id;
+      }
     }
   }
 
@@ -49,6 +101,7 @@ final class CategoryRefs {
   void remove(String id) {
     final name = _names.remove(id);
     if (name != null) _ids.remove(name);
+    _standing.removeWhere((_, of) => of == id);
   }
 }
 

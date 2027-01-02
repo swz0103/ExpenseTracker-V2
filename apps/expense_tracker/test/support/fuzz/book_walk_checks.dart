@@ -89,6 +89,7 @@ int _balanceOf(Ledger l, Account a) {
 }
 
 List<String> _wrongIn(Ledger l, DateTime month) {
+  final plainFees = standingName(l.categories.all, feeCategory);
   var income = 0, spent = 0;
   final under = <String, int>{};
   void spend(String category, int amount) {
@@ -116,7 +117,7 @@ List<String> _wrongIn(Ledger l, DateTime month) {
       case EntryType.dividend:
         income += e.amount - e.tax;
       case EntryType.transfer when e.fee > 0:
-        spend(e.feeAs ?? feeCategory, e.fee);
+        spend(e.feeAs ?? plainFees, e.fee);
       case _:
     }
   }
@@ -149,7 +150,9 @@ List<String> namedAndGone(Ledger l) {
     for (final id in [e.account, ?e.to])
       if (!l.accounts.contains(id)) 'account $id of ${e.id}',
     for (final name in [
-      if (e.type == EntryType.expense || e.type == EntryType.income) ...[
+      if (e.type == EntryType.expense ||
+          e.type == EntryType.income ||
+          e.type == EntryType.dividend) ...[
         e.category,
         for (final (name, _) in e.parts) name,
       ],

@@ -11,6 +11,7 @@ import 'package:ledger_entries/rules.dart'
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../portfolio.dart' show OversoldTrade;
+import '../repositories/category_repository.dart';
 import '../repositories/entry_repository.dart';
 import '../repositories/holding_repository.dart';
 import '../repositories/recurring_repository.dart';
@@ -34,6 +35,7 @@ final class EntryBookkeeping {
     required this._holdings,
     required this._recurring,
     required this._trash,
+    required this._categories,
     required this._recurringService,
     required this._validator,
     required this._entryQueries,
@@ -45,21 +47,27 @@ final class EntryBookkeeping {
   final HoldingRepository _holdings;
   final RecurringRepository _recurring;
   final TrashRepository _trash;
+  final CategoryRepository _categories;
   final RecurringService _recurringService;
   final EntryValidator _validator;
   final EntryQueryService _entryQueries;
 
   /// [entries] as the book keeps them: a transfer with no category under
   /// [transferCategory], by the one rule the book is read with
-  /// ([keptCategory]).
-  static List<Entry> kept(List<Entry> entries) => [
-    for (final e in entries)
-      if (keptCategory(e.type, e.category) case final name
-          when name != e.category)
-        e.withCategory(name)
-      else
-        e,
-  ];
+  /// ([keptCategory]); and what the app books by itself under the category
+  /// standing for its name ([CategoryReader.standing]) among those the book
+  /// has and is [adding] with them.
+  List<Entry> kept(List<Entry> entries, {List<Category> adding = const []}) {
+    String standing(String name) =>
+        adding.any((c) => c.name == name) ? name : _categories.standing(name);
+    return [
+      for (final e in entries)
+        switch (keptCategory(e.type, e.category)) {
+          final name when name != e.category => e.withCategory(name),
+          _ => e,
+        }.filed(standing),
+    ];
+  }
 
   /// [entries] with the refunds of each spending among them that the
   /// change carries along (`EntryQueryService.refundsAfter`): its

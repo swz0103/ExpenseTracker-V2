@@ -16,7 +16,9 @@ NameUses usesOf(
   bool on(Entry e) =>
       category != null &&
           (e.category == category ||
-              e.feeAs == category ||
+              e.fee > 0 &&
+                  e.type == EntryType.transfer &&
+                  e.feeUnder == category ||
               e.parts.any((part) => part.$1 == category)) ||
       merchant != null && e.merchant == merchant ||
       tag != null && e.tags.contains(tag);

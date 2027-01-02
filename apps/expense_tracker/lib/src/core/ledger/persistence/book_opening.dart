@@ -96,8 +96,8 @@ final class DecodedBook {
   /// What each record (`shelf/id`) names by name ([namesToIds]).
   final Map<String, Set<String>> namesOf;
 
-  /// Each category's id and name, as kept: what they stand for first.
-  final List<(String, String)> categoryNames;
+  /// What each category goes by, as kept.
+  final List<KeptNames> categoryNames;
 
   /// Where each of [entries] stands in the order written, beside it (its
   /// row's place): for the screens' book, which takes the entries in that
@@ -158,8 +158,8 @@ DecodedBook decodeBook(
   );
   // One copy of what entries repeat, for the whole book.
   final same = SameValues();
-  // What each category id stands for first: a category's parent and every
-  // other record name theirs through it.
+  // What each category goes by first: a category's parent and every other
+  // record name theirs through it.
   final categoryNames = reader.categoryNames();
   final refs = CategoryRefs()..fill(categoryNames);
   final categories = reader.withoutLoops(
@@ -311,15 +311,11 @@ final class _RecordReader {
   final namesOf = <String, Set<String>>{};
   final _collected = <String>{};
 
-  /// Each category's id and name, as kept.
-  List<(String, String)> categoryNames() => [
+  /// What each category goes by, as kept.
+  List<KeptNames> categoryNames() => [
     for (final (i, row)
         in (_shelves[Collection.category.name] ?? const []).indexed)
-      if (_json[Collection.category]!(i, row) case {
-        'id': final String id,
-        'name': final String name,
-      })
-        (id, name),
+      ?keptNames(_json[Collection.category]!(i, row)),
   ];
 
   String? _collect(String name) {

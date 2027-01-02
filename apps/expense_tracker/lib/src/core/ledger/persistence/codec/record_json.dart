@@ -193,10 +193,11 @@ Map<String, Object?> categoryToJson(Category c, [CategoryRefs? refs]) => {
   'icon': c.icon,
   'color': c.color,
   if (c.income) 'income': true,
-  ..._ref('parent', c.parent, refs),
+  ..._ref('parent', c.parent, refs?.idNamed),
   if (c.archived) 'archived': true,
   'place': ?c.place,
   if (c.outsideBudget) 'outsideBudget': true,
+  if (c.standsFor.isNotEmpty) 'standsFor': c.standsFor,
 };
 
 /// The category [categoryToJson] wrote; one kept before ids has none, and
@@ -213,6 +214,10 @@ Category categoryFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
         archived: json['archived'] == true,
         place: intOrNone(json['place']),
         outsideBudget: json['outsideBudget'] == true,
+        standsFor: switch (listOrNone(json, 'standsFor')) {
+          null => const [],
+          final names => [for (final name in names) wordsOf(name)],
+        },
       ),
     );
 
@@ -225,7 +230,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'type': e.type.name,
   'amount': e.amount,
   'account': e.account,
-  if (e.category.isNotEmpty) ..._ref('category', e.category, refs),
+  if (e.category.isNotEmpty) ..._ref('category', e.category, refs?.idOf),
   if (e.note.isNotEmpty) 'note': e.note,
   'to': ?e.to,
   'holding': ?e.holding,
@@ -236,10 +241,13 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   if (e.parts.isNotEmpty)
     'parts': [
       for (final (name, amount) in e.parts)
-        {..._ref('name', name, refs, idKey: 'categoryId'), 'amount': amount},
+        {
+          ..._ref('name', name, refs?.idOf, idKey: 'categoryId'),
+          'amount': amount,
+        },
     ],
   if (e.fee != 0) 'fee': e.fee,
-  if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs),
+  if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs?.idOf),
   'loanPeriod': ?e.loanPeriod,
   if (e.tax != 0) 'tax': e.tax,
   'refundOf': ?e.refundOf,
@@ -272,12 +280,23 @@ Entry entryFromJsonBy(
 /// values entries repeat (accounts, categories kept by name, merchants,
 /// stocks, tags, short notes, days) are
 /// shared with the entries read before through it ([SameValues]), as the
-/// book opens.
+/// book opens. What it names by a name another category stands for is
+/// under that one ([Entry.filed]).
 Entry entryFromJson(
   Map<String, Object?> json, [
   CategoryRefs? refs,
   SameValues? same,
-]) => readRecord(
+]) {
+  final entry = _entryNamed(json, refs, same);
+  return refs != null && refs.anyStanding ? entry.filed(refs.standing) : entry;
+}
+
+/// The entry of [json], under the names it is kept under.
+Entry _entryNamed(
+  Map<String, Object?> json,
+  CategoryRefs? refs,
+  SameValues? same,
+) => readRecord(
   () => Entry(
     id: needWords(json, 'id'),
     date: switch (needWords(json, 'date')) {
@@ -352,6 +371,29 @@ Entry entryFromJson(
   ),
 );
 
+/// [json], an entry or a deleted one as kept in [collection], with the
+/// mark of a reconciliation told by its shape alone
+/// ([Entry.isReconciliationByShape]): it is to be named under another
+/// category, and the shape would no longer tell it. Any other as it is.
+Map<String, Object?> adjustmentMarked(
+  String collection,
+  Map<String, Object?> json,
+) {
+  Map<String, Object?> marked(Map<String, Object?> entry) =>
+      entry['mark'] == null &&
+          _entryNamed(entry, null, null).isReconciliationByShape
+      ? {...entry, 'mark': EntryMark.reconciliation.name}
+      : entry;
+  return switch (json['entry']) {
+    _ when collection == 'entry' => marked(json),
+    final Map<String, Object?> entry when collection == 'trash' => {
+      ...json,
+      'entry': marked(entry),
+    },
+    _ => json,
+  };
+}
+
 /// Each entry mark by its name, looked up once (not a map made for each
 /// entry read).
 final _marks = EntryMark.values.asNameMap();
@@ -374,7 +416,7 @@ String? _sameOrNone(SameValues? same, String? text) =>
 const storedBudgetWarning = 80;
 
 Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
-  ..._ref('category', b.category, refs),
+  ..._ref('category', b.category, refs?.idNamed),
   'limit': b.limit,
   if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
@@ -423,7 +465,7 @@ Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
   'amount': r.amount,
   'day': r.day,
   'account': r.account,
-  ..._ref('category', r.category, refs),
+  ..._ref('category', r.category, refs?.idOf),
   if (!r.active) 'active': false,
   if (r.unit != RepeatUnit.month) 'unit': r.unit.name,
   if (r.every != 1) 'every': r.every,
@@ -452,7 +494,9 @@ Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
         amount: intOf(json['amount']),
         day: intOf(json['day']),
         account: needWords(json, 'account'),
-        category: _refName(json, 'category', refs)!,
+        category: switch (_refName(json, 'category', refs)!) {
+          final name => refs?.standing(name) ?? name,
+        },
         active: json['active'] != false,
         unit: RepeatUnit.values.byName(wordsOrNone(json, 'unit') ?? 'month'),
         every: intOrNone(json['every']) ?? 1,
@@ -538,15 +582,15 @@ Trashed trashedFromJson(
 );
 
 /// A category named [name] as it is kept under [key]: by its id, under
-/// `${key}Id` (or [idKey]), when [refs] knows it, else by the name.
+/// `${key}Id` (or [idKey]), when [idOf] knows it, else by the name.
 Map<String, Object?> _ref(
   String key,
   String? name,
-  CategoryRefs? refs, {
+  String? Function(String name)? idOf, {
   String? idKey,
 }) {
   if (name == null) return const {};
-  final id = refs?.idOf(name);
+  final id = idOf?.call(name);
   return id == null ? {key: name} : {idKey ?? '${key}Id': id};
 }
 

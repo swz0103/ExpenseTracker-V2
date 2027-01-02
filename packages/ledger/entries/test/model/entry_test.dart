@@ -240,6 +240,83 @@ void main() {
     expect(plain.withCategory('x', from: interestCategory).feeAs, isNull);
   });
 
+  group('what the app books by itself', () {
+    String renamed(String name) => switch (name) {
+      '其他支出' => '雜項',
+      '其他收入' => '外快',
+      _ => name,
+    };
+    Entry of(
+      EntryType type,
+      String category, {
+      int fee = 0,
+      String? feeAs,
+      List<(String, int)> parts = const [],
+      String note = '',
+    }) => Entry(
+      id: 'e',
+      date: DateTime.utc(2026, 9),
+      type: type,
+      amount: 500,
+      account: 'bank',
+      to: type == EntryType.transfer ? 'cash' : null,
+      category: category,
+      fee: fee,
+      feeAs: feeAs,
+      parts: parts,
+      note: note,
+    );
+
+    test('goes under the category standing for its name', () {
+      expect(of(EntryType.expense, '其他支出').filed(renamed).category, '雜項');
+      expect(of(EntryType.income, '其他收入').filed(renamed).category, '外快');
+      final split = of(
+        EntryType.expense,
+        '其他支出',
+        parts: const [('其他支出', 200), ('飲食', 300)],
+      ).filed(renamed);
+      expect(split.parts, [('雜項', 200), ('飲食', 300)]);
+      final interest = of(EntryType.transfer, '轉帳', fee: 9, feeAs: '其他支出');
+      expect(interest.filed(renamed).feeAs, '雜項');
+    });
+
+    test('is the same entry when none stands for it, or it names another', () {
+      for (final e in [
+        of(EntryType.dividend, '股息收入'),
+        of(EntryType.expense, '飲食'),
+        of(EntryType.transfer, '轉帳'),
+        of(EntryType.transfer, '轉帳', fee: 9, feeAs: '利息'),
+      ]) {
+        expect(e.filed(renamed), same(e));
+      }
+      final e = of(EntryType.transfer, '轉帳', fee: 15);
+      expect(e.filed((name) => name), same(e));
+    });
+
+    test('a fee with no category of its own counts there, and is not given '
+        'one', () {
+      final e = of(EntryType.transfer, '轉帳', fee: 15);
+      expect(e.feeUnder, '其他支出');
+      expect(e.spendingParts, [('其他支出', 15)]);
+      final there = e.filed(renamed);
+      expect((there.feeUnder, there.feeAs), ('雜項', null));
+      expect(there.spendingParts, [('雜項', 15)]);
+      expect(there.filed(renamed), same(there));
+      // Through a change of anything else, and back once one is so called.
+      expect(there.withAccount('cash').feeUnder, '雜項');
+      expect(there.withCategory('餐費', from: '飲食').feeUnder, '雜項');
+      expect(there.filed((name) => name).feeUnder, '其他支出');
+      final interest = of(EntryType.transfer, '轉帳', fee: 9, feeAs: '利息');
+      expect(interest.feeUnder, '利息');
+    });
+
+    test('an adjustment told by its shape stays one under another name', () {
+      final e = of(EntryType.expense, '其他支出', note: '對帳調整').filed(renamed);
+      expect((e.category, e.mark), ('雜項', EntryMark.reconciliation));
+      expect(e.spending, 0);
+    });
+  });
+
   test('a repayment keeps the period it pays through every change', () {
     final pay = TransferDrafts(
       main: 'bank',

@@ -52,6 +52,7 @@ const recordFields = <String, Set<String>>{
     'archived',
     'place',
     'outsideBudget',
+    'standsFor',
   },
   'entry': {
     'id',
