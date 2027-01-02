@@ -37,14 +37,14 @@ void main() {
       readRatesNow(reply, now: noon, maximumAge: const Duration(days: 4));
   UtcInstant at(String text) => UtcInstant(DateTime.parse(text));
 
-  test('each is turned into NT\$ through the dollar, as of the later of the '
-      'two trades', () {
+  test('each is turned into NT\$ through the dollar, as of the earlier of '
+      'the two trades: no newer than the older of what it is made of', () {
     final rates = read(pairs());
     expect(rates.keys, {'USD', 'JPY', 'PLN'});
     expect(rates['USD'], (worth: 33.114, at: at('2026-12-31T23:18:56Z')));
     // 33.114 / 162.55 = 0.2037157..., 33.114 / 4.203 = 7.878658...
-    expect(rates['JPY'], (worth: 0.203716, at: at('2027-01-01T06:06:31Z')));
-    expect(rates['PLN'], (worth: 7.87866, at: at('2026-12-31T23:18:56Z')));
+    expect(rates['JPY'], (worth: 0.203716, at: at('2026-12-31T23:18:56Z')));
+    expect(rates['PLN'], (worth: 7.87866, at: at('2026-12-31T23:09:59Z')));
   });
 
   test('one old, ahead of its time or that does not read is left out '

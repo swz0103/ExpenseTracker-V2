@@ -174,7 +174,7 @@ final class MarketDataGateway {
 
   /// The rates of the moment (全球即時匯率), as RTER gathers them from banks
   /// and markets: every currency at once, the same request from everyone.
-  /// Open to any program that names it (CC BY-SA).
+  /// Open to any program that names it (CC BY-SA 3.0 Taiwan).
   static final nowUri = Uri.https('tw.rter.info', '/capi.php');
 
   /// TAIFEX's rates of each day of the month (每日外幣參考匯率), read when

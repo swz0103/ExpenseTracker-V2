@@ -113,6 +113,21 @@ void main() {
     expect(PrivacyWords.policyUrl, endsWith('docs/privacy.md'));
   });
 
+  test('the rates of the moment are credited with their licence, where it '
+      'is, and what was changed', () {
+    final credit = PrivacyItem.prices.told.singleWhere(
+      (line) => line.contains('即匯站'),
+    );
+    for (final word in [
+      'tw.rter.info',
+      'CC BY-SA 3.0 台灣',
+      'creativecommons.org/licenses/by-sa/3.0/tw',
+      '換算成新台幣',
+    ]) {
+      expect(credit, contains(word));
+    }
+  });
+
   test('the summary says a code is sent on its own '
       'when the lists lack its close, not only from its chart', () {
     final market = PrivacyItem.prices.told.join();
