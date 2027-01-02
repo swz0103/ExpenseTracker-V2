@@ -482,13 +482,12 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   bool get hasBackupPassphrase => _vault.keys.keyring.hasPassphrase;
 
   @override
-  Future<void> setBackupPassphrase(String passphrase) => _said(
-    () async => _vault.updateKeys(await _vault.keys.setPassphrase(passphrase)),
-  );
+  Future<void> setBackupPassphrase(String passphrase) =>
+      _said(() => _vault.changeKeys((keys) => keys.setPassphrase(passphrase)));
 
   @override
   Future<void> removeBackupPassphrase() =>
-      _vault.updateKeys(_vault.keys.removePassphrase());
+      _vault.changeKeys((keys) async => keys.removePassphrase());
 
   /// Keeps what the screens still have to write, then replaces every key;
   /// the app opens the ledger afresh on the new ones and shows the new
@@ -509,8 +508,10 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
 
   @override
   Future<void> changePassword(String current, String next) => _said(() async {
-    await _startup.codec.unlockWithPassword(_vault.keys.keyring, current);
-    await _vault.updateKeys(await _vault.keys.changePassword(next));
+    await _vault.changeKeys((keys) async {
+      await _startup.codec.unlockWithPassword(keys.keyring, current);
+      return keys.changePassword(next);
+    });
     keysChanged.changed();
   });
 

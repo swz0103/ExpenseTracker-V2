@@ -90,10 +90,8 @@ final class DeviceEnrolment {
   Future<bool> enrol(OpenVault open) async {
     final device = this.device;
     if (device == null) throw StateError('No device key.');
-    final known = open.keys.keyring.deviceIds.contains(device.id);
     try {
-      final current = known ? open.keys.removeDevice(device.id) : open.keys;
-      await open.updateKeys(await current.addDevice(device.id, device.wrapper));
+      await _add(open, device);
     } on Object catch (error) {
       if (declined(error) || interrupted(error)) return false;
       rethrow;
@@ -103,6 +101,21 @@ final class DeviceEnrolment {
     return true;
   }
 
+  /// Makes the key of [device] one of [open], in place of an older one of
+  /// it. The phone asks the person first, which no other change of the keys
+  /// waits for; then only the new key goes into the keys as they are by
+  /// then.
+  static Future<void> _add(OpenVault open, DeviceUnlock device) async {
+    final DeviceUnlock(:id, :wrapper) = device;
+    final asked = await _without(device, open.keys).addDevice(id, wrapper);
+    await open.changeKeys((keys) async => keys.takeDevice(id, asked));
+  }
+
+  static UnlockedKeyring _without(DeviceUnlock device, UnlockedKeyring keys) =>
+      keys.keyring.deviceIds.contains(device.id)
+      ? keys.removeDevice(device.id)
+      : keys;
+
   /// Turns the fingerprint off: its key no longer opens [open], and a
   /// password unlock does not ask to enrol it again until it is turned on
   /// in settings. False when this phone has no fingerprint key.
@@ -110,9 +123,7 @@ final class DeviceEnrolment {
     final device = this.device;
     if (device == null) return false;
     await _noDevice.writeAsString('', flush: true);
-    if (open.keys.keyring.deviceIds.contains(device.id)) {
-      await open.updateKeys(open.keys.removeDevice(device.id));
-    }
+    await open.changeKeys((keys) async => _without(device, keys));
     _reEnrol = false;
     return true;
   }
@@ -127,9 +138,7 @@ final class DeviceEnrolment {
     if (known && !_reEnrol) return;
     if (!_reEnrol && _noDevice.existsSync()) return;
     try {
-      final current = known ? open.keys.removeDevice(device.id) : open.keys;
-      final keys = await current.addDevice(device.id, device.wrapper);
-      await open.updateKeys(keys);
+      await _add(open, device);
       _reEnrol = false;
     } on Object catch (error, stack) {
       // Only turning the prompt down stops it, and that is the person's

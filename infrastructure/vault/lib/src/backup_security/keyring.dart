@@ -838,6 +838,24 @@ final class UnlockedKeyring {
     return _next(keyring._copyWith(devices: [...keyring._devices, slot]));
   }
 
+  /// Takes the slot [from] has for [deviceId], in place of any here:
+  /// [from] is this keyring with that device added ([addDevice]), which
+  /// asks the person, while this one may have been changed meanwhile.
+  UnlockedKeyring takeDevice(String deviceId, UnlockedKeyring from) {
+    final slot = from.keyring._devices.where((slot) => slot.id == deviceId);
+    final others = [
+      for (final slot in keyring._devices)
+        if (slot.id != deviceId) slot,
+    ];
+    if (slot.isEmpty ||
+        others.length >= _maxDevices ||
+        from.keyring.id != keyring.id ||
+        base64.encode(from._master) != base64.encode(_master)) {
+      throw const KeyringException(KeyringError.unknownDevice);
+    }
+    return _next(keyring._copyWith(devices: [...others, slot.single]));
+  }
+
   UnlockedKeyring removeDevice(String deviceId) {
     if (!keyring.deviceIds.contains(deviceId)) {
       throw const KeyringException(KeyringError.unknownDevice);

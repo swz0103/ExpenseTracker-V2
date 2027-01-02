@@ -396,7 +396,7 @@ final class Startup extends ChangeNotifier {
   /// recovery code opened it. It is held to the password policy.
   Future<void> setNewPassword(String next) async {
     final open = (_state as Ready).vault;
-    await open.updateKeys(await open.keys.changePassword(next));
+    await open.changeKeys((keys) => keys.changePassword(next));
     await forgetQuickKey();
     _belowRule = false;
     _newPassword = false;
@@ -410,7 +410,7 @@ final class Startup extends ChangeNotifier {
     final secret = QuickKey.newSecret();
     await _quick.keepOnce(
       secret,
-      () async => open.updateKeys(await open.keys.changePassword(secret)),
+      () => open.changeKeys((keys) => keys.changePassword(secret)),
     );
     _belowRule = false;
     _newPassword = false;

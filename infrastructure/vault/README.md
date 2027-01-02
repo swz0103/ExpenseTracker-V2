@@ -27,6 +27,7 @@
 `keyring.json` 與 `ledger.db` 放在一起。
 
 - 救援碼只在產生時回傳一次，不寫成檔案。
+- 改金鑰一件做完才做下一件（`LedgerVault.keyChanges`），後一件從前一件的結果改起；讀寫 keyring 與換帳本的檔案也一次一件。
 - keyring 先寫成 `.new` 再改名覆蓋，並把資料夾也寫進磁碟，斷電後留下的不是舊的就是新的。
 - **還原**（`restore`）：先寫到暫存資料庫並通過完整性檢查，照片寫到 `files.restore/`；再寫好新的 `keyring.json.new`、換上資料庫、換入照片，最後才把 keyring 改名就位。
 - **下次打開時**（`_settle`）依留下的檔案收尾。任何一步之間當機，都開得回一本完整、照片也屬於它的帳本。
@@ -59,5 +60,5 @@
 | 入口 | 內容 |
 | --- | --- |
 | `backup_security.dart` | keyring、`PasswordKdf`、`PasswordPolicy`、救援碼、`DeviceKeyWrapper` |
-| `ledger_vault.dart` | 建立、解鎖、`restore`、`resetKeys`、`OpenVault.updateKeys` |
+| `ledger_vault.dart` | 建立、解鎖、`restore`、`resetKeys`、`OpenVault.changeKeys`（一次改一件）、`TakeTurns` |
 | `ledger_backup.dart` | 備份的寫出、檢查與還原 |
