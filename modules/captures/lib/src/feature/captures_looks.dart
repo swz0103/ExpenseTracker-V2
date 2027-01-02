@@ -1,4 +1,5 @@
 import 'package:design/display/amount.dart';
+import 'package:design/display/shown.dart';
 import 'package:design/feedback.dart';
 import 'package:design/glyphs.dart';
 import 'package:flutter/material.dart';
@@ -116,6 +117,11 @@ final class CapturesScope {
   /// [value] spent as a screen reader says it.
   String spoken(int value) =>
       spokenAmount(value, sense: AmountSense.spending, hidden: _hidden);
+
+  /// A message that could not be read as it is written, and as a screen
+  /// reader says it: no figure of it while amounts are hidden.
+  String message(String text) => Shown(_hidden).othersWords(text);
+  String spokenMessage(String text) => Shown(_hidden).spokenOthersWords(text);
 
   /// Tells when what the pages show changes.
   Listenable get changes => Listenable.merge([

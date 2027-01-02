@@ -77,7 +77,20 @@ void main() {
 
   test('every reason is said in its own words', () {
     for (final MapEntry(key: issue, value: words) in table.entries) {
-      expect(validationMessage(issue), words, reason: '$issue');
+      expect(validationMessage(issue, figures: true), words, reason: '$issue');
+    }
+  });
+
+  test('what the book holds is told in no figure unless asked for', () {
+    for (final (issue, words) in const [
+      (NegativeBalanceAfter(-2500), '扣款後餘額為負'),
+      (ReductionExceedsHolding(1500), '減少的股數超過持股'),
+      (RefundExceedsRemaining(1200), '超過可退金額'),
+      (RefundExceedsRemaining(1200, currency: 'USD'), '超過可退金額'),
+      // How far apart what was typed is, the person's own to see.
+      (SplitTotalMismatch(1250), '拆分的金額要等於總額（差 1,250）'),
+    ]) {
+      expect(validationMessage(issue), words);
     }
   });
 

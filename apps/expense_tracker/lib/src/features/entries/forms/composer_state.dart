@@ -309,7 +309,9 @@ class ComposerState extends State<Composer>
       );
     } on LedgerProblem catch (error) {
       // Said to the person below the form, as anywhere else.
-      setState(() => shownProblem = describeProblem(error));
+      setState(
+        () => shownProblem = describeProblem(error, figures: form.figures),
+      );
       return;
     }
     _tabs.saved();

@@ -155,6 +155,8 @@ const places = <(String, List<String>)>[
   ('記一筆 轉帳', ['~記一筆', '轉帳']),
   ('記一筆 投資', ['~記一筆', '^投資']),
   ('記一筆 賣出', ['~記一筆', '^投資', '賣出']),
+  ('記一筆 賣出 填好', [..._selling, '手續費']),
+  ('記一筆 買進 超過餘額', _buying),
   ('記一筆 分割', ['~記一筆', '^投資', '股息', '配股、二代健保、備註', '分割']),
   ('記一筆 全部標的', ['~記一筆', '^投資', '@全部標的']),
   ('記一筆 展開', ['~記一筆', '商家、標籤、備註']),
@@ -164,6 +166,19 @@ const places = <(String, List<String>)>[
   ('記一筆 全部分類', ['~記一筆', '全部']),
   ('記一筆 計算機', ['~記一筆', '~金額']),
   ('定期交易 已入帳', ['更多', '定期交易', '已入帳']),
+];
+
+/// 記一筆 with 100 shares to sell at 900 each.
+const _selling = [
+  ...['~記一筆', '^投資', '賣出', '1', '0', '0'],
+  ...['成交價', '9', '0', '0'],
+];
+
+/// 記一筆 with 1,000 shares to buy at 900 each, more than the account has
+/// money for.
+const _buying = [
+  ...['~記一筆', '^投資', '1', '0', '0', '0'],
+  ...['成交價', '9', '0', '0'],
 ];
 
 /// More places, reached on [reviewLedger] with a password, a fingerprint,
@@ -198,13 +213,9 @@ List<Place> reviewPlacesOn(Ledger Function() book) => [
     Place('review: $name', (tester, look) async {
       final dir = Directory.systemTemp.createTempSync('places-');
       addTearDown(() => dir.deleteSync(recursive: true));
-      await show(
+      await showAs(
         tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
+        look,
         book: book(),
         keys: ReviewKeys(),
         calendar: CalendarSync(FakeCalendars(), dir),
@@ -224,15 +235,7 @@ List<Place> placesOn([
 ]) => [
   for (final (name, taps) in paths)
     Place(name, (tester, look) async {
-      await show(
-        tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
-        book: book?.call(),
-      );
+      await showAs(tester, look, book: book?.call());
       // Scrolled to where needed: with large text a name takes more
       // lines, and an entry further down the list lies past
       // the first screen.
@@ -374,16 +377,7 @@ PhoneBackup noFolderYet(BackupSettings settings) => PhoneBackup(
 /// 開始使用 under it, which no other book shows, as each has entries
 /// from long ago; on a phone that can back up, so all four are listed.
 final newBookPlace = Place('首頁 新帳本', (tester, look) async {
-  await show(
-    tester,
-    look.width,
-    look.text,
-    height: look.height,
-    still: look.still,
-    scaler: look.scaler,
-    book: newLedger(),
-    phone: noFolderYet,
-  );
+  await showAs(tester, look, book: newLedger(), phone: noFolderYet);
   expect(find.byType(StartSteps), findsOneWidget);
   expect(find.byType(StartSection), findsOneWidget);
 });
@@ -392,16 +386,7 @@ final newBookPlace = Place('首頁 新帳本', (tester, look) async {
 /// too (投資行情, 財務分布, 收支對照).
 Place everyBlockPlace(Ledger Function() book) =>
     Place('首頁 全部區塊', (tester, look) async {
-      await show(
-        tester,
-        look.width,
-        look.text,
-        height: look.height,
-        still: look.still,
-        scaler: look.scaler,
-        book: book(),
-        everyBlock: true,
-      );
+      await showAs(tester, look, book: book(), everyBlock: true);
     });
 
 /// 代墊與借貸's people who owe nothing now: the demo ledger's one person
@@ -417,15 +402,7 @@ final settledPlace = Place('代墊 已結清', (tester, look) async {
       amount: book.balanceService.balance('lent'),
     ),
   );
-  await show(
-    tester,
-    look.width,
-    look.text,
-    height: look.height,
-    still: look.still,
-    scaler: look.scaler,
-    book: book,
-  );
+  await showAs(tester, look, book: book);
   await go(tester, const ['更多', '代墊與借貸', '已結清 1 人'], scroll: true);
 });
 
@@ -521,6 +498,30 @@ Future<void> show(
   await tester.pumpAndSettle();
   settled?.stop();
 }
+
+/// [show] as [look] says, its book's amounts hidden when asked: how every
+/// place opens the app, so none is left out of what is checked of a look.
+Future<void> showAs(
+  WidgetTester tester,
+  Look look, {
+  Ledger? book,
+  bool everyBlock = false,
+  BackupManager? keys,
+  CalendarSync? calendar,
+  PhoneBackup Function(BackupSettings settings)? phone,
+}) => show(
+  tester,
+  look.width,
+  look.text,
+  height: look.height,
+  still: look.still,
+  scaler: look.scaler,
+  book: look.on(book ?? demoLedger()),
+  everyBlock: everyBlock,
+  keys: keys,
+  calendar: calendar,
+  phone: phone,
+);
 
 /// Goes through [taps] as a screen reader user would: each step is what
 /// a screen reader calls the thing to press, and pressing it is the

@@ -268,6 +268,7 @@ final builtPlaces = <Place>[
                 asking: [_question],
                 chosen: answered ? {_question.key: 'w2'} : const {},
                 accounts: _accounts,
+                hidden: look.hidden,
                 onChoose: (_, _) {},
               ),
             ],
@@ -310,7 +311,7 @@ final builtPlaces = <Place>[
               ListenableBuilder(
                 listenable: preferences.watch(const {ReminderTopic.reminders}),
                 builder: (context, _) => RemindersSection(
-                  ledger: reviewLedger(),
+                  ledger: look.on(reviewLedger()),
                   notifier: Notifier(ReviewPhone(status), preferences),
                   calendar: CalendarSync(FakeCalendars(), dir),
                   onBudgets: () {},

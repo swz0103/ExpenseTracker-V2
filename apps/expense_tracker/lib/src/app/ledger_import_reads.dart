@@ -6,6 +6,7 @@ import '../features/import_export/model/ledger_imports.dart';
 /// What an import reads of [ledger] ([LedgerImports]): its readers,
 /// services and rules, and the entries lately deleted.
 LedgerImports importBookOf(Ledger ledger) => LedgerImports(
+  amountsHidden: ledger.amounts.hidden,
   accountReader: ledger.accounts,
   categoryReader: ledger.categories,
   entryReader: ledger.entries,

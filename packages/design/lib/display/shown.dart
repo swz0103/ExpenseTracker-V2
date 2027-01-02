@@ -27,6 +27,18 @@ extension type const Shown(bool hidden) {
   String moneyIn(int minor, String currency) =>
       orDots(amountIn(minor, currency));
 
+  /// [words] someone else wrote, such as a bank's notice that could not
+  /// be read, with dots for every figure in them while amounts are
+  /// hidden: which of them is an amount is not known.
+  String othersWords(String words) =>
+      hidden ? words.replaceAll(_figures, orDots('')) : words;
+
+  /// What a screen reader says for [othersWords]: the figures left out and
+  /// [hiddenSpoken] said once, last, never the dots.
+  String spokenOthersWords(String words) => hidden && words.contains(_figures)
+      ? '${words.replaceAll(_figures, '')}，$hiddenSpoken'
+      : words;
+
   /// What a screen reader says for [value], with its direction in words
   /// ([spokenAmount]): 正 1,200 元 for a rise by default, 金額已隱藏 while
   /// amounts are hidden.
@@ -45,3 +57,9 @@ extension type const Shown(bool hidden) {
     AmountSense sense = AmountSense.signed,
   }) => readOut(shown, value, currency: currency, sense: sense, hidden: hidden);
 }
+
+/// A figure as anyone writes it, a day and a time too: 1,234.50,
+/// 2026/10/02, 22:10; in full width, １，２００, the same.
+final _figures = RegExp(
+  r'[0-9０-９](?:[,.:/\-]?[0-9０-９]|(?<=[０-９])[，．：／－](?=[０-９]))*',
+);

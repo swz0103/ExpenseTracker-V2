@@ -273,6 +273,32 @@ void main() {
     expect((made.amount, made.shares, made.tax), (15000, 1000, 528));
   });
 
+  // One far above what they cost, one far below.
+  for (final (made, amount) in [('a gain', 9000000), ('a loss', 100)]) {
+    testWidgets('with amounts hidden, $made on a sale is dots in the colour '
+        'of neither', (tester) async {
+      ledger.amounts.toggle();
+      await open(
+        tester,
+        draft: Entry(
+          id: '',
+          date: ledger.today,
+          type: EntryType.sell,
+          amount: amount,
+          account: 'bank',
+          category: '',
+          holding: ledger.holdings.all.first.code,
+          shares: 100,
+        ),
+      );
+      await go(tester, [Words.fee]);
+      expect(find.textContaining('成本 ••••'), findsOneWidget);
+      final told = tester.widget<Text>(find.text('••••'));
+      expect(told.style!.color, AppColors.ink);
+      expect(told.semanticsLabel, '金額已隱藏');
+    });
+  }
+
   testWidgets('a capital reduction takes shares away, no more than held', (
     tester,
   ) async {

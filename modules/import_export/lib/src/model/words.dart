@@ -302,10 +302,11 @@ const importMissingHomeWords =
 
 /// A refund's worth at home written not above zero (no [left]), or
 /// larger than what of its purchase's worth is not yet given back
-/// ([left]).
-String refundHomeWords(int? left) => switch (left) {
+/// ([left]), which is told in no figure while amounts are [hidden].
+String refundHomeWords(int? left, {bool hidden = false}) => switch (left) {
   null => '「$homeAmountColumn」要大於 0',
   <= 0 => '原支出的「$homeAmountColumn」已經全部退完',
+  _ when hidden => '「$homeAmountColumn」超過原支出還可退的金額',
   _ => '「$homeAmountColumn」超過原支出還可退的 ${groupDigits(left)}',
 };
 

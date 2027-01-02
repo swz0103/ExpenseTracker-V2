@@ -29,20 +29,25 @@ class CapturesDonePage extends StatelessWidget {
       for (final s in capture.sources) sourceLabel(s.from),
     });
     final amount = entry?.amount ?? capture.amount;
+    final message = capture.text;
     return CaptureRow(
       key: ValueKey('capture:${capture.id}'),
       mark: booked
           ? (Glyph.check, AppColors.accent)
           : (Glyph.close, AppColors.muted),
       title: shop,
-      line: TextSpan(text: capture.text ?? CaptureWords.line([when, from])),
-      message: capture.text != null,
+      line: TextSpan(
+        text: message == null
+            ? CaptureWords.line([when, from])
+            : scope.message(message),
+      ),
+      message: message != null,
       spoken: CaptureWords.spokenLine([
         shop,
         if (amount > 0) scope.spoken(amount),
         when,
         booked ? StatusWords.booked : StatusWords.skipped,
-        capture.text ?? from,
+        message == null ? from : scope.spokenMessage(message),
       ]),
       amount: amount > 0 ? scope.spent(amount) : null,
       onTap: entry == null ? null : () => scope.nav.showEntry(entry),

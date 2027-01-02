@@ -168,7 +168,7 @@ final class LineEntries {
       ).home;
       if (typed != null && typed <= 0) return refundHomeWords(null);
       if (typed != null && left != null && typed > left) {
-        return refundHomeWords(left);
+        return refundHomeWords(left, hidden: book.amountsHidden);
       }
       home = typed ?? share.home ?? _atRateOf(amount, from.currency, day);
     }

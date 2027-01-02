@@ -124,6 +124,7 @@ final class InvestmentFields {
     // not worked out.
     final cost = open ? _f.saleCost : null;
     final settled = _f.settles;
+    final ledger = _f.ledger;
     return FieldsFold(
       viewing: _a.viewing,
       onToggle: () => _a.update(() => _f.more = !_f.more),
@@ -173,13 +174,17 @@ final class InvestmentFields {
               title: cost == null ? '交割' : '已實現損益',
               sub: cost == null
                   ? settlesOn(settled)
-                  : '成本 ${groupDigits(cost)} · 交割 ${settlesOn(settled)}',
-              value: cost == null ? null : signed(settles - cost),
+                  : '成本 ${ledger.money(cost)} · 交割 ${settlesOn(settled)}',
+              // What the shares cost is the book's, not what is being
+              // typed: hidden with the rest, which way it went too.
+              value: cost == null ? null : ledger.moneySigned(settles - cost),
               spokenValue: cost == null
                   ? null
-                  : spokenAmount(settles - cost, sense: AmountSense.gain),
+                  : ledger.spoken(settles - cost, sense: AmountSense.gain),
               color: cost == null
                   ? AppColors.positive
+                  : ledger.amounts.hidden
+                  ? AppColors.ink
                   : AppColors.ofMarket(settles - cost),
             ),
           ),

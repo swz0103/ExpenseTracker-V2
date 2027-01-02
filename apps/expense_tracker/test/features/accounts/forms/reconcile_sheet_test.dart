@@ -59,6 +59,14 @@ void main() {
     expect(find.text('已記下對帳調整 +120'), findsOneWidget);
   });
 
+  testWidgets('with amounts hidden, the note tells no amount', (tester) async {
+    await count(tester, shownBalance(ledger.balanceService, account) + 120);
+    ledger.amounts.toggle();
+    await go(tester, ['記下']);
+    expect(find.textContaining('120'), findsNothing);
+    expect(find.text('已記下對帳調整 ••••'), findsOneWidget);
+  });
+
   testWidgets('less counted is recorded as spending', (tester) async {
     final book = shownBalance(ledger.balanceService, account);
     await count(tester, book - 35);

@@ -102,9 +102,16 @@ class CaptureGroupCard extends StatelessWidget {
         key: ValueKey('capture:$id'),
         mark: _look,
         title: shop,
-        line: TextSpan(text: CaptureWords.line([...doubt, text])),
+        line: TextSpan(
+          text: CaptureWords.line([...doubt, scope.message(text)]),
+        ),
         message: true,
-        spoken: CaptureWords.spokenLine([shop, when, ...doubt, text]),
+        spoken: CaptureWords.spokenLine([
+          shop,
+          when,
+          ...doubt,
+          scope.spokenMessage(text),
+        ]),
         onTap: () => onOpen(draft),
       );
     }

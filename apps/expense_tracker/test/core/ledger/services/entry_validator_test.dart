@@ -532,7 +532,7 @@ void main() {
 }
 
 String? _messageOf(RecordIssue? failure) =>
-    failure == null ? null : validationMessage(failure);
+    failure == null ? null : validationMessage(failure, figures: true);
 
 /// The book's holdings, telling each ask of a stock's trades: `kept` for
 /// one answered once per list ([HoldingReader.holdsWithKept]), `whole`

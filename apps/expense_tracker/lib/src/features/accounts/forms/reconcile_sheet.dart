@@ -8,6 +8,7 @@ import 'package:design/design_system.dart';
 import '../../../core/ledger/ledger.dart';
 import '../../../core/widgets/calculator.dart';
 import '../../../core/widgets/problem_note.dart';
+import '../../../core/widgets/shown_amounts.dart';
 import '../model/reconcile.dart';
 
 import '../../../core/messages/flow_messages.dart';
@@ -54,11 +55,12 @@ Future<void> reconcileAccount(
   if (!ok || !context.mounted) return;
   if (!refusalShown(context, () => ledger.entryCommands.add(entry))) return;
   final note =
-      '已記下對帳調整 ${spent ? '−' : '+'}${amountIn(entry.amount, account.currency)}';
+      '已記下對帳調整 '
+      '${ledger.orDots('${spent ? '−' : '+'}${amountIn(entry.amount, account.currency)}')}';
   showNote(
     context,
     note,
-    spoken: readOut(
+    spoken: ledger.readAloud(
       note,
       entry.amount,
       currency: account.currency,

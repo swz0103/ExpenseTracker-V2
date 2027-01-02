@@ -57,6 +57,22 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('nor is a figure of a message that could not be read', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      FakeBook([captureOf('a', amount: 0, merchant: '', text: '消費 980 元在某店')]),
+      hidden: true,
+    );
+    expect(find.textContaining('980', findRichText: true), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('980')), findsNothing);
+    expect(find.textContaining('在某店', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('在某店，金額已隱藏')), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('what is to be looked at first is said, and read out', (
     tester,
   ) async {

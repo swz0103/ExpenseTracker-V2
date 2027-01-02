@@ -412,6 +412,10 @@ void main() {
     // 2,000 − (3,000 + 20) = −1,020.
     expect(form.problem, isNull);
     expect(form.warning, '扣款後餘額為負（−1,020）');
+    // Not how much while amounts are hidden.
+    ledger.amounts.toggle();
+    expect(form.warning, '扣款後餘額為負');
+    ledger.amounts.toggle();
     ledger.entryCommands.save(form.buildAll());
     expect(ledger.balanceService.balance('cash'), -1020);
     // Within what is held, nothing to say.

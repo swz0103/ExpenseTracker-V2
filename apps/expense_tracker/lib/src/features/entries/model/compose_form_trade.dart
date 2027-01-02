@@ -255,7 +255,8 @@ extension SaveWarning on ComposeForm {
   /// shows it.
   String? get warning {
     final made = buildAll();
-    final key = '${ledger.revision}|$closeNear|${made.map(_fields).join('|')}';
+    final key =
+        '${ledger.revision}|$figures|$closeNear|${made.map(_fields).join('|')}';
     if (key == keptWarningFor) return keptWarning;
     keptWarningFor = key;
     return keptWarning = _warningOf(made);
@@ -276,7 +277,7 @@ extension SaveWarning on ComposeForm {
         said ??= issue;
       }
     }
-    if (said != null) return validationMessage(said);
+    if (said != null) return validationMessage(said, figures: figures);
     return trading && priceFarFromClose
         ? TradeWords.farFromClose(stockPrice(closeNear!))
         : null;

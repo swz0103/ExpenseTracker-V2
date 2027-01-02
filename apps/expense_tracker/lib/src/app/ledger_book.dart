@@ -156,7 +156,8 @@ final class LedgerBook implements BookView, BookEdits {
       ledger.accountCommands.removeAccount(id);
 
   @override
-  String explain(RecordIssue issue) => validationMessage(issue);
+  String explain(RecordIssue issue) =>
+      validationMessage(issue, figures: !amountsHidden);
 
   @override
   Future<bool> settleAndArchive(BuildContext context, String id, int left) =>

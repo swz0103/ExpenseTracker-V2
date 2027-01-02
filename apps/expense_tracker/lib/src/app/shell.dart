@@ -217,7 +217,7 @@ class _AppShellState extends State<AppShell> {
     final error = problem.value;
     if (error == null || !mounted) return;
     problem.value = null;
-    showProblem(context, error);
+    showProblem(context, error, figures: !widget.ledger.amounts.hidden);
   }
 
   /// Where back leads from the open page: a holding returns to 投資與股息.

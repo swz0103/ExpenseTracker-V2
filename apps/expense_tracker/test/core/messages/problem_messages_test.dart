@@ -43,6 +43,12 @@ void main() {
     );
   });
 
+  test('a refusal tells what the book holds only when asked to', () {
+    final refused = RecordRefused(const [RefundExceedsRemaining(1200)]);
+    expect(describeProblem(refused), '超過可退金額');
+    expect(describeProblem(refused, figures: true), '超過可退金額 1,200');
+  });
+
   test('failureNote joins with a comma', () {
     expect(failureNote('沒有存成圖片'), '沒有存成圖片，可在診斷匯出詳細資料');
     // The app people use does not name the diagnostics.

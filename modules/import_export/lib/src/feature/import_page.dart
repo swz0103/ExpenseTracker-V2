@@ -787,6 +787,7 @@ class _ImportPageState extends State<ImportPage> {
     accounts: _book.accounts,
     added: [...found.accounts, for (final q in found.asking) ...q.among],
     examples: _askedLines,
+    hidden: widget.book.view.amountsHidden,
     // The questions shown are of the file last read: none taken while
     // another is read.
     enabled: _shownWith?.text == _text,

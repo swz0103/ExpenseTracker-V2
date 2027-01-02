@@ -31,6 +31,7 @@ final class LedgerImports implements ImportBook {
     required this.recurring,
     required Iterable<Entry> trashed,
     required this.today,
+    required this.amountsHidden,
     required this._newId,
   }) {
     for (final e in trashed) {
@@ -53,6 +54,9 @@ final class LedgerImports implements ImportBook {
 
   @override
   final DateTime today;
+
+  @override
+  final bool amountsHidden;
 
   @override
   String newId() => _newId();
@@ -148,7 +152,8 @@ final class LedgerImports implements ImportBook {
   bool groupInTrash(String group) => _trashedGroups.contains(group);
 
   @override
-  String explain(RecordIssue issue) => validationMessage(issue);
+  String explain(RecordIssue issue) =>
+      validationMessage(issue, figures: !amountsHidden);
 
   @override
   String amountProblem(AmountProblem problem) => amountProblemMessage(problem);

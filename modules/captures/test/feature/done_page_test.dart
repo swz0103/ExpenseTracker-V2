@@ -53,6 +53,31 @@ void main() {
     expect(frame.asked, ['show capture-a']);
   });
 
+  testWidgets('a message left out tells no figure while amounts are hidden', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final book = FakeBook([
+      captureOf(
+        'a',
+        amount: 0,
+        merchant: '',
+        text: '消費 980 元在某店',
+        state: CaptureState.ignored,
+      ),
+    ]);
+    await onScreen(
+      tester,
+      CapturesDonePage(
+        scope: scopeOf(book, frame: FakeFrame(book)..amountsHidden = true),
+      ),
+    );
+    expect(find.textContaining('980', findRichText: true), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('980')), findsNothing);
+    expect(find.textContaining('在某店', findRichText: true), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('a screen reader hears which it was: booked or left out', (
     tester,
   ) async {

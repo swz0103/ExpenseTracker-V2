@@ -104,4 +104,4 @@ void main() {
 }
 
 String? _messageOf(RecordIssue? failure) =>
-    failure == null ? null : validationMessage(failure);
+    failure == null ? null : validationMessage(failure, figures: true);

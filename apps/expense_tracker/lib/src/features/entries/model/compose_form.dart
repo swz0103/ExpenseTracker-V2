@@ -460,6 +460,10 @@ final class ComposeForm {
             )
           : 0);
 
+  /// Whether what the book holds is told in figures: not while amounts
+  /// are hidden.
+  bool get figures => !ledger.amounts.hidden;
+
   /// Why the entry cannot be kept yet; null when it can: the ledger's
   /// write rules, which the save asks again, on the entry as it stands
   /// (a split of one part included, though it is kept as no split).
@@ -471,17 +475,17 @@ final class ComposeForm {
       build(wholeSplit: true),
       replacing: editing,
     );
-    if (found != null) return validationMessage(found);
+    if (found != null) return validationMessage(found, figures: figures);
     return prepayProblem ?? _refundsProblem(build());
   }
 
   /// Why the refunds of the spending being changed cannot follow [e],
   /// as the save asks again; null when they can.
-  String? _refundsProblem(Entry e) =>
-      switch (ledger.entryQueryService.refundsAfter(e)) {
-        RefundsRefused(:final issue) => validationMessage(issue),
-        RefundsCarried() => null,
-      };
+  String? _refundsProblem(Entry e) => switch (ledger.entryQueryService
+      .refundsAfter(e)) {
+    RefundsRefused(:final issue) => validationMessage(issue, figures: figures),
+    RefundsCarried() => null,
+  };
 
   /// What [warning] and [saleCost] were last worked out for, and what
   /// they came to (compose_form_trade.dart).
@@ -499,7 +503,7 @@ final class ComposeForm {
     for (final e in buildAll()) {
       final was = ledger.entries.byId(e.id);
       final found = ledger.entryValidator.validate(e, replacing: was);
-      if (found != null) return validationMessage(found);
+      if (found != null) return validationMessage(found, figures: figures);
       if (_refundsProblem(e) case final said?) return said;
     }
     return null;
