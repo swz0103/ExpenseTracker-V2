@@ -442,11 +442,15 @@ abstract final class PastWords {
 /// shown.
 abstract final class StatementWords {
   // Exception to shared words: a statement's own words, as brokers write them.
-  static const day = [...tradeDay, '日期', '交割日期'];
+  static const day = [...tradeDay, '日期', ...settledDay];
 
   /// The day of a trade and no other: what may head, over a table that
   /// does not say it, the day of every trade in it.
   static const tradeDay = ['交易日期', '成交日期', '交易日', '成交日'];
+
+  /// The day it is paid on, which stands for that of the trade only where
+  /// a statement says no other.
+  static const settledDay = ['交割日期'];
   static const kind = [
     'CD', '買賣別', '買賣', '交易別', '交易類別', '交易種類', '類別', //
     '種類', '買/賣', '委託類別',
@@ -472,11 +476,12 @@ abstract final class StatementWords {
   ];
 
   /// In the kind of a trade: a buy (集買), a sale (集賣), one bought and sold
-  /// on one day (現沖), and shares borrowed (券賣).
+  /// on one day (現沖), shares borrowed (券賣), and money lent (資買).
   static const buys = '買';
   static const sells = '賣';
   static const sameDay = '沖';
   static const borrowed = '券';
+  static const lent = '資';
 
   /// What stands where a trade's kind would is a sum's name: 買進總計：.
   static const sum = '計|[:：]\$';

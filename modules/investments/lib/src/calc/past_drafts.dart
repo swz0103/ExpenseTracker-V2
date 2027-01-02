@@ -1,6 +1,5 @@
-import 'dart:math' show max;
-
 import 'package:ledger_entries/model.dart';
+import 'package:ledger_entries/rules.dart' show isTradeTold;
 
 import 'statement.dart';
 import 'stock_names.dart';
@@ -75,22 +74,20 @@ List<StatementRow> statementRows(
         final code = trade.code ?? told[trade.name] ?? names.codeOf(trade.name);
         if (code == null) return StatementRow(trade, code: null, known: false);
         final trades = left[code] ??= [...tradesOf(code)];
-        final at = trades.indexWhere((e) => _same(e, trade));
+        final at = trades.indexWhere(
+          (e) => isTradeTold(
+            e,
+            sell: trade.sell,
+            day: trade.day,
+            shares: trade.shares,
+            amount: trade.amount,
+          ),
+        );
         if (at >= 0) trades.removeAt(at);
         return StatementRow(trade, code: code, known: at >= 0);
       }(),
   ];
 }
-
-/// Whether the book's [e] is [trade]: the same day, way and shares, for
-/// the same sum but for a hundredth of it, as one typed with its fee in
-/// the price or a rounded price is. One whose day was not remembered is
-/// told by its shares and sum.
-bool _same(Entry e, StatementTrade trade) =>
-    e.type == (trade.sell ? EntryType.sell : EntryType.buy) &&
-    (e.isUndated || e.date == trade.day) &&
-    e.shares == trade.shares &&
-    (e.amount - trade.amount).abs() * 100 <= max(100, trade.amount);
 
 /// The entries of the [rows] ticked, each under an id [newId] gives.
 List<Entry> statementEntries(

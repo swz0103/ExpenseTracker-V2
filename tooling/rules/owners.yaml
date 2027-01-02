@@ -1126,6 +1126,16 @@ items:
     guard:
       - modules/captures/test/calc/mail_sender_test.dart
       - apps/expense_tracker/test/app/mail_book_test.dart
+  - id: same-trade
+    what: 帳本裡的一筆買賣和對帳單上的是不是同一筆
+    layer: ledger
+    owner:
+      - packages/ledger/entries/lib/rules/same_trade.dart
+    target: packages/ledger/entries/lib/rules/
+    status: owned
+    guard:
+      - packages/ledger/entries/test/rules/same_trade_test.dart
+      - modules/investments/test/calc/past_drafts_test.dart
   # A card has a number of its own and one for each phone it pays with, so
   # two different last fours can be one card (review of 2026-12, A1, A2).
   - id: same-card

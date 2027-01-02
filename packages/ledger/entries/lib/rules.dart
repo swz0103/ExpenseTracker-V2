@@ -6,5 +6,6 @@ export 'rules/entry_rules.dart';
 export 'rules/issues.dart';
 export 'rules/record_rules.dart';
 export 'rules/refund_rules.dart';
+export 'rules/same_trade.dart';
 export 'rules/category_rules.dart';
 export 'rules/owed_sums.dart';
