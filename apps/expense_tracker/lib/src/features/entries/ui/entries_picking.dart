@@ -4,7 +4,6 @@ import 'package:design/design_system.dart';
 import 'package:design/haptics.dart';
 import 'package:design/keyboard.dart';
 import 'package:design/motion.dart';
-import 'package:design/theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/ledger/ledger.dart';
@@ -143,17 +142,15 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
   }) {
     final line = (above: !first, below: !last);
     if (_picked.isNotEmpty) {
-      return Container(
+      return KeyedSubtree(
         key: e.id == _startedOn ? _startedAt : null,
-        color: _picked.contains(e.id)
-            ? AppColors.accent.withValues(alpha: 0.12)
-            : null,
         child: EntryTile(
           ledger: book,
           entry: e,
           divider: !last,
           merge: merge,
           line: line,
+          picked: _picked.contains(e.id),
           onTap: () => _toggle(e),
         ),
       );

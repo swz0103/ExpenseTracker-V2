@@ -32,6 +32,7 @@ class TimelineRecord extends StatelessWidget {
     this.below = false,
     this.merge = true,
     this.tint = 0.16,
+    this.picked,
     this.actions,
   }) : leading = null,
        body = null;
@@ -51,6 +52,7 @@ class TimelineRecord extends StatelessWidget {
     this.below = false,
     this.merge = true,
     this.tint = 0.16,
+    this.picked,
     this.actions,
   }) : glyph = null,
        title = null,
@@ -84,6 +86,11 @@ class TimelineRecord extends StatelessWidget {
   /// How much of [color] is in the card's tint: more for the one row to
   /// act on now.
   final double tint;
+
+  /// Whether the row is one of those picked, while rows are being picked:
+  /// a mark in place of its own and a line around its card, and said to a
+  /// screen reader. Null while none are.
+  final bool? picked;
 
   /// Buttons in the card under the words and the amount, such as 略過 and
   /// 入帳. Each is read and pressed on its own, so a row with them is not
@@ -127,8 +134,15 @@ class TimelineRecord extends StatelessWidget {
               child: CustomPaint(
                 painter: _Line(above: above, below: below),
                 child: Center(
-                  child:
-                      leading ?? RoundIcon(glyph!, color, size: IconTile.small),
+                  child: picked ?? false
+                      ? const RoundIcon(
+                          Glyph.check,
+                          AppColors.accent,
+                          size: IconTile.small,
+                          filled: true,
+                        )
+                      : leading ??
+                            RoundIcon(glyph!, color, size: IconTile.small),
                 ),
               ),
             ),
@@ -143,7 +157,8 @@ class TimelineRecord extends StatelessWidget {
         ],
       ),
     );
-    return merge && actions == null ? MergeSemantics(child: row) : row;
+    final said = picked == null ? row : Semantics(selected: picked, child: row);
+    return merge && actions == null ? MergeSemantics(child: said) : said;
   }
 
   /// The card in the tint, holding [line] and any [actions] under it.
@@ -151,7 +166,12 @@ class TimelineRecord extends StatelessWidget {
     final radius = BorderRadius.circular(Radii.large);
     return Material(
       color: tintOf(color, tint),
-      borderRadius: radius,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: picked ?? false
+            ? const BorderSide(color: AppColors.accent, width: 2)
+            : BorderSide.none,
+      ),
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,

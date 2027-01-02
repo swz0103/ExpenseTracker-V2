@@ -1,4 +1,7 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:design/design_system.dart';
+import 'package:design/glyphs.dart';
 import 'package:design/search_box.dart';
 import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
@@ -32,14 +35,18 @@ void main() {
     return ledger;
   }
 
-  /// Picks the rows [notes] of 紀錄, the first from its menu.
-  Future<void> pick(WidgetTester tester, List<String> notes) async {
-    await tester.longPress(find.text(notes.first));
+  /// The row of the entry [id].
+  Finder row(String id) =>
+      find.byWidgetPredicate((w) => w is EntryTile && w.entry.id == id);
+
+  /// Picks the rows of [ids] on 紀錄, the first from its menu.
+  Future<void> pick(WidgetTester tester, List<String> ids) async {
+    await tester.longPress(row(ids.first));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Keys.menu(RecordMenuWords.pickMany)));
     await tester.pumpAndSettle();
-    for (final note in notes.skip(1)) {
-      await tester.tap(find.text(note));
+    for (final id in ids.skip(1)) {
+      await tester.tap(row(id));
       await tester.pumpAndSettle();
     }
   }
@@ -61,13 +68,13 @@ void main() {
         await tester.pumpAndSettle();
         // The lowest row in sight, which the bar takes the place of.
         final rows = find.byType(EntryRow).hitTestable().evaluate().toList();
-        final row = (rows.last.widget as EntryRow).entry;
-        await pick(tester, [row.note]);
+        final lowest = (rows.last.widget as EntryRow).entry.id;
+        await pick(tester, [lowest]);
         expect(find.textContaining('已選 1 筆').hitTestable(), findsOneWidget);
         expect(find.byKey(Keys.deletePicked).hitTestable(), findsOneWidget);
         expect(find.text('改分類').hitTestable(), findsOneWidget);
         expect(
-          find.text(row.note).hitTestable(),
+          row(lowest).hitTestable(),
           findsOneWidget,
           reason: 'the row picked is still in sight',
         );
@@ -87,17 +94,50 @@ void main() {
       await tester.enterText(find.byType(TextField), '午餐');
       await tester.pump(searchPause);
       await tester.pumpAndSettle();
-      await pick(tester, ['午餐0']);
+      await pick(tester, ['e0']);
       // Twice: the first ends where the list was thought to, its lines far
       // down not built yet.
       for (var i = 0; i < 2; i++) {
         await tester.drag(find.byType(ListView).last, const Offset(0, -9000));
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('午餐39'));
+      await tester.tap(row('e39'));
       await tester.pumpAndSettle();
       expect(find.textContaining('已選 2 筆'), findsOneWidget);
     });
+  });
+
+  testWidgets('the rows picked are marked, and said to be', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, 360, 1, height: 800, book: lunches(2));
+    await go(tester, ['紀錄']);
+    // On the row's own node, which a screen reader lands on.
+    Tristate said(String id) {
+      final node = tester.getSemantics(row(id));
+      expect(node.label, contains('午餐'));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      return node.flagsCollection.isSelected;
+    }
+
+    Finder mark(String id) => find.descendant(
+      of: row(id),
+      matching: find.byWidgetPredicate(
+        (w) => w is GlyphIcon && w.glyph == Glyph.check,
+      ),
+    );
+    expect(said('e0'), Tristate.none);
+    await pick(tester, ['e0']);
+    expect(said('e0'), Tristate.isTrue);
+    expect(said('e1'), Tristate.isFalse);
+    expect(mark('e0'), findsOneWidget);
+    expect(mark('e1'), findsNothing);
+    await tester.tap(row('e1'));
+    await tester.tap(row('e0'));
+    await tester.pumpAndSettle();
+    expect(said('e0'), Tristate.isFalse);
+    expect(said('e1'), Tristate.isTrue);
+    expect(mark('e0'), findsNothing);
+    semantics.dispose();
   });
 
   group('a change to those picked is told with 復原', () {
@@ -105,7 +145,7 @@ void main() {
       final ledger = lunches(3);
       await show(tester, 360, 1, height: 800, book: ledger);
       await go(tester, ['紀錄']);
-      await pick(tester, ['午餐0', '午餐1']);
+      await pick(tester, ['e0', 'e1']);
       await go(tester, ['改分類', '交通']);
       expect(ledger.entries.byId('e0')!.category, '交通');
       expect(find.text('已改分類 2 筆'), findsOneWidget);
@@ -121,7 +161,7 @@ void main() {
       final ledger = lunches(1);
       await show(tester, 360, 1, height: 800, book: ledger);
       await go(tester, ['紀錄']);
-      await tester.longPress(find.text('午餐0'));
+      await tester.longPress(row('e0'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Keys.menu(RecordMenuWords.changeAccount)));
       await tester.pumpAndSettle();
@@ -139,7 +179,7 @@ void main() {
       final ledger = lunches(2);
       await show(tester, 360, 1, height: 800, book: ledger);
       await go(tester, ['紀錄']);
-      await pick(tester, ['午餐0']);
+      await pick(tester, ['e0']);
       await go(tester, ['改分類', '飲食']);
       expect(find.text('已改分類 0 筆，其餘 1 筆不適用'), findsOneWidget);
       expect(undo, findsNothing);
