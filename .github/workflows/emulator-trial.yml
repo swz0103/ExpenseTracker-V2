@@ -20,8 +20,10 @@ jobs:
       matrix:
         time: [1, 2, 3, 4, 5, 6]
         way:
-          - { name: snapshot as now, extra: '' }
-          - { name: no snapshot, extra: '-no-snapshot' }
+          - { name: streamed, how: '' }
+          - { name: copied first, how: '--no-streaming' }
+    env:
+      HOW: ${{ matrix.way.how }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -44,13 +46,14 @@ jobs:
           set -uo pipefail
           app=io.github.swz0103.expensetracker.dev
           start=$SECONDS; done=0; ended=well
-          while [ $((SECONDS - start)) -lt 720 ]; do
-            if ! PAUSE=8 PATIENCE=60 timeout 180 bash .github/scripts/update-check.sh \
-              "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" "$app" > one.log 2>&1; then
-              ended="stopped at $((SECONDS - start)) s"; tail -5 one.log | cut -c1-200
-              break
-            fi
-            timeout 30 adb uninstall "$app" > /dev/null || { ended="stopped at $((SECONDS - start)) s, taking the app off"; break; }
+          put() { timeout 60 adb install $HOW "$@" > one.log 2>&1 || { ended="stopped at $((SECONDS - start)) s, install $done $*"; cat one.log; return 1; }; }
+          ask() { timeout 30 adb "$@" > /dev/null 2>&1 || { ended="stopped at $((SECONDS - start)) s, $*"; return 1; }; }
+          while [ $((SECONDS - start)) -lt 600 ]; do
+            put "$RUNNER_TEMP/apks/before.apk" &&
+              ask shell monkey -p "$app" -c android.intent.category.LAUNCHER 1 && sleep 6 &&
+              put -r "$RUNNER_TEMP/apks/now.apk" &&
+              ask shell monkey -p "$app" -c android.intent.category.LAUNCHER 1 && sleep 3 &&
+              ask uninstall "$app" || break
             done=$((done + 1))
           done
           echo "RESULT: $done updates, $ended"
@@ -77,5 +80,5 @@ jobs:
           target: google_apis
           cores: 4
           ram-size: 2048M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.way.extra }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash "$RUNNER_TEMP/work.sh"
