@@ -13,6 +13,14 @@ void main() {
     for (final code in ['2330', '2881A', '0050', '00679B', '00631L']) {
       expect(isTaiwanSymbol(code), isTrue, reason: code);
     }
+    // Receipts, notes, a real estate trust and 台新新光己特.
+    for (final code in ['910322', '020028', '02001L', '01001T', '2887Z1']) {
+      expect(isTaiwanSymbol(code), isTrue, reason: code);
+    }
+    // Warrants: TWSE's day list leaves them out.
+    for (final code in ['030001', '03001P', '712345', '0050B1', '910322A']) {
+      expect(isTaiwanSymbol(code), isFalse, reason: code);
+    }
     for (final code in ['AAPL', '0123', '12345', '']) {
       expect(isTaiwanSymbol(code), isFalse, reason: code);
     }

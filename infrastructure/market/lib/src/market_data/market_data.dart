@@ -889,9 +889,14 @@ Future<Object?> _decodeHere(String body) async => jsonDecode(body);
 
 final _eur = Currency.of('EUR');
 
-/// Ordinary and preferred shares (2881A); ETFs including bond, leveraged
-/// and inverse ones (00679B, 00631L, 00632R).
-final _symbol = RegExp(r'^(?:[1-9][0-9]{3}|00[0-9]{2,4})[A-Z]?$');
+/// Ordinary and preferred shares (2881A, 2887Z1); ETFs including bond,
+/// leveraged and inverse ones (00679B, 00631L, 00632R); real estate trusts
+/// (01001T), exchange-traded notes (020000, 02001L) and depositary receipts
+/// (9103, 910322). The same as `isTaiwanSymbol` of `ledger_trade_costs`.
+final _symbol = RegExp(
+  r'^(?:[1-9][0-9]{3}(?:[A-Z]|Z[0-9])?|00[0-9]{2,4}[A-Z]?|01[0-9]{3}T|'
+  r'02[0-9]{3}[0-9BLRS]|91[0-9]{4})$',
+);
 
 /// Whether a month report's [stat] is TWSE's "no data"
 /// ([MarketDataGateway.twseNoData]), its punctuation aside.

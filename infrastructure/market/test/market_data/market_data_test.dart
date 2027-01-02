@@ -139,6 +139,39 @@ void main() {
     expect(transport.requests, hasLength(2));
   });
 
+  test('receipts, notes, real estate trusts and a preferred share of six '
+      'characters have a close, as the day lists write them', () async {
+    String row(String code, String name, String close) =>
+        '{"Date":"1150929","Code":"$code","SecuritiesCompanyCode":"$code",'
+        '"Name":"$name","CompanyName":"$name",'
+        '"ClosingPrice":"$close","Close":"$close"}';
+    final transport = FakeTransport(
+      (uri) async => MarketResponse(
+        200,
+        uri == MarketDataGateway.twseUri
+            ? '[${row('910322', '康師傅-DR', '29.35')},'
+                  '${row('020028', '元大特選電動車N', '15.84')},'
+                  '${row('02001L', '富邦蘋果正二N', '71.15')},'
+                  '${row('01001T', '土銀富邦R1', '10.78')},'
+                  '${row('2887Z1', '台新新光己特', '19.70')}]'
+            : '[${row('020025', '統一亞洲半導體N', '28.78')}]',
+      ),
+    );
+    final market = gateway(transport);
+    for (final (code, close, exchange) in [
+      ('910322', '29.35', Exchange.twse),
+      ('020028', '15.84', Exchange.twse),
+      ('02001L', '71.15', Exchange.twse),
+      ('01001T', '10.78', Exchange.twse),
+      ('2887Z1', '19.70', Exchange.twse),
+      ('020025', '28.78', Exchange.tpex),
+    ]) {
+      final found = await market.stockClose(instrument(code, market: exchange));
+      expect(found.value?.decimalPrice, close, reason: code);
+    }
+    expect((await market.listedNames()).keys, hasLength(6));
+  });
+
   test('the names of both day lists are had at once, and one list not had '
       'leaves only its own out', () async {
     var tpexDown = false;
@@ -187,7 +220,15 @@ void main() {
       (await market.stockClose(instrument('9999'))).state,
       MarketState.missing,
     );
-    for (final odd in [instrument('12345'), instrument('0050B1')]) {
+    // TWSE's day list leaves warrants out, so those of TPEx are too.
+    for (final odd in [
+      instrument('12345'),
+      instrument('0050B1'),
+      instrument('030001'),
+      instrument('712345'),
+      instrument('910322A'),
+      instrument('01001'),
+    ]) {
       expect(
         (await market.stockClose(odd)).state,
         MarketState.unsupported,

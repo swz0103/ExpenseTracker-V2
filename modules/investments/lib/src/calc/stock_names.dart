@@ -76,10 +76,15 @@ String _plain(String name) => searchKey(name).replaceAll(_listMarks, '');
 final _listMarks = RegExp(r'[\s*.·]');
 
 /// The code [typed] is, as the exchanges write it: 4 figures, or an ETF's
-/// beginning with 00, a letter after either; null for none.
+/// beginning with 00, a letter after either; or six characters of a real
+/// estate trust (01), a note (02), a receipt (91) or a preferred share
+/// (2887Z1); null for none.
 String? stockCodeIn(String typed) {
   final plain = _plain(typed).toUpperCase();
   return _code.hasMatch(plain) ? plain : null;
 }
 
-final _code = RegExp(r'^(?:[1-9]\d{3}|00\d{2,4})[A-Z]?$');
+final _code = RegExp(
+  r'^(?:[1-9]\d{3}(?:[A-Z]|Z\d)?|00\d{2,4}[A-Z]?|01\d{3}T|'
+  r'02\d{3}[\dBLRS]|91\d{4})$',
+);

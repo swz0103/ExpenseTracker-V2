@@ -1,9 +1,15 @@
 import '../model/trade_values.dart';
 
-/// The codes TWSE and TPEx quote: ordinary and preferred shares (2330,
-/// 2881A) and ETFs, bond, leveraged and inverse ones included (0050,
-/// 00679B, 00631L).
-final _taiwanSymbol = RegExp(r'^(?:[1-9][0-9]{3}|00[0-9]{2,4})[A-Z]?$');
+/// The codes in the day lists of TWSE and TPEx: ordinary and preferred
+/// shares (2330, 2881A, 2887Z1), ETFs, bond, leveraged and inverse ones
+/// included (0050, 00679B, 00631L), depositary receipts (9103, 910322),
+/// exchange-traded notes (020000, 02001L) and real estate trusts (01001T).
+/// Warrants are not among them: TWSE's list leaves its own out. The same as
+/// `_symbol` of `infrastructure/market`.
+final _taiwanSymbol = RegExp(
+  r'^(?:[1-9][0-9]{3}(?:[A-Z]|Z[0-9])?|00[0-9]{2,4}[A-Z]?|01[0-9]{3}T|'
+  r'02[0-9]{3}[0-9BLRS]|91[0-9]{4})$',
+);
 
 /// Taiwan depositary receipts (9103, 910322) and exchange-traded notes
 /// (020000, 02001L).
@@ -40,7 +46,7 @@ String tidyStockCode(String code) => code
     .replaceAll(RegExp(r'\s+'), '')
     .replaceFirst(RegExp(r'\.TWO?$'), '');
 
-/// Whether the exchanges quote [code].
+/// Whether [code] is one the exchanges' day lists have a close of.
 bool isTaiwanSymbol(String code) => _taiwanSymbol.hasMatch(code);
 
 /// Whether the exchanges quote [code] in a foreign currency: its price is
