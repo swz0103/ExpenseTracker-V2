@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'coalesced_run.dart';
 import 'reminder_rules.dart';
@@ -7,6 +8,7 @@ import 'reminders.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/reminder_messages.dart';
+import '../../../core/platform/one_at_a_time.dart';
 
 /// A calendar on the phone, such as one synced with Google Calendar.
 final class CalendarChoice {
@@ -99,7 +101,21 @@ final class CalendarChanges {
   final List<CalendarEvent> update;
   final List<int> delete;
 
-  bool get isEmpty => insert.isEmpty && update.isEmpty && delete.isEmpty;
+  /// How many changes there are.
+  int get count => delete.length + update.length + insert.length;
+
+  bool get isEmpty => count == 0;
+
+  /// What is left once the first [made] are: those to take away come
+  /// first, then those to change, then those to write.
+  CalendarChanges after(int made) {
+    final updated = max(0, made - delete.length);
+    return CalendarChanges(
+      delete: [...delete.skip(made)],
+      update: [...update.skip(updated)],
+      insert: [...insert.skip(max(0, updated - update.length))],
+    );
+  }
 }
 
 /// What turns the app's events [held] in a calendar into [wanted], by
@@ -148,9 +164,10 @@ abstract interface class CalendarPort {
   /// The app's events in [calendar] from the start of [from] on.
   Future<List<CalendarEvent>> events(int calendar, DateTime from);
 
-  /// Makes [changes] in [calendar], all or none, and asks the calendar
-  /// to sync them soon; how many of [CalendarChanges.insert] were
-  /// written (the nearest, when there are more than fit at once).
+  /// Makes [changes] in [calendar] and asks the calendar to sync them
+  /// soon; how many of them were made, all at once or none. More than fit
+  /// at once are made from the first on, in the order
+  /// [CalendarChanges.after] leaves out.
   Future<int> apply(int calendar, CalendarChanges changes);
 }
 
@@ -167,6 +184,13 @@ final class CalendarSync {
 
   final CalendarPort port;
   final Directory directory;
+
+  /// What reads the calendar and then writes to it takes turns, shared by
+  /// every [CalendarSync] of this run (one the ledger was locked with may
+  /// still be at it once it is open again): two at once would both find
+  /// an event missing and both write it, and one unlinked meanwhile would
+  /// still be written to.
+  static final _inTurn = TakeTurns();
 
   File get _file => File('${directory.path}/calendar');
 
@@ -230,12 +254,12 @@ final class CalendarSync {
 
   /// Writes the events with or without amounts from now on, and changes
   /// those in [book]'s calendar now.
-  Future<void> setAmounts(bool on, ReminderBook book) async {
+  Future<void> setAmounts(bool on, ReminderBook book) => _inTurn(() async {
     final calendar = chosen;
     if (calendar == null) return;
     await _write(calendar.$1, calendar.$2, amounts: on);
-    await sync(book);
-  }
+    await _sync(book);
+  });
 
   Future<void> _write(int id, String name, {required bool amounts}) async {
     _written = null;
@@ -255,28 +279,40 @@ final class CalendarSync {
   Future<void> _clear(int calendar, DateTime from) async {
     _written = null;
     final held = await port.events(calendar, from);
-    if (held.isEmpty) return;
-    await port.apply(calendar, calendarChanges(held, const []));
+    await _make(calendar, calendarChanges(held, const []));
+  }
+
+  /// Makes [changes] in [calendar], as many at a time as it takes, and how
+  /// many were: all of them, unless it takes none of those left.
+  Future<int> _make(int calendar, CalendarChanges changes) async {
+    var left = changes;
+    while (!left.isEmpty) {
+      final made = await port.apply(calendar, left);
+      if (made <= 0) break;
+      left = left.after(made);
+    }
+    return changes.count - left.count;
   }
 
   /// Syncs to [calendar] from now on; reminders still to come leave the
   /// calendar chosen before, so they are not shown twice.
-  Future<void> choose(CalendarChoice calendar, ReminderBook book) async {
-    final before = chosen;
-    if (before != null && before.$1 != calendar.id) {
-      try {
-        await _clear(before.$1, book.today);
-      } on Object catch (error, stack) {
-        ErrorLog.instance.record(ErrorSteps.calendarClear, error, stack);
-      }
-    }
-    await _write(calendar.id, calendar.name, amounts: amounts);
-  }
+  Future<void> choose(CalendarChoice calendar, ReminderBook book) =>
+      _inTurn(() async {
+        final before = chosen;
+        if (before != null && before.$1 != calendar.id) {
+          try {
+            await _clear(before.$1, book.today);
+          } on Object catch (error, stack) {
+            ErrorLog.instance.record(ErrorSteps.calendarClear, error, stack);
+          }
+        }
+        await _write(calendar.id, calendar.name, amounts: amounts);
+      });
 
   /// Stops syncing and takes the reminders still to come off the
   /// calendar; whether they could be. The link is dropped either way, as
   /// when calendar access was turned off since.
-  Future<bool> forget(ReminderBook book) async {
+  Future<bool> forget(ReminderBook book) => _inTurn(() async {
     final calendar = chosen;
     if (calendar == null) return true;
     try {
@@ -292,7 +328,7 @@ final class CalendarSync {
         _kept = null;
       }
     }
-  }
+  });
 
   CoalescedRun? _run;
   ReminderBook? _following;
@@ -306,7 +342,7 @@ final class CalendarSync {
     _following = book;
     final run = _run = CoalescedRun(() async => sync(book));
     book.addListener(run.ask);
-    unawaited(sync(book));
+    run.ask();
   }
 
   void stop() {
@@ -325,7 +361,9 @@ final class CalendarSync {
   /// Brings the chosen calendar to what falls due, changing only the
   /// events that differ; how many events it holds of them. Null when none
   /// is chosen or the calendar cannot be reached.
-  Future<int?> sync(ReminderBook book) async {
+  Future<int?> sync(ReminderBook book) => _inTurn(() => _sync(book));
+
+  Future<int?> _sync(ReminderBook book) async {
     final (:chosen, :amounts) = _read();
     if (chosen == null) return null;
     final calendar = chosen.$1;
@@ -341,14 +379,12 @@ final class CalendarSync {
       _written = null;
       final held = await port.events(calendar, from);
       final changes = calendarChanges(held, wanted);
-      final inserted = changes.isEmpty
-          ? 0
-          : await port.apply(calendar, changes);
+      final left = changes.after(await _make(calendar, changes));
       // Remembered only when the calendar took all of it.
-      if (inserted == changes.insert.length) {
+      if (left.isEmpty) {
         _written = (calendar: calendar, from: from, events: wanted);
       }
-      return wanted.length - (changes.insert.length - inserted);
+      return wanted.length - left.insert.length;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.calendarSync, error, stack);
       failed?.call();
