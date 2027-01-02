@@ -26,7 +26,6 @@ on:
       - '.github/actions/gradle-retries/**'
       - '.github/scripts/failed_device_tests.py'
       - '.github/scripts/launch-check.sh'
-      - '.github/scripts/patient-adb.sh'
       - '.github/scripts/sign-alike.sh'
       - '.github/scripts/update-check.sh'
       - '.github/scripts/version-before.sh'
@@ -135,6 +134,13 @@ jobs:
         # minSdk and targetSdk (android_versions_test.dart holds them to
         # build.gradle.kts).
         api: [24, 36]
+        # Android 7's kernel (3.10) puts memory it sets aside for the
+        # screen above 4 GB when the phone has 4, finds its pages bad and
+        # panics some 10 to 40 s into the start (4 of 4 starts; none of 6
+        # with 2 GB).
+        include:
+          - { api: 24, ram: 2048M }
+          - { api: 36, ram: 4096M }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -187,9 +193,8 @@ jobs:
           arch: x86_64
           target: google_apis
           cores: 4
-          ram-size: 4096M
+          ram-size: ${{ matrix.ram }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          pre-emulator-launch-script: bash .github/scripts/patient-adb.sh
           # The device tests' build has the same id and another key: the
           # test app goes before it.
           script: |

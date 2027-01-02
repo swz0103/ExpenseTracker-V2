@@ -72,6 +72,24 @@ void main() {
     expect(built, isNonNegative);
   });
 
+  test('the oldest Android is given less memory than its kernel dies with', () {
+    final rams = {
+      for (final more
+          in ((phone['strategy'] as YamlMap)['matrix'] as YamlMap)['include']
+              as YamlList)
+        (more as YamlMap)['api']: more['ram'],
+    };
+    expect(rams, {24: '2048M', 36: '4096M'});
+    expect(
+      [
+        for (final step in phone['steps'] as YamlList)
+          if ((step as YamlMap)['with'] case final YamlMap inputs)
+            ?inputs['ram-size'],
+      ],
+      [r'${{ matrix.ram }}'],
+    );
+  });
+
   test('Flutter writes the gradlew the device tests are run with, which the '
       'repository does not hold', () {
     final steps = [
@@ -179,94 +197,6 @@ done
       expect(other.exitCode, isNot(0));
       expect(other.stdout, contains('not signed alike'));
       expect(signed('exit 1').exitCode, isNot(0));
-    });
-  });
-
-  group('an adb that waits no longer than it must', () {
-    late Directory temp;
-    setUp(() {
-      temp = Directory.systemTemp.createTempSync('patient_adb');
-      // Answers once it was started anew as often as `dead` says, and, after
-      // such a start, once it was waited for; each call is written down.
-      _tool(temp, 'adb', r'''
-echo "$*" >> "$ANDROID_HOME/asked"
-[ "$1" = kill-server ] && exit 0
-[ "$3" = wait-for-device ] && exit 0
-if [ "$(tail -2 "$ANDROID_HOME/asked" | head -1)" = kill-server ]; then
-  echo 'device offline' >&2
-  exit 1
-fi
-if [ "$(grep -c kill-server "$ANDROID_HOME/asked")" -lt "$DEAD" ]; then
-  sleep 30
-fi
-echo answered
-exit 7
-''');
-      Directory(p.join(temp.path, 'bin'))
-          .renameSync(p.join(temp.path, 'platform-tools'));
-      Process.runSync(
-        'bash',
-        [p.join(root, '.github', 'scripts', 'patient-adb.sh')],
-        environment: {'ANDROID_HOME': temp.path},
-      );
-    });
-    tearDown(() => temp.deleteSync(recursive: true));
-
-    (ProcessResult, List<String>) ask(List<String> args, {int dead = 0}) {
-      final run = Process.runSync(
-        p.join(temp.path, 'platform-tools', 'adb'),
-        args,
-        environment: {
-          'ANDROID_HOME': temp.path,
-          'DEAD': '$dead',
-          'WAIT': '0.5',
-        },
-      );
-      final asked = File(p.join(temp.path, 'asked'));
-      return (run, asked.readAsLinesSync());
-    }
-
-    const question = ['-s', 'emulator-5554', 'shell', 'getprop', 'a.b'];
-    final asked = question.join(' ');
-
-    test('is the one the emulator is started with', () {
-      expect(
-        [
-          for (final step in phone['steps'] as YamlList)
-            if ((step as YamlMap)['with'] case final YamlMap inputs)
-              ?inputs['pre-emulator-launch-script'],
-        ],
-        ['bash .github/scripts/patient-adb.sh'],
-      );
-    });
-
-    test('passes an answer on as it came, its exit code too', () {
-      final (run, calls) = ask(question);
-      expect((run.stdout, run.exitCode), ('answered\n', 7));
-      expect(calls, [asked]);
-    });
-
-    test('asks again on a new connection when none comes', () {
-      final (run, calls) = ask(question, dead: 1);
-      expect((run.stdout, run.exitCode), ('answered\n', 7));
-      expect(calls, [
-        asked,
-        'kill-server',
-        '-s emulator-5554 wait-for-device',
-        asked,
-      ]);
-    });
-
-    test('gives up after the third, rather than wait for ever', () {
-      final (run, calls) = ask(question, dead: 9);
-      expect(run.exitCode, 124);
-      expect(calls.where((call) => call == asked), hasLength(3));
-    });
-
-    test('leaves every other call its time', () {
-      final (run, calls) = ask(['install', 'an.apk']);
-      expect(run.exitCode, 7);
-      expect(calls, ['install an.apk']);
     });
   });
 
