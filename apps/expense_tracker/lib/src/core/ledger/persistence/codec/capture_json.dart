@@ -109,28 +109,46 @@ const _tradeKeys = {
 /// The trade [capture] keeps; null for none, or for one not written as
 /// this version writes them ([tradeUnread]).
 CaptureTrade? _tradeOrNone(Map<String, Object?> capture) {
-  final json = capture['trade'];
-  if (json is! Map<String, Object?> || capture['text'] == null) return null;
-  if (!_tradeKeys.containsAll(json.keys)) return null;
-  try {
-    return CaptureTrade(
-      sell: json['sell'] == true,
-      name: needWords(json, 'name'),
-      code: wordsOrNone(json, 'code'),
-      shares: intOf(json['shares']),
-      amount: intOf(json['amount']),
-      fee: intOf(json['fee']),
-      tax: intOf(json['tax']),
-      dayTrade: json['dayTrade'] == true,
-      agrees: json['differs'] != true,
-      settles: switch (wordsOrNone(json, 'settles')) {
-        final day? => dateOf(day),
-        null => null,
-      },
-    );
-  } on FormatException {
-    return null;
+  if (capture['text'] is! String) return null;
+  if (capture['trade']
+      case {
+            'name': final String name,
+            'shares': final int shares,
+            'amount': final int amount,
+          } &&
+          final Map<String, Object?> json
+      when _tradeKeys.containsAll(json.keys)) {
+    final told = (json['code'], json['fee'], json['tax'], json['settles']);
+    if (told
+        case (
+          final String? code,
+          final int? fee,
+          final int? tax,
+          final String? settles,
+        )
+        when settles == null || _dayOrNone(settles) != null) {
+      return CaptureTrade(
+        sell: json['sell'] == true,
+        name: name,
+        code: code,
+        shares: shares,
+        amount: amount,
+        fee: fee ?? 0,
+        tax: tax ?? 0,
+        dayTrade: json['dayTrade'] == true,
+        agrees: json['differs'] != true,
+        settles: settles == null ? null : _dayOrNone(settles),
+      );
+    }
   }
+  return null;
+}
+
+/// The day [dayText] wrote, as [dateOf] has it; null for what is none.
+DateTime? _dayOrNone(String text) {
+  final midnight = '${text}T00:00:00.000Z';
+  final day = DateTime.tryParse(midnight);
+  return day?.toIso8601String() == midnight ? day : null;
 }
 
 /// Whether the trade [capture] keeps is written in a way this version does

@@ -125,6 +125,8 @@ void main() {
       {...trade, 'currency': 'USD'},
       {...trade, 'shares': 1.5},
       {...trade, 'settles': 'someday'},
+      {...trade, 'settles': '2026-02-30'},
+      {...trade, 'fee': '20'},
       {...trade}..remove('name'),
       ['買進'],
     ]) {
