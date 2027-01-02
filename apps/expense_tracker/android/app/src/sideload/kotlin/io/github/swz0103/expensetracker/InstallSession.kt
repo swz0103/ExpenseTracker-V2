@@ -64,6 +64,12 @@ internal object InstallSession {
 }
 
 /**
+ * How Android names an install its package verifier refused or did not
+ * answer for: `INSTALL_FAILED_VERIFICATION_FAILURE` and `_TIMEOUT`.
+ */
+private const val REFUSED_BY_A_CHECK = "INSTALL_FAILED_VERIFICATION_"
+
+/**
  * How an install ended, by Android's answer, in the names of `InstallEnd`
  * (app_update.dart). [verification] is why the developer was not
  * confirmed (`EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON`, Android 16.1
@@ -84,12 +90,6 @@ internal fun installEnd(status: Int, verification: Int?, message: String? = null
     status == PackageInstaller.STATUS_FAILURE_STORAGE -> "noSpace"
     else -> "failed"
 }
-
-/**
- * How Android names an install its package verifier refused or did not
- * answer for: `INSTALL_FAILED_VERIFICATION_FAILURE` and `_TIMEOUT`.
- */
-private const val REFUSED_BY_A_CHECK = "INSTALL_FAILED_VERIFICATION_"
 
 /**
  * The last session's end, kept until Dart asks for it, or Dart's question
