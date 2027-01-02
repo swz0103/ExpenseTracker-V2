@@ -92,14 +92,20 @@ final class LedgerPastTrades implements PastTrades {
     final now = <Entry>[];
     for (final code in codes) {
       now.addAll(_splitsOf(ledger, code));
+      // Exception to as-of-today: a write rule over the whole timeline.
+      final standing = ledger.entries.ofHolding(code);
       next.addAll(
-        splitsKept(code, [
-          // Exception to as-of-today: a write rule over the whole timeline.
-          for (final e in ledger.entries.ofHolding(code))
-            if (!gone.contains(e.id)) e,
-          for (final e in trades)
-            if (e.holding == code) e,
-        ], today: ledger.today),
+        splitsKept(
+          code,
+          [
+            for (final e in standing)
+              if (!gone.contains(e.id)) e,
+            for (final e in trades)
+              if (e.holding == code) e,
+          ],
+          today: ledger.today,
+          standing: standing,
+        ),
       );
     }
     return (next, now);

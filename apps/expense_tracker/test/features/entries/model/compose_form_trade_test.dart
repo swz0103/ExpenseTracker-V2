@@ -214,6 +214,33 @@ void main() {
     });
   });
 
+  test("a split opened from the holding's page is kept as it came", () {
+    final ledger = demoLedger();
+    final form = ComposeForm(
+      ledger,
+      type: EntryType.dividend,
+      draft: Entry(
+        id: '',
+        date: DateTime.utc(2026, 8, 9),
+        type: EntryType.dividend,
+        amount: 0,
+        account: ledger.accounts.all.first.id,
+        category: '',
+        holding: '2330',
+        shares: 300,
+        split: true,
+      ),
+    );
+    expect(form.shareChangeKind, ShareChange.split);
+    expect(form.problem, isNull);
+    final made = form.build();
+    expect(
+      (made.holding, made.split, made.shares, made.amount, made.tax),
+      ('2330', true, 300, 0, 0),
+    );
+    expect(made.date, DateTime.utc(2026, 8, 9));
+  });
+
   group('二代健保 of a dividend', () {
     ComposeForm dividend(String code, int amount) =>
         ComposeForm(demoLedger(), type: EntryType.dividend)

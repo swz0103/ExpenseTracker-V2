@@ -406,6 +406,9 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   final FakeInvestments book;
   final asked = <String>[];
 
+  /// What the composer was opened from, each time.
+  final drafts = <Entry?>[];
+
   @override
   Listenable watch(Set<BookTopic> topics) => book.changes;
 
@@ -490,8 +493,10 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
   void open(PageKey page, {String? id}) => asked.add('open ${page.value} $id');
 
   @override
-  Future<void> compose({required EntryType type, Entry? draft}) async =>
-      asked.add('compose ${type.name} ${draft?.holding} ${draft?.account}');
+  Future<void> compose({required EntryType type, Entry? draft}) async {
+    drafts.add(draft);
+    asked.add('compose ${type.name} ${draft?.holding} ${draft?.account}');
+  }
 
   @override
   void showEntry(Entry entry) => asked.add('show ${entry.id}');

@@ -4,7 +4,7 @@
 
 ## 做什麼
 
-- `calc/`：`returns.dart` 算年化報酬、預計股息與下次配息；`dividend_outlook.dart` 是之後每個月的預計配息；`short_names.dart` 是投資頁上的簡稱（`shortNameOf`，自己改過的優先）；`statement.dart` 把對帳單讀成一筆一筆，`past_splits.dart` 算以前的股數經過哪些分割。
+- `calc/`：`returns.dart` 算年化報酬、預計股息與下次配息；`dividend_outlook.dart` 是之後每個月的預計配息；`short_names.dart` 是投資頁上的簡稱（`shortNameOf`，自己改過的優先）；`statement.dart` 把對帳單讀成一筆一筆，`past_splits.dart` 算以前的股數經過哪些分割，`unsaid_split.dart` 找出價格看得出、帳上卻沒有的分割。
 - `model/`：`InvestmentsBook`（持股、批次、報價與更新）與 `TradeReads`（交易紀錄、某天持有的股數）是讀帳本的窄介面，`PastTrades` 是過往投資的讀寫與選檔案，都由 App 實作；`InvestWords` 等是用詞，`StatementWords` 是券商在對帳單上的寫法。
 - `feature/`：投資與股息頁、持股頁、股息卡、走勢圖、過往投資頁與匯入。
 

@@ -82,6 +82,40 @@ void main() {
       );
     });
 
+    test('read off the prices alone, it is told by its day and how many one '
+        'became; one booked is not, nor shares put together', () {
+      // The closes before and the reference prices after of three changes of
+      // par value, as the exchange over the counter has them: 5314 into 20,
+      // 8932 into 2, 3086 into 10.
+      for (final (before, after, into) in [
+        (1390.0, 69.5, 20),
+        (199.5, 99.75, 2),
+        (325.0, 32.5, 10),
+      ]) {
+        final closed = PriceLine([(day(10), before), (day(18), after)]);
+        final line = splitAdjusted(closed);
+        expect(line.splits, [(day: day(18), into: into)]);
+        expect(closes(line).first, closeTo(after, 0.01));
+        expect(
+          splitAdjusted(closed, booked: (_, _) => into.toDouble()).splits,
+          isEmpty,
+        );
+      }
+      final joined = PriceLine([(day(9), 3.5), (day(18), 25.0)]);
+      expect(splitAdjusted(joined).splits, isEmpty);
+      // Two of them, the older first.
+      final twice = PriceLine([
+        (day(1), 100.0),
+        (day(2), 50.0),
+        (day(3), 50.0),
+        (day(4), 12.5),
+      ]);
+      expect(splitAdjusted(twice).splits, [
+        (day: day(2), into: 2),
+        (day: day(4), into: 4),
+      ]);
+    });
+
     test('a month\'s average holds both sides of one: the line starts after '
         'it until the days are read', () {
       final averages = {for (var m = 4; m <= 7; m++) DateTime.utc(2025, m): m};

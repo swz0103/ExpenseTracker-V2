@@ -1,6 +1,6 @@
 import 'package:domain/investments.dart';
 import 'package:domain/src/investments/taiwan_splits.dart'
-    show taiwanSplitTable;
+    show taiwanParChangeTable, taiwanSplitTable;
 import 'package:test/test.dart';
 
 void main() {
@@ -20,12 +20,32 @@ void main() {
     '00662': (117.80, 23.56),
     '0053': (214.75, 26.84),
   };
+  const parPrices = {
+    '5314': (1390.00, 69.50),
+    '8932': (199.50, 99.75),
+    '8937': (145.50, 36.38),
+    '3086': (325.00, 32.50),
+    '5904': (720.00, 72.00),
+    '4747': (56.50, 28.25),
+    '6870': (531.00, 132.75),
+  };
 
   test('each ratio is that of the prices before and after', () {
-    final rows = taiwanSplitTable.trim().split('\n');
-    expect({for (final row in rows) row.split(',').first}, prices.keys.toSet());
-    for (final MapEntry(key: code, value: (before, after)) in prices.entries) {
+    for (final (table, listed) in [
+      (taiwanSplitTable, prices),
+      (taiwanParChangeTable, parPrices),
+    ]) {
+      final rows = table.trim().split('\n');
+      expect({
+        for (final row in rows) row.split(',').first,
+      }, listed.keys.toSet());
+    }
+    for (final MapEntry(key: code, value: (before, after)) in {
+      ...prices,
+      ...parPrices,
+    }.entries) {
       final [split] = taiwanSplitsOf(code, until: DateTime.utc(2026, 12, 31));
+      expect(split.parChange, parPrices.containsKey(code), reason: code);
       expect(
         before / after * split.from / split.to,
         closeTo(1, .005),

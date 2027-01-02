@@ -137,6 +137,12 @@ abstract final class ChartWords {
   static const lastClose = '最後收盤';
   static const endsAtLastClose = '線到$lastClose';
 
+  /// A split the prices tell of and the book does not, asked about, and
+  /// what writes it: 2025/8/25 起 1 股變 4 股？帳上的股數還沒跟著變.
+  static String unsaidSplit(String day, String into) =>
+      '$day 起 1 股變 $into 股？帳上的股數還沒跟著變';
+  static const saySplit = '補上${PastWords.split}';
+
   /// A buy under the finger: 買進 1,000 股.
   static String bought(String shares) => '${InvestWords.buy} $shares 股';
 

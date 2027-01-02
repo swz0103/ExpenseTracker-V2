@@ -258,4 +258,91 @@ void main() {
     expect(find.text('改過往投資'), findsOneWidget);
     expect(frame.asked, isEmpty);
   });
+
+  group('a split the prices tell of and the book does not', () {
+    // 2327 was cut into four on 2025-08-25: 530 before, 136.5 after.
+    final closes = PriceLine([
+      (DateTime.utc(2025, 8, 12), 520),
+      (DateTime.utc(2025, 8, 13), 530),
+      (DateTime.utc(2025, 8, 25), 136.5),
+      (DateTime.utc(2026, 10, 8), 334),
+    ]);
+    const ask = '2025/8/25 起 1 股變 4 股？帳上的股數還沒跟著變';
+
+    FakeInvestments bought(Entry buy) => FakeInvestments(
+      holdings: const [
+        Holding('2327', '國巨*', shares: 1000, price: 334, cost: 0, change: 0),
+      ],
+      entries: [buy],
+      quoted: const {'2327'},
+      prices: FakePrices(closes),
+    );
+
+    testWidgets('of past trades is asked about, and kept beside them only '
+        'when the person says so', (tester) async {
+      final held = bought(
+        past('p', code: '2327', amount: 515000, day: DateTime.utc(2025, 8, 12)),
+      );
+      await open(tester, held, code: '2327');
+      await tester.pumpAndSettle();
+      expect(find.text(ask), findsOneWidget);
+      expect(held.entries, hasLength(1));
+      await tapOn(tester, '補上分割');
+      final added = held.entries.last;
+      expect(
+        (added.type, added.split, added.isPast, added.shares, added.amount),
+        (EntryType.dividend, true, true, 3000, 0),
+      );
+      expect(added.date, DateTime.utc(2025, 8, 24));
+      expect(find.text(ask), findsNothing);
+      await tapOn(tester, '復原');
+      expect(held.entries, hasLength(1));
+      expect(find.text(ask), findsOneWidget);
+    });
+
+    testWidgets("of an account's own trades opens the record, written only "
+        'once kept there', (tester) async {
+      final held = bought(
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 8, 12),
+          515000,
+          code: '2327',
+          shares: 1000,
+        ),
+      );
+      final frame = await open(tester, held, code: '2327');
+      await tester.pumpAndSettle();
+      await tapOn(tester, '補上分割');
+      expect(held.entries, hasLength(1));
+      expect(frame.asked.last, contains('dividend'));
+      final draft = frame.drafts.last!;
+      expect(
+        (draft.holding, draft.split, draft.shares, draft.account),
+        ('2327', true, 3000, 'bank'),
+      );
+    });
+
+    testWidgets('is not asked about shares written as what they became', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        bought(
+          past(
+            'p',
+            code: '2327',
+            shares: 4000,
+            amount: 515000,
+            day: DateTime.utc(2025, 8, 12),
+          ),
+        ),
+        code: '2327',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(HoldingPriceChart), findsOneWidget);
+      expect(find.text('補上分割'), findsNothing);
+    });
+  });
 }

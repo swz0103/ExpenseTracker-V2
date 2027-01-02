@@ -32,10 +32,16 @@ List<StockSplit> splitsSince(
 /// book's [trades] of it: for each split known they have been through,
 /// the shares it added (or took) of those held then, less what the book
 /// says of it already, as a trade's 分割. None when none is missing.
+///
+/// A change of par value is left out where the book has past trades from
+/// before it ([standing], as it is before this change) and none kept for
+/// them: written by a version that did not know of it, they may be in the
+/// new shares already, which only the person can say.
 List<Entry> splitsKept(
   String code,
   Iterable<Entry> trades, {
   required DateTime today,
+  Iterable<Entry> standing = const [],
 }) {
   final written = [
     for (final e in trades)
@@ -43,11 +49,12 @@ List<Entry> splitsKept(
   ];
   final kept = <Entry>[];
   for (final split in splitsSince(code, written, today: today)) {
+    if (split.parChange && _stoodWithout(split, standing)) continue;
     var held = 0;
     var booked = 0;
     for (final e in written.followedBy(kept)) {
       final moved = _moved(e);
-      if (!isKeptSplit(e) && _tellsOf(e, split)) {
+      if (!isKeptSplit(e) && tellsOfChange(e, split.day)) {
         booked += moved;
       } else if (e.date.isBefore(split.day)) {
         held += moved;
@@ -59,7 +66,7 @@ List<Entry> splitsKept(
     if (joins ? missing >= 0 : missing <= 0) continue;
     kept.add(
       Entry(
-        id: '$_kept$code-${BusinessDate.of(split.day)}',
+        id: _idOf(split),
         // Before the day it trades again, whose trades are in the new
         // shares; nothing is traded in the days just before.
         date: split.day.subtract(const Duration(days: 1)),
@@ -76,6 +83,16 @@ List<Entry> splitsKept(
   return kept;
 }
 
+/// The id of the entry kept for [split].
+String _idOf(StockSplit split) =>
+    '$_kept${split.code}-${BusinessDate.of(split.day)}';
+
+/// Whether [standing] has past trades from before [split] and nothing kept
+/// for them.
+bool _stoodWithout(StockSplit split, Iterable<Entry> standing) =>
+    standing.any((e) => e.isPast && e.date.isBefore(split.day)) &&
+    !standing.any((e) => e.id == _idOf(split));
+
 /// The shares [e] adds to those held, or takes when below nothing.
 int _moved(Entry e) => switch (e.type) {
   EntryType.buy || EntryType.dividend => e.shares,
@@ -83,13 +100,13 @@ int _moved(Entry e) => switch (e.type) {
   _ => 0,
 };
 
-/// Whether [e] is what the book says of [split]: a change of shares
-/// written from just before the day to two months after it.
-bool _tellsOf(Entry e, StockSplit split) =>
+/// Whether [e] is what the book says of a split on [day]: a change of
+/// shares written from just before it to two months after it.
+bool tellsOfChange(Entry e, DateTime day) =>
     e.type == EntryType.dividend &&
     e.shares != 0 &&
-    !e.date.isBefore(split.day.subtract(const Duration(days: 10))) &&
-    !e.date.isAfter(split.day.add(const Duration(days: 60)));
+    !e.date.isBefore(day.subtract(const Duration(days: 10))) &&
+    !e.date.isAfter(day.add(const Duration(days: 60)));
 
 /// The day shares of [code] bought on a day not remembered are dated on.
 /// They are today's shares, so after the last change of them the book
