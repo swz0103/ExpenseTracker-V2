@@ -836,6 +836,7 @@ class _ImportPageState extends State<ImportPage> {
         // Whether its worth at home is an estimate.
         if (found.estimated[e.id] case final how?)
           importEstimatedWords(how, oldBoard: looks.boardTooOld),
+        if (found.unpriced.contains(e.id)) importPriceLeftWords,
       ],
       change: doubt?.other == null
           ? null

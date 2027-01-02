@@ -26,7 +26,8 @@ export 'import_lines.dart'
 /// [ExchangeColumn], which Excel opens as UTF-8. Every kind of entry is
 /// written with what it takes to read it back as it was: amounts in their
 /// account's currency, after its code when that is not NT$ (`USD 12.50`),
-/// a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
+/// a split as 分類=金額;分類=金額, fees and taxes in NT$, what a share was
+/// traded at where the book keeps it ([Entry.price]), its id,
 /// the ids of what it refunds, is written with and books, and the ids of
 /// its accounts, so two of one name are told apart. A column few books
 /// use is left out of a file that has no use for it
@@ -117,6 +118,7 @@ List<String> _row(
     ),
     ExchangeColumn.accountKind => _kindCell(kinds ? account : null),
     ExchangeColumn.intoKind => _kindCell(kinds ? to : null),
+    ExchangeColumn.price => ExchangeColumn.price.cell.write(e.price),
   };
   return [for (final column in ExchangeColumn.values) cell(column)];
 }

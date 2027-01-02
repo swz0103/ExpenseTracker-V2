@@ -85,7 +85,11 @@ enum ExchangeColumn<C extends CellCodec> {
   accountKind<AccountKindCell>('帳戶種類', AccountKindCell(), whenUsed: true),
 
   /// The kind of a transfer's receiving account, as [accountKind].
-  intoKind<AccountKindCell>('轉入帳戶種類', AccountKindCell(), whenUsed: true);
+  intoKind<AccountKindCell>('轉入帳戶種類', AccountKindCell(), whenUsed: true),
+
+  /// What a share was traded at, in NT\$, where the amount over the shares
+  /// does not tell it.
+  price<PriceCell>('成交價', PriceCell(), whenUsed: true);
 
   const ExchangeColumn(
     this.name,

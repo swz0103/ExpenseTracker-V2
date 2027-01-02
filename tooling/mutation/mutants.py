@@ -21,6 +21,7 @@ AREAS = {
  'lottery': ('modules/lottery', 'flutter test test/calc'),
  'rates': ('modules/rates', 'flutter test test/calc'),
  'captures': ('modules/captures', 'flutter test test/calc'),
+ 'imports': ('modules/import_export', 'flutter test test/calc/import_prices_test.dart test/calc/line_entries_test.dart'),
  # The reading of the person's mail stays in the app.
  'mail': flt('test/features/captures/model'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart','test/scenarios/cards/next_statement_test.dart', ASOF),
@@ -49,7 +50,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','mail','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','imports','mail','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 # The packages with no mutant, and why: every other one has an area
@@ -428,6 +429,14 @@ M('domain',PT,'left < other.right && right > other.left','left < other.right')
 M('domain',PT,'left < other.right && right > other.left','right > other.left')
 M('domain',PT,'one.left - words.last.last.right < one.size * _gap','false')
 M('domain',PW,'++mapped > _mostCodes','false')
+# A share's price in the app's CSV.
+CE = 'packages/domain/lib/src/data_exchange/cells.dart'
+M('domain',CE,'    if (text.trim().isEmpty) return 0;\n    final steps','    final steps')
+M('domain',CE,'text.trim().replaceFirstMapped(AmountCell._dollar, (m) => m[1]!)','text.trim()')
+M('domain',CE,'steps == null ? null : steps / priceScale','steps == null ? null : steps / 100')
+M('domain',CE,'trimmedDecimals(price, _decimals, grouped: false)','trimmedDecimals(price, 2, grouped: false)')
+M('domain',CE,'trimmedDecimals(price, _decimals, grouped: false)','trimmedDecimals(price, _decimals)')
+M('domain','packages/domain/lib/src/data_exchange/columns.dart',"PriceCell(), whenUsed: true","PriceCell()")
 
 # ---------------- app: balance ----------------
 # Retargeted to the code of 2026-11 where the review-11 text is gone; the
@@ -841,6 +850,22 @@ M('captures',CD,'if (c.trade == null) c,','c,')
 M('captures',CR,'one == null ? left++ : told.add(one);','if (one != null) told.add(one);')
 M('captures',CR,'unreadAs ?? mail.subject','mail.subject')
 M('captures',CR,'if (trade.name.length > mostSaid) return null;','')
+
+# ---------------- imports ----------------
+# The price of a trade in the app's CSV: written where the book keeps it,
+# read on a trade alone, said when it does not make the amount, and no part
+# of what tells one trade from another.
+IX = 'modules/import_export/lib/src/calc/'
+M('imports',IX + 'import_file.dart','price.cell.write(e.price)','price.cell.write(e.shares == 0 ? null : e.sharePrice)')
+M('imports',IX + 'line_entries.dart','final price = trade\n','final price = kind != LineKind.split\n')
+M('imports',IX + 'line_entries.dart','      price: price,\n','')
+M('imports',IX + 'line_entries.dart','if (price != 0 && ','if (')
+M('imports',IX + 'line_entries.dart','scaledPrice(made.sharePrice) != scaledPrice(price)','made.price != price')
+M('imports',IX + 'line_entries.dart','      unpriced.add(_id);\n','')
+M('imports',IX + 'import_reader.dart','          if (_entries.unpriced.contains(e.id)) e.id,','          e.id,')
+M('imports',IX + 'import.dart','          if (unpriced.contains(e.id)) e.id,','          e.id,')
+M('imports',IX + 'import.dart','      unpriced: unpriced,\n','')
+M('imports',IX + 'import_lines.dart','    e.holding,\n    e.shares,\n','    e.holding,\n    e.shares,\n    e.price,\n')
 
 # ---------------- mail ----------------
 # What the app keeps of each kind of mail, and which it reads: a password

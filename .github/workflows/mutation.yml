@@ -54,6 +54,7 @@ jobs:
           - lottery
           - rates
           - captures
+          - imports
           - mail
           - statement
           - recurring

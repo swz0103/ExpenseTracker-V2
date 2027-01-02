@@ -567,6 +567,10 @@ final class ImportReader {
       ],
       problems: [for (final (_, (_, why)) in problems) why],
       estimated: {for (final e in kept) e.id: ?_entries.estimated[e.id]},
+      unpriced: {
+        for (final e in kept)
+          if (_entries.unpriced.contains(e.id)) e.id,
+      },
       signs: signs,
       negativeSpending: negativeSpending,
       untyped: reading != null,

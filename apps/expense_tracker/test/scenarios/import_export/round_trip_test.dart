@@ -14,8 +14,8 @@ import '../../baseline/baseline_ledger.dart';
 /// with no entries, come back the same: every entry with its id, its
 /// group, the refund it gives and the purchase it gives back, its
 /// recurring link, its mark and day-trade flag, the loan period it pays,
-/// the sums it settles and what its fee is spending under, its amount in
-/// its own currency and its worth in NT$. `ROUND_TRIP_BOOKS=2000` for a
+/// the sums it settles and what its fee is spending under, what a share
+/// was traded at, its amount in its own currency and its worth in NT$. `ROUND_TRIP_BOOKS=2000` for a
 /// longer run.
 void main() {
   final books =
@@ -23,8 +23,10 @@ void main() {
 
   test('$books random books export and import as themselves', () {
     final r = Random(9104);
+    var priced = 0;
     for (var i = 0; i < books; i++) {
       final entries = _RandomBook(r).entries();
+      priced += entries.where((e) => e.price != null).length;
       final csv = toCsv(_book().accounts.resolve, entries);
       final target = _book();
       final found = importCsv(importBookOf(target), csv, fallback: 'bank');
@@ -40,6 +42,7 @@ void main() {
       // And the file it writes is the file it was read from.
       expect(toCsv(target.accounts.resolve, target.entries.all), csv);
     }
+    expect(priced, isPositive);
   });
 
   test('$books random books import into a book with none of their '
@@ -292,6 +295,7 @@ List<Object?> _fields(Entry e) => [
   e.settles,
   e.feeAs,
   e.loanPeriod,
+  e.price,
 ];
 
 /// A book of entries as the composer writes them, days going forward.
@@ -562,12 +566,14 @@ final class _RandomBook {
     final sell = held > 0 && r.nextBool();
     final shares = sell ? 1 + r.nextInt(held) : 1 + r.nextInt(2000);
     _held[code] = held + (sell ? -shares : shares);
+    // Half at a price to the cent, cut to the dollar as a broker does.
+    final cents = r.nextBool() ? 100 + r.nextInt(60000) : null;
     _entries.add(
       Entry(
         id: _id(),
         date: _next(),
         type: sell ? EntryType.sell : EntryType.buy,
-        amount: 1 + r.nextInt(500000),
+        amount: cents == null ? 1 + r.nextInt(500000) : shares * cents ~/ 100,
         account: 'bank',
         category: investmentCategory,
         note: _pick(_notes),
@@ -577,6 +583,7 @@ final class _RandomBook {
         tax: sell ? r.nextInt(500) : 0,
         average: sell && r.nextBool(),
         dayTrade: sell && r.nextInt(3) == 0,
+        price: cents == null ? null : cents / 100,
       ),
     );
   }

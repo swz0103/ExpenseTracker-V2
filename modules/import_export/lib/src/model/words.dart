@@ -140,6 +140,10 @@ String importEstimatedWords(FoundOn found, {required String oldBoard}) =>
     ? '$oldBoard；新台幣金額以今日匯率估算'
     : '新台幣金額以今日匯率估算';
 
+/// Under an imported trade whose 成交價 does not make its amount, which
+/// stays as the file writes it.
+final importPriceLeftWords = '${ExchangeColumn.price.name}和金額對不起來，沒有帶入';
+
 /// An amount of an imported line that is not one.
 const importAmountWords = '金額看不懂';
 
@@ -372,6 +376,9 @@ abstract final class ImportLineWords {
 
   /// A repayment whose 還款期數 is no count.
   static final loanPeriod = '${ExchangeColumn.loanPeriod.name}看不懂';
+
+  /// A trade whose 成交價 is no number.
+  static final price = '${ExchangeColumn.price.name}看不懂';
 
   /// A trade with no stock code.
   static const code = '投資要填股票代號';

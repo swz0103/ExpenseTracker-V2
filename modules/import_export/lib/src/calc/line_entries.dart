@@ -1,4 +1,5 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/money/price.dart' show scaledPrice;
 import 'package:domain/data_exchange.dart';
 import 'package:ledger_accounts/model.dart';
 import 'package:ledger_entries/model.dart';
@@ -40,6 +41,10 @@ final class LineEntries {
 
   /// The entries whose worth at home is an estimate (`Import.estimated`).
   final estimated = <String, FoundOn>{};
+
+  /// The trades whose 成交價 does not make their amount
+  /// (`Import.unpriced`).
+  final unpriced = <String>{};
 
   /// The book's entries that book a fee as a category ([Entry.feeAs]), in
   /// the order written: all a loan's interest is looked for among, found
@@ -330,7 +335,11 @@ final class LineEntries {
         ? (null, null)
         : readCellAmount(book, cell, ExchangeColumn.tax);
     if (feeProblem ?? taxProblem case final why?) return why;
-    return Entry(
+    final price = trade
+        ? ExchangeColumn.price.cell.read(cell(ExchangeColumn.price))
+        : 0.0;
+    if (price == null) return ImportLineWords.price;
+    final made = Entry(
       id: _id,
       date: day,
       type: switch (kind) {
@@ -354,7 +363,15 @@ final class LineEntries {
       average:
           kind == LineKind.sell &&
           ExchangeColumn.costing.cell.read(cell(ExchangeColumn.costing)),
+      price: price,
     );
+    // The entry keeps a price that makes its amount, or says it by the
+    // amount over the shares ([Entry.sharePrice]): one it says otherwise
+    // was let go of, the amount staying as the file has it.
+    if (price != 0 && scaledPrice(made.sharePrice) != scaledPrice(price)) {
+      unpriced.add(_id);
+    }
+    return made;
   }
 
   /// The account [id]: one this file adds, or the book's.
