@@ -111,6 +111,8 @@ int dividendPremium(int gross, DateTime paidOn, {int stockShares = 0}) {
 /// the shares of each are for the 收益分配通知書 to say. So are a depositary
 /// receipt's and an ETN's, which are no dividends of a Taiwan company.
 ///
+/// Last checked: 2027-01-02. Next check: 2027-12-01.
+///
 /// Sources: 健保署「二代健保補充保險費-常見Q&A」 Q1 for what is asked, and
 /// 臺灣證券交易所 ETF e添富, the notice of 0056 of 2026-10-20 (dividends
 /// 17.97%, gains 82.03%). Retrieved: 2027-01-02.

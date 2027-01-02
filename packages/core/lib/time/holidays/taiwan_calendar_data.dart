@@ -1,5 +1,7 @@
 // DATA FILE: edit the table, not the code around it.
 //
+// Last checked: 2026-11-22. Next check: 2027-08-01.
+//
 // Taiwan's days off and make-up workdays that differ from "Saturday and
 // Sunday off": every weekday the government offices are closed
 // (`holiday`) and every weekend day they work (`workday`). A holiday that

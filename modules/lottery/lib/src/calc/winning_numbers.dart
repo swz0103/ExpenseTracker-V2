@@ -7,6 +7,10 @@ import 'draw_period.dart';
 /// last [digits] of them are the same as a number drawn, for what it [pays].
 /// The cloud invoices' own prizes are drawn apart, from lists of
 /// thousands, and are not among them.
+///
+/// Last checked: 2027-01-02. Next check: 2027-12-01. Source: the notes under
+/// each period's numbers, such as 財政部稅務入口網「115年07~08月統一發票中獎
+/// 號碼」: https://www.etax.nat.gov.tw/etw-main/ETW183W2_11507/
 enum Prize {
   special(10000000, 8),
   grand(2000000, 8),

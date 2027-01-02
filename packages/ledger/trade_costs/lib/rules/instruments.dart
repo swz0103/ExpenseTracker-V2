@@ -1,5 +1,9 @@
 import '../model/trade_values.dart';
 
+// How the exchanges write their codes, and what each says of a security.
+//
+// Last checked: 2027-01-02. Next check: 2027-12-01.
+
 /// The codes in the day lists of TWSE and TPEx: ordinary and preferred
 /// shares (2330, 2881A, 2887Z1), ETFs, bond, leveraged and inverse ones
 /// included (0050, 00679B, 00631L), depositary receipts (9103, 910322),

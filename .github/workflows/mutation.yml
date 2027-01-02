@@ -105,7 +105,8 @@ jobs:
   # request it would hold back every release, an urgent one too, once the
   # tables come near their end. Phones download the next year by
   # themselves (`HolidayFeed`); the tables are for a new install and one
-  # without a connection.
+  # without a connection. And no table written in (tax rates, splits) is
+  # past the day it names for its next check.
   tables:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -116,10 +117,11 @@ jobs:
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91
         with:
           sdk: '3.13.4'
-      - name: The holiday tables cover more than 60 days ahead
+      - name: The holiday tables reach ahead, and no table is due to be checked
         run: |
           set -euo pipefail
-          for package in packages/core packages/ledger/trade_costs; do
+          for package in packages/core packages/ledger/trade_costs \
+              tooling/architecture_checks; do
             (cd "$package" && dart pub get --enforce-lockfile > /dev/null &&
               dart test --run-skipped --tags calendar)
           done

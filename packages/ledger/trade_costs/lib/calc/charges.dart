@@ -7,6 +7,11 @@ import '../rules/taiwan_rates.dart';
 /// The broker's full fee in Taiwan, before any discount, in millionths
 /// of the amount traded: 1425, that is 0.1425%. The one source of the
 /// rate, for the fee and for the words that name it.
+///
+/// Last checked: 2027-01-02. Next check: 2027-12-01. Source:
+/// 臺灣證券交易所營業細則第 94 條 (a broker asking more tells its customer
+/// first):
+/// https://twse-regulation.twse.com.tw/TW/law/DOC01.aspx?FLCODE=FL007304&FLNO=94
 const fullFeePerMillion = 1425;
 
 const _million = 1000000;

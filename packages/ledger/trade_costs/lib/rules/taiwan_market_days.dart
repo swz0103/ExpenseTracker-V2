@@ -1,5 +1,7 @@
 // DATA FILE: edit the table, not the code around it.
 //
+// Last checked: 2026-11-23. Next check: 2027-11-15.
+//
 // How the Taiwan stock exchanges' days differ from the government office
 // calendar (`taiwanCalendarTable` in core). The exchanges are closed on
 // every office day off, and in addition:

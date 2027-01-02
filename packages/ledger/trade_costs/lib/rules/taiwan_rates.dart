@@ -7,6 +7,8 @@ import '../model/trade_values.dart';
 /// never changes an older suggestion. Taxes are per ten
 /// thousand of the gross; the premium in basis points.
 ///
+/// Last checked: 2027-01-02. Next check: 2027-07-01.
+///
 /// Sources, retrieved 2027-01-02:
 /// * 證券交易稅條例第 2 條 to 第 2 條之 2, the text of 2025-01-02:
 ///   https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340078

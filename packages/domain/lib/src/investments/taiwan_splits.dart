@@ -1,5 +1,7 @@
 // DATA FILE: edit the table, not the code around it.
 //
+// Last checked: 2027-01-01. Next check: 2027-04-01.
+//
 // The ETFs that split (分割) or joined (反分割) their shares on TWSE, by the
 // day they traded again: that day's trades are in the new shares, those
 // before it in the old.
@@ -32,6 +34,8 @@ const taiwanSplitTable = '''
 
 /// The shares cut up by a change of par value (變更股票面額), in the rows of
 /// [taiwanSplitTable].
+///
+/// Last checked: 2027-01-02. Next check: 2027-04-01.
 ///
 /// Source: 證券櫃檯買賣中心「變更股票面額恢復買賣參考價格」,
 ///   https://www.tpex.org.tw/www/zh-tw/bulletin/pvChgRslt, for 2025-01-01
