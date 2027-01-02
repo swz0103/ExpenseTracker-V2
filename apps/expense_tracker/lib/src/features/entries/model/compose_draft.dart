@@ -223,7 +223,8 @@ final class ComposeDrafts {
 
 /// What [form] holds, as text to tell whether it changed since it opened:
 /// the entry without the ids each building gives anew, a price whose shares
-/// are not typed yet, and what it paid for others. Its photo is not in it: that goes along from tab to tab.
+/// are not typed yet, and what it paid for others. Its photo is not in
+/// it: that goes along from tab to tab.
 String formPrint(ComposeForm form) {
   final entry = entryToJson(form.build())..remove('id');
   return jsonEncode([

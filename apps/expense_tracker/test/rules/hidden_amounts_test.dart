@@ -15,10 +15,11 @@ import '../support/places.dart';
 
 /// 隱藏金額 hides every amount the book holds, on screen and to a screen
 /// reader: every place a person reaches (places.dart's own lists, and on
-/// the large book as well), and an entry looked at with each detail that holds an amount, opened with amounts
-/// hidden, writes no run of three digits or more (its commas and decimal
-/// point aside, so `31.50` is four) in its words or in what a screen
-/// reader says, past what is no amount of the book:
+/// the large book as well), and an entry looked at with each detail that
+/// holds an amount, opened with amounts hidden, writes no run of three
+/// digits or more (its commas and decimal point aside, so `31.50` is four)
+/// in its words or in what a screen reader says, past what is no amount of
+/// the book:
 ///
 /// - a day, a month, a year or a time (`2026 / 10`, `2025/1/8`, `21:00`);
 /// - a share or a count (`12.0%`, `117 天`, `37 次`);
