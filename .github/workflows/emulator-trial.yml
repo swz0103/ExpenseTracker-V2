@@ -51,15 +51,20 @@ jobs:
             rm -rf "$ANDROID_HOME/emulator"
             unzip -q emulator.zip -d "$ANDROID_HOME"
           fi
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           adb version | head -2
           "$ANDROID_HOME/emulator/emulator" -version | head -1
           for run in 1 2; do
             echo no | avdmanager create avd --force -n t -k "$IMAGE" > /dev/null
-            ini=$(find ~/.android ~/.config -name config.ini -path '*t.avd*' | head -1)
+            ini="$ANDROID_AVD_HOME/t.avd/config.ini"
+            [ -f "$ini" ] || { echo '::error::No phone was made.'; exit 1; }
             { echo "hw.cpu.ncore=$CORES"; echo "hw.ramSize=${RAM}M"; } >> "$ini"
             "$ANDROID_HOME/emulator/emulator" -avd t -port 5554 -no-window \
               -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
               -no-snapshot -show-kernel -logcat '*:I' > "emu$run.log" 2>&1 &
+            sleep 4
+            pgrep -f qemu-system > /dev/null || { cat "emu$run.log"; echo '::error::The emulator did not start.'; exit 1; }
             start=$SECONDS; booted=; silent=0; lost=; marked=
             while [ $((SECONDS - start)) -lt 170 ]; do
               if up=$(timeout 8 adb -s emulator-5554 shell 'getprop sys.boot_completed; cat /proc/uptime' 2> err.log); then
