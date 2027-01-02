@@ -1,6 +1,8 @@
 import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_accounts/model/category.dart';
 
+import 'field_reads.dart';
+
 /// What a category's row says it goes by: its id, its name and the names
 /// it stands for ([Category.standsFor]).
 typedef KeptNames = (String id, String name, List<String> standsFor);
@@ -103,6 +105,33 @@ final class CategoryRefs {
     if (name != null) _ids.remove(name);
     _standing.removeWhere((_, of) => of == id);
   }
+}
+
+/// A category named [name] as it is kept under [key]: by its id, under
+/// `${key}Id` (or [idKey]), when [idOf] knows it, else by the name.
+Map<String, Object?> categoryRef(
+  String key,
+  String? name,
+  String? Function(String name)? idOf, {
+  String? idKey,
+}) {
+  if (name == null) return const {};
+  final id = idOf?.call(name);
+  return id == null ? {key: name} : {idKey ?? '${key}Id': id};
+}
+
+/// The name of the category [json] keeps under [key], by id or by name.
+/// Up to 0.30.0 an id whose category was set aside was written back as the
+/// name, so a name that is a category's id is that category.
+String? categoryNameOf(
+  Map<String, Object?> json,
+  String key,
+  CategoryRefs? refs, {
+  String? idKey,
+}) {
+  final id = json[idKey ?? '${key}Id'];
+  final kept = id is String ? id : wordsOrNone(json, key);
+  return kept == null ? null : refs?.nameOf(kept) ?? kept;
 }
 
 /// The collections whose records name a category, as kept on disk.

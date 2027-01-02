@@ -8,6 +8,7 @@ import 'market_rows.dart';
 import 'codec/capture_json.dart';
 import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
+import 'codec/recurring_json.dart';
 import 'codec/record_shape.dart';
 import 'codec/row_decoding.dart';
 import 'codec/same_values.dart';

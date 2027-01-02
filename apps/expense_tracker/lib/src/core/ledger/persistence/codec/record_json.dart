@@ -193,7 +193,7 @@ Map<String, Object?> categoryToJson(Category c, [CategoryRefs? refs]) => {
   'icon': c.icon,
   'color': c.color,
   if (c.income) 'income': true,
-  ..._ref('parent', c.parent, refs?.idNamed),
+  ...categoryRef('parent', c.parent, refs?.idNamed),
   if (c.archived) 'archived': true,
   'place': ?c.place,
   if (c.outsideBudget) 'outsideBudget': true,
@@ -210,7 +210,7 @@ Category categoryFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
         intOf(json['color']),
         id: wordsOrNone(json, 'id'),
         income: json['income'] == true,
-        parent: _refName(json, 'parent', refs),
+        parent: categoryNameOf(json, 'parent', refs),
         archived: json['archived'] == true,
         place: intOrNone(json['place']),
         outsideBudget: json['outsideBudget'] == true,
@@ -230,7 +230,7 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
   'type': e.type.name,
   'amount': e.amount,
   'account': e.account,
-  if (e.category.isNotEmpty) ..._ref('category', e.category, refs?.idOf),
+  if (e.category.isNotEmpty) ...categoryRef('category', e.category, refs?.idOf),
   if (e.note.isNotEmpty) 'note': e.note,
   'to': ?e.to,
   'holding': ?e.holding,
@@ -242,12 +242,12 @@ Map<String, Object?> entryToJson(Entry e, [CategoryRefs? refs]) => {
     'parts': [
       for (final (name, amount) in e.parts)
         {
-          ..._ref('name', name, refs?.idOf, idKey: 'categoryId'),
+          ...categoryRef('name', name, refs?.idOf, idKey: 'categoryId'),
           'amount': amount,
         },
     ],
   if (e.fee != 0) 'fee': e.fee,
-  if (e.feeAs case final feeAs?) ..._ref('feeAs', feeAs, refs?.idOf),
+  if (e.feeAs case final feeAs?) ...categoryRef('feeAs', feeAs, refs?.idOf),
   'loanPeriod': ?e.loanPeriod,
   if (e.tax != 0) 'tax': e.tax,
   'refundOf': ?e.refundOf,
@@ -306,7 +306,7 @@ Entry _entryNamed(
     type: EntryType.values.byName(needWords(json, 'type')),
     amount: intOf(json['amount']),
     account: _same(same, needWords(json, 'account')),
-    category: _same(same, _refName(json, 'category', refs) ?? ''),
+    category: _same(same, categoryNameOf(json, 'category', refs) ?? ''),
     note: switch (wordsOrNone(json, 'note')) {
       null => '',
       final note => same == null ? note : same.note(note),
@@ -334,7 +334,7 @@ Entry _entryNamed(
           if (p case {'amount': final int amount}
               when p is Map<String, Object?>)
             (
-              _refName(p, 'name', refs, idKey: 'categoryId') ??
+              categoryNameOf(p, 'name', refs, idKey: 'categoryId') ??
                   (throw const FormatException('parts')),
               amount,
             )
@@ -356,7 +356,7 @@ Entry _entryNamed(
     group: wordsOrNone(json, 'group'),
     // A mark a later version knows and this one does not reads as none.
     mark: _marks[json['mark']],
-    feeAs: _refName(json, 'feeAs', refs),
+    feeAs: categoryNameOf(json, 'feeAs', refs),
     loanPeriod: switch (intOrNone(json['loanPeriod'])) {
       final int period when period > 0 => period,
       _ => null,
@@ -416,7 +416,7 @@ String? _sameOrNone(SameValues? same, String? text) =>
 const storedBudgetWarning = 80;
 
 Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
-  ..._ref('category', b.category, refs?.idNamed),
+  ...categoryRef('category', b.category, refs?.idNamed),
   'limit': b.limit,
   if (b.warning != storedBudgetWarning) 'warning': b.warning,
   if (b.carry) 'carry': true,
@@ -434,7 +434,7 @@ Map<String, Object?> budgetToJson(Budget b, [CategoryRefs? refs]) => {
 Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
     readRecord(
       () => Budget(
-        _refName(json, 'category', refs)!,
+        categoryNameOf(json, 'category', refs)!,
         intOf(json['limit']),
         warning: intOrNone(json['warning']) ?? storedBudgetWarning,
         carry: json['carry'] == true,
@@ -456,89 +456,6 @@ Budget budgetFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
           _ => const [],
         },
         investing: json['investing'] == true,
-      ),
-    );
-
-Map<String, Object?> recurringToJson(Recurring r, [CategoryRefs? refs]) => {
-  'id': r.id,
-  'name': r.name,
-  'amount': r.amount,
-  'day': r.day,
-  'account': r.account,
-  ..._ref('category', r.category, refs?.idOf),
-  if (!r.active) 'active': false,
-  if (r.unit != RepeatUnit.month) 'unit': r.unit.name,
-  if (r.every != 1) 'every': r.every,
-  if (r.start case final start?) 'start': dayText(start),
-  if (r.end case final end?) 'end': dayText(end),
-  if (r.income) 'income': true,
-  if (r.merchant.isNotEmpty) 'merchant': r.merchant,
-  if (r.auto) 'auto': true,
-  if (r.skipped.isNotEmpty)
-    'skipped': [for (final d in r.skipped.toList()..sort()) dayText(d)],
-  if (r.byHand.isNotEmpty)
-    'byHand': [for (final d in r.byHand.toList()..sort()) dayText(d)],
-  if (r.openFrom case final from?) 'openFrom': dayText(from),
-  if (r.firstDue case final first?) 'firstDue': dayText(first),
-  if (r.movedBack case final back?) 'movedBack': dayText(back),
-  if (r.earlierDays.isNotEmpty)
-    'earlierDays': [for (final d in r.earlierDays.toList()..sort()) dayText(d)],
-  if (r.scheduledFrom case final from?) 'scheduledFrom': dayText(from),
-};
-
-Recurring recurringFromJson(Map<String, Object?> json, [CategoryRefs? refs]) =>
-    readRecord(
-      () => Recurring(
-        id: needWords(json, 'id'),
-        name: needWords(json, 'name'),
-        amount: intOf(json['amount']),
-        day: intOf(json['day']),
-        account: needWords(json, 'account'),
-        category: switch (_refName(json, 'category', refs)!) {
-          final name => refs?.standing(name) ?? name,
-        },
-        active: json['active'] != false,
-        unit: RepeatUnit.values.byName(wordsOrNone(json, 'unit') ?? 'month'),
-        every: intOrNone(json['every']) ?? 1,
-        start: switch (json['start']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
-        end: switch (json['end']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
-        income: json['income'] == true,
-        merchant: wordsOrNone(json, 'merchant') ?? '',
-        auto: json['auto'] == true,
-        skipped: {
-          for (final day in listOrNone(json, 'skipped') ?? const [])
-            dateOf(wordsOf(day)),
-        },
-        byHand: {
-          for (final day in listOrNone(json, 'byHand') ?? const [])
-            dateOf(wordsOf(day)),
-        },
-        openFrom: switch (json['openFrom']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
-        firstDue: switch (json['firstDue']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
-        movedBack: switch (json['movedBack']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
-        earlierDays: {
-          for (final day in listOrNone(json, 'earlierDays') ?? const [])
-            dateOf(wordsOf(day)),
-        },
-        scheduledFrom: switch (json['scheduledFrom']) {
-          final String day => dateOf(day),
-          _ => null,
-        },
       ),
     );
 
@@ -580,30 +497,3 @@ Trashed trashedFromJson(
     },
   ),
 );
-
-/// A category named [name] as it is kept under [key]: by its id, under
-/// `${key}Id` (or [idKey]), when [idOf] knows it, else by the name.
-Map<String, Object?> _ref(
-  String key,
-  String? name,
-  String? Function(String name)? idOf, {
-  String? idKey,
-}) {
-  if (name == null) return const {};
-  final id = idOf?.call(name);
-  return id == null ? {key: name} : {idKey ?? '${key}Id': id};
-}
-
-/// The name of the category [json] keeps under [key], by id or by name.
-/// Up to 0.30.0 an id whose category was set aside was written back as the
-/// name, so a name that is a category's id is that category.
-String? _refName(
-  Map<String, Object?> json,
-  String key,
-  CategoryRefs? refs, {
-  String? idKey,
-}) {
-  final id = json[idKey ?? '${key}Id'];
-  final kept = id is String ? id : wordsOrNone(json, key);
-  return kept == null ? null : refs?.nameOf(kept) ?? kept;
-}

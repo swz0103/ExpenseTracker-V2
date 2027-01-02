@@ -11,6 +11,7 @@ import 'codec/record_fields.dart';
 import 'codec/capture_json.dart';
 import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
+import 'codec/recurring_json.dart';
 import 'codec/row_decoding.dart';
 import 'quarantine.dart';
 import 'record_version.dart';
