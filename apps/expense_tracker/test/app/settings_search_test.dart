@@ -56,6 +56,29 @@ void main() {
     }
   });
 
+  test('從 Gmail 帶入, which a broker\'s statements and a card\'s bill are '
+      'read behind, is found by what each is called', () {
+    for (final word in [
+      '證券',
+      '對帳單',
+      '證券對帳單',
+      '股票',
+      '交易',
+      '券商',
+      '投資',
+      '信用卡帳單',
+    ]) {
+      expect(
+        [for (final t in findSettings(word)) (t.topic.name, t.page)],
+        contains(('從 Gmail 帶入', SettingsDestination.importExport)),
+        reason: word,
+      );
+    }
+    // Where no mail is read, none of them leads to it.
+    final offered = offeredTopics(const PlatformServices());
+    expect(findSettings('對帳單', among: offered), isEmpty);
+  });
+
   test('search offers only what this phone and build show: no updates '
       'outside the sideload build, no sample reset outside the preview, no '
       'fingerprint, lock, screen hiding, notices or mail without them', () {

@@ -170,8 +170,21 @@ abstract final class CaptureWords {
   static String tradesLeft(int count) => '有 ${_entries(count)}看不懂，請看原信';
   static const noTrades = Words.noTrades;
 
-  /// What a person may type to find that setting.
-  static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件', '載具', Words.eInvoices];
+  /// What a person may type to find that setting: what is read behind it,
+  /// and the words for that.
+  static const mailTopics = [
+    '自動帶入',
+    '刷卡',
+    '信箱',
+    '電子郵件',
+    '載具',
+    Words.eInvoices,
+    bill,
+    statements,
+    trades,
+    '券商',
+    Words.investment,
+  ];
 
   // Booking what leaves nothing to ask.
   static const selfBooking = '刷卡自動入帳';
