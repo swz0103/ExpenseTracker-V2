@@ -316,6 +316,36 @@ void main() {
     expect(kept(data, '6488'), (400, 2, monday));
   });
 
+  test('a move that is not from the close of the session before is none: '
+      'a stock gone without its dividend, which TWSE\'s list writes 0 for '
+      'and the board counts from the price less the dividend', () async {
+    now = taipei(12, 15, 20);
+    exchanges.board = ('20261215', const {'2330': ('985', '990')});
+    await opened().refreshQuotes(['2330']);
+    expect(kept(opened(), '2330'), (985, null, tuesday));
+    now = taipei(12, 16, 9, 30);
+    exchanges.listed = ('1151215', const {'2330': ('985', '0.0000')});
+    await opened().refreshQuotes(['2330']);
+    expect(kept(opened(), '2330'), (985, null, tuesday));
+    // Read again, as most days it is, by then kept of that day.
+    await opened().refreshQuotes(['2330']);
+    expect(kept(opened(), '2330'), (985, null, tuesday));
+    // The day after counts from that close again, down to a move of none.
+    now = taipei(12, 17, 9, 30);
+    exchanges.listed = ('1151216', const {'2330': ('985', '0.0000')});
+    await opened().refreshQuotes(['2330']);
+    expect(kept(opened(), '2330').$2, 0);
+  });
+
+  test('a move is taken as the exchange gives it where the close of the '
+      'session before is not kept', () async {
+    // Wednesday's list, with Tuesday's close never fetched.
+    now = taipei(12, 17, 9, 30);
+    exchanges.listed = ('1151216', const {'2330': ('985', '0.0000')});
+    await opened().refreshQuotes(['2330']);
+    expect(kept(opened(), '2330').$2, 0);
+  });
+
   test('a board that refuses leaves Monday\'s close, and is asked again at '
       'the next look', () async {
     now = taipei(12, 15, 20);

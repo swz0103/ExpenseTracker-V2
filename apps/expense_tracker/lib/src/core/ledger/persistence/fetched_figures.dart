@@ -8,6 +8,7 @@ import 'package:domain/investments.dart'
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:market/market_data.dart';
 
+import '../app_holidays.dart';
 import 'codec/market_days.dart';
 import 'market_rows.dart';
 
@@ -157,8 +158,26 @@ final class FetchedCloses {
     }
     _put(_days, code, day);
     _put(_prices, code, price);
-    _put(_moves, code, parseDecimal(close.decimalChange ?? ''));
+    _put(_moves, code, _moveOf(code, close, price));
     if (close.name case final name?) _put(_names, code, name);
+  }
+
+  /// How far [price] is from the close of the session before, as the
+  /// exchange gives it with [close]; null when it gives none, or one from
+  /// another price than the close kept of that session. So it is on the day
+  /// a stock goes without its dividend: TWSE's day list then writes a move
+  /// of 0, whatever the price did, and a move from the price less the
+  /// dividend is not the day's either.
+  double? _moveOf(String code, StockClose close, double price) {
+    final move = parseDecimal(close.decimalChange ?? '');
+    if (move == null) return null;
+    final before = _dated.exactly(
+      code,
+      AppHolidays.market.onOrBefore(close.asOf.addDays(-1)).value,
+    );
+    // Prices are written to the cent.
+    final same = before == null || (price - move - before).abs() < 0.005;
+    return same ? move : null;
   }
 
   /// Puts [value] under [code], or takes what is there away for null.
