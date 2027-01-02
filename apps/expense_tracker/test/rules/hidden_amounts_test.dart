@@ -105,6 +105,8 @@ void main() {
         ],
         for (final h in book?.holdings.all ?? const <Holding>[])
           priceMove(h.move),
+        // A stock a broker's mail names that the book may not hold.
+        for (final c in book?.captures.all ?? const <Capture>[]) ?c.trade?.code,
       };
       // A name or note with figures in it is as the person wrote it.
       final written = <String>{
