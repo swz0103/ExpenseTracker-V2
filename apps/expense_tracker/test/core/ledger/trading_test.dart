@@ -49,6 +49,23 @@ void main() {
     expect(saleTax('00668K', 1000000, 1000, day), 1000);
   });
 
+  test('a convertible bond is sold without the tax through 2036', () {
+    // The first bond of 2330, and the twelfth; 1,000,000 x 0.1% after.
+    for (final code in ['23301', '233012']) {
+      for (final (day, tax) in [
+        (DateTime.utc(2016, 1, 4), 0),
+        (DateTime.utc(2027, 1, 4), 0),
+        (DateTime.utc(2036, 12, 31), 0),
+        (DateTime.utc(2037, 1, 2), 1000),
+      ]) {
+        expect(saleTax(code, 1000000, 1000, day), tax, reason: '$code $day');
+      }
+    }
+    // Its interest is asked the premium as it was: 2.11% from NT\$20,000.
+    expect(premiumFollowsAmount('23301'), isTrue);
+    expect(dayTradeTaxed('23301'), isFalse);
+  });
+
   test('a day-trade sale pays the reduced rate while it lasts', () {
     // 100,000 of a stock: 0.3% is 300; the day-trade rate 0.15% is 150.
     final lastDay = DateTime.utc(2027, 12, 31);

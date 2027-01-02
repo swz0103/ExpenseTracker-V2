@@ -201,6 +201,7 @@ M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n    
 # So is a warrant, and a real estate trust is exempt.
 M('trade',CH,'InstrumentKind.etf ||\n      InstrumentKind.receiptOrNote ||\n      InstrumentKind.warrant => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,\n      InstrumentKind.warrant => rates.stockTax,')
 M('trade',CH,'InstrumentKind.realEstateTrust => 0,','InstrumentKind.realEstateTrust => rates.etfTax,')
+M('trade',CH,'InstrumentKind.convertibleBond => rates.bondTax,','InstrumentKind.convertibleBond => rates.etfTax,')
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/src/calc/loan_plan.dart'

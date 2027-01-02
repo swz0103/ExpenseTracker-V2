@@ -86,6 +86,41 @@ void main() {
     }
   });
 
+  test('a convertible bond is its company and a number, apart from all else '
+      'of five or six characters', () {
+    // The first and the ninth of a company, its twelfth, one that can be
+    // exchanged for another's shares, and one of a company in the 70s.
+    for (final code in ['23301', '23309', '233012', '233001', '70011']) {
+      expect(
+        instrumentKindOf(code),
+        InstrumentKind.convertibleBond,
+        reason: code,
+      );
+      expect(isEtf(code), isFalse, reason: code);
+    }
+    // ETFs of five and six figures, a receipt, a note and warrants.
+    for (final (code, kind) in [
+      ('00878', InstrumentKind.etf),
+      ('006208', InstrumentKind.etf),
+      ('00679B', InstrumentKind.bondEtf),
+      ('910322', InstrumentKind.receiptOrNote),
+      ('020000', InstrumentKind.receiptOrNote),
+      // Of six figures in the 70s, a warrant or a bond: a warrant.
+      ('700112', InstrumentKind.warrant),
+      // A preferred share, a certificate of shares to come, a bond's letter
+      // and no number of a bond: as they were.
+      ('2881A', InstrumentKind.stock),
+      ('2330X', InstrumentKind.stock),
+      ('2887Z1', InstrumentKind.stock),
+      ('23301E', InstrumentKind.stock),
+      ('23300', InstrumentKind.stock),
+      ('233000', InstrumentKind.stock),
+      ('2330123', InstrumentKind.stock),
+    ]) {
+      expect(instrumentKindOf(code), kind, reason: code);
+    }
+  });
+
   test('an ETF quoted in a foreign currency is told by its last letter', () {
     // 國泰美國道瓊+U, 國泰20年美債+櫃U; M, S and V for the leveraged, the
     // inverse and the futures ones.

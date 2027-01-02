@@ -29,6 +29,9 @@ enum InstrumentKind {
 
   /// A real estate investment trust (不動產投資信託受益證券, REIT).
   realEstateTrust,
+
+  /// A bond that can become shares (轉換公司債, 交換公司債).
+  convertibleBond,
 }
 
 /// What a trade does with money: a buy pays, a sale and a cash dividend

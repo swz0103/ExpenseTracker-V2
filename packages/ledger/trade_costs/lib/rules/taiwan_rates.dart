@@ -14,6 +14,9 @@ import '../model/trade_values.dart';
 ///   https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340078
 /// * its 第 2 條之 1 as amended, 財政部, 2026-12-22 (cntId
 ///   1f51a60c163e4da1962593911ad4405e of https://www.mof.gov.tw)
+/// * convertible bonds are among the bonds exempt: 證券櫃檯買賣中心
+///   「櫃檯買賣市場債券制度簡介」:
+///   https://www.tpex.org.tw/zh-tw/bond/service/introduction/tpex-bond.html
 /// * warrants: 財政部稅務入口網, question 6209, 2026-06-09, 「千分之1」:
 ///   https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/securities-transaction-tax/filing/PQglq6z
 /// * the premium: 健保署「二代健保補充保險費-常見Q&A」, Q1
@@ -25,6 +28,7 @@ final class TaiwanRates {
     required this.etfTax,
     required this.bondEtfTax,
     required this.activeBondEtfTax,
+    required this.bondTax,
     required this.premiumBasisPoints,
     required this.premiumThreshold,
     required this.premiumCap,
@@ -46,6 +50,10 @@ final class TaiwanRates {
   /// Actively managed bond ETFs are exempt from 2027 through 2036, by the
   /// same extension; before it they pay what any ETF does.
   final int activeBondEtfTax;
+
+  /// Bonds of companies, convertible ones included, are exempt from 2010
+  /// through 2036, by the same law and extension.
+  final int bondTax;
   final int premiumBasisPoints;
 
   /// In whole New Taiwan dollars.
@@ -59,7 +67,8 @@ final class TaiwanRates {
   /// the last row takes the last row. Day-trade tax is halved from
   /// 2017-04-28 through 2027-12-31 by law; an extension adds a row here.
   /// The 2028 and 2037 rows are not forecasts: they are the end dates the
-  /// law sets for the day-trade halving and the bond ETFs' exemption.
+  /// law sets for the day-trade halving and the exemption of bonds and
+  /// bond ETFs.
   static final history = List<TaiwanRates>.unmodifiable([
     TaiwanRates._(
       from: BusinessDate(2016, 1, 1),
@@ -68,6 +77,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 10,
       activeBondEtfTax: 10,
+      bondTax: 0,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -79,6 +89,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 0,
       activeBondEtfTax: 10,
+      bondTax: 0,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -90,6 +101,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 0,
       activeBondEtfTax: 10,
+      bondTax: 0,
       premiumBasisPoints: 191,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -101,6 +113,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 0,
       activeBondEtfTax: 10,
+      bondTax: 0,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -112,6 +125,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 0,
       activeBondEtfTax: 0,
+      bondTax: 0,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -123,6 +137,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 0,
       activeBondEtfTax: 0,
+      bondTax: 0,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,
@@ -134,6 +149,7 @@ final class TaiwanRates {
       etfTax: 10,
       bondEtfTax: 10,
       activeBondEtfTax: 10,
+      bondTax: 10,
       premiumBasisPoints: 211,
       premiumThreshold: 20000,
       premiumCap: 10000000,

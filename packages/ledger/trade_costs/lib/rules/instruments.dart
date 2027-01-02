@@ -35,6 +35,13 @@ final _warrant = RegExp(r'^(?:0[3-8]|7[0-3])[0-9]{3}[0-9BCFPQTUXY]$');
 /// https://www.twse.com.tw/downloads/zh/products/stock_cod.pdf
 final _realEstateTrust = RegExp(r'^01[0-9]{3}T$');
 
+/// Convertible and exchangeable bonds (轉換公司債, 交換公司債): the four
+/// figures of a company's shares and the bond's number, 1 to 99 or 01 to
+/// 09 (23301, 233012). Six figures that are a warrant's or a receipt's are
+/// taken for those first, as the code alone does not say. Source: points 5
+/// and 6 of the same.
+final _convertibleBond = RegExp(r'^[1-9][0-9]{3}(?:[1-9]|[1-9][0-9]|0[1-9])$');
+
 /// ETFs quoted in a foreign currency (外幣): a fund's other code beside its
 /// NT$ one, its last letter K, or M leveraged, S inverse, C of bonds and V
 /// of futures (00668K beside 00668). Source: 臺灣證券交易所「ETF編碼」
@@ -68,6 +75,7 @@ InstrumentKind instrumentKindOf(String code) {
   if (_receiptOrNote.hasMatch(tidy)) return InstrumentKind.receiptOrNote;
   if (_warrant.hasMatch(tidy)) return InstrumentKind.warrant;
   if (_realEstateTrust.hasMatch(tidy)) return InstrumentKind.realEstateTrust;
+  if (_convertibleBond.hasMatch(tidy)) return InstrumentKind.convertibleBond;
   if (!tidy.startsWith('00')) return InstrumentKind.stock;
   return switch (tidy[tidy.length - 1]) {
     'B' || 'C' => InstrumentKind.bondEtf,
@@ -85,5 +93,6 @@ bool isEtf(String code) => switch (instrumentKindOf(code)) {
   InstrumentKind.stock ||
   InstrumentKind.receiptOrNote ||
   InstrumentKind.warrant ||
-  InstrumentKind.realEstateTrust => false,
+  InstrumentKind.realEstateTrust ||
+  InstrumentKind.convertibleBond => false,
 };

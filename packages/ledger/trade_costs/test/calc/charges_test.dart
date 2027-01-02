@@ -52,6 +52,11 @@ void main() {
       tax(InstrumentKind.realEstateTrust, on: BusinessDate(2040, 1, 2)),
       ntd(0),
     );
+    // Convertible bonds are exempt through 2036, then pay 0.1%.
+    const bond = InstrumentKind.convertibleBond;
+    expect(tax(bond), ntd(0));
+    expect(tax(bond, on: BusinessDate(2016, 1, 4)), ntd(0));
+    expect(tax(bond, on: BusinessDate(2037, 1, 5)), ntd(100));
     // Bond ETFs are exempt from 2017 through 2036.
     expect(tax(InstrumentKind.bondEtf), ntd(0));
     expect(
