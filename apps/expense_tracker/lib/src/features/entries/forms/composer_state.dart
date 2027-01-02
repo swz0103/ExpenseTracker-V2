@@ -9,7 +9,6 @@ import 'package:design/words/words.dart';
 import 'package:ledger_captures/ledger_captures.dart' show CaptureWords;
 
 import '../../../core/ledger/ledger.dart';
-import '../model/compose_draft.dart';
 import '../model/compose_form.dart';
 import '../model/compose_form_transfer.dart';
 import '../../../core/messages/compose_messages.dart';
@@ -28,6 +27,7 @@ import 'composer_lend.dart';
 import 'composer_extras.dart';
 import 'composer_layout.dart';
 import 'composer_pickers.dart';
+import 'composer_tabs.dart';
 import 'composer_amount.dart';
 import 'pad_typing.dart';
 
@@ -66,26 +66,8 @@ class ComposerState extends State<Composer>
   late final _changing =
       widget.entry != null || (_heard != null && _heard.text == null);
 
-  /// This ledger's forms put aside, by tab.
-  ComposeDrafts get _drafts => ComposeDrafts(
-    composerLedger.drafts,
-    composerLedger.attachmentCommands,
-    composerLedger.categories,
-  );
-
-  /// The form was put aside as the app went to the background, in case
-  /// the phone closes it there; taken back when the app returns.
-  var _keptAway = false;
-
-  /// The draft that tab had before, put back when the app returns.
-  String? _before;
-
-  /// The tab whose form put aside was taken up: done with once kept.
-  ComposeMode? _taken;
-
-  /// What was typed on the tabs left, while the form is open: a swipe too
-  /// many loses nothing. Without the photo, which goes along.
-  final _left = <ComposeMode, ComposeDraft>{};
+  /// The forms of the tabs, those left and those put aside included.
+  late final _tabs = ComposerTabs(form);
 
   /// A choice open in place of the form, if any.
   ComposerPage? _page;
@@ -96,13 +78,12 @@ class ComposerState extends State<Composer>
     WidgetsBinding.instance.addObserver(this);
     unawaited(takeLeftoverPhoto());
     if (widget.entry == null && widget.draft == null && form.refunded == null) {
-      final draft = _drafts[form.mode];
-      if (draft != null) _takeDraft(draft);
+      _tabs.takeUp();
     }
     note
       ..text = form.note
       ..addListener(() => form.note = note.text);
-    _noteOpened();
+    _tabs.noteOpened();
     if (widget.start case final start?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_begin(start));
@@ -122,38 +103,9 @@ class ComposerState extends State<Composer>
     }
   }
 
-  /// The form and its photo as this tab opened (a draft taken back
-  /// included), to ask before leaving changes.
-  late String _opened;
-  String? _photo;
-
-  void _noteOpened() {
-    _opened = formPrint(form);
-    _photo = form.receipt;
-  }
-
-  /// Whether this tab, or one left, differs from how it opened; an entry
+  /// Whether there is anything to ask about before leaving; of an entry
   /// only looked at never.
-  bool get _changed =>
-      !viewing &&
-      (_left.isNotEmpty ||
-          form.receipt != _photo ||
-          formPrint(form) != _opened);
-
-  /// Fills the form from [draft], and what it paid for others. One left on
-  /// 今天 is for [today]: by default the day the form was opened for.
-  void _takeDraft(ComposeDraft draft, {DateTime? today}) {
-    form.restore(draft.entry, draft.receipt, picked: draft.picked);
-    form.date = draft.dateOn(today ?? widget.day ?? composerLedger.today);
-    _taken = form.tab;
-    if (draft.lent != null && form.mode == ComposeMode.expense) {
-      form.lent = draft.lent;
-      form.notePeopleGone();
-    }
-  }
-
-  /// The form as it stands, to put aside.
-  ComposeDraft get _asDraft => ComposeDraft.of(form, composerLedger.today);
+  bool get _changed => !viewing && _tabs.changed;
 
   /// Shows the form's note again after the form filled it afresh.
   void _showNote() {
@@ -173,12 +125,12 @@ class ComposerState extends State<Composer>
   }
 
   /// Starts the current tab afresh.
-  void _fresh() {
-    form.fresh();
+  void _clear() => setState(() {
+    _tabs.clear();
     typing.keys = null;
     shownProblem = null;
     _showNote();
-  }
+  });
 
   /// 代墊 from the expense tab, 對方還錢 from the income tab.
   @override
@@ -222,32 +174,11 @@ class ComposerState extends State<Composer>
   @override
   void pickCategoryName(String name) => update(() => form.pickCategory(name));
 
-  /// Moves to another tab: the fields start afresh, as that tab's draft
-  /// left them, or as they were typed before it was left. A receipt photo
-  /// already chosen stays, unless the draft brings its own: the photo is
-  /// of what was bought or paid, whichever kind of entry it turns out to
-  /// be.
+  /// Moves to another tab ([ComposerTabs.switchTo] says what is there).
   void _switch(ComposeMode mode) {
     if (mode == form.mode) return;
-    final photo = form.receipt;
-    if (mode != form.tab && formPrint(form) != _opened) {
-      final ComposeDraft(:entry, :lent, :savedOn, :picked) = _asDraft;
-      _left[form.tab] = ComposeDraft(entry, null, lent, savedOn, picked);
-    }
     setState(() {
-      form
-        ..switchTo(mode)
-        ..receipt = null;
-      final draft = _drafts[mode];
-      if (draft != null && widget.entry == null) _takeDraft(draft);
-      _noteOpened();
-      if (_left.remove(mode) case final typed?) {
-        final taken = _taken;
-        _takeDraft(typed, today: composerLedger.today);
-        _taken = taken;
-        form.receipt = photo;
-      }
-      form.receipt ??= photo;
+      _tabs.switchTo(mode);
       shownProblem = null;
       _showNote();
     });
@@ -319,30 +250,16 @@ class ComposerState extends State<Composer>
   @override
   void changeTrade(EntryType trade) => setState(() => form.changeTrade(trade));
 
-  /// A new entry written part way is kept as the app leaves, so a phone
-  /// short of memory closing the app loses nothing: it is there, with
-  /// its photo, the next time 記一筆 opens. Back in time, it is taken
-  /// away again, unless it was put aside with 暫存 before.
+  /// A new entry written part way outlives the app being closed while it
+  /// is away ([ComposerTabs.appLeft]).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_changing || _heard != null || form.refunded != null) return;
     switch (state) {
       case AppLifecycleState.paused || AppLifecycleState.hidden:
-        if (_keptAway || (form.amount == 0 && form.receipt == null)) {
-          return;
-        }
-        try {
-          final draft = _asDraft;
-          _before = composerLedger.drafts.of(form.tab.name);
-          _drafts[form.tab] = draft;
-          _keptAway = true;
-        } on Object {
-          // A form that cannot be built yet is not worth keeping.
-        }
+        _tabs.appLeft();
       case AppLifecycleState.resumed:
-        if (!_keptAway) return;
-        _keptAway = false;
-        composerLedger.attachmentCommands.setDraft(form.tab.name, _before);
+        _tabs.appBack();
       default:
         break;
     }
@@ -370,15 +287,12 @@ class ComposerState extends State<Composer>
       setState(() => shownProblem = describeProblem(error));
       return;
     }
-    if (_taken == form.tab) _drafts.remove(form.tab);
+    _tabs.saved();
     EditGuard.close(context, (ComposeOutcome.saved, entry));
   }
 
   void _putAside() {
-    _keptAway = false;
-    // With what was typed on the tabs left, each on its own.
-    _left.forEach((tab, typed) => _drafts[tab] = typed);
-    _drafts[form.tab] = _asDraft;
+    _tabs.putAside();
     showNote(context, draftKeptNote(form.tab.label));
     EditGuard.close(context);
   }
@@ -508,17 +422,10 @@ class ComposerState extends State<Composer>
               color: form.tab.color,
               kept: {
                 for (final (i, tab) in ComposeForm.tabs.indexed)
-                  if (tab != form.tab &&
-                      composerLedger.drafts.of(tab.name) != null)
-                    i,
+                  if (tab != form.tab && _tabs.keptOn(tab)) i,
               },
               onChanged: (i) => _switch(ComposeForm.tabs[i]),
-              onReset: () => setState(() {
-                _drafts.remove(form.tab);
-                form.mode = form.tab;
-                _fresh();
-                _noteOpened();
-              }),
+              onReset: _clear,
             ),
           if (_marks.isNotEmpty) FormMarks(_marks),
         ],
