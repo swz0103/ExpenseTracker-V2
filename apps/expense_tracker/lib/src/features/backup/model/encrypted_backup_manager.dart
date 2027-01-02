@@ -324,13 +324,10 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 
-  /// Writes a backup when one is due ([BackupRules.due]): none was taken
-  /// yet, the last is older than [every] and the ledger changed since, or
-  /// the last was taken by a clock set wrong, after now. The new
-  /// one is read through before any is let go; then only those
-  /// [BackupKeeping] keeps of this book stay. [anyway], one is written
-  /// though none is due: after a reset of the keys. Returns the new
-  /// backup's path, or null when none was due.
+  /// Writes a backup when one is due by [every] ([BackupRules.due]), or
+  /// [anyway]: after a reset of the keys. It is read through before any is
+  /// let go; then only those [BackupKeeping] keeps of this book stay.
+  /// Returns its path, or null when none was due.
   Future<String?> backUpIfDue({
     Duration every = BackupRules.own,
     bool anyway = false,
