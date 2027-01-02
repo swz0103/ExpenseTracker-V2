@@ -83,6 +83,11 @@ void main() {
         ErrorLog.describe(StateError('No entry 「Mary」s Cafe」 there')),
         'StateError: Bad state: No entry … there',
       );
+      // Over more than one line too, of which the log keeps the first.
+      expect(
+        ErrorLog.describe(StateError("No entry 'Mary\nCafe' there\nmore")),
+        'StateError: Bad state: No entry … there',
+      );
     });
 
     test('an exception not the app\'s keeps its type, never its words', () {

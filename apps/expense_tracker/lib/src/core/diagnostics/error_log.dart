@@ -283,9 +283,9 @@ final class ErrorLog {
     _ => false,
   };
 
-  // From the first quote to the last of its kind: words in quotes may hold
-  // one themselves.
-  static final _quoted = RegExp(r"""'.*'|".*"|「.*」|“.*”""");
+  // From the first quote to the last of its kind, over its lines: words in
+  // quotes may hold one themselves, or go on over a line.
+  static final _quoted = RegExp(r"""'.*'|".*"|「.*」|“.*”""", dotAll: true);
   static final _path = RegExp(r'\S*[/\\]\S*');
   static final _foreign = RegExp(r'[^\x20-\x7e]+');
   // An address (`alice@example.com`) or a query (`?token=…`).
@@ -310,19 +310,19 @@ final class ErrorLog {
   /// numbers or anything outside plain ASCII, at most [longestMessage]
   /// characters.
   static String _clean(String text) {
-    var line = text.split('\n').first;
-    line = line
+    final line = text
         .replaceAll(_quoted, '…')
+        .split('\n')
+        .first
         .replaceAll(_contact, '…')
         .replaceAll(_path, '…')
         .replaceAll(_token, '…')
         .replaceAll(_foreign, '…')
         .replaceAll(_digits, '#')
         .trim();
-    if (line.length > longestMessage) {
-      line = '${line.substring(0, longestMessage)}…';
-    }
-    return line;
+    return line.length > longestMessage
+        ? '${line.substring(0, longestMessage)}…'
+        : line;
   }
 
   // `#3      Ledger.save.<anonymous closure> (package:app/x.dart:12:5)`.
