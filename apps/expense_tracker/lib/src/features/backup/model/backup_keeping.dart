@@ -24,16 +24,17 @@ typedef KeptBackup<T> = ({T item, int? revision, DateTime at, String? lineage});
 /// - the next newest of the written one's own lineage, which so keeps
 ///   `most - others` at least: a mistake in the last has one before it;
 /// - what else the other lineages have, so a place just restored from
-///   still holds [most].
+///   still holds [most];
+/// - those written by a version before backups carried a lineage, which
+///   are older than any that does, the last taken first: they stay until
+///   there are [most] that do.
 ///
 /// Backups of one revision of a lineage hold the same book: all but the
 /// one written last are taken only when nothing else is left, so a backup
 /// made by hand over and over does not push out the book's earlier days.
 ///
-/// Those that cannot be told apart by lineage are never let go here and
-/// do not count: those written by a version before backups carried one,
-/// and those whose header cannot be read (a file not yet synced down, a
-/// folder offline).
+/// Those whose header cannot be read (a file not yet synced down, a
+/// folder offline) are never let go here and do not count.
 abstract final class BackupKeeping {
   /// How many of a book's backups stay in each place.
   static const most = 5;
@@ -50,9 +51,13 @@ abstract final class BackupKeeping {
     required bool Function(T item) written,
   }) {
     final lines = <String, List<_Placed<T>>>{};
+    final before = <_Placed<T>>[];
     for (final (i, b) in backups.indexed) {
-      if (b.lineage case final lineage? when b.revision != null) {
+      if (b.revision == null) continue;
+      if (b.lineage case final lineage?) {
         (lines[lineage] ??= []).add(_Placed(i, lineage, b));
+      } else {
+        before.add(_Placed(i, '', b));
       }
     }
     final made = lines.values
@@ -83,6 +88,7 @@ abstract final class BackupKeeping {
         ...other.take(first),
         ...own,
         ...other.skip(first),
+        ...before..sort(_byLast),
         ...again..sort(_byLast),
       ].skip(most))
         p.backup.item,

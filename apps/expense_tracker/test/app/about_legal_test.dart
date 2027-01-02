@@ -145,7 +145,7 @@ void main() {
       expect(privacy, contains('**每個地方各留最近 $most 份**'));
       expect(privacy, contains('新的一份寫好並確認無誤，才刪舊的'));
       // One of them for each other history, a few at most; those of
-      // another book, without a history, or unread, never let go.
+      // another book, or unread, never let go.
       expect(
         privacy,
         contains('別段歷史的最新一份也留在 $most 份裡，最多留 ${BackupKeeping.others} 段'),
@@ -153,7 +153,7 @@ void main() {
       expect(
         privacy,
         contains(
-          '別本帳本的備份、沒有記歷史的舊備份，與這次讀不出內容的備份，App 都不刪，'
+          '別本帳本的備份，與這次讀不出內容的備份，App 都不刪，'
           '也不算在 $most 份裡',
         ),
       );
@@ -188,8 +188,8 @@ void main() {
           backups,
           written: (i) => i == written,
         ).toSet();
-        // The two without a lineage all stay.
-        expect(backups.length - gone.length, most + 2 * 730);
+        // The unread all stay.
+        expect(backups.length - gone.length, most + 730);
         expect(gone, isNot(contains(written)));
       }
     });

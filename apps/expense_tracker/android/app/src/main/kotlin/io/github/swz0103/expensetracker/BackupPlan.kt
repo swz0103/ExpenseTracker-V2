@@ -171,18 +171,21 @@ internal object BackupPlan {
      * the one written; the newest of each other lineage, of
      * [Handed.keepOthers] at most, those taken last first; the next newest
      * of its own lineage, the higher revision the newer whatever the clock
-     * said; what else the others have; and last those of a revision of
-     * their lineage that is there already. Those written before backups
-     * carried a lineage, and those unread, never go and do not count. None
+     * said; what else the others have; those written before backups
+     * carried a lineage, the last taken first; and last those of a
+     * revision of their lineage that is there already. Those unread never
+     * go and do not count. None
      * goes while [written] is not told apart among them, or from a
      * ready.json of an older app, which handed no such numbers.
      */
     fun <T> beyond(backups: List<Kept<T>>, plan: Handed, written: (T) -> Boolean): List<T> {
         val most = plan.keepMost ?: return emptyList()
         val lines = HashMap<String, MutableList<Placed<T>>>()
+        val before = mutableListOf<Placed<T>>()
         backups.forEachIndexed { i, b ->
-            if (b.revision != null && b.lineage != null) {
-                lines.getOrPut(b.lineage) { mutableListOf() }.add(Placed(i, b.lineage, b.revision, b))
+            if (b.revision != null) {
+                val line = if (b.lineage == null) before else lines.getOrPut(b.lineage) { mutableListOf() }
+                line.add(Placed(i, b.lineage.orEmpty(), b.revision, b))
             }
         }
         val made = lines.values.flatten().firstOrNull { written(it.backup.item) } ?: return emptyList()
@@ -205,7 +208,8 @@ internal object BackupPlan {
         }
         other.sortWith(compareBy<Placed<T>> { it.depth }.then(byLast()))
         val first = minOf(plan.keepOthers, other.count { it.depth == 1 })
-        val order = listOf(made) + other.take(first) + own + other.drop(first) + again.sortedWith(byLast())
+        val order = listOf(made) + other.take(first) + own + other.drop(first) +
+            before.sortedWith(byLast()) + again.sortedWith(byLast())
         return order.drop(most).map { it.backup.item }
     }
 

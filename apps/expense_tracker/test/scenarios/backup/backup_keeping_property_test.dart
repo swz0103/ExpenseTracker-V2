@@ -112,13 +112,9 @@ void main() {
       expect(left('b2'), hasLength(41));
     });
 
-    test('those from before backups carried a lineage stay, and take none '
-        'of the five', () {
-      final stay = left('legacy');
-      expect(stay.where((s) => s.startsWith('old')), hasLength(390));
-      expect(stay.where((s) => s.startsWith('LA@')), {
-        for (var r = 596; r <= 600; r++) 'LA@$r',
-      });
+    test('those from before backups carried a lineage make room for the '
+        'five that do', () {
+      expect(left('legacy'), {for (var r = 596; r <= 600; r++) 'LA@$r'});
     });
   });
 }
@@ -361,18 +357,27 @@ final class _History {
     }
 
     bool told(_File f) => f.read && f.lineage != null;
-    // 1. The one just written stays, and so do all that cannot be told
-    // apart: unread this time, or written before backups carried a lineage.
+    // 1. The one just written stays, and so do all unread this time.
     holds(kept.contains(written), 'written let go');
     for (final f in before) {
-      holds(told(f) || kept.contains(f), '$f let go');
+      holds(f.read || kept.contains(f), '$f let go');
     }
     // 2. While the one written is not told apart itself, none goes.
     if (!told(written)) return holds(kept.length == before.length, 'some go');
     // 3. Five in all, as long as there are so many.
     final theirs = before.where(told).toList();
     final stay = after.where(told).toList();
-    holds(stay.length == min(5, theirs.length), '${stay.length} stay');
+    final all = before.where((f) => f.read).length;
+    final five = after.where((f) => f.read).length;
+    holds(five == min(5, all), '$five stay');
+    // Those from before backups carried a lineage make room first: one of
+    // them stays only while every other book there does.
+    if (five > stay.length) {
+      Set<(String?, int)> books(List<_File> files) => {
+        for (final f in files) (f.lineage, f.revision),
+      };
+      holds(books(stay).length == books(theirs).length, 'an older one stays');
+    }
     final lineages = {for (final f in theirs) f.lineage!};
     Set<int> revisions(List<_File> files, String lineage) => {
       for (final f in files)
@@ -396,6 +401,7 @@ final class _History {
     }
     // 5. None stays for a book that is there already while another went.
     final distinct = {for (final f in stay) (f.lineage, f.revision)};
+    lost = lost || before.any((f) => f.read && !told(f) && !kept.contains(f));
     holds(!lost || distinct.length == stay.length, 'one twice, another gone');
     // 6. Of the other lineages the three taken last keep their newest; the
     // book's own keeps what that leaves, and the others no second of theirs

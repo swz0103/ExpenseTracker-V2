@@ -260,7 +260,7 @@ void main() {
       );
     }
     expect(http.kept.where((f) => f.ledger == 'L2'), hasLength(6));
-    // One from before backups carried a lineage stays.
+    // One that does not say whose it is stays.
     expect(http.kept.where((f) => f.ledger == null), hasLength(1));
     // The others wait in the Drive trash.
     expect(http.files.values.where((f) => f.trashed), hasLength(7));

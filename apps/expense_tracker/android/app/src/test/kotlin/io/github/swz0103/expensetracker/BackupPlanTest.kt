@@ -108,15 +108,17 @@ class BackupPlanTest {
     }
 
     @Test
-    fun unreadBackupsAndThoseWithoutALineageAreNeverLetGo() {
-        // Unread this time, or written before backups
-        // carried a lineage, as backup_keeping_test.dart.
+    fun unreadBackupsAreNeverLetGoAndThoseFromBeforeLineagesGoFirst() {
+        // Unread this time ("u"), or written before backups
+        // carried a lineage ("o"), as backup_keeping_test.dart.
         val backups = (0 until 30).map { kept("r$it", it, dayAt(it)) } +
             (0 until 30).map { kept("u$it", null, dayAt(it), null) } +
             (0 until 30).map { kept("o$it", it, dayAt(it), null) }
-        val stay = staying(backups, "r29")
-        assertEquals(65, stay.size)
-        assertEquals((25..29).map { "r$it" }, stay.filter { it.startsWith("r") })
+        val unread = (0 until 30).map { "u$it" }
+        assertEquals((25..29).map { "r$it" } + unread, staying(backups, "r29"))
+        // They stay until there are five that carry one, the last first.
+        val two = backups.filter { !it.item.startsWith("r") || it.item == "r0" || it.item == "r1" }
+        assertEquals(listOf("r0", "r1") + unread + listOf("o27", "o28", "o29"), staying(two, "r1"))
         // Nor does any go for one not told apart itself.
         for (written in listOf("u0", "o29", "elsewhere")) assertEquals(90, staying(backups, written).size)
     }

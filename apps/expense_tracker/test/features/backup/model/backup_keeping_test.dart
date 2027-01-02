@@ -147,18 +147,34 @@ void main() {
     );
   });
 
-  test('unread backups and those from before backups carried a lineage '
-      'never go, and take none of the five', () {
+  test('unread backups never go, and take none of the five', () {
     final backups = [
       for (var i = 0; i < 30; i++) of('u$i', null, dayAt(i), null),
-      ...daily('o', 30, l: null),
       ...daily('d', 30),
     ];
     expect(keptOf(backups, 'd29'), [
       for (var i = 0; i < 30; i++) 'u$i',
-      for (var i = 0; i < 30; i++) 'o$i',
       for (var i = 25; i < 30; i++) 'd$i',
     ]);
+  });
+
+  test('those from before backups carried a lineage stay until there are '
+      'five that do, the last taken first', () {
+    List<String> kept(int since) => keptOf([
+      ...daily('o', 30, l: null),
+      ...daily('d', since),
+    ], 'd${since - 1}');
+    expect(kept(1), ['o26', 'o27', 'o28', 'o29', 'd0']);
+    expect(kept(4), ['o29', 'd0', 'd1', 'd2', 'd3']);
+    expect(kept(5), ['d0', 'd1', 'd2', 'd3', 'd4']);
+    // Before a second backup of one revision, which holds no other book.
+    expect(
+      keptOf([
+        ...daily('o', 30, l: null),
+        for (var i = 0; i < 6; i++) of('d$i', 1, dayAt(40 + i)),
+      ], 'd5'),
+      ['o26', 'o27', 'o28', 'o29', 'd5'],
+    );
   });
 
   test('nothing goes while the one just written is not there, is unread or '
