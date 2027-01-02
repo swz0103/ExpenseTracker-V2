@@ -35,11 +35,11 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
     for (final id in _picked) ?book.entries.byId(id),
   ];
 
-  /// Says how many of [total] entries a change reached, and ends the
-  /// picking.
-  void _done(String what, int changed, int total) {
+  /// Ends the picking, and the words of how many of [total] entries a
+  /// change of [what] reached.
+  String _done(String what, int changed, int total) {
     setState(_picked.clear);
-    showNote(context, RecordMenuWords.done(what, changed, total));
+    return RecordMenuWords.done(what, changed, total);
   }
 
   /// Puts [picked] under a category chosen: those picked, or the one a
@@ -53,11 +53,10 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
       options: categoryOptions(book, income: income),
     );
     if (name == null || !mounted) return;
-    _done(
-      RecordMenuWords.changeCategory,
-      book.entryCommands.recategorize(picked, name),
-      picked.length,
-    );
+    final (:changed, :undo) = book.entryCommands.recategorize(picked, name);
+    final done = _done(RecordMenuWords.changeCategory, changed, picked.length);
+    if (changed == 0) return showNote(context, done);
+    showUndo(context, done, undo);
   }
 
   /// Moves [picked] to an account chosen, as [_pickCategory].
@@ -77,11 +76,10 @@ mixin EntriesPicking<T extends StatefulWidget> on State<T> {
       options: options,
     );
     if (id == null || !mounted) return;
-    _done(
-      RecordMenuWords.changeAccount,
-      book.entryCommands.moveToAccount(picked, id),
-      picked.length,
-    );
+    final (:changed, :undo) = book.entryCommands.moveToAccount(picked, id);
+    final done = _done(RecordMenuWords.changeAccount, changed, picked.length);
+    if (changed == 0) return showNote(context, done);
+    showUndo(context, done, undo);
   }
 
   /// Deletes every picked entry as one change, with one way back for all

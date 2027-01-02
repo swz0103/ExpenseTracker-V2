@@ -39,8 +39,9 @@ final class EntryBulkEdits {
   final HeldNotices _told;
   final EntryBookkeeping _book;
 
-  /// `EntryCommands.replaceAll`: the entries changed, as one change.
-  final void Function(List<Entry> entries) _replaceAll;
+  /// `EntryCommands.replaceAll`: the entries changed, as one change; each
+  /// as it was and as it is kept now.
+  final List<(Entry, Entry)> Function(List<Entry> entries) _replaceAll;
   final EntryRepository _entries;
   final AccountRepository _accounts;
   final CategoryRepository _categories;
@@ -55,7 +56,7 @@ final class EntryBulkEdits {
   /// refunds of that spending with it. Splits, refunds, entries of
   /// the other kind and those the ledger would refuse (kept by an older
   /// version, before a rule) keep their own.
-  int recategorize(Iterable<Entry> entries, String name) {
+  BulkChange recategorize(Iterable<Entry> entries, String name) {
     final income = _categories.byName(name).income;
     final changed = [
       for (final e in entries)
@@ -66,17 +67,16 @@ final class EntryBulkEdits {
             _validator.validate(e.withCategory(name), replacing: e) == null)
           e.withCategory(name),
     ];
-    _replaceAll(changed);
-    return changed.length;
+    return (changed: changed.length, undo: _put(changed));
   }
 
   /// Moves the spending and income among [entries] to [id], an account in
   /// the same currency, and the refunds of that spending that went back
   /// where it was paid with it. Entries the ledger would refuse
   /// there, such as instalment purchases off a card, stay where they are.
-  /// Returns how many of [entries] moved, as a list counts what was
+  /// Counted is how many of [entries] moved, as a list counts what was
   /// picked: not the transfers moved along with a spending.
-  int moveToAccount(Iterable<Entry> entries, String id) {
+  BulkChange moveToAccount(Iterable<Entry> entries, String id) {
     final moved = <Entry>[];
     var picked = 0;
     for (final e in [...entries]) {
@@ -85,8 +85,47 @@ final class EntryBulkEdits {
       moved.addAll(group);
       picked++;
     }
-    _replaceAll(moved);
-    return picked;
+    return (changed: picked, undo: _put(moved));
+  }
+
+  /// Puts [changed] in place of the entries of the same ids, and how to
+  /// take that back. A spending and its refunds go back together or not at
+  /// all, and one whose account is gone since stays where it is.
+  Undo _put(List<Entry> changed) {
+    final put = _replaceAll(changed);
+    final under = {
+      for (final (was, _) in put)
+        was.category: _categories.follow(was.category),
+    };
+    final accounts = {
+      for (final (was, _) in put)
+        if (_accounts.contains(was.account)) was.account,
+    };
+    return () {
+      final back = <String, Entry>{
+        for (final (was, now) in put)
+          if (identical(_entries.byId(now.id), now) &&
+              (!accounts.contains(was.account) ||
+                  _accounts.contains(was.account)))
+            was.id: switch (under[was.category]!()) {
+              final name when name != was.category => was.withCategory(name),
+              _ => was,
+            },
+      };
+      final ids = {for (final (was, _) in put) was.id};
+      back.removeWhere((_, e) {
+        final of = e.refundOf;
+        return of != null && ids.contains(of) && !back.containsKey(of);
+      });
+      if (back.isEmpty) return;
+      for (final e in _book.withRefunds([...back.values]).$1) {
+        back[e.id] = e;
+      }
+      final unit = UnitOfWork()
+        ..registerAllDirty(_entries.changeAll((e) => back[e.id]));
+      _told.changed(const {Topic.entries});
+      _context.keep(unit.batch);
+    };
   }
 
   /// Whether [moveToAccount] would move any of [entries] to [id]: else it

@@ -262,7 +262,10 @@ void main() {
     expect(ledger.receipts.of('c'), 'c.etr');
 
     dataSource.kept.clear();
-    expect(ledger.entryCommands.recategorize(ledger.entries.all, '居家'), 3);
+    expect(
+      ledger.entryCommands.recategorize(ledger.entries.all, '居家').changed,
+      3,
+    );
     await ledger.settled;
     expect(dataSource.kept, hasLength(1));
     expect(dataSource.kept.single.entries, hasLength(3));

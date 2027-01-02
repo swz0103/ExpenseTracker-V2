@@ -272,8 +272,8 @@ void main() {
         ],
       );
       final old = ledger.entries.byId('old')!;
-      expect(ledger.entryCommands.recategorize([old], '食'), 0);
-      expect(ledger.entryCommands.moveToAccount([old], 'usd2'), 0);
+      expect(ledger.entryCommands.recategorize([old], '食').changed, 0);
+      expect(ledger.entryCommands.moveToAccount([old], 'usd2').changed, 0);
       expect(ledger.entries.byId('old')!.account, 'usd');
     });
   });

@@ -32,6 +32,10 @@ const _actions = <String, Safety>{
   'remove': Safety.undo,
   // Deleted entries emptied for good with the account they name.
   'discardTrashed': Safety.confirm,
+  // Many picked at once, or one from its long-press menu: another
+  // category or account.
+  'recategorize': Safety.undo,
+  'moveToAccount': Safety.undo,
   // Tags and merchants: renamed, merged into another or taken off.
   'renameTag': Safety.undo,
   'renameMerchant': Safety.undo,
@@ -59,10 +63,11 @@ const _actions = <String, Safety>{
   'expireTrash': Safety.none,
 };
 
-/// The words a command's name starts with when it takes something away.
+/// The words a command's name starts with when it takes something away,
+/// or writes over what many entries had.
 final _destructive = RegExp(
   r'^(remove|delete|discard|merge|rename|archive|setArchived|reset|expire|'
-  r'clear|drop|takeBack|purge|empty|restoreAnother)',
+  r'clear|drop|takeBack|purge|empty|restoreAnother|recategorize|moveTo)',
 );
 
 /// The command and ledger files whose public methods are the book's
