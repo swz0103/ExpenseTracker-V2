@@ -148,7 +148,7 @@ final class FakeBook implements BudgetBook {
   @override
   List<Category> get spendingCategories => [
     for (final c in categories)
-      if (!c.income) c,
+      if (!c.income && !c.archived) c,
   ];
 
   @override
