@@ -167,12 +167,10 @@ final class StatementService {
       EntryType.expense => e.installments < 2,
       _ => false,
     };
-    // In the order written before the sort, as a pass over the book
-    // found them.
-    return _entries.written([
+    return [
       for (final e in countedOn(_after(card, end), _today()))
         if (e.account == card.id && posted(e)) e,
-    ])..sort((a, b) => b.date.compareTo(a.date));
+    ]..sort(newestFirst(_entries));
   }
 
   /// The entries paid from or into [card] after [end]: from the index

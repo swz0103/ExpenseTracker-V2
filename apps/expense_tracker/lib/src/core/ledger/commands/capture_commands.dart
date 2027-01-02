@@ -62,11 +62,14 @@ final class CaptureCommands {
 
   /// Books each of [entries], the entry of a capture ([Capture.entryId]),
   /// all or none, and marks the captures booked; one in the book already
-  /// is only marked. The [Undo] takes them out again, to wait as before.
+  /// is only marked. Written in the order they were spent, whatever the
+  /// order given (通知匣 lists the latest first): a day's entries are
+  /// listed by the order written, the last one on top. The [Undo] takes
+  /// them out again, to wait as before.
   /// Throws a `RecordRefused` for one the write rules refuse.
   Undo book(List<Entry> entries) {
     final undo = _entries.addAll([
-      for (final e in entries)
+      for (final e in _asSpent(entries))
         if (_book.byId(e.id) == null) e,
     ]);
     final ids = [for (final e in entries) ?_captures.ofEntry(e.id)?.id];
@@ -76,6 +79,20 @@ final class CaptureCommands {
       // One whose entry stayed (changed since) is still booked.
       back?.call();
     };
+  }
+
+  /// [entries] by when their captures were spent, the earliest first;
+  /// those of one moment in the order given.
+  List<Entry> _asSpent(List<Entry> entries) {
+    final spent =
+        [
+          for (final (i, e) in entries.indexed)
+            (at: _captures.ofEntry(e.id)?.at ?? e.date, place: i, entry: e),
+        ]..sort((a, b) {
+          final byTime = a.at.compareTo(b.at);
+          return byTime != 0 ? byTime : a.place.compareTo(b.place);
+        });
+    return [for (final s in spent) s.entry];
   }
 
   /// Leaves out the captures [ids]: no entry is written of them. The

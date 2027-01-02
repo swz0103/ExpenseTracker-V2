@@ -171,7 +171,7 @@ class _AccountBodyState extends State<AccountBody> {
       // nothing is summed.
       for (final e in ledger.entries.inMonth(year, month))
         if (e.account == account.id || e.to == account.id) e,
-    ]..sort((a, b) => b.date.compareTo(a.date));
+    ];
     final days = <DateTime, List<Entry>>{};
     for (final e in entries) {
       (days[e.date] ??= []).add(e);

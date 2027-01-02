@@ -50,6 +50,19 @@ void main() {
     expect(b.statements.unbilled(_card).map((e) => e.id), ['later']);
   });
 
+  test('what is not billed yet is in the order of every list: the latest day '
+      'first, and of one day the last written first, however many', () {
+    final b = book([
+      for (var i = 0; i < 40; i++)
+        entry('$i', account: 'card', date: DateTime.utc(2026, 10, 2)),
+      entry('day before', account: 'card', date: DateTime.utc(2026, 10, 1)),
+    ]);
+    expect(
+      [for (final e in b.statements.unbilled(_card)) e.id],
+      [for (var i = 39; i >= 0; i--) '$i', 'day before'],
+    );
+  });
+
   test('what was owed when the card was added and not billed yet is on the '
       'next statement, not the last', () {
     // The last close is 9/25: a debt typed on 10/1 is after it.
