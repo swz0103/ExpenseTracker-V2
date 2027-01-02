@@ -160,6 +160,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
         // The history of the book the backup holds; none from an
         // app before v4, whose backups carried none.
         val lineage = ready.optString("lineage").ifEmpty { null }
+        // The key epoch it is sealed with; not said by an app before v8.
+        val epoch = if (ready.has("epoch")) ready.getInt("epoch") else null
         val kept = read(File(outbox, AppFiles.OUTBOX_DELIVERED))
         val delivered = kept ?: JSONObject()
         val problems = delivered.optJSONObject("problems") ?: JSONObject()
@@ -236,7 +238,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
                     DriveUploader(applicationContext, plan) { isStopped }
                         .upload(
                             copy(withPhotos),
-                            DriveUploader.Marks(ledger, lineage, revision),
+                            DriveUploader.Marks(ledger, lineage, revision, epoch),
                             UploadSession.In(File(outbox, UploadSession.FILE)),
                         )
                     delivered.put("drive", entry(now, revision, ledger))

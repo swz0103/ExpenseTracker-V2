@@ -118,6 +118,23 @@ Future<BackupMark?> markOfFile(
   }
 }
 
+/// The key epoch [file], a backup, is sealed with, read by [head] from its
+/// first bytes; null without one, or when it cannot be read (logged as
+/// [step]).
+Future<int?> epochOfFile(
+  BackupHead? head,
+  File file, {
+  required String step,
+}) async {
+  if (head == null) return null;
+  try {
+    return head.epochIn(await _headerOfFile(file, head.start, head.extent));
+  } on Object catch (error, stack) {
+    ErrorLog.instance.record(step, error, stack);
+    return null;
+  }
+}
+
 /// Whether [file], a backup, is sealed with the key [epoch] itself, read
 /// by [head] from its first bytes; one that cannot be read (logged as
 /// [step]) is not. Not [sealedBefore]'s converse: an epoch is how many
@@ -129,15 +146,7 @@ Future<bool> sealedWith(
   int epoch,
   File file, {
   required String step,
-}) async {
-  try {
-    final leading = await _headerOfFile(file, head.start, head.extent);
-    return head.epochIn(leading) == epoch;
-  } on Object catch (error, stack) {
-    ErrorLog.instance.record(step, error, stack);
-    return false;
-  }
-}
+}) async => await epochOfFile(head, file, step: step) == epoch;
 
 /// The backup just written into the phone's folder could not be read
 /// back as the one written: nothing older is let go for it, the

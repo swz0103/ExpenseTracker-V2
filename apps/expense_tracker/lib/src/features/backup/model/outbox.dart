@@ -7,7 +7,8 @@ import '../../../core/diagnostics/error_steps.dart';
 import 'backup_names.dart' show BackupLeft, BackupPlace;
 import 'backup_settings.dart';
 import 'backup_rules.dart';
-import 'phone_backup.dart' show BackupFacts, markOfFile;
+import 'phone_backup.dart'
+    show BackupFacts, BackupHead, epochOfFile, markOfFile;
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/time/app_clock.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -41,6 +42,7 @@ final class Outbox {
     required this._readable,
     this._schedule,
     this._facts,
+    this._head,
     DateTime Function()? clock,
   }) : assert(_readable.isNotEmpty, 'no version handed over'),
        _clock = clock ?? AppClock.now;
@@ -50,6 +52,11 @@ final class Outbox {
   /// that does not read back. None: the revision asked
   /// before it was written.
   final BackupFacts? _facts;
+
+  /// How the backup written tells the key epoch it is sealed with, handed
+  /// over for the job to mark it on Drive as the app does. None: not
+  /// told, and it goes up unmarked.
+  final BackupHead? _head;
 
   /// The ledger's directory.
   final Directory directory;
@@ -164,6 +171,7 @@ final class Outbox {
     final driveFile = written.length > 1 ? written[1].file : null;
     final at = _clock();
     final mark = await markOfFile(_facts, file, step: ErrorSteps.outboxFile);
+    final epoch = await epochOfFile(_head, file, step: ErrorSteps.outboxFile);
     await _save(_ready, {
       'v': _version,
       'file': file.uri.pathSegments.last,
@@ -177,6 +185,9 @@ final class Outbox {
       // The history of the book it holds: the job marks it so on
       // Drive, and tells the backups there apart by it.
       'lineage': ?mark?.lineage,
+      // The key it is sealed with, marked so too: after a reset of the
+      // keys those of the old ones are told apart by it.
+      'epoch': ?epoch,
       'ledger': _ledger,
       'mark': BackupRules.markOf(_ledger),
       'at': at.toUtc().millisecondsSinceEpoch,
@@ -211,11 +222,11 @@ final class Outbox {
 
   /// What `ready.json` is: from 2 on, it carries the plan the job follows
   /// ([BackupRules.handover]); from 3 on, the days, weeks and months kept
-  /// in place of a count; from 4 on, the lineage of the backup waiting; from 5 on, the header versions the
-  /// app reads; from 6 on, whether its file holds the photos; from 7 on,
+  /// in place of a count; from 4 on, the lineage of the backup waiting;
+  /// from 5 on, the header versions the app reads; from 6 on, whether its file holds the photos; from 7 on,
   /// the photos its file names, for the job to add (before, the file held
   /// them); from 8 on, how many backups stay in all in place of the days,
-  /// weeks and months. One of an older version is written again; the job
+  /// weeks and months, and the key epoch of the backup waiting. One of an older version is written again; the job
   /// delivers one still there, and lets nothing go for it.
   static const _version = 8;
 

@@ -119,6 +119,7 @@ void main() {
     );
     expect(text(valueOf(uploader, 'LINEAGE')), DriveBackup.lineageProperty);
     expect(text(valueOf(uploader, 'REVISION')), DriveBackup.revisionProperty);
+    expect(text(valueOf(uploader, 'EPOCH')), DriveBackup.epochProperty);
     expect(text(valueOf(uploader, 'HELD_FIELDS')), DriveBackup.heldFields);
     expect(whole(valueOf(uploader, 'MAX_ANSWER')), IoDriveHttp.maxAnswerBytes);
     // The waits are named, and the app's own.

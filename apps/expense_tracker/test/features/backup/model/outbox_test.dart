@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/model/outbox.dart';
 import 'package:expense_tracker/src/features/backup/model/phone_backup.dart'
-    show BackupFacts;
+    show BackupFacts, BackupHead;
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault/ledger_backup.dart' show BackupHeader;
@@ -35,7 +35,11 @@ void main() {
   var now = DateTime.utc(2026, 10, 28, 9);
   setUp(() => now = DateTime.utc(2026, 10, 28, 9));
 
-  Outbox outbox({String ledger = 'ledger-one', List<int>? readable}) => Outbox(
+  Outbox outbox({
+    String ledger = 'ledger-one',
+    List<int>? readable,
+    BackupHead? head,
+  }) => Outbox(
     directory,
     preferences,
     write: (places) async {
@@ -61,6 +65,7 @@ void main() {
     revision: () => revision,
     ledger: ledger,
     readable: readable ?? _readable,
+    head: head,
     schedule: ({required on}) async => scheduled.add(on),
     clock: () => now,
   );
@@ -127,6 +132,24 @@ void main() {
     expect(await box.prepare(), isTrue);
     expect(backups(), ['記帳本-2.etbk']);
     expect(ready()['revision'], 2);
+  });
+
+  test('the job is told the key the backup was sealed with, read from the '
+      'file itself: marked with it on Drive, one sent after a reset of the '
+      'keys is not taken for one sealed before it', () async {
+    preferences.driveLink(DateTime.utc(2026, 10, 28));
+    expect(
+      await outbox(
+        // As the header says it: the revision's digit stands for the key.
+        head: (
+          start: 8,
+          extent: (first) => 8,
+          epochIn: (leading) => int.parse(String.fromCharCode(leading[7])) + 1,
+        ),
+      ).prepare(),
+      isTrue,
+    );
+    expect(ready()['epoch'], 2);
   });
 
   test('a backup left by an older version is written again, with the '

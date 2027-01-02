@@ -156,8 +156,20 @@ internal class DriveUploader(
         return JSONObject(made.body).getString("id")
     }
 
-    /** What a backup goes up marked with: its [ledger], and the book's history ([lineage]) and [revision] it holds. */
-    class Marks(val ledger: String, val lineage: String?, val revision: Int)
+    /**
+     * What a backup goes up marked with, as the app marks its own: its
+     * [ledger], the book's history ([lineage]) and [revision] it holds,
+     * and the key [epoch] it is sealed with. What is not known is left
+     * out.
+     */
+    class Marks(val ledger: String, val lineage: String?, val revision: Int, val epoch: Int?) {
+        fun properties(): Map<String, String> = buildMap {
+            put("ledger", ledger)
+            put(REVISION, revision.toString())
+            lineage?.let { put(LINEAGE, it) }
+            epoch?.let { put(EPOCH, it.toString()) }
+        }
+    }
 
     /**
      * Uploads [parcel] into the folder with its [marks], then moves that ledger's
@@ -261,8 +273,6 @@ internal class DriveUploader(
 
     /** Asks Drive for an upload address of [parcel] into [parent]. */
     private fun start(parcel: BackupParcel, marks: Marks, parent: String): String {
-        val properties = JSONObject().put("ledger", marks.ledger).put(REVISION, marks.revision.toString())
-        if (marks.lineage != null) properties.put(LINEAGE, marks.lineage)
         val start = send(
             "POST",
             "$UPLOAD?uploadType=resumable&fields=${encode(HELD_FIELDS)}",
@@ -275,7 +285,7 @@ internal class DriveUploader(
                 .put("name", parcel.name)
                 .put("parents", JSONArray().put(parent))
                 .put("mimeType", "application/octet-stream")
-                .put("appProperties", properties)
+                .put("appProperties", JSONObject(marks.properties()))
                 .toString(),
         )
         val location = start.location ?: throw Refused(0, "no upload address")
@@ -353,6 +363,9 @@ internal class DriveUploader(
 
         /** The property the ledger's revision it holds is marked with (`DriveBackup.revisionProperty`). */
         private const val REVISION = "revision"
+
+        /** The property the key epoch it is sealed with is marked with (`DriveBackup.epochProperty`). */
+        private const val EPOCH = "epoch"
 
         /**
          * The most of an answer read: Drive's answers here are a folder's
