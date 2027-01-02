@@ -30,8 +30,8 @@
 
 | 範圍 | 有變異的 |
 | --- | --- |
-| 帳本的計算 | `packages/core`、`packages/domain`、`packages/ledger/` 的三個套件，App 的餘額、報表、帳單、固定收支與提醒 |
-| 各功能的計算 | `modules/` 的每一個：預算、卡片、目標、借還款、對獎、匯率、回顧、報表、固定收支、投資、通知與信件的解讀、匯入的比對 |
+| 帳本的計算 | `packages/core`、`packages/domain`、`packages/ledger/` 的三個套件，App 的餘額、報表、帳單、定期交易與提醒 |
+| 各功能的計算 | `modules/` 的每一個：預算、卡片、目標、借還款、對獎、匯率、回顧、報表、定期交易、投資、通知與信件的解讀、匯入的比對 |
 | 存放與備份 | `infrastructure/vault` 的備份、金鑰與密碼規則，`infrastructure/storage` 的加密檔與分頁讀取 |
 | 行情 | `infrastructure/market` 讀各來源的部分 |
 
