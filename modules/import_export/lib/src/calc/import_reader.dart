@@ -365,6 +365,9 @@ final class ImportReader {
           : (original: original, left: _refunds.left(original)),
     );
     if (failure is MissingHomeAmount) return importMissingHomeWords;
+    if (failure is InstallmentsOffCard) {
+      return importInstallmentsWords(_entries.account(made.account).name);
+    }
     if (failure is RefundOtherCurrency || failure is RefundToOtherAccount) {
       return importRefundTargetWords(
         cell(ExchangeColumn.refundOf),

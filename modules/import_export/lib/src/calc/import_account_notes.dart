@@ -6,6 +6,7 @@ import 'package:ledger_accounts/model.dart';
 
 import '../model/import_book.dart';
 import 'import.dart' show AccountKey, AccountQuestion, LineExample;
+import 'exchange_cells.dart' show accountKindOf;
 import 'import_examples.dart';
 import 'import_lines.dart' show LineCell, accountKindNamed;
 
@@ -14,19 +15,24 @@ import 'import_lines.dart' show LineCell, accountKindNamed;
 /// file's cells are read.
 String accountNameOf(Account account) => plainText(account.name).trim();
 
-/// An account of [id] named [name] an import adds: kept in [code], the
-/// currency the line's amount names, else in NT\$. A card or a
-/// loan is kept in NT\$ only, so one named in another currency is made a
-/// bank account.
-Account addedAccount(String id, String name, String? code) {
+/// An account of [id] named [name] an import adds: of the [kind] the file
+/// says, else the one its name does; kept in [code], the currency the
+/// line's amount names, else in NT\$. A card or a loan is kept in NT\$
+/// only, so one named in another currency is made a bank account.
+Account addedAccount(
+  String id,
+  String name,
+  String? code, {
+  AccountKind? kind,
+}) {
   final currency = code ?? homeCode;
-  final named = accountKindNamed(name);
-  final kind = currency != homeCode && named.isDebt ? AccountKind.bank : named;
-  final card = kind == AccountKind.card;
+  final named = kind ?? accountKindNamed(name);
+  final made = currency != homeCode && named.isDebt ? AccountKind.bank : named;
+  final card = made == AccountKind.card;
   return Account(
     id,
     name,
-    kind,
+    made,
     0,
     currency: currency,
     closingDay: card ? CardSchedule.defaultClosingDay : null,
@@ -110,15 +116,23 @@ LearnedKey learnedKeyOf(LineCell cell, String? code, {bool into = false}) => (
   keyedCurrency(code),
 );
 
+/// The kind the line of [cell] says its account is of, its 轉入 account if
+/// [into]; null when it says none, or there is no line.
+AccountKind? kindSaid(LineCell? cell, {bool into = false}) {
+  final column = into ? ExchangeColumn.intoKind : ExchangeColumn.accountKind;
+  return accountKindOf(column.cell.read(cell?.call(column) ?? ''));
+}
+
 /// What a file says of an account it gives an id: the id [fileId], its
-/// [name], the [currency] of its amounts (null for NT\$), and its lines
-/// read.
+/// [name], the [currency] of its amounts (null for NT\$), its [kind] when
+/// a line says it, and its lines read.
 final class FileAccount {
   FileAccount(this.fileId, this.name, this.currency);
 
   final String fileId;
   final String name;
   final String? currency;
+  AccountKind? kind;
   final lines = <int>{};
   final examples = <LineExample>[];
 

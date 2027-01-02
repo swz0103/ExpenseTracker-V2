@@ -293,6 +293,20 @@ void main() {
     expect((cell.read('紅利') as MarkUnknown).words, '紅利');
   });
 
+  test('kinds of account, or none for words that name none', () {
+    const cell = AccountKindCell();
+    expect(
+      [for (final k in FileAccountKind.values) cell.write(k)],
+      ['現金', '銀行帳戶', '電子支付', '信用卡', '貸款', '代墊與應收'],
+    );
+    expect(cell.write(null), '');
+    for (final kind in FileAccountKind.values) {
+      expect(cell.read(kind.word), kind);
+    }
+    expect(cell.read(''), isNull);
+    expect(cell.read('保險'), isNull);
+  });
+
   test('costing: 平均成本 for the average price', () {
     const cell = CostCell();
     expect(cell.write(average: true), '平均成本');

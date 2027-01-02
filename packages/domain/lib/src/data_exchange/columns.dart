@@ -78,7 +78,14 @@ enum ExchangeColumn<C extends CellCodec> {
   settles<TagsCell>('抵銷對象', TagsCell(), whenUsed: true),
 
   /// The category a transfer's fee is spending under.
-  feeAs<TextCell>('手續費分類', TextCell(), whenUsed: true);
+  feeAs<TextCell>('手續費分類', TextCell(), whenUsed: true),
+
+  /// What kind of account the entry's is: what one a book does not have is
+  /// added as.
+  accountKind<AccountKindCell>('帳戶種類', AccountKindCell(), whenUsed: true),
+
+  /// The kind of a transfer's receiving account, as [accountKind].
+  intoKind<AccountKindCell>('轉入帳戶種類', AccountKindCell(), whenUsed: true);
 
   const ExchangeColumn(
     this.name,

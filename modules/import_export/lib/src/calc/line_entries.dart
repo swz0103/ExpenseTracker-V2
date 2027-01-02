@@ -118,7 +118,12 @@ final class LineEntries {
     }
     final (home, homeProblem) = readCellAmount(book, cell, ExchangeColumn.home);
     if (homeProblem != null) return homeProblem;
-    final card = from.kind == AccountKind.card;
+    final installments = income
+        ? 0
+        : ExchangeColumn.installments.cell.read(
+                cell(ExchangeColumn.installments),
+              ) ??
+              0;
     return Entry(
       id: _id,
       date: day,
@@ -130,11 +135,9 @@ final class LineEntries {
       note: note,
       merchant: cell(ExchangeColumn.merchant),
       tags: ExchangeColumn.tags.cell.read(cell(ExchangeColumn.tags)),
-      installments: card && !income
-          ? ExchangeColumn.installments.cell.read(
-                  cell(ExchangeColumn.installments),
-                ) ??
-                0
+      // More than one off a card is the ledger's to refuse, as typed in.
+      installments: installments > 1 || from.kind == AccountKind.card
+          ? installments
           : 0,
       home: from.foreign ? home ?? _atRateOf(amount, from.currency, day) : null,
     );

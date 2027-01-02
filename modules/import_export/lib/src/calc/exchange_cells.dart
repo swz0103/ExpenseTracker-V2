@@ -41,6 +41,27 @@ EntryMark? entryMarkOf(LineMark? mark) => switch (mark) {
   LineMark.reconciliation => EntryMark.reconciliation,
 };
 
+/// How the file writes an account's [kind].
+FileAccountKind fileAccountKindOf(AccountKind kind) => switch (kind) {
+  AccountKind.cash => FileAccountKind.cash,
+  AccountKind.bank => FileAccountKind.bank,
+  AccountKind.wallet => FileAccountKind.wallet,
+  AccountKind.card => FileAccountKind.card,
+  AccountKind.loan => FileAccountKind.loan,
+  AccountKind.receivable => FileAccountKind.receivable,
+};
+
+/// The kind of account a file's [kind] names.
+AccountKind? accountKindOf(FileAccountKind? kind) => switch (kind) {
+  null => null,
+  FileAccountKind.cash => AccountKind.cash,
+  FileAccountKind.bank => AccountKind.bank,
+  FileAccountKind.wallet => AccountKind.wallet,
+  FileAccountKind.card => AccountKind.card,
+  FileAccountKind.loan => AccountKind.loan,
+  FileAccountKind.receivable => AccountKind.receivable,
+};
+
 /// [entries] in the order a file holds them: by day, a refund after the
 /// spending of its day, and otherwise in the order given, so the same
 /// book writes the same file and a file read back writes itself again.

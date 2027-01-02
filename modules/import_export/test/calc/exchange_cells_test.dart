@@ -49,6 +49,13 @@ void main() {
     expect(lineKindOf(entry('a', EntryType.dividend)), LineKind.cash);
   });
 
+  test('a kind of account is written and read back as itself', () {
+    for (final kind in AccountKind.values) {
+      expect(accountKindOf(fileAccountKindOf(kind)), kind);
+    }
+    expect(accountKindOf(null), isNull);
+  });
+
   test('a mark is written and read back as itself', () {
     expect(lineMarkOf(null), isNull);
     expect(entryMarkOf(null), isNull);

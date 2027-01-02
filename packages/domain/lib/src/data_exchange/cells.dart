@@ -462,6 +462,32 @@ final class MarkCell extends CellCodec {
   String write(LineMark? mark) => mark?.word ?? '';
 }
 
+/// The kinds of account a file names, each by the word written.
+enum FileAccountKind {
+  cash('現金'),
+  bank('銀行帳戶'),
+  wallet('電子支付'),
+  card('信用卡'),
+  loan('貸款'),
+  receivable('代墊與應收');
+
+  const FileAccountKind(this.word);
+
+  final String word;
+}
+
+/// An account's kind ([FileAccountKind]), by its word; empty for one its
+/// name says.
+final class AccountKindCell extends CellCodec {
+  const AccountKindCell();
+
+  /// The kind written; null for none, or words that name none.
+  FileAccountKind? read(String text) =>
+      FileAccountKind.values.where((k) => k.word == text).firstOrNull;
+
+  String write(FileAccountKind? kind) => kind?.word ?? '';
+}
+
 /// How a sale is costed: 平均成本 for the average price, empty for first
 /// in, first out.
 final class CostCell extends CellCodec {

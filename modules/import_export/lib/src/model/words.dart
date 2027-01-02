@@ -169,6 +169,11 @@ String importCurrencyWords(
 /// How a line left out for its account's currency begins: by the account.
 String _accountNamed(String account) => '帳戶「$account」';
 
+/// A line paid in instalments from [account], which is no card: the file
+/// does not say it is one.
+String importInstallmentsWords(String account) =>
+    '${_accountNamed(account)}不是信用卡，不能分期；先新增這張信用卡再匯入';
+
 /// Whether [problem], a line's reason to be left out, is that [account]
 /// cannot take it: then another account for the lines with none may.
 bool importBlamesAccount(String problem, String account) =>
