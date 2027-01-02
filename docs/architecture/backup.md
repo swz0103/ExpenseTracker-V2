@@ -66,10 +66,10 @@
 
 **`BackupWorker.kt`**（WorkManager，約每 6 小時，電量不低時）：
 
-- 照 `background.json` 判斷是否到期，把 `outbox/` 裡的檔寫進手機資料夾（`FolderFiles.kt`），或在不計流量的網路上傳到雲端硬碟（`DriveUploader.kt`）。需要 Google 再次同意時就跳過。
+- 照 `background.json` 判斷是否到期，把 `outbox/` 裡的檔寫進手機資料夾（`FolderFiles.kt`），或上傳到雲端硬碟（`DriveUploader.kt`）。不含照片的任何網路都送；含照片的預設等不計流量的網路。需要 Google 再次同意時就跳過。
 - 沒有合用的檔就不送，記下來等 App 重寫；絕不拿含照片的代替不含照片的。
 - 結果與錯誤（只有類型與 HTTP 狀態碼）寫進 `outbox/delivered.json`，App 打開時併回設定頁。
-- 讀過的舊備份標頭記在 `delivered.json` 的 `marks`（`FolderMarks.kt`），所以每次要打開的檔案不隨備份變多。
+- 讀過的舊備份標頭記在 `delivered.json` 的 `marks`（`FolderMarks.kt`），所以沒變過的舊檔不再打開。
 - 讀得懂哪些格式版本由 App 在計畫裡交出（`BackupHeader.readable`）；讀不懂的不刪。
 - 留幾份也由 App 在 `ready.json` 交出；舊版 App 寫的沒有這個數字，那一份照送，舊備份一份都不刪。
 
