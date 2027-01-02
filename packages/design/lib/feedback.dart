@@ -57,10 +57,12 @@ void showUndo(
   bool waits = false,
 }) {
   final messenger = ScaffoldMessenger.of(context);
+  final seconds = _secondsToAct(messenger);
   if (!waits) messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       content: UndoNote(
+        seconds: seconds,
         done: done,
         spoken: spoken,
         undo: () {
@@ -77,13 +79,21 @@ void showUndo(
       ),
       persist: false,
       // Exception to motion: how long the note stays to be read.
-      duration: const Duration(seconds: undoSeconds),
+      duration: Duration(seconds: seconds),
     ),
   );
 }
 
 /// How long a note with 復原 stays: the seconds its countdown starts at.
 const undoSeconds = 5;
+
+/// [undoSeconds], ten times as long while a screen reader is on (WCAG
+/// 2.2.1): it reads the note out first, and its button is found by going
+/// through the screen.
+int _secondsToAct(ScaffoldMessengerState messenger) =>
+    MediaQuery.accessibleNavigationOf(messenger.context)
+    ? undoSeconds * 10
+    : undoSeconds;
 
 /// What [showUndo] shows: [done], then [again] when given, then 復原 with
 /// the seconds left (「復原 · 5」). Read out as 「[done]」 and a button
@@ -96,8 +106,11 @@ class UndoNote extends StatefulWidget {
     this.again,
     this.onAgain,
     this.spoken,
+    this.seconds = undoSeconds,
   });
 
+  /// How long the note stays, which its countdown starts at.
+  final int seconds;
   final String done;
 
   /// What a screen reader says for [done]; [done] when null.
@@ -111,7 +124,7 @@ class UndoNote extends StatefulWidget {
 }
 
 class _UndoNoteState extends State<UndoNote> {
-  var _left = undoSeconds;
+  late var _left = widget.seconds;
   Timer? _tick;
 
   @override
@@ -206,7 +219,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _note(
       persist: false,
       // Exception to motion: how long the note stays to be read, not a
       // movement; reduced motion must not make it vanish.
-      duration: Duration(seconds: act == null ? 3 : 5),
+      duration: Duration(seconds: act == null ? 3 : _secondsToAct(messenger)),
       action: action == null || act == null
           ? null
           : SnackBarAction(

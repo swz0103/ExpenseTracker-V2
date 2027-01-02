@@ -10,10 +10,23 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   Future<void> open(
     WidgetTester tester,
-    void Function(BuildContext context) show,
-  ) async {
+    void Function(BuildContext context) show, {
+    bool screenReader = false,
+  }) async {
+    if (screenReader) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(accessibleNavigation: screenReader),
+          child: child!,
+        ),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -47,6 +60,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已刪除 早餐'), findsNothing);
     semantics.dispose();
+  });
+
+  for (final (kind, show) in <(String, void Function(BuildContext))>[
+    ('with 復原', (c) => showUndo(c, '已刪除 早餐', () {})),
+    (
+      'with another button',
+      (c) {
+        showNote(c, '已刪除 早餐', action: Words.undo, onAction: () {});
+      },
+    ),
+  ]) {
+    testWidgets('a note $kind stays ten times as long with a screen reader, '
+        'which reads it out before its button is reached', (tester) async {
+      await open(tester, show, screenReader: true);
+      for (var i = 0; i < 48; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.byKey(Keys.snack(Words.undo)), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byKey(Keys.snack(Words.undo)), findsNothing);
+    });
+  }
+
+  testWidgets('the seconds said are those left, with a screen reader too', (
+    tester,
+  ) async {
+    await open(tester, screenReader: true, (c) => showUndo(c, '已刪除 早餐', () {}));
+    expect(find.text(' · 50'), findsOneWidget);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text(' · 30'), findsOneWidget);
+    await tester.tap(find.byKey(Keys.snack(Words.undo)));
+    await tester.pumpAndSettle();
+    expect(find.text('已刪除 早餐'), findsNothing);
   });
 
   testWidgets('復原 runs once and takes the note away', (tester) async {
