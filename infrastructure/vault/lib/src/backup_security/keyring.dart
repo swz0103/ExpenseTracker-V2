@@ -31,6 +31,11 @@ const _maxBackupEpochs = 1000;
 const _maxDeviceBox = 1024;
 final _deviceId = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 
+/// Whether [id] can name a device in a keyring
+/// ([UnlockedKeyring.addDevice]): small letters, digits and dashes, at
+/// most 64, the first no dash.
+bool isDeviceId(String id) => _deviceId.hasMatch(id);
+
 /// Argon2id parameters for the password slot. The id is stored in the
 /// keyring and must name parameters the app knows, the current ones or
 /// one of [retired]; parameters are never read from the file.
@@ -328,7 +333,7 @@ final class Keyring {
   static _DeviceSlot _readDevice(Object? value) {
     final device = _object(value, const {'id', 'blob'});
     final id = device['id'];
-    if (id is! String || !_deviceId.hasMatch(id)) {
+    if (id is! String || !isDeviceId(id)) {
       throw const KeyringException(KeyringError.invalidFormat);
     }
     return _DeviceSlot(id, _bytes(device['blob'], null));
@@ -822,7 +827,7 @@ final class UnlockedKeyring {
     String deviceId,
     DeviceKeyWrapper wrapper,
   ) async {
-    if (!_deviceId.hasMatch(deviceId) ||
+    if (!isDeviceId(deviceId) ||
         keyring.deviceIds.contains(deviceId) ||
         keyring._devices.length >= _maxDevices) {
       throw const KeyringException(KeyringError.unknownDevice);

@@ -34,6 +34,10 @@ abstract final class AppFiles {
   /// What the home-screen widget shows (`HomeWidget`).
   static const widget = 'widget.json';
 
+  /// This install's name for its fingerprint key (`androidDeviceUnlock`).
+  /// Dart only: not in [all].
+  static const deviceId = 'device-id';
+
   /// The sealed receipt photos.
   static const receipts = 'receipts';
 
@@ -108,7 +112,8 @@ abstract final class AppFiles {
   /// A photo taken while the phone closed the app, kept for a day.
   static const receiptLeftover = 'receipt-leftover.jpg';
 
-  /// Every name above by the name `AppFiles.kt` gives it.
+  /// Every name above the Android side needs, by the name `AppFiles.kt`
+  /// gives it.
   static const all = <String, String>{
     'PREFERENCES': preferences,
     'PREFERENCES_SEALED': preferencesSealed,
