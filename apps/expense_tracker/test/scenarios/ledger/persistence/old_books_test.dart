@@ -320,6 +320,8 @@ void _fill(Ledger live) {
       Category('定期定額', 'chartCandle', 0xFF5A6FA8, outsideBudget: true),
       Category('舊分類', 'other', 0xFF888888, archived: true),
       Category('薪水', 'salary', 0xFF2F7A65, income: true),
+      // Called 其他支出 until it was renamed.
+      Category('雜項', 'other', 0xFF7D7F86, standsFor: [feeCategory]),
     ],
   );
   final c = live.entryCommands;
@@ -568,6 +570,7 @@ void _fill(Ledger live) {
       heard('waiting', 0),
       heard('wallet', 2, from: 'wallet'),
       heard('left', 30),
+      heard('mail', 45, from: 'cathayMail').asUnverified(),
     ])
     ..ignore(['left']);
   // A form put aside as the entry form keeps it, with a share for someone.
