@@ -1,0 +1,92 @@
+# Temporary: finds what stops the Android 7 emulator of
+# android-versions.yml at some moment of its work. Removed once known.
+name: Emulator trial
+
+on:
+  pull_request:
+    paths: ['.github/workflows/emulator-trial.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  work:
+    name: ${{ matrix.way.name }} ${{ matrix.time }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        time: [1, 2, 3, 4]
+        way:
+          - { name: as now, cores: 4, extra: '' }
+          - { name: two cores, cores: 2, extra: '' }
+          - { name: no screen memory, cores: 4, extra: '-feature -GLDMA,-GLDMA2,-GLDirectMem' }
+    env:
+      IMAGE: system-images;android-24;google_apis;x86_64
+      CORES: ${{ matrix.way.cores }}
+      EXTRA: ${{ matrix.way.extra }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: versions-apks
+          path: ${{ runner.temp }}/apks
+          run-id: 53296235291
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Update the app again and again
+        run: |
+          set +e -uo pipefail
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -qq -y libpulse0 libgl1 > /dev/null
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager --install "$IMAGE" platform-tools emulator > sdk.log 2>&1 || tail -20 sdk.log
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n t -k "$IMAGE" > /dev/null
+          ini="$ANDROID_AVD_HOME/t.avd/config.ini"
+          [ -f "$ini" ] || { echo '::error::No phone was made.'; exit 1; }
+          { echo "hw.cpu.ncore=$CORES"; echo 'hw.ramSize=2048M'; } >> "$ini"
+          # shellcheck disable=SC2086
+          "$ANDROID_HOME/emulator/emulator" -avd t -port 5554 -no-window \
+            -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
+            -no-snapshot -show-kernel $EXTRA > emu.log 2>&1 &
+          sleep 4
+          pgrep -f qemu-system > /dev/null || { cat emu.log; echo '::error::The emulator did not start.'; exit 1; }
+          for _ in $(seq 1 60); do
+            [ "$(timeout 8 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          app=io.github.swz0103.expensetracker.dev
+          start=$SECONDS; done=0; ended=well
+          while [ $((SECONDS - start)) -lt 600 ]; do
+            if ! PAUSE=8 PATIENCE=60 timeout 180 bash .github/scripts/update-check.sh \
+              "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" "$app" > one.log 2>&1; then
+              ended="stopped at $((SECONDS - start)) s"; tail -5 one.log | cut -c1-200
+              timeout 10 adb shell echo 'still answers'
+              break
+            fi
+            timeout 30 adb uninstall "$app" > /dev/null || { ended="stopped at $((SECONDS - start)) s, taking the app off"; break; }
+            done=$((done + 1))
+          done
+          sleep 3
+          echo "RESULT: $done updates, $ended; bad pages $(grep -c 'Bad page state' emu.log), panics $(grep -c 'Kernel panic' emu.log), qemu alive $(pgrep -fc qemu-system)"
+          echo '::group::The last the phone said'
+          grep -E '^\[ *[0-9]+\.|ERROR|WARNING|panic|BUG|RIP' emu.log | tail -60 | cut -c1-220
+          echo '::endgroup::'
+          free -m | head -2
+      # v7.0.2.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: trial ${{ matrix.way.name }} ${{ matrix.time }}
+          path: emu.log
+          retention-days: 3
