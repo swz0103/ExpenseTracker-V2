@@ -456,6 +456,19 @@ void _fill(Ledger live) {
       split: true,
     ),
   ]);
+  // A few shares at a price the amount, cut to the dollar, does not tell.
+  c.add(
+    Entry(
+      id: 'few',
+      date: ago(9),
+      type: EntryType.buy,
+      amount: 289,
+      account: 'bank',
+      holding: '0050',
+      shares: 3,
+      price: 96.35,
+    ),
+  );
   // A split purchase and its refund, the refund in the trash:
   // later versions bring it back with its share.
   c.add(
