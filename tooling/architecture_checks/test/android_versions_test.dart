@@ -318,6 +318,26 @@ done
     }, timeout: const Timeout(Duration(seconds: 20)));
   });
 
+  test('nor does Gradle, where it puts the device tests on the phone', () {
+    final script = [
+      for (final step in phone['steps'] as YamlList)
+        if ((step as YamlMap)['with'] case final YamlMap inputs)
+          '${inputs['script'] ?? ''}',
+    ].join();
+    expect(script, contains(' -PcopiedInstalls=true '));
+    final build = File(
+      p.join(root, 'apps/expense_tracker/android/app/build.gradle.kts'),
+    ).readAsStringSync();
+    expect(build, contains('gradleProperty("copiedInstalls")'));
+    expect(
+      build,
+      contains(
+        'if (copiedInstalls) installation.installOptions += '
+        '"--no-streaming"',
+      ),
+    );
+  });
+
   // Android 7 now and then never answers one that is streamed to it.
   test('no script streams an app to the phone, nor waits for ever', () {
     final scripts = Directory(p.join(root, '.github', 'scripts'))

@@ -202,7 +202,7 @@ jobs:
             adb uninstall io.github.swz0103.expensetracker.dev
             bash .github/scripts/update-check.sh "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
             adb uninstall io.github.swz0103.expensetracker.dev
-            cd apps/expense_tracker/android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
+            cd apps/expense_tracker/android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true -PcopiedInstalls=true :app:connectedSideloadDebugAndroidTest
       - name: Failed tests
         if: failure()
         run: python3 -I .github/scripts/failed_device_tests.py apps/expense_tracker

@@ -17,8 +17,9 @@
 # Needs an emulator that lets adb be root (google_apis, not
 # google_apis_playstore). Env: RUNNER_TEMP; PAUSE, seconds an opening is
 # given (20), TRIES, how often a copy is waited for (3), and PATIENCE, the
-# seconds an install may take (180): Android 7 now and then never answers,
-# one streamed to it above all, so none is.
+# seconds an install may take (180). None is streamed, as adb does by
+# itself: Android 7 often leaves it waiting for ever (in a trial 5 phones
+# of 6 within 60 updates; none of 6 within 214 once the app was copied).
 set -uo pipefail
 old="${1:?the APK before}" new="${2:?the APK after}" app="${3:?its application id}"
 pause="${PAUSE:-20}" tries="${TRIES:-3}"
