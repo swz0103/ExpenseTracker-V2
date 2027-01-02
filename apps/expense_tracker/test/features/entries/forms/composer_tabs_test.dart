@@ -299,6 +299,100 @@ void main() {
     await openSheet(tester, ledger);
     expect(form(tester).amount, 42);
   });
+
+  group('全部清掉', () {
+    Future<void> clear(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('全部清掉'));
+      await tester.pumpAndSettle();
+    }
+
+    final back = find.byKey(Keys.putBackCleared);
+
+    testWidgets('復原 puts back all there was, the form put aside and the '
+        'photo too', (tester) async {
+      await openSheet(tester, ledger);
+      await pressPad(tester, '4 2');
+      await tester.tap(find.byKey(Keys.discard));
+      await tester.pumpAndSettle();
+      final aside = ledger.drafts.of('expense');
+      await openSheet(tester, ledger);
+      await note(tester, '等對方報價');
+      form(tester).receipt = 'r1.etr';
+      await pressPad(tester, '+ 8');
+      await clear(tester);
+      expect((form(tester).amount, form(tester).note), (0, ''));
+      expect(state(tester).note.text, '');
+      expect(form(tester).receipt, isNull);
+      expect(ledger.drafts.of('expense'), isNull);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect((form(tester).amount, form(tester).note), (50, '等對方報價'));
+      expect(state(tester).note.text, '等對方報價');
+      expect(form(tester).receipt, 'r1.etr');
+      // The sum itself: 42+8, gone on with.
+      await pressPad(tester, '0');
+      expect(form(tester).amount, 122);
+      expect(ledger.drafts.of('expense'), aside);
+      expect(back, findsNothing);
+      // Changed all the same, so leaving it asks.
+      await cancel(tester, asked: true);
+      expect(ledger.drafts.of('expense'), aside);
+    });
+
+    testWidgets('復原 goes once something else is typed, and with the sheet', (
+      tester,
+    ) async {
+      await openSheet(tester, ledger);
+      await pressPad(tester, '7 7');
+      await clear(tester);
+      expect(back, findsOneWidget);
+      await pressPad(tester, '5');
+      expect(back, findsNothing);
+      await pressSave(tester);
+      await openSheet(tester, ledger);
+      expect(back, findsNothing);
+    });
+
+    testWidgets('with nothing to lose there is nothing to put back', (
+      tester,
+    ) async {
+      await openSheet(tester, ledger);
+      await clear(tester);
+      expect(back, findsNothing);
+    });
+
+    testWidgets('what a tab was opened with is put back, and a form put aside '
+        'that it did not start from was never cleared', (tester) async {
+      await openSheet(tester, ledger);
+      await pressPad(tester, '4 2');
+      await tester.tap(find.byKey(Keys.discard));
+      await tester.pumpAndSettle();
+      final aside = ledger.drafts.of('expense');
+      await openSheet(tester, ledger, draft: _coffee);
+      await clear(tester);
+      expect(form(tester).amount, 0);
+      expect(ledger.drafts.of('expense'), aside);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect((form(tester).amount, form(tester).account), (65, 'cash'));
+      // As it opened: nothing to ask about.
+      await cancel(tester, asked: false);
+    });
+
+    testWidgets('another tab offers nothing of it; back on the tab it does', (
+      tester,
+    ) async {
+      await openSheet(tester, ledger);
+      await pressPad(tester, '7 7');
+      await clear(tester);
+      await go(tester, ['^收入']);
+      expect(back, findsNothing);
+      await go(tester, ['^支出']);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(form(tester).amount, 77);
+    });
+  });
 }
 
 /// A spending 記一筆 is opened with, as 再記一筆 does.

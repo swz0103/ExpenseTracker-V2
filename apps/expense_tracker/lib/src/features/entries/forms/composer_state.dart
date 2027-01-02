@@ -150,10 +150,15 @@ class ComposerState extends State<Composer>
     super.dispose();
   }
 
-  /// Starts the current tab afresh.
-  void _clear() => setState(() {
-    _tabs.clear();
-    shownProblem = null;
+  /// 全部清掉, which [putBackCleared] takes back while [cleared].
+  void _clear() => _refilled(_tabs.clear);
+  void putBackCleared() => _refilled(_tabs.putBack);
+  bool get cleared => !viewing && _tabs.canPutBack;
+
+  /// Shows the form after [fill] filled it all at once.
+  void _refilled(VoidCallback fill) => setState(() {
+    fill();
+    shownProblem = refusedSum;
     _showNote();
   });
 
@@ -201,12 +206,7 @@ class ComposerState extends State<Composer>
 
   /// Moves to another tab ([ComposerTabs.switchTo] says what is there).
   void _switch(ComposeMode mode) {
-    if (mode == form.mode) return;
-    setState(() {
-      _tabs.switchTo(mode);
-      shownProblem = refusedSum;
-      _showNote();
-    });
+    if (mode != form.mode) _refilled(() => _tabs.switchTo(mode));
   }
 
   /// The tab before or after this one, by a swipe across the form; none at

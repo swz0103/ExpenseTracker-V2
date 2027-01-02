@@ -33,6 +33,9 @@ const draftKeptWords = '有暫存';
 String draftKeptNote(List<String> tabs) =>
     '已暫存在${[for (final tab in tabs) '「$tab」'].join()}';
 
+/// After 全部清掉, beside 復原.
+const clearedWords = '已全部清掉';
+
 /// On the card of a sum someone still owes.
 abstract final class OwedWords {
   /// When it was lent, as [day], for one of several paid together.

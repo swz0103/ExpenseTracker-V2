@@ -130,16 +130,53 @@ final class ComposerTabs {
     form.receipt ??= photo;
   }
 
-  /// 全部清掉: this tab afresh, its form put aside gone too.
+  /// What 全部清掉 took away last, and how the tab had opened; null when
+  /// nothing was lost.
+  _Cleared? _cleared;
+
+  /// Whether 復原 can put back what 全部清掉 took away: while nothing has
+  /// been written since in its place.
+  bool get canPutBack => _cleared?.tab == form.tab && !_tabChanged;
+
+  /// 全部清掉: this tab afresh, its form put aside gone too; [putBack]
+  /// brings it all back.
   void clear() {
     final tab = form.tab;
-    if (_before.containsKey(tab)) _putBack(tab);
+    final was = (
+      tab: tab,
+      form: _asDraft,
+      more: form.more,
+      opened: _opened,
+      photo: _photo,
+      // The form put aside that this one came from, if it did.
+      aside: _taken.contains(tab) ? _asideOn(tab) : null,
+    );
+    final written = (formPrint(form), form.receipt, _typing.sum);
+    if (_before.containsKey(tab)) _restoreAside(tab);
     if (_taken.remove(tab)) _drafts.remove(tab);
     form
-      ..mode = form.tab
+      ..mode = tab
       ..fresh();
     _typing.forget();
     noteOpened();
+    final lost = written != (formPrint(form), form.receipt, null);
+    _cleared = lost || was.aside != null ? was : null;
+  }
+
+  /// 復原 of [clear]: the form, its photo and the form put aside as they
+  /// were.
+  void putBack() {
+    final was = _cleared;
+    if (was == null || !canPutBack) return;
+    _cleared = null;
+    if (was.aside case final aside?) {
+      _ledger.attachmentCommands.setDraft(was.tab.name, aside);
+      _taken.add(was.tab);
+    }
+    _fill(was.form, today: _ledger.today);
+    form.more = was.more;
+    _opened = was.opened;
+    _photo = was.photo;
   }
 
   /// A new entry written part way is kept as the app leaves, so neither a
@@ -158,7 +195,7 @@ final class ComposerTabs {
   /// Keeps [forms] and nothing else of this sheet.
   void _keep(Map<ComposeMode, ComposeDraft> forms) {
     for (final tab in [..._before.keys]) {
-      if (!forms.containsKey(tab)) _putBack(tab);
+      if (!forms.containsKey(tab)) _restoreAside(tab);
     }
     forms.forEach((tab, draft) {
       final before = _before.putIfAbsent(
@@ -172,14 +209,14 @@ final class ComposerTabs {
     });
   }
 
-  void _putBack(ComposeMode tab) =>
+  void _restoreAside(ComposeMode tab) =>
       _ledger.attachmentCommands.setDraft(tab.name, _before.remove(tab));
 
   /// The sheet was left on purpose: nothing typed here stays kept but what
   /// [saved] or [putAside] left.
   void closed() {
     _done = true;
-    [..._before.keys].forEach(_putBack);
+    [..._before.keys].forEach(_restoreAside);
   }
 
   /// The form is kept as an entry: what was put aside on its tab is done
@@ -206,3 +243,13 @@ final class ComposerTabs {
     ];
   }
 }
+
+/// What [ComposerTabs.clear] took away.
+typedef _Cleared = ({
+  ComposeMode tab,
+  ComposeDraft form,
+  bool more,
+  String opened,
+  String? photo,
+  String? aside,
+});

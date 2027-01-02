@@ -46,6 +46,9 @@ abstract final class Keys {
   /// The composer's 刪除 (an entry looked at) or 暫存 (a new one).
   static const discard = ValueKey('compose:discard');
 
+  /// 復原 in the form of 記一筆 after 全部清掉.
+  static const putBackCleared = ValueKey('compose:put-back');
+
   /// 儲存 of a category being added or changed.
   static const saveCategory = ValueKey('category:save');
 
