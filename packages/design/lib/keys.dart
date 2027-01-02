@@ -46,6 +46,9 @@ abstract final class Keys {
   /// The composer's 刪除 (an entry looked at) or 暫存 (a new one).
   static const discard = ValueKey('compose:discard');
 
+  /// 儲存 of a category being added or changed.
+  static const saveCategory = ValueKey('category:save');
+
   /// 略過 beside 入帳 on 定期交易: the item [id]'s [day].
   static Key recurringSkip(String id, DateTime day) =>
       ValueKey(('recurring-skip', id, day));
@@ -214,4 +217,7 @@ abstract final class Keys {
 
   /// 取消下載 of an update under way.
   static const cancelDownload = ValueKey('update:cancel-download');
+
+  /// 到系統設定收回權限 under 更新後自動打開.
+  static const openingTakeBack = ValueKey('update:opening-take-back');
 }

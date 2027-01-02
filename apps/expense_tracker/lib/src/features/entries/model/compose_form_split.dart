@@ -35,12 +35,11 @@ extension Splitting on ComposeForm {
   }
 
   /// The two accounts of a transfer the other way round.
-  void swapEnds() {
+  void swapEnds() => moveAccount(() {
     final from = account;
     account = to;
     to = from;
-    received = null;
-  }
+  });
 
   /// Starts a new transfer from [entry], one of `EntryQueryService.usualTransfers`:
   /// its two accounts and amount, on today.
@@ -52,12 +51,14 @@ extension Splitting on ComposeForm {
         !open.contains(other)) {
       return;
     }
-    // An amount typed stays, in its unit.
-    final typed = amountTyped, unit = currency;
+    // An amount typed stays.
+    final typed = amountTyped;
     startedFrom = entry;
-    account = entry.account;
-    to = other;
-    if (!typed || currency != unit) setAmount(entry.amount);
+    moveAccount(() {
+      account = entry.account;
+      to = other;
+    });
+    if (!typed) setAmount(entry.amount);
   }
 
   /// Changes the part at [index] to [value]; zero takes it away.

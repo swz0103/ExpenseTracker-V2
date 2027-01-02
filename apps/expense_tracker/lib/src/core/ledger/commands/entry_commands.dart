@@ -19,6 +19,7 @@ import 'command_context.dart';
 import 'command_exceptions.dart';
 import 'entry_bookkeeping.dart';
 import 'entry_bulk_edits.dart';
+import 'fee_filing.dart';
 import 'held_notices.dart';
 import 'restore_hold.dart';
 import 'trash_commands.dart';
@@ -97,7 +98,13 @@ final class EntryCommands {
     if ([entries, accounts, categories, marking].every((l) => l.isEmpty)) {
       return () {};
     }
-    entries = EntryBookkeeping.kept(entries);
+    final seen = <String>{};
+    final named = [
+      for (final c in categories)
+        if (_categories.isNameFree(c.name) && seen.add(c.name.trim()))
+          CategoryRepository.trimmed(c),
+    ];
+    entries = _book.kept(entries, adding: named);
     _book.check(entries, opening: accounts);
     final count = _entries.length;
     _entries.addAll(entries);
@@ -105,14 +112,8 @@ final class EntryCommands {
       () => _entries.removeRange(count, _entries.length),
       trades: entries.any((e) => e.isInvestment),
     );
-    final seen = <String>{};
-    final named = [
-      for (final c in categories)
-        if (_categories.isNameFree(c.name) && seen.add(c.name.trim()))
-          CategoryRepository.trimmed(c),
-    ];
     final opened = _accounts.addNew(accounts);
-    _categories.addAll(named);
+    _fees.across(() => _categories.addAll(named));
     final first = _book.keepRecurring(const [], entries);
     final marks = _bulk.mark(marking);
     marked?.call(marks.length);
@@ -147,7 +148,7 @@ final class EntryCommands {
         };
         final going = {
           for (final MapEntry(key: id, value: (e, now)) in held.entries)
-            if (identical(e, now)) id,
+            if (FeeFiling.same(e, now)) id,
         };
         // A refund the book keeps keeps its purchase.
         going.removeAll([
@@ -166,7 +167,7 @@ final class EntryCommands {
           return false;
         }
         final removed = _entries.removeEach([
-          for (final id in going) held[id]!.$1,
+          for (final id in going) held[id]!.$2,
         ]);
         if (!_book.tryReplay(() {
           for (final (i, e) in removed) {
@@ -196,7 +197,7 @@ final class EntryCommands {
   /// Puts each of [entries] in place of the one with the same id, as one
   /// change; those the ledger does not hold are left out.
   void replaceAll(List<Entry> entries) {
-    entries = EntryBookkeeping.kept(_book.withRefunds(entries).$1);
+    entries = _book.kept(_book.withRefunds(entries).$1);
     _book.check(entries, replacing: entries.map((e) => e.id));
     final before = <int, Entry>{};
     for (final e in entries) {
@@ -243,7 +244,11 @@ final class EntryCommands {
       throw RecordRefused(const [EntryDeleted()]);
     }
     final (written, carried) = _book.withRefunds(entries);
-    entries = EntryBookkeeping.kept(written);
+    final named = [
+      for (final c in adding)
+        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
+    ];
+    entries = _book.kept(written, adding: named);
     _book.check(entries, replacing: {...was, ...carried}, settling: settling);
     final ids = {for (final e in entries) e.id};
     final gone = {...was}..removeAll(ids);
@@ -282,12 +287,8 @@ final class EntryCommands {
       if (updatingLoan != null) _accounts.setLoan(updating.id, updatingLoan.to);
       _told.changed(const {Topic.accounts});
     }
-    final named = [
-      for (final c in adding)
-        if (_categories.isNameFree(c.name)) CategoryRepository.trimmed(c),
-    ];
     if (named.isNotEmpty) {
-      _categories.addAll(named);
+      _fees.across(() => _categories.addAll(named));
       _told.changed(const {Topic.categories});
     }
     final items = _book.keepRecurring(skipping, entries);
@@ -311,38 +312,11 @@ final class EntryCommands {
     if (items.isNotEmpty) _told.changed(const {Topic.recurring});
   }
 
-  /// Removes the entry with [id], a purchase with its refunds as
-  /// [removeAll], and returns it, for undo. Null when there is
-  /// none, or a later sale would be short of shares ([CommandContext.problem]).
-  Entry? remove(String id) {
-    final index = _entries.indexWhere((e) => e.id == id);
-    if (index < 0) return null;
-    if (_entries.refundsOf(id).isNotEmpty) {
-      return removeAll([id]).where((e) => e.id == id).firstOrNull;
-    }
-    _book.forget([id]);
-    // Its period, worked out while it still counts.
-    final (skipping, letGo) = _book.skipping([_entries[index]]);
-    final removed = _entries.removeAt(index);
-    if (!_book.tryReplay(
-      () => _entries.insert(index, removed),
-      trades: removed.isInvestment,
-    )) {
-      return null;
-    }
-    _recurring.replaceExisting(skipping);
-    final trashed = _book.trashed(removed, _context.stampTrash(), letGo[id]);
-    _trash.put(trashed);
-    _context.keep(
-      WriteBatch(
-        trash: [trashed],
-        recurring: skipping,
-        dropped: [(Collection.entry, removed.id)],
-      ),
-    );
-    if (skipping.isNotEmpty) _told.changed(const {Topic.recurring});
-    return removed;
-  }
+  /// [removeAll] of the entry [id] alone, which it returns; null when
+  /// there is none or it stays. For the tests: the screens delete with
+  /// [removeAll], whose undo ([restoreAll]) takes all that went.
+  Entry? remove(String id) =>
+      removeAll([id]).where((e) => e.id == id).firstOrNull;
 
   /// Removes every entry of [ids], each purchase with its refunds,
   /// as one change; returns them, for undo. None when a later sale would
@@ -435,48 +409,20 @@ final class EntryCommands {
     return held.isEmpty && gone == 0;
   }
 
-  /// Puts back what [remove] took away with [entry], all or none,
-  /// told once. False, told through [CommandContext.problem],
-  /// when it no longer fits the trades kept since, or something stands in
-  /// its way ([_heldBack], [StayedInTrash]).
+  /// [restoreAll] of what [remove] took away with [entry], all or none.
+  /// False, told through [CommandContext.problem], when it no longer fits
+  /// the trades kept since, or something stands in its way ([_heldBack],
+  /// [StayedInTrash]); and when it is in the book. For the tests, as
+  /// [remove].
   bool restore(Entry entry) {
+    if (_entries.byId(entry.id) != null) return false;
     final unit = _book.takenWith(entry.id);
     return _told.quietly(() {
-      if (unit.length < 2) return _restore(entry);
+      if (unit.length < 2) return _restoreAll([entry]);
       if (_heldBack(unit).isEmpty) return _restoreAll(unit);
       _told.report(StayedInTrash(unit.length));
       return false;
     });
-  }
-
-  bool _restore(Entry entry) {
-    if (_entries.byId(entry.id) != null) return false;
-    if (_heldBack([entry]).isNotEmpty) {
-      _told.report(StayedInTrash(1));
-      return false;
-    }
-    entry = _book.unlinkedWhereBooked([entry]).single;
-    if (!_book.tryCheck([entry])) return false;
-    // Back in its own place, as in [restoreAll].
-    _entries.restoreAt(entry, _entries.orderOf(entry.id));
-    if (!_book.tryReplay(
-      () => _entries.remove(entry),
-      trades: entry.isInvestment,
-    )) {
-      return false;
-    }
-    final back = _book.unskipping([entry], _book.letGoOf({entry.id}));
-    _trash.removeEntries({entry.id});
-    _recurring.replaceExisting(back);
-    _context.keep(
-      WriteBatch(
-        entries: [entry],
-        recurring: back,
-        dropped: [(Collection.trash, entry.id)],
-      ),
-    );
-    if (back.isNotEmpty) _told.changed(const {Topic.recurring});
-    return true;
   }
 
   /// Of [back], put back together by an undo, the ids of those that must
@@ -529,7 +475,11 @@ final class EntryCommands {
     trash: _trash,
     recurringService: _recurringService,
     validator: _entryValidator,
+    categories: _categories,
   );
+
+  /// The fees with no category of their own, as the categories change.
+  late final _fees = FeeFiling(_entries, _trash, _categories);
 
   late final _trashed = TrashCommands(
     context: _context,

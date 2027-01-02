@@ -3,6 +3,7 @@ import 'package:design/words/words.dart';
 
 import 'problem_messages.dart';
 import '../ledger/persistence/quarantine.dart';
+import '../ledger/persistence/renamed_starters.dart';
 import '../ledger/persistence/upgrade_backup.dart';
 
 // What opening the book tells the person: rows set aside, and a book that
@@ -44,6 +45,20 @@ String _shelf(String shelf) => switch (shelf) {
 
 const quarantineRestore = '還原備份';
 const quarantineContinue = '繼續使用';
+
+/// The notice of a category renamed by an earlier version, what is kept
+/// under its first name put under it as the book opened.
+const reconnectedTitle = '改名的分類已接回';
+
+/// What the notice says of [found]: what went where, and what that moves.
+String reconnectedBody(List<Reconnected> found) => [
+  for (final (id: _, :name, :into, :records) in found)
+    records == 0
+        ? '「$name」已改名為「$into」，App 自動記的之後會算在「$into」'
+        : '「$name」已改名為「$into」，還記在「$name」的 '
+              '${countOf(records, CountUnit.entries)}紀錄，現在算在「$into」',
+  if (found.any((f) => f.records > 0)) '過去月份的分類金額會跟著變，紀錄的金額和日期都沒有改',
+].join('\n');
 
 /// The book could not be opened at all.
 const loadFailedTitle = '帳本打不開';

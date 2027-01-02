@@ -117,9 +117,11 @@ void main() {
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
     // plan was first seen, whether Gmail is read and up to when, the
-    // last bill read and what the bills open with, whether purchases
+    // last bill read, what the bills open with and whether it did, how
+    // often a mail was tried, whether purchases
     // heard of are booked by themselves, and 匯率's rates and how that
-    // page was left, and the exchange's days off of the next year.
+    // page was left, the exchange's days off of the next year, and whether
+    // the app opens itself once an update is in.
     const since = {
       'highContrast',
       'backupNudgeClosed',
@@ -134,6 +136,8 @@ void main() {
       'mailSince',
       'mailReadOn',
       'mailBill',
+      'mailTries',
+      'billOpened',
       'billPassword',
       'bookSure',
       'rateDays',
@@ -144,6 +148,9 @@ void main() {
       'rateBack',
       'marketDaysOff',
       'holidaysTried',
+      'boardSession',
+      'boardStocks',
+      'updateOpens',
     };
     final keys = [for (final part in SavedChoices.parts) ...part.every];
     expect(keys.toSet(), {...former, ...since});
@@ -151,12 +158,13 @@ void main() {
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still, and which
-    // budgets were told and the bills' password are.
+    // budgets were told, the bills' password and the stocks asked for are.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
-        'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword',
+        'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword', //
+        'boardSession', 'boardStocks',
       },
     );
   });
@@ -678,7 +686,12 @@ void main() {
       // Every part with private keys, whether or not it had any there.
       expect(
         jsonDecode(settings(StateFolder.movedName).readAsStringSync()),
-        containsPair('elsewhere', ['reminders', 'backup', 'mail']),
+        containsPair('elsewhere', [
+          'reminders',
+          'backup',
+          'quote-board',
+          'mail',
+        ]),
       );
       await IOOverrides.runWithIOOverrides(() async {
         final c = await open(keystore: keystore);

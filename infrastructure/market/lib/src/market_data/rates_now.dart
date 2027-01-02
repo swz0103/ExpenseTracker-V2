@@ -3,15 +3,17 @@ import 'package:core/foundation_values.dart';
 import 'day_rates.dart' show sixDigits;
 
 /// What one unit of a currency is worth in NT\$ at this moment, and when
-/// the trade it is from was: to be looked at, as `RateDay`.
+/// the trade it is from was, the older one of two: to be looked at, as
+/// `RateDay`.
 typedef RateNow = ({double worth, UtcInstant at});
 
 /// RTER's reply (即匯站, `MarketDataGateway.nowUri`): what one US dollar is
 /// in each currency and when, by pair (`USDTWD`). Each is turned into NT\$
-/// through the dollar's own rate, as of the later of the two trades; one
-/// older than [maximumAge] at [now], such as of a currency long gone, or
-/// that does not read, is left out alone. Throws a [FormatException]
-/// without the dollar in NT\$.
+/// through the dollar's own rate, as of the earlier of the two trades, so
+/// it is never told to be newer than what it is made of; one older than
+/// [maximumAge] at [now], such as of a currency long gone, or that does
+/// not read, is left out alone. Throws a [FormatException] without the
+/// dollar in NT\$.
 Map<String, RateNow> readRatesNow(
   Object? decoded, {
   required UtcInstant now,
@@ -33,7 +35,7 @@ Map<String, RateNow> readRatesNow(
     for (final MapEntry(key: code, value: (:worth, :at)) in trades.entries)
       code: (
         worth: sixDigits(dollar.worth / worth),
-        at: at.value.isAfter(dollar.at.value) ? at : dollar.at,
+        at: at.value.isBefore(dollar.at.value) ? at : dollar.at,
       ),
     'USD': dollar,
   };

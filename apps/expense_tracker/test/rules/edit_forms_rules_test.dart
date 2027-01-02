@@ -97,6 +97,9 @@ const _notForms = <String, String>{
       'a list searched, which keeps nothing until one is chosen',
   'modules/investments/lib/src/feature/statement_password.dart':
       'the password of a statement, which opens it and is not kept',
+  'features/entries/forms/compose_chips.dart':
+      'a part of the entry form, which is guarded; its one state is how far '
+      'a row of words is scrolled',
   'features/entries/forms/holding_cards.dart':
       'a choice inside the entry form, which is guarded; its one state is '
       'how far the holdings are scrolled',

@@ -43,6 +43,20 @@ void main() {
     expect(month.lines, isEmpty);
   });
 
+  test('a category left out and since archived is told as both, and counted '
+      'again when it is no longer left out', () {
+    final ledger = _book([_spend('a', '交通', 200)], [Budget(allSpending, 1000)])
+      ..categoryCommands.addCategory(Category('交通', 'car', 2));
+    final book = LedgerBudgets(ledger)..leaveOut({'交通'});
+    ledger.categoryCommands.setArchived('交通', archived: true);
+    expect(book.spendingCategories.map((c) => c.name), isNot(contains('交通')));
+    expect(book.category('交通').archived, isTrue);
+    expect(book.outside, {'交通'});
+    book.leaveOut(const {});
+    expect(book.outside, isEmpty);
+    expect(book.category('交通').archived, isTrue);
+  });
+
   test('money put into investments is left out of the whole budget once its '
       'category is, and a buy of shares counted only when asked to', () {
     final ledger = Ledger(

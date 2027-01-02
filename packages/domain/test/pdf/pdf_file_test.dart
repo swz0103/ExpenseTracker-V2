@@ -29,6 +29,17 @@ void main() {
     }
   });
 
+  test('whether the password opened it, or none was needed', () {
+    for (final password in ['A123456789', null]) {
+      final file = PdfFile(
+        writtenPdf(pack: zlib.encode, [page], password: password),
+        inflate: zlib.decode,
+        password: 'A123456789',
+      );
+      expect(file.unlocked, password != null);
+    }
+  });
+
   test('one that is not locked needs none', () {
     expect(wordsIn(writtenPdf(pack: zlib.encode, [page], password: null)), [
       '早餐店',

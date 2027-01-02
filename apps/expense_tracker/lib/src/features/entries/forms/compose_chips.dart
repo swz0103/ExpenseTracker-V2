@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:design/glyphs.dart';
@@ -350,21 +352,71 @@ class WordChip extends StatelessWidget {
   }
 }
 
-/// Words in a row that slides sideways, such as the merchants.
-class WordRow extends StatelessWidget {
-  const WordRow(this.children, {super.key});
+/// Keeps what is picked in a row that slides sideways in sight: the row
+/// scrolls by [scroll] and marks the one picked with [chosen].
+final class PickedInSight {
+  final scroll = ScrollController();
+  final chosen = GlobalKey();
+
+  /// Slides the row, and only the row, until the one picked is in the
+  /// middle of it, or as near as the row goes, once it is laid out.
+  void bringIn() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final picked = chosen.currentContext?.findRenderObject();
+    if (picked == null || !scroll.hasClients) return;
+    unawaited(scroll.position.ensureVisible(picked, alignment: 0.5));
+  });
+
+  void dispose() => scroll.dispose();
+}
+
+/// Words in a row that slides sideways, such as the merchants; the one at
+/// [picked], if any, brought into sight.
+class WordRow extends StatefulWidget {
+  const WordRow(this.children, {super.key, this.picked});
 
   final List<Widget> children;
+
+  /// Which of [children] is picked.
+  final int? picked;
+
+  @override
+  State<WordRow> createState() => _WordRowState();
+}
+
+class _WordRowState extends State<WordRow> {
+  final _sight = PickedInSight();
+
+  @override
+  void initState() {
+    super.initState();
+    _sight.bringIn();
+  }
+
+  @override
+  void didUpdateWidget(WordRow old) {
+    super.didUpdateWidget(old);
+    if (widget.picked != old.picked) _sight.bringIn();
+  }
+
+  @override
+  void dispose() {
+    _sight.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      controller: _sight.scroll,
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final (i, child) in children.indexed) ...[
+          for (final (i, child) in widget.children.indexed) ...[
             if (i > 0) const SizedBox(width: Space.s2),
-            child,
+            KeyedSubtree(
+              key: i == widget.picked ? _sight.chosen : null,
+              child: child,
+            ),
           ],
         ],
       ),

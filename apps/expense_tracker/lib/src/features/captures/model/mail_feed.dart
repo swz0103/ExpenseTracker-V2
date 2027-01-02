@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_import_export/ledger_import_export.dart'
     show invoiceNote;
@@ -18,6 +19,10 @@ typedef MailBook = ({
   CapturesBook captures,
   SelfBooked? Function(List<Capture> heard) take,
 });
+
+/// What a mail opened tells of; when its file stayed shut, what stands for
+/// it.
+typedef _Opened = ({List<Capture> told, bool shut});
 
 /// The mails a bank writes of each purchase and with each month's bill, and
 /// the ministry of each month's e-invoices, read from the person's Gmail into 通知匣
@@ -45,6 +50,11 @@ final class MailFeed extends SyncJob implements MailAccess {
   /// How far back they are looked through every time, for a book restored
   /// from a backup made since.
   static const lookBack = Duration(days: 30);
+
+  /// How often a mail is tried that Gmail fails to give, or that the app
+  /// ends at as it is read, before it is told as one not read; and how
+  /// many that fail stop a run, as it is then Gmail's fault.
+  static const mostTries = 3;
 
   final MailSettings _settings;
   final MailBox _box;
@@ -138,7 +148,9 @@ final class MailFeed extends SyncJob implements MailAccess {
             MailProblem.notAllowed => CaptureWords.mailNotAllowed,
             MailProblem.notSetUp => CaptureWords.mailNotSetUp,
             MailProblem.refused ||
-            MailProblem.unreadable => CaptureWords.mailRefused,
+            MailProblem.unreadable ||
+            MailProblem.failed ||
+            MailProblem.gone => CaptureWords.mailRefused,
           };
           if (words == null) rethrow;
           ErrorLog.instance.record(label, error, stack);
@@ -151,14 +163,20 @@ final class MailFeed extends SyncJob implements MailAccess {
     final book = _book();
     if (book == null) return;
     SelfBooked? booked;
+    final failed = <MailException>[];
     try {
       for (final reader in MailReader.values) {
         if (reader.locked && _settings.billPassword == null) continue;
-        await for (final told in _new(reader, book)) {
+        await for (final told in _new(reader, book, failed)) {
           booked = bothBooked(booked, book.take(told));
         }
+        if (failed.length >= mostTries) break;
       }
-      if (!_over) _settings.readUpTo(book.captures.today);
+      if (_over) return;
+      // Told of, and looked for again, once the others are in.
+      // Exception to error data: one of the mail box's own, as it came.
+      if (failed.firstOrNull case final error?) throw error;
+      _settings.readUpTo(book.captures.today);
     } finally {
       // Also when a later mail stopped the run.
       if (booked != null && !_gone) _told(booked);
@@ -167,20 +185,44 @@ final class MailFeed extends SyncJob implements MailAccess {
 
   /// What each of [reader]'s mails not read before tells of, the earliest
   /// first, so a run cut short goes on where it stopped; no more once it
-  /// is not wanted, or one stays shut.
-  Stream<List<Capture>> _new(MailReader reader, MailBook book) async* {
+  /// is not wanted. One Gmail fails to give is passed over and added to
+  /// those that [failed], until they are too many ([mostTries]).
+  ///
+  /// One whose file stays shut says the password is wrong only when that
+  /// opened none, this time or before: a mail locked with something else
+  /// is easily sent. The password is forgotten then, to be asked for
+  /// again, not tried again; otherwise such a mail is told as unread.
+  Stream<List<Capture>> _new(
+    MailReader reader,
+    MailBook book,
+    List<MailException> failed,
+  ) async* {
     final (:captures, take: _) = book;
     final found = await _box.find(
       reader.searchSince(_from(captures.today, reader)),
     );
     if (_over) return;
     final read = _readOf(reader, captures);
+    final shut = <Capture>[];
+    final failedBefore = failed.length;
     for (final id in found.reversed) {
       if (read.contains(id) || _passed.contains(id)) continue;
       if (reader.locked && id == _settings.billRead) continue;
-      final told = await _open(reader, id, captures);
-      if (_over || told == null) return;
-      if (told.isEmpty) {
+      final _Opened opened;
+      try {
+        opened = await _open(reader, id, captures);
+      } on MailException catch (error) {
+        // Recorded as the run ends, which then says so.
+        if (error.problem != MailProblem.failed) rethrow;
+        failed.add(error);
+        if (failed.length >= mostTries) return;
+        continue;
+      }
+      if (_over) return;
+      final told = opened.told;
+      if (opened.shut) {
+        shut.addAll(told);
+      } else if (told.isEmpty) {
         _passed.add(id);
         // A large file: not fetched again at the next start either.
         if (reader.locked) _settings.readBill(id);
@@ -190,6 +232,14 @@ final class MailFeed extends SyncJob implements MailAccess {
         if (!_readOf(reader, captures).contains(id)) _passed.add(id);
       }
     }
+    if (shut.isEmpty) return;
+    if (_settings.billOpened) {
+      yield shut;
+    } else if (failed.length == failedBefore) {
+      // None that may still come could show it to be right.
+      _settings.openBillsWith(null);
+      _billWrong = true;
+    }
   }
 
   /// The mails of [reader] the book keeps a purchase of.
@@ -198,35 +248,74 @@ final class MailFeed extends SyncJob implements MailAccess {
       for (final s in c.sources) ?reader.mailOf(s),
   };
 
-  /// The purchases the mail [id] tells of; none when it is not [reader]'s,
-  /// and null when its file did not open, with the password forgotten.
-  Future<List<Capture>?> _open(
+  /// The purchases the mail [id] tells of; none when it is not [reader]'s
+  /// or is gone. One that cannot be read, whatever is wrong with it, is
+  /// told once by its subject, to be looked at in Gmail, rather than tried
+  /// for good or left to hold up those after it.
+  Future<_Opened> _open(
     MailReader reader,
     String id,
     CapturesBook captures,
   ) async {
-    try {
-      final mail = await _box.open(id, file: reader.file);
-      if (!reader.reads(mail)) return const [];
-      final told = reader.purchasesIn(mail, (
-        noteOf: invoiceNote,
-        inflate: unpacked,
-        billPassword: _settings.billPassword,
-        book: captures,
-        onBill: (found) => _billFound = found,
-      ));
-      if (told == null) {
-        // Asked for again, not tried again.
-        _settings.openBillsWith(null);
-        _billWrong = true;
-      }
-      return told;
-    } on MailException catch (error, stack) {
-      if (error.problem != MailProblem.unreadable) rethrow;
-      // Told once, to be looked at in Gmail, rather than tried for good.
-      ErrorLog.instance.record(label, error, stack);
-      return [reader.unreadable(id, captures.today)];
+    _Opened all(List<Capture> told) => (told: told, shut: false);
+    final unread = all([reader.unreadable(id, captures.today)]);
+    if (_settings.triesOf(id) >= mostTries) {
+      _settings.endTries(id);
+      return unread;
     }
+    final Mail mail;
+    try {
+      mail = await _box.open(id, file: reader.file);
+    } on MailException catch (error, stack) {
+      switch (error.problem) {
+        case MailProblem.gone:
+          _settings.endTries(id);
+          return all(const []);
+        case MailProblem.failed:
+          _settings.tryMail(id);
+          if (_settings.triesOf(id) < mostTries) rethrow;
+        case MailProblem.unreadable:
+          break;
+        case MailProblem.notAllowed ||
+            MailProblem.offline ||
+            MailProblem.notSetUp ||
+            MailProblem.refused:
+          rethrow;
+      }
+      ErrorLog.instance.record(label, error, stack);
+      _settings.endTries(id);
+      return unread;
+    }
+    // Kept first: one that ends the app is then not read at every start.
+    _settings.tryMail(id);
+    await _settings.saved;
+    try {
+      if (!reader.reads(mail)) return all(const []);
+      final read = await compute(_readApart, (
+        reader,
+        mail,
+        _settings.billPassword,
+      ));
+      if (read == null) return (told: [reader.unread(mail)], shut: true);
+      if (read.unlocked) _settings.openedBill();
+      return all(read.newIn(captures, onBill: (found) => _billFound = found));
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(label, error, stack);
+      return all([reader.unread(mail)]);
+    } finally {
+      _settings.endTries(id);
+    }
+  }
+
+  /// What a mail tells of, on a thread of its own: a page or a file can be
+  /// made to take a while.
+  static MailRead? _readApart((MailReader, Mail, String? password) asked) {
+    final (reader, mail, password) = asked;
+    return reader.read(mail, (
+      noteOf: invoiceNote,
+      inflate: unpacked,
+      billPassword: password,
+    ));
   }
 
   /// The day [reader]'s mails are looked for from on [today]: the day

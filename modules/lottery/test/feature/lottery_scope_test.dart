@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show BusinessDate, HolidayCalendar;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/screen.dart';
@@ -11,6 +12,20 @@ void main() {
     final hidden = scopeOf(book, FakeFrame()..amountsHidden = true);
     expect(hidden.money(1200), isNot(contains('1,200')));
     expect(hidden.spoken(1200), isNot(contains('1,200')));
+  });
+
+  test('the days left are counted by the days off the book gives', () {
+    final book = FakeBook(autumnEntries);
+    final scope = scopeOf(book);
+    expect(scope.claimUntil(autumn), DateTime.utc(2027, 3, 5));
+    expect(scope.claimDaysLeft(autumn), 73);
+    book.holidays = HolidayCalendar(
+      years: const {2027},
+      holidays: {BusinessDate(2027, 3, 5): '補假'},
+      workdays: const {},
+    );
+    expect(scope.claimUntil(autumn), DateTime.utc(2027, 3, 8));
+    expect(scope.claimDaysLeft(autumn), 76);
   });
 
   test('a period is held against its own numbers', () {

@@ -5,11 +5,13 @@ import 'package:core/foundation_values.dart';
 
 import 'closes.dart';
 import 'day_rates.dart';
+import 'market_day.dart';
 import 'rate_days.dart';
 import 'rates_now.dart';
 
 export 'closes.dart' show DayClose, MonthFigure, StockClose;
 export 'day_rates.dart' show DayRates;
+export 'market_day.dart';
 export 'rate_days.dart' show RateDay;
 export 'rates_now.dart' show RateNow;
 
@@ -48,12 +50,15 @@ abstract interface class MarketTransport {
 }
 
 /// Largest response body accepted, in UTF-8 bytes as it comes over the
-/// network: the transport stops reading past it. TPEx's daily snapshot is
-/// over 2 MiB. The gateway checks the decoded text against the same
+/// network, unpacked: the transport stops reading past it. TPEx's daily
+/// snapshot was 5.1 MiB at the end of 2026, nine rows in ten of warrants,
+/// whose number comes and goes with the market: the cap leaves three times
+/// that, as a list past it leaves every stock of TPEx's without a close.
+/// The gateway checks the decoded text against the same
 /// number in UTF-16 code units (`String.length`), which is never more than
 /// its UTF-8 bytes: it refuses nothing the transport let through, and still
 /// caps a transport that does not count bytes.
-const marketResponseLimit = 8 * 1024 * 1024;
+const marketResponseLimit = 16 * 1024 * 1024;
 
 /// The exchanges whose closes are read: TWSE (listed) and TPEx (over the
 /// counter).
@@ -121,7 +126,8 @@ final class MarketDataGateway {
   /// How long a day list's or the day's rates' whole reply is waited for
   /// before the request counts as failed: a source that sends a little
   /// at a time does not hold the request open for minutes. TPEx's list is
-  /// over 2 MiB, so this leaves room for about 20 KB/s.
+  /// over 5 MiB, sent packed in under half a MiB, so this leaves room for
+  /// about 4 KB/s.
   static const defaultListDeadline = Duration(minutes: 2);
 
   /// TWSE's answer to a month with no trade of the stock: the one
@@ -168,7 +174,7 @@ final class MarketDataGateway {
 
   /// The rates of the moment (全球即時匯率), as RTER gathers them from banks
   /// and markets: every currency at once, the same request from everyone.
-  /// Open to any program that names it (CC BY-SA).
+  /// Open to any program that names it (CC BY-SA 3.0 Taiwan).
   static final nowUri = Uri.https('tw.rter.info', '/capi.php');
 
   /// TAIFEX's rates of each day of the month (每日外幣參考匯率), read when
@@ -212,17 +218,25 @@ final class MarketDataGateway {
   /// listed and over-the-counter alike, often with a day's close before
   /// the day lists have it. It has no published contract and may change
   /// at any time, so it is only asked for a close the day lists lack or
-  /// hold only an old one of, never first (the second of three layers:
-  /// day lists, this board, a price typed by hand).
+  /// hold only one of an earlier session of ([lastSession]), never first
+  /// (the second of three layers: day lists, this board, a price typed by
+  /// hand).
   static const misHost = 'mis.twse.com.tw';
 
-  /// The quote board's reply for [symbol], asked as listed and as traded
-  /// over the counter at once: only the one it is traded on answers.
-  static Uri misUri(String symbol) => Uri.https(
-    misHost,
-    '/stock/api/getStockInfo.jsp',
-    {'ex_ch': 'tse_$symbol.tw|otc_$symbol.tw', 'json': '1', 'delay': '0'},
-  );
+  /// The quote board's reply for [symbols], at most [boardBatch] of them,
+  /// each asked as listed and as traded over the counter at once: only
+  /// the one it is traded on answers.
+  static Uri misUri(Iterable<String> symbols) =>
+      Uri.https(misHost, '/stock/api/getStockInfo.jsp', {
+        'ex_ch': [for (final symbol in symbols) 'tse_$symbol.tw|otc_$symbol.tw']
+            .join('|'),
+        'json': '1',
+        'delay': '0',
+      });
+
+  /// How many stocks one request to the quote board asks for: a few dozen
+  /// held are a request or two, and its address stays short.
+  static const boardBatch = 20;
 
   final MarketTransport _transport;
   final DateTime Function() _clock;
@@ -234,20 +248,22 @@ final class MarketDataGateway {
   final Duration retryAfter;
   final Duration maximumObservationAge;
 
-  /// The least time between two month-report requests to one host.
+  /// The least time between two requests to one host that name the stocks
+  /// they ask for: a month report's, or the quote board's.
   final Duration monthReportGap;
 
-  /// How long a month or year report's reply is waited for
-  /// ([defaultRequestDeadline]).
+  /// How long a reply on single stocks (a month or year report, the quote
+  /// board) is waited for ([defaultRequestDeadline]).
   final Duration requestDeadline;
 
   /// How long any other reply is waited for ([defaultListDeadline]).
   final Duration listDeadline;
   final Future<void> Function(Duration gap) _pause;
 
-  /// Each host's turn for its next month-report request: done once the
-  /// one before it has its reply and [monthReportGap] has passed.
-  final _monthTurns = <String, Future<void>>{};
+  /// Each host's turn for its next request of single stocks ([_turn]):
+  /// done once the one before it has its reply and [monthReportGap] has
+  /// passed.
+  final _turns = <String, Future<void>>{};
   final _cache = <Uri, _Snapshot>{};
   final _failedAt = <Uri, DateTime>{};
   final _pending = <Uri, Future<_Fetch>>{};
@@ -314,7 +330,7 @@ final class MarketDataGateway {
       if (price == null) {
         return const MarketResult(MarketState.missing, reason: 'No trade');
       }
-      final asOf = _rocDate(row['Date']);
+      final asOf = rocDate(row['Date']);
       // A close dated after today is no close: never taken, so it
       // cannot move the day the holdings are quoted on.
       if (_ahead(asOf)) {
@@ -351,7 +367,7 @@ final class MarketDataGateway {
         reason: 'Only TWSE stocks and ETFs',
       );
     }
-    final today = _taipeiDate(_clock());
+    final today = marketDate(_clock());
     MarketResult<StockClose>? last;
     for (var back = 0; back < 2; back++) {
       final (year, month) = shiftMonth(today.year, today.month, -back);
@@ -382,42 +398,82 @@ final class MarketDataGateway {
     return last ?? const MarketResult(MarketState.missing, reason: 'No trade');
   }
 
-  /// [symbol]'s close on TWSE's quote board ([misUri]): the last trade of
-  /// a finished session, listed or over the counter. A price of a session
-  /// still under way (before [marketClose] on the market's day) is no
-  /// close and is not taken: missing. Stale when older than
-  /// [maximumObservationAge].
-  Future<MarketResult<StockClose>> misClose(String symbol) async {
-    if (!_symbol.hasMatch(symbol)) {
-      return const MarketResult(
-        MarketState.unsupported,
-        reason: 'Only Taiwan stocks and ETFs',
-      );
+  /// Each of [symbols]' close on TWSE's quote board ([misUri]): the last
+  /// trade of a finished session, listed or over the counter. A price of a
+  /// session still under way (before [marketClose] on the market's day) is
+  /// no close and is not taken: missing. Stale when older than
+  /// [maximumObservationAge]. Asked [boardBatch] at a time, one request
+  /// after another as the month reports are; once one is refused the rest
+  /// are not sent. [MarketResult.unreached] for each the board did not
+  /// answer now, as against having no close of it.
+  Future<Map<String, MarketResult<StockClose>>> boardCloses(
+    Iterable<String> symbols,
+  ) async {
+    final results = <String, MarketResult<StockClose>>{};
+    final asked = <String>[];
+    for (final symbol in symbols.toSet()) {
+      if (_symbol.hasMatch(symbol)) {
+        asked.add(symbol);
+      } else {
+        results[symbol] = const MarketResult(
+          MarketState.unsupported,
+          reason: 'Only Taiwan stocks and ETFs',
+        );
+      }
     }
-    final uri = misUri(symbol);
-    final fetched = await _fetch(uri);
+    _Fetch? refused;
+    for (var from = 0; from < asked.length; from += boardBatch) {
+      final batch = asked.skip(from).take(boardBatch).toList();
+      final uri = misUri(batch);
+      final fetched = refused ?? await _fetch(uri);
+      for (final symbol in batch) {
+        results[symbol] = _boardResult(uri, fetched, symbol);
+      }
+      if (fetched.state != MarketState.available) {
+        refused = _Fetch(null, MarketState.failed, fetched.reason);
+      }
+    }
+    return results;
+  }
+
+  /// What [fetched], the board's reply to [uri], says of [symbol].
+  MarketResult<StockClose> _boardResult(
+    Uri uri,
+    _Fetch fetched,
+    String symbol,
+  ) {
     final snapshot = fetched.snapshot;
+    final unreached = fetched.state != MarketState.available;
     if (snapshot == null) {
       return MarketResult(
         fetched.state,
         reason: fetched.reason,
-        unreached: fetched.state == MarketState.failed,
+        unreached: unreached,
       );
     }
     try {
       final close = _boardClose(snapshot, symbol);
       if (close == null) {
-        return const MarketResult(MarketState.missing, reason: 'No close');
+        return MarketResult(
+          MarketState.missing,
+          reason: 'No close',
+          unreached: unreached,
+        );
       }
-      final stale = fetched.state == MarketState.stale || _old(close.asOf);
+      final stale = unreached || _old(close.asOf);
       return MarketResult(
         stale ? MarketState.stale : MarketState.available,
         value: close,
         reason: stale ? fetched.reason ?? 'Old observation' : null,
+        unreached: unreached,
       );
     } on FormatException {
       _forget(uri, snapshot);
-      return const MarketResult(MarketState.failed, reason: 'Bad quote');
+      return const MarketResult(
+        MarketState.failed,
+        reason: 'Bad quote',
+        unreached: true,
+      );
     }
   }
 
@@ -445,7 +501,7 @@ final class MarketDataGateway {
       // A day after today is no close; today's before the market
       // closes is a price of the session, not its close.
       if (_ahead(asOf)) continue;
-      if (asOf == _taipeiDate(now) && now.isBefore(marketCloseOn(asOf))) {
+      if (asOf == marketDate(now) && now.isBefore(marketCloseOn(asOf))) {
         continue;
       }
       final before = row['y'];
@@ -537,7 +593,7 @@ final class MarketDataGateway {
       return MarketResult(fetched.state, reason: fetched.reason);
     }
     try {
-      final today = _taipeiDate(_clock());
+      final today = marketDate(_clock());
       final figures = [
         for (final figure in yearReportFigures(snapshot.decoded))
           if (monthIndex(figure.year, figure.month) <
@@ -651,10 +707,10 @@ final class MarketDataGateway {
   }
 
   /// Whether [day] is after today in Taipei.
-  bool _ahead(BusinessDate day) => day.compareTo(_taipeiDate(_clock())) > 0;
+  bool _ahead(BusinessDate day) => day.compareTo(marketDate(_clock())) > 0;
 
   bool _old(BusinessDate asOf) {
-    final today = _taipeiDate(_clock());
+    final today = marketDate(_clock());
     final age = _epochDay(today) - _epochDay(asOf);
     return age < 0 || age > maximumObservationAge.inDays;
   }
@@ -679,19 +735,23 @@ final class MarketDataGateway {
     return future.whenComplete(() => _pending.remove(uri));
   }
 
-  /// Waits for [uri]'s turn when it is a month report: one request to a
-  /// host at a time, the next sent [monthReportGap] after the reply to
-  /// the one before is in; any other goes at once. Returns
-  /// what ends the turn, to call once the reply is in, or failed.
-  /// Whether [uri] asks for a month report, which waits its turn.
+  /// Whether [uri] asks for a month report.
   static bool _isMonthReport(Uri uri) =>
       uri.host == twseHistoryHost || uri.path == tpexHistoryUri('', 1, 1).path;
 
-  Future<void Function()> _monthTurn(Uri uri) async {
-    if (!_isMonthReport(uri)) return () {};
-    final before = _monthTurns[uri.host] ?? Future<void>.value();
+  /// Whether [uri] names the stocks it asks for: a month report or the
+  /// quote board. Small replies, each waiting its turn ([_turn]).
+  static bool _ofStocks(Uri uri) => _isMonthReport(uri) || uri.host == misHost;
+
+  /// Waits for [uri]'s turn when it is [_ofStocks]: one request to a
+  /// host at a time, the next sent [monthReportGap] after the reply to
+  /// the one before is in; any other goes at once. Returns
+  /// what ends the turn, to call once the reply is in, or failed.
+  Future<void Function()> _turn(Uri uri) async {
+    if (!_ofStocks(uri)) return () {};
+    final before = _turns[uri.host] ?? Future<void>.value();
     final replied = Completer<void>();
-    _monthTurns[uri.host] = replied.future.then((_) => _pause(monthReportGap));
+    _turns[uri.host] = replied.future.then((_) => _pause(monthReportGap));
     await before;
     return replied.complete;
   }
@@ -700,16 +760,14 @@ final class MarketDataGateway {
     // Why a page that came did not read, as the lookups name it.
     String? unread;
     try {
-      final replied = await _monthTurn(uri);
+      final replied = await _turn(uri);
       final MarketResponse response;
       try {
         final asked = _transport.get(uri);
         // One stock's reply (a month report, the quote board) is small:
         // waited for less than a day list of the whole market.
         response = await asked.timeout(
-          _isMonthReport(uri) || uri.host == misHost
-              ? requestDeadline
-              : listDeadline,
+          _ofStocks(uri) ? requestDeadline : listDeadline,
         );
       } finally {
         replied();
@@ -719,7 +777,7 @@ final class MarketDataGateway {
         final snapshot = _Snapshot(now);
         final ofRates =
             uri.host == ratesUri.host || uri == spareRatesUri || uri == nowUri;
-        final today = _taipeiDate(now.value);
+        final today = marketDate(now.value);
         // A page that is not the source's, such as a maintenance page
         // sent with 200, fails like a bad status: the last good snapshot
         // stands in, stale, rather than being replaced by it, and the
@@ -842,28 +900,6 @@ bool _saysNoData(Object? stat) => stat is String && stat.contains(_noDataWords);
 /// The words of [MarketDataGateway.twseNoData] without its punctuation.
 const _noDataWords = '沒有符合條件的資料';
 
-/// The market's day at [instant]: Taipei's date, wherever the phone is.
-/// The one "today" a close is weighed by: one dated after it is ahead,
-/// and a close is fetched on it.
-BusinessDate marketDate(DateTime instant) => _taipeiDate(instant);
-
-/// Taipei's clock ahead of UTC, all year (no summer time).
-const taipeiOffset = Duration(hours: 8);
-
-/// The exchanges' close as a kept day list is weighed by, on Taipei's
-/// clock: one fetched before it on a day may lack that day's closes.
-const marketClose = (hour: 14, minute: 30);
-
-/// The instant of [marketClose] on the market's [day] ([marketDate]).
-DateTime marketCloseOn(BusinessDate day) => day.asUtcMidnight
-    .add(Duration(hours: marketClose.hour, minutes: marketClose.minute))
-    .subtract(taipeiOffset);
-
-BusinessDate _taipeiDate(DateTime instant) {
-  final local = instant.toUtc().add(taipeiOffset);
-  return BusinessDate(local.year, local.month, local.day);
-}
-
 int _epochDay(BusinessDate date) {
   final instant = date.asUtcMidnight;
   return instant.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
@@ -924,17 +960,6 @@ String _decimalDifference(String a, String b) {
   final whole = text.substring(0, text.length - scale);
   final fraction = scale == 0 ? '' : '.${text.substring(text.length - scale)}';
   return '${difference.isNegative ? '-' : ''}$whole$fraction';
-}
-
-BusinessDate _rocDate(Object? value) {
-  if (value is! String || !RegExp(r'^[0-9]{7}$').hasMatch(value)) {
-    throw const FormatException('Invalid ROC date');
-  }
-  return BusinessDate(
-    int.parse(value.substring(0, 3)) + rocYearOffset,
-    int.parse(value.substring(3, 5)),
-    int.parse(value.substring(5, 7)),
-  );
 }
 
 /// Decimal text with optional thousands separators; null for "no value"

@@ -1,5 +1,6 @@
 package io.github.swz0103.expensetracker
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -24,13 +25,28 @@ import java.security.MessageDigest
  * the person confirms in the installer, which installs it only when it is
  * signed so, and the app's data stays. `installEnd` answers once an
  * install handed over ended with nothing installed, and why
- * ([InstallSession]).
+ * ([InstallSession]); `afterInstall`, what comes once it is, and
+ * `overlayAccess` and `askOverlayAccess` what that may need ([Reopening]).
  */
 class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
     override fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
         if (call.method == "installEnd") {
             InstallEnds.ask(result)
             return true
+        }
+        when (call.method) {
+            "afterInstall" -> {
+                result.success(Reopening.expected(activity, call.argument<Boolean>("wanted")))
+                return true
+            }
+            "overlayAccess" -> {
+                result.success(Reopening.access(activity))
+                return true
+            }
+            "askOverlayAccess" -> {
+                result.success(Reopening.askAccess(activity))
+                return true
+            }
         }
         if (call.method != "installApk") return false
         val path = call.argument<String>("path")
@@ -93,18 +109,34 @@ class UpdateHandler(private val activity: FragmentActivity) : ChannelHandler {
 
 /** Reads [PackageFacts] through Android's PackageManager. */
 internal object PlatformApks {
+    /**
+     * What Android [sdk] is asked for to tell who signed a package: one
+     * installed, or an APK [file]. Android 9 and 10, and the first builds
+     * of 13, read an APK file's certificates only for the older
+     * GET_SIGNATURES, and asked for the newer alone say it has none: a
+     * file is asked for with both.
+     */
+    @SuppressLint("InlinedApi")
     @Suppress("DEPRECATION")
-    private val flags =
-        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
-        else PackageManager.GET_SIGNATURES
+    fun flags(file: Boolean, sdk: Int = Build.VERSION.SDK_INT): Int = when {
+        sdk < 28 -> PackageManager.GET_SIGNATURES
+        file -> PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        else -> PackageManager.GET_SIGNING_CERTIFICATES
+    }
 
     fun inspector(manager: PackageManager) = ApkInspector { apk ->
-        factsOf(manager.getPackageArchiveInfo(apk.path, flags))
+        factsOf(manager.getPackageArchiveInfo(apk.path, flags(file = true)))
     }
 
     fun facts(manager: PackageManager, packageName: String): PackageFacts? =
-        factsOf(manager.getPackageInfo(packageName, flags))
+        factsOf(manager.getPackageInfo(packageName, flags(file = false)))
 
+    /**
+     * The facts of [info]. From Android 9 the signers are those of
+     * `signingInfo` and never of `signatures`, which names a key passed on
+     * by the first it was: none told there is none at all, and the gate
+     * refuses it.
+     */
     @Suppress("DEPRECATION")
     private fun factsOf(info: PackageInfo?): PackageFacts? {
         if (info == null) return null

@@ -4,6 +4,8 @@
 /// a sentence.
 library;
 
+import '../model/account_kind.dart' show homeCode;
+
 /// How much an issue weighs: an [error] refuses the record; a [warning]
 /// is said before it is kept and lets it be kept.
 enum Severity { error, warning }
@@ -194,10 +196,14 @@ final class RefundedPurchaseGone extends RecordIssue {
 
 /// A refund of more than is left to refund.
 final class RefundExceedsRemaining extends RecordIssue {
-  const RefundExceedsRemaining(this.left);
+  const RefundExceedsRemaining(this.left, {this.currency = homeCode});
 
-  /// What is left to refund.
+  /// The most the refund may be: what is left to refund, and what the
+  /// refund being changed already gave back.
   final int left;
+
+  /// What the purchase was paid in, whose smallest units [left] counts.
+  final String currency;
 }
 
 /// A spending changed to less than its refunds already gave back:

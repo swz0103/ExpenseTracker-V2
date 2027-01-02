@@ -42,14 +42,33 @@ final class ReviewItem {
 /// keeps change by change (`ReviewIndex`), so a save
 /// costs the records listed, not the whole book; and a save of a record
 /// not listed costs not even those.
+///
+/// A category the book no longer has is listed once, with how much is
+/// under it ([loose]), not once for each record: one new category of the
+/// name puts them all right.
 final class ReviewList {
-  ReviewList._(this.toFix, this.autoFixed, this.count, this.toCheck);
+  ReviewList._(
+    this.toFix,
+    this.autoFixed,
+    this.loose, {
+    required int records,
+    required this.toCheck,
+  }) : count = records + loose.length;
 
   factory ReviewList.of(Ledger ledger) => ledger.remember(
     (ReviewList, ledger.today, ledger.settings.autoFixes),
     () => ReviewList._make(ledger),
-    reads: const {Topic.entries, Topic.accounts, Topic.categories},
+    reads: reads,
   );
+
+  /// The parts of the book it is read off.
+  static const reads = {
+    Topic.entries,
+    Topic.accounts,
+    Topic.categories,
+    Topic.recurring,
+    Topic.budgets,
+  };
 
   factory ReviewList._make(Ledger ledger) {
     final fixes = ledger.settings.autoFixes;
@@ -57,7 +76,18 @@ final class ReviewList {
     final listing = _ToFix.of(ledger, fixes, read);
     final shown = _AutoFixed.of(fixes, read, listing.listed, ledger.today);
     final (autoFixed, toCheck) = shown.itemsIn(ledger.entries);
-    return ReviewList._(listing.items, autoFixed, listing.count, toCheck);
+    return ReviewList._(
+      listing.items,
+      autoFixed,
+      looseCategoriesOf(
+        used: ledger.review.namesUsed,
+        categories: ledger.categories.all,
+        recurring: ledger.recurring.all,
+        budgets: ledger.budgets.all,
+      ),
+      records: listing.count,
+      toCheck: toCheck,
+    );
   }
 
   /// The records the person puts right, in the order the book keeps them.
@@ -66,9 +96,13 @@ final class ReviewList {
   /// The records put right by themselves lately, the latest first.
   final List<ReviewItem> autoFixed;
 
+  /// The categories no longer kept that records are under, to make again.
+  final List<LooseCategory> loose;
+
   /// The red count of 更多: the records the person puts right, but
-  /// those moved to 找不到的帳戶 they said 看過了 of. What the step put
-  /// right by itself is not counted, seen or not.
+  /// those moved to 找不到的帳戶 they said 看過了 of, and each category of
+  /// [loose]. What the step put right by itself is not counted, seen or
+  /// not.
   final int count;
 
   /// How many records put right by themselves are yet to be checked.
@@ -81,7 +115,7 @@ final class ReviewList {
   ];
 
   /// Whether it lists nothing at all, seen or not.
-  bool get isEmpty => toFix.isEmpty && autoFixed.isEmpty;
+  bool get isEmpty => toFix.isEmpty && autoFixed.isEmpty && loose.isEmpty;
 }
 
 /// What [ReviewList] reads off the book step's fixes, worked out once
@@ -122,7 +156,7 @@ final class _ToFix {
 
   factory _ToFix.of(Ledger ledger, List<AutoFix> fixes, _FixesRead read) {
     final records = ledger.recordsNeedingReview();
-    final moved = ledger.recordsMovedAside();
+    final moved = ledger.review.moved;
     if (_made[records] case final kept?
         when identical(kept.moved, moved) && identical(kept.fixes, fixes)) {
       return kept;

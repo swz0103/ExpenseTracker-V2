@@ -17,6 +17,7 @@ Capture captureOf(
   String? invoice,
   String? text,
   String from = 'cathay',
+  bool unverified = false,
   CaptureState state = CaptureState.waiting,
 }) => Capture(
   id: id,
@@ -28,6 +29,7 @@ Capture captureOf(
   invoice: invoice,
   text: text,
   sources: [CaptureSource(id, from)],
+  unverified: unverified,
   state: state,
 );
 

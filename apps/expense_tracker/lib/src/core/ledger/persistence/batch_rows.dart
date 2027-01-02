@@ -11,6 +11,7 @@ import 'codec/record_fields.dart';
 import 'codec/capture_json.dart';
 import 'codec/goal_json.dart';
 import 'codec/record_json.dart';
+import 'codec/recurring_json.dart';
 import 'codec/row_decoding.dart';
 import 'quarantine.dart';
 import 'record_version.dart';
@@ -174,7 +175,8 @@ final class _BatchWrite {
     }
     _budgetKeys = {
       for (final (collection, key) in _batch.dropped)
-        if (collection == Collection.budget) key: _rows._refs.idOf(key) ?? key,
+        if (collection == Collection.budget)
+          key: _rows._refs.idNamed(key) ?? key,
     };
     // An entry dropped and kept in the trash in the same change goes
     // there, and one kept again and dropped from the trash comes back.
@@ -205,7 +207,7 @@ final class _BatchWrite {
   final int _at;
 
   /// The categories whose name stands for them from now on.
-  final Map<String, String> _claimed;
+  final Map<String, Claimed> _claimed;
 
   /// What each budget dropped was kept under, by its category.
   late final Map<String, String> _budgetKeys;
@@ -277,7 +279,7 @@ final class _BatchWrite {
     for (final b in _batch.budgets) {
       _keep(
         Collection.budget,
-        refs.idOf(b.category) ?? b.category,
+        refs.idNamed(b.category) ?? b.category,
         budgetToJson(b, refs),
       );
       yield null;
@@ -361,8 +363,8 @@ final class _BatchWrite {
     if (_claimed.isEmpty) return;
     // Only a write at once claims: keep() sends no claiming batch apart.
     final w = claim!;
-    for (final MapEntry(key: name, value: id) in _claimed.entries) {
-      _rows._names.claim(w, name, id, after);
+    for (final MapEntry(key: name, value: by) in _claimed.entries) {
+      _rows._names.claim(w, name, by, after);
     }
   }
 }

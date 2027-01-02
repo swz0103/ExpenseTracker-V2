@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Services and Commands it keeps at most [_limit] members of its own, each in
 /// one of the roles that page names. A new one is listed here and there, with
 /// its role, or goes to the Reader, Service or Commands it belongs to.
-const _limit = 25;
+const _limit = 24;
 
 const _direct = {
   // The book's life: kept, checked against the day, put in place, let go.
@@ -19,8 +19,7 @@ const _direct = {
   'problem', 'amounts', 'billing', 'transferDrafts',
   // Reads of the book's whole state with the clock or the review index,
   // and the index worked out between frames.
-  'trashDaysLeft', 'recordsNeedingReview', 'recordsMovedAside',
-  'prepareReview',
+  'trashDaysLeft', 'recordsNeedingReview', 'prepareReview',
 };
 
 void main() {

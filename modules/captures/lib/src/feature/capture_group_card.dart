@@ -91,39 +91,44 @@ class CaptureGroupCard extends StatelessWidget {
     final id = capture.id;
     final shop = shopOf(capture, known: draft.entry.merchant);
     final when = whenOf(capture, scope.page.book.today);
-    final said = draft.like ? CaptureWords.like : draft.entry.category;
+    // What is to be looked at before it is booked.
+    final doubt = [
+      if (capture.unverified) CaptureWords.notVerified,
+      if (draft.like) CaptureWords.like,
+    ];
+    final said = doubt.isEmpty ? [draft.entry.category] : doubt;
     if (capture.text case final text?) {
       return CaptureRow(
         key: ValueKey('capture:$id'),
         mark: _look,
         title: shop,
-        line: TextSpan(text: text),
+        line: TextSpan(text: CaptureWords.line([...doubt, text])),
         message: true,
-        spoken: CaptureWords.spokenLine([shop, when, text]),
+        spoken: CaptureWords.spokenLine([shop, when, ...doubt, text]),
         onTap: () => onOpen(draft),
       );
     }
-    final like = TextSpan(
-      text: CaptureWords.like,
+    final marked = TextSpan(
+      text: CaptureWords.line(doubt),
       style: const TextStyle(
         color: AppColors.goldText,
         fontWeight: FontWeight.w700,
       ),
     );
-    final apart = draft.like && largeText(context);
+    final apart = doubt.isNotEmpty && largeText(context);
     return CaptureRow(
       key: ValueKey('capture:$id'),
       mark: scope.looks.categoryLook(scope.page.book, draft.entry.category),
       title: shop,
-      line: draft.like && !apart
-          ? TextSpan(text: CaptureWords.line([when, '']), children: [like])
-          : TextSpan(text: apart ? when : CaptureWords.line([when, said])),
-      second: apart ? like : null,
+      line: doubt.isNotEmpty && !apart
+          ? TextSpan(text: CaptureWords.line([when, '']), children: [marked])
+          : TextSpan(text: apart ? when : CaptureWords.line([when, ...said])),
+      second: apart ? marked : null,
       spoken: CaptureWords.spokenLine([
         shop,
         scope.spoken(capture.amount),
         when,
-        said,
+        ...said,
       ]),
       // Exception to amounts with their currency: read in NT$ only.
       amount: scope.spent(capture.amount),

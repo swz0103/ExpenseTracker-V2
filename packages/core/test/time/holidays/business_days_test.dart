@@ -18,6 +18,21 @@ void main() {
     });
   });
 
+  test('onOrBefore keeps a business day and goes back over days off', () {
+    expect(taiwanHolidays.onOrBefore(d(2026, 10, 8)).value, d(2026, 10, 8));
+    // 2026-10-09 is off for National Day, before a weekend.
+    expect(taiwanHolidays.onOrBefore(d(2026, 10, 11)).value, d(2026, 10, 8));
+    expect(
+      taiwanHolidays.onOrBefore(d(2026, 10, 11)),
+      isA<Verified<BusinessDate>>(),
+    );
+    // Back into a year it knows from one it does not: said so.
+    expect(
+      taiwanHolidays.onOrBefore(d(2028, 1, 1)),
+      isA<WeekendsOnly<BusinessDate>>().having((a) => a.year, 'year', 2028),
+    );
+  });
+
   group('a business day is its own onOrAfter', () {
     test('a weekday holiday is not one, a make-up Saturday is', () {
       expect(

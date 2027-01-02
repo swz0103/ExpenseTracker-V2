@@ -242,6 +242,68 @@ void main() {
       expect(l.categories.all.where((c) => c.name == '飲食'), hasLength(1));
     });
 
+    test('puts it under its parent as that is called now, and keeps what '
+        'was changed since of those under it', () {
+      final l = book();
+      l.categoryCommands.updateCategory(
+        '飲食',
+        l.category('飲食').copyWith(parent: '交通'),
+      );
+      l.categoryCommands.addCategory(Category('居家', 'home', 0xFF666666));
+      final undo = l.categoryCommands.mergeCategory('飲食', '居家') as Merged;
+      l.categoryCommands
+        ..updateCategory('交通', l.category('交通').copyWith(name: '通勤'))
+        ..updateCategory('居家', l.category('居家').copyWith(name: '家裡'))
+        ..updateCategory('早餐', l.category('早餐').copyWith(name: '早點'));
+      undo.undo();
+      expect(l.category('飲食').parent, '通勤');
+      expect(l.category('早點').parent, '飲食');
+      expect(l.category('早餐').id, '', reason: 'its new name kept');
+    });
+
+    test('leaves one put elsewhere since, and a parent that is now under '
+        'it stays where it is', () {
+      final l = book();
+      l.categoryCommands.updateCategory(
+        '飲食',
+        l.category('飲食').copyWith(parent: '交通'),
+      );
+      l.categoryCommands
+        ..addCategory(Category('居家', 'home', 0xFF666666))
+        ..addCategory(Category('宵夜', 'food', 0xFF777777, parent: '飲食'));
+      final undo = l.categoryCommands.mergeCategory('飲食', '居家') as Merged;
+      l.categoryCommands
+        ..updateCategory('宵夜', l.category('宵夜').copyWith(clearParent: true))
+        ..updateCategory('交通', l.category('交通').copyWith(parent: '早餐'));
+      undo.undo();
+      expect(l.category('宵夜').parent, isNull);
+      expect(l.category('早餐').parent, '飲食');
+      expect(l.category('交通').parent, '早餐');
+      // Under 交通 again, the three would be each other's parents.
+      expect(l.category('飲食').parent, isNull);
+    });
+
+    test('keeps what was changed since of a recurring item', () {
+      final l = book();
+      l.recurringCommands.saveRecurring(
+        Recurring(
+          id: 'r',
+          name: '便當',
+          amount: 90,
+          day: 1,
+          account: 'bank',
+          category: '飲食',
+        ),
+      );
+      final undo = l.categoryCommands.mergeCategory('飲食', '交通') as Merged;
+      l.recurringCommands.saveRecurring(
+        l.recurring.byId('r')!.copyWith(amount: 95),
+      );
+      undo.undo();
+      final item = l.recurring.byId('r')!;
+      expect((item.category, item.amount), ('飲食', 95));
+    });
+
     test('brings an archived category back, and archives it again', () {
       final l = book();
       final undo = l.categoryCommands.setArchived('交通', archived: true)!;
@@ -283,5 +345,75 @@ void main() {
     expect(s.allowance(b, 2026, 12), 5000);
     // August is before 飲食 began: nothing allowed, no line.
     expect(s.allowance(b, 2026, 8), 0);
+  });
+
+  group('an adjustment a book kept before its mark counts as neither '
+      'spending nor income', () {
+    Ledger old() => ledgerOf(
+      today: day(2026, 10, 4),
+      categories: [
+        Category(feeCategory, 'other', 0xFF111111),
+        Category(otherIncomeCategory, 'income', 0xFF222222, income: true),
+        Category('飲食', 'food', 0xFF333333),
+      ],
+      entries: [
+        entryOf(
+          'out',
+          day(2026, 10, 1),
+          EntryType.expense,
+          5000,
+          'bank',
+          category: feeCategory,
+          note: reconcileNote,
+        ),
+        entryOf(
+          'in',
+          day(2026, 10, 2),
+          EntryType.income,
+          7000,
+          'bank',
+          category: otherIncomeCategory,
+          note: reconcileNote,
+        ),
+      ],
+    );
+    (int, int) sums(Ledger l) =>
+        (l.reportService.expense(2026, 10), l.reportService.income(2026, 10));
+
+    test('after its category is renamed, as the store then keeps it', () {
+      final l = old();
+      expect(sums(l), (0, 0));
+      for (final (from, to) in [
+        (feeCategory, '雜項'),
+        (otherIncomeCategory, '雜收'),
+      ]) {
+        l.categoryCommands.updateCategory(
+          from,
+          l.category(from).copyWith(name: to),
+        );
+      }
+      expect(sums(l), (0, 0));
+      expect(
+        [for (final e in l.entries.all) (e.category, e.mark)],
+        [('雜項', EntryMark.reconciliation), ('雜收', EntryMark.reconciliation)],
+      );
+    });
+
+    test('after its category is merged into another, and the merge undone', () {
+      final l = old();
+      final merged =
+          l.categoryCommands.mergeCategory(feeCategory, '飲食') as Merged;
+      expect(l.entries.byId('out')!.category, '飲食');
+      expect(sums(l), (0, 0));
+      merged.undo();
+      expect(l.entries.byId('out')!.category, feeCategory);
+      expect(sums(l), (0, 0));
+    });
+
+    test('after many are put under another category', () {
+      final l = old();
+      l.entryCommands.recategorize([l.entries.byId('out')!], '飲食');
+      expect(sums(l), (0, 0));
+    });
   });
 }

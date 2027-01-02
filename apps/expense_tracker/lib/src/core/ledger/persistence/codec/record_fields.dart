@@ -52,6 +52,7 @@ const recordFields = <String, Set<String>>{
     'archived',
     'place',
     'outsideBudget',
+    'standsFor',
   },
   'entry': {
     'id',
@@ -118,6 +119,7 @@ const recordFields = <String, Set<String>>{
     'kind',
     'invoice',
     'text',
+    'unverified',
     'sources',
     'state',
   },
@@ -142,6 +144,8 @@ const recordFields = <String, Set<String>>{
     'openFrom',
     'firstDue',
     'movedBack',
+    'earlierDays',
+    'scheduledFrom',
   },
   'trash': {'on', 'entry', 'letGo', 'spentOn'},
   // The book's settings, book_settings_json.dart.

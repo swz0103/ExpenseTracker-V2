@@ -144,6 +144,7 @@ final class LifecycleServices {
               // The exchanges' snapshots are a few MiB of JSON.
               decodeJson: (body) => Isolate.run(() => jsonDecode(body)),
             ),
+            boardAnswers: preferences.boardAsked,
             // A book an earlier version kept is copied before it is brought
             // up, and not brought up while the copy cannot be kept.
             beforeUpgrade: () =>

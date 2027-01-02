@@ -183,6 +183,8 @@ class BudgetAddLimit extends StatelessWidget {
 
 /// 哪些不算進總預算: the spending categories as squares, those left out
 /// solid; 完成 gives them back. One under a category left out goes with it.
+/// One left out and archived since is still left out, so it is under
+/// 已封存, to be counted again.
 class BudgetLeaveOut extends StatefulWidget {
   const BudgetLeaveOut({super.key, required this.book, required this.outside});
 
@@ -197,6 +199,13 @@ class BudgetLeaveOut extends StatefulWidget {
 
 class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
   late final _outside = {...widget.outside};
+
+  /// The archived ones left out, in the book or as the form has them: one
+  /// counted again stays here until that is saved.
+  late final List<String> _archived = [
+    for (final name in {...widget.book.reads.outside, ...widget.outside})
+      if (widget.book.reads.category(name).archived) name,
+  ];
 
   /// Whether [name] sits under a category left out.
   bool _goesAlong(String name) =>
@@ -220,18 +229,11 @@ class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
             ),
           ),
           const SizedBox(height: Space.s3),
-          CardGrid(columns: 4, gap: 8, [
-            for (final c in book.reads.spendingCategories)
-              _Choice(
-                face: book.faceOf(c.name),
-                chosen: _outside.contains(c.name) || _goesAlong(c.name),
-                onTap: _goesAlong(c.name)
-                    ? null
-                    : () => setState(
-                        () => _outside.remove(c.name) || _outside.add(c.name),
-                      ),
-              ),
-          ]),
+          _squares([for (final c in book.reads.spendingCategories) c.name]),
+          if (_archived.isNotEmpty) ...[
+            const RuleHead(Words.archivedHead),
+            _squares(_archived),
+          ],
           const SizedBox(height: Space.s4),
           const Text(
             BudgetWords.leaveOutHint,
@@ -248,6 +250,17 @@ class _BudgetLeaveOutState extends State<BudgetLeaveOut> {
       ),
     );
   }
+
+  Widget _squares(List<String> names) => CardGrid(columns: 4, gap: 8, [
+    for (final name in names)
+      _Choice(
+        face: widget.book.faceOf(name),
+        chosen: _outside.contains(name) || _goesAlong(name),
+        onTap: _goesAlong(name)
+            ? null
+            : () => setState(() => _outside.remove(name) || _outside.add(name)),
+      ),
+  ]);
 }
 
 /// A category (or 投資買進) to pick, as a square of its colour with its

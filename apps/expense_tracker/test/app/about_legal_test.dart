@@ -113,11 +113,25 @@ void main() {
     expect(PrivacyWords.policyUrl, endsWith('docs/privacy.md'));
   });
 
+  test('the rates of the moment are credited with their licence, where it '
+      'is, and what was changed', () {
+    final credit = PrivacyItem.prices.told.singleWhere(
+      (line) => line.contains('即匯站'),
+    );
+    for (final word in [
+      'tw.rter.info',
+      'CC BY-SA 3.0 台灣',
+      'creativecommons.org/licenses/by-sa/3.0/tw',
+      '換算成新台幣',
+    ]) {
+      expect(credit, contains(word));
+    }
+  });
+
   test('the summary says a code is sent on its own '
-      'when its close is missing, not only from its chart', () {
+      'when the lists lack its close, not only from its chart', () {
     final market = PrivacyItem.prices.told.join();
-    expect(market, contains('抓不到收盤價'));
-    expect(market, contains('代號'));
+    expect(market, contains('清單還沒有當天的收盤價時，會帶著那幾檔的代號'));
     expect(market, contains('有外幣帳戶時'));
     // 匯率's own requests: only a currency's 走勢 says which one.
     expect(market, contains('點進某個幣別的走勢時，會帶著那個幣別'));

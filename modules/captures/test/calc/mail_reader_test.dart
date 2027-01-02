@@ -12,14 +12,19 @@ import '../support/invoice_mail.dart';
 /// What a bank's mail is read as.
 void main() {
   const reader = MailReader.cathayMail;
-  MailDesk desk({CapturesBook? book, String? password}) => (
-    noteOf: (items, number) => [...items, '發票 $number'].join(' '),
-    inflate: zlib.decode,
-    billPassword: password,
-    book: book ?? FakeBook(),
-    onBill: (_) {},
-  );
-  List<Capture> purchasesIn(Mail mail) => reader.purchasesIn(mail, desk())!;
+  List<Capture>? readBy(
+    MailReader reader,
+    Mail mail, {
+    CapturesBook? book,
+    String? password,
+  }) => reader
+      .read(mail, (
+        noteOf: (items, number) => [...items, '發票 $number'].join(' '),
+        inflate: zlib.decode,
+        billPassword: password,
+      ))
+      ?.newIn(book ?? FakeBook());
+  List<Capture> purchasesIn(Mail mail) => readBy(reader, mail)!;
 
   test('國泰世華: every purchase of the day, each on its own card', () {
     final all = purchasesIn(
@@ -146,7 +151,53 @@ void main() {
     expect(read.single.id, 'm1.0');
     final not = reader.unreadable('m2', DateTime.utc(2026, 12, 21));
     expect((not.id, not.text), ('m2.0', '消費彙整通知'));
+    // It did not come, and neither did who it is from.
+    expect(not.unverified, isTrue);
     expect(not.at, DateTime.utc(2026, 12, 21));
+  });
+
+  test("all of a mail that may not be the bank's says so, and is read as any "
+      'other', () {
+    final read = purchasesIn(
+      cathayMail([
+        ('1234', [bought(), bought(amount: r'US$12.99')]),
+      ], verified: false),
+    );
+    expect(
+      [for (final c in read) (c.amount, c.unverified)],
+      [(160, true), (0, true)],
+    );
+    final own = purchasesIn(
+      cathayMail([
+        ('1234', [bought()]),
+      ]),
+    );
+    expect(own.single.unverified, isFalse);
+    expect(
+      purchasesIn(cathayMail([], verified: false)).single.unverified,
+      isTrue,
+    );
+  });
+
+  test('no more than five hundred are taken of one mail, the rest told of in '
+      'one line', () {
+    List<Capture> of(int count) =>
+        purchasesIn(cathayMail([('1234', List.filled(count, bought()))]));
+    expect(of(500).map((c) => c.text), everyElement(isNull));
+    final read = of(1700);
+    expect(read, hasLength(501));
+    expect({for (final c in read) c.id}, hasLength(501));
+    expect((read.last.text, read.last.amount), ('這封信還有 1,200 筆沒列出', 0));
+  });
+
+  test('words longer than any shop has are kept by their beginning', () {
+    final read = purchasesIn(
+      cathayMail([
+        ('1234', [bought(shop: '早' * 501), bought(shop: '早' * 500)]),
+      ]),
+    );
+    expect((read.first.amount, read.first.text?.length), (0, 500));
+    expect((read.last.amount, read.last.merchant), (160, '早' * 500));
   });
 
   test("the mail of a purchase is told by its source, no other reader's", () {
@@ -180,7 +231,7 @@ void main() {
   group('財政部: the e-invoices of the month', () {
     const ministry = MailReader.invoiceMail;
     List<Capture> invoicesIn(String file) =>
-        ministry.purchasesIn(invoiceMail(file), desk())!;
+        readBy(ministry, invoiceMail(file))!;
 
     test('each with its day, its shop and what was bought', () {
       final all = invoicesIn(
@@ -258,21 +309,61 @@ void main() {
 
     test('is asked about for what the book does not have, by its place', () {
       final book = FakeBook([], [written('e', day: 5)]);
-      final read = bank.purchasesIn(
+      final read = readBy(
+        bank,
         billMail(billPdf(pages)),
-        desk(book: book, password: 'A123456789'),
+        book: book,
+        password: 'A123456789',
       )!;
       expect((read.single.id, read.single.merchant), ('b1.1', '測試書店'));
       expect(read.single.sources, [const CaptureSource('b1.1', 'cathayBill')]);
       expect(bank.mailOf(read.single.sources.single), 'b1');
     });
 
+    test('of more lines than are taken is told of by how many are left', () {
+      final read = readBy(
+        bank,
+        billMail(
+          billPdf(
+            billPages([
+              for (var i = 1; i <= 520; i++) billRow('12/05', '早餐店', '$i'),
+            ], total: '1'),
+          ),
+        ),
+        password: 'A123456789',
+      )!;
+      expect(read, hasLength(501));
+      expect(read[499].amount, 500);
+      expect(read.last.text, '這封信還有 20 筆沒列出');
+    });
+
     test('stays shut without its password', () {
       for (final password in [null, 'B123456789']) {
         expect(
-          bank.purchasesIn(billMail(billPdf(pages)), desk(password: password)),
+          readBy(bank, billMail(billPdf(pages)), password: password),
           isNull,
         );
+      }
+    });
+
+    test('tells whether its password opened it', () {
+      for (final (file, unlocked) in [
+        (billPdf(pages), true),
+        (billPdf(pages, password: null), false),
+        (
+          billPdf([
+            [(40, 700, '綜合對帳單', 50)],
+          ]),
+          true,
+        ),
+        (const <int>[], false),
+      ]) {
+        final read = bank.read(billMail(file), (
+          noteOf: (items, number) => number,
+          inflate: zlib.decode,
+          billPassword: 'A123456789',
+        ));
+        expect(read!.unlocked, unlocked);
       }
     });
 
@@ -284,7 +375,7 @@ void main() {
         ], password: null),
       ]) {
         expect(
-          bank.purchasesIn(billMail(file), desk())!.single.text,
+          readBy(bank, billMail(file))!.single.text,
           '國泰世華銀行信用卡2026年12月電子帳單',
         );
       }

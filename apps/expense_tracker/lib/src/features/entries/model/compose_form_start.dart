@@ -28,10 +28,10 @@ extension StartFields on ComposeForm {
       merchant,
       [for (final item in invoice.items) item.name].join(' '),
     );
-    // An invoice is in NT$: on an account in another currency, the first
-    // open one in NT$ pays it.
+    // An invoice is in NT$: on an account in another currency, the last
+    // used of those in NT$ pays it.
     if (currency != homeCode) {
-      for (final a in ledger.accounts.open) {
+      for (final a in accountChoices()) {
         if (a.currency == homeCode) {
           account = a.id;
           break;
@@ -115,10 +115,9 @@ extension StartFields on ComposeForm {
     findLending(entry);
     if (entry.isInvestment) trade = entry.type;
     receipt = photo;
-    final accounts = ledger.accounts.open;
-    final open = {for (final a in accounts) a.id};
-    if (!open.contains(account) && accounts.isNotEmpty) {
-      account = accounts.first.id;
+    final open = {for (final a in ledger.accounts.open) a.id};
+    if (!open.contains(account) && open.isNotEmpty) {
+      moveAccount(() => account = startAccount);
     }
     if (!open.contains(to)) to = account;
     accountPicked = picked.contains(DraftPick.account);

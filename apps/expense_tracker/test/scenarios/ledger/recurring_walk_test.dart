@@ -42,6 +42,7 @@ void main() {
         recurring: [item0],
       );
       final log = <String>[];
+      final dates = <String, DateTime>{};
       var n = 0;
       Recurring it() => ledger.recurring.all.single;
       List<Entry> bookings() => [
@@ -88,9 +89,13 @@ void main() {
               final b = bookings();
               if (b.isNotEmpty) {
                 final e = b[rnd.nextInt(b.length)];
+                // A few days off the day it was written on, however often:
+                // one walked further than a week into the month before
+                // stands for its day no more, and the day is asked for.
+                final written = dates[e.id] ??= e.date;
                 final moved = Entry(
                   id: e.id,
-                  date: e.date.add(Duration(days: rnd.nextInt(7) - 3)),
+                  date: written.add(Duration(days: rnd.nextInt(7) - 3)),
                   type: e.type,
                   amount: e.amount,
                   account: e.account,

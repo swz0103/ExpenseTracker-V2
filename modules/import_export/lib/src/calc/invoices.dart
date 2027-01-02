@@ -2,7 +2,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/words/words.dart';
 import 'package:domain/data_exchange.dart' show ShopMatch;
 import 'package:ledger_accounts/model/category.dart'
-    show Category, starterCategories;
+    show Category, standingName, starterCategories;
 import 'package:ledger_entries/model.dart';
 
 import '../model/words.dart';
@@ -17,7 +17,7 @@ export 'month_entries.dart';
 /// The category for spending at [merchant]: [usedBefore], the one the
 /// book used last there, else one of [spending] (the book's spending
 /// categories, read only then) its name hints at ([merchantHints]), else
-/// 其他支出. A hint names a starter category: the one of [spending] by
+/// 其他支出, or the one standing for it ([standingName]). A hint names a starter category: the one of [spending] by
 /// that starter's name, else the first with its mark, so a starter
 /// renamed still takes its hints.
 String guessCategory(
@@ -37,7 +37,7 @@ String guessCategory(
         known.where((c) => c.icon == mark).firstOrNull;
     if (hinted != null) return hinted.name;
   }
-  return feeCategory;
+  return standingName(known, feeCategory);
 }
 
 /// The starter categories' names, by their marks.
@@ -45,14 +45,21 @@ final _starterNames = {for (final c in starterCategories()) c.icon: c.name};
 
 /// The note of an invoice entry, scanned or imported: its first item and
 /// how many there were, then the invoice [number] after [Words.invoice],
-/// then [tail]. [invoiceNumberIn] reads it back: the one pair that
-/// writes and reads the shape.
-String invoiceNote(List<String> items, String number, {String tail = ''}) {
+/// whether it is made out [toBusiness], then [tail]. [invoiceNumberIn] and
+/// [namesBusiness] read it back: the one place that writes and reads the
+/// shape.
+String invoiceNote(
+  List<String> items,
+  String number, {
+  bool toBusiness = false,
+  String tail = '',
+}) {
   final what = items.isEmpty ? '' : items.first;
   final more = items.length > 1
       ? ' $invoiceAndMore ${countOf(items.length, CountUnit.items)}'
       : '';
-  return '$what$more ${Words.invoice} $number$tail'.trim();
+  final buyer = toBusiness ? _toBusiness : '';
+  return '$what$more ${Words.invoice} $number$buyer$tail'.trim();
 }
 
 /// The shape of an e-invoice's number: two capital letters, then eight
@@ -65,6 +72,12 @@ const invoiceNumberShape = r'[A-Z]{2}\d{8}';
 /// a note that names none (one edited since, or never an invoice's).
 String? invoiceNumberIn(String note) =>
     _invoiceNumber.firstMatch(note)?.group(1);
+
+/// Whether [note] says its invoice is made out to a business, as
+/// [invoiceNote] writes it: such an invoice wins nothing in the lottery.
+bool namesBusiness(String note) => note.contains(_toBusiness);
+
+const _toBusiness = ' · ${InvoiceMessages.toBusiness}';
 
 final _invoiceNumber = RegExp('(?:^|\\s)${Words.invoice} (\\S+)');
 

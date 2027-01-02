@@ -83,6 +83,9 @@ void main() {
       'one handed over', () {
     final handed = BackgroundPlan.plan(
       updateChecks: true,
+      updateSkipped: 412,
+      updateLaterUntil: DateTime.utc(2026, 10, 29),
+      updateOpens: true,
       drive: (
         photos: false,
         photosOnWifi: true,
@@ -100,7 +103,20 @@ void main() {
     );
     final drive = handed['drive']! as Map<String, Object?>;
     final phone = handed['phone']! as Map<String, Object?>;
-    expect(handed.keys, ['v', 'updateChecks', 'drive', 'phone']);
+    expect(handed.keys, [
+      'v',
+      'updateChecks',
+      'updateSkipped',
+      'updateLaterUntil',
+      'updateOpens',
+      'drive',
+      'phone',
+    ]);
+    // 2026-10-29T00:00:00Z.
+    expect(
+      (handed['updateSkipped'], handed['updateLaterUntil']),
+      (412, 1793232000000),
+    );
     expect(drive.keys, ['photos', 'photosOnWifi', 'since', 'at', 'revision']);
     expect(phone.keys, ['folder', 'id', 'daily', 'at', 'revision']);
     // 2026-10-28T00:00:00Z is 1,793,145,600,000 ms after 1970: the job
@@ -133,6 +149,20 @@ void main() {
     ).readAsStringSync();
     expect(update, contains('AppFiles.BACKGROUND'));
     expect(update, contains('optBoolean("updateChecks", true)'));
+    expect(update, contains('optInt("updateSkipped", 0)'));
+    expect(update, contains('optLong("updateLaterUntil", 0L)'));
+    expect(handed['updateOpens'], isTrue);
+    expect(
+      File(
+        'android/app/src/sideload/kotlin/io/github/swz0103/expensetracker/'
+        'AfterUpdate.kt',
+      ).readAsStringSync(),
+      allOf(
+        contains('AppFiles.BACKGROUND'),
+        contains('handed.isNull("updateOpens")'),
+        contains('handed.getBoolean("updateOpens")'),
+      ),
+    );
     // The folder opens with what the app sealed it for.
     expect(
       File('$kotlin/QuickSeal.kt').readAsStringSync(),

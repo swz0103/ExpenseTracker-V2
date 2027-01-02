@@ -118,6 +118,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         LockWindow.secure(window, guard.back())
+        // Sideload build: opened after an update, by itself or not.
+        SelfUpdate.shown(applicationContext)
     }
 
     /**

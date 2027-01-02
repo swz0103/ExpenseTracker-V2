@@ -1,5 +1,5 @@
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Recurring items booked by themselves: every period missed while the

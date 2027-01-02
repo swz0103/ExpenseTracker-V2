@@ -22,6 +22,13 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// The holdings' change in value on their last trading day.
   int get dayChange;
 
+  /// What the holdings [dayChange] is of were worth before it.
+  int get worthBeforeDay;
+
+  /// How many stocks held still wait for their close of that day, and are
+  /// in neither.
+  int get lateCloses;
+
   /// Profit or loss of shares no longer held, of every stock.
   int get realizedGain;
 
@@ -42,6 +49,11 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// The day of [code]'s close when it is older than [quotedOn]: not
   /// traded since, or the latest could not be fetched; null otherwise.
   DateTime? olderClose(String code);
+
+  /// Whether the move of [code] on the day of its close is known: the
+  /// exchanges tell none on the day a stock goes without its dividend, as
+  /// its price is then of something else than the day before's.
+  bool moveTold(String code);
 
   /// The day [code]'s price was typed by hand for, when such a price is
   /// what it is valued at (no source had a close of it since); null

@@ -22,7 +22,7 @@ import 'commands/entry_commands.dart';
 import 'commands/goal_commands.dart';
 import 'commands/holding_commands.dart';
 import 'commands/recurring_commands.dart';
-import 'review/review.dart' as review;
+import 'review/review.dart';
 import 'persistence/ledger_data_source.dart';
 import 'persistence/write_queue.dart';
 import 'repositories/account_repository.dart';
@@ -55,7 +55,10 @@ import 'services/statement_service.dart';
 
 export 'package:ledger_accounts/billing.dart';
 
+export 'review/loose_categories.dart'
+    show LooseCategory, NamesUsed, looseCategoriesOf;
 export 'review/review.dart' show NeedsReview;
+export 'review/review_index.dart' show ReviewReader;
 export 'cache/topic.dart';
 export 'commands/command_exceptions.dart';
 
@@ -169,6 +172,7 @@ final class Ledger extends ChangeNotifier {
       holdings,
       moveOf: _market.latestMoveOf,
       quoteDayOf: _market.quoteDayOf,
+      daysBehind: _market.daysBehind,
     );
     // Worked out on the book's worker as it opened, else here.
     if (readHoldings != null) {
@@ -275,6 +279,7 @@ final class Ledger extends ChangeNotifier {
   ReceiptReader get receipts => _receipts;
   DraftReader get drafts => _drafts;
   BookSettingsReader get settings => _settings;
+  ReviewReader get review => _review;
 
   /// The transfers the screens open the composer on, from and into the
   /// main account, dated today.
@@ -501,6 +506,7 @@ final class Ledger extends ChangeNotifier {
   late final budgetCommands = BudgetCommands(
     context: _context,
     budgetRepository: _budgets,
+    categories: _categories,
   );
   late final goalCommands = GoalCommands(
     context: _context,
@@ -516,6 +522,7 @@ final class Ledger extends ChangeNotifier {
     context: _context,
     recurringRepository: _recurring,
     accounts: _accounts,
+    categories: _categories,
     recurringService: recurringService,
     entryCommands: entryCommands,
     entryValidator: entryValidator,
@@ -551,16 +558,12 @@ final class Ledger extends ChangeNotifier {
   /// reading them off the whole book gives them (the tests' oracle,
   /// test/support/whole_book_review.dart); kept change by change, not
   /// read off it again ([ReviewIndex]).
-  List<review.NeedsReview> recordsNeedingReview() => _review.records;
+  List<NeedsReview> recordsNeedingReview() => _review.records;
 
   /// Works out what [recordsNeedingReview] reads ahead of its first ask,
   /// a slice of the entries a step, [goOn] awaited before each.
   Future<void> prepareReview(Future<bool> Function() goOn) =>
       _review.prepare(goOn);
-
-  /// The records the book step moved to 找不到的帳戶 still on it,
-  /// whatever their day, in the order written.
-  List<Entry> recordsMovedAside() => _review.moved;
 
   /// Replaces everything with the contents of [fresh], for a demo reset.
   void resetTo(Ledger fresh) {
@@ -571,13 +574,13 @@ final class Ledger extends ChangeNotifier {
 
   /// Takes the contents of [fresh], as reloaded from the [data source].
   void _adopt(Ledger fresh) {
-    _accounts.replaceWith(fresh._accounts.all, fresh._accounts.loans);
-    _categories.replaceWith(fresh._categories.all);
+    _accounts.replaceWith(fresh._accounts);
+    _categories.replaceWith(fresh._categories);
     _entries.replaceWith(fresh._entries);
     _holdings.replaceStart(fresh._holdings.start);
     _budgets.replaceWith(fresh._budgets.all);
-    _recurring.replaceWith(fresh._recurring.all);
-    _goals.replaceWith(fresh._goals.all);
+    _recurring.replaceWith(fresh._recurring);
+    _goals.replaceWith(fresh._goals);
     _captures.replaceWith(fresh._captures.all);
     _trash.replaceWith(fresh._trash.all);
     // The book read again counts on with the same clock

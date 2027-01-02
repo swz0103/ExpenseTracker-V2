@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 

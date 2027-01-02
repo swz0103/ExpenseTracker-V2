@@ -88,6 +88,7 @@ void main() {
   /// Declared on a page but not built in these tests, and why.
   final notBuiltHere = <SettingTopic, String>{
     AboutTopics.updates: 'only where the app can update itself (sideload)',
+    AboutTopics.opening: 'only where the app can update itself (sideload)',
     AboutTopics.sampleReset: 'only in the web preview',
     ReminderTopics.phone: 'once the phone has said how it stands',
   };

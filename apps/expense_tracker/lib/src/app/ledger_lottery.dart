@@ -1,6 +1,8 @@
+import 'package:core/foundation_values.dart' show HolidayCalendar;
 import 'package:flutter/foundation.dart' show Listenable;
 import 'package:ledger_lottery/ledger_lottery.dart';
 
+import '../core/ledger/app_holidays.dart';
 import '../core/ledger/ledger.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import '../features/lottery/model/lottery_numbers.dart';
@@ -29,6 +31,9 @@ final class LedgerLottery implements LotteryBook {
 
   @override
   DrawPeriod? get earliest => feed.numbers.earliest;
+
+  @override
+  HolidayCalendar get holidays => AppHolidays.office;
 
   @override
   bool get canFetch => feed.canFetch;

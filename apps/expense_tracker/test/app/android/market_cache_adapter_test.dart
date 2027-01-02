@@ -1,17 +1,21 @@
 import 'dart:io';
 
+import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:expense_tracker/src/app/android/market_cache_adapter.dart';
 import 'package:expense_tracker/src/core/diagnostics/error_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market/market_data.dart';
 
 final class _Network implements MarketTransport {
+  _Network([this.body = '[]']);
+
+  final String body;
   var asked = 0;
 
   @override
   Future<MarketResponse> get(Uri uri) async {
     asked++;
-    return const MarketResponse(200, '[]');
+    return MarketResponse(200, body);
   }
 }
 
@@ -20,32 +24,94 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('market-cache-'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test(
-    'a day list fetched after today\'s close is read from the phone',
-    () async {
-      // 16:00 in Taipei.
-      final now = DateTime.utc(2026, 11, 16, 8);
-      final network = _Network();
-      final cache = CachedMarketTransport(network, dir, clock: () => now);
-      final file = cache.fileOf(MarketDataGateway.twseUri)!;
-      file.writeAsStringSync('kept');
-      file.setLastModifiedSync(DateTime.utc(2026, 11, 16, 7));
-      final read = await cache.get(MarketDataGateway.twseUri);
-      expect(read.body, 'kept');
-      expect(network.asked, 0);
-    },
-  );
-
-  test('one fetched before the close is asked again, and kept', () async {
-    final now = DateTime.utc(2026, 11, 16, 8);
+  /// What a kept list of [day] (`1151116`) is read as, fetched at [at] and
+  /// asked for at [now]: 'kept' from the phone, 'asked' from the network.
+  Future<String> read(
+    String day, {
+    required DateTime at,
+    required DateTime now,
+  }) async {
     final network = _Network();
     final cache = CachedMarketTransport(network, dir, clock: () => now);
-    final file = cache.fileOf(MarketDataGateway.twseUri)!;
-    file.writeAsStringSync('old');
-    file.setLastModifiedSync(DateTime.utc(2026, 11, 16, 3));
-    final read = await cache.get(MarketDataGateway.twseUri);
-    expect(read.body, '[]');
-    expect(network.asked, 1);
+    final list = '[{"Date":"$day","Code":"2330"}]';
+    cache.fileOf(MarketDataGateway.twseUri)!
+      ..writeAsStringSync(list)
+      ..setLastModifiedSync(at);
+    final reply = await cache.get(MarketDataGateway.twseUri);
+    expect(reply.body, network.asked == 0 ? list : '[]');
+    return network.asked == 0 ? 'kept' : 'asked';
+  }
+
+  /// [hour] in Taipei on [day] of November 2026; the 16th is a Monday.
+  DateTime taipei(int day, int hour, [int minute = 0]) =>
+      DateTime.utc(2026, 11, day, hour - 8, minute);
+
+  test('a list of the last session is read from the phone until the next '
+      'is over, however old the copy', () async {
+    // Monday's, out at 05:20 on Tuesday.
+    final at = taipei(17, 5, 20);
+    for (final now in [taipei(17, 9, 30), taipei(17, 13), taipei(17, 14, 29)]) {
+      expect(
+        await read('1151116', at: at, now: now),
+        'kept',
+        reason: '$now',
+      );
+    }
+    for (final now in [taipei(17, 14, 30), taipei(17, 20)]) {
+      expect(
+        await read('1151116', at: at, now: now),
+        'asked',
+        reason: '$now',
+      );
+    }
+    // Friday's over the weekend, to Monday's close.
+    expect(
+      await read('1151113', at: taipei(14, 6), now: taipei(16, 14)),
+      'kept',
+    );
+  });
+
+  test('a list fetched after the close but still of the day before is asked '
+      'for again within the day', () async {
+    // Friday's list, fetched at 15:00 on Monday as TWSE still had it.
+    final at = taipei(16, 15);
+    // Within the hour: the lists are a few MiB.
+    expect(await read('1151113', at: at, now: taipei(16, 15, 59)), 'kept');
+    for (final now in [
+      taipei(16, 16),
+      taipei(16, 20),
+      taipei(17, 5),
+      taipei(17, 9, 30),
+    ]) {
+      expect(
+        await read('1151113', at: at, now: now),
+        'asked',
+        reason: '$now',
+      );
+    }
+  });
+
+  test('on a day off in the exchanges\' table the list of the day before '
+      'stands', () async {
+    // 2027-01-01, 20:00 in Taipei.
+    expect(
+      await read(
+        '1151231',
+        at: DateTime.utc(2026, 12, 31, 21, 30),
+        now: DateTime.utc(2027, 1, 1, 12),
+      ),
+      'kept',
+    );
+  });
+
+  test('a page kept that is no list stands an hour, not the day', () async {
+    final now = taipei(17, 9);
+    final network = _Network();
+    final cache = CachedMarketTransport(network, dir, clock: () => now);
+    final file = cache.fileOf(MarketDataGateway.tpexUri)!
+      ..writeAsStringSync('<html>')
+      ..setLastModifiedSync(taipei(17, 8));
+    expect((await cache.get(MarketDataGateway.tpexUri)).body, '[]');
     expect(file.readAsStringSync(), '[]');
   });
 
@@ -97,109 +163,56 @@ void main() {
   });
 
   test('each line tells the background job when its copy goes stale', () async {
-    // 16:00 in Taipei, after the day's close.
-    final now = DateTime.utc(2026, 11, 16, 8);
-    final cache = CachedMarketTransport(_Network(), dir, clock: () => now);
+    // 16:00 in Taipei on Monday 2026-11-16, after the day's close.
+    final cache = CachedMarketTransport(
+      _Network(),
+      dir,
+      clock: () => taipei(16, 16),
+    );
     await cache.writeList(stocks: true, rates: true);
     final lines = File('${dir.path}/urls.txt').readAsLinesSync();
-    // The day lists: 12 hours (12 * 3,600,000 = 43,200,000 ms) and eight
-    // closes from today's, 2026-11-16 06:30 UTC = 1,794,810,600,000 ms, a
-    // day (86,400,000 ms) apart, the last 2026-11-23 06:30 UTC =
-    // 1,794,810,600,000 + 7 * 86,400,000 = 1,795,415,400,000.
+    // The day lists: an hour (3,600,000 ms) while behind, and eight
+    // sessions from today's, over at 2026-11-16 06:30 UTC =
+    // 1,794,810,600,000 ms: five days a day (86,400,000 ms) apart, then
+    // Monday's, three days after Friday's.
     final twse = lines.first.split('\t');
-    expect(twse[2], '43200000');
-    final closes = twse[3].split(',');
-    expect(closes, hasLength(8));
-    expect(closes.first, '1794810600000');
-    expect(closes[1], '1794897000000');
-    expect(closes.last, '1795415400000');
-    // The rates: 6 hours (21,600,000 ms), no closes.
+    expect(twse[2], '3600000');
+    expect(twse[3].split(','), [
+      '1794810600000',
+      '1794897000000',
+      '1794983400000',
+      '1795069800000',
+      '1795156200000',
+      '1795415400000',
+      '1795501800000',
+      '1795588200000',
+    ]);
+    expect(
+      twse[4],
+      '1151116,1151117,1151118,1151119,1151120,1151123,1151124,1151125',
+    );
+    // The rates: 6 hours (21,600,000 ms), no sessions.
     expect(lines.last.split('\t').sublist(2), ['21600000', '']);
   });
 
-  test('before the day\'s close the job is told of the one before', () {
-    // 11:00 in Taipei: yesterday's close, 2026-11-15 06:30 UTC.
-    final closes = CachedMarketTransport.closesFrom(
-      DateTime.utc(2026, 11, 16, 3),
-    );
-    expect(closes.first, DateTime.utc(2026, 11, 15, 6, 30));
-    // 01:00 in Taipei on the 17th is still before that day's close.
-    expect(
-      CachedMarketTransport.closesFrom(DateTime.utc(2026, 11, 16, 17)).first,
-      DateTime.utc(2026, 11, 16, 6, 30),
-    );
-    // Exactly at the close: that close.
-    expect(
-      CachedMarketTransport.closesFrom(DateTime.utc(2026, 11, 16, 6, 30)).first,
-      DateTime.utc(2026, 11, 16, 6, 30),
-    );
-  });
-
-  test('over Taipei\'s midnight, a month\'s and a year\'s end, the closes '
-      'are the ones 06:30 UTC gave', () {
-    // The rule as it was written here before the market owned it: the
-    // Taipei day by hand, the close as 06:30 UTC.
-    List<DateTime> before(DateTime now) {
-      final utc = now.toUtc();
-      final taipei = utc.add(const Duration(hours: 8));
-      DateTime close(int days) =>
-          DateTime.utc(taipei.year, taipei.month, taipei.day + days, 6, 30);
-      final first = utc.isBefore(close(0)) ? -1 : 0;
-      return [for (var i = 0; i < 8; i++) close(first + i)];
-    }
-
-    for (final start in [
-      DateTime.utc(2026, 11, 16, 12), // 20:00 in Taipei, to its midnight
-      DateTime.utc(2026, 11, 30, 12), // into December
-      DateTime.utc(2026, 12, 31, 0), // into 2027
-      DateTime.utc(2028, 2, 28, 12), // a leap day
-    ]) {
-      for (var minutes = 0; minutes <= 24 * 60; minutes += 15) {
-        final now = start.add(Duration(minutes: minutes));
-        expect(
-          CachedMarketTransport.closesFrom(now),
-          before(now),
-          reason: '$now',
-        );
-      }
-    }
-    // 00:15 on 2027-01-01 in Taipei, still 2026 in UTC: the close before
-    // is Taipei's 2026-12-31, the next its 2027-01-01.
-    final closes = CachedMarketTransport.closesFrom(
-      DateTime.utc(2026, 12, 31, 16, 15),
-    );
-    expect(closes.take(2), [
-      DateTime.utc(2026, 12, 31, 6, 30),
-      DateTime.utc(2027, 1, 1, 6, 30),
+  test('the job is told of the last session over, then the next by the '
+      'exchanges\' days off', () {
+    // 11:00 in Taipei on Monday: Friday's, then today's.
+    expect(CachedMarketTransport.sessionsFrom(taipei(16, 11)).take(2), [
+      BusinessDate(2026, 11, 13),
+      BusinessDate(2026, 11, 16),
     ]);
-  });
-
-  test('a list is weighed by Taipei\'s day, not UTC\'s', () {
-    // 00:30 on 2027-01-01 in Taipei: today's close is still to come, so
-    // one fetched the evening before (UTC's same day) is fresh.
-    final early = CachedMarketTransport(
-      _Network(),
-      dir,
-      clock: () => DateTime.utc(2026, 12, 31, 16, 30),
-    );
+    // At the close itself: today's.
     expect(
-      early.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 7)),
-      isTrue,
+      CachedMarketTransport.sessionsFrom(taipei(16, 14, 30)).first,
+      BusinessDate(2026, 11, 16),
     );
-    // 23:59 on 2026-12-31 in Taipei: that day's close is past; one
-    // fetched before it is stale, one after it fresh.
-    final late = CachedMarketTransport(
-      _Network(),
-      dir,
-      clock: () => DateTime.utc(2026, 12, 31, 15, 59),
-    );
+    // 00:15 on 2027-01-01 in Taipei, still 2026 in UTC: New Year's Eve's;
+    // the 1st is off and a weekend follows, so Monday the 4th's next.
     expect(
-      late.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 6)),
-      isFalse,
-    );
-    expect(
-      late.fresh(MarketDataGateway.twseUri, DateTime.utc(2026, 12, 31, 6, 31)),
-      isTrue,
+      CachedMarketTransport.sessionsFrom(DateTime.utc(2026, 12, 31, 16, 15))
+          .take(2),
+      [BusinessDate(2026, 12, 31), BusinessDate(2027, 1, 4)],
     );
   });
 
@@ -215,10 +228,35 @@ void main() {
     expect(File('${dir.path}/twse.txt.app.part').existsSync(), isFalse);
   });
 
-  test('the kept ages are the ones the rule uses', () {
+  test('a list nearing the size no longer read is noted once a run, while '
+      'it still reads', () async {
+    final now = DateTime.utc(2026, 11, 16, 8);
+    Future<List<String>> noted(int length) async {
+      ErrorLog.instance.clear();
+      final list = '[{"Date":"1151116"}]'.padRight(length);
+      final cache = CachedMarketTransport(
+        _Network(list),
+        dir,
+        clock: () => now,
+      );
+      // From the network, then twice from the phone.
+      for (var read = 0; read < 3; read++) {
+        final reply = await cache.get(MarketDataGateway.tpexUri);
+        expect(reply.body, hasLength(length));
+      }
+      File('${dir.path}/tpex.txt').deleteSync();
+      return [for (final (_, text) in ErrorLog.instance.entries) text];
+    }
+
+    // 16 x 1024 x 1024 x 0.7 = 11,744,051.2 characters.
+    expect(await noted(11744051), isEmpty);
+    expect(await noted(11744052), ['行情快取：String: tpex near the size cap']);
+  });
+
+  test('the rates are kept six hours', () {
     final now = DateTime.utc(2026, 11, 16, 8);
     final cache = CachedMarketTransport(_Network(), dir, clock: () => now);
-    // Rates: 5 h 59 min old is fresh, 6 h is not.
+    // 5 h 59 min old is fresh, 6 h is not.
     expect(
       cache.fresh(
         MarketDataGateway.ratesUri,
@@ -229,10 +267,9 @@ void main() {
     expect(
       cache.fresh(
         MarketDataGateway.ratesUri,
-        now.subtract(CachedMarketTransport.rateMaxAge),
+        now.subtract(const Duration(hours: 6)),
       ),
       isFalse,
     );
-    expect(CachedMarketTransport.stockMaxAge, const Duration(hours: 12));
   });
 }

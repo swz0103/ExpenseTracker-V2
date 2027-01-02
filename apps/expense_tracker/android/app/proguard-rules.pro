@@ -9,3 +9,7 @@
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+# A failure in the background is told to the app's error log by its type
+# alone (BackupPlan.problemOf, ScanFault.kind): without this a release
+# build told "a0" for CopyMissing, another letter with each build.
+-keepnames class * extends java.lang.Throwable

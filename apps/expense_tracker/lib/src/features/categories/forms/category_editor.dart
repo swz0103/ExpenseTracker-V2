@@ -385,7 +385,12 @@ class _CategoryEditorState extends State<_CategoryEditor> {
         const SizedBox(width: Space.s2),
         Expanded(
           flex: 2,
-          child: PanelButton(Words.save, color: AppColors.accent, onTap: _save),
+          child: PanelButton(
+            Words.save,
+            key: Keys.saveCategory,
+            color: AppColors.accent,
+            onTap: _save,
+          ),
         ),
       ],
     );

@@ -9,13 +9,13 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 | 版本 | 是什麼 |
 | --- | --- |
 | `sideload` | 發布在 GitHub Releases 的版本（`pubspec.yaml` 的 `default-flavor`），有 App 內更新與從 Gmail 帶入 |
-| `play` | 預留給 Google Play，還沒上架。Play 不允許 App 用別的方式更新自己，所以沒有 `REQUEST_INSTALL_PACKAGES`、沒有更新的程式碼（`src/play` 只有空的 `SelfUpdate`），也不連網檢查更新 |
+| `play` | 預留給 Google Play，還沒上架。Play 不允許 App 用別的方式更新自己，所以沒有 `REQUEST_INSTALL_PACKAGES` 與 `SYSTEM_ALERT_WINDOW`、沒有更新的程式碼（`src/play` 只有空的 `SelfUpdate`），也不連網檢查更新 |
 
 - 套件名是 `io.github.swz0103.expensetracker`，發布後就固定了。兩個版本的 debug 與 profile 建置多一個 `.dev`，名稱是「Extra（測試）」，和正式版並存。
 - Dart 端只在 `lib/src/core/platform/distribution.dart` 的 `canSelfUpdate` 判斷是哪個版本。
 - `compileSdk`（36.1）、`targetSdk`（36）與 `minSdk`（24）寫在 `build.gradle.kts`，不跟著 Flutter 的預設浮動。
 - release 只收 arm64；debug 與 profile 不限，模擬器才能跑 x86_64。
-- release 經 R8 縮減。WorkManager 啟動時以名稱找 `WorkDatabase_Impl`，`android/app/proguard-rules.pro` 保留它與各 worker 的建構子，少了它 App 一打開就停止運作。
+- release 經 R8 縮減。WorkManager 啟動時以名稱找 `WorkDatabase_Impl`，`android/app/proguard-rules.pro` 保留它與各 worker 的建構子，少了它 App 一打開就停止運作。例外的類別也保留名稱：背景工作失敗時，錯誤紀錄只寫它的類別名。
 
 ## 權限
 
@@ -31,16 +31,23 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 | `VIBRATE` | 按鈕的輕震，用手機自己的點擊效果（`HapticsHandler.kt`）；手機關掉觸控震動時一起停 |
 | 通知存取權（`BIND_NOTIFICATION_LISTENER_SERVICE`） | 讀刷卡通知；要使用者到系統設定自己開，App 只能帶過去。Android 13 起側載的 App 要先在 App 資訊選「允許受限制的設定」 |
 | `REQUEST_INSTALL_PACKAGES` | App 內更新，只有側載版 |
+| `SYSTEM_ALERT_WINDOW`（顯示在其他應用程式上層） | 只有側載版，只用在「更新後自動打開」：Android 10 起有這項權限的 App 才能自己回到畫面上。預設關，使用者打開開關時才帶到系統設定允許。Android 15 起側載的 App 要先在 App 資訊選「允許受限制的設定」。App 不在別的 App 上面顯示任何東西，由 `play_reservation_test.dart` 檢查 |
 
 ## App 內更新
 
 1. App（`lib/src/features/settings/model/app_update.dart`）與背景的 `UpdateWorker.kt` 讀 GitHub 上最新 release 的 `update.json`：版本號 `build`、版號、commit、`sha256`、`size`，與更新浮窗要列的 `notes`（`whats_new.txt` 的每一行）。
+   背景每天看一次，有新版就通知一次；在 App 裡略過的那一版、按了「晚一點再說」的當天都不通知，通知關著時也不算通知過。
 2. 下載那個版號的 APK 到快取 `updates/`，啟動時清掉。
 3. `UpdateGate.kt` 核對：大小不超過 150 MiB、SHA-256、套件名是本 App、版本號嚴格大於已安裝的、簽章與正在執行的 App 相同（或是由那把金鑰[交接](release.md#換金鑰)出來的）。任何一項不符就刪掉檔案。
-4. 通過才交給系統安裝程式；Android 8 以上第一次要允許「安裝不明應用程式」。側載的 App 不能在背景自動更新，每次都要使用者確認。
+4. 通過才交給系統安裝程式；Android 8 以上第一次要允許「安裝不明應用程式」。每次更新都請使用者按一次「安裝」，這是 App 的選擇：Android 12 起，裝了自己的 App 更新自己時可以申請不再詢問，這裡不申請。
    使用者按了安裝以後，系統畫面會先消失，App 要過幾秒才被換掉；這段時間浮窗顯示「安裝中」，直到 App 被關閉，或 `InstallSession.kt` 回報結果。
    沒有裝上的話檔案還留著，浮窗只剩「安裝」和「晚一點再說」，不再問要不要略過，按「安裝」也不用重新下載。
 5. 沒有裝上時說得出原因：還沒向 Google 登記、查不到開發者、被手機的防護擋下、空間不足（`InstallSession.kt`）。
+   前兩種只有 Android 16.1 起才分得出來，更早的版本一律說被手機的防護擋下。Android 把這種擋下和使用者按取消回報成同一個代碼，靠它附的那句英文（`INSTALL_FAILED_VERIFICATION_` 開頭）分辨。
+6. 裝好之後（`AfterUpdate.kt`）：更新會關掉執行中的 App，Android 不會自己再打開它。
+   Android 9 以下由新版自己打開；Android 10 起 App 不能從背景跳到畫面上，改發一則通知，點了就打開，除非開了「更新後自動打開」也給了權限。手機鎖著或通話中也只發通知，沒有通知權限就什麼都不做。安裝中的那行字照同一個規則說接下來會怎樣。
+   只處理 App 自己裝的更新，從電腦（adb）或檔案管理員裝的不動。有些廠牌會另外擋住自己打開的 App，所以 6 秒內沒有真的出現在畫面上，一樣發通知；App 一出現，通知就收掉。
+7. 開關「更新後自動打開」在「關於」，Android 10 起預設關，Android 9 以下不用權限、預設開。開關顯示為開，要使用者開了、系統也允許才算，每次回到 App 都再問一次系統。關掉後立刻不再自動打開；權限只能在系統設定收回，卡片下面有按鈕帶過去。選擇存在手機自己的設定，經 `background.json` 交給 Kotlin，不進帳本也不進備份。
 
 ## 函式庫與授權
 

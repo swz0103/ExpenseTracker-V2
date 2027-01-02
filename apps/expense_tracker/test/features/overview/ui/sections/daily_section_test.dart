@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../support/compose_sheet.dart';
 import '../../../../support/places.dart';
 
 /// 首頁's 今天 (2026-12-21): the week, the chosen day's records on a
@@ -104,5 +105,27 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(ledger.entries.onDay(ledger.today), hasLength(before + 1));
     semantics.dispose();
+  });
+
+  testWidgets('＋ 記一筆 under a day without records is for that day, on '
+      'every tab of the form', (tester) async {
+    final ledger = demoLedger();
+    // The week before today's, 10/4.
+    final day = DateTime.utc(2026, 9, 30);
+    for (final e in [...ledger.entries.onDay(day)]) {
+      ledger.entryCommands.remove(e.id);
+    }
+    final before = ledger.entries.length;
+    await show(tester, 360, 1, height: 2400, book: ledger);
+    await tester.fling(inToday(find.text('三')), const Offset(200, 0), 1500);
+    await tester.pumpAndSettle();
+    await go(tester, [formatMMMEd(day)]);
+    await tester.tap(inToday(find.text('＋ 記一筆')));
+    await tester.pumpAndSettle();
+    await go(tester, ['^收入']);
+    await pressPad(tester, '7 7');
+    await pressSave(tester);
+    final made = ledger.entries.all.skip(before).single;
+    expect((made.type, made.date), (EntryType.income, day));
   });
 }

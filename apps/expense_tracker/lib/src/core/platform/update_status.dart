@@ -107,3 +107,29 @@ enum UpdateFailure {
   /// log has it.
   installUnforeseen,
 }
+
+/// What comes once Android has installed an update, which ends the running
+/// app: what its side will do then (`Reopening` in AfterUpdate.kt).
+enum AfterInstall {
+  /// The app opens again by itself.
+  opens,
+
+  /// A notification says it is done, and a tap on it opens the app.
+  tells,
+
+  /// Nothing: the app is opened from its icon.
+  closes,
+}
+
+/// How the phone stands on an app coming to the screen by itself
+/// (`Reopening.access` in AfterUpdate.kt).
+enum OverlayAccess {
+  /// Android 9 and earlier let any app: nothing to ask for.
+  notNeeded,
+
+  /// The person allowed this one to show over other apps.
+  allowed,
+
+  /// Not allowed: only the person can, on a page of the system settings.
+  missing,
+}

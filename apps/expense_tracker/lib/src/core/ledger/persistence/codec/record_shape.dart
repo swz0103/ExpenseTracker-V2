@@ -7,6 +7,7 @@ import 'capture_json.dart';
 import 'category_refs.dart';
 import 'goal_json.dart';
 import 'record_json.dart';
+import 'recurring_json.dart';
 
 /// Reads [row], a record of [collection] as a backup carries it, brought
 /// up to this version: a [FormatException] when it cannot be read, or

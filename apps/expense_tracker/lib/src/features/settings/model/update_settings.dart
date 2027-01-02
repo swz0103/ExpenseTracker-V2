@@ -5,11 +5,18 @@ import '../../../core/platform/saved_state.dart';
 enum UpdateTopic {
   /// Whether the app looks for a newer version by itself.
   updates,
+
+  /// The version put off or passed over: the background job says nothing
+  /// of it either.
+  putOff,
+
+  /// Whether the app opens itself once an update is in.
+  opening,
 }
 
 /// What the look for a newer version keeps, in a file of its own
-/// (`StateFolder`): whether it looks by itself, when it last did, and the
-/// version put off or passed over.
+/// (`StateFolder`): whether it looks by itself, when it last did, the
+/// version put off or passed over, and whether it opens itself after one.
 final class UpdateSettings extends SavedState<UpdateTopic> {
   /// Kept in memory only, as in the preview and most tests, until kept in
   /// its file (`StateFolder.keep`).
@@ -23,6 +30,7 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
       'updateCheckedAt',
       'updateLaterUntil',
       'updateSkipped',
+      'updateOpens',
     ],
   );
 
@@ -35,6 +43,7 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
     _updateCheckedAt = DateTime.tryParse(json.text('updateCheckedAt') ?? '');
     _updateLaterUntil = DateTime.tryParse(json.text('updateLaterUntil') ?? '');
     _updateSkipped = json.whole('updateSkipped');
+    _updateOpens = json.flag('updateOpens');
   }
 
   @override
@@ -43,11 +52,14 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
     'updateCheckedAt': _updateCheckedAt?.toUtc().toIso8601String(),
     'updateLaterUntil': _updateLaterUntil?.toUtc().toIso8601String(),
     'updateSkipped': _updateSkipped,
+    'updateOpens': ?_updateOpens,
   };
 
   @override
   List<Object?> of(UpdateTopic topic) => switch (topic) {
     UpdateTopic.updates => [_updateChecks],
+    UpdateTopic.putOff => [_updateLaterUntil, _updateSkipped],
+    UpdateTopic.opening => [_updateOpens],
   };
 
   /// Whether the app looks for a newer version by itself, at most daily.
@@ -72,12 +84,19 @@ final class UpdateSettings extends SavedState<UpdateTopic> {
   int? _updateSkipped;
 
   /// Puts off offering a newer version until [until], or passes over
-  /// [skip]; 設定 › 關於 offers it whatever these say. Tells no one.
+  /// [skip]; 設定 › 關於 offers it whatever these say.
   void updateLater({DateTime? until, int? skip}) => change(() {
     _updateLaterUntil = until ?? _updateLaterUntil;
     _updateSkipped = skip ?? _updateSkipped;
   });
 
-  void update({bool? updateChecks}) =>
-      change(() => _updateChecks = updateChecks ?? _updateChecks);
+  /// 更新後自動打開, as chosen; null while never touched. What the phone
+  /// allows counts as well (`UpdateOpening.on`).
+  bool? get updateOpens => _updateOpens;
+  bool? _updateOpens;
+
+  void update({bool? updateChecks, bool? updateOpens}) => change(() {
+    _updateChecks = updateChecks ?? _updateChecks;
+    _updateOpens = updateOpens ?? _updateOpens;
+  });
 }

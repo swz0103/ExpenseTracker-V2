@@ -158,15 +158,17 @@ void main() {
   test('a merchant brings its category and account; 常用 fills the form', () {
     final ledger = book([
       spend('a', 3, 1280, account: 'card', category: '交通', merchant: '捷運'),
+      spend('b', 1, 60),
     ]);
     final form = ComposeForm(ledger, type: EntryType.expense);
-    expect(form.account, 'bank');
+    // The last used.
+    expect(form.account, 'cash');
     form.pickMerchant('捷運');
     expect(form.category, '交通');
     expect(form.account, 'card');
 
     final again = ComposeForm(ledger, type: EntryType.expense)
-      ..startFrom(ledger.entries.all.single);
+      ..startFrom(ledger.entries.byId('a')!);
     expect(again.amount, 1280);
     expect(again.merchant, '捷運');
     expect(again.account, 'card');

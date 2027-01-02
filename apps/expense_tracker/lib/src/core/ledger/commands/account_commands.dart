@@ -254,9 +254,8 @@ final class AccountCommands {
   /// [Undo] puts it back where it stood. Null when it is not taken.
   Undo? removeAccount(String id) {
     if (isUsed(id)) return null;
-    final found = _accounts.removeAt(id);
-    if (found == null) return null;
-    final (index, removed) = found;
+    final removed = _accounts.remove(id);
+    if (removed == null) return null;
     // A reload in between drops the terms of an account no longer kept:
     // the undo brings them back from here.
     final terms = _accounts.loanOf(id);
@@ -265,7 +264,7 @@ final class AccountCommands {
     return () {
       if (_accounts.contains(removed.id)) return;
       _accounts.setLoan(removed.id, terms);
-      if (!_accounts.putAt(index, removed)) return;
+      if (!_accounts.putBack(removed)) return;
       _context.changed(Topic.all);
       _context.keep(WriteBatch(accounts: [removed], putBack: true));
     };

@@ -632,7 +632,7 @@ void main() {
       );
       // Closing on the 25th: one share billed by 10/4 (on 9/25).
       expect(book.balances.balance('card'), -1000);
-      book.accounts.replaceWith([card(2)]);
+      book.accounts.replace(card(2));
       book.cache.forget(const {Topic.accounts});
       // Closing on the 2nd: billed on 9/2 and 10/2.
       expect(book.balances.balance('card'), -2000);

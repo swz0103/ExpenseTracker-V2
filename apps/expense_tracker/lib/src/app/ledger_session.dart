@@ -5,6 +5,8 @@ import '../core/diagnostics/error_steps.dart';
 import '../core/ledger/ledger.dart';
 import '../core/messages/problem_messages.dart' show QuietStep;
 import '../core/ledger/persistence/quarantine.dart';
+import '../core/ledger/persistence/renamed_starters.dart' show Reconnected;
+import '../core/ledger/persistence/sql_ledger_data_source.dart';
 import '../core/ledger/persistence/upgrade_backup.dart';
 import '../features/captures/model/self_booked.dart';
 import '../features/reminders/model/inbox_apply.dart';
@@ -28,9 +30,14 @@ final class SessionStart {
     this.held = const [],
     this.selfBooked,
     this.quarantined = const [],
+    this.reconnected = const [],
   });
 
   final Ledger ledger;
+
+  /// The categories found to call 其他支出 and the like otherwise, what is
+  /// kept under those names now under them: to tell, then keep.
+  final List<Reconnected> reconnected;
 
   /// The rows of the book that could not be read and were set aside, the
   /// rest of the book open without them.
@@ -84,9 +91,21 @@ final class LedgerSession {
     this.bringUp,
     this.inbox,
     this.quarantined,
+    this.reconnected,
     this.failed,
     this.take = keepAll,
   });
+
+  /// The opening of the book [source] keeps.
+  LedgerSession.over(
+    SqlLedgerDataSource source, {
+    this.inbox,
+    this.failed,
+    this.take = keepAll,
+  }) : load = source.load,
+       bringUp = source.bringUp,
+       quarantined = (() => source.quarantined),
+       reconnected = (() => source.reconnected);
 
   /// Told when booking by itself fails, from the inbox or what fell due,
   /// and when the check as it opens finds the book not whole, so the
@@ -132,9 +151,13 @@ final class LedgerSession {
   /// The rows the last [load] set aside; none where nothing is.
   final List<QuarantinedRow> Function()? quarantined;
 
+  /// The categories the last [load] found renamed; none where none is.
+  final List<Reconnected> Function()? reconnected;
+
   Future<SessionStart> open() async {
     final ledger = await load();
     final aside = quarantined?.call() ?? const <QuarantinedRow>[];
+    final renamed = reconnected?.call() ?? const <Reconnected>[];
     final inbox = await readInbox(ledger);
     checkIntegrity(ledger);
     splitPast(ledger);
@@ -146,6 +169,7 @@ final class LedgerSession {
       held: due.held,
       selfBooked: _toTell(),
       quarantined: aside,
+      reconnected: renamed,
     );
   }
 

@@ -2,7 +2,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.d
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.dart';
-import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:expense_tracker/src/core/messages/flow_messages.dart';
 import 'package:expense_tracker/src/features/recurring/model/recurring_form.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +109,35 @@ void main() {
     // November has no 31st: December's.
     form.setDayOfMonth(31);
     expect(form.start, DateTime.utc(2026, 12, 31));
+  });
+
+  test('an item of every third month stays in its months when its day '
+      'moves', () {
+    Recurring kept(int every) => Recurring(
+      id: 'r',
+      name: '水費',
+      amount: 900,
+      day: 10,
+      account: 'bank',
+      category: '居家',
+      every: every,
+      start: DateTime.utc(2026, 1, 10),
+    );
+    final form = RecurringForm(book(), old: kept(3))..setDayOfMonth(5);
+    // January, April, July and October, not February.
+    expect(form.start, DateTime.utc(2026, 4, 5));
+    form.setDayOfMonth(20);
+    expect(form.start, DateTime.utc(2026, 4, 20));
+    // The first of its months with a 31st: July.
+    form.setDayOfMonth(31);
+    expect(form.start, DateTime.utc(2026, 7, 31));
+    // Every month, or another rhythm chosen first: the next such day.
+    final monthly = RecurringForm(book(), old: kept(1))..setDayOfMonth(5);
+    expect(monthly.start, DateTime.utc(2026, 2, 5));
+    final second = RecurringForm(book(), old: kept(3))
+      ..step(-1)
+      ..setDayOfMonth(5);
+    expect(second.start, DateTime.utc(2026, 2, 5));
   });
 
   test('a yearly month picked holds the start\'s day to each year\'s '
@@ -255,6 +284,8 @@ void main() {
       openFrom: day,
       firstDue: DateTime.utc(2026, 3),
       movedBack: DateTime.utc(2026, 2),
+      earlierDays: {DateTime.utc(2026, 3, 1)},
+      scheduledFrom: day,
     );
     final refs = CategoryRefs(book().categories.all);
     final kept = recurringToJson(every, refs);

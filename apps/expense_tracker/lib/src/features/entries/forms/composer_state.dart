@@ -41,6 +41,7 @@ class ComposerState extends State<Composer>
     type: widget.type,
     editing: widget.entry,
     draft: widget.draft,
+    day: widget.day,
     refunded: widget.refundOf,
     brokerDiscount: widget.brokerDiscount,
     brokerMinimums: widget.brokerMinimums,
@@ -139,10 +140,11 @@ class ComposerState extends State<Composer>
           form.receipt != _photo ||
           formPrint(form) != _opened);
 
-  /// Fills the form from [draft], and what it paid for others.
-  void _takeDraft(ComposeDraft draft) {
+  /// Fills the form from [draft], and what it paid for others. One left on
+  /// 今天 is for [today]: by default the day the form was opened for.
+  void _takeDraft(ComposeDraft draft, {DateTime? today}) {
     form.restore(draft.entry, draft.receipt, picked: draft.picked);
-    form.date = draft.dateOn(composerLedger.today);
+    form.date = draft.dateOn(today ?? widget.day ?? composerLedger.today);
     _taken = form.tab;
     if (draft.lent != null && form.mode == ComposeMode.expense) {
       form.lent = draft.lent;
@@ -173,6 +175,7 @@ class ComposerState extends State<Composer>
   /// Starts the current tab afresh.
   void _fresh() {
     form.fresh();
+    typing.keys = null;
     shownProblem = null;
     _showNote();
   }
@@ -240,7 +243,7 @@ class ComposerState extends State<Composer>
       _noteOpened();
       if (_left.remove(mode) case final typed?) {
         final taken = _taken;
-        _takeDraft(typed);
+        _takeDraft(typed, today: composerLedger.today);
         _taken = taken;
         form.receipt = photo;
       }
@@ -346,7 +349,7 @@ class ComposerState extends State<Composer>
   }
 
   void _submit() {
-    final problem = form.problem;
+    final problem = refusedSum ?? form.problem;
     if (problem != null) {
       setState(() => shownProblem = problem);
       return;

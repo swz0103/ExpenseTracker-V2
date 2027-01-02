@@ -42,7 +42,7 @@ void main() {
 
   test('removing gives back what was removed, or null', () {
     final items = RecurringRepository([_item('rent'), _item('phone')]);
-    expect(items.remove('rent')!.$2.id, 'rent');
+    expect(items.remove('rent')!.id, 'rent');
     expect(items.remove('rent'), isNull);
     expect(_ids(items), ['phone']);
   });
@@ -73,19 +73,19 @@ void main() {
 
   test('read again: all of it is put in place', () {
     final items = RecurringRepository([_item('rent')]);
-    items.replaceWith([_item('a'), _item('b')]);
+    items.replaceWith(RecurringRepository([_item('a'), _item('b')]));
     expect(_ids(items), ['a', 'b']);
-    items.replaceWith(items.all);
+    items.replaceWith(items);
     expect(_ids(items), ['a', 'b']);
   });
 
   test('an item put back takes its place again, once', () {
     final items = RecurringRepository([_item('rent'), _item('phone')]);
-    final (at, removed) = items.remove('rent')!;
-    items.putAt(at, removed);
-    items.putAt(at, removed);
+    final removed = items.remove('rent')!;
+    expect(items.putBack(removed), isTrue);
+    expect(items.putBack(removed), isFalse);
     expect(_ids(items), ['rent', 'phone']);
-    items.putAt(9, _item('gym'));
+    expect(items.putBack(_item('gym')), isTrue);
     expect(_ids(items), ['rent', 'phone', 'gym']);
   });
 }

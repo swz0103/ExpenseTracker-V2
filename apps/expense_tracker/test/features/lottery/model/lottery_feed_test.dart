@@ -51,6 +51,20 @@ void main() {
       );
     });
 
+    test('one made out to a business is left out: it wins nothing', () {
+      final ledger = book([
+        bought('a', day(2026, 9, 1), '文具 發票 AA00000001 · 買方有統編'),
+        bought('b', day(2026, 9, 2), '文具 發票 AA00000002'),
+      ]);
+      expect(
+        [
+          for (final i in lotteryInvoices(ledger.entries, autumn, ledger.today))
+            i.number,
+        ],
+        ['AA00000002'],
+      );
+    });
+
     test('one still to come is not there yet', () {
       final ledger = book([
         bought('a', day(2026, 9, 9), '發票 AA00000001'),

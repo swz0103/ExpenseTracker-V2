@@ -163,6 +163,16 @@ void main() {
     });
   });
 
+  test('an undo after the entry was deleted leaves it booked: the entry is '
+      'put back from the trash, never written a second time', () {
+    captures.hear([captureOf('a')]);
+    final undo = captures.book([entryFor(of('a'))]);
+    ledger.entryCommands.removeAll([of('a').entryId]);
+    undo();
+    expect(of('a').state, CaptureState.booked);
+    expect(ledger.trash.all.single.entry.id, of('a').entryId);
+  });
+
   test('left out, no entry is written; the undo has it wait again', () {
     captures.hear([captureOf('a')]);
     final undo = captures.ignore(['a'])!;

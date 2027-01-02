@@ -1,6 +1,7 @@
 /// Checks a loan repayment on the composer: the period it pays, proposed
 /// by the draft and changed here, and the question a prepayment
-/// asks, whose answer changes the loan's terms with the save.
+/// asks, whose answer changes the loan's terms with the save; and the row
+/// of accounts a spending is paid from.
 library;
 
 import 'package:design/display/amount.dart' show CountUnit;
@@ -11,10 +12,15 @@ import 'package:design/words/words.dart';
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/ledger_data_source.dart';
 import 'package:expense_tracker/src/app/composer_editors.dart';
+import 'package:expense_tracker/src/app/demo/seed.dart';
 import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
+import 'package:expense_tracker/src/features/entries/model/compose_form.dart'
+    show Picks;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/compose_sheet.dart';
 import '../../../support/places.dart';
 
 final class _Nowhere implements LedgerDataSource {
@@ -165,5 +171,33 @@ void main() {
       expect(plan.first, payment, reason: kind);
       await tester.pumpWidget(const SizedBox.shrink());
     }
+  });
+
+  testWidgets('the row of accounts shows the one the entry is on: the last '
+      'used first, one further on slid to', (tester) async {
+    final ledger = demoLedger();
+    // Where [id]'s chip stands across a sheet 360 wide.
+    Rect chip(String id) => tester.getRect(find.byKey(ValueKey('account:$id')));
+    await openSheet(tester, ledger, width: 360);
+    final made = tester.state<ComposerState>(find.byType(Composer)).form;
+    expect(made.account, made.accountChoices().first.id);
+    expect(chip(made.account).left, inInclusiveRange(0, 40));
+    // The last of the row, as an account never used is.
+    final last = made.accountChoices().last.id;
+    expect(chip(last).left, greaterThan(360));
+    await openSheet(
+      tester,
+      ledger,
+      draft: Entry(
+        id: '',
+        date: ledger.today,
+        type: EntryType.expense,
+        amount: 0,
+        account: last,
+      ),
+      width: 360,
+    );
+    expect(chip(last).right, lessThanOrEqualTo(360));
+    expect(chip(last).left, greaterThanOrEqualTo(0));
   });
 }

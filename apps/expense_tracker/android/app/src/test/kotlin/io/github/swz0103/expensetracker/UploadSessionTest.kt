@@ -13,6 +13,8 @@ import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeoutException
 
 /** An upload to Drive cut short goes on from where it stopped. */
 class UploadSessionTest {
@@ -118,6 +120,53 @@ class UploadSessionTest {
         } catch (e: IOException) {
             assertTrue(e.message!!.contains("100"))
         }
+    }
+
+    /** Keeps an upload in memory, and what was done in [steps]. */
+    private class Kept(private val steps: MutableList<String>) : UploadSession.Store {
+        override fun read(): UploadSession? = null
+        override fun write(session: UploadSession) = Unit
+        override fun clear() {
+            steps.add("cleared")
+        }
+    }
+
+    @Test
+    fun anUploadDriveHasWholeIsDoneWhateverPruningComesTo() {
+        // Drive refusing, an answer that is not JSON, and Google's sign-in
+        // too slow: none of them is a failure of the backup Drive has.
+        for (failure in listOf(
+            DriveUploader.Refused(403, "HTTP 403"),
+            DriveUploader.NotAllowed(),
+            Exception("not JSON"),
+            TimeoutException(),
+            ExecutionException(IOException("offline")),
+        )) {
+            val steps = mutableListOf<String>()
+            ResumableUpload.finish(Kept(steps)) {
+                steps.add("pruned")
+                throw failure
+            }
+            assertEquals(listOf("cleared", "pruned"), steps)
+        }
+    }
+
+    @Test
+    fun anInterruptionWhilePruningIsLeftForTheThreadToSee() {
+        ResumableUpload.finish(Kept(mutableListOf())) { throw InterruptedException() }
+        // Asking clears it again, so the next test starts without.
+        assertTrue(Thread.interrupted())
+    }
+
+    @Test
+    fun bothWaysAnUploadEndsAreTheSameOne() {
+        // One sent now and one Drive turns out to hold already.
+        val source = File(
+            "src/main/kotlin/io/github/swz0103/expensetracker/DriveUploader.kt",
+        ).readText()
+        val upload = source.substringAfter("fun upload(").substringBefore("private fun start(")
+        assertEquals(2, Regex("ResumableUpload\\.finish\\(").findAll(upload).count())
+        assertEquals(2, Regex("prune\\(").findAll(upload).count())
     }
 
     @Test

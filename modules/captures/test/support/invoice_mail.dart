@@ -24,5 +24,6 @@ Mail invoiceMail(String file) => Mail(
   from: 'einvoice@einvoice.nat.gov.tw',
   at: DateTime.utc(2026, 12, 2, 10, 5),
   subject: '財政部 消費發票彙整通知',
+  verified: true,
   file: utf8.encode(file),
 );

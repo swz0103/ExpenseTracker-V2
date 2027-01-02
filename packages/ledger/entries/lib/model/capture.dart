@@ -67,6 +67,7 @@ final class Capture {
     this.kind,
     this.invoice,
     this.text,
+    this.unverified = false,
     this.state = CaptureState.waiting,
   });
 
@@ -99,6 +100,11 @@ final class Capture {
 
   /// The message itself, when it could not be read; null for one that was.
   final String? text;
+
+  /// Whether nothing that told of it was found to be from who it says it
+  /// is, such as a mail anyone could have written: it waits for the person
+  /// whatever it says, and is told apart (未驗證).
+  final bool unverified;
 
   /// Every message that told of it, the first heard first; never empty.
   final List<CaptureSource> sources;
@@ -134,12 +140,17 @@ final class Capture {
       sources.any((s) => other.sources.any((o) => o.from == s.from));
 
   /// This capture as [other] tells of it too ([sameAs]): heard of from
-  /// both, with the shop and the kind it did not know taken from there.
+  /// both, with the shop and the kind it did not know taken from there; one
+  /// of them verified, it is.
   Capture heardAs(Capture other) => _with(
     merchant: merchant.isEmpty ? other.merchant : merchant,
     kind: kind ?? other.kind,
     sources: List.unmodifiable({...sources, ...other.sources}),
+    unverified: unverified && other.unverified,
   );
+
+  /// This capture as one told of by what may not be from who it says.
+  Capture asUnverified() => _with(unverified: true);
 
   /// This capture in [state].
   Capture inState(CaptureState state) => _with(state: state);
@@ -148,6 +159,7 @@ final class Capture {
     String? merchant,
     String? kind,
     List<CaptureSource>? sources,
+    bool? unverified,
     CaptureState? state,
   }) => Capture(
     id: id,
@@ -158,6 +170,7 @@ final class Capture {
     kind: kind ?? this.kind,
     invoice: invoice,
     text: text,
+    unverified: unverified ?? this.unverified,
     sources: sources ?? this.sources,
     state: state ?? this.state,
   );

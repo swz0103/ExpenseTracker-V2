@@ -1,3 +1,4 @@
+import 'loose_categories.dart';
 import 'old_shapes.dart';
 import 'review.dart';
 import '../models/models.dart';
@@ -5,6 +6,19 @@ import '../repositories/account_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/entry_change_log.dart';
 import '../repositories/entry_repository.dart';
+
+/// What the entries keep of accounts and categories the book may not
+/// have, whatever their day.
+abstract interface class ReviewReader {
+  /// The entries paid from or into 找不到的帳戶, where the book step moved
+  /// them, in the order written: the same list again until an entry
+  /// flagged comes or goes.
+  List<Entry> get moved;
+
+  /// How many entries are under each category's name
+  /// (`looseCategoriesOf`).
+  NamesUsed get namesUsed;
+}
 
 /// The records in an old shape (`recordsNeedingReview`) and those on
 /// 找不到的帳戶, kept change by change: 更多 asks
@@ -28,7 +42,7 @@ import '../repositories/entry_repository.dart';
 /// What [records] answers is what `recordsNeedingReview` answers over the
 /// whole book, in the same order; [moved] the entries on 找不到的帳戶 in
 /// the order written.
-final class ReviewIndex implements EntryFollower {
+final class ReviewIndex implements EntryFollower, ReviewReader {
   ReviewIndex({
     required this._entries,
     required this._accounts,
@@ -86,6 +100,7 @@ final class ReviewIndex implements EntryFollower {
     _accountsRead = null;
     _categoriesRead = null;
     _flagged.clear();
+    _used = NamesUsed();
     _changed.clear();
     _added.clear();
     _records = null;
@@ -124,8 +139,16 @@ final class ReviewIndex implements EntryFollower {
     ]);
   }
 
-  /// The entries paid from or into 找不到的帳戶, in the order written: the
-  /// same list again until an entry flagged comes or goes.
+  @override
+  NamesUsed get namesUsed {
+    _settle();
+    return _used;
+  }
+
+  /// Counted as the entries are mapped; no account or category changes it.
+  var _used = NamesUsed();
+
+  @override
   List<Entry> get moved {
     _settle();
     return _moved ??= List.unmodifiable(
@@ -161,6 +184,7 @@ final class ReviewIndex implements EntryFollower {
     for (var i = 0; i < _changed.length; i++) {
       final e = _changed[i];
       final flagged = _added[i] ? _add(reader, e) : _remove(e);
+      _used.count(e, _added[i] ? 1 : -1);
       if (flagged) {
         _records = null;
         _moved = null;
@@ -246,7 +270,7 @@ final class ReviewIndex implements EntryFollower {
     for (final (name, _) in e.parts) {
       if (names.contains(name)) return true;
     }
-    return e.fee > 0 && names.contains(e.feeAs ?? feeCategory);
+    return e.fee > 0 && names.contains(e.feeUnder);
   }
 
   /// Reads [e], held, again with [reader]; whether what it has changed.
@@ -284,15 +308,18 @@ final class ReviewIndex implements EntryFollower {
     // day.
     final all = _entries.all;
     final found = Map<Entry, _Flags>.identity();
+    final used = NamesUsed();
     for (var from = 0; from < all.length; from += _slice) {
       if (!await goOn() || _reader != null || _heard != heard) return;
       for (var i = from; i < all.length && i < from + _slice; i++) {
         _addTo(found, reader, all[i]);
+        used.count(all[i], 1);
       }
     }
     if (_reader != null || _heard != heard) return;
     reset();
     _flagged.addAll(found);
+    _used = used;
     _accountsRead = accounts;
     _categoriesRead = categories;
     _reader = reader;
@@ -309,6 +336,7 @@ final class ReviewIndex implements EntryFollower {
     // day.
     for (final e in _entries.all) {
       _add(reader, e);
+      _used.count(e, 1);
     }
     _accountsRead = accounts;
     _categoriesRead = categories;

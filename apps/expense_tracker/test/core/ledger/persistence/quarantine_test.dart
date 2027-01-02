@@ -292,6 +292,152 @@ void main() {
     );
   });
 
+  group('while a category a later version wrote is set aside', () {
+    late Category food;
+    late String kept;
+
+    /// A book with a purchase, half of it a part, a repayment's interest,
+    /// a deleted purchase, a budget and a recurring item on 飲食日常, and a
+    /// category under it; then 飲食日常 written by a later version.
+    Future<Ledger> setAside() async {
+      var ledger = await load();
+      food = ledger.category(starterFood);
+      final [cash, bank, ...] = [for (final a in ledger.accounts.all) a.id];
+      Entry buy(String id, {List<(String, int)> parts = const []}) => Entry(
+        id: id,
+        date: DateTime.utc(2026, 10, 1),
+        type: EntryType.expense,
+        amount: 100,
+        account: cash,
+        category: starterFood,
+        parts: parts,
+      );
+      ledger.categoryCommands.addCategory(
+        Category('早餐', 'food', 1, id: 'under', parent: starterFood),
+      );
+      ledger.entryCommands.addAll([
+        buy('whole'),
+        buy('parts', parts: const [(starterFood, 60), ('交通', 40)]),
+        buy('gone'),
+        Entry(
+          id: 'pay',
+          date: DateTime.utc(2026, 10, 1),
+          type: EntryType.transfer,
+          amount: 1000,
+          account: bank,
+          to: cash,
+          category: transferCategory,
+          fee: 20,
+          feeAs: starterFood,
+        ),
+      ]);
+      ledger.entryCommands.removeAll(['gone']);
+      ledger.budgetCommands.setBudget(starterFood, 5000);
+      ledger.recurringCommands.saveRecurring(
+        Recurring(
+          id: 'r',
+          name: '便當',
+          amount: 90,
+          day: 1,
+          account: cash,
+          category: starterFood,
+        ),
+      );
+      await ledger.settled;
+      expect(ledger.problem.value, isNull);
+      kept = store!.row('category', food.id)!.body;
+      store!.write(
+        (w) => w.put(
+          'category',
+          food.id,
+          jsonEncode({...row('category', food.id), '_v': 99}),
+        ),
+      );
+      ledger = await load();
+      expect(source.quarantined.single.key, 'category/${food.id}');
+      return ledger;
+    }
+
+    /// The book once this version reads 飲食日常 again.
+    Future<Ledger> readAgain() {
+      store!.write((w) => w.put('category', food.id, kept));
+      return load();
+    }
+
+    void expectAllUnder(Ledger ledger, String name) {
+      expect(ledger.entries.byId('whole')!.category, name);
+      expect(ledger.entries.byId('parts')!.parts, [(name, 60), ('交通', 40)]);
+      expect(ledger.entries.byId('pay')!.feeAs, name);
+      expect(ledger.trash.all.single.entry.category, name);
+      expect(ledger.budgets.forCategory(name).limit, 6000);
+      expect(ledger.recurring.byId('r')!.category, name);
+      expect(ledger.category('早餐').parent, name);
+    }
+
+    test('what is written keeps naming it by its id, and is under it again '
+        'once it can be read', () async {
+      var ledger = await setAside();
+      for (final id in ['whole', 'parts', 'pay']) {
+        ledger.entryCommands.replace(
+          ledger.entries.byId(id)!.withLabels(merchant: '小七'),
+        );
+      }
+      ledger.budgetCommands.setBudget(food.id, 6000);
+      ledger.recurringCommands.saveRecurring(
+        ledger.recurring.byId('r')!.copyWith(amount: 95),
+      );
+      ledger.categoryCommands.updateCategory(
+        '早餐',
+        ledger.category('早餐').copyWith(place: 2),
+      );
+      await ledger.settled;
+      expect(ledger.problem.value, isNull);
+      expect(row('entry', 'whole')['categoryId'], food.id);
+      expect(row('entry', 'whole').containsKey('category'), isFalse);
+      ledger = await readAgain();
+      expectAllUnder(ledger, starterFood);
+      // Linked by the id, a new name reaches them.
+      ledger.categoryCommands.updateCategory(
+        starterFood,
+        ledger.category(starterFood).copyWith(name: '吃飯'),
+      );
+      await ledger.settled;
+      expectAllUnder(await load(), '吃飯');
+    });
+
+    test('what an earlier version wrote then, its id in place of its name, '
+        'is under it again too', () async {
+      await setAside();
+      Map<String, Object?> byName(Map<String, Object?> json, String key) =>
+          {...json, key: food.id}..remove('${key}Id');
+      store!.write((w) {
+        void put(String shelf, String id, Map<String, Object?> json) =>
+            w.put(shelf, id, jsonEncode(json));
+        put('entry', 'whole', byName(row('entry', 'whole'), 'category'));
+        put('entry', 'parts', {
+          ...byName(row('entry', 'parts'), 'category'),
+          'parts': [
+            {'name': food.id, 'amount': 60},
+            (row('entry', 'parts')['parts']! as List)[1],
+          ],
+        });
+        put('entry', 'pay', byName(row('entry', 'pay'), 'feeAs'));
+        final trash = row('trash', 'gone');
+        put('trash', 'gone', {
+          ...trash,
+          'entry': byName(trash['entry']! as Map<String, Object?>, 'category'),
+        });
+        put('budget', food.id, {
+          ...byName(row('budget', food.id), 'category'),
+          'limit': 6000,
+        });
+        put('recurring', 'r', byName(row('recurring', 'r'), 'category'));
+        put('category', 'under', byName(row('category', 'under'), 'parent'));
+      });
+      expectAllUnder(await readAgain(), starterFood);
+    });
+  });
+
   test('a category made later takes over what named it by name', () async {
     var ledger = await load();
     final cash = ledger.accounts.all.first.id;
@@ -305,6 +451,19 @@ void main() {
         account: cash,
         category: '飲食日常',
         parts: const [('寵物', 10), ('飲食日常', 20)],
+      ),
+    );
+    ledger.entryCommands.add(
+      Entry(
+        id: 'pay',
+        date: DateTime.utc(2026, 10, 2),
+        type: EntryType.transfer,
+        amount: 1000,
+        account: ledger.accounts.all.last.id,
+        to: cash,
+        category: transferCategory,
+        fee: 20,
+        feeAs: '寵物',
       ),
     );
     ledger.budgetCommands.setBudget('寵物', 900);
@@ -334,6 +493,7 @@ void main() {
     ledger = await load();
     expect(ledger.budgets.all.map((b) => (b.category, b.limit)), [('毛孩', 900)]);
     expect(ledger.entries.byId('e1')!.parts.first, ('毛孩', 10));
+    expect(ledger.entries.byId('pay')!.feeAs, '毛孩');
   });
 
   group('the starting records', () {

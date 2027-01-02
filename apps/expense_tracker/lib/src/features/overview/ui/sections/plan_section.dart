@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:domain/investments.dart' show worthBefore;
 import 'package:flutter/material.dart';
 import 'package:ledger_budgets/ledger_budgets.dart';
 
@@ -271,20 +270,30 @@ class PlanSection extends StatelessWidget {
   }
 
   /// 投資今日: how the holdings moved on the last close, in the market's
-  /// colours with ▲▼, and under it the share and the day of the close; that
+  /// colours with ▲▼, and under it the share and the day of the close, or,
+  /// in the day's place, how many stocks are not in it yet; that
   /// there are none yet before the first trade, as the three stay three
   /// (2026-12-25). Hidden amounts hide the way it moved too, as on 投資行情.
   /// With its figure.
   (String, List<_Words>, Widget) _marketTile(BuildContext context) {
     final change = ledger.holdings.dayChange;
-    final before = worthBefore(ledger.holdings.all);
+    final before = ledger.holdings.worthBeforeDay;
     final hidden = ledger.amounts.hidden;
     final none = ledger.holdings.held.isEmpty;
     final quoted = none ? null : ledger.marketData.quotedOn;
-    final figure = quoted == null ? '—' : ledger.orDots(marketMove(change));
-    final (share, day) = quoted == null
-        ? (none ? '尚無持股' : '尚無收盤價', null)
-        : (percentSize(change, before), '${formatMd(quoted)} 收盤');
+    final late = none ? 0 : ledger.holdings.lateCloses;
+    // No holding has a close of the day: no figure, not a move of zero.
+    final known = quoted != null && before != 0;
+    final figure = known ? ledger.orDots(marketMove(change)) : '—';
+    final closed = quoted == null ? null : '${formatMd(quoted)} 收盤';
+    final waiting = late == 0
+        ? null
+        : Words.closesLate(countOf(late, CountUnit.stocks));
+    final (share, day) = switch (closed) {
+      null => (none ? '尚無持股' : '尚無收盤價', null),
+      _ when !known => (closed, waiting),
+      _ => (percentSize(change, before), waiting ?? closed),
+    };
     return (
       figure,
       [
@@ -296,17 +305,20 @@ class PlanSection extends StatelessWidget {
         context,
         color: ToolColors.investments,
         onTap: () => nav.open(AppRoutes.investments),
-        label: quoted == null
-            ? '${Words.marketToday}，$share'
-            : '${Words.marketToday}，${ledger.spoken(change, sense: AmountSense.market)}，'
-                  '${marketDayMove(change, before, hidden: hidden)}，$day',
+        label: [
+          Words.marketToday,
+          if (known) ...[
+            ledger.spoken(change, sense: AmountSense.market),
+            marketDayMove(change, before, hidden: hidden),
+          ],
+          closed ?? share,
+          ?waiting,
+        ].join('，'),
         glyph: Glyph.investment,
         title: Words.marketToday,
         figure: figure,
         // The dots hide which way the book moved.
-        tone: hidden || quoted == null
-            ? AppColors.ink
-            : AppColors.ofMarket(change),
+        tone: hidden || !known ? AppColors.ink : AppColors.ofMarket(change),
         under: [
           _line(context, share, _underStyle),
           if (day != null) _line(context, day, mutedCaption),

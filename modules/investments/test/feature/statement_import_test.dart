@@ -31,7 +31,7 @@ void main() {
       tester,
       statementBook(files: [utf8.encode('不是對帳單')]),
     );
-    expect(find.text('看不懂「對帳單1」'), findsOneWidget);
+    expect(find.text('「對帳單1」裡找不到看得懂的交易表格'), findsOneWidget);
     final empty = statementPdf([[]], password: null);
     of.past.reads = (_) =>
         readStatements([(name: '', bytes: empty)], inflate: zlib.decode);

@@ -34,6 +34,12 @@ final class LotteryScope {
   /// [value] as a screen reader says it.
   String spoken(int value) => _shown.spoken(value, sense: AmountSense.plain);
 
+  /// The last day a prize of [period] is paid out, and how many days are
+  /// left to it, null once it is over.
+  DateTime claimUntil(DrawPeriod period) => period.claimUntil(book.holidays);
+  int? claimDaysLeft(DrawPeriod period) =>
+      period.claimDaysLeft(today, book.holidays);
+
   /// The invoices of [period] held against its numbers.
   PeriodCheck checkOf(DrawPeriod period) =>
       PeriodCheck(period, book.invoicesIn(period), book.numbersOf(period));

@@ -5,6 +5,7 @@ import 'package:expense_tracker/src/core/ledger/commands/holding_commands.dart';
 import 'package:expense_tracker/src/core/ledger/models/models.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/write_batch.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/budget_repository.dart';
+import 'package:expense_tracker/src/core/ledger/repositories/category_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/draft_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/entry_repository.dart';
 import 'package:expense_tracker/src/core/ledger/repositories/holding_repository.dart';
@@ -23,6 +24,7 @@ void main() {
       final commands = BudgetCommands(
         context: context,
         budgetRepository: budgets,
+        categories: CategoryRepository(),
       );
       commands.setBudget('飲食', 3000);
       expect(budgets.forCategory('飲食').since, DateTime.utc(2026, 10));
@@ -46,6 +48,7 @@ void main() {
       BudgetCommands(
         context: context,
         budgetRepository: budgets,
+        categories: CategoryRepository(),
       ).removeBudget('#家用');
       expect(budgets.all, isEmpty);
       expect(context.batches.single.dropped, [(Collection.budget, '#家用')]);

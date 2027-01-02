@@ -12,8 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// it, its JSON, what each `with` gives and how it compares. Each batch's
 /// digest was taken from the entry as it was before (`GOLDEN=1` prints
 /// them), over every field alone and thousands of entries mixing them.
-/// Retaken once since, on purpose: a dividend's fee now comes off what it
-/// brings in, which changes the batches holding one.
+/// Retaken twice since, on purpose: a dividend's fee now comes off what it
+/// brings in, and an adjustment told by its shape is given its mark when it
+/// is put under another category, which would no longer tell it; each
+/// changes the batches holding one.
 void main() {
   test('every entry answers as the entry kept whole did', () {
     final entries = _generated();
@@ -279,8 +281,8 @@ const _golden = [
   '3ac3d15ab54af72b',
   '908545dbb92c6e2a',
   '0714bd251b6db241',
-  '1e2f5693ccb0fed8',
-  'f5d4d3823ccf16f0',
+  '8277b4b4f6e93aa9',
+  'af5a1e2db7b153f0',
   'ad3e2939dfe01056',
   '42d10f85d29d9de6',
   '401eca0b9611898c',
@@ -293,26 +295,26 @@ const _golden = [
   'af05ec87a57a0ba5',
   '9494b2e4b517df16',
   'ee3ee62d7b75f343',
-  'ce269b9a82cc41fc',
-  '483cb02c82821c7f',
+  'fd36c770005cd5ca',
+  '065315d53b722008',
   '95afa17793008c9d',
   '32866b1a7cfe004f',
   'df06337fb9914f28',
   'fda2b1ab69d4f79e',
   'bf1130f0fe12b707',
   '44103ae0deaa4624',
-  'a89b68ca998384c9',
-  'a002b3583753aed0',
+  '05163704d058a990',
+  '5d74a625cf41312c',
   '4f8a61d3a5431a4f',
   '457f00eb4404b59c',
-  'faa3152e6c549ebd',
+  '8977a5588e48dedd',
   'fc70d50f2dfa1012',
-  '3cd7f735ba5935a3',
+  'c653d545ef0bf393',
   '40fad134c1179941',
   '6dd409e4f2b77f8b',
   '6e5b80c7f12a8c66',
-  'de0284ec6e7dc485',
-  '1c661b149cfbf137',
-  'debd5c8513e16e94',
+  '60061b35af0681b4',
+  '18ea1a0ac528f87a',
+  'e60964162c034b9d',
   'c957710fd92311a8',
 ];

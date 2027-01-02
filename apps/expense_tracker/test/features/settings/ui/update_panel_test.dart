@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:design/keys.dart';
+import 'package:expense_tracker/src/core/platform/update_status.dart';
 import 'package:expense_tracker/src/features/settings/model/update_settings.dart';
 import 'package:expense_tracker/src/features/settings/model/app_update.dart';
 import 'package:expense_tracker/src/features/settings/ui/update_panel.dart';
@@ -63,6 +64,18 @@ final class _Port implements UpdatePort {
 
   @override
   Future<InstallEnd?> installEnd() => ended.future;
+
+  /// What comes once it is installed.
+  var after = AfterInstall.closes;
+
+  @override
+  Future<AfterInstall> afterInstall({required bool? opens}) async => after;
+
+  @override
+  Future<OverlayAccess> overlayAccess() async => OverlayAccess.missing;
+
+  @override
+  Future<bool> askOverlayAccess() async => false;
 }
 
 /// The version is downloaded: whether to have it was answered, so 安裝 and
@@ -175,6 +188,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('還沒向 Google 登記'), findsNothing);
     onlyInstallLeft();
+  });
+
+  testWidgets('while it installs, what comes next is what the phone said '
+      'will', (tester) async {
+    for (final (after, line) in [
+      (AfterInstall.opens, '安裝中，裝好會自動打開'),
+      (AfterInstall.tells, '安裝中，裝好後點通知打開'),
+      (AfterInstall.closes, '安裝中，裝好 App 會自動關閉'),
+    ]) {
+      final cache = Directory.systemTemp.createTempSync('update-panel-');
+      addTearDown(() => cache.deleteSync(recursive: true));
+      final port = _Port()
+        ..outcome = UpdateInstall.started
+        ..after = after;
+      final update = AppUpdate(
+        port,
+        UpdateSettings(),
+        cache: cache,
+        build: 190,
+      );
+      await tester.runAsync(update.check);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(after),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      showUpdatePanel(page, update).ignore();
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        final installing = port.nextInstall();
+        await tester.tap(find.byKey(Keys.install));
+        await installing;
+      });
+      await tester.pump();
+      expect(find.text(line), findsOneWidget);
+      expect(find.textContaining('安裝中'), findsOneWidget);
+      // Ends its wait, whose timer outlives the page.
+      update.dispose();
+    }
   });
 
   testWidgets('a download under way shows 取消下載, which stops it and '

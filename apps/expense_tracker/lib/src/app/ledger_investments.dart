@@ -113,6 +113,15 @@ final class LedgerInvestments implements InvestmentsBook {
   int get dayChange => ledger.holdings.dayChange;
 
   @override
+  int get worthBeforeDay => ledger.holdings.worthBeforeDay;
+
+  @override
+  int get lateCloses => ledger.holdings.lateCloses;
+
+  @override
+  bool moveTold(String code) => ledger.holdings.moveTold(code);
+
+  @override
   int get realizedGain => ledger.holdings.realizedGain;
 
   @override

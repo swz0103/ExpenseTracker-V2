@@ -65,6 +65,17 @@ void main() {
     });
   });
 
+  test('told of by what may not be from who it says, it is until another '
+      'that is tells of it', () {
+    final none = of('a').asUnverified();
+    expect((of('a').unverified, none.unverified), (false, true));
+    final other = of('b', from: 'wallet');
+    expect(none.heardAs(other).unverified, isFalse);
+    expect(other.heardAs(none).unverified, isFalse);
+    expect(none.heardAs(other.asUnverified()).unverified, isTrue);
+    expect(none.inState(CaptureState.ignored).unverified, isTrue);
+  });
+
   test('digits can name one card when it is named by both, or by one the '
       'book does not know', () {
     for (final (a, b, one, may) in [

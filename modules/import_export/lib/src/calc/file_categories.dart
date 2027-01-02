@@ -15,6 +15,12 @@ final class FileCategories {
 
   final ImportBook _book;
 
+  /// What each name the app books under by itself goes under in the book.
+  late final _standing = {
+    for (final name in bookedNames.keys)
+      name: standingName(_book.categories, name),
+  };
+
   /// The categories the file adds, in the order its lines name them.
   final made = <Category>[];
 
@@ -23,12 +29,17 @@ final class FileCategories {
   final Map<String, Category> _byName;
 
   /// The category named [name] for income or spending, added when the
-  /// book has none; a name the other side uses goes to 其他.
+  /// book has none; a name the other side uses goes to 其他, and a name of
+  /// those the app books under by itself to the one standing for it
+  /// ([standingName]), which is that category under another name.
   String named(String name, {required bool income}) {
-    final other = income ? otherIncomeCategory : feeCategory;
+    final other = _standing[income ? otherIncomeCategory : feeCategory]!;
     if (name.isEmpty) return other;
     if (_byName[name] ?? _inOtherCapitals(name) case final c?) {
       return c.income == income ? c.name : other;
+    }
+    if (_standing[name] case final standing? when standing != name) {
+      return bookedNames[name] == income ? standing : other;
     }
     // A name the book keeps for itself is not made a category.
     if (!_book.isCategoryNameFree(name)) return other;

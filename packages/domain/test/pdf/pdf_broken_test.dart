@@ -124,4 +124,227 @@ void main() {
     expect(read('0 9999999999 700 1 2 500'), whole);
     expect(() => read('0 65535 1 ' * 9), throwsFormatException);
   });
+
+  group('a small file made to keep the phone at it', () {
+    /// [words] as a stream, packed: a few bytes for any number alike.
+    String packed(String words, [String more = '']) {
+      final held = latin1.decode(zlib.encode(latin1.encode(words)));
+      return '<< /Filter /FlateDecode /Length ${held.length} $more>> stream\n'
+          '$held\nendstream';
+    }
+
+    const one = '<< /Kids [3 0 R] /Resources << /Font << /F 5 0 R >> >> >>';
+
+    /// Pages by [pages], each drawn by [drawn], the letters of their one
+    /// font mapped by [map]; how often anything was unpacked.
+    (List<List<List<PdfWords>>>, int) read({
+      String pages = one,
+      String page = '<< /Contents 4 0 R >>',
+      required String drawn,
+      String map = '',
+      bool every = false,
+    }) {
+      var unpacked = 0;
+      final file = PdfFile(
+        written([
+          '<< /Pages 2 0 R >>',
+          pages,
+          page,
+          packed(drawn, '/Subtype /Form '),
+          '<< /Subtype /Type0 /ToUnicode 6 0 R /DescendantFonts [] >>',
+          packed(map),
+        ]),
+        inflate: (held) {
+          unpacked++;
+          return zlib.decode(held);
+        },
+      );
+      return (linesOf(file, every: every), unpacked);
+    }
+
+    const size = 3000000;
+
+    test('with many pages drawn by one long drawing', () {
+      expect(
+        () => read(
+          pages: '<< /Kids [${'3 0 R ' * 30}] >>',
+          drawn: '0 0 Td ' * (size ~/ 7),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('with one page drawn by the same again and again', () {
+      expect(
+        () => read(
+          page: '<< /Contents [${'4 0 R ' * 200}] >>',
+          drawn: ' ' * size,
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('with a piece drawn in itself', () {
+      expect(
+        () => read(
+          pages: '<< /Kids [3 0 R] /Resources << /XObject << /X 4 0 R >> >> >>',
+          drawn: '${'0 0 Td ' * (size ~/ 7)} /X Do',
+          every: true,
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('with a font whose every code stands for a page of letters', () {
+      expect(
+        () => read(
+          drawn: '/F 9 Tf',
+          map: '<0000> <ffff> <${'0041' * 4000}> endbfrange',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('with letters that each stand for a page of them', () {
+      expect(
+        () => read(
+          drawn: '/F 9 Tf <${'0001' * 200000}> Tj',
+          map: '<0001> <${'0041' * 4000}> endbfchar',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('with values nothing takes', () {
+      final (lines, _) = read(
+        drawn: '${'/A ' * 100000} x /F 9 Tf 5 5 Td <0001> Tj',
+        map: '<0001> <0041> endbfchar',
+      );
+      expect(lines.single.single.single.text, 'A');
+      expect(
+        () => read(drawn: '/F 9 Tf', map: '<> ' * 400000),
+        throwsFormatException,
+      );
+    });
+
+    test('with a long line drawn a letter at a time, read in a moment', () {
+      const letters = 100000;
+      final clock = Stopwatch()..start();
+      final (lines, _) = read(
+        drawn: '/F 10 Tf 5 5 Td ${'<0001> Tj ' * letters}',
+        map: '<0001> <5143> endbfchar',
+      );
+      expect(lines.single.single.single.text, '元' * letters);
+      expect(clock.elapsed, lessThan(const Duration(seconds: 20)));
+    });
+
+    test('with a length told in the very stream it is of', () {
+      // Objects 2 and 9 in the stream 4, whose own length is the 9.
+      final file = BytesBuilder();
+      final places = <int>[];
+      void add(String object) {
+        places.add(file.length);
+        file.add(latin1.encode('$object\nendobj\n'));
+      }
+
+      add('1 0 obj << /Pages 2 0 R >>');
+      add(
+        '4 0 obj << /N 2 /First 9 /Length 9 0 R >> stream\n'
+        '2 0 9 20 << /Kids [] >>   99\nendstream',
+      );
+      final table = file.length;
+      List<int> row(int kind, int where, int turn) => [
+        kind,
+        where >> 8,
+        where & 0xff,
+        turn,
+      ];
+      final rows = [
+        ...row(1, places[0], 0),
+        ...row(2, 4, 0),
+        ...row(1, places[1], 0),
+        ...row(2, 4, 1),
+      ];
+      file
+        ..add(
+          latin1.encode(
+            '10 0 obj << /W [1 2 1] /Index [1 2 4 1 9 1] /Root 1 0 R '
+            '/Length ${rows.length} >> stream\n',
+          ),
+        )
+        ..add(rows)
+        ..add(latin1.encode('\nendstream\nstartxref\n$table\n%%EOF'));
+      expect(
+        () => PdfFile(file.takeBytes(), inflate: zlib.decode).pages,
+        throwsFormatException,
+      );
+    });
+
+    test('with a table that names itself as the one before', () {
+      var unpacked = 0;
+      final rows = latin1.decode(
+        zlib.encode([
+          for (var i = 0; i < 9; i++) ...[1, 0, 0],
+        ]),
+      );
+      final file = PdfFile(
+        latin1.encode(
+          '1 0 obj << /W [1 1 1] /Size 9 /Prev 0 /Filter /FlateDecode '
+          '/Length ${rows.length} >> stream\n$rows\nendstream\n'
+          'startxref\n0\n%%EOF',
+        ),
+        inflate: (held) {
+          unpacked++;
+          return zlib.decode(held);
+        },
+      );
+      expect(file.pages, hasLength(1));
+      expect(unpacked, 1);
+    });
+
+    test('but the one font of many pages is read once', () {
+      final (lines, unpacked) = read(
+        pages:
+            '<< /Kids [${'3 0 R ' * 9}] '
+            '/Resources << /Font << /F 5 0 R >> >> >>',
+        drawn: '/F 9 Tf 5 5 Td <0001> Tj',
+        map: '<0001> <0041> endbfchar',
+      );
+      expect(
+        [for (final page in lines) page.single.single.text],
+        [for (var i = 0; i < 9; i++) 'A'],
+      );
+      // Each page once, and the map.
+      expect(unpacked, 10);
+    });
+  });
+
+  test('a statement of many full pages is read whole', () {
+    final file = PdfFile(
+      writtenPdf(
+        [
+          for (var page = 0; page < 60; page++)
+            [
+              for (var line = 0; line < 60; line++)
+                for (var cell = 0; cell < 12; cell++)
+                  (
+                    40.0 + cell * 45,
+                    800.0 - line * 12,
+                    '$page.$line.$cell',
+                    30,
+                  ),
+            ],
+        ],
+        pack: zlib.encode,
+        password: null,
+      ),
+      inflate: zlib.decode,
+    );
+    final pages = linesOf(file);
+    expect(pages, hasLength(60));
+    expect(
+      [for (final words in pages.last.last) words.text],
+      [for (var cell = 0; cell < 12; cell++) '59.59.$cell'],
+    );
+  });
 }

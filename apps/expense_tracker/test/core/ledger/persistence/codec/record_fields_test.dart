@@ -7,6 +7,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_fields.
 import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The fields the data source keeps of a record it was read with but does
@@ -110,6 +111,7 @@ void main() {
       archived: true,
       place: 1,
       outsideBudget: true,
+      standsFor: const ['股息收入'],
     );
     allKnown('category', categoryToJson(child));
     allKnown('category', categoryToJson(child, refs));
@@ -147,6 +149,8 @@ void main() {
       openFrom: day,
       firstDue: day,
       movedBack: day,
+      earlierDays: {day},
+      scheduledFrom: day,
     );
     allKnown('recurring', recurringToJson(recurring));
     allKnown('recurring', recurringToJson(recurring, refs));
@@ -179,6 +183,7 @@ void main() {
           kind: 'k',
           invoice: 'i',
           text: 't',
+          unverified: true,
           sources: const [CaptureSource('c', 'bank')],
           state: CaptureState.booked,
         ),

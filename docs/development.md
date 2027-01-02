@@ -106,5 +106,5 @@
 
 ## 除錯
 
-- 除錯符號不在 APK 裡，每次建置存成 artifact `symbols-<commit>`（90 天），用 `flutter symbolize` 還原堆疊。
+- 除錯符號不在 APK 裡，每次建置存成 artifact `symbols-<commit>`（90 天），用 `flutter symbolize` 還原堆疊；Android 那側的用同一個 artifact 裡的 `mapping.txt` 和 `retrace`。
 - 「設定 › 關於」長按版本那張卡，打開「效能與診斷」：載入與影格時間、最近的背景錯誤，並可匯出診斷紀錄。

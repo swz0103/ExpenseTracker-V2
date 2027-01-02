@@ -97,9 +97,10 @@ const _following = <String, (Set<String>, String)>{
     '總覽\'s first steps on a new book: closed for good.',
   ),
   'lib/src/app/saved_choices.dart': (
-    {'phoneBackup', 'driveBackup', 'updates'},
+    {'phoneBackup', 'driveBackup', 'updates', 'putOff', 'opening'},
     'What the background jobs are handed: Drive, the folder, the look '
-        'for a newer version.',
+        'for a newer version, the one put off or passed over and whether '
+        'the app opens itself after one.',
   ),
   'lib/src/app/settings_page.dart': (
     {'look', 'reminders', 'phoneBackup', 'driveBackup', 'homeWidget'},

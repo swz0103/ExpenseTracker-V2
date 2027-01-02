@@ -32,7 +32,16 @@ object ScanFault {
 
     /** Why [error] happened: its status when Play services gave one, else its kind. */
     fun reason(error: Exception): String =
-        if (error is ApiException) status(error.statusCode) else kind(error.javaClass.simpleName)
+        if (error is ApiException) status(error.statusCode) else kind(typeOf(error))
+
+    /**
+     * The type of [error], by its own name alone: empty for one without.
+     * Read from the full name, since a release build keeps no record of
+     * which class a type is written in, and `simpleName` then tells both.
+     */
+    fun typeOf(error: Throwable): String =
+        error.javaClass.name.substringAfterLast('.').substringAfterLast('$')
+            .takeUnless { it.firstOrNull()?.isDigit() == true }.orEmpty()
 
     /** `IllegalStateException` as `ILLEGAL_STATE_EXCEPTION`. */
     fun kind(className: String): String =

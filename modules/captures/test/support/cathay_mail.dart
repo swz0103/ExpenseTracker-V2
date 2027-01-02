@@ -53,10 +53,12 @@ Mail cathayMail(
   String id = 'm1',
   String from = 'service@pxbillrc01.cathaybk.com.tw',
   String subject = '國泰世華銀行消費彙整通知（請勿直接回覆）',
+  bool verified = true,
 }) => Mail(
   id: id,
   from: from,
   at: DateTime.utc(2026, 12, 21, 15, 3),
   subject: subject,
+  verified: verified,
   text: textOfPage(cathayPage(cards)),
 );

@@ -13,13 +13,24 @@ void main() {
       a.replaceAll('-', ''),
     ]) {
       expect(() => PublicId.parse(value), throwsFormatException);
+      expect(PublicId.isOne(value), isFalse);
     }
+  });
+  test('an id says when it was made', () {
+    // 2026-06-29T15:17:52.715Z; Python: int('019f13f553cb', 16).
+    expect(PublicId.parse(a).madeAt, 1782746272715);
+    final before = DateTime.now().millisecondsSinceEpoch;
+    final made = PublicId.generate().madeAt;
+    expect(made, greaterThanOrEqualTo(before));
+    expect(made, lessThanOrEqualTo(DateTime.now().millisecondsSinceEpoch));
   });
   test('generated IDs round trip and sample contains no duplicate', () {
     final values = List.generate(500, (_) => PublicId.generate());
     expect(values.toSet().length, values.length);
     for (final id in values) {
       expect(PublicId.parse(id.value), id);
+      expect(PublicId.isOne(id.value), isTrue);
+      expect(PublicId.isOne(id.value.toUpperCase()), isFalse);
     }
   });
   test('a name id is the same for the same name and salt, says nothing of '

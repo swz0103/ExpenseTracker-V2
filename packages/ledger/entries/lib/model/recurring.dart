@@ -33,6 +33,8 @@ final class Recurring {
     this.openFrom,
     this.firstDue,
     this.movedBack,
+    this.earlierDays = const {},
+    this.scheduledFrom,
   });
 
   final String id;
@@ -73,6 +75,17 @@ final class Recurring {
   /// The first month its days are asked for from: [movedBack], else
   /// [firstDue].
   DateTime? get firstMonth => movedBack ?? firstDue;
+
+  /// The days it fell due before its schedule ([day], [start], [unit],
+  /// [every]) was changed, as they stood then: a change moves only the
+  /// days from [scheduledFrom] on, so what was booked before keeps the
+  /// day it was booked for and stands for none of the new ones. One of
+  /// them still waiting is asked about, never booked by itself.
+  final Set<DateTime> earlierDays;
+
+  /// The first day its schedule as it stands counts from, the days before
+  /// it being [earlierDays]; null while it has had one schedule only.
+  final DateTime? scheduledFrom;
 
   /// Booked by itself on its day, when the ledger is next opened, rather
   /// than confirmed each time.
@@ -116,6 +129,8 @@ final class Recurring {
     DateTime? openFrom,
     DateTime? firstDue,
     Object? movedBack = _same,
+    Set<DateTime>? earlierDays,
+    Object? scheduledFrom = _same,
   }) => Recurring(
     id: id,
     name: name ?? this.name,
@@ -138,6 +153,10 @@ final class Recurring {
     movedBack: identical(movedBack, _same)
         ? this.movedBack
         : movedBack as DateTime?,
+    earlierDays: earlierDays ?? this.earlierDays,
+    scheduledFrom: identical(scheduledFrom, _same)
+        ? this.scheduledFrom
+        : scheduledFrom as DateTime?,
   );
 
   /// [copyWith]'s mark for a field left as it is, so null can clear one.
@@ -152,10 +171,30 @@ final class Recurring {
   /// Whether [d] is one of the days it falls due, let go or not.
   bool fallsOn(DateTime d) => datesIn(d.year, d.month).contains(d);
 
-  /// The days in [year]/[month] it falls due; none for an item whose
-  /// interval would never move its dates on (every below 1), which the
-  /// ledger refuses to write but an older book may hold.
+  /// The days in [year]/[month] it falls due, earliest first: those its
+  /// schedule gives ([scheduledIn]), from [scheduledFrom] on once it was
+  /// changed, with the [earlierDays] before; none after [end].
   List<DateTime> datesIn(int year, int month) {
+    final scheduled = scheduledIn(year, month);
+    final from = scheduledFrom;
+    if (from == null) return scheduled;
+    final stop = end;
+    return {
+      for (final d in earlierDays)
+        if (d.year == year &&
+            d.month == month &&
+            (stop == null || !d.isAfter(stop)))
+          d,
+      for (final d in scheduled)
+        if (!d.isBefore(from)) d,
+    }.toList()..sort();
+  }
+
+  /// The days in [year]/[month] its schedule as it stands gives, whatever
+  /// it was before; none for an item whose interval would never move its
+  /// dates on (every below 1), which the ledger refuses to write but an
+  /// older book may hold.
+  List<DateTime> scheduledIn(int year, int month) {
     if (every < 1) return const [];
     final last = monthEnd(year, month);
     final first = start;

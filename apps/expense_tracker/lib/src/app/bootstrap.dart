@@ -16,6 +16,7 @@ import 'services_run.dart';
 import 'load_failed_page.dart';
 import 'quarantine_notices.dart';
 import 'quiet_failures.dart';
+import 'reconnected_notice.dart';
 import 'recovery_hand_over.dart';
 import 'upgrade_held_page.dart';
 import '../features/backup/model/hand_over.dart';
@@ -313,10 +314,8 @@ class _OpenedLedgerState extends State<OpenedLedger>
   );
 
   /// Opening the book: load, inbox, health check, what is due.
-  late final _session = LedgerSession(
-    load: _services.dataSource.load,
-    bringUp: _services.dataSource.bringUp,
-    quarantined: () => _services.dataSource.quarantined,
+  late final _session = LedgerSession.over(
+    _services.dataSource,
     failed: (step) => _services.quiet.failed(step),
     take: _services.captures.take,
     inbox: Platform.isAndroid
@@ -353,6 +352,7 @@ class _OpenedLedgerState extends State<OpenedLedger>
       }
       _tellBooked(start.ledger, start.booked, start.held);
       _tellSelfBooked(start.selfBooked);
+      unawaited(tellReconnected(context, start.ledger, start.reconnected));
       if (tell.isNotEmpty) {
         unawaited(_tellQuarantined(tell, all: start.quarantined));
       }

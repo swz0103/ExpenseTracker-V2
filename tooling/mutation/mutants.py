@@ -126,7 +126,7 @@ M('trade',CH,'const defaultOddLotMinimumFee = 1;','const defaultOddLotMinimumFee
 M('trade',CH,'minimumFee < 0 ||','minimumFee <= 0 ||')
 M('trade',CH,'oddLotMinimumFee < 0) {','oddLotMinimumFee <= 0) {')
 M('trade',CH,'dayTrade ? rates.dayTradeTax : rates.stockTax','dayTrade ? rates.stockTax : rates.dayTradeTax')
-M('trade',CH,'InstrumentKind.etf => rates.etfTax,','InstrumentKind.etf => rates.stockTax,')
+M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.stockTax,')
 M('trade',CH,'InstrumentKind.bondEtf => rates.bondEtfTax,','InstrumentKind.bondEtf => rates.etfTax,')
 M('trade',CH,'BigInt.from(perTenThousand) ~/ BigInt.from(10000)','BigInt.from(perTenThousand) ~/ BigInt.from(1000)')
 M('trade',CH,'gross.minorUnits < BigInt.from(rates.premiumThreshold)','gross.minorUnits <= BigInt.from(rates.premiumThreshold)')
@@ -175,6 +175,8 @@ M('trade',RT,'BusinessDate(2037, 1, 1)','BusinessDate(2037, 1, 2)')
 M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 10,\n      activeBondEtfTax: 0')
 M('trade',RT,'dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 0','dayTradeTax: 15,\n      etfTax: 10,\n      bondEtfTax: 0,\n      activeBondEtfTax: 10')
 M('trade',IN,"'D' => InstrumentKind.activeBondEtf","'D' => InstrumentKind.bondEtf")
+# A receipt or a note is taxed as an ETF, not as a stock.
+M('trade',CH,'InstrumentKind.etf || InstrumentKind.receiptOrNote => rates.etfTax,','InstrumentKind.etf => rates.etfTax,\n      InstrumentKind.receiptOrNote => rates.stockTax,')
 
 # ---------------- loans ----------------
 LP = 'modules/loans/lib/src/calc/loan_plan.dart'
@@ -261,8 +263,8 @@ M('entries',ER,'e.dayTrade && e.type != EntryType.sell','e.dayTrade && e.type ==
 M('entries',ER,'(e.type == EntryType.sell || e.isReduction) && facts.oversells','(e.type == EntryType.sell) && facts.oversells')
 M('entries',ER,'e.account != refunded.account','e.account == refunded.account')
 M('entries',ER,'refunded.kind == AccountKind.card &&','refunded.kind != AccountKind.card &&')
-M('entries',ER,'e.amount > refunded.left + refunded.own','e.amount >= refunded.left + refunded.own')
-M('entries',ER,'e.amount > refunded.left + refunded.own','e.amount > refunded.left')
+M('entries',ER,'final most when e.amount > most','final most when e.amount >= most')
+M('entries',ER,'refunded.left + refunded.own case final most','refunded.left case final most')
 M('entries',ER,'=> [\n  if (e.installments < 0 || e.installments > maxInstallments)','=> [\n  if (e.installments < 0 || e.installments > maxInstallments + 1)')
 M('entries',ER,'SharesTooLarge(maxShares),\n  if (e.installments < 0 || e.installments > maxInstallments)','SharesTooLarge(maxShares),\n  if (e.installments < -1 || e.installments > maxInstallments)')
 M('entries',ER,'SharesTooLarge(maxShares),\n  if (e.installments < 0 || e.installments > maxInstallments)','SharesTooLarge(maxShares),\n  if (e.installments < 0 || e.installments >= maxInstallments)')
@@ -304,6 +306,10 @@ M('entries',EN,'if (spending == 0) return const [];','if (spending <= 0) return 
 M('entries',EN,'bool get _splitCounts => parts.isNotEmpty && home == null;','bool get _splitCounts => parts.isNotEmpty;')
 M('entries',EN,'EntryType.dividend when isReduction => TradeKind.capitalReturn,','')
 M('entries',RR,'loanRate != null && loanRate > maxLoanRate','loanRate != null && loanRate >= maxLoanRate')
+# What a changed schedule gives counts from the day it was changed for, with the days before.
+RM = 'packages/ledger/entries/lib/model/recurring.dart'
+M('entries',RM,'if (!d.isBefore(from)) d,','d,')
+M('entries',RM,'for (final d in earlierDays)','for (final d in const <DateTime>{})')
 
 # ---------------- domain ----------------
 LM = 'packages/domain/lib/src/investments/lot_math.dart'
@@ -382,7 +388,7 @@ M('domain',PF,'!_within(from)','from >= bytes.length')
 M('domain',PF,'_lock?.open(raw, of) ?? raw','raw')
 M('domain',PT,'left < other.right && right > other.left','left < other.right')
 M('domain',PT,'left < other.right && right > other.left','right > other.left')
-M('domain',PT,'left - last.right < size * _gap','false')
+M('domain',PT,'one.left - words.last.last.right < one.size * _gap','false')
 M('domain',PW,'++mapped > _mostCodes','false')
 
 # ---------------- app: balance ----------------
@@ -559,13 +565,16 @@ M('goals',GP,'if (left == 0 || perMonth <= 0) return null;','if (perMonth <= 0) 
 M('goals',GP,'final months = since.monthsUntil(due) + 1;','final months = since.monthsUntil(due);')
 M('goals',GP,'return goal.opening + (target - goal.opening) * over ~/ months;','return target * over ~/ months;')
 M('goals',GP,'final planned = plannedBy(now.previous);','final planned = plannedBy(now);')
-M('goals',GP,'return saved < planned ? GoalBehind','return saved <= planned ? GoalBehind')
+M('goals',GP,'isJudged && saved < planned','isJudged && saved <= planned')
 M('goals',GP,'final level = (target * percent + 99) ~/ 100;','final level = target * percent ~/ 100;')
-M('goals',GP,'late: !reached && planned != null && planned.monthsUntil(now) > 0,','late: !reached && planned != null && planned.monthsUntil(now) >= 0,')
+M('goals',GP,'planned.monthsUntil(now) > 0','planned.monthsUntil(now) >= 0')
 M('goals',GM,'int get put => need - left;','int get put => need + left;')
 M('goals',GM,'final over = p.putThisMonth - (p.monthly ?? 0);','final over = p.putThisMonth;')
 M('goals',GM,'if (plan.leftThisMonth > 0) (plan, plan.leftThisMonth),','(plan, plan.leftThisMonth),')
 M('goals',GM,'static bool _over(GoalPlan plan) => plan.goal.closed || plan.left == 0;','static bool _over(GoalPlan plan) => plan.goal.closed;')
+# Judged once a whole month after the one it was set in is over, or its last is.
+M('goals',GP,'since.monthsUntil(now) > 1','since.monthsUntil(now) > 0')
+M('goals',GP,' > 1 || monthsLeft == 0;',' > 1;')
 
 # ---------------- recap ----------------
 # The month review's calc, in the recap module.
@@ -600,7 +609,7 @@ LC = 'modules/lottery/lib/src/calc/period_check.dart'
 M('lottery',LP,'month.month.isOdd ? month : month.previous','month')
 M('lottery',LP,'while (period.drawnOn.isAfter(today))','while (!period.drawnOn.isBefore(today))')
 M('lottery',LP,'DateTime get drawnOn => _dayOf(2, 25);','DateTime get drawnOn => _dayOf(1, 25);')
-M('lottery',LP,'DateTime get claimUntil => _dayOf(6, 5);','DateTime get claimUntil => _dayOf(5, 5);')
+M('lottery',LP,'_dayOf(6, 5)','_dayOf(5, 5)')
 M('lottery',LP,'add(Duration(days: day - 1))','add(Duration(days: day))')
 M('lottery',LP,'return left < 0 ? null : left;','return left <= 0 ? null : left;')
 M('lottery',LN,'if (digits == grand) return Prize.grand;','')
@@ -617,6 +626,8 @@ M('lottery',LC,'if (entry.type != EntryType.expense) continue;','')
 M('lottery',LC,'byNumber.putIfAbsent(number, () => []).add(entry)','byNumber[number] = [entry]')
 M('lottery',LC,'return byDay != 0 ? byDay : a.number.compareTo(b.number);','return byDay;')
 M('lottery',LC,'for (final prize in Prize.values) {','for (final prize in Prize.values.reversed) {')
+# The last day to claim moves on past a day off.
+M('lottery',LP,'calendar.onOrAfter(','calendar.onOrBefore(')
 
 # ---------------- rates ----------------
 # The exchange rates' calc, in the rates module.
@@ -708,11 +719,11 @@ M('captures',CS,'cards.mayBeOne(c.lastFour, capture.lastFour)','c.lastFour == ca
 M('captures',CS,'draft.capture.invoice == null &&\n        ','')
 M('captures',CS,' &&\n        !c.sharesReader(capture)','')
 M('captures',CM,".join('\\t')\n        .trimRight()",".join('\\t')\n        .trim()")
-M('captures',CM,".replaceAll(_cellEnd, '\\t')",".replaceAll(_cellEnd, ' ')")
+M('captures',CM,"words.write('\\t')","words.write(' ')")
 M('captures',CR,'in:anywhere -in:spam','-in:spam')
 M('captures',CR,"(mail.from.endsWith('@$domain') || mail.from.endsWith('.$domain'))",'mail.from.endsWith(domain)')
 M('captures',CR,'&&\n      mail.subject.contains(subject)','')
-M('captures',CR,'?? [_unread(mail, 0, mail.subject)]','?? const []')
+M('captures',CR,'_Purchases(mail, [_subjectOf(mail)])','_Purchases(mail, const [])')
 M('captures',CR,'if (told.isEmpty) return null;','')
 M('captures',CR,'if (!text.contains(MailWords.invoiceHead)) return null;','')
 M('captures',CR,'InvoiceRefusal.voided || InvoiceRefusal.repeated => false','InvoiceRefusal.voided => false')
@@ -768,6 +779,12 @@ M('captures',CD,'for (final c in [...told.where(known), ...told.where((c) => !kn
 M('captures',CD,'once.removeAt(at);','')
 M('captures',CA,'a == b || _cards.any((c) => c.contains(a) && c.contains(b));','a == b;')
 M('captures',CA,' || !_known(a) || !_known(b);',';')
+# Who a mail is from: what Gmail found, not what the mail says of itself.
+SN = 'modules/captures/lib/src/calc/mail_sender.dart'
+M('captures',SN,'from.length == 1 &&','from.isNotEmpty &&')
+M('captures',SN,"'authentication-results').firstOrNull","'authentication-results').lastOrNull")
+M('captures',CS,'!draft.capture.unverified &&','')
+M('captures',CR,'return _mail.verified ? all :','return true ? all :')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'
@@ -817,9 +834,9 @@ M('recurring',RE,'item.firstMonth ?? (booked.isEmpty ? _today() : booked.first.d
 M('recurring',RE,'if (back != null && back.isBefore(from)) from = back;','if (back != null && back.isAfter(from)) from = back;')
 M('recurring',RE,'final latest = booked.last.date.isAfter(_today())\n        ? booked.last.date\n        : _today();','final latest = _today();')
 M('recurring',RE,'for (final m in monthStarts(first, monthStart(latest, 1)))','for (final m in monthStarts(first, latest))')
-M('recurring',RE,'final last = e.date.isAfter(_today()) ? e.date : _today();','final last = e.date;')
-M('recurring',RE,'if (!d.isAfter(last) ||','if (d.isBefore(last) ||')
-M('recurring',RE,'(d.year == e.date.year && d.month == e.date.month))\n            d,','(d.year == e.date.year))\n            d,')
+M('recurring',RE,'!day.isAfter(_today()),','true,')
+M('recurring',RE,'date.difference(day).inDays <= slipDays),\n    );','date.difference(day).inDays < slipDays),\n    );')
+M('recurring',RE,'a.year == b.year && a.month == b.month;','a.year == b.year;')
 M('recurring',RE,'return d.year == date.year && d.month == date.month ? 2 : 3;','return d.year == date.year && d.month == date.month ? 3 : 2;')
 M('recurring',RE,'if (rd < rb) best = d;','if (rd > rb) best = d;')
 M('recurring',RE,'if (gap < 0 || (gap == 0 && d.isBefore(b))) best = d;','if (gap < 0 || (gap == 0 && d.isAfter(b))) best = d;')
@@ -846,6 +863,9 @@ M('recurring',RE,"('settled', item, _today()),","('settled', item),")
 # An item's worth is at today's rate as net worth finds it.
 M('recurring',RE,'bool rated(Recurring item) => _atHomeToday(item) != null;','bool rated(Recurring item) => _market.rates.containsKey(_accounts.resolve(item.account).currency);')
 M('recurring',RE,'    _accounts.resolve(item.account).currency,\n    _today(),\n  );','    _accounts.resolve(item.account).currency,\n    _today().subtract(const Duration(days: 30)),\n  );')
+# Paid ahead is less than a month ahead, and only when all then find a day.
+M('recurring',RE,'day.difference(date).inDays < 28 &&','')
+M('recurring',RE,'return late.length == rest.length','return true')
 
 # ---------------- card cycle ----------------
 CY = 'packages/ledger/accounts/lib/model/card_cycle.dart'

@@ -41,6 +41,9 @@ void main() {
     expect(tax(InstrumentKind.stock, dayTrade: true), ntd(150));
     expect(tax(InstrumentKind.etf), ntd(100));
     expect(tax(InstrumentKind.etf, dayTrade: true), ntd(100));
+    // Depositary receipts and ETNs: 0.1%, sold the same day or not.
+    expect(tax(InstrumentKind.receiptOrNote), ntd(100));
+    expect(tax(InstrumentKind.receiptOrNote, dayTrade: true), ntd(100));
     // Bond ETFs are exempt from 2017 through 2036.
     expect(tax(InstrumentKind.bondEtf), ntd(0));
     expect(

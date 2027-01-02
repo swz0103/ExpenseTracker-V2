@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'arrival_order.dart';
 
 /// What the screens and queries may ask of the recurring items.
 abstract interface class RecurringReader {
@@ -13,9 +14,11 @@ abstract interface class RecurringReader {
 /// The commands that write use it; the screens see a [RecurringReader].
 final class RecurringRepository implements RecurringReader {
   RecurringRepository([Iterable<Recurring> items = const []])
-    : _items = [...items];
+    : _items = [...items],
+      _order = ArrivalOrder(items.map((r) => r.id));
 
   final List<Recurring> _items;
+  final ArrivalOrder _order;
 
   @override
   List<Recurring> get all => List.unmodifiable(_items);
@@ -33,6 +36,7 @@ final class RecurringRepository implements RecurringReader {
     final index = _items.indexWhere((r) => r.id == item.id);
     if (index < 0) {
       _items.add(item);
+      _order.came(item.id);
     } else {
       _items[index] = item;
     }
@@ -47,18 +51,22 @@ final class RecurringRepository implements RecurringReader {
     }
   }
 
-  /// Takes away the item with [id] and returns it with where it stood;
-  /// null when there is none.
-  (int, Recurring)? remove(String id) {
+  /// Takes away the item with [id] and returns it; null when there is
+  /// none.
+  Recurring? remove(String id) {
     final index = _items.indexWhere((r) => r.id == id);
-    return index < 0 ? null : (index, _items.removeAt(index));
+    return index < 0 ? null : _items.removeAt(index);
   }
 
-  /// Puts [item] back at [index] (or last, when the list is shorter now);
-  /// nothing when the book holds one with its id again.
-  void putAt(int index, Recurring item) {
-    if (byId(item.id) != null) return;
-    _items.insert(index.clamp(0, _items.length), item);
+  /// Puts back [item], taken away before, where it stood; false, changing
+  /// nothing, when the book holds its id again.
+  bool putBack(Recurring item) {
+    if (byId(item.id) != null) return false;
+    _order.back(item.id);
+    _items
+      ..add(item)
+      ..sort((a, b) => _order.compare(a.id, b.id));
+    return true;
   }
 
   /// Moves the items of category [from] to [to].
@@ -73,11 +81,12 @@ final class RecurringRepository implements RecurringReader {
   /// Whether an item is paid from or into the account [id].
   bool mentionsAccount(String id) => _items.any((r) => r.account == id);
 
-  /// Takes the items of [items], as when the book is read again.
-  void replaceWith(Iterable<Recurring> items) {
-    final copy = [...items];
+  /// Takes the items of [read], as when the book is read again.
+  void replaceWith(RecurringRepository read) {
+    final items = [...read._items];
     _items
       ..clear()
-      ..addAll(copy);
+      ..addAll(items);
+    _order.replaceWith(read._order);
   }
 }

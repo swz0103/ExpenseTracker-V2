@@ -8,6 +8,7 @@ import 'package:ledger_investments/src/calc/statement.dart';
 import 'package:ledger_investments/src/calc/statement_files.dart';
 import 'package:ledger_investments/src/model/past_trades.dart';
 
+import '../support/daily_statement_pdf.dart';
 import '../support/statement_pdf.dart';
 
 void main() {
@@ -51,24 +52,64 @@ void main() {
     }
   });
 
-  test('a file that is no statement is named', () {
-    for (final bytes in [
-      utf8.encode('你好\n'),
-      Uint8List.fromList([0, 1, 2, 0xff, 0xfe]),
-      utf8.encode('%PDF-1.4 and no more'),
-      writtenPdf(
-        const [
-          [(40, 700, '測試', 17)],
-        ],
-        pack: zlib.encode,
-        password: null,
+  test('a file that is no statement is named, and why it is none', () {
+    for (final (bytes, why) in [
+      (utf8.encode('你好\n'), UnreadableWhy.noTrades),
+      (Uint8List.fromList([0, 1, 2, 0xff, 0xfe]), UnreadableWhy.file),
+      (utf8.encode('%PDF-1.4 and no more'), UnreadableWhy.file),
+      (
+        writtenPdf(
+          const [
+            [(40, 700, '測試', 17)],
+          ],
+          pack: zlib.encode,
+          password: null,
+        ),
+        UnreadableWhy.noTrades,
+      ),
+      // A scan: a page that draws no letters.
+      (
+        writtenPdf(
+          const [
+            [(40, 700, '測試', 17)],
+          ],
+          pack: zlib.encode,
+          password: null,
+          drawnBy: (_) => 'q 1 0 0 1 0 0 cm Q',
+        ),
+        UnreadableWhy.noWords,
       ),
     ]) {
       expect(
         readAs([('相片', bytes)]),
-        isA<StatementUnreadable>().having((e) => e.name, 'name', '相片'),
+        isA<StatementUnreadable>()
+            .having((e) => e.name, 'name', '相片')
+            .having((e) => e.why, 'why', why),
       );
     }
+  });
+
+  test("a locked statement of one day's trades opens and reads", () {
+    final daily = dailyStatementPdf(const [
+      [
+        (
+          name: '示範永續高股息',
+          kind: '集買',
+          shares: '1,012',
+          price: '20.55',
+          amount: '20,796',
+          fee: '8',
+          tax: '0',
+          paid: '-20,804',
+        ),
+      ],
+    ]);
+    expect(readAs([('日.pdf', daily)]), isA<StatementLocked>());
+    final [trade] = read([('日.pdf', daily)], 'A123456789').trades;
+    expect(
+      (trade.day, trade.name, trade.shares, trade.agrees),
+      (DateTime.utc(2025, 3, 12), '示範永續高股息', 1012, true),
+    );
   });
 
   test('a month with no trades is a statement all the same', () {

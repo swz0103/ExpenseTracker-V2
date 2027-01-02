@@ -112,6 +112,17 @@ void main() {
     expect(start.quarantined, aside);
   });
 
+  test('a category found renamed comes with what opening found', () async {
+    const found = [(id: 'c1', name: '其他支出', into: '雜項', records: 3)];
+    final start = await LedgerSession(
+      load: () async => book(),
+      reconnected: () => found,
+    ).open();
+    expect(start.reconnected, found);
+    final plain = await LedgerSession(load: () async => book()).open();
+    expect(plain.reconnected, isEmpty);
+  });
+
   test('the inbox books its confirmations and is emptied', () async {
     final ledger = book();
     final (open, removed) = inbox([confirm('rent', '2026-10-05')]);

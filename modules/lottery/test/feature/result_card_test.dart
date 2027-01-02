@@ -1,3 +1,4 @@
+import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_lottery/src/calc/draw_period.dart';
 import 'package:ledger_lottery/src/feature/result_card.dart';
@@ -49,6 +50,24 @@ void main() {
   testWidgets('on the last day it says so', (tester) async {
     await show(tester, FakeBook(autumnEntries, day: DateTime.utc(2027, 3, 5)));
     expect(find.text('領到 3/5 · 今天是最後一天'), findsOneWidget);
+  });
+
+  testWidgets('a last day that is a day off is the next working day', (
+    tester,
+  ) async {
+    // 1–2 月 was paid until Monday 6 July 2026, the 5th being a Sunday.
+    final spring = DrawPeriod(YearMonth(2026, 1));
+    FakeBook on(int day) => FakeBook(
+      [bought('AA10186005', month: 2)],
+      numbers: {spring: autumnNumbers},
+      day: DateTime.utc(2026, 7, day),
+    );
+    await show(tester, on(4), period: spring);
+    expect(find.text('領到 7/6 · 還有 2 天'), findsOneWidget);
+    await show(tester, on(6), period: spring);
+    expect(find.text('領到 7/6 · 今天是最後一天'), findsOneWidget);
+    await show(tester, on(7), period: spring);
+    expect(find.text('已經過了領獎期限'), findsOneWidget);
   });
 
   testWidgets('what was won is dots while amounts are hidden, and read so', (

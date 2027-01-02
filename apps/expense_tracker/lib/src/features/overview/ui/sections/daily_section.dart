@@ -114,7 +114,7 @@ class _DailySectionState extends State<DailySection> {
         ledger: ledger,
         entries: entries,
         onTap: widget.nav.showEntry,
-        onAdd: () => widget.nav.compose(),
+        onAdd: () => widget.nav.composeOn?.call(_day),
       ),
     ];
   }

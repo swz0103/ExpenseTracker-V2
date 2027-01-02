@@ -57,11 +57,18 @@ final class RecurringService {
   /// The day each booking of [item] settles, by the booking's id: the
   /// days it falls due (those let go left out) from its first open month
   /// to the month after the later of its latest booking and today, each
-  /// taken by one booking at most. A booking dated on one of them takes
-  /// it; then the rest, in order, each the earliest left in its own month,
-  /// else the nearest left, none still to come in another month
-  /// (a booking moved to the day before still settles its own
-  /// period). A booking with none left settles nothing.
+  /// taken by one booking at most. In turn, so no booking takes the day
+  /// another is nearer to:
+  /// - one dated on a day it falls due takes it;
+  /// - one dated in the month of a day left, paid early or late, takes the
+  ///   earliest, or one of the month before when it slipped past its end
+  ///   ([slipDays]);
+  /// - any other, the day it was paid ahead for in the month after, or the
+  ///   nearest left before it ([_furtherOff]).
+  ///
+  /// A booking with none left settles nothing ([unmatched]): one too many,
+  /// or one of a schedule the item had before, never takes a day the next
+  /// period still has to pay.
   Map<String, DateTime> settled(Recurring item) => _cache.remember(
     ('settled', item, _today()),
     () => _settled(item),
@@ -82,31 +89,85 @@ final class RecurringService {
       for (final m in monthStarts(first, monthStart(latest, 1)))
         ...item.dueIn(m.year, m.month),
     };
-    final taken = <String, DateTime>{};
-    final left = <Entry>[];
-    for (final e in booked) {
-      if (open.remove(e.date)) {
-        taken[e.id] = e.date;
-      } else {
-        left.add(e);
-      }
-    }
-    for (final e in left) {
-      // A day of its own month, paid early or late; else never one still
-      // to come after the booking's own day: a second booking of a day
-      // does not settle next month's.
-      final last = e.date.isAfter(_today()) ? e.date : _today();
-      final day = nearestDay(e.date, [
-        for (final d in open)
-          if (!d.isAfter(last) ||
-              (d.year == e.date.year && d.month == e.date.month))
-            d,
-      ]);
+    // Most are, so these are looked up, not searched for.
+    final taken = {
+      for (final e in booked)
+        if (open.remove(e.date)) e.id: e.date,
+    };
+    final left = _without(booked, taken);
+    final near = _each(
+      left,
+      open,
+      (date, day) =>
+          _sameMonth(date, day) ||
+          (monthStart(day) == monthStart(date, -1) &&
+              date.difference(day).inDays <= slipDays),
+    );
+    return {...taken, ...near, ..._furtherOff(_without(left, near), open)};
+  }
+
+  static bool _sameMonth(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month;
+
+  /// The day of [open] each booking of [left] settles in another month: the
+  /// one it was paid ahead for, when it is dated in the last [slipDays]
+  /// days of the month before, less than a month ahead, and that day has
+  /// come; else the nearest before it. Paid ahead only when every one of
+  /// [left] then finds its day: bookings that stand for nothing beside it
+  /// say the item had another schedule, and one of that schedule paid
+  /// nothing ahead.
+  Map<String, DateTime> _furtherOff(List<Entry> left, Set<DateTime> open) {
+    bool before(DateTime date, DateTime day) => day.isBefore(date);
+    final free = open.toSet();
+    final ahead = _each(
+      left,
+      free,
+      (date, day) =>
+          monthStart(day) == monthStart(date, 1) &&
+          monthStart(day).difference(date).inDays <= slipDays &&
+          day.difference(date).inDays < 28 &&
+          !day.isAfter(_today()),
+    );
+    final rest = _without(left, ahead);
+    final late = _each(rest, free, before);
+    return late.length == rest.length
+        ? {...ahead, ...late}
+        : _each(left, open, before);
+  }
+
+  /// The day of [open] nearest each of [bookings] in order ([nearestDay]),
+  /// by its id, of those it [may] settle, taken out of [open].
+  static Map<String, DateTime> _each(
+    List<Entry> bookings,
+    Set<DateTime> open,
+    bool Function(DateTime date, DateTime day) may,
+  ) {
+    final found = <String, DateTime>{};
+    for (final e in bookings) {
+      final day = nearestDay(e.date, open.where((d) => may(e.date, d)));
       if (day == null) continue;
       open.remove(day);
-      taken[e.id] = day;
+      found[e.id] = day;
     }
-    return taken;
+    return found;
+  }
+
+  static List<Entry> _without(
+    List<Entry> bookings,
+    Map<String, DateTime> found,
+  ) => [
+    for (final e in bookings)
+      if (!found.containsKey(e.id)) e,
+  ];
+
+  /// The bookings of [item] that settle none of its days ([settled]),
+  /// oldest first.
+  List<Entry> unmatched(Recurring item) {
+    final taken = settled(item);
+    return [
+      for (final e in bookingsOf(item))
+        if (!taken.containsKey(e.id)) e,
+    ];
   }
 
   /// How many days into the next month a booking may slip and still

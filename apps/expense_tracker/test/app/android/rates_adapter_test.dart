@@ -48,7 +48,8 @@ void main() {
     expect(now.day, today);
     expect(now.worth, {'JPY': 0.2, 'USD': 32.0});
     expect(now.at, {
-      'JPY': DateTime.utc(2026, 12, 25, 8, 55),
+      // Through the dollar, last traded in NT$ at 8:30.
+      'JPY': DateTime.utc(2026, 12, 25, 8, 30),
       'USD': DateTime.utc(2026, 12, 25, 8, 30),
     });
     expect(site.asked.single.host, 'tw.rter.info');

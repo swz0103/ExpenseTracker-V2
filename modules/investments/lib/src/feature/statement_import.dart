@@ -64,8 +64,9 @@ Future<Statement?> _read(
     if (!context.mounted) return null;
     read = await askStatementPassword(context, scope, files);
   }
-  if (read case StatementUnreadable(:final name) when context.mounted) {
-    showNote(context, PastWords.unreadable(name));
+  if (read case StatementUnreadable(:final name, :final why)
+      when context.mounted) {
+    showNote(context, PastWords.unreadable(name, why));
   }
   return read is StatementFound ? read.statement : null;
 }

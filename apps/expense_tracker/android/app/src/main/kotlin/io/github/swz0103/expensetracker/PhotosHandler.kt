@@ -1,5 +1,8 @@
 package io.github.swz0103.expensetracker
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -11,6 +14,20 @@ import androidx.fragment.app.FragmentActivity
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+
+/**
+ * Opens the camera, and lets it write the one photo asked for. Android has
+ * given a camera that access by itself so far and is to stop doing so
+ * (Android 18), and the contract does not ask for it: so it is given here,
+ * as Android gave it.
+ */
+internal class TakePhoto : ActivityResultContracts.TakePicture() {
+    override fun createIntent(context: Context, input: Uri): Intent =
+        super.createIntent(context, input).apply {
+            clipData = ClipData.newRawUri("", input)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+}
 
 /**
  * Receipt photos from the camera or the gallery, made smaller and upright
@@ -32,7 +49,7 @@ class PhotosHandler(private val activity: FragmentActivity) : ChannelHandler {
         get() = File(activity.cacheDir, AppFiles.RECEIPT_LEFTOVER)
 
     private val takePicture =
-        activity.registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        activity.registerForActivityResult(TakePhoto()) { taken ->
             when {
                 taken && pendingPhoto != null -> keepPhoto(Uri.fromFile(cameraFile))
                 taken && cameraFile.exists() -> keepPhoto(Uri.fromFile(cameraFile), leftover)

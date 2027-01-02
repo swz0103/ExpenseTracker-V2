@@ -1,8 +1,10 @@
-import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:core/foundation_values.dart'
+    show BusinessDate, HolidayCalendar, YearMonth;
 
 /// Two months whose invoices are drawn together, such as September and
 /// October: drawn on the 25th of the month after, paid out from the 6th
-/// of the month after that for three months (統一發票給獎辦法).
+/// of the month after that for three months, and on to the next working
+/// day when the last is a day off (統一發票給獎辦法).
 final class DrawPeriod implements Comparable<DrawPeriod> {
   /// The period [month] is in: January and February, March and April, and
   /// so on.
@@ -47,9 +49,13 @@ final class DrawPeriod implements Comparable<DrawPeriod> {
   /// The day its numbers are drawn.
   DateTime get drawnOn => _dayOf(2, 25);
 
-  /// The first and the last day a prize is paid out.
+  /// The first day a prize is paid out.
   DateTime get claimFrom => _dayOf(3, 6);
-  DateTime get claimUntil => _dayOf(6, 5);
+
+  /// The last day a prize is paid out: the next working day by [calendar]
+  /// when the 5th it falls on is a day off.
+  DateTime claimUntil(HolidayCalendar calendar) =>
+      calendar.onOrAfter(BusinessDate.of(_dayOf(6, 5))).value.asUtcMidnight;
 
   DateTime _dayOf(int monthsLater, int day) =>
       first.addMonths(monthsLater).asUtcMidnight.add(Duration(days: day - 1));
@@ -57,9 +63,9 @@ final class DrawPeriod implements Comparable<DrawPeriod> {
   bool isDrawnBy(DateTime today) => !drawnOn.isAfter(today);
 
   /// How many days from [today] a prize can still be claimed, the last
-  /// day itself counted as 0; null once it is over.
-  int? claimDaysLeft(DateTime today) {
-    final left = claimUntil.difference(today).inDays;
+  /// day ([claimUntil]) itself counted as 0; null once it is over.
+  int? claimDaysLeft(DateTime today, HolidayCalendar calendar) {
+    final left = claimUntil(calendar).difference(today).inDays;
     return left < 0 ? null : left;
   }
 

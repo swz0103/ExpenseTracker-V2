@@ -55,9 +55,10 @@ final class ComposerEditors {
 /// How the composer was left, when not just closed.
 enum ComposeOutcome { saved, deleted, refund }
 
-/// Opens the composer as a bottom sheet for a new entry of [type] (filled
-/// in from [draft] if given), to show and change [entry], or to refund
-/// [refundOf]; [entry] opens to be changed, not looked at, with a [start].
+/// Opens the composer as a bottom sheet for a new entry of [type] (on
+/// [day] rather than today, and filled in from [draft], if given), to show
+/// and change [entry], or to refund [refundOf]; [entry] opens to be
+/// changed, not looked at, with a [start].
 /// A trade's fee is suggested at [brokerDiscount]. Returns
 /// what happened and the entry, or null when closed.
 Future<(ComposeOutcome, Entry)?> openComposer(
@@ -67,6 +68,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
   EntryType type = EntryType.expense,
   Entry? entry,
   Entry? draft,
+  DateTime? day,
   Entry? refundOf,
   ReceiptImages? photos,
   ScanQr? scan,
@@ -87,6 +89,7 @@ Future<(ComposeOutcome, Entry)?> openComposer(
       type: entry?.type ?? draft?.type ?? type,
       entry: entry,
       draft: draft,
+      day: day,
       refundOf: refundOf ?? _original(ledger, entry),
       categoryEditor: editors.categoryEditor,
       photos: photos,
@@ -113,6 +116,7 @@ class Composer extends StatefulWidget {
     required this.type,
     this.entry,
     this.draft,
+    this.day,
     this.refundOf,
     this.photos,
     this.scan,
@@ -138,6 +142,9 @@ class Composer extends StatefulWidget {
 
   /// A new entry's starting values, such as a card payment.
   final Entry? draft;
+
+  /// The day a new entry starts on; null for today.
+  final DateTime? day;
 
   /// The spending being refunded, for a refund.
   final Entry? refundOf;

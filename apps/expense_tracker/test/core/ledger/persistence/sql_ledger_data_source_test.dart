@@ -14,6 +14,7 @@ import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/capture_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/goal_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/quarantine.dart';
 import 'package:storage/storage.dart';
@@ -489,6 +490,73 @@ void main() {
     expect(read.revision, before + 1);
     expect(s.revision, before + 1);
     expect(s.row('account', 'wallet'), isNotNull);
+  });
+
+  test('merges undone in any order leave the categories in the order the '
+      'book is read in', () async {
+    for (final dragged in [false, true]) {
+      for (final order in const [
+        [0, 1, 2],
+        [1, 0, 2],
+        [2, 0, 1],
+      ]) {
+        var ledger = await reopen();
+        List<String> names() => [for (final c in ledger.categories.all) c.name];
+        final was = names();
+        final undos = [
+          for (final name in [starterFood, starterTravel, starterShopping])
+            (ledger.categoryCommands.mergeCategory(
+              name,
+              starterHome,
+            ) as Merged).undo,
+        ];
+        if (dragged) {
+          ledger.categoryCommands.placeCategories([
+            feeCategory,
+            starterSubscriptions,
+            starterHome,
+          ]);
+        }
+        for (final i in order) {
+          undos[i]();
+        }
+        final shown = names();
+        expect(shown.toSet(), was.toSet());
+        if (!dragged) expect(shown, was);
+        ledger = await reopen(ledger);
+        expect(names(), shown, reason: 'dragged: $dragged, undone $order');
+        store!.close();
+        store = null;
+        file.deleteSync();
+      }
+    }
+  });
+
+  test('an adjustment kept before its mark is kept with it once its '
+      'category is renamed, in the book and the trash', () async {
+    var ledger = await reopen();
+    Entry adjustment(String id) => Entry(
+      id: id,
+      date: DateTime.utc(2026, 10, 1),
+      type: EntryType.expense,
+      amount: 5000,
+      account: 'cash',
+      category: feeCategory,
+      note: reconcileNote,
+    );
+    ledger.entryCommands.addAll(
+      [adjustment('kept'), adjustment('deleted')],
+      accounts: const [Account('cash', '現金', AccountKind.cash, 0)],
+    );
+    ledger.entryCommands.removeAll(['deleted']);
+    ledger.categoryCommands.updateCategory(
+      feeCategory,
+      ledger.category(feeCategory).copyWith(name: '雜項'),
+    );
+    ledger = await reopen(ledger);
+    expect(ledger.entries.byId('kept')!.mark, EntryMark.reconciliation);
+    expect(ledger.trash.all.single.entry.mark, EntryMark.reconciliation);
+    expect(ledger.reportService.expense(2026, 10), 0);
   });
 
   test('a deleted entry is kept 30 days', () async {

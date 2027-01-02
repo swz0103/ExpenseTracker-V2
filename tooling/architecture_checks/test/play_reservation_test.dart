@@ -73,4 +73,75 @@ void main() {
       expect(release, contains(words));
     }
   });
+
+  /// The permissions [flavor]'s own manifest asks for; none without one.
+  Set<String> asked(String flavor) {
+    final manifest = File(
+      p.join(
+        root,
+        'apps/expense_tracker/android/app/src',
+        flavor,
+        'AndroidManifest.xml',
+      ),
+    );
+    if (!manifest.existsSync()) return const {};
+    return {
+      for (final m in RegExp(
+        r'<uses-permission[^>]*android:name="([^"]+)"',
+      ).allMatches(manifest.readAsStringSync()))
+        m[1]!,
+    };
+  }
+
+  test('installing updates and opening after one are the sideloaded app\'s '
+      'alone: the play flavor asks for neither', () {
+    const own = {
+      'android.permission.REQUEST_INSTALL_PACKAGES',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    };
+    expect(asked('sideload'), own);
+    expect(asked('main'), isNotEmpty);
+    expect(asked('main').intersection(own), isEmpty);
+    expect(asked('play'), isEmpty);
+    // A library could still bring one: the bundle itself is read as well.
+    final workflow = read('.github/workflows/android.yml');
+    for (final permission in own) {
+      expect(
+        workflow,
+        contains(
+          "if grep -aq '${permission.split('.').last}' "
+          r'"$manifest"; then',
+        ),
+      );
+    }
+  });
+
+  test('being allowed over other apps serves only to open this one after an '
+      'update: nothing is ever drawn over another', () {
+    final sources =
+        Directory(p.join(root, 'apps/expense_tracker/android/app/src'))
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.kt') || f.path.endsWith('.java'));
+    // Every kind of window that lies over others, and what adds one.
+    final drawn = RegExp(
+      r'TYPE_(APPLICATION_OVERLAY|ACCESSIBILITY_OVERLAY|SYSTEM_\w+|PHONE|'
+      r'PRIORITY_PHONE|TOAST)\b|WINDOW_SERVICE|WindowManager::class|'
+      r'\bwindowManager\b',
+    );
+    final users = <String>{};
+    for (final file in sources) {
+      final text = file.readAsStringSync();
+      expect(
+        drawn.allMatches(text).map((m) => m[0]),
+        isEmpty,
+        reason: file.path,
+      );
+      if (text.contains('canDrawOverlays') ||
+          text.contains('MANAGE_OVERLAY_PERMISSION')) {
+        users.add(p.basename(file.path));
+      }
+    }
+    expect(users, {'AfterUpdate.kt'});
+  });
 }

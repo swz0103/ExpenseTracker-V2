@@ -169,6 +169,16 @@ jobs:
           # it for main.
           cp build/app/outputs/flutter-apk/app-sideload-release.apk \
             "$RUNNER_TEMP/ExpenseTracker.apk"
+          # What R8 renamed the Android side's classes to, kept with the
+          # symbols. A failure is logged by its type, so those keep theirs
+          # (proguard-rules.pro).
+          mapping=build/app/outputs/mapping/sideloadRelease/mapping.txt
+          cp "$mapping" "$RUNNER_TEMP/symbols/"
+          failure='io.github.swz0103.expensetracker.DriveUploader$NotAllowed'
+          if ! grep -qF "$failure -> $failure:" "$mapping"; then
+            echo "::error::R8 renamed the failures the error log names by type."
+            exit 1
+          fi
           # The download's size, in the run's summary: docs/release.md
           # states it, and a jump shows here first.
           size=$(stat -c %s "$RUNNER_TEMP/ExpenseTracker.apk")
@@ -295,8 +305,9 @@ jobs:
           done < <(find "$libs" -name '*.so')
           exit "$bad"
       - name: Keep the debug symbols
-        # Turns a crash's stack trace from this build back into names
-        # (flutter symbolize). v7.0.2.
+        # Turns a crash's stack trace from this build back into names:
+        # flutter symbolize for Dart, retrace with mapping.txt for the
+        # Android side. v7.0.2.
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: symbols-${{ env.SOURCE_SHA }}
@@ -413,6 +424,10 @@ jobs:
             }
             if grep -aq 'REQUEST_INSTALL_PACKAGES' "$manifest"; then
               echo "::error::$manifest asks for REQUEST_INSTALL_PACKAGES: Google Play rejects an app that installs packages itself."
+              exit 1
+            fi
+            if grep -aq 'SYSTEM_ALERT_WINDOW' "$manifest"; then
+              echo "::error::$manifest asks for SYSTEM_ALERT_WINDOW: only the sideload app opens itself after an update."
               exit 1
             fi
           done

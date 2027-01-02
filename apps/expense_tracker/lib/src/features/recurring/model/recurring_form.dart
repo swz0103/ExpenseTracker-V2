@@ -174,12 +174,18 @@ final class RecurringForm {
   }
 
   /// Paid on day [day] of the month: the start moves to the first such
-  /// day on or after it (a 31st waits for a month that has one).
+  /// day on or after it (a 31st waits for a month that has one). One of
+  /// every few months keeps the months it was kept with: moved from 10
+  /// January to the 5th, every third month, it stays January's and
+  /// April's, not February's.
   void setDayOfMonth(int day) {
     this.day = day;
     _yearDay = day;
     _dayChosen = true;
-    for (var k = 0; k < 12; k++) {
+    final apart = old?.unit == RepeatUnit.month && old?.every == every
+        ? every
+        : 1;
+    for (var k = 0; k < 12 * apart; k += apart) {
       final month = monthStart(start, k);
       final candidate = DateTime.utc(month.year, month.month, day);
       if (candidate.month != month.month) continue;
@@ -267,6 +273,9 @@ final class RecurringForm {
     firstDue: old?.firstDue,
     // Worked out from its bookings, never chosen here.
     movedBack: old?.movedBack,
+    // As is its schedule before a change, by the save.
+    earlierDays: old?.earlierDays ?? const {},
+    scheduledFrom: old?.scheduledFrom,
   );
 
   /// How often it comes, such as 每月 5 日.

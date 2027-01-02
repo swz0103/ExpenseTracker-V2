@@ -95,15 +95,16 @@ final class InvestmentsPageBook {
 
   /// Whether what [code] moved on the latest day is known: not before a
   /// close of it came, nor when its close is of an earlier day or was
-  /// typed by hand.
+  /// typed by hand, nor on a day no exchange told it.
   bool moveKnown(String code) =>
       reads.hasQuote(code) &&
+      reads.moveTold(code) &&
       reads.olderClose(code) == null &&
       reads.typedOn(code) == null;
 
   /// How far a share of [held] moved today, with its arrow ([arrow]), none
   /// when it did not move; the day of its close when that is an earlier
-  /// one, and 「—」 while none came.
+  /// one, and 「—」 while none came or its move is not told.
   String move(Holding held) => switch (held.move) {
     _ when reads.olderClose(held.code) != null => _closeDay(held.code),
     _ when !moveKnown(held.code) => '—',
@@ -118,7 +119,8 @@ final class InvestmentsPageBook {
     if (reads.typedOn(held.code) case final day?) {
       return InvestWords.typedOn(formatMd(day));
     }
-    if (!moveKnown(held.code)) return InvestWords.noClose;
+    if (!reads.hasQuote(held.code)) return InvestWords.noClose;
+    if (!moveKnown(held.code)) return ListWords.notCounted;
     final size = priceMove(held.move);
     if (view.amountsHidden) return ListWords.moved(size);
     return switch (held.move) {

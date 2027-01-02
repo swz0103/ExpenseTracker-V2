@@ -85,6 +85,10 @@ extension ComposerPickers on ComposerState {
     if (value == null) return;
     update(() {
       form.setAmount(value);
+      // It takes the place of what the keypad under the form had typed,
+      // and of what that was refused for.
+      typing.keys = null;
+      shownProblem = null;
     });
   }
 

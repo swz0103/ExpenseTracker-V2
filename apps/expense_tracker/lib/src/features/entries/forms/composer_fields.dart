@@ -9,7 +9,7 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 
 import '../model/compose_form.dart';
-import '../../../core/ledger/ledger.dart' show AccountKind, LoanPrepay;
+import '../../../core/ledger/ledger.dart' show LoanPrepay;
 import '../../../core/messages/validation_messages.dart';
 
 import 'package:ledger_loans/ledger_loans.dart' show prepayName;
@@ -84,18 +84,11 @@ extension ComposerFields on ComposerState {
   );
 
   /// The accounts to pay from or into, one row that slides sideways
-  /// (記一筆, 2026-12-20): the last used first, the entry's own picked.
-  /// Loans and what others owe are left to 轉帳 and 代墊.
+  /// (記一筆, 2026-12-20): the last used first, the entry's own picked
+  /// and in sight ([Picks.accountChoices]).
   Widget _accountRow() {
     final label = form.mode == ComposeMode.income ? '收款帳戶' : '付款帳戶';
-    final used = composerLedger.entryQueryService.lastUsedOn;
-    final far = DateTime.utc(0);
-    final accounts = [
-      for (final a in composerLedger.accounts.open)
-        if (a.id == form.account ||
-            (a.kind != AccountKind.loan && a.kind != AccountKind.receivable))
-          a,
-    ]..sort((a, b) => (used[b.id] ?? far).compareTo(used[a.id] ?? far));
+    final accounts = form.accountChoices(own: form.account);
     return _spaced(
       WordRow([
         for (final a in accounts)
@@ -107,7 +100,7 @@ extension ComposerFields on ComposerState {
             picked: a.id == form.account,
             spoken: '$label：${a.name}',
           ),
-      ]),
+      ], picked: accounts.indexWhere((a) => a.id == form.account)),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:core/foundation_values.dart' show YearMonth;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_accounts/model.dart' show Category;
 import 'package:ledger_budgets/src/feature/budget_editor.dart';
 import 'package:ledger_entries/model/budget.dart';
 
@@ -175,6 +176,66 @@ void main() {
     await tester.tap(find.text('儲存'));
     await tester.pumpAndSettle();
     expect(book.outside, {'交通'});
+  });
+
+  testWidgets('a category left out and then archived can still be counted '
+      'again', (tester) async {
+    final book = FakeBook(
+      entries: [
+        spend('a', 1000),
+        spend('b', 200, category: '旅遊'),
+      ],
+      budgets: const [Budget(allSpending, 50000)],
+      categories: [
+        Category('飲食', 'food', 0xFF5C9A83),
+        Category('旅遊', 'travel', 0xFF4A7FB5, archived: true),
+        // Archived and counted: nothing to take back.
+        Category('舊的', 'other', 0xFF888888, archived: true),
+      ],
+      outside: {'旅遊'},
+    );
+    await _open(tester, book, book.budgetFor(allSpending));
+    Future<void> openPicker() async {
+      await tester.tap(find.text('不算進去的分類'));
+      await tester.pumpAndSettle();
+    }
+
+    await openPicker();
+    expect(find.text('已封存'), findsOneWidget);
+    expect(find.bySemanticsLabel('舊的'), findsNothing);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('旅遊')),
+      isSemantics(isSelected: true),
+    );
+    await tester.tap(find.bySemanticsLabel('旅遊'));
+    await tester.pump();
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(find.text('全部都算'), findsOneWidget);
+    // Not saved yet: opened again, it is there to be left out after all.
+    await openPicker();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('旅遊')),
+      isSemantics(isSelected: false),
+    );
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('儲存'));
+    await tester.pumpAndSettle();
+    expect(book.outside, isEmpty);
+  });
+
+  testWidgets('with none of them archived the picker has no such part', (
+    tester,
+  ) async {
+    final book = FakeBook(
+      budgets: const [Budget(allSpending, 50000)],
+      outside: {'交通'},
+    );
+    await _open(tester, book, book.budgetFor(allSpending));
+    await tester.tap(find.text('不算進去的分類'));
+    await tester.pumpAndSettle();
+    expect(find.text('已封存'), findsNothing);
   });
 
   testWidgets("a category's limit has nothing to leave out", (tester) async {

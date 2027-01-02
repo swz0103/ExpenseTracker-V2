@@ -34,7 +34,8 @@ final class GoalOverdue extends GoalStanding {
   final int left;
 }
 
-/// As much as the plan had by the end of last month, or more.
+/// As much as the plan had by the end of last month, or more; or set only
+/// last month, which is not judged by itself ([GoalPlan.isJudged]).
 final class GoalOnTrack extends GoalStanding {
   const GoalOnTrack();
 }
@@ -72,7 +73,7 @@ final class GoalMark {
   /// the start.
   final DateTime? reachedOn;
 
-  /// Not held, and its month is over.
+  /// Not held, its month over, and the goal judged ([GoalPlan.isJudged]).
   final bool late;
 }
 
@@ -204,6 +205,12 @@ final class GoalPlan {
     return goal.opening + (target - goal.opening) * over ~/ months;
   }
 
+  /// Whether what the plan had is held against it: once a whole month
+  /// beside the one it was set in is over, or its last is. Only the month
+  /// it was set in is kept, not the day, and one set on the 31st would be
+  /// a whole month behind on the 1st.
+  bool get isJudged => since.monthsUntil(now) > 1 || monthsLeft == 0;
+
   late final GoalStanding standing = _standing();
 
   GoalStanding _standing() {
@@ -212,7 +219,9 @@ final class GoalPlan {
     final planned = plannedBy(now.previous);
     if (planned == null) return const GoalOpenEnded();
     if (monthsLeft == 0) return GoalOverdue(left);
-    return saved < planned ? GoalBehind(planned - saved) : const GoalOnTrack();
+    return isJudged && saved < planned
+        ? GoalBehind(planned - saved)
+        : const GoalOnTrack();
   }
 
   /// The day it came to its target, ended since or not; null when it does
@@ -235,7 +244,11 @@ final class GoalPlan {
       planned: planned,
       reached: reached,
       reachedOn: reached ? _heldSince(level) : null,
-      late: !reached && planned != null && planned.monthsUntil(now) > 0,
+      late:
+          !reached &&
+          isJudged &&
+          planned != null &&
+          planned.monthsUntil(now) > 0,
     );
   }
 

@@ -247,6 +247,13 @@ final class MarketDataRepository implements MarketDataReader {
   double? latestMoveOf(String code) =>
       olderQuote(code) == null ? moveOf(code) : null;
 
+  /// How many days before the latest day [code]'s kept close is of; null
+  /// when it is of that day ([olderQuote]).
+  int? daysBehind(String code) => switch ((olderQuote(code), _quotedOn)) {
+    (final day?, final latest?) => latest.difference(day).inDays,
+    _ => null,
+  };
+
   /// The day of [code]'s kept close: the latest day when not known apart.
   DateTime? quoteDayOf(String code) => _quoteDays[code] ?? _quotedOn;
 

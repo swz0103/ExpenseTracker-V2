@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'arrival_order.dart';
 
 /// What the screens and queries may ask of the savings goals.
 abstract interface class GoalReader {
@@ -12,9 +13,12 @@ abstract interface class GoalReader {
 /// The savings goals of the book. The commands that write use it; the
 /// screens see a [GoalReader].
 final class GoalRepository implements GoalReader {
-  GoalRepository([Iterable<Goal> goals = const []]) : _items = [...goals];
+  GoalRepository([Iterable<Goal> goals = const []])
+    : _items = [...goals],
+      _order = ArrivalOrder(goals.map((g) => g.id));
 
   final List<Goal> _items;
+  final ArrivalOrder _order;
 
   @override
   List<Goal> get all => List.unmodifiable(_items);
@@ -28,28 +32,35 @@ final class GoalRepository implements GoalReader {
     final at = _items.indexWhere((g) => g.id == goal.id);
     if (at < 0) {
       _items.add(goal);
+      _order.came(goal.id);
     } else {
       _items[at] = goal;
     }
   }
 
-  /// Puts [goal] back at [index] (or last, when the list is shorter now).
-  void putAt(int index, Goal goal) =>
-      _items.insert(index.clamp(0, _items.length), goal);
-
-  /// Takes the goal [id] away; where it stood, null when there is none.
-  int? remove(String id) {
-    final at = _items.indexWhere((g) => g.id == id);
-    if (at < 0) return null;
-    _items.removeAt(at);
-    return at;
+  /// Puts back [goal], taken away before, where it stood; false, changing
+  /// nothing, when the book holds its id again.
+  bool putBack(Goal goal) {
+    if (byId(goal.id) != null) return false;
+    _order.back(goal.id);
+    _items
+      ..add(goal)
+      ..sort((a, b) => _order.compare(a.id, b.id));
+    return true;
   }
 
-  /// Takes the goals of [goals], as when the book is read again.
-  void replaceWith(Iterable<Goal> goals) {
-    final copy = [...goals];
+  /// Takes the goal [id] away and returns it; null when there is none.
+  Goal? remove(String id) {
+    final at = _items.indexWhere((g) => g.id == id);
+    return at < 0 ? null : _items.removeAt(at);
+  }
+
+  /// Takes the goals of [read], as when the book is read again.
+  void replaceWith(GoalRepository read) {
+    final items = [...read._items];
     _items
       ..clear()
-      ..addAll(copy);
+      ..addAll(items);
+    _order.replaceWith(read._order);
   }
 }

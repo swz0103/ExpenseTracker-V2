@@ -24,7 +24,8 @@ final class _Stream {
 ///
 /// Reads files with a table of lines (to PDF 1.4) and with one packed in a
 /// stream, the small objects packed together (since 1.5), and throws a
-/// [FormatException] for a file written some other way.
+/// [FormatException] for a file written some other way, and for one that
+/// takes more than its [work].
 final class PdfFile {
   /// Opens [bytes], with [password] where they are locked: a
   /// [WrongPassword] when that does not.
@@ -42,6 +43,9 @@ final class PdfFile {
 
   final Uint8List bytes;
   final Inflate _inflate;
+
+  /// What reading it, and then drawing its pages, may still take.
+  final work = PdfWork();
   final _places = <int, int>{};
 
   /// Of an object packed with others, the stream that holds it and its
@@ -54,18 +58,31 @@ final class PdfFile {
   final _trailer = <String, Object?>{};
   PdfLock? _lock;
 
+  /// Whether its password opened it: one that is not locked needs none, and
+  /// reads with any.
+  bool get unlocked => _lock != null;
+
   /// How far from the end the last table's place is written.
   static const _tail = 1024;
 
-  /// The most pages a file may have, and the most tables: one that names
-  /// its own again would never end.
+  /// The most pages a file may have, and the most tables.
   static const _most = 200;
+
+  /// What noting where an object is takes, and what opening a stream does
+  /// over its bytes.
+  static const _noting = 32;
+  static const _opening = 500;
+
+  /// What each byte of a stream takes to open, unpack and keep.
+  static const _unpacking = 4;
 
   void _readTables() {
     final end = String.fromCharCodes(bytes, max(0, bytes.length - _tail));
     final last = RegExp(r'startxref\s+(\d+)').allMatches(end).lastOrNull;
     Object? from = int.tryParse(last?[1] ?? '');
-    for (var i = 0; from is int && i < _most; i++) {
+    final read = <int>{};
+    // One that names itself as the one before would never end.
+    while (from is int && read.length < _most && read.add(from)) {
       from = _readTable(from);
     }
     if (_places.isEmpty && _packed.isEmpty) {
@@ -77,7 +94,7 @@ final class PdfFile {
   /// later one told of; where the table before it is, if any.
   Object? _readTable(int from) {
     if (!_within(from)) throw const FormatException('a PDF cut short');
-    final values = PdfValues(bytes, from);
+    final values = PdfValues(bytes, at: from, work: work);
     switch (values.value()) {
       case PdfWord(word: 'xref'):
         return _readLines(values);
@@ -158,6 +175,7 @@ final class PdfFile {
   /// Takes what a table says of the object [number], unless a later table
   /// has told of it.
   void _noted(int number, void Function() take) {
+    work.spend(_noting);
     if (!_places.containsKey(number) && !_packed.containsKey(number)) take();
   }
 
@@ -176,7 +194,7 @@ final class PdfFile {
 
   /// The object written at [place], known as [of].
   Object? _objectAt(int place, PdfRef? of) {
-    final values = PdfValues(bytes, place);
+    final values = PdfValues(bytes, at: place, work: work);
     // Its number, its edition and `obj`.
     for (var i = 0; i < 3; i++) {
       values.value();
@@ -197,13 +215,13 @@ final class PdfFile {
   Object? _unpackedAt(int holder, int turn) {
     // One packed in another would never end.
     final place = _places[holder];
-    if (place == null || !_within(place)) return null;
+    if (place == null || !_within(place) || turn < 0) return null;
     final (held, starts) = _unpacked[holder] ??= _startsIn(
       _objectAt(place, PdfRef(holder, 0)),
     );
     final start = starts.elementAtOrNull(turn);
     if (start == null || start >= held.length) return null;
-    return PdfValues(held, start).value();
+    return PdfValues(held, at: start, work: work).value();
   }
 
   /// What the stream [holder] holds, and where each object of it starts:
@@ -215,12 +233,12 @@ final class PdfFile {
     if (count is! int || first is! int || first < 0) {
       return (held, const []);
     }
-    final values = PdfValues(held);
+    final values = PdfValues(held, work: work);
     final starts = <int>[];
     for (var i = 0; i < count && !values.atEnd; i++) {
       values.value();
       final start = values.value();
-      if (start is! int || start < 0) break;
+      if (start is! int || start < 0 || start > held.length) break;
       starts.add(first + start);
     }
     return (held, starts);
@@ -246,12 +264,27 @@ final class PdfFile {
     return stream is _Stream ? _contentOf(stream) : Uint8List(0);
   }
 
-  Uint8List _contentOf(_Stream stream) {
-    final _Stream(:about, :from, :of) = stream;
-    final length = follow(about['Length']);
-    if (length is! int || length < 0 || from + length > bytes.length) {
+  /// How many streams are being opened, each to tell how long the one
+  /// before it is.
+  var _deep = 0;
+
+  /// How long [stream] is as the file has it.
+  int _lengthOf(_Stream stream) {
+    // Told in a stream that is told in this one again would never end.
+    if (_deep > 4) throw const FormatException('a PDF of circles');
+    _deep++;
+    final length = follow(stream.about['Length']);
+    _deep--;
+    if (length is! int || length < 0 || length > bytes.length - stream.from) {
       throw const FormatException('a PDF stream past its end');
     }
+    return length;
+  }
+
+  Uint8List _contentOf(_Stream stream) {
+    final _Stream(:about, :from, :of) = stream;
+    final length = _lengthOf(stream);
+    work.spend(_opening + length * _unpacking);
     final raw = Uint8List.sublistView(bytes, from, from + length);
     var held = of == null ? raw : _lock?.open(raw, of) ?? raw;
     final filters = switch (follow(about['Filter'])) {
@@ -271,6 +304,7 @@ final class PdfFile {
         PdfName(name: 'ASCII85Decode') => fromAscii85(held),
         _ => throw const FormatException('a PDF stream packed another way'),
       };
+      work.spend(_opening + held.length * _unpacking);
     }
     return held;
   }

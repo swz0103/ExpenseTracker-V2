@@ -57,7 +57,7 @@
 | 工作 | 做什麼 |
 | --- | --- |
 | `build` | 只有讀取權限，看不到簽章 Secrets。建置側載版 APK，沒有正式簽章；檢查 16 KB 分頁對齊；在模擬器上安裝、打開、切到背景再打開（`.github/scripts/launch-check.sh`），閃退就不發布 |
-| `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES`、沒有自我更新的程式碼 |
+| `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES` 與 `SYSTEM_ALERT_WINDOW`、沒有自我更新的程式碼 |
 | `sign` | 只在驗證過的 main 執行，不取出程式碼。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
 | `publish` | 唯一能寫 release 的工作，只取出 `.github/scripts` 的發布腳本，不建置 |
 
@@ -69,7 +69,7 @@ main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，�
 - 先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人會看到缺安裝檔的 release。
 - 同一個版號只發布一次：重跑時已經公開而且有 APK 的就不動；上次失敗留下的草稿會標好、公開。
 - GitHub 上保留最近 5 個 release（`publish` 最後一步的 `KEEP`），更早的刪掉；標籤打了就不移動，也都保留。
-- 每次建置把 APK 大小寫進工作流程的摘要（約 31 MB），除錯符號另存成 artifact `symbols-<commit>`，保留 90 天。
+- 每次建置把 APK 大小寫進工作流程的摘要（約 31 MB），除錯符號與 R8 的 `mapping.txt` 另存成 artifact `symbols-<commit>`，保留 90 天。
 
 ### 版本號（versionCode）
 
@@ -136,15 +136,33 @@ apksigner verify --verbose --print-certs app.apk   # 13 以上是新憑證，12 
 
 ## Google 的開發者驗證
 
-Google 從 2027 年起，在通過認證的 Android 手機上只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)）。各地上路的時間以 Google 公告為準；已經裝好的 App 照常能用。
+Google 在通過認證、Android 8 以上的手機上，只讓「開發者已登記」的 App 直接安裝與更新，不從 Google Play 下載的也算（[說明](https://developer.android.com/developer-verification)、[常見問題](https://developer.android.com/developer-verification/guides/faq)）。已經裝好的 App 照常能用，但沒登記就不能直接更新。
 
-**現在沒有登記。** 沒登記時手機上會怎樣：App 更新失敗時說「還沒向 Google 登記」，帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
+| 什麼時候 | 哪裡 |
+| --- | --- |
+| 2026 年 9 月 30 日起 | 巴西、印尼、新加坡、泰國，從參與的商店安裝 |
+| 2027 年 1 月起 | 全球，先從 Google Play、三星、小米、OPPO、vivo、榮耀與傳音的商店開始 |
+| 2027 年 3 月 1 日（Google 的目標日） | 全球，其他所有安裝來源，這個 App 從 GitHub 安裝也算（[時程](https://developer.android.com/developer-verification/guides/distributor-resources)） |
 
-要登記時（只有持有正式金鑰的人做得到）：
+Google 沒有另外公布台灣的日期，以全球的時程準備。
 
-1. 開**完整散布**的帳號：一次 25 美元，要驗證身分。免費的[有限散布](https://developer.android.com/developer-verification/guides/limited-distribution)不能用：它只收從來沒在 Android 上出現過的套件名，而這個 App 早就發布過。
-2. 到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 填套件名 `io.github.swz0103.expensetracker` 與正式簽章的 SHA-256。
-3. 照畫面指示，把 Google 給的內容包進一個 APK，用正式金鑰簽好上傳，證明金鑰是自己的。
+**現在沒有登記。** 沒登記時手機上會怎樣：App 更新失敗，Android 16.1 起說「還沒向 Google 登記」，更早的版本只說得出「手機的防護功能擋下了更新」；帳本不受影響。要繼續更新，在手機的開發人員選項打開進階安裝流程（要重新開機、確認身分，並等一天），或從電腦用 `adb install -r` 安裝。
+
+### 登記的步驟
+
+只有持有正式金鑰的人做得到，要趕在 2027 年 3 月 1 日之前做完。審查要多久 Google 沒有保證，越早開始越好。
+
+1. 準備：政府核發的身分證件、地址證明、收得到驗證碼的私人電子郵件與電話（Google 用來聯絡，不公開），以及 25 美元的刷卡費用。
+2. 到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 開**完整散布**的帳號，照畫面驗證身分、電子郵件與電話，付一次性的 25 美元。
+3. 在 Packages 頁登記套件名 `io.github.swz0103.expensetracker`。
+4. 加上正式簽章憑證的 SHA-256：`apksigner verify --print-certs` 對已發布的 APK 印出來的那一個。
+5. 證明金鑰是自己的：把畫面上給的那段文字存成 APK 裡的 `assets/adi-registration.properties`，用正式金鑰簽好，上傳到同一頁。
+6. 等狀態變成 Registered（Google 會寄信），再用一支沒有接電腦的手機，從 App 內更新一次確認。
+
+- 免費的[有限散布](https://developer.android.com/developer-verification/guides/limited-distribution)不能用：它只收從來沒在 Android 上出現過的套件名，而這個 App 早就發布過。
+- 同一個套件名用不同金鑰簽過時，安裝數過半的金鑰優先；沒有過半的，由安裝數 50 以上的登記；都不到 50 時，先登記的人拿到。這也是早點登記的理由。
+- 第 5 步的 APK 只上傳給 Google，不要發布到 GitHub Releases。
+- 之後[換金鑰](#換金鑰)時，新金鑰的 SHA-256 也要用同樣的步驟加進去，加好再發布用新金鑰簽的版本。
 
 ## Google Cloud 的設定
 
@@ -201,7 +219,7 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 
 | Play 的資料類型 | 是什麼 | 收集 | 分享 | 必要或選用 | 理由 |
 | --- | --- | --- | --- | --- | --- |
-| 財務資訊 › 其他財務資訊 | 持股的股票代號 | 是 | 是（證交所、櫃買中心） | 選用 | 走勢圖是使用者自己打開的，但某一檔抓不到收盤價時 App 會自動送出那一檔的代號，所以保守申報為分享 |
+| 財務資訊 › 其他財務資訊 | 持股的股票代號 | 是 | 是（證交所、櫃買中心） | 選用 | 走勢圖是使用者自己打開的，但清單還沒有當天的收盤價時，App 會自動送出那幾檔的代號去查，所以保守申報為分享 |
 | 裝置或其他 ID | 雲端硬碟備份檔屬性裡的帳本識別碼與歷史代碼 | 是 | 否 | 選用 | App 產生的隨機值，存在使用者自己的雲端硬碟，用來分辨備份屬於哪本帳本 |
 
 用途都是「App 功能」。不申報的與理由：

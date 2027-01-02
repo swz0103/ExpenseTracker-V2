@@ -30,6 +30,15 @@ class ScanFaultTest {
     }
 
     @Test
+    fun aFailureIsToldByItsOwnNameAlone() {
+        assertEquals("FileNotFoundException", ScanFault.typeOf(java.io.FileNotFoundException("/data/x")))
+        assertEquals("CopyMissing", ScanFault.typeOf(BackupPlan.CopyMissing()))
+        // One thrown where it is written has no name: "…ScanFaultTest$aFailure…$1".
+        assertEquals("", ScanFault.typeOf(object : Exception("x") {}))
+        assertEquals("COPY_MISSING", OffMain.kindOf(BackupPlan.CopyMissing()))
+    }
+
+    @Test
     fun aDownloadThatEndedSaysWhy() {
         assertEquals("INSUFFICIENT_STORAGE", ScanFault.install(InstallState.STATE_FAILED, 46003))
         assertEquals("INSTALL_FAILED", ScanFault.install(InstallState.STATE_FAILED, 0))

@@ -125,6 +125,19 @@ void main() {
     expect(waiting(), ['d']);
   });
 
+  test("an e-invoice in a mail that may not be the ministry's does not stand "
+      'for one that is', () {
+    final at = day(2026, 12, 5);
+    intake
+      ..take(ledger, [invoiced('a', at, unverified: true)])
+      ..take(ledger, [invoiced('b', at, unverified: true)]);
+    expect(waiting(), ['a']);
+    intake.take(ledger, [invoiced('c', at)]);
+    expect(waiting(), unorderedEquals(['a', 'c']));
+    intake.take(ledger, [invoiced('d', at, unverified: true)]);
+    expect(waiting(), unorderedEquals(['a', 'c']));
+  });
+
   test('those following it are told when it is turned on or off', () {
     var told = 0;
     void heard() => told++;

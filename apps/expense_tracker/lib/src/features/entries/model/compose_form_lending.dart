@@ -98,11 +98,9 @@ extension Lending on ComposeForm {
   /// person pays stays what it was in their currency, and is worked out
   /// again in the new account's.
   void receiveInto(String id) {
-    final owed = lendingBack ? paidBack : null;
+    final owed = lendingBack && id != account ? paidBack : 0;
     pickAccount(id);
-    home = null;
-    received = null;
-    if (owed != null && owed > 0) _payBack(owed);
+    if (owed > 0) _payBack(owed);
   }
 
   /// The ids of the entries the form was opened from: one, or all those
@@ -172,7 +170,7 @@ extension Lending on ComposeForm {
     parts = null;
     installments = 0;
     final main = ledger.accounts.main;
-    if (main.isNotEmpty) account = main;
+    if (main.isNotEmpty) moveAccount(() => account = main);
     final known = {for (final a in people) a.id};
     if (!known.contains(to)) to = people.isEmpty ? '' : people.first.id;
   }

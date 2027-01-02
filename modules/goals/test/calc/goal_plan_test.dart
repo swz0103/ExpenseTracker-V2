@@ -119,6 +119,29 @@ void main() {
       expect(plan.standing, isA<GoalOnTrack>());
     });
 
+    test('the month it was set in is not held against it by itself: it may '
+        'have been set on the last day', () {
+      final goal = goalOf(target: 120000, since: (2026, 12), due: (2027, 11));
+      GoalPlan on(DateTime today) => GoalPlan(goal, today);
+      expect(on(day(2026, 12, 31)).standing, isA<GoalOnTrack>());
+      expect(on(day(2027, 1, 1)).standing, isA<GoalOnTrack>());
+      expect(on(day(2027, 1, 31)).standing, isA<GoalOnTrack>());
+      // What a month needs is worked out as before: 120,000 over eleven.
+      expect(on(day(2027, 1, 1)).monthly, 10910);
+      // With a whole month over, both count.
+      expect(
+        on(day(2027, 2, 1)).standing,
+        isA<GoalBehind>().having((s) => s.by, 'by', 20000),
+      );
+    });
+
+    test('a goal for the month it was set in alone is overdue after it', () {
+      final goal = goalOf(target: 1000, since: (2026, 11), due: (2026, 11));
+      final plan = GoalPlan(goal, today);
+      expect(plan.standing, isA<GoalOverdue>());
+      expect(plan.marks.every((m) => m.late), isTrue);
+    });
+
     test('once its month is over, the rest is overdue', () {
       final plan = GoalPlan(
         goalOf(
@@ -140,15 +163,15 @@ void main() {
         goalOf(
           target: 40000,
           opening: 20000,
-          since: (2026, 11),
-          due: (2027, 2),
+          since: (2026, 10),
+          due: (2027, 1),
         ),
         today,
       );
-      expect(plan.plannedBy(YearMonth(2026, 11)), 25000);
-      expect(plan.plannedBy(YearMonth(2026, 10)), 20000);
+      expect(plan.plannedBy(YearMonth(2026, 10)), 25000);
+      expect(plan.plannedBy(YearMonth(2026, 9)), 20000);
       expect(plan.plannedBy(YearMonth(2027, 9)), 40000);
-      expect(plan.standing, isA<GoalBehind>().having((s) => s.by, 'by', 5000));
+      expect(plan.standing, isA<GoalBehind>().having((s) => s.by, 'by', 10000));
     });
 
     test('reached on the day it came to its target, and ended on its day', () {
@@ -288,6 +311,15 @@ void main() {
         today,
       );
       expect([for (final m in plan.marks) m.late], [true, false, false, false]);
+    });
+
+    test('the mark of the month it was set in is late a month on', () {
+      final goal = goalOf(target: 80000, since: (2026, 12), due: (2027, 3));
+      List<bool> lateOn(DateTime today) => [
+        for (final m in GoalPlan(goal, today).marks) m.late,
+      ];
+      expect(lateOn(day(2027, 1, 1)), [false, false, false, false]);
+      expect(lateOn(day(2027, 2, 1)), [true, true, false, false]);
     });
 
     test('no month planned with none due', () {

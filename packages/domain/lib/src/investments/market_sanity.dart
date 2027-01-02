@@ -25,9 +25,9 @@ bool doubtfulMove({required double? kept, required double fetched}) {
 /// is too old to hold the holdings at.
 const doubtfulMoveKeptDays = 30;
 
-/// How far apart, as a share of the first, two fetches in a row may be
-/// and still agree: a tenth, a day's limit on TWSE. A figure
-/// doubted once and found again within it is the market's, not a slip.
+/// How far apart, as a share of the first, the figures of two days may be
+/// and still agree: a tenth, a day's limit on TWSE. A figure doubted one
+/// day and found again within it on another is the market's, not a slip.
 const agreeingFetchesBand = 0.1;
 
 /// Whether [fetched] is taken in place of [kept]: it is a
@@ -38,14 +38,18 @@ const agreeingFetchesBand = 0.1;
 /// multiplied its shares by [reshapedBy], [kept] divided by it: a close
 /// far from that, such as one garbled after a split, is doubted all the
 /// same. The reasons: [kept] is more than
-/// [doubtfulMoveKeptDays] older ([keptDaysAgo]), or the fetch before was
-/// doubted at a figure [fetched] agrees with ([doubtedBefore], within
-/// [agreeingFetchesBand]). A figure that is no price is never taken.
+/// [doubtfulMoveKeptDays] older ([keptDaysAgo]), or a figure of another
+/// day than [on], the day [fetched] is of, was doubted and [fetched]
+/// agrees with it ([doubtedBefore], within [agreeingFetchesBand]). A
+/// second look at the same day is no reason: a list is read many times,
+/// often the very same copy, and a slip in it would vouch for itself. A
+/// figure that is no price is never taken.
 bool takesFetched({
   required double? kept,
   required double fetched,
   int? keptDaysAgo,
-  double? doubtedBefore,
+  DoubtedFigure? doubtedBefore,
+  DateTime? on,
   double? reshapedBy,
 }) {
   if (!fetched.isFinite || fetched <= 0) return false;
@@ -58,10 +62,12 @@ bool takesFetched({
       : kept;
   if (!doubtfulMove(kept: expected, fetched: fetched)) return true;
   if (keptDaysAgo != null && keptDaysAgo > doubtfulMoveKeptDays) return true;
-  if (doubtedBefore == null || !doubtedBefore.isFinite || doubtedBefore <= 0) {
+  if (doubtedBefore == null || on == null || doubtedBefore.day == on) {
     return false;
   }
-  return (fetched - doubtedBefore).abs() <= doubtedBefore * agreeingFetchesBand;
+  final figure = doubtedBefore.figure;
+  if (!figure.isFinite || figure <= 0) return false;
+  return (fetched - figure).abs() <= figure * agreeingFetchesBand;
 }
 
 /// A close or rate fetched and doubted, with the day it was of:

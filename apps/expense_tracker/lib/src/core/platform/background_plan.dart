@@ -29,10 +29,14 @@ typedef PhoneHanded = ({
 });
 
 /// What the background jobs are handed of the settings: whether to look
-/// for a newer version, Drive and the phone's folder (plain here, sealed
-/// in the file).
+/// for a newer version, the build passed over and until when they are put
+/// off, whether the app opens itself after one, Drive and the phone's
+/// folder (plain here, sealed in the file).
 typedef BackgroundChoices = ({
   bool updateChecks,
+  int? updateSkipped,
+  DateTime? updateLaterUntil,
+  bool? updateOpens,
   DriveHanded? drive,
   PhoneHanded? phone,
 });
@@ -94,6 +98,9 @@ final class BackgroundPlan {
     final text = jsonEncode(
       plan(
         updateChecks: choices.updateChecks,
+        updateSkipped: choices.updateSkipped,
+        updateLaterUntil: choices.updateLaterUntil,
+        updateOpens: choices.updateOpens,
         drive: choices.drive,
         phone: phone == null || sealedFolder == null
             ? null
@@ -113,15 +120,21 @@ final class BackgroundPlan {
   }
 
   /// What the background jobs are handed ([AppFiles.background]); the
-  /// keys `BackupWorker.kt` and `UpdateWorker.kt` read.
+  /// keys `BackupWorker.kt`, `UpdateWorker.kt` and `AfterUpdate.kt` read.
   @visibleForTesting
   static Map<String, Object?> plan({
     required bool updateChecks,
+    required int? updateSkipped,
+    required DateTime? updateLaterUntil,
+    required bool? updateOpens,
     required DriveHanded? drive,
     required PhoneHanded? phone,
   }) => {
     'v': 1,
     'updateChecks': updateChecks,
+    'updateSkipped': updateSkipped,
+    'updateLaterUntil': updateLaterUntil?.millisecondsSinceEpoch,
+    'updateOpens': updateOpens,
     'drive': switch (drive) {
       null => null,
       final d => {

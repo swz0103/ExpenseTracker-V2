@@ -19,4 +19,10 @@ internal object SelfUpdate {
     fun start(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork("updates")
     }
+
+    /** Google Play says itself when it has updated the app. */
+    fun updated(@Suppress("UNUSED_PARAMETER") context: Context) = Unit
+
+    /** Nothing waits for the app to be on the screen. */
+    fun shown(@Suppress("UNUSED_PARAMETER") context: Context) = Unit
 }

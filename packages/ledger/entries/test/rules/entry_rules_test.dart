@@ -535,6 +535,26 @@ void main() {
         isA<RefundExceedsRemaining>().having((r) => r.left, 'left', 500),
       );
     });
+    test('the refund being changed is told what it may be at most, its own '
+        'amount counted, in the purchase\'s currency', () {
+      for (final currency in [homeCode, 'USD']) {
+        final issue = entryIssues(
+          _entry(type: EntryType.income, amount: 700, refundOf: 'x'),
+          EntryFacts(
+            account: AccountFacts(AccountKind.bank, currency: currency),
+            refunded: RefundFacts(
+              account: 'bank',
+              kind: AccountKind.bank,
+              currency: currency,
+              left: 500,
+              own: 100,
+            ),
+          ),
+        ).whereType<RefundExceedsRemaining>().single;
+        // 500 left + 100 it gave already.
+        expect((issue.left, issue.currency), (600, currency));
+      }
+    });
     test('the refund being changed counts its own amount as left', () {
       // 500 left + 100 it gave already = 600.
       expect(

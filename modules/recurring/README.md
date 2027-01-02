@@ -11,6 +11,7 @@
 ## 規則
 
 - 一期的狀態（已入帳、已略過、到期、未到、暫停）只在 `period_status.dart` 判斷。
+- 哪幾天到期只問 `Recurring.datesIn`：改過日子或週期的項目，改之前的日子記在 `earlierDays`，新的從 `scheduledFrom` 算起，所以過去的月份照舊。
 - 合計裡的外幣依今天的匯率換成新台幣；一年的折成每月用 `perMonth`。
 
 ## 不做什麼

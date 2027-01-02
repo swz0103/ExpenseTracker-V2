@@ -89,9 +89,16 @@ abstract final class LotteryWords {
   static const paperHead = '紙本發票';
   static const carrierHead = '載具發票';
   static const taxHead = '所得稅';
-  static const paper = '帶發票和身分證到超商、全聯、第一銀行或農漁會';
+  static const stampHead = '印花稅';
+  static const _bring = '帶發票和身分證到';
+  static const paper = '$_bring超商、全聯、第一銀行或農漁會';
+
+  /// With a prize no shop pays ([Prize.isPaidInShops]): the two banks that
+  /// pay every prize at every branch.
+  static const paperLarge = '$_bring第一銀行或彰化銀行，超商、全聯只兌五獎和六獎';
   static const carrier = '在「統一發票兌獎」App 設好帳戶，自動匯入';
   static const tax = '三獎以上會先扣 20%';
+  static const stamp = '五獎以上要付 0.4%，在「統一發票兌獎」App 設好帳戶就不用';
   static const cloudApart = '雲端專屬獎請到「統一發票兌獎」App 查';
 
   // The numbers.

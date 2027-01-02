@@ -118,6 +118,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.quotedOn,
     this.typedDays = const {},
     this.olderDays = const {},
+    this.untold = const {},
     this.quotes,
     ShortNamesKept? shortNames,
     this.prices,
@@ -152,6 +153,9 @@ final class FakeInvestments implements InvestmentsBook {
 
   /// The day of each close that is older than [quotedOn], by code.
   final Map<String, DateTime> olderDays;
+
+  /// The stocks no source told the latest day's move of.
+  final Set<String> untold;
 
   @override
   DateTime? olderClose(String code) => olderDays[code];
@@ -230,6 +234,17 @@ final class FakeInvestments implements InvestmentsBook {
 
   @override
   int get dayChange => holdings.fold(0, (sum, h) => sum + h.change);
+
+  @override
+  int get worthBeforeDay => worthBefore(
+    holdings.where((h) => !olderDays.containsKey(h.code) && moveTold(h.code)),
+  );
+
+  @override
+  bool moveTold(String code) => !untold.contains(code);
+
+  @override
+  int get lateCloses => olderDays.length;
 
   @override
   int get realizedGain => holdings.fold(0, (sum, h) => sum + h.realized);

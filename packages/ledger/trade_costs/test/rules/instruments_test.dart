@@ -29,6 +29,23 @@ void main() {
     }
   });
 
+  test('depositary receipts and ETNs are neither shares nor ETFs', () {
+    // 美德醫療-DR, 康師傅-DR; 富邦特選蘋果N, 富邦蘋果正二N.
+    for (final code in ['9103', '910322', '020000', '02001l.tw']) {
+      expect(
+        instrumentKindOf(code),
+        InstrumentKind.receiptOrNote,
+        reason: code,
+      );
+      expect(isEtf(code), isFalse, reason: code);
+    }
+    // Shares whose codes begin alike: 9110 is a receipt, 9904 is not; 91
+    // and 02 alone are no codes of theirs.
+    for (final code in ['9904', '9188A', '91', '0200', '912']) {
+      expect(instrumentKindOf(code), InstrumentKind.stock, reason: code);
+    }
+  });
+
   test('ETFs of every kind, bond ETFs included, are ETFs', () {
     expect(isEtf('0050'), isTrue);
     expect(isEtf('00679B'), isTrue);

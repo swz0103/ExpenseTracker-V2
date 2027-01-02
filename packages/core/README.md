@@ -26,7 +26,7 @@
 | `percent/percent.dart` | 百分比與比例，唯一的取位規則（半數遠離零）；超過與否用 `isOver` 比金額 |
 | `fx/dated_figures.dart` | 有日期的匯率與收盤價表：`DatedFigures.on` 是唯一的取日規則——當天的，否則之前最近一天的，否則今天的（`FoundOn` 標明是哪一種）；`MarketHistory` 放買入價、賣出價、收盤價三張表 |
 | `fx/conversion.dart` | 換算的唯一算式：`atHome`（外幣最小單位依牌價換成新台幣）、`valuationRate`（餘額用買入或賣出價）、`valueAtHome`、`convertThroughHome`（兩種外幣經新台幣互換）、`unitOf`；用哪一天的牌價由 `DatedFigures` 決定。`fixed_point.dart` 是它用的整數步（`scaledRate`） |
-| `app_core.dart` | `Clock`：唯一的「現在」，`today()` 是台灣的今天；測試用 `FixedClock` |
+| `app_core.dart` | `Clock`：唯一的「現在」，`today()` 是手機所在時區的今天，人在國外就跟著當地走；股市的日期一律用台北的，見 `infrastructure/market` 的 `marketDate`；測試用 `FixedClock` |
 | `time/time.dart` | 日期、年月、期間、週、營業日與 `Clock`（`time/` 底下各檔的總出口） |
 | `constants/category_colors.dart` | 新分類依序取的顏色（`categoryColorValues`、`nextCategoryColor`），App 的配色與帳本都從這裡讀 |
 | `constants/retention.dart` | 最近刪除保留幾天（`trashRetentionDays`，30 天） |

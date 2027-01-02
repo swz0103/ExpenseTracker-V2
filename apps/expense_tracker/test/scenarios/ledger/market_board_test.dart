@@ -54,7 +54,8 @@ Map<String, Object?> _row(String code, String last, String day) => {
 };
 
 /// TWSE's quote board, the second of the three layers of a close: asked
-/// only when the day lists have none or an old one.
+/// only when the day lists have none or one of an earlier session (when
+/// it is asked, and when not, through a day: `late_closes_test.dart`).
 void main() {
   late _Sources sources;
   late EncryptedDatabase store;
@@ -125,13 +126,18 @@ void main() {
 
   test('the day lists out of reach: a newer close from the board stands '
       'in for the one kept', () async {
+    // 11:00 in Taipei: the last session's close is on the list.
+    now = DateTime.utc(2026, 9, 30, 3);
     sources.daily =
         '[{"Date":"1150929","Code":"2330","ClosingPrice":"1,234.50"}]';
-    final data = await source();
-    expect(await data.refreshQuotes(['2330']), isTrue);
+    final before = await source();
+    expect(await before.refreshQuotes(['2330']), isTrue);
+    expect(sources.boardAsked, 0);
     sources.daily = null;
     sources.board = [_row('2330', '1,240.00', '20260930')];
-    now = now.add(const Duration(hours: 1));
+    // 16:00: the day's session is over.
+    now = now.add(const Duration(hours: 5));
+    final data = await source2(before);
     expect(await data.refreshQuotes(['2330']), isTrue);
     expect(price(data, '2330'), 1240);
     expect(data.exchangesUnreachable, isFalse);

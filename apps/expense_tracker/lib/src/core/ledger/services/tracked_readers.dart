@@ -238,6 +238,18 @@ final class TrackedCategoryReader implements CategoryReader {
     _cache.noteReads(_topics);
     return _inner.isNameFree(name, except: except);
   }
+
+  @override
+  String standing(String name) {
+    _cache.noteReads(_topics);
+    return _inner.standing(name);
+  }
+
+  @override
+  String Function() follow(String name) {
+    _cache.noteReads(_topics);
+    return _inner.follow(name);
+  }
 }
 
 /// A [HoldingReader] that tells [QueryCache] it was read.
@@ -372,6 +384,24 @@ final class TrackedHoldingReader implements HoldingReader {
   int get dayChange {
     _cache.noteReads(_topics);
     return _inner.dayChange;
+  }
+
+  @override
+  int get worthBeforeDay {
+    _cache.noteReads(_topics);
+    return _inner.worthBeforeDay;
+  }
+
+  @override
+  int get lateCloses {
+    _cache.noteReads(_topics);
+    return _inner.lateCloses;
+  }
+
+  @override
+  bool moveTold(String code) {
+    _cache.noteReads(_topics);
+    return _inner.moveTold(code);
   }
 
   @override

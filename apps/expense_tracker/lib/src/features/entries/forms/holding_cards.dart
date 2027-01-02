@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:ledger_investments/ledger_investments.dart' show shortNameOf;
 import 'package:design/sizes.dart';
@@ -13,6 +11,8 @@ import 'package:design/theme.dart';
 import 'package:design/design_system.dart';
 import 'package:design/shape.dart';
 import 'package:design/spacing.dart';
+
+import 'compose_chips.dart' show PickedInSight;
 
 // The holdings a trade on the entry form is of, to choose from: a row of
 // pills, and the page of them all.
@@ -40,32 +40,23 @@ class HoldingCodeRow extends StatefulWidget {
 }
 
 class _HoldingCodeRowState extends State<HoldingCodeRow> {
-  final _scroll = ScrollController();
-  final _chosen = GlobalKey();
+  final _sight = PickedInSight();
 
   @override
   void initState() {
     super.initState();
-    _bringIn();
+    _sight.bringIn();
   }
 
   @override
   void didUpdateWidget(HoldingCodeRow old) {
     super.didUpdateWidget(old);
-    if (widget.picked != old.picked) _bringIn();
+    if (widget.picked != old.picked) _sight.bringIn();
   }
-
-  /// Slides the row, and only the row, until the one picked is in the
-  /// middle of it, or as near as the row goes.
-  void _bringIn() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final pill = _chosen.currentContext?.findRenderObject();
-    if (!mounted || pill == null || !_scroll.hasClients) return;
-    unawaited(_scroll.position.ensureVisible(pill, alignment: 0.5));
-  });
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _sight.dispose();
     super.dispose();
   }
 
@@ -79,7 +70,7 @@ class _HoldingCodeRowState extends State<HoldingCodeRow> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              controller: _scroll,
+              controller: _sight.scroll,
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
@@ -93,7 +84,7 @@ class _HoldingCodeRowState extends State<HoldingCodeRow> {
                   for (final h in holdings) ...[
                     const SizedBox(width: Space.s2),
                     HoldingCodePill(
-                      key: h.code == code ? _chosen : null,
+                      key: h.code == code ? _sight.chosen : null,
                       code: h.code,
                       name: shortHoldingName(h),
                       picked: h.code == code,

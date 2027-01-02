@@ -72,6 +72,26 @@ void main() {
     expect(book.moveKnown('9999'), isFalse);
   });
 
+  test('on the day a stock goes without its dividend, its move is not told '
+      'rather than none', () {
+    final book = pageBook(
+      FakeInvestments(
+        quoted: const {'2330', '2317'},
+        quotedOn: DateTime.utc(2026, 12, 10),
+        untold: const {'2330'},
+      ),
+    );
+    Holding of(String code) =>
+        Holding(code, code, shares: 1000, price: 2110, cost: 1, change: 0);
+    expect(book.moveKnown('2330'), isFalse);
+    expect(book.move(of('2330')), '—');
+    expect(book.spokenMove(of('2330')), '當日不計漲跌');
+    // One that did not move is still said not to have.
+    expect(book.moveKnown('2317'), isTrue);
+    expect(book.move(of('2317')), '0.00');
+    expect(book.spokenMove(of('2317')), '沒有漲跌');
+  });
+
   test('the dividends that came this year and this month', () {
     final book = pageBook(
       FakeInvestments(

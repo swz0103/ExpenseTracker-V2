@@ -1,16 +1,19 @@
 import 'package:core/fx/dated_figures.dart' show FoundOn;
+import 'package:core/time/utc_days.dart';
 import 'package:ledger_entries/rules.dart' show RecordIssue, recurringIssues;
 
 import '../cache/topic.dart';
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/account_repository.dart';
+import '../repositories/category_repository.dart';
 import '../repositories/recurring_repository.dart';
 import '../services/entry_validator.dart';
 import '../services/recurring_service.dart';
 import 'command_context.dart';
 import 'command_exceptions.dart';
 import 'entry_commands.dart';
+import 'schedule_change.dart';
 import 'undo.dart';
 
 /// Writes the recurring items and books what falls due.
@@ -19,6 +22,7 @@ final class RecurringCommands {
     required this._context,
     required RecurringRepository recurringRepository,
     required this._accounts,
+    required this._categories,
     required this._recurringService,
     required this._entryCommands,
     required EntryValidator entryValidator,
@@ -28,6 +32,7 @@ final class RecurringCommands {
   final CommandContext _context;
   final RecurringRepository _recurring;
   final AccountReader _accounts;
+  final CategoryReader _categories;
   final RecurringService _recurringService;
   final EntryCommands _entryCommands;
   final EntryValidator _validator;
@@ -145,7 +150,9 @@ final class RecurringCommands {
   /// listed ([AutoBooking.held]) for the person to confirm first,
   /// through [bookDays]; and a day it cannot book by itself, such as one
   /// in another currency with no rate for that day or into an
-  /// account since closed, waits, listed with why.
+  /// account since closed, waits, listed with why. So is a single day of
+  /// before the item's schedule changed ([Recurring.earlierDays]), which
+  /// it may have been paid for another way since ([_withWaiting]).
   ///
   /// First each day of an active item found entered by hand up to today
   /// ([RecurringService.enteredByHand]) is linked to the item, so the
@@ -191,18 +198,22 @@ final class RecurringCommands {
     }
     final booked = <Entry>[];
     final held = <HeldBooking>[];
-    for (final item in _recurring.all) {
-      if (!item.auto || !item.active) continue;
+    for (final kept in _recurring.all.toList()) {
+      if (!kept.auto || !kept.active) continue;
       final days = _recurringService.unpostedDates(
-        item,
+        kept,
         from: DateTime.utc(1),
         to: _context.today,
       );
       if (days.isEmpty) continue;
+      final item = _withWaiting(kept);
       final day = days.first;
       final closed = _closed(item);
       final refusal = closed ? null : refusalOf(item, day: day);
-      if (days.length > 1 || closed || refusal != null) {
+      if (days.length > 1 ||
+          item.earlierDays.contains(day) ||
+          closed ||
+          refusal != null) {
         held.add(
           HeldBooking(
             item,
@@ -233,6 +244,34 @@ final class RecurringCommands {
     return AutoBooking(booked.length, held);
   }
 
+  /// [item], a day of it waiting, with every day come so far kept as an
+  /// earlier one when it has a booking that settles none of its days: one
+  /// too many, or one of a schedule it had before, changed by a version
+  /// that kept no earlier days and passed the days it then lost over in
+  /// silence. Whether such a booking paid the day waiting cannot be told,
+  /// so the person is asked this once; the days after are booked as
+  /// usual.
+  Recurring _withWaiting(Recurring item) {
+    final known = item.scheduledFrom;
+    final odd = _recurringService
+        .unmatched(item)
+        .any((e) => known == null || !e.date.isBefore(known));
+    if (!odd) return item;
+    final today = _context.today;
+    final first = _recurringService.firstOpenMonth(item);
+    saveRecurring(
+      item.copyWith(
+        earlierDays: {
+          for (final month in monthStarts(first, today))
+            for (final d in item.datesIn(month.year, month.month))
+              if (!d.isAfter(today)) d,
+        },
+        scheduledFrom: today,
+      ),
+    );
+    return _recurring.byId(item.id)!;
+  }
+
   /// Whether [item]'s account is closed (archived): nothing is booked
   /// into it by itself.
   bool _closed(Recurring item) =>
@@ -253,8 +292,13 @@ final class RecurringCommands {
   }
 
   /// Puts [item] in place of the one with the same id, or adds it; one
-  /// the ledger's write rules refuse throws a [RecordRefused].
+  /// the ledger's write rules refuse throws a [RecordRefused]. One booked
+  /// or let go before, whose schedule changed, keeps the days it had
+  /// until now ([changeSchedule]).
   void saveRecurring(Recurring item) {
+    final issues = _issuesOf(item);
+    if (issues.isNotEmpty) throw RecordRefused(issues);
+    item = _rescheduled(item);
     // A day let go that the item, as changed, no longer falls on is
     // forgotten: it would hide a day it falls on later.
     final kept = {
@@ -264,12 +308,39 @@ final class RecurringCommands {
     if (kept.length != item.skipped.length) {
       item = item.copyWith(skipped: kept);
     }
-    final issues = _issuesOf(item);
-    if (issues.isNotEmpty) throw RecordRefused(issues);
     item = _pinned(item);
     _recurring.put(item);
     _context.changed(const {Topic.recurring});
     _context.keep(WriteBatch(recurring: [item]));
+  }
+
+  /// [item] after the days its schedule gave until now, when it differs
+  /// from the one kept ([changeSchedule]); as it is when it does not, or
+  /// when no day of it was booked or let go yet: then it is set up anew
+  /// ([_pinned]).
+  Recurring _rescheduled(Recurring item) {
+    final old = _recurring.byId(item.id);
+    if (old == null || !scheduleChanged(old, item)) return item;
+    final first = _recurringService.firstOpenMonth(old);
+    final done = {
+      ..._recurringService.settled(old).values,
+      ...old.skipped,
+      for (final e in _recurringService.enteredByHandUpTo(old, _context.today))
+        e.date,
+    };
+    final untouched =
+        old.scheduledFrom == null &&
+        old.openFrom == null &&
+        _recurringService.bookingsOf(old).isEmpty &&
+        done.every((d) => d.isBefore(first));
+    if (untouched) return item;
+    return changeSchedule(
+      old,
+      item,
+      today: _context.today,
+      first: first,
+      done: done,
+    );
   }
 
   /// Why the ledger's write rules would refuse [item], its amount in
@@ -319,7 +390,7 @@ final class RecurringCommands {
   /// - never booked and still without one, as an item kept before items
   ///   had a start or one an older app added: as first saved;
   /// - otherwise as it is: an item booked keeps the month its first
-  ///   booking gave it.
+  ///   booking gave it, one with earlier days theirs.
   Recurring _pinned(Recurring item) {
     final today = _context.today;
     final month = DateTime.utc(today.year, today.month);
@@ -331,6 +402,7 @@ final class RecurringCommands {
     }
     final first = item.firstDue;
     if (item.movedBack != null ||
+        item.scheduledFrom != null ||
         (first != null && !_rhythmChanged(old, item)) ||
         _recurringService.bookingsOf(item).isNotEmpty) {
       return item;
@@ -350,24 +422,22 @@ final class RecurringCommands {
   /// Whether [now] falls due on other days than [before]: its start, end,
   /// day or rhythm changed.
   static bool _rhythmChanged(Recurring before, Recurring now) =>
-      before.start != now.start ||
-      before.end != now.end ||
-      before.day != now.day ||
-      before.unit != now.unit ||
-      before.every != now.every;
+      before.end != now.end || scheduleChanged(before, now);
 
   /// Takes away the item [id]; what it booked stays. The [Undo] puts it
-  /// back where it stood. Null when there is none.
+  /// back where it stood, under its category as that is called then
+  /// ([CategoryReader.follow]). Null when there is none.
   Undo? removeRecurring(String id) {
-    final found = _recurring.remove(id);
-    if (found == null) return null;
-    final (index, removed) = found;
+    final removed = _recurring.remove(id);
+    if (removed == null) return null;
     _context.changed(const {Topic.recurring});
     _context.keep(WriteBatch(dropped: [(Collection.recurring, removed.id)]));
+    final under = _categories.follow(removed.category);
     return () {
-      _recurring.putAt(index, removed);
+      final back = removed.copyWith(category: under());
+      if (!_recurring.putBack(back)) return;
       _context.changed(const {Topic.recurring});
-      _context.keep(WriteBatch(recurring: [removed], putBack: true));
+      _context.keep(WriteBatch(recurring: [back], putBack: true));
     };
   }
 }

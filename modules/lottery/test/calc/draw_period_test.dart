@@ -1,4 +1,5 @@
-import 'package:core/foundation_values.dart' show YearMonth;
+import 'package:core/foundation_values.dart'
+    show BusinessDate, HolidayCalendar, YearMonth, taiwanHolidays;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_lottery/src/calc/draw_period.dart';
 
@@ -30,11 +31,11 @@ void main() {
       'for three months, as the ministry says of each', () {
     expect(autumn.drawnOn, day(2026, 11, 25));
     expect(autumn.claimFrom, day(2026, 12, 6));
-    expect(autumn.claimUntil, day(2027, 3, 5));
+    expect(autumn.claimUntil(taiwanHolidays), day(2027, 3, 5));
     final summer = DrawPeriod(YearMonth(2026, 7));
     expect(summer.drawnOn, day(2026, 9, 25));
     expect(summer.claimFrom, day(2026, 10, 6));
-    expect(summer.claimUntil, day(2027, 1, 5));
+    expect(summer.claimUntil(taiwanHolidays), day(2027, 1, 5));
   });
 
   test('the latest drawn turns over on the day of the draw', () {
@@ -46,10 +47,37 @@ void main() {
     expect(autumn.isDrawnBy(day(2026, 11, 25)), isTrue);
   });
 
+  test('a last day that is a day off moves on to the next working day, as '
+      'the ministry gives it for each period', () {
+    DateTime until(int year, int month) =>
+        DrawPeriod(YearMonth(year, month)).claimUntil(taiwanHolidays);
+    expect(until(2025, 11), day(2026, 5, 5));
+    // The 5th a Sunday, then a Saturday.
+    expect(until(2026, 1), day(2026, 7, 6));
+    expect(until(2026, 3), day(2026, 9, 7));
+    expect(until(2026, 5), day(2026, 11, 5));
+    // The first day stays the 6th, a day off or not.
+    expect(DrawPeriod(YearMonth(2026, 7)).claimFrom, day(2026, 10, 6));
+    expect(DrawPeriod(YearMonth(2026, 9)).claimFrom, day(2026, 12, 6));
+  });
+
+  test('a holiday learnt later moves it as well', () {
+    // 5 March 2027, a Friday, were it a day off.
+    final learnt = HolidayCalendar(
+      years: const {2027},
+      holidays: {BusinessDate(2027, 3, 5): '補假'},
+      workdays: const {},
+    );
+    expect(autumn.claimUntil(learnt), day(2027, 3, 8));
+    expect(autumn.claimDaysLeft(day(2027, 3, 8), learnt), 0);
+    expect(autumn.claimDaysLeft(day(2027, 3, 9), learnt), isNull);
+  });
+
   test('the days left to claim, its last day being none', () {
-    expect(autumn.claimDaysLeft(day(2026, 12, 22)), 73);
-    expect(autumn.claimDaysLeft(day(2027, 3, 5)), 0);
-    expect(autumn.claimDaysLeft(day(2027, 3, 6)), isNull);
+    int? left(DateTime today) => autumn.claimDaysLeft(today, taiwanHolidays);
+    expect(left(day(2026, 12, 22)), 73);
+    expect(left(day(2027, 3, 5)), 0);
+    expect(left(day(2027, 3, 6)), isNull);
   });
 
   test('a period reads back what it writes, and nothing else', () {

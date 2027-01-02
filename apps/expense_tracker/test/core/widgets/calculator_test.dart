@@ -322,6 +322,22 @@ void main() {
       await tester.pump();
     }
     expect(find.text('123+7'), findsOneWidget);
+    // 123+7−200 is no amount: Enter keeps it no more than 完成 does.
+    for (final key in [
+      LogicalKeyboardKey.numpadSubtract,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.enter,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+    expect(kept, isNull);
+    expect(problem(), '金額不能小於 0');
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    }
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(kept, 130);

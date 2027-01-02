@@ -61,32 +61,54 @@ final class FakeGmail implements MailPort {
   }
 }
 
+/// What Gmail writes over a mail of [domain] it found to be that domain's
+/// own; or what it [found] in place of that.
+Map<String, String> provenFrom(String domain, {String found = 'pass'}) => {
+  'name': 'Authentication-Results',
+  'value':
+      'mx.google.com;\r\n'
+      '       dkim=pass header.i=@$domain header.s=s1 header.b="Ab/1cDeF";\r\n'
+      '       spf=pass (google.com: domain of a@$domain designates 192.0.2.1 '
+      'as permitted sender) smtp.mailfrom=a@$domain;\r\n'
+      '       dmarc=$found (p=QUARANTINE sp=QUARANTINE dis=NONE) '
+      'header.from=$domain',
+};
+
 /// 國泰世華's daily mail as Gmail gives it: each of [bought], the minute
-/// and the sum of a purchase of 20 December 2026 on the card ending 1234.
+/// and the sum of a purchase of 20 December 2026 on the card ending 1234,
+/// at [shop] where it is named. Over it stands that it is the sender's own,
+/// or [over].
 Map<String, Object?> cathayMail(
   List<(String minute, int amount)> bought, {
   String from = 'a@cathaybk.com.tw',
   String subject = '國泰世華銀行消費彙整通知',
+  String shop = ' ',
+  List<Map<String, String>>? over,
 }) => {
   'internalDate': '${DateTime(2026, 12, 21, 15).millisecondsSinceEpoch}',
   'payload': {
     'mimeType': 'text/html',
     'headers': [
-      {'name': 'From', 'value': '某銀行 <$from>'},
+      ...over ?? [provenFrom(from.split('@').last)],
+      {'name': 'From', 'value': from.contains('<') ? from : '某銀行 <$from>'},
       {'name': 'Subject', 'value': subject},
     ],
-    'body': {'data': base64Url.encode(utf8.encode(_page(bought)))},
+    'body': {'data': base64Url.encode(utf8.encode(_page(bought, shop)))},
   },
 };
 
 /// The ministry's mail of 2 December 2026 as Gmail gives it, its file
 /// within: each of [bought], the number and the sum of an e-invoice of 5
-/// November 2026.
-Map<String, Object?> invoiceMail(List<(String number, int amount)> bought) => {
+/// November 2026. Over it stands that it is the ministry's own, or [over].
+Map<String, Object?> invoiceMail(
+  List<(String number, int amount)> bought, {
+  List<Map<String, String>>? over,
+}) => {
   'internalDate': '${DateTime(2026, 12, 2, 10).millisecondsSinceEpoch}',
   'payload': {
     'mimeType': 'multipart/mixed',
     'headers': [
+      ...over ?? [provenFrom('einvoice.nat.gov.tw')],
       {'name': 'From', 'value': 'einvoice@einvoice.nat.gov.tw'},
       {'name': 'Subject', 'value': '財政部 消費發票彙整通知'},
     ],
@@ -113,11 +135,16 @@ Map<String, Object?> invoiceMail(List<(String number, int amount)> bought) => {
 };
 
 /// 國泰世華's mail of 9 December 2026 as Gmail gives it, its [file] within.
-Map<String, Object?> billMail(List<int> file) => {
+/// Over it stands that it is the bank's own, or [over].
+Map<String, Object?> billMail(
+  List<int> file, {
+  List<Map<String, String>>? over,
+}) => {
   'internalDate': '${DateTime(2026, 12, 9, 11).millisecondsSinceEpoch}',
   'payload': {
     'mimeType': 'multipart/mixed',
     'headers': [
+      ...over ?? [provenFrom('pxbillrc01.cathaybk.com.tw')],
       {'name': 'From', 'value': 'service@pxbillrc01.cathaybk.com.tw'},
       {'name': 'Subject', 'value': '國泰世華銀行信用卡2026年12月電子帳單'},
     ],
@@ -138,11 +165,11 @@ final billFile = File('../../packages/domain/test/fixtures/bill.pdf')
     .readAsBytesSync();
 const billPassword = 'A123456789';
 
-String _page(List<(String minute, int amount)> bought) => [
+String _page(List<(String minute, int amount)> bought, String shop) => [
   '<tr><td>卡號後4碼：1234</td></tr>',
   for (final (minute, amount) in bought)
     '<tr><td>授權日期</td><td>授權時間</td></tr>'
         '<tr><td>2026/12/20</td><td>$minute</td></tr>'
         '<tr><td>消費金額</td><td>商店名稱</td><td>消費類別</td></tr>'
-        '<tr><td>NT\$$amount</td><td> </td><td>餐飲</td></tr>',
+        '<tr><td>NT\$$amount</td><td>$shop</td><td>餐飲</td></tr>',
 ].join();

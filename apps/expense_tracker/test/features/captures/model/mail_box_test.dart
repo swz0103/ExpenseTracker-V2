@@ -125,11 +125,34 @@ void main() {
         ],
       });
       expect(mail.id, 'm/1');
-      expect(mail.from, 'card@bank.example');
+      expect((mail.from, mail.verified), ('card@bank.example', false));
       expect(mail.subject, '消費通知');
       // The clock on the wall, in UTC as every day of the book is.
       expect(mail.at, DateTime.utc(2026, 12, 20, 10, 24));
       expect(mail.text, '金額 75 元');
+    });
+
+    test("is its sender's own when Gmail says so over it", () async {
+      for (final (results, verified) in [
+        (['mx.google.com; dmarc=pass header.from=bank.example'], true),
+        (
+          [
+            'mx.google.com; dmarc=fail header.from=bank.example',
+            'mx.google.com; dmarc=pass header.from=bank.example',
+          ],
+          false,
+        ),
+      ]) {
+        final mail = await open({
+          'mimeType': 'text/plain',
+          'headers': [
+            for (final result in results)
+              {'name': 'Authentication-Results', 'value': result},
+            {'name': 'From', 'value': '某銀行 <card@bank.example>'},
+          ],
+        });
+        expect(mail.verified, verified, reason: '$results');
+      }
     });
 
     test('the words of its page where it has no plain ones', () async {
@@ -253,6 +276,57 @@ void main() {
     });
   });
 
+  group('one mail that does not come', () {
+    final url = Uri.parse('https://gmail.googleapis.com/x');
+
+    test('is told apart from what stops them all', () async {
+      for (final (answer, problem) in <(Object, MailProblem)>[
+        (AnswerTooLarge(5, url), MailProblem.unreadable),
+        (refused(500), MailProblem.failed),
+        (refused(503), MailProblem.failed),
+        (refused(400), MailProblem.failed),
+        ((status: 200, body: '<html>'), MailProblem.failed),
+        ((status: 200, body: '[]'), MailProblem.failed),
+        (const FormatException('bytes'), MailProblem.failed),
+        (refused(404), MailProblem.gone),
+        (refused(410), MailProblem.gone),
+        (refused(403), MailProblem.refused),
+        (refused(429), MailProblem.refused),
+        (RedirectRefused(url), MailProblem.refused),
+        (const SocketException('x'), MailProblem.offline),
+        (TimeoutException('x'), MailProblem.offline),
+      ]) {
+        await expectLater(
+          over(_Gmail([answer])).open('m'),
+          fails(problem),
+          reason: '$answer',
+        );
+      }
+    });
+
+    test('nor does its file', () async {
+      for (final (answer, problem) in <(Object, MailProblem)>[
+        (AnswerTooLarge(5, url), MailProblem.unreadable),
+        (refused(500), MailProblem.failed),
+        (refused(404), MailProblem.gone),
+      ]) {
+        final mail = ok({
+          'internalDate': '1000',
+          'payload': {
+            'mimeType': 'application/pdf',
+            'filename': 'a.pdf',
+            'body': {'attachmentId': 'f'},
+          },
+        });
+        await expectLater(
+          over(_Gmail([mail, answer])).open('m', file: '.pdf'),
+          fails(problem),
+          reason: '$answer',
+        );
+      }
+    });
+  });
+
   group('access', () {
     test('asked for with Google\'s screens, and held', () async {
       final gmail = _Gmail([ok(const <String, Object?>{})]);
@@ -372,7 +446,11 @@ void main() {
 
     test('an answer too large, or sent elsewhere', () async {
       final url = Uri.parse('https://gmail.googleapis.com/x');
-      for (final error in [AnswerTooLarge(5, url), RedirectRefused(url)]) {
+      for (final error in [
+        AnswerTooLarge(5, url),
+        RedirectRefused(url),
+        const FormatException('bytes'),
+      ]) {
         expect(await problemOf(error), (
           MailProblem.refused,
           '${error.runtimeType}',

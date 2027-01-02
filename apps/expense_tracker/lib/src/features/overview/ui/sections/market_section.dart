@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:domain/investments.dart' show worthBefore;
 import 'package:flutter/material.dart';
 
 import '../../../../core/charts/bar_scale.dart';
@@ -8,6 +7,7 @@ import '../../../../core/charts/bar_scale.dart';
 import 'package:design/display/amount.dart';
 import 'package:design/glyphs.dart';
 import 'package:design/theme.dart';
+import 'package:design/words/words.dart';
 import 'package:design/design_system.dart';
 
 import '../../../../core/ledger/ledger.dart';
@@ -58,14 +58,11 @@ class _MarketSectionState extends State<MarketSection> {
     // Only the stocks still held: one sold out is no longer a holding.
     final held = ledger.holdings.held;
     if (held.isEmpty) return const [];
-    final change = ledger.holdings.dayChange;
-    final before = worthBefore(ledger.holdings.all);
+    final late = ledger.holdings.lateCloses;
     final largest = held.fold(0, (m, h) => max(m, h.change.abs()));
     final anyLoss = held.any((h) => h.change < 0);
     final code = _holding;
     final picked = code == null ? null : ledger.holding(code);
-    final tone = AppColors.ofMarket(change);
-    final hidden = ledger.amounts.hidden;
     return [
       SectionTitle(
         '投資行情',
@@ -81,33 +78,11 @@ class _MarketSectionState extends State<MarketSection> {
         // billions does not fit two to a row on a small phone even then.
         // [wordsWidth] keeps each width measured.
         fit: FigureCard.fitOf([
-          ledger.orDots(marketMove(change)),
+          ledger.orDots(marketMove(ledger.holdings.dayChange)),
           ledger.money(ledger.holdings.marketValue),
         ]),
         [
-          // Before any close there is no move to tell, not a move of zero.
-          if (ledger.marketData.quotedOn == null)
-            const FigureCard(
-              icon: Glyph.investment,
-              color: ToolColors.investments,
-              label: '當日損益',
-              value: '—',
-              sub: '尚無收盤價',
-            )
-          else
-            FigureCard(
-              icon: Glyph.investment,
-              color: ToolColors.investments,
-              label: '當日損益',
-              // Red is spending's colour too on this page: the arrow and
-              // 漲／跌 say it is the market's rise.
-              value: ledger.orDots(marketMove(change)),
-              spokenValue: ledger.spoken(change, sense: AmountSense.market),
-              // The dots hide which way the book moved: neither the colour
-              // nor the line under them tells it.
-              valueColor: hidden ? AppColors.ink : tone,
-              sub: marketDayMove(change, before, hidden: hidden),
-            ),
+          _dayCard(),
           FigureCard(
             icon: Glyph.briefcase,
             color: ToolColors.investments,
@@ -118,6 +93,14 @@ class _MarketSectionState extends State<MarketSection> {
           ),
         ],
       ),
+      if (late > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s2),
+          child: Text(
+            Words.closesLate(countOf(late, CountUnit.stocks)),
+            style: mutedSmall,
+          ),
+        ),
       const SizedBox(height: Space.s2),
       LayoutBuilder(
         builder: (context, box) => _moveRows(
@@ -130,6 +113,36 @@ class _MarketSectionState extends State<MarketSection> {
       ),
       if (picked != null) _pickedLine(picked),
     ];
+  }
+
+  /// 當日損益: how the stocks with a close of the latest day moved on it.
+  Widget _dayCard() {
+    final ledger = widget.ledger;
+    final quoted = ledger.marketData.quotedOn != null;
+    final change = ledger.holdings.dayChange;
+    final before = ledger.holdings.worthBeforeDay;
+    // Before any close there is no move to tell, not a move of zero; nor
+    // while no holding has a close of the day.
+    final known = quoted && before != 0;
+    final hidden = ledger.amounts.hidden;
+    return FigureCard(
+      icon: Glyph.investment,
+      color: ToolColors.investments,
+      label: '當日損益',
+      // Red is spending's colour too on this page: the arrow and
+      // 漲／跌 say it is the market's rise.
+      value: known ? ledger.orDots(marketMove(change)) : '—',
+      spokenValue: known
+          ? ledger.spoken(change, sense: AmountSense.market)
+          : null,
+      // The dots hide which way the book moved: neither the colour
+      // nor the line under them tells it.
+      valueColor: hidden || !known ? AppColors.ink : AppColors.ofMarket(change),
+      sub: switch (known) {
+        true => marketDayMove(change, before, hidden: hidden),
+        false => quoted ? null : '尚無收盤價',
+      },
+    );
   }
 
   /// The line under the rows for the holding picked: its value, and
@@ -227,10 +240,13 @@ class _MarketSectionState extends State<MarketSection> {
 
   /// Whether what [h] moved on the day over the rows is known: not before
   /// its first close, nor when its close is of an earlier day or was typed
-  /// by hand.
+  /// by hand, nor on a day no exchange told it
+  /// ([HoldingReader.moveTold]).
   bool _quoted(Holding h) {
     final market = widget.ledger.marketData;
-    return widget.ledger.holdings.hasQuote(h.code) &&
+    final holdings = widget.ledger.holdings;
+    return holdings.hasQuote(h.code) &&
+        holdings.moveTold(h.code) &&
         market.quotedOn != null &&
         market.olderQuote(h.code) == null &&
         !market.typedQuotes.contains(h.code);

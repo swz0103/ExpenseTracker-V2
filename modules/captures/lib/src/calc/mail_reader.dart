@@ -21,15 +21,11 @@ import 'mail.dart';
 typedef InvoiceNote = String Function(List<String> items, String number);
 
 /// What a mail is read with: what writes an e-invoice's note, what unpacks
-/// a bill's file and the password it opens with, the book, as a bill tells
-/// of a whole month and only what is not in it yet is asked about, and who
-/// is told how much of it that was.
+/// a bill's file and the password it opens with.
 typedef MailDesk = ({
   InvoiceNote noteOf,
   Inflate inflate,
   String? billPassword,
-  CapturesBook book,
-  void Function(BillFound found) onBill,
 });
 
 /// The mails that are read, each with how: a bank's is added once there is
@@ -105,8 +101,7 @@ enum MailReader {
   /// still be read, as the reading is turned on.
   final Duration before;
 
-  final List<Capture>? Function(MailReader reader, Mail mail, MailDesk desk)
-  _read;
+  final MailRead? Function(MailReader reader, Mail mail, MailDesk desk) _read;
 
   /// What finds these mails, those that came since [since], in Gmail's own
   /// search box: thrown away or not, as many a person does with them once
@@ -120,29 +115,48 @@ enum MailReader {
       (mail.from.endsWith('@$domain') || mail.from.endsWith('.$domain')) &&
       mail.subject.contains(subject);
 
-  /// The purchases [mail] tells of, each by the mail's id and its place in
-  /// it ([mailOf]), read with [desk]. One in words not known, such as a
-  /// refund, is not guessed at: its own words are kept ([Capture.text]) for
-  /// the person to read; and of a mail with none that is known, its
-  /// subject. Null when its file stayed shut: the password is not its.
-  List<Capture>? purchasesIn(Mail mail, MailDesk desk) {
+  /// What [mail] tells of, each purchase by the mail's id and its place in
+  /// it ([mailOf]), read with [desk]: work for a thread of its own. One in
+  /// words not known, such as a refund, is not guessed at: its own words
+  /// are kept ([Capture.text]) for the person to read; and of a mail with
+  /// none that is known, its subject ([unread]). Null when its file stayed
+  /// shut: the password is not its.
+  MailRead? read(Mail mail, MailDesk desk) {
     try {
-      return _read(this, mail, desk) ?? [_unread(mail, 0, mail.subject)];
+      return _read(this, mail, desk) ?? _Purchases(mail, [_subjectOf(mail)]);
     } on WrongPassword {
       // Told by the null: the person is asked for it again.
       return null;
     }
   }
 
-  List<Capture> _all(Mail mail, List<_Told> told) => [
-    for (final (i, one) in told.indexed)
+  /// The most purchases taken from one mail: more than the e-invoices of a
+  /// month, the most any of them has.
+  static const most = 500;
+
+  MailRead _all(Mail mail, List<_Told> told) => _Purchases(mail, [
+    for (final (i, one) in told.take(most).indexed)
       _purchase(mail, i, one) ?? _unread(mail, i, one.words),
+    ..._over(mail, told.length),
+  ]);
+
+  /// What stands for those of the [count] purchases of [mail] past [most],
+  /// for the person to look at there.
+  List<Capture> _over(Mail mail, int count) => [
+    if (count > most) _unread(mail, most, CaptureWords.mailOver(count - most)),
   ];
 
-  /// What stands for the mail [id], found and opened on [day], when it came
-  /// in a form no reader gets to: its subject, for the person to look for.
+  /// What stands for a [mail] that cannot be read: its subject, for the
+  /// person to look for.
+  Capture unread(Mail mail) =>
+      mail.verified ? _subjectOf(mail) : _subjectOf(mail).asUnverified();
+
+  /// What stands for the mail [id], looked for on [day], when it did not
+  /// come: nothing of it is known but what it was looked for by.
   Capture unreadable(String id, DateTime day) =>
-      _unread(Mail(id: id, from: '', at: day, subject: subject), 0, subject);
+      unread(Mail(id: id, from: '', at: day, subject: subject));
+
+  Capture _subjectOf(Mail mail) => _unread(mail, 0, mail.subject);
 
   /// The id of the mail a purchase's [source] is; null for one of another
   /// reader.
@@ -157,6 +171,13 @@ enum MailReader {
   Capture? _purchase(Mail mail, int place, _Told told) {
     final _Told(:amount, :at) = told;
     if (amount == null || at == null) return null;
+    if ([
+      told.shop,
+      told.kind,
+      ?told.invoice,
+    ].any((words) => words.length > mostSaid)) {
+      return null;
+    }
     final source = _source(mail, place);
     final read = Capture(
       id: source.id,
@@ -178,9 +199,77 @@ enum MailReader {
       amount: 0,
       at: mail.at,
       merchant: '',
-      text: text,
+      text: cutShort(text),
       sources: [source],
     );
+  }
+}
+
+/// What a mail was read as ([MailReader.read]), still to be held against the
+/// book.
+sealed class MailRead {
+  const MailRead(this._mail, {this.unlocked = false});
+
+  final Mail _mail;
+
+  /// Whether the password opened its file: it is the right one, then.
+  final bool unlocked;
+
+  /// The purchases to ask about in [book]: all of them, but of a bill,
+  /// which tells of a whole month, only what is not in it yet; how much of
+  /// it that was goes to [onBill]. Each says so when the mail may not be
+  /// its sender's ([Capture.unverified]).
+  List<Capture> newIn(
+    CapturesBook book, {
+    void Function(BillFound found)? onBill,
+  }) {
+    final all = _newIn(book, onBill);
+    return _mail.verified ? all : [for (final c in all) c.asUnverified()];
+  }
+
+  List<Capture> _newIn(
+    CapturesBook book,
+    void Function(BillFound found)? onBill,
+  );
+}
+
+final class _Purchases extends MailRead {
+  const _Purchases(super._mail, this._all, {super.unlocked});
+
+  final List<Capture> _all;
+
+  @override
+  List<Capture> _newIn(
+    CapturesBook book,
+    void Function(BillFound found)? onBill,
+  ) => _all;
+}
+
+final class _Billed extends MailRead {
+  const _Billed(super._mail, this._reader, this._bill, {super.unlocked});
+
+  final MailReader _reader;
+  final CardBill _bill;
+
+  @override
+  List<Capture> _newIn(
+    CapturesBook book,
+    void Function(BillFound found)? onBill,
+  ) {
+    final CardBill(:lines, :off) = _bill;
+    return [
+      ...newOn(
+        (
+          lines: lines.take(MailReader.most).toList(),
+          off: lines.length > MailReader.most ? null : off,
+        ),
+        book,
+        source: (place) => _reader._source(_mail, place),
+        sent: _mail.at,
+        found: onBill,
+      ),
+      ..._reader._over(_mail, lines.length),
+    ];
   }
 }
 
@@ -215,7 +304,7 @@ final _minute = RegExp(r'^(\d{1,2}):(\d{2})$');
 /// The purchases of 國泰世華's daily mail ([MailWords.cathaySubject]): each
 /// cell under the head of its column, so one more or in another order does
 /// not put a figure in another's place. Null for a mail with none.
-List<Capture>? _cathay(MailReader reader, Mail mail, MailDesk _) {
+MailRead? _cathay(MailReader reader, Mail mail, MailDesk _) {
   final told = <({String? digits, Map<String, String> cells})>[];
   String? digits;
   List<String>? heads;
@@ -273,7 +362,7 @@ DateTime? _when(String day, String minute) =>
 /// lines a carrier's file has: voided ones and those of nothing left out,
 /// and one that cannot be read told by its shop and number. Null for a
 /// file laid out some other way, or none.
-List<Capture>? _invoices(MailReader reader, Mail mail, MailDesk desk) {
+MailRead? _invoices(MailReader reader, Mail mail, MailDesk desk) {
   final text = utf8.decode(mail.file, allowMalformed: true);
   if (!text.contains(MailWords.invoiceHead)) return null;
   final (:invoices, :refused) = readInvoiceLines(text);
@@ -301,27 +390,23 @@ List<Capture>? _invoices(MailReader reader, Mail mail, MailDesk desk) {
 /// bought was given away.
 final _ofNothing = RegExp(r'^(?:[^|]*\|){7}\s*0+(?:\.0+)?\s*\|');
 
-/// What the bill sent along has that the book does not ([newOn]). Null for
-/// a file laid out some other way, or none.
-List<Capture>? _bill(MailReader reader, Mail mail, MailDesk desk) {
-  final CardBill? bill;
+/// The bill sent along, without the file; its subject alone for one laid
+/// out some other way, or none.
+MailRead _bill(MailReader reader, Mail mail, MailDesk desk) {
+  final alone = mail.withFile(const []);
+  var unlocked = false;
   try {
     final file = PdfFile(
       Uint8List.fromList(mail.file),
       inflate: desk.inflate,
       password: desk.billPassword,
     );
-    bill = billOn(linesOf(file), sent: mail.at);
+    unlocked = file.unlocked;
+    if (billOn(linesOf(file), sent: mail.at) case final bill?) {
+      return _Billed(alone, reader, bill, unlocked: unlocked);
+    }
   } on FormatException {
     // Told as one that could not be read, by its subject.
-    return null;
   }
-  if (bill == null) return null;
-  return newOn(
-    bill,
-    desk.book,
-    source: (place) => reader._source(mail, place),
-    sent: mail.at,
-    found: desk.onBill,
-  );
+  return _Purchases(alone, [reader._subjectOf(mail)], unlocked: unlocked);
 }

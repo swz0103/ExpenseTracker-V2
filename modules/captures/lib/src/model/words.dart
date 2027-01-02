@@ -29,11 +29,13 @@ abstract final class CaptureWords {
   // What waits.
   static const none = '都處理完了';
   static const like = '像是記過了';
+  static const notVerified = '未驗證';
   static String lastFour(String digits) => '末四碼 $digits';
   static const noCard = '沒寫哪張卡';
   static const unread = '讀不懂的';
   static const invoices = Words.eInvoices;
   static const noShop = '沒寫商家';
+  static String mailOver(int count) => '這封信還有 ${_entries(count)}沒列出';
 
   // What can be done with it.
   static String tick(String shop) => '選取 $shop';

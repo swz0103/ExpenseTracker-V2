@@ -25,12 +25,35 @@ final class PdfWord {
 /// A dictionary, by its keys' names.
 typedef PdfDict = Map<String, Object?>;
 
+/// What reading one file may take, all of it together: its parts can name
+/// one another as often as they like, so a small file could else keep the
+/// phone at it for good, or fill it.
+final class PdfWork {
+  PdfWork([this._left = most]);
+
+  /// In steps of about a byte read: half as much again as two hundred pages
+  /// full of a table take, and seconds of a phone's time.
+  static const most = 300 * 1000 * 1000;
+
+  int _left;
+
+  /// Takes [steps] off what is left; a [FormatException] when that is over.
+  void spend(int steps) {
+    if ((_left -= steps) < 0) {
+      throw const FormatException('a PDF of too much work');
+    }
+  }
+}
+
 /// Reads the values written in [bytes] from [at] on: numbers, strings (as
-/// their bytes), names, lists, dictionaries, references and words.
+/// their bytes), names, lists, dictionaries, references and words; what
+/// that takes comes off the file's `work`.
 final class PdfValues {
-  PdfValues(this.bytes, [this.at = 0]);
+  PdfValues(this.bytes, {this.at = 0, PdfWork? work})
+    : _work = work ?? PdfWork();
 
   final Uint8List bytes;
+  final PdfWork _work;
 
   /// Where the next value is read from.
   int at;
@@ -39,6 +62,10 @@ final class PdfValues {
   /// to go deeper is not a bill.
   static const deepest = 40;
   var _depth = 0;
+
+  /// What a value takes over its bytes: more in another, which is kept
+  /// until all of that is read.
+  int get _each => _depth == 0 ? 10 : 50;
 
   bool get atEnd {
     _skipBlank();
@@ -51,10 +78,14 @@ final class PdfValues {
     final first = _next();
     if (first is! int || first < 0) return first;
     final after = at;
-    final second = _next();
-    if (second is int && second >= 0) {
-      final third = _next();
-      if (third is PdfWord && third.word == 'R') return PdfRef(first, second);
+    // Looked at before they are read: a list read here and then once more,
+    // with such a list in it, and so on, is read twice as often each time.
+    if (!atEnd && _isDigit(bytes[at])) {
+      final second = _next();
+      if (second is int && !atEnd && bytes[at] == _refers) {
+        final third = _next();
+        if (third is PdfWord && third.word == 'R') return PdfRef(first, second);
+      }
     }
     at = after;
     return first;
@@ -62,7 +93,25 @@ final class PdfValues {
 
   Object? _next() {
     if (atEnd) return null;
+    final from = at;
     final c = bytes[at];
+    if (c == _less && at + 1 < bytes.length && bytes[at + 1] == _less) {
+      at += 2;
+      _work.spend(_each);
+      return _within(_dict);
+    }
+    if (c == _listOpen) {
+      at++;
+      _work.spend(_each);
+      return _within(_list);
+    }
+    final value = _single(c);
+    _work.spend(_each + at - from);
+    return value;
+  }
+
+  /// The value that starts with [c] and holds no others.
+  Object? _single(int c) {
     switch (c) {
       case _slash:
         at++;
@@ -70,15 +119,9 @@ final class PdfValues {
       case _textOpen:
         at++;
         return _string();
-      case _less when at + 1 < bytes.length && bytes[at + 1] == _less:
-        at += 2;
-        return _within(_dict);
       case _less:
         at++;
         return _hex();
-      case _listOpen:
-        at++;
-        return _within(_list);
     }
     if (_marks.contains(c)) {
       at++;
@@ -127,17 +170,22 @@ final class PdfValues {
   }
 
   Uint8List _hex() {
-    final digits = <int>[];
+    final out = BytesBuilder();
+    int? first;
     while (at < bytes.length) {
       final c = bytes[at++];
       if (c == _more) break;
       final digit = int.tryParse(String.fromCharCode(c), radix: 16);
-      if (digit != null) digits.add(digit);
+      if (digit == null) continue;
+      if (first == null) {
+        first = digit;
+      } else {
+        out.addByte(first * 16 + digit);
+        first = null;
+      }
     }
-    if (digits.length.isOdd) digits.add(0);
-    return Uint8List.fromList([
-      for (var i = 0; i < digits.length; i += 2) digits[i] * 16 + digits[i + 1],
-    ]);
+    if (first != null) out.addByte(first * 16);
+    return out.takeBytes();
   }
 
   Uint8List _string() {
@@ -187,6 +235,7 @@ final class PdfValues {
   }
 
   void _skipBlank() {
+    final from = at;
     while (at < bytes.length) {
       if (_blank.contains(bytes[at])) {
         at++;
@@ -197,12 +246,14 @@ final class PdfValues {
           at++;
         }
       } else {
-        return;
+        break;
       }
     }
+    if (at > from) _work.spend(at - from);
   }
 
   static bool _isOctal(int c) => c >= _zero && c < _zero + 8;
+  static bool _isDigit(int c) => c >= _zero && c < _zero + 10;
 
   static const _newLine = 0x0a;
   static const _return = 0x0d;
@@ -213,6 +264,7 @@ final class PdfValues {
   static const _zero = 0x30;
   static const _less = 0x3c;
   static const _more = 0x3e;
+  static const _refers = 0x52;
   static const _listOpen = 0x5b;
   static const _escape = 0x5c;
   static const _listClose = 0x5d;

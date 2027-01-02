@@ -394,8 +394,8 @@ void main() {
       expect(tsmc(data), 1234.5);
     });
 
-    test('a split of one for ten then a 5% fall is taken when fetched '
-        'again', () async {
+    test('a split of one for ten then a 5% fall is taken when the next '
+        'day\'s list agrees, not when the same list is read again', () async {
       final data = await source();
       await data.refreshQuotes(['2330', '0050']);
       // 1,234.50 / 10 x 0.95 = 117.2775: 1,234.50 / 117.28 = 10.5 times.
@@ -404,11 +404,38 @@ void main() {
       await data.refreshQuotes(['2330', '0050']);
       expect(data.doubtfulCloses, ['2330']);
       expect(tsmc(data), 1234.5);
-      // Fetched again, the same close (it agrees within a tenth): taken.
+      // The same list an hour later says nothing new: doubted still.
+      now = now.add(const Duration(hours: 1));
+      await data.refreshQuotes(['2330', '0050']);
+      expect(data.doubtfulCloses, ['2330']);
+      expect(tsmc(data), 1234.5);
+      // The next day's, 118.50, agrees within a tenth: taken.
+      daily = closes('1151001', '118.50');
+      now = now.add(const Duration(days: 1));
+      sourceClock.advance(const Duration(days: 1));
+      await data.refreshQuotes(['2330', '0050']);
+      expect(data.doubtfulCloses, isEmpty);
+      expect(tsmc(data), 118.5);
+    });
+
+    test('a close garbled in one day\'s list never stands for the next, '
+        'however often that list is read', () async {
+      final data = await source();
+      await data.refreshQuotes(['2330', '0050']);
+      // 9/30's list has 12.35 for 1,235.00, and is read for two days.
+      daily = closes('1150930', '12.35');
+      for (var read = 0; read < 4; read++) {
+        now = now.add(const Duration(hours: 12));
+        sourceClock.advance(const Duration(hours: 12));
+        await data.refreshQuotes(['2330', '0050']);
+        expect(data.doubtfulCloses, ['2330']);
+        expect(tsmc(data), 1234.5);
+      }
+      daily = closes('1151002', '1,240.00');
       now = now.add(const Duration(hours: 1));
       await data.refreshQuotes(['2330', '0050']);
       expect(data.doubtfulCloses, isEmpty);
-      expect(tsmc(data), 117.28);
+      expect(tsmc(data), 1240);
     });
 
     test('after a long gap the kept close gives way', () async {
@@ -445,7 +472,8 @@ void main() {
       expect(tsmc(data), 1240);
     });
 
-    test('a rate doubted once and found again is taken', () async {
+    test('a rate doubted once is taken when the next day\'s board agrees, '
+        'not when the same board is read again', () async {
       final data = await source();
       await data.refreshRates();
       // 31.835 to 3.18 (a tenth less a little): doubted.
@@ -454,8 +482,13 @@ void main() {
       expect(await data.refreshRates(), isFalse);
       expect(data.doubtfulRates, ['USD']);
       expect(data.market().rates['USD'], closeTo(31.835, 1e-9));
-      // Again at 3.18: agreed, taken.
+      // The same board an hour later: doubted still.
       now = now.add(const Duration(hours: 1));
+      expect(await data.refreshRates(), isFalse);
+      expect(data.doubtfulRates, ['USD']);
+      expect(data.market().rates['USD'], closeTo(31.835, 1e-9));
+      // The next day's, again at 3.18: agreed, taken.
+      now = now.add(const Duration(days: 1));
       expect(await data.refreshRates(), isTrue);
       expect(data.doubtfulRates, isEmpty);
       expect(data.market().rates['USD'], closeTo(3.18, 1e-9));

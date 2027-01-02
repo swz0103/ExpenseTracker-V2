@@ -29,6 +29,55 @@ void main() {
     );
   });
 
+  test('the undo puts it on the category as it is called now, or the one it '
+      'was merged into, unless that has a budget', () {
+    for (final (change, budgets) in <(void Function(Ledger), List<String>)>[
+      (
+        (l) => l.categoryCommands.updateCategory(
+          '交通',
+          l.category('交通').copyWith(name: '通勤'),
+        ),
+        ['飲食 5000', '通勤 2000', '#家用 800'],
+      ),
+      (
+        (l) {
+          l.categoryCommands.mergeCategory('交通', '旅行');
+          l.categoryCommands.updateCategory(
+            '旅行',
+            l.category('旅行').copyWith(name: '出門'),
+          );
+        },
+        ['飲食 5000', '出門 2000', '#家用 800'],
+      ),
+      (
+        (l) => l.categoryCommands.mergeCategory('交通', '飲食'),
+        ['飲食 5000', '#家用 800'],
+      ),
+      (
+        (l) => (l.categoryCommands.mergeCategory('交通', '旅行') as Merged).undo(),
+        ['飲食 5000', '交通 2000', '#家用 800'],
+      ),
+    ]) {
+      final l = ledgerOf(
+        today: day(2026, 10, 4),
+        categories: [
+          for (final name in ['飲食', '交通', '旅行']) Category(name, 'other', 1),
+        ],
+        budgets: const [
+          Budget('飲食', 5000),
+          Budget('交通', 2000),
+          Budget('#家用', 800),
+        ],
+      );
+      final undo = l.budgetCommands.removeBudget('交通')!;
+      change(l);
+      undo();
+      expect([
+        for (final b in l.budgets.all) '${b.category} ${b.limit}',
+      ], budgets);
+    }
+  });
+
   test('whether the whole budget counts 投資買進 stays until set again', () {
     final l = book();
     bool counted() => l.budgets.forCategory(allSpending).investing;

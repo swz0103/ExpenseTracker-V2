@@ -22,6 +22,10 @@ final class TaiwanRates {
   final BusinessDate from;
   final int stockTax;
   final int dayTradeTax;
+
+  /// What the law asks of every security that is neither a share nor a
+  /// right to one (證券交易稅條例第 2 條第 2 款): ETFs, depositary receipts
+  /// and ETNs.
   final int etfTax;
 
   /// Bond ETFs that follow an index are exempt from 2017 through 2036 by

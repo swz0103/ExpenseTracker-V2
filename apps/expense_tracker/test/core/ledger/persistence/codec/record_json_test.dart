@@ -1,7 +1,9 @@
 import 'package:core/foundation_values.dart' show BusinessDate;
 import 'package:domain/credit_cards.dart' show CardScheduleChange;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/category_refs.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.dart';
+import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/codec/same_values.dart';
 import 'package:expense_tracker/src/core/ledger/persistence/record_version.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -358,8 +360,142 @@ void main() {
     expect(again.datesIn(2026, 3), rent.datesIn(2026, 3));
   });
 
-  test('a transfer kept with no category reads under 轉帳; a '
-      'recurring item reads back with the day 恢復 brought back', () {
+  group('a category standing for 其他支出', () {
+    final renamed = Category(
+      '雜項',
+      'other',
+      1,
+      id: 'o',
+      standsFor: const ['其他支出'],
+    );
+    final refs = CategoryRefs([renamed, Category('飲食', 'food', 1, id: 'a')]);
+    Map<String, Object?> spending([Map<String, Object?> more = const {}]) => {
+      'id': 'e',
+      'date': '2026-09-04',
+      'type': 'expense',
+      'amount': 75,
+      'account': 'cash',
+      'category': '其他支出',
+      ...more,
+    };
+
+    test('keeps the name it stands for, a field only it has', () {
+      expect(categoryToJson(renamed)['standsFor'], ['其他支出']);
+      expect(categoryFromJson(categoryToJson(renamed)).standsFor, ['其他支出']);
+      final plain = categoryToJson(Category('飲食', 'food', 1));
+      expect(plain.containsKey('standsFor'), isFalse);
+      for (final odd in [
+        '其他支出',
+        [3],
+      ]) {
+        expect(
+          () =>
+              categoryFromJson({...categoryToJson(renamed), 'standsFor': odd}),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('shows what was booked under that name, and is its id from the next '
+        'change on', () {
+      final entry = entryFromJson(spending(), refs);
+      expect(entry.category, '雜項');
+      expect(entryToJson(entry, refs)['categoryId'], 'o');
+      final split = entryFromJson(
+        spending({
+          'category': '飲食',
+          'parts': [
+            {'name': '其他支出', 'amount': 25},
+            {'categoryId': 'a', 'amount': 50},
+          ],
+        }),
+        refs,
+      );
+      expect(split.parts, [('雜項', 25), ('飲食', 50)]);
+      final deleted = trashedFromJson({
+        'on': '2026-09-05',
+        'entry': spending(),
+      }, refs);
+      expect(deleted.entry.category, '雜項');
+      final item = recurringFromJson({
+        'id': 'r',
+        'name': '月費',
+        'amount': 9,
+        'day': 1,
+        'account': 'cash',
+        'category': '其他支出',
+      }, refs);
+      expect(item.category, '雜項');
+      expect(recurringToJson(item, refs)['categoryId'], 'o');
+    });
+
+    test('has the fees with no category of their own, which are kept with '
+        'none', () {
+      final transfer = entryFromJson({
+        ...spending(),
+        'type': 'transfer',
+        'to': 'bank',
+        'category': '轉帳',
+        'fee': 15,
+      }, refs);
+      expect(transfer.spendingParts, [('雜項', 15)]);
+      final kept = entryToJson(transfer, refs);
+      expect(kept.containsKey('feeAs'), isFalse);
+      expect(kept.containsKey('feeAsId'), isFalse);
+      expect(kept['category'], '轉帳');
+    });
+
+    test('has an adjustment of before its mark, still one', () {
+      final entry = entryFromJson(spending({'note': '對帳調整'}), refs);
+      expect((entry.category, entry.isReconciliation), ('雜項', true));
+      expect(entryToJson(entry, refs)['mark'], 'reconciliation');
+    });
+
+    test('is not what the person set a budget or a subcategory under', () {
+      final budget = budgetFromJson({'category': '其他支出', 'limit': 9}, refs);
+      expect(budget.category, '其他支出');
+      expect(budgetToJson(budget, refs)['category'], '其他支出');
+      final child = categoryFromJson({
+        'id': 'c',
+        'name': '早餐',
+        'icon': 'food',
+        'color': 1,
+        'parent': '其他支出',
+      }, refs);
+      expect(child.parent, '其他支出');
+      expect(categoryToJson(child, refs)['parent'], '其他支出');
+    });
+  });
+
+  test('an adjustment told by its shape is marked, any other record is as it '
+      'was', () {
+    final adjustment = {
+      'id': 'e',
+      'date': '2026-09-04',
+      'type': 'expense',
+      'amount': 75,
+      'account': 'cash',
+      'category': '其他支出',
+      'note': '對帳調整',
+      'mood': 'x',
+    };
+    final marked = {...adjustment, 'mark': 'reconciliation'};
+    expect(adjustmentMarked('entry', adjustment), marked);
+    expect(
+      adjustmentMarked('trash', {'on': '2026-09-05', 'entry': adjustment}),
+      {'on': '2026-09-05', 'entry': marked},
+    );
+    for (final entry in [
+      {...adjustment, 'note': '午餐'},
+      {...adjustment, 'mark': 'reward'},
+    ]) {
+      expect(adjustmentMarked('entry', entry), same(entry));
+    }
+    final item = {'id': 'r', 'category': '其他支出'};
+    expect(adjustmentMarked('recurring', item), same(item));
+  });
+
+  test('a transfer kept with no category reads under 轉帳', () {
     final kept = <String, Object?>{
       'id': 't',
       'date': '2026-10-01',
@@ -374,18 +510,6 @@ void main() {
     // Spending with no category, and a row already with one, as they are.
     final spend = {...kept, 'type': 'expense'};
     expect(identical(upgradeRecord('entry', spend), spend), isTrue);
-    final item = Recurring(
-      id: 'r',
-      name: 'r',
-      amount: 1,
-      day: 5,
-      account: 'bank',
-      category: '居家',
-      openFrom: DateTime.utc(2026, 6, 5),
-    );
-    final json = recurringToJson(item);
-    expect(json['openFrom'], '2026-06-05');
-    expect(recurringFromJson(json).openFrom, DateTime.utc(2026, 6, 5));
   });
 
   test('a record of the wrong shape is a format error', () {

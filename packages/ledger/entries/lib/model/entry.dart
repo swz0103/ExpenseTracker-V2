@@ -41,6 +41,17 @@ const interestCategory = '利息';
 /// cashback or money a reconcile found: [feeCategory]'s twin.
 const otherIncomeCategory = '其他收入';
 
+/// The names the app books under by itself, each with whether it is
+/// income's: what no one picked a category for. A book may call its own
+/// otherwise; a category that was called so stands for the name from then
+/// on (`Category.standsFor`), and what is booked goes under it
+/// ([Entry.filed]).
+const bookedNames = {
+  feeCategory: false,
+  otherIncomeCategory: true,
+  dividendCategory: true,
+};
+
 /// The note of a reconciliation adjustment (對帳調整), written when
 /// the balance the person counts differs from the book's.
 const reconcileNote = '對帳調整';
@@ -114,6 +125,7 @@ final class Entry {
     EntryMark? mark,
     List<String> settles = const [],
     String? feeAs,
+    String? feeFiled,
     int? loanPeriod,
   }) : _more = _More.of(
          holding: holding,
@@ -133,6 +145,7 @@ final class Entry {
          mark: mark,
          settles: settles,
          feeAs: feeAs,
+         feeFiled: feeFiled,
          loanPeriod: loanPeriod,
        );
 
@@ -226,6 +239,12 @@ final class Entry {
   /// transfer itself being the principal ([interestCategory]).
   String? get feeAs => _more?.feeAs;
 
+  /// For a transfer: the category its [fee] is spending under in the book
+  /// as it is now: [feeAs], else the one standing for [feeCategory] as
+  /// [filed] last put it there. Never kept with the entry: a book that
+  /// calls its 其他支出 otherwise has every such fee there, as of today.
+  String get feeUnder => feeAs ?? _more?.feeFiled ?? feeCategory;
+
   /// For a repayment into a loan: the period it pays, counted from 1, as
   /// the person said it; null when not said.
   int? get loanPeriod => _more?.loanPeriod;
@@ -241,8 +260,9 @@ final class Entry {
   /// hold: an expense under [feeCategory] or an income under
   /// [otherIncomeCategory], noted [reconcileNote], no refund, split or
   /// instalments. Those are not rewritten (no book step, nothing an older
-  /// app or a backup reads differently); an edit through the ledger marks
-  /// one ([EntryMark.reconciliation]), so its note is free from then on.
+  /// app or a backup reads differently) until their category changes,
+  /// renamed, merged or another: [withCategory] then marks them, as the
+  /// shape would no longer tell them.
   bool get isReconciliation => switch (mark) {
     EntryMark.reconciliation =>
       type == EntryType.expense || type == EntryType.income,
@@ -322,10 +342,10 @@ final class Entry {
   };
 
   /// [spending] by category: the parts of a split, a transfer's fee under
-  /// [feeCategory]; a refund's parts give back.
+  /// [feeUnder]; a refund's parts give back.
   List<(String, int)> get spendingParts {
     if (spending == 0) return const [];
-    if (type == EntryType.transfer) return [(feeAs ?? feeCategory, fee)];
+    if (type == EntryType.transfer) return [(feeUnder, fee)];
     if (_splitCounts) {
       return isRefund
           ? [for (final (name, value) in parts) (name, -value)]
@@ -360,6 +380,7 @@ final class Entry {
     Object? mark = _keep,
     bool? dayTrade,
     String? feeAs,
+    Object? feeFiled = _keep,
   }) => Entry(
     id: id ?? this.id,
     date: _date,
@@ -388,6 +409,7 @@ final class Entry {
     mark: _kept(mark, this.mark),
     settles: settles,
     feeAs: feeAs ?? this.feeAs,
+    feeFiled: _kept(feeFiled, _more?.feeFiled),
     loanPeriod: loanPeriod,
   );
 
@@ -452,6 +474,28 @@ final class Entry {
   /// This entry with its fee under [category].
   Entry _feeAs(String category) => _with(feeAs: category);
 
+  /// This entry with what it names of [bookedNames] under the category
+  /// [standing] gives for that name, the name itself when a category has
+  /// it or none stands for it: its category, its parts and its fee, and
+  /// where a fee with no category of its own goes ([feeUnder]). This
+  /// entry itself when that changes nothing.
+  Entry filed(String Function(String name) standing) {
+    var filed = this;
+    for (final name in bookedNames.keys) {
+      if (category != name &&
+          feeAs != name &&
+          !parts.any((part) => part.$1 == name)) {
+        continue;
+      }
+      final under = standing(name);
+      if (under != name) filed = filed.withCategory(under, from: name);
+    }
+    final plain = type == EntryType.transfer && fee > 0 && feeAs == null;
+    final under = plain ? standing(feeCategory) : feeCategory;
+    final kept = under == feeCategory ? null : under;
+    return kept == _more?.feeFiled ? filed : filed._with(feeFiled: kept);
+  }
+
   /// This entry kept in [account] instead.
   Entry withAccount(String account) => _with(account: account);
 
@@ -459,7 +503,9 @@ final class Entry {
   Entry withLabels({String? merchant, List<String>? tags}) =>
       _with(merchant: merchant, tags: tags);
 
-  /// This entry with [from], or its category, renamed to [name].
+  /// This entry with [from], or its category, renamed to [name]. One
+  /// told for a reconciliation by its shape, which names its category, is
+  /// marked as one: it stays neither spending nor income.
   Entry withCategory(String name, {String? from}) {
     // Parts that end up in the same category become one.
     final merged = <String, int>{};
@@ -468,9 +514,13 @@ final class Entry {
       merged[into] = (merged[into] ?? 0) + value;
     }
     final renamed = from == null || category == from ? name : category;
+    final marked = renamed != category && mark == null && isReconciliation
+        ? EntryMark.reconciliation
+        : mark;
     if (feeAs != null && feeAs == from) {
       return _with(
         category: renamed,
+        mark: marked,
         parts: merged.length < 2
             ? const []
             : [
@@ -481,6 +531,7 @@ final class Entry {
     }
     return _with(
       category: merged.length == 1 ? merged.keys.single : renamed,
+      mark: marked,
       parts: merged.length < 2
           ? const []
           : [for (final MapEntry(:key, :value) in merged.entries) (key, value)],
@@ -524,6 +575,7 @@ final class _More {
     required this.mark,
     required this.settles,
     required this.feeAs,
+    required this.feeFiled,
     required this.loanPeriod,
   });
 
@@ -546,6 +598,7 @@ final class _More {
     required EntryMark? mark,
     required List<String> settles,
     required String? feeAs,
+    required String? feeFiled,
     required int? loanPeriod,
   }) {
     if (holding == null &&
@@ -565,6 +618,7 @@ final class _More {
         mark == null &&
         settles.isEmpty &&
         feeAs == null &&
+        feeFiled == null &&
         loanPeriod == null) {
       return null;
     }
@@ -586,6 +640,7 @@ final class _More {
       mark: mark,
       settles: settles,
       feeAs: feeAs,
+      feeFiled: feeFiled,
       loanPeriod: loanPeriod,
     );
   }
@@ -607,5 +662,6 @@ final class _More {
   final EntryMark? mark;
   final List<String> settles;
   final String? feeAs;
+  final String? feeFiled;
   final int? loanPeriod;
 }

@@ -4,6 +4,7 @@ import 'package:core/foundation_values.dart' show PublicId;
 import 'package:ledger_entries/model.dart'
     show
         Entry,
+        bookedNames,
         dividendCategory,
         feeCategory,
         interestCategory,
@@ -80,6 +81,19 @@ const interestCategoryNames = [interestCategory, '貸款利息', '利息支出']
   return (name: null, add: null);
 }
 
+/// What the app books under [name] of [bookedNames] goes under among
+/// [categories]: the one of that name, else the one standing for it
+/// ([Category.standsFor]), else [name] itself, as a book whose one was
+/// never kept has it.
+String standingName(Iterable<Category> categories, String name) {
+  String? standing;
+  for (final c in categories) {
+    if (c.name == name) return name;
+    if (c.standsFor.contains(name)) standing ??= c.name;
+  }
+  return standing ?? name;
+}
+
 final class Category {
   /// A new category has an [id] of its own unless it is given one, as when
   /// it is read back.
@@ -93,6 +107,7 @@ final class Category {
     this.archived = false,
     this.place,
     this.outsideBudget = false,
+    this.standsFor = const [],
   }) : id = id ?? PublicId.generate().value;
 
   /// A name the book has no category for, such as one since deleted:
@@ -107,7 +122,8 @@ final class Category {
       parent = null,
       archived = false,
       place = null,
-      outsideBudget = false;
+      outsideBudget = false,
+      standsFor = const [];
 
   /// What the category is known by for good: a name can change, an id does
   /// not. Entries, budgets and recurring items are kept under it.
@@ -138,6 +154,13 @@ final class Category {
   /// spending all the same, and a budget of its own counts it.
   final bool outsideBudget;
 
+  /// Those of [bookedNames] this category took on: it was called so when
+  /// it was given another name, or the one called so (or standing for it)
+  /// was merged into it. What the app books under such a name by itself
+  /// goes under this one while no category is called that; one category
+  /// at most stands for each.
+  final List<String> standsFor;
+
   /// This category under another [id]: the one an edited copy built
   /// afresh must keep, to stay the same category.
   Category withId(String id) => Category(
@@ -150,6 +173,7 @@ final class Category {
     archived: archived,
     place: place,
     outsideBudget: outsideBudget,
+    standsFor: standsFor,
   );
 
   Category copyWith({
@@ -159,6 +183,7 @@ final class Category {
     bool? archived,
     int? place,
     bool? outsideBudget,
+    List<String>? standsFor,
   }) => Category(
     name ?? this.name,
     icon,
@@ -169,6 +194,7 @@ final class Category {
     archived: archived ?? this.archived,
     place: place ?? this.place,
     outsideBudget: outsideBudget ?? this.outsideBudget,
+    standsFor: standsFor ?? this.standsFor,
   );
 }
 

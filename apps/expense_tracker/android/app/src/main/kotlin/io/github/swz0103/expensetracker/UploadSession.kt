@@ -98,6 +98,24 @@ internal object ResumableUpload {
         }
     }
 
+    /**
+     * Ends an upload Drive has whole, sent now or found so when asked:
+     * forgets it in [sessions], then lets [prune] take the older backups
+     * away. The backup is there whatever comes of that, so a failure to
+     * prune is left to the next upload, never told as one of this.
+     */
+    fun finish(sessions: UploadSession.Store, prune: () -> Unit) {
+        sessions.clear()
+        try {
+            prune()
+        } catch (e: InterruptedException) {
+            // For what runs next on this thread to see.
+            Thread.currentThread().interrupt()
+        } catch (e: Exception) {
+            // Tried again after the next upload.
+        }
+    }
+
     /** Copies exactly [count] bytes of [input] to [output]. */
     fun copy(input: InputStream, output: OutputStream, count: Long) {
         val buffer = ByteArray(64 * 1024)

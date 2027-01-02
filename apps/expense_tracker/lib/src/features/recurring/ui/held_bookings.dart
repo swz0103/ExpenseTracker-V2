@@ -13,7 +13,8 @@ import '../../../core/messages/recurring_messages.dart';
 
 /// What the automatic booking left, told as the ledger opens
 /// and comes back: asked once before booking the items with more than
-/// one day waiting, and said once what could not be booked by itself.
+/// one day waiting, or one from before its schedule changed, and said
+/// once what could not be booked by itself.
 final class HeldBookings {
   HeldBookings({required this.notice});
 
@@ -48,7 +49,7 @@ final class HeldBookings {
         if (!h.confirmable) h,
     ];
     if (asked.isNotEmpty && context.mounted) {
-      final answer = await _ask(context, heldBody(asked, today: today));
+      final answer = await _ask(context, asked, today);
       final waiting = asked.fold(0, (sum, h) => sum + h.days.length);
       if (answer == _Answer.book) {
         // Booked at once, at most [RecurringCommands.bookedAtOnce] a
@@ -86,12 +87,16 @@ final class HeldBookings {
 /// The answers to [heldTitle].
 enum _Answer { book, skip }
 
-/// Asks [heldTitle] over [body]: 全部入帳, 全部略過, or neither.
-Future<_Answer?> _ask(BuildContext context, String body) => showPanel<_Answer>(
+/// Asks [heldTitle] over [heldBody]: 全部入帳, 全部略過, or neither.
+Future<_Answer?> _ask(
+  BuildContext context,
+  List<HeldBooking> held,
+  DateTime? today,
+) => showPanel<_Answer>(
   context,
   (context) => DialogBlock(
-    title: heldTitle,
-    body: body,
+    title: heldTitle(held),
+    body: heldBody(held, today: today),
     choices: [
       DialogChoice(
         Words.cancel,

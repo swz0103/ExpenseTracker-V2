@@ -156,4 +156,48 @@ void main() {
     expect(other.fallsOn(DateTime.utc(2026, 6, 5)), isTrue);
     expect(other.dueIn(2026, 8), [DateTime.utc(2026, 8, 5)]);
   });
+
+  test('a changed schedule counts from a day on, beside the days of '
+      'before; its end stops both', () {
+    final moved = _item(start: DateTime.utc(2026, 1, 5)).copyWith(
+      earlierDays: {
+        DateTime.utc(2026, 11, 10),
+        DateTime.utc(2026, 12, 10),
+        DateTime.utc(2026, 10, 10),
+      },
+      scheduledFrom: DateTime.utc(2027, 1, 1),
+    );
+    expect(moved.datesIn(2026, 12), [DateTime.utc(2026, 12, 10)]);
+    // What the schedule alone gives.
+    expect(moved.scheduledIn(2026, 12), [DateTime.utc(2026, 12, 5)]);
+    expect(moved.datesIn(2027, 1), [DateTime.utc(2027, 1, 5)]);
+    expect(moved.fallsOn(DateTime.utc(2026, 12, 5)), isFalse);
+    expect(moved.datesFrom(DateTime.utc(2026, 11, 11), count: 2), [
+      DateTime.utc(2026, 12, 10),
+      DateTime.utc(2027, 1, 5),
+    ]);
+    // Two days of a month when the change came between them, in order.
+    final twice = moved.copyWith(scheduledFrom: DateTime.utc(2026, 10));
+    expect(twice.datesIn(2026, 10), [
+      DateTime.utc(2026, 10, 5),
+      DateTime.utc(2026, 10, 10),
+    ]);
+    final ended = Recurring(
+      id: 'r',
+      name: 'r',
+      amount: 100,
+      day: 5,
+      account: 'bank',
+      category: '居家',
+      start: DateTime.utc(2026, 1, 5),
+      end: DateTime.utc(2026, 11, 30),
+      earlierDays: moved.earlierDays,
+      scheduledFrom: moved.scheduledFrom,
+    );
+    expect(ended.datesIn(2026, 11), [DateTime.utc(2026, 11, 10)]);
+    expect(ended.datesIn(2026, 12), isEmpty);
+    expect(moved.copyWith(scheduledFrom: null).datesIn(2026, 12), [
+      DateTime.utc(2026, 12, 5),
+    ]);
+  });
 }

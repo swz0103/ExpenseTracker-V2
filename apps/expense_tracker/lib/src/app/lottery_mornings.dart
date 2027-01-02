@@ -2,6 +2,7 @@ import 'package:core/foundation_values.dart' show Currency;
 import 'package:design/display/amount.dart' show amountIn;
 import 'package:ledger_lottery/ledger_lottery.dart';
 
+import '../core/ledger/app_holidays.dart';
 import '../core/messages/reminder_messages.dart';
 import '../features/lottery/model/lottery_feed.dart';
 import '../features/lottery/model/lottery_numbers.dart';
@@ -33,7 +34,8 @@ List<MorningNote> drawMornings(ReminderBook book, LotteryNumbers numbers) {
     period = period.next
   ) {
     final after = period.drawnOn.add(const Duration(days: 1));
-    final last = period.claimUntil.subtract(const Duration(days: 7));
+    final until = period.claimUntil(AppHolidays.office);
+    final last = until.subtract(const Duration(days: 7));
     if (last.isBefore(today)) continue;
     final invoices = lotteryInvoices(book.entries, period, today);
     if (invoices.isEmpty) continue;
@@ -52,11 +54,8 @@ List<MorningNote> drawMornings(ReminderBook book, LotteryNumbers numbers) {
     if (won == 0) continue;
     final amount = book.amountsHidden ? null : amountIn(won, Currency.ntd);
     notes
-      ..add((day: after, line: ReminderMessages.won(amount, period.claimUntil)))
-      ..add((
-        day: last,
-        line: ReminderMessages.claimSoon(amount, period.claimUntil),
-      ));
+      ..add((day: after, line: ReminderMessages.won(amount, until)))
+      ..add((day: last, line: ReminderMessages.claimSoon(amount, until)));
   }
   return notes;
 }

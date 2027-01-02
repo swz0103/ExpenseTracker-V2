@@ -108,6 +108,24 @@ final class _Port implements UpdatePort {
 
   @override
   Future<InstallEnd?> installEnd() => ended.future;
+
+  /// What the phone says comes once it is installed; null when it cannot.
+  AfterInstall? after = AfterInstall.closes;
+
+  /// 更新後自動打開 as the phone was last told it.
+  bool? opens;
+
+  @override
+  Future<AfterInstall> afterInstall({required bool? opens}) async {
+    this.opens = opens;
+    return after ?? (throw StateError('no channel'));
+  }
+
+  @override
+  Future<OverlayAccess> overlayAccess() async => OverlayAccess.missing;
+
+  @override
+  Future<bool> askOverlayAccess() async => false;
 }
 
 void main() {
@@ -614,5 +632,29 @@ void main() {
     // Nothing under way: asking stops nothing.
     await app.cancelDownload();
     expect(port.installed, hasLength(1));
+  });
+
+  test('what comes after is asked before the file is handed over, and a '
+      'phone that cannot say holds nothing up', () async {
+    final app = update();
+    await app.check();
+    port.after = AfterInstall.opens;
+    expect(await app.install(), UpdateInstall.started);
+    expect(app.afterInstall, AfterInstall.opens);
+    expect(port.opens, isNull);
+    port.ended.complete(InstallEnd.cancelled);
+    await pumpEventQueue();
+
+    port
+      ..ended = Completer()
+      ..after = null;
+    preferences.update(updateOpens: true);
+    ErrorLog.instance.clear();
+    expect(await app.install(), UpdateInstall.started);
+    expect(app.afterInstall, AfterInstall.closes);
+    expect(port.opens, isTrue);
+    expect(port.installed, hasLength(2));
+    expect(ErrorLog.instance.count, 1);
+    app.dispose();
   });
 }

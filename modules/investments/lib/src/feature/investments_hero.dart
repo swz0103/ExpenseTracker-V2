@@ -5,7 +5,7 @@ import 'package:design/display/amount.dart';
 import 'package:design/display/date.dart';
 import 'package:design/spacing.dart';
 import 'package:design/theme.dart';
-import 'package:domain/investments.dart' show worthBefore;
+import 'package:design/words/words.dart';
 import 'package:flutter/material.dart';
 
 import '../calc/holding_shares.dart';
@@ -52,6 +52,13 @@ class InvestHero extends StatelessWidget {
         if (book.reads.quotedOn case final quoted?) ...[
           const SizedBox(height: Space.s2),
           Center(child: _day(quoted)),
+          if (book.reads.lateCloses case final late && > 0)
+            OneLine(
+              Words.closesLate(countOf(late, CountUnit.stocks)),
+              alignment: Alignment.center,
+              textAlign: TextAlign.center,
+              style: mutedSmall,
+            ),
         ],
         _figures(),
       ],
@@ -132,17 +139,20 @@ class InvestHero extends StatelessWidget {
   }
 
   /// 10/8 +12,000 · +0.8%: the day of the closes and the book's move on
-  /// it, shrunk to the page with large text rather than cut short.
+  /// it, shrunk to the page with large text rather than cut short; a dash
+  /// when no stock's move on it is known, rather than a move of zero.
   Widget _day(DateTime quoted) {
     final day = book.reads.dayChange;
-    final before = worthBefore(book.reads.holdings);
+    final before = book.reads.worthBeforeDay;
+    final known = before != 0;
+    final moved = known
+        ? '${book.orDots(signed(day))} · ${book.percent(day, before)}'
+        : '—';
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Pill(
-        '${tradingDayWord(quoted, today: book.view.today)} '
-        '${book.orDots(signed(day))}'
-        '${before == 0 ? '' : ' · ${book.percent(day, before)}'}',
-        amount: day,
+        '${tradingDayWord(quoted, today: book.view.today)} $moved',
+        amount: known ? day : null,
         sense: AmountSense.market,
         hidden: book.view.amountsHidden,
         color: book.tone(day),

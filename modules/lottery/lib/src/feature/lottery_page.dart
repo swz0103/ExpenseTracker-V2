@@ -172,8 +172,7 @@ class _LotteryPageState extends State<LotteryPage> {
           LotteryWords.collectedHead(check.invoices.length),
           check.invoices,
         ),
-      if (check.wins.isNotEmpty &&
-          check.period.claimDaysLeft(scope.today) != null)
+      if (check.wins.isNotEmpty && scope.claimDaysLeft(check.period) != null)
         MoreRow(
           label: LotteryWords.howTo,
           builder: (_) => _scrolled([ClaimCard(check)]),

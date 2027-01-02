@@ -73,7 +73,7 @@ class ResultCard extends StatelessWidget {
   );
 
   List<Widget> _won() {
-    final left = _period.claimDaysLeft(scope.today);
+    final left = scope.claimDaysLeft(_period);
     return [
       Row(
         children: [
@@ -114,10 +114,10 @@ class ResultCard extends StatelessWidget {
             : _period.claimFrom.isAfter(scope.today)
             ? LotteryWords.line([
                 LotteryWords.claimFrom(_period.claimFrom),
-                LotteryWords.claimUntil(_period.claimUntil),
+                LotteryWords.claimUntil(scope.claimUntil(_period)),
               ])
             : LotteryWords.line([
-                LotteryWords.claimUntil(_period.claimUntil),
+                LotteryWords.claimUntil(scope.claimUntil(_period)),
                 left == 0 ? LotteryWords.lastDay : LotteryWords.inDays(left),
               ]),
         style: mutedSmall,

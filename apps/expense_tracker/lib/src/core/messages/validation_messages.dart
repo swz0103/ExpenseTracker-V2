@@ -98,7 +98,8 @@ String validationMessage(RecordIssue issue) => switch (issue) {
   RefundOtherCurrency() => '退款要退回和原支出同一種幣別的帳戶',
   EntryDeleted() => '這筆已刪除，可到「最近刪除」救回',
   RefundedPurchaseGone() => '這筆消費有退款，不能整筆改掉；請先刪除它的退款',
-  RefundExceedsRemaining(:final left) => '超過可退金額 ${groupDigits(left)}',
+  RefundExceedsRemaining(:final left, :final currency) =>
+    '超過可退金額 ${amountIn(left, currency)}',
   RefundedBeyondAmount() => '這筆已有退款，金額不能少於已退的金額',
   RefundedBeyondPart(:final category) => '這筆已有退款，「$category」的金額不能少於已退的金額',
   RefundedOtherCurrency() => '這筆已有退款，不能改成其他幣別的帳戶',

@@ -49,9 +49,9 @@ int brokerFee(
 }
 
 /// The securities transaction tax on selling [shares] of [code] for
-/// [amount] on [tradedOn], at that day's rate; codes starting with 00 are
-/// ETFs, and those ending in B bond ETFs. A [dayTrade] of a stock pays
-/// the day-trade rate of the dated table while it lasts.
+/// [amount] on [tradedOn], at that day's rate for what the code says it is
+/// (`instrumentKindOf`). A [dayTrade] of a stock pays the day-trade rate of
+/// the dated table while it lasts.
 int saleTax(
   String code,
   int amount,

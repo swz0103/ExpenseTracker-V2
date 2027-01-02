@@ -208,6 +208,11 @@ abstract final class Words {
   /// 首頁's card of how the holdings moved on the last close.
   static const marketToday = '投資今日';
 
+  /// How many stocks the day's figure leaves out, their close of the day
+  /// not out yet or not had: 2 檔尚未更新. [stocks] is the count with its
+  /// unit.
+  static String closesLate(String stocks) => '$stocks尚未更新';
+
   /// What was kept of the income, as a share: 存下 66%.
   static const kept = '存下';
 
