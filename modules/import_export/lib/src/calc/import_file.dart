@@ -27,12 +27,13 @@ export 'import_lines.dart'
 /// account's currency, after its code when that is not NT$ (`USD 12.50`),
 /// a split as 分類=金額;分類=金額, fees and taxes in NT$, its id,
 /// the ids of what it refunds, is written with and books, and the ids of
-/// its accounts, so two of one name are told apart.
+/// its accounts, so two of one name are told apart. A column few books
+/// use is left out of a file that has no use for it
+/// ([ExchangeColumn.whenUsed]).
 String toCsv(Account Function(String id) accountOf, List<Entry> entries) =>
-    writeCsv([
-      exchangeHeader,
-      for (final e in exportOrder(entries)) _row(accountOf, e),
-    ]);
+    writeCsv(
+      exchangeTable([for (final e in exportOrder(entries)) _row(accountOf, e)]),
+    );
 
 List<String> _row(Account Function(String id) accountOf, Entry e) {
   final account = accountOf(e.account);
@@ -101,6 +102,14 @@ List<String> _row(Account Function(String id) accountOf, Entry e) {
     // Two accounts of one name told apart.
     ExchangeColumn.accountId => ExchangeColumn.accountId.cell.write(account.id),
     ExchangeColumn.intoId => ExchangeColumn.intoId.cell.write(to?.id),
+    ExchangeColumn.loanPeriod => ExchangeColumn.loanPeriod.cell.write(
+      e.loanPeriod ?? 0,
+    ),
+    ExchangeColumn.settles => ExchangeColumn.settles.cell.write(e.settles),
+    // A fee into a loan said to be no interest: read with none, it is.
+    ExchangeColumn.feeAs => ExchangeColumn.feeAs.cell.write(
+      e.fee > 0 && to?.kind == AccountKind.loan ? e.feeUnder : e.feeAs,
+    ),
   };
   return [for (final column in ExchangeColumn.values) cell(column)];
 }

@@ -365,6 +365,9 @@ abstract final class ImportLineWords {
   /// A transfer with no 轉入帳戶.
   static const transferInto = '轉帳要填轉入帳戶';
 
+  /// A repayment whose 還款期數 is no count.
+  static final loanPeriod = '${ExchangeColumn.loanPeriod.name}看不懂';
+
   /// A trade with no stock code.
   static const code = '投資要填股票代號';
 

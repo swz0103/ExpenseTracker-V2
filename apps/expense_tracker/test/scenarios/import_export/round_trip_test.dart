@@ -13,9 +13,10 @@ import '../../baseline/baseline_ledger.dart';
 /// back into a book of the same accounts, categories and recurring items
 /// with no entries, come back the same: every entry with its id, its
 /// group, the refund it gives and the purchase it gives back, its
-/// recurring link, its mark and day-trade flag, its amount in its own
-/// currency and its worth in NT$. `ROUND_TRIP_BOOKS=2000` for a longer
-/// run.
+/// recurring link, its mark and day-trade flag, the loan period it pays,
+/// the sums it settles and what its fee is spending under, its amount in
+/// its own currency and its worth in NT$. `ROUND_TRIP_BOOKS=2000` for a
+/// longer run.
 void main() {
   final books =
       int.tryParse(Platform.environment['ROUND_TRIP_BOOKS'] ?? '') ?? 150;
@@ -240,11 +241,13 @@ Ledger _book([List<Entry> entries = const []]) => ledgerOf(
     Account('card', '信用卡', AccountKind.card, 0, closingDay: 20, dueDay: 5),
     Account('usd', '美元帳戶', AccountKind.bank, 0, currency: 'USD'),
     Account('recv', '代墊款', AccountKind.receivable, 0),
+    Account('loan', '車貸', AccountKind.loan, -400000),
   ],
   categories: [
     Category('飲食', 'food', 0xFF111111),
     Category('居家', 'home', 0xFF222222),
     Category('交通', 'car', 0xFF333333),
+    Category('利息', 'loan', 0xFF555555),
     Category('薪水', 'salary', 0xFF444444, income: true),
   ],
   recurring: const [
@@ -286,6 +289,9 @@ List<Object?> _fields(Entry e) => [
   e.group,
   e.dayTrade,
   e.mark,
+  e.settles,
+  e.feeAs,
+  e.loanPeriod,
 ];
 
 /// A book of entries as the composer writes them, days going forward.
@@ -328,7 +334,7 @@ final class _RandomBook {
   List<Entry> entries() {
     final count = 1 + r.nextInt(25);
     while (_entries.length < count) {
-      switch (r.nextInt(9)) {
+      switch (r.nextInt(11)) {
         case 0 || 1 || 2:
           _spend();
         case 3:
@@ -341,6 +347,10 @@ final class _RandomBook {
           _together();
         case 7:
           _trade();
+        case 8:
+          _repay();
+        case 9:
+          _payBack();
         default:
           _dividend();
       }
@@ -473,6 +483,46 @@ final class _RandomBook {
         note: _pick(_notes),
         fee: fee,
         received: crossing ? 1 + r.nextInt(100000) : null,
+      ),
+    );
+  }
+
+  /// A repayment of the loan, as the composer writes it: its interest as
+  /// the fee, or booked whole, or its fee under another category, and the
+  /// period it pays when said.
+  void _repay() {
+    final interest = r.nextInt(3) == 0 ? 0 : 1 + r.nextInt(900);
+    _entries.add(
+      TransferDrafts.between(
+        id: _id(),
+        date: _next(),
+        amount: 1 + r.nextInt(50000),
+        from: 'bank',
+        to: 'loan',
+        fee: interest,
+        feeAs: _pick([interestCategory, '居家', null]),
+        loanPeriod: r.nextBool() ? 1 + r.nextInt(60) : null,
+      ),
+    );
+  }
+
+  /// Money a friend pays back, some of it against sums ticked: any paid for
+  /// them before, and what they owed from the start.
+  void _payBack() {
+    _entries.add(
+      Entry(
+        id: _id(),
+        date: _next(),
+        type: EntryType.transfer,
+        amount: 1 + r.nextInt(5000),
+        account: 'recv',
+        to: 'bank',
+        category: transferCategory,
+        settles: [
+          for (final e in _entries)
+            if (e.to == 'recv' && r.nextInt(3) == 0) e.id,
+          if (r.nextInt(3) == 0) TransferDrafts.openingSettled,
+        ],
       ),
     );
   }

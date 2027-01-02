@@ -450,7 +450,35 @@ final class ImportReader {
         if (_build(l) case final why?) skip(l.line, why);
       }
     }
+    yield* _nameSettled();
     yield* _otherWay();
+  }
+
+  /// Names what each payback read settles by the ids those sums took, or
+  /// have in the book, once every line is made: their lines may come after
+  /// its own. One neither has is kept, as of a file read later, if it is of
+  /// an id's shape. A step a line.
+  Iterable<Import?> _nameSettled() sync* {
+    String? named(String written) {
+      if (TransferDrafts.namesOpening(written)) {
+        return TransferDrafts.openingSettled;
+      }
+      final known = _refunds.byFileId[written]?.id ?? book.entry(written)?.id;
+      return known ?? (keepableFileId(written) ? written : null);
+    }
+
+    for (final (i, (line, e)) in _found.indexed) {
+      yield null;
+      if (e.settles.isEmpty) continue;
+      final settled = e.withLinks(
+        group: e.group,
+        recurring: e.recurring,
+        mark: e.mark,
+        dayTrade: e.dayTrade,
+        settles: [for (final id in e.settles) ?named(id)],
+      );
+      _found[i] = (line, settled);
+    }
   }
 
   /// Puts the places of what was found in [order]: by day, then in the

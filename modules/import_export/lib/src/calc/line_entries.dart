@@ -267,25 +267,14 @@ final class LineEntries {
         : readCellAmount(book, cell, ExchangeColumn.received, target.currency);
     if (feeProblem ?? receivedProblem case final why?) return why;
     final fee = charged ?? 0;
+    final repays = target.kind == AccountKind.loan;
+    final period = repays
+        ? ExchangeColumn.loanPeriod.cell.read(cell(ExchangeColumn.loanPeriod))
+        : 0;
+    if (period == null) return ImportLineWords.loanPeriod;
     // A card's transfer out, a fee on a card's payment or on a foreign
     // transfer: refused by the book's rules when the line is checked as
     // typed in, in their words.
-    // Into a loan, interest, as the composer books it.
-    final interest = fee > 0 && target.kind == AccountKind.loan
-        ? loanInterestAmong(
-            book.categoryNamed,
-            // Exception to as-of-today: the latest interest of any day. By
-            // day, the order written breaking a tie: the latest dated, not
-            // the latest written.
-            _withFees ??= _byDay([
-              for (final e in book.entries)
-                if (e.feeAs != null) e,
-            ]),
-            categories.made,
-            loan: target.id,
-            today: book.today,
-          )
-        : null;
     return TransferDrafts.between(
       id: _id,
       date: day,
@@ -294,10 +283,32 @@ final class LineEntries {
       note: note,
       to: to,
       fee: fee,
-      feeAs: interest,
+      feeAs: switch (cell(ExchangeColumn.feeAs)) {
+        '' => repays && fee > 0 ? _interestOf(target) : null,
+        final named => categories.ofFee(named),
+      },
       received: received,
+      loanPeriod: period == 0 ? null : period,
+      // By their 編號 in the file, until every line is made.
+      settles: ExchangeColumn.settles.cell.read(cell(ExchangeColumn.settles)),
     );
   }
+
+  /// What the fee into [loan] is spending under where the line does not
+  /// say: interest, as the composer books it.
+  String? _interestOf(Account loan) => loanInterestAmong(
+    book.categoryNamed,
+    // Exception to as-of-today: the latest interest of any day. By day, the
+    // order written breaking a tie: the latest dated, not the latest
+    // written.
+    _withFees ??= _byDay([
+      for (final e in book.entries)
+        if (e.feeAs != null) e,
+    ]),
+    categories.made,
+    loan: loan.id,
+    today: book.today,
+  );
 
   Object _investment(ReadLine l) {
     final ReadLine(:cell, :kind, :day, :account, :from, :amount, :note) = l;

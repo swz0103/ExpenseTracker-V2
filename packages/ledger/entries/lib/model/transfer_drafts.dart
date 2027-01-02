@@ -25,6 +25,7 @@ final class TransferDrafts {
     int? received,
     String? feeAs,
     int? loanPeriod,
+    List<String> settles = const [],
   }) => Entry(
     id: id,
     date: date,
@@ -38,6 +39,7 @@ final class TransferDrafts {
     received: received,
     feeAs: feeAs,
     loanPeriod: loanPeriod,
+    settles: settles,
   );
 
   /// Money moved out of [account] into the main account, to fill in.

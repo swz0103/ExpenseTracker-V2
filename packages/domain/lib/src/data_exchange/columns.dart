@@ -8,9 +8,10 @@ import 'cells.dart';
 /// The columns of the app's CSV, in the order it writes them: the
 /// columns of files written before first, as they were, then those added
 /// since. Each has its [name] in the header, what its cells hold and how
-/// they are read and written ([cell]), and whether a file without it is
-/// refused ([required]): the one definition the header, the writer and
-/// the reader all come from.
+/// they are read and written ([cell]), whether a file without it is
+/// refused ([required]), and whether it is written only when a line has
+/// words in it ([whenUsed]): the one definition the header, the writer
+/// and the reader all come from.
 enum ExchangeColumn<C extends CellCodec> {
   date<DayCell>('日期', DayCell(), required: true),
   kind<KindCell>('類型', KindCell(), also: {'收支', '收/支', '收／支', '收支類型'}),
@@ -67,12 +68,23 @@ enum ExchangeColumn<C extends CellCodec> {
   accountId<TextCell>('帳戶編號', TextCell()),
 
   /// The id of a transfer's receiving account, as [accountId].
-  intoId<TextCell>('轉入帳戶編號', TextCell());
+  intoId<TextCell>('轉入帳戶編號', TextCell()),
+
+  /// The period of its loan a repayment pays, counted from 1.
+  loanPeriod<CountCell>('還款期數', CountCell(), whenUsed: true),
+
+  /// The ids of the sums paid for a person that what they pay back
+  /// settles.
+  settles<TagsCell>('抵銷對象', TagsCell(), whenUsed: true),
+
+  /// The category a transfer's fee is spending under.
+  feeAs<TextCell>('手續費分類', TextCell(), whenUsed: true);
 
   const ExchangeColumn(
     this.name,
     this.cell, {
     this.required = false,
+    this.whenUsed = false,
     this.also = const {},
   });
 
@@ -83,6 +95,11 @@ enum ExchangeColumn<C extends CellCodec> {
   final Set<String> also;
   final C cell;
   final bool required;
+
+  /// Whether a file has it only when a line of it has words there
+  /// ([exchangeTable]): one that does not is the file written before the
+  /// column was added.
+  final bool whenUsed;
 }
 
 /// The column of the app's CSV that holds an entry's worth in NT$ where
@@ -92,10 +109,23 @@ enum ExchangeColumn<C extends CellCodec> {
 /// written so files written before read back, whatever the screens say.
 const homeAmountColumn = '台幣金額';
 
-/// The header line the app writes: each column's name, in order.
+/// Each column's name, in the order the app writes them.
 List<String> get exchangeHeader => [
   for (final c in ExchangeColumn.values) c.name,
 ];
+
+/// The file of [rows], each with a cell for every column in order: the
+/// header line and they, less each column written only when used
+/// ([ExchangeColumn.whenUsed]) that none of them has words in.
+List<List<String>> exchangeTable(List<List<String>> rows) {
+  final kept = [
+    for (final c in ExchangeColumn.values)
+      if (!c.whenUsed || rows.any((row) => row[c.index].isNotEmpty)) c.index,
+  ];
+  return [
+    for (final row in [exchangeHeader, ...rows]) [for (final i in kept) row[i]],
+  ];
+}
 
 /// Where each column is in a file's header line: found by name, not
 /// place, so a file of another app, or one with columns left out or moved,
