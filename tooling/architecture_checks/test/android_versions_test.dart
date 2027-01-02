@@ -186,11 +186,16 @@ done
     late Directory temp;
     setUp(() {
       temp = Directory.systemTemp.createTempSync('patient_adb');
-      // Answers once it was started anew as often as `dead` says; each call
-      // is written down.
+      // Answers once it was started anew as often as `dead` says, and, after
+      // such a start, once it was waited for; each call is written down.
       _tool(temp, 'adb', r'''
 echo "$*" >> "$ANDROID_HOME/asked"
 [ "$1" = kill-server ] && exit 0
+[ "$3" = wait-for-device ] && exit 0
+if [ "$(tail -2 "$ANDROID_HOME/asked" | head -1)" = kill-server ]; then
+  echo 'device offline' >&2
+  exit 1
+fi
 if [ "$(grep -c kill-server "$ANDROID_HOME/asked")" -lt "$DEAD" ]; then
   sleep 30
 fi
@@ -244,7 +249,12 @@ exit 7
     test('asks again on a new connection when none comes', () {
       final (run, calls) = ask(question, dead: 1);
       expect((run.stdout, run.exitCode), ('answered\n', 7));
-      expect(calls, [asked, 'kill-server', asked]);
+      expect(calls, [
+        asked,
+        'kill-server',
+        '-s emulator-5554 wait-for-device',
+        asked,
+      ]);
     });
 
     test('gives up after the third, rather than wait for ever', () {

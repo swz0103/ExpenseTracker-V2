@@ -25,8 +25,9 @@ for try in 1 2 3; do
   [ "$code" -eq 124 ] || exit "$code"
   echo "No answer, try $try: adb $*" >&2
   # The server holds on to the connection that died; a new one finds the
-  # emulator again.
+  # emulator again, offline at first ($1 $2: -s and its name).
   timeout 20 "$real" kill-server || true
+  timeout 60 "$real" "$1" "$2" wait-for-device || true
 done
 exit 124
 ADB
