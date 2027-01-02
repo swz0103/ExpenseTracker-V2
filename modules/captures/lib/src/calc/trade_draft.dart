@@ -132,6 +132,7 @@ Entry _entryOf(
   date: dayOf(capture.at),
   type: trade.sell ? EntryType.sell : EntryType.buy,
   amount: trade.amount,
+  price: trade.price,
   account: settler?.id ?? '',
   category: investmentCategory,
   holding: code,

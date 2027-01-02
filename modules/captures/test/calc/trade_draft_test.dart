@@ -27,6 +27,20 @@ void main() {
       if (d.ticked) d.capture.id,
   ];
 
+  test('each keeps the price its statement writes, where what it came to '
+      'does not tell it', () {
+    final book = FakeBook(
+      [
+        // 3 at 96.35 come to 289.05, cut to the dollar.
+        tradedOf('m.0', shares: 3, price: 96.35, amount: 289),
+        tradedOf('m.1', sell: true, shares: 3, price: 96.35, amount: 289),
+        tradedOf('m.2', shares: 3, price: null, amount: 289),
+      ],
+      [tradeWritten('held', day: 1)],
+    );
+    expect([for (final d in drafts(book)) d.entry.price], [96.35, 96.35, null]);
+  });
+
   test('a buy and a sale are entries of their day, with the fee and the tax '
       'of the statement', () {
     final book = FakeBook(
