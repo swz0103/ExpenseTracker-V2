@@ -28,6 +28,8 @@ import 'package:expense_tracker/src/core/platform/quick_action.dart';
 import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer.dart';
+import 'package:expense_tracker/src/features/entries/forms/composer_state.dart';
 import 'package:expense_tracker/src/features/lock/ui/lock_screen.dart';
 import 'package:expense_tracker/src/features/lock/ui/views/opening.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +39,7 @@ import 'package:vault/backup_security.dart';
 import 'package:vault/ledger_vault.dart';
 
 import '../core/platform/startup_gate.dart' show PromptedKey;
+import '../support/compose_sheet.dart' show pressPad;
 import '../support/places.dart' show go;
 
 const _password = 'correct horse battery';
@@ -687,6 +690,47 @@ void main() {
       expect(key.prompts, prompts + 1);
       expect(startup.state, isA<Ready>());
     });
+
+    for (final (how, whileAway) in [
+      ('by its timer, still away', true),
+      ('only as it comes back, the phone having held it still', false),
+    ]) {
+      testWidgets('what is half written in 記一筆 is there again after the '
+          'ledger locked $how', (tester) async {
+        await setUpLedger(tester);
+        await root(tester);
+        await untilBook(tester);
+        await tester.tap(find.byTooltip('記一筆'));
+        await tester.pumpAndSettle();
+        await pressPad(tester, '7 7');
+        final before = ErrorLog.instance.entries.length;
+        lifecycle(tester, AppLifecycleState.inactive);
+        lifecycle(tester, AppLifecycleState.hidden);
+        lifecycle(tester, AppLifecycleState.paused);
+        await tester.pump();
+        if (whileAway) {
+          await tester.pump(const Duration(minutes: 6));
+          await until(tester, () => startup.state is Locked);
+        }
+        running += const Duration(minutes: 6);
+        lifecycle(tester, AppLifecycleState.hidden);
+        lifecycle(tester, AppLifecycleState.inactive);
+        lifecycle(tester, AppLifecycleState.resumed);
+        await until(tester, () => startup.state is Locked);
+        await tester.pump();
+        // Nothing of it on the lock screen, and nothing written to the
+        // ledger once closed.
+        expect(find.textContaining('77', skipOffstage: false), findsNothing);
+        expect(ErrorLog.instance.entries.length, before);
+        await unlock(tester);
+        await tester.tap(find.byTooltip('記一筆'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.state<ComposerState>(find.byType(Composer)).form.amount,
+          77,
+        );
+      });
+    }
   });
 
   testWidgets('screenshots are kept off whatever shows while no ledger is '

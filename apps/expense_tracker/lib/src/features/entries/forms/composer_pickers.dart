@@ -90,7 +90,7 @@ extension ComposerPickers on ComposerState {
       form.setAmount(value);
       // It takes the place of what the keypad under the form had typed,
       // and of what that was refused for.
-      typing.keys = null;
+      typing.forget();
       shownProblem = null;
     });
   }

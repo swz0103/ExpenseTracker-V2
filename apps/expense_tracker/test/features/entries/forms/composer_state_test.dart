@@ -393,7 +393,7 @@ void main() {
   });
 
   testWidgets('a form half written is kept as the app leaves, and let go '
-      'when it comes back', (tester) async {
+      'when it is left', (tester) async {
     await open(tester);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -408,6 +408,9 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // The book may lock yet: kept until the form is done with.
+    expect(ledger.drafts.of('expense'), contains('77'));
+    await save(tester);
     expect(ledger.drafts.of('expense'), isNull);
   });
 

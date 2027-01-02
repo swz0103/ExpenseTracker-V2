@@ -67,7 +67,7 @@ class ComposerState extends State<Composer>
       widget.entry != null || (_heard != null && _heard.text == null);
 
   /// The forms of the tabs, those left and those put aside included.
-  late final _tabs = ComposerTabs(form);
+  late final _tabs = ComposerTabs(form, typing);
 
   /// A choice open in place of the form, if any.
   ComposerPage? _page;
@@ -77,18 +77,35 @@ class ComposerState extends State<Composer>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(takeLeftoverPhoto());
+    _tabs.noteOpened();
     if (widget.entry == null && widget.draft == null && form.refunded == null) {
-      _tabs.takeUp();
+      _tabs
+        ..takeUp()
+        ..noteOpened();
     }
     note
       ..text = form.note
       ..addListener(() => form.note = note.text);
-    _tabs.noteOpened();
+    shownProblem ??= refusedSum;
     if (widget.start case final start?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_begin(start));
       });
     }
+  }
+
+  /// The sheet's own way out, watched once it is on it.
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == null || route == _route) return;
+    _route = route;
+    // Left by the person, whichever way; a book locked takes the sheet
+    // away without this.
+    route.popped.then((_) => _tabs.closed()).ignore();
   }
 
   /// Opens what [start] asks for, as its card in the form would.
@@ -127,7 +144,6 @@ class ComposerState extends State<Composer>
   /// Starts the current tab afresh.
   void _clear() => setState(() {
     _tabs.clear();
-    typing.keys = null;
     shownProblem = null;
     _showNote();
   });
@@ -179,7 +195,7 @@ class ComposerState extends State<Composer>
     if (mode == form.mode) return;
     setState(() {
       _tabs.switchTo(mode);
-      shownProblem = null;
+      shownProblem = refusedSum;
       _showNote();
     });
   }
@@ -211,7 +227,7 @@ class ComposerState extends State<Composer>
   ];
 
   @override
-  final typing = PadTyping();
+  late final typing = PadTyping(form);
 
   /// Whether the keypad stands under the form: while an entry is written.
   @override

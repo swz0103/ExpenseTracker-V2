@@ -434,6 +434,10 @@ final class ComposeForm {
   String get currency => ledger.account(account).currency;
   String get toCurrency => ledger.account(to).currency;
 
+  /// A trade's price typed before its shares, which the entry made cannot
+  /// hold: it has only what the two come to. Null when there is none.
+  double? get loosePrice => trading && shares == 0 && price > 0 ? price : null;
+
   /// Spending or income in a foreign-currency account, which also needs
   /// its worth in NT$.
   bool get foreign =>

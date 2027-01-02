@@ -42,7 +42,12 @@ void main() {
         }
         tried++;
         // pause: the composer's _asDraft, kept as text
-        final draft = ComposeDraft(f1.build(), f1.receipt, f1.lent, l.today);
+        final draft = ComposeDraft(
+          f1.build(),
+          receipt: f1.receipt,
+          lent: f1.lent,
+          savedOn: l.today,
+        );
         l.attachmentCommands.setDraft(f1.tab.name, draft.toJson());
         // resume: a fresh form of that tab takes the draft (composer_state._takeDraft)
         final d = ComposeDraft.read(l.drafts.of(f1.tab.name))!;
@@ -96,7 +101,12 @@ void main() {
       f1.amount = 1;
       final want = f1.build();
       tried++;
-      final draft = ComposeDraft(want, f1.receipt, f1.lent, l.today);
+      final draft = ComposeDraft(
+        want,
+        receipt: f1.receipt,
+        lent: f1.lent,
+        savedOn: l.today,
+      );
       l.attachmentCommands.setDraft(f1.tab.name, draft.toJson());
       final d = ComposeDraft.read(l.drafts.of(f1.tab.name))!;
       // composer_state: only a form that is not a refund and not an edit takes a draft

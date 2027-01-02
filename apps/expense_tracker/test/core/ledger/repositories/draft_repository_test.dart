@@ -32,6 +32,13 @@ void main() {
     expect(drafts.receipts.toList(), ['a.jpg']);
   });
 
+  test('the photo of a form put aside under another is listed too', () {
+    final drafts = DraftRepository({
+      'expense': '{"receipt":"b.jpg","under":{"amount":5,"under":{"receipt":"a.jpg"}}}',
+    });
+    expect(drafts.receipts.toList(), ['b.jpg', 'a.jpg']);
+  });
+
   test('a form that cannot be read is kept in the error log, not passed '
       'over unseen', () {
     ErrorLog.instance.clear();

@@ -589,8 +589,9 @@ void _fill(Ledger live) {
   // A form put aside as the entry form keeps it, with a share for someone.
   live.attachmentCommands.setDraft(
     'expense',
-    ComposeDraft(e('draft', 0, EntryType.expense, 99, category: '飲食'), null, [
-      ('ann', 40),
-    ]).toJson(),
+    ComposeDraft(
+      e('draft', 0, EntryType.expense, 99, category: '飲食'),
+      lent: const [('ann', 40)],
+    ).toJson(),
   );
 }
