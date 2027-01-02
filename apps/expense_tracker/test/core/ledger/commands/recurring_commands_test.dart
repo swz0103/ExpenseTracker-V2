@@ -3,6 +3,8 @@ import 'package:core/fx/dated_figures.dart' show DatedFigures, MarketHistory;
 import 'package:expense_tracker/src/core/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../baseline/baseline_ledger.dart' show ledgerOf;
+
 /// What the recurring commands write when days fall due, when a
 /// day is brought back and when an item changes.
 void main() {
@@ -463,5 +465,37 @@ void main() {
     undo();
     expect(l.recurring.all, hasLength(3));
     expect(l.recurringCommands.removeRecurring('none'), isNull);
+  });
+
+  test('an item put back is under its category as that is called now, or '
+      'the one it was merged into', () {
+    Ledger book() => ledgerOf(
+      today: DateTime.utc(2026, 10, 4),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 0)],
+      categories: [
+        for (final name in ['居家', '交通']) Category(name, 'other', 1),
+      ],
+      recurring: const [
+        Recurring(
+          id: 'rent',
+          name: '房租',
+          amount: 1,
+          day: 1,
+          account: 'bank',
+          category: '居家',
+        ),
+      ],
+    );
+    for (final merged in [false, true]) {
+      final l = book();
+      final undo = l.recurringCommands.removeRecurring('rent')!;
+      l.categoryCommands.updateCategory(
+        '居家',
+        l.category('居家').copyWith(name: '住'),
+      );
+      if (merged) l.categoryCommands.mergeCategory('住', '交通');
+      undo();
+      expect(l.recurring.all.single.category, merged ? '交通' : '住');
+    }
   });
 }

@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'arrival_order.dart';
 
 /// What the screens and queries may ask of the accounts.
 abstract interface class AccountReader {
@@ -38,9 +39,11 @@ final class AccountRepository implements AccountReader {
     Iterable<Account> accounts = const [],
     Map<String, LoanTerms> loans = const {},
   ]) : _items = [...accounts],
-       _loans = {...loans};
+       _loans = {...loans},
+       _order = ArrivalOrder(accounts.map((a) => a.id));
 
   final List<Account> _items;
+  final ArrivalOrder _order;
 
   /// The loans' terms by account id. An account taken away keeps its
   /// terms here, so putting it back (undo) brings them back with it.
@@ -68,9 +71,6 @@ final class AccountRepository implements AccountReader {
 
   @override
   LoanTerms? loanOf(String id) => _loans[id];
-
-  /// Every loan's terms kept, by account id.
-  Map<String, LoanTerms> get loans => Map.unmodifiable(_loans);
 
   /// Keeps [terms] for account [id]; null or empty terms keep none.
   void setLoan(String id, LoanTerms? terms) {
@@ -103,6 +103,7 @@ final class AccountRepository implements AccountReader {
   /// Adds [account] last; its id is the caller's to make unique.
   void add(Account account) {
     _items.add(account);
+    _order.came(account.id);
     _changed();
   }
 
@@ -116,6 +117,9 @@ final class AccountRepository implements AccountReader {
     ];
     if (added.isEmpty) return added;
     _items.addAll(added);
+    for (final a in added) {
+      _order.came(a.id);
+    }
     _changed();
     return added;
   }
@@ -146,41 +150,38 @@ final class AccountRepository implements AccountReader {
   }
 
   /// Takes away the account [id] and returns it; null when there is none.
-  Account? remove(String id) => removeAt(id)?.$2;
-
-  /// Takes away the account [id] and returns it with where it stood; null
-  /// when there is none.
-  (int, Account)? removeAt(String id) {
+  Account? remove(String id) {
     final index = _items.indexWhere((a) => a.id == id);
     if (index < 0) return null;
     final removed = _items.removeAt(index);
     _changed();
-    return (index, removed);
+    return removed;
   }
 
-  /// Puts [account] back at [index] (or last, when the list is shorter
-  /// now); false, changing nothing, when the book holds its id again.
-  bool putAt(int index, Account account) {
+  /// Puts back [account], taken away before, where it stood; false,
+  /// changing nothing, when the book holds its id again.
+  bool putBack(Account account) {
     if (contains(account.id)) return false;
-    _items.insert(index.clamp(0, _items.length), account);
+    _order.back(account.id);
+    _items
+      ..add(account)
+      ..sort((a, b) => _order.compare(a.id, b.id));
     _changed();
     return true;
   }
 
-  /// Takes the accounts of [accounts], in their order, as when the book
-  /// is read again.
-  void replaceWith(
-    Iterable<Account> accounts, [
-    Map<String, LoanTerms> loans = const {},
-  ]) {
-    final copy = [...accounts];
-    final terms = {...loans};
+  /// Takes the accounts of [read] and their terms, as when the book is
+  /// read again.
+  void replaceWith(AccountRepository read) {
+    final items = [...read._items];
     _items
       ..clear()
-      ..addAll(copy);
+      ..addAll(items);
+    _order.replaceWith(read._order);
+    final loans = {...read._loans};
     _loans
       ..clear()
-      ..addAll(terms);
+      ..addAll(loans);
     _changed();
   }
 }

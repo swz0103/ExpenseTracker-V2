@@ -506,6 +506,7 @@ final class Ledger extends ChangeNotifier {
   late final budgetCommands = BudgetCommands(
     context: _context,
     budgetRepository: _budgets,
+    categories: _categories,
   );
   late final goalCommands = GoalCommands(
     context: _context,
@@ -521,6 +522,7 @@ final class Ledger extends ChangeNotifier {
     context: _context,
     recurringRepository: _recurring,
     accounts: _accounts,
+    categories: _categories,
     recurringService: recurringService,
     entryCommands: entryCommands,
     entryValidator: entryValidator,
@@ -572,13 +574,13 @@ final class Ledger extends ChangeNotifier {
 
   /// Takes the contents of [fresh], as reloaded from the [data source].
   void _adopt(Ledger fresh) {
-    _accounts.replaceWith(fresh._accounts.all, fresh._accounts.loans);
-    _categories.replaceWith(fresh._categories.all);
+    _accounts.replaceWith(fresh._accounts);
+    _categories.replaceWith(fresh._categories);
     _entries.replaceWith(fresh._entries);
     _holdings.replaceStart(fresh._holdings.start);
     _budgets.replaceWith(fresh._budgets.all);
-    _recurring.replaceWith(fresh._recurring.all);
-    _goals.replaceWith(fresh._goals.all);
+    _recurring.replaceWith(fresh._recurring);
+    _goals.replaceWith(fresh._goals);
     _captures.replaceWith(fresh._captures.all);
     _trash.replaceWith(fresh._trash.all);
     // The book read again counts on with the same clock

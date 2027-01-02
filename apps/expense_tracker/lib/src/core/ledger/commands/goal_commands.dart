@@ -75,14 +75,12 @@ final class GoalCommands {
   /// Takes the goal [id] away; the [Undo] puts it back where it stood.
   /// Null when there is none.
   Undo? removeGoal(String id) {
-    final goal = _goals.byId(id);
-    final at = _goals.remove(id);
-    if (goal == null || at == null) return null;
+    final goal = _goals.remove(id);
+    if (goal == null) return null;
     _context.changed(const {Topic.goals});
     _context.keep(WriteBatch(dropped: [(Collection.goal, id)]));
     return () {
-      if (_goals.byId(id) != null) return;
-      _goals.putAt(at, goal);
+      if (!_goals.putBack(goal)) return;
       _context.changed(const {Topic.goals});
       _context.keep(WriteBatch(goals: [goal], putBack: true));
     };

@@ -20,19 +20,20 @@ void main() {
   test('one taken away goes back where it stood, or last', () {
     final goals = GoalRepository([goalOf('a'), goalOf('b'), goalOf('c')]);
     final gone = goals.byId('b')!;
-    expect(goals.remove('b'), 1);
+    expect(goals.remove('b'), same(gone));
     expect(goals.remove('b'), isNull);
-    goals.putAt(1, gone);
+    expect(goals.putBack(gone), isTrue);
     expect(names(goals), ['a', 'b', 'c']);
-    goals.putAt(9, goalOf('d'));
+    expect(goals.putBack(gone), isFalse);
+    expect(goals.putBack(goalOf('d')), isTrue);
     expect(names(goals), ['a', 'b', 'c', 'd']);
   });
 
   test('the goals of a book read again take the place of all', () {
     final goals = GoalRepository([goalOf('a')]);
-    goals.replaceWith([goalOf('x'), goalOf('y')]);
+    goals.replaceWith(GoalRepository([goalOf('x'), goalOf('y')]));
     expect(names(goals), ['x', 'y']);
-    goals.replaceWith(goals.all);
+    goals.replaceWith(goals);
     expect(names(goals), ['x', 'y']);
   });
 }

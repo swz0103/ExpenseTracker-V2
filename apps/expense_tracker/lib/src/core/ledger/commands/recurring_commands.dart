@@ -6,6 +6,7 @@ import '../cache/topic.dart';
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/account_repository.dart';
+import '../repositories/category_repository.dart';
 import '../repositories/recurring_repository.dart';
 import '../services/entry_validator.dart';
 import '../services/recurring_service.dart';
@@ -21,6 +22,7 @@ final class RecurringCommands {
     required this._context,
     required RecurringRepository recurringRepository,
     required this._accounts,
+    required this._categories,
     required this._recurringService,
     required this._entryCommands,
     required EntryValidator entryValidator,
@@ -30,6 +32,7 @@ final class RecurringCommands {
   final CommandContext _context;
   final RecurringRepository _recurring;
   final AccountReader _accounts;
+  final CategoryReader _categories;
   final RecurringService _recurringService;
   final EntryCommands _entryCommands;
   final EntryValidator _validator;
@@ -422,17 +425,19 @@ final class RecurringCommands {
       before.end != now.end || scheduleChanged(before, now);
 
   /// Takes away the item [id]; what it booked stays. The [Undo] puts it
-  /// back where it stood. Null when there is none.
+  /// back where it stood, under its category as that is called then
+  /// ([CategoryReader.follow]). Null when there is none.
   Undo? removeRecurring(String id) {
-    final found = _recurring.remove(id);
-    if (found == null) return null;
-    final (index, removed) = found;
+    final removed = _recurring.remove(id);
+    if (removed == null) return null;
     _context.changed(const {Topic.recurring});
     _context.keep(WriteBatch(dropped: [(Collection.recurring, removed.id)]));
+    final under = _categories.follow(removed.category);
     return () {
-      _recurring.putAt(index, removed);
+      final back = removed.copyWith(category: under());
+      if (!_recurring.putBack(back)) return;
       _context.changed(const {Topic.recurring});
-      _context.keep(WriteBatch(recurring: [removed], putBack: true));
+      _context.keep(WriteBatch(recurring: [back], putBack: true));
     };
   }
 }

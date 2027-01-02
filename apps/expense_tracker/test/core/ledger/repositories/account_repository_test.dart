@@ -94,24 +94,23 @@ void main() {
   test('replacing everything takes the order given and a fresh index', () {
     final accounts = AccountRepository([_a('a')]);
     expect(accounts.contains('a'), isTrue);
-    final given = [_a('c'), _a('b')];
-    accounts.replaceWith(given);
-    given.clear();
+    accounts.replaceWith(AccountRepository([_a('c'), _a('b')]));
     expect(_ids(accounts.all), ['c', 'b']);
     expect(accounts.contains('a'), isFalse);
   });
 
-  test('an account taken away says where it stood, and is put back there', () {
+  test('accounts taken away are put back where they stood, in any order', () {
     final accounts = AccountRepository([_a('a'), _a('b'), _a('c')]);
-    final (at, removed) = accounts.removeAt('b')!;
-    expect((at, removed.id), (1, 'b'));
-    expect(accounts.removeAt('b'), isNull);
-    expect(accounts.putAt(at, removed), isTrue);
+    final b = accounts.remove('b')!;
+    final a = accounts.remove('a')!;
+    expect(accounts.putBack(b), isTrue);
+    expect(_ids(accounts.all), ['b', 'c']);
+    expect(accounts.putBack(a), isTrue);
     expect(_ids(accounts.all), ['a', 'b', 'c']);
     expect(accounts.contains('b'), isTrue);
     // Its id held again: not put back twice.
-    expect(accounts.putAt(0, removed), isFalse);
-    expect(accounts.putAt(9, _a('d')), isTrue);
+    expect(accounts.putBack(b), isFalse);
+    expect(accounts.putBack(_a('d')), isTrue);
     expect(_ids(accounts.all), ['a', 'b', 'c', 'd']);
   });
 }

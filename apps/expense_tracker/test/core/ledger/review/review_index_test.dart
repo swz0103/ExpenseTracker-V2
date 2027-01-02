@@ -216,15 +216,23 @@ void main() {
           // again: a part's, a fee's.
           final name = r.nextBool() ? '飲食' : '其他支出';
           final both = cats.all.where((c) => c.name == name).length > 1;
-          cats.replaceWith([
-            for (final c in cats.all)
-              if (c.name != name)
-                c
-              else if (!both)
-                Category(c.name, c.icon, c.color, income: !c.income, id: c.id),
-            if (!both && r.nextBool())
-              Category(name, 'food', 0xFF000000, income: true),
-          ]);
+          cats.replaceWith(
+            CategoryRepository([
+              for (final c in cats.all)
+                if (c.name != name)
+                  c
+                else if (!both)
+                  Category(
+                    c.name,
+                    c.icon,
+                    c.color,
+                    income: !c.income,
+                    id: c.id,
+                  ),
+              if (!both && r.nextBool())
+                Category(name, 'food', 0xFF000000, income: true),
+            ]),
+          );
           did = 'side';
         } else if (what < 96) {
           if (cats.all.any((c) => c.name == '居家')) {

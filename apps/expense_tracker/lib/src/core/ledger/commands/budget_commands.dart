@@ -4,6 +4,7 @@ import '../cache/topic.dart';
 import '../models/models.dart';
 import '../persistence/write_batch.dart';
 import '../repositories/budget_repository.dart';
+import '../repositories/category_repository.dart';
 import 'command_context.dart';
 import 'command_exceptions.dart';
 import 'undo.dart';
@@ -13,10 +14,12 @@ final class BudgetCommands {
   BudgetCommands({
     required this._context,
     required BudgetRepository budgetRepository,
+    required this._categories,
   }) : _budgets = budgetRepository;
 
   final CommandContext _context;
   final BudgetRepository _budgets;
+  final CategoryReader _categories;
 
   /// Sets the budget on [category]; a limit below nothing or a warning
   /// share outside 1% to 100% throws a [RecordRefused].
@@ -92,7 +95,8 @@ final class BudgetCommands {
   }
 
   /// Takes away the budget on [category]; the [Undo] puts it back where
-  /// it stood, as it was, unless a budget was set on it since.
+  /// it stood, as it was, on the category as it is called then
+  /// ([CategoryReader.follow]), unless that has a budget by then.
   /// Null when there is none.
   Undo? removeBudget(String category) {
     final before = _budgets.all;
@@ -101,8 +105,15 @@ final class BudgetCommands {
     final after = _budgets.all;
     _context.changed(const {Topic.budgets});
     _context.keep(WriteBatch(dropped: [(Collection.budget, category)]));
+    final now = _categories.follow(category);
     return () {
-      final (:put, dropped: _) = _budgets.restore(before, after, {category});
+      final on = now();
+      if (_budgets.all.any((b) => b.category == on)) return;
+      final (:put, dropped: _) = _budgets.restore(
+        [for (final b in before) b.category == category ? b.renamed(on) : b],
+        after,
+        {on},
+      );
       if (put.isEmpty) return;
       _context.changed(const {Topic.budgets});
       _context.keep(WriteBatch(budgets: put, putBack: true));

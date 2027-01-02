@@ -165,12 +165,26 @@ void main() {
     expect(categories.byName('甲').id, 'id-甲');
   });
 
+  test('one taken away before the book was read again still goes back where '
+      'it stood', () {
+    final categories = CategoryRepository([
+      _c('甲'),
+      _c('乙', place: 3),
+      _c('丙'),
+      _c('丁'),
+    ]);
+    final gone = categories.removeMerged('丙').removed!;
+    categories.replaceWith(
+      CategoryRepository([_c('甲'), _c('乙', place: 3), _c('丁')]),
+    );
+    categories.putBack(gone);
+    expect(_names(categories), ['乙', '甲', '丙', '丁']);
+  });
+
   test('replacing everything takes the order given and a fresh index', () {
     final categories = CategoryRepository([_c('飲食')]);
     expect(categories.byName('飲食').id, 'id-飲食');
-    final given = [_c('乙'), _c('甲')];
-    categories.replaceWith(given);
-    given.clear();
+    categories.replaceWith(CategoryRepository([_c('乙'), _c('甲')]));
     expect(_names(categories), ['乙', '甲']);
     expect(categories.byName('飲食').id, '');
   });

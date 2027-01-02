@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'arrival_order.dart';
 
 /// What the screens and queries may ask of the categories.
 abstract interface class CategoryReader {
@@ -17,6 +18,12 @@ abstract interface class CategoryReader {
   /// keeps for itself (all spending, transfers, a `#` tag budget) and not
   /// taken, in capitals or not, unless by [except].
   bool isNameFree(String name, {String? except});
+
+  /// What the category named [name] is called when asked later, for an undo
+  /// that puts back a record under it: its name then, or that of the one
+  /// it was merged into since. [name] itself when none has it now, or none
+  /// is left then.
+  String Function() follow(String name);
 }
 
 /// The book's categories, in the order shown, with an index by name. The
@@ -30,11 +37,10 @@ final class CategoryRepository implements CategoryReader {
   final _items = <Category>[];
   Map<String, Category>? _byName;
 
-  /// Where each category stands in the order they came, by id: one taken
-  /// away keeps it, as its row's place is kept for an undo, so the order
-  /// shown is the order the book is read in again.
-  final _came = <String, int>{};
-  var _next = 0;
+  final _order = ArrivalOrder();
+
+  /// The one each category taken away by a merge went into, by id.
+  final _wentInto = <String, String>{};
 
   void _changed() => _byName = null;
 
@@ -46,7 +52,7 @@ final class CategoryRepository implements CategoryReader {
       if (pa != null && pb == null) return -1;
       if (pa == null && pb != null) return 1;
       if (pa != null && pb != null && pa != pb) return pa.compareTo(pb);
-      return _came[a.id]!.compareTo(_came[b.id]!);
+      return _order.compare(a.id, b.id);
     });
     _changed();
   }
@@ -85,6 +91,22 @@ final class CategoryRepository implements CategoryReader {
     );
   }
 
+  @override
+  String Function() follow(String name) {
+    final id = byName(name).id;
+    return () {
+      String? at = id;
+      // No longer than every merge known, should they go round.
+      for (var i = 0; i <= _wentInto.length && at != null; i++) {
+        for (final c in _items) {
+          if (c.id == at) return c.name;
+        }
+        at = _wentInto[at];
+      }
+      return name;
+    };
+  }
+
   /// [category] under its name without the spaces around it, as every
   /// name is compared.
   static Category trimmed(Category category) {
@@ -99,7 +121,7 @@ final class CategoryRepository implements CategoryReader {
   void addAll(Iterable<Category> categories) {
     for (final c in categories) {
       _items.add(c);
-      _came[c.id] = _next++;
+      _order.came(c.id);
     }
     _changed();
   }
@@ -108,7 +130,7 @@ final class CategoryRepository implements CategoryReader {
   /// stood.
   void putBack(Category category) {
     _items.add(category);
-    _came[category.id] ??= _next++;
+    _order.back(category.id);
     _sort();
   }
 
@@ -174,6 +196,9 @@ final class CategoryRepository implements CategoryReader {
   }) {
     final index = _items.indexWhere((c) => c.name == name);
     final removed = index < 0 ? null : _items.removeAt(index);
+    if (removed != null && into != null) {
+      _wentInto[removed.id] = byName(into).id;
+    }
     final freed = <Category>[];
     for (final (i, c) in _items.indexed) {
       if (c.parent == name) {
@@ -196,12 +221,13 @@ final class CategoryRepository implements CategoryReader {
     _changed();
   }
 
-  /// Takes the categories of [categories], in their order, as when the
-  /// book is read again.
-  void replaceWith(Iterable<Category> categories) {
-    final copy = [...categories];
-    _items.clear();
-    _came.clear();
-    addAll(copy);
+  /// Takes the categories of [read], as when the book is read again.
+  void replaceWith(CategoryRepository read) {
+    final items = [...read._items];
+    _items
+      ..clear()
+      ..addAll(items);
+    _order.replaceWith(read._order);
+    _changed();
   }
 }

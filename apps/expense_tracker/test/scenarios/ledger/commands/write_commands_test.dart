@@ -60,6 +60,7 @@ final class _Writes {
     context: context,
     recurringRepository: book.recurring,
     accounts: book.accounts,
+    categories: book.categories,
     recurringService: book.recurringService,
     entryCommands: entries,
     entryValidator: book.validator,

@@ -238,6 +238,12 @@ final class TrackedCategoryReader implements CategoryReader {
     _cache.noteReads(_topics);
     return _inner.isNameFree(name, except: except);
   }
+
+  @override
+  String Function() follow(String name) {
+    _cache.noteReads(_topics);
+    return _inner.follow(name);
+  }
 }
 
 /// A [HoldingReader] that tells [QueryCache] it was read.
