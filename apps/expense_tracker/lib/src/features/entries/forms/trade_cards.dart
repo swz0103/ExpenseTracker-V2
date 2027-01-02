@@ -199,7 +199,7 @@ class SettlementBox extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  WholeText(
+                  OneLine(
                     label,
                     style: const TextStyle(
                       fontSize: TextSize.tiny,
@@ -361,14 +361,35 @@ class SettlementRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trade = SettlementBox('成交', groupDigits(amount), onAmount);
+    final charges = [
+      (sell ? '−' : '＋', _charge(Words.fee, fee, suggestedFee, onFee)),
+      if (sell) ('−', _charge('證交稅', tax, suggestedTax, onTax)),
+    ];
+    // One under another with large text: a third of a narrow phone would
+    // shrink a figure of five digits until it cannot be read.
+    if (largeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s1,
+        children: [
+          trade,
+          for (final (sign, charge) in charges)
+            Row(
+              children: [
+                _operator(sign),
+                Expanded(child: charge),
+              ],
+            ),
+        ],
+      );
+    }
     return Row(
       children: [
-        Expanded(child: SettlementBox('成交', groupDigits(amount), onAmount)),
-        _operator(sell ? '−' : '＋'),
-        Expanded(child: _charge(Words.fee, fee, suggestedFee, onFee)),
-        if (sell) ...[
-          _operator('−'),
-          Expanded(child: _charge('證交稅', tax, suggestedTax, onTax)),
+        Expanded(child: trade),
+        for (final (sign, charge) in charges) ...[
+          _operator(sign),
+          Expanded(child: charge),
         ],
       ],
     );
