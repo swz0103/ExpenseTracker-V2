@@ -32,6 +32,23 @@ final class _FakeDevice implements DeviceKeyWrapper {
   }
 }
 
+/// A device that tells the key it is given to keep.
+final class _Overheard implements DeviceKeyWrapper {
+  _Overheard(this.heard);
+
+  final List<int> heard;
+
+  @override
+  Future<List<int>> wrap(List<int> secret, List<int> context) async {
+    heard.addAll(secret);
+    return [1];
+  }
+
+  @override
+  Future<List<int>> unwrap(List<int> wrapped, List<int> context) =>
+      throw UnimplementedError();
+}
+
 Matcher _fails(KeyringError error) => throwsA(KeyringException(error));
 
 void main() {
@@ -170,6 +187,48 @@ void main() {
     expect(opened.backupKey(2), renewed.backupKey(2));
     expect(opened.backupKey(2), isNot(first));
     expect(() => opened.backupKey(3), throwsRangeError);
+  });
+
+  test('keys are reset only as often as the keyring can be read again with '
+      'the epochs there then are', () async {
+    final master = <int>[];
+    await created.unlocked.addDevice('pixel-8', _Overheard(master));
+    final json = jsonDecode(created.keyring.encode()) as Map<String, Object?>;
+    final cipher = AesGcm.with256bits();
+    Future<UnlockedKeyring> withEpochs(int count) async {
+      final boxes = [
+        for (var epoch = 1; epoch <= count; epoch++)
+          await cipher.encrypt(
+            List.filled(32, epoch % 256),
+            secretKey: SecretKey(master),
+            aad: utf8.encode('${json['format']}/1/${json['id']}/backup:$epoch'),
+          ),
+      ];
+      final keyring = Keyring.parse(
+        jsonEncode({
+          ...json,
+          'backupKeys': [
+            for (final (i, box) in boxes.indexed)
+              {
+                'epoch': i + 1,
+                'nonce': base64.encode(box.nonce),
+                'box': base64.encode([...box.cipherText, ...box.mac.bytes]),
+              },
+          ],
+        }),
+      );
+      return codec.unlockWithPassword(keyring, password);
+    }
+
+    final last = (await (await withEpochs(999)).reset(password: password));
+    expect(
+      Keyring.parse(last.unlocked.keyring.encode()).currentBackupEpoch,
+      1000,
+    );
+    await expectLater(
+      last.unlocked.reset(password: password),
+      _fails(KeyringError.invalidFormat),
+    );
   });
 
   test('devices can be added and removed', () async {

@@ -163,6 +163,28 @@ void main() {
     },
   );
 
+  test('a board not reached again gives the close it had, and says it was '
+      'not reached', () async {
+    var down = false;
+    final transport = _Transport(
+      (_) async => down
+          ? const MarketResponse(503, '')
+          : MarketResponse(200, reply([row('2330'), row('2454', z: '-')])),
+    );
+    final board = gateway(transport);
+    final had = await board.boardCloses(['2330', '2454']);
+    expect(had['2330']!.unreached, isFalse);
+    down = true;
+    now = now.add(const Duration(minutes: 21));
+    final kept = await board.boardCloses(['2330', '2454']);
+    expect(transport.requests, hasLength(2));
+    expect(kept['2330']!.state, MarketState.stale);
+    expect(kept['2330']!.value!.decimalPrice, '1085.0000');
+    expect(kept['2330']!.unreached, isTrue);
+    // Not said to have no close: it may have one by now.
+    expect(kept['2454']!.unreached, isTrue);
+  });
+
   test('one reply is shared for 20 minutes', () async {
     final transport = _Transport(
       (_) async => MarketResponse(200, reply([row('2330')])),

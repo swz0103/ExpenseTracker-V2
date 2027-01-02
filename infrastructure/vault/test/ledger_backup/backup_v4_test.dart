@@ -110,26 +110,46 @@ void main() {
     expect(into.count, 10);
   });
 
-  test('a version 4 header holding a password slot is refused', () async {
+  test('a header holding a password slot is refused, from version 4 '
+      'on', () async {
     final file = await write();
+    final magic = file.readAsBytesSync().sublist(0, 8);
     final parts = frames(file);
     final header = jsonDecode(utf8.decode(parts.first)) as Map<String, Object?>;
-    final forged = {...header, 'keyring': keys.keyring.encode()};
-    final bytes = BytesBuilder()
-      ..add(file.readAsBytesSync().sublist(0, 8))
-      ..add(_length(utf8.encode(jsonEncode(forged))))
-      ..add(utf8.encode(jsonEncode(forged)));
-    // Without its spare copy, which would be read in its place.
-    for (final frame in parts.sublist(1, parts.length - 1)) {
-      bytes
-        ..add(_length(frame))
-        ..add(frame);
+    for (final version in [4, 5, 6]) {
+      final plain = {
+        for (final MapEntry(:key, :value) in header.entries)
+          // Version 4 names neither the book's version nor the layout.
+          if (version >= 5 || (key != 'book' && key != 'layout')) key: value,
+        'version': version,
+      };
+      for (final (keyring, refused) in [
+        (header['keyring'], false),
+        (keys.keyring.encode(), true),
+      ]) {
+        final first = utf8.encode(jsonEncode({...plain, 'keyring': keyring}));
+        final bytes = BytesBuilder()
+          ..add(magic)
+          ..add(_length(first))
+          ..add(first);
+        // Without its spare copy, which would be read in its place.
+        for (final frame in parts.sublist(1, parts.length - 1)) {
+          bytes
+            ..add(_length(frame))
+            ..add(frame);
+        }
+        file.writeAsBytesSync(bytes.toBytes());
+        final read = LedgerBackup.readHeader(file);
+        await expectLater(
+          read,
+          refused
+              ? fails(BackupProblem.invalidFormat)
+              : completion(
+                  isA<BackupHeader>().having((h) => h.version, 'v', version),
+                ),
+        );
+      }
     }
-    file.writeAsBytesSync(bytes.toBytes());
-    await expectLater(
-      LedgerBackup.readHeader(file),
-      fails(BackupProblem.invalidFormat),
-    );
   });
 
   test('records are cut into chunks by their size too', () async {

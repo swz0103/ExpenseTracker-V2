@@ -33,12 +33,31 @@ AREAS = {
  # What falls due, kept per change and day for the notifications and the
  # calendar: kept no longer than the change and day.
  'reminders': flt('test/scenarios/reminders/shared_plan_property_test.dart'),
+ # The book on disk, its keys and its backups: each whole suite, since a
+ # change in one file there shows in another's tests.
+ 'vault': ('infrastructure/vault', 'dart test'),
+ 'storage': ('infrastructure/storage', 'dart test'),
+ 'market': ('infrastructure/market', 'dart test'),
+ 'import': ('modules/import_export', 'flutter test test/calc'),
+ 'investments': ('modules/investments', 'flutter test test/calc'),
+ # 'recurring' above is the app's service, which books them; this is the
+ # module's own reckoning of what falls due.
+ 'recurringplan': ('modules/recurring', 'flutter test test/calc'),
 }
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
 for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
+
+# The packages with no mutant, and why: every other one has an area
+# (test_mutate.py).
+NO_MUTANTS = {
+    'packages/kernel': 'works nothing out of the book: the ids, and the list '
+                       'of what each module adds',
+    'packages/shell': 'works nothing out: the interfaces and points a '
+                      'module is given',
+}
 
 MUTANTS = []
 _n = {}
@@ -949,6 +968,161 @@ M('amount',AM,"currency == _home ? r'NT$' : currency;","currency == _home ? curr
 M('amount',AM,"'$currency ${figuresIn(minor, currency)}';","'${figuresIn(minor, currency)}';")
 M('amount',AM,'_names[currency] ?? currency','_names[currency] ?? _home')
 M('amount',AM,"final text = figures(minor, scale, grouped: false);\n  final zeros","final text = figures(minor, scale, grouped: true);\n  final zeros")
+# ---------------- infrastructure/vault: keyring and backups ----------------
+LB = 'infrastructure/vault/lib/src/ledger_backup/ledger_backup.dart'
+M('vault',LB,'(chunk.length >= sizes.count || text + size > sizes.text)','(chunk.length >= sizes.count && text + size > sizes.text)')
+KR = 'infrastructure/vault/lib/src/backup_security/keyring.dart'
+M('vault',KR,'final slot = keyring._devices.where((slot) => slot.id == deviceId)','final slot = keyring._devices.where((slot) => slot.id != deviceId)')
+M('vault',LB,'if (leading.length < end) {','if (leading.length <= end) {')
+LV = 'infrastructure/vault/lib/src/ledger_vault/ledger_vault.dart'
+M('vault',LV,'if (await keyringFile.exists() && await _pending.exists()) {','if (await keyringFile.exists() || await _pending.exists()) {')
+M('vault',KR,'if (second && password != null && passphrase == null) {','if (second && password == null && passphrase == null) {')
+M('vault',LB,'if (!salvage && !apart) rethrow;','if (!salvage || !apart) rethrow;')
+M('vault',KR,'_readEpoch(epochs[i], i + 1)','_readEpoch(epochs[i], i + 2)')
+M('vault',LB,'if (_after == 0 || end?.files != files) {','if (_after == 0 && end?.files != files) {')
+FB = 'infrastructure/vault/lib/src/backup_security/file_box.dart'
+M('vault',FB,'      } on FormatException {\n        return false;','      } on FormatException {\n        return true;')
+M('vault',KR,'epochs.isEmpty || epochs.length > _maxBackupEpochs','epochs.isEmpty && epochs.length > _maxBackupEpochs')
+M('vault',LV,'if (!await databaseFile.exists() && _completePending()) {','if (_completePending()) {')
+M('vault',LV,'if (damagedCopies().isNotEmpty) {','if (damagedCopies().isEmpty) {')
+M('vault',LV,'if (_asideSinceOpen.contains(copy.path)) continue;','')
+M('vault',LV,'copies.take(copies.length - keptDamagedCopies)','copies.take(copies.length - keptDamagedCopies + 1)')
+M('vault',LV,'if (!committed) {','if (committed) {')
+M('vault',LB,'if (version >= 4 && header.keyring.hasPassword) {','if (version > 4 && header.keyring.hasPassword) {')
+M('vault',LB,'if ((header.layout ?? 0) > EncryptedDatabase.schema) {','if ((header.layout ?? 0) >= EncryptedDatabase.schema) {')
+M('vault',LB,'if (end.chunks != chunks - 1 || end.rows != rows) {','if (end.chunks != chunks - 1 && end.rows != rows) {')
+M('vault',LB,'if (frame.isNotEmpty && frame.length != file.length) return null;','')
+M('vault',LB,'if (!salvage || await _anyOpens(reader, read, keys)) return read;','if (await _anyOpens(reader, read, keys)) return read;')
+M('vault',KR,'if (_backupKeys.length >= _maxBackupEpochs) {','if (_backupKeys.length > _maxBackupEpochs) {')
+AP = 'infrastructure/vault/lib/src/backup_security/attempt_policy.dart'
+M('vault',AP,'if (step.failures > failures) break;','if (step.failures >= failures) break;')
+PWP = 'infrastructure/vault/lib/src/backup_security/password_policy.dart'
+M('vault',PWP,'if (normalized.runes.length < minimumLength) {','if (normalized.runes.length <= minimumLength) {')
+M('vault',PWP,'if (normalized.runes.length < minimumLength) {','if (normalized.length < minimumLength) {')
+IBX = 'infrastructure/vault/lib/src/backup_security/inbox.dart'
+M('vault',IBX,'..sort((a, b) => a.path.compareTo(b.path))','..sort((a, b) => b.path.compareTo(a.path))')
+
+# ---------------- infrastructure/storage: the encrypted store ----------------
+ED = 'infrastructure/storage/lib/src/encrypted_database.dart'
+M('storage',ED,'if (_closeAfter && _apart == null) close();','if (_closeAfter && _apart != null) close();')
+M('storage',ED,'if (_apart != null || _paging > 0) {','if (_apart != null && _paging > 0) {')
+PR = 'infrastructure/storage/lib/src/paged_read.dart'
+M('storage',PR,'WHERE p.most IS NOT NULL AND p.kept >= p.most','WHERE p.most IS NOT NULL AND p.kept > p.most')
+M('storage',ED,'if (key == EncryptedDatabase._revision) {','if (key != EncryptedDatabase._revision) {')
+M('storage',ED,'if (revision < 0) {','if (revision <= 0) {')
+M('storage',ED,'if (length == 0) {','if (length != 0) {')
+M('storage',ED,'if (_closed || _apart != null || !_db.autocommit) return;','if (_closed || _apart != null && !_db.autocommit) return;')
+M('storage',PR,'final last = there.length < page;','final last = there.length <= page;')
+M('storage',ED,'if (_readingApart && !_closed) return;','if (_readingApart || !_closed) return;')
+M('storage',ED,"db.execute('PRAGMA locking_mode = EXCLUSIVE');",'')
+M('storage',ED,"db.execute('COMMIT');\n    } on SqliteException catch (error) {\n      if (error.resultCode == _busy) {","db.execute('COMMIT');\n    } on SqliteException catch (error) {\n      if (error.resultCode != _busy) {")
+RPF = 'infrastructure/storage/lib/src/replace_file.dart'
+M('storage',RPF,'if (!_replaced(name).any(kept)) continue;','')
+M('storage',RPF,'at.difference((await entry.stat()).modified) <= olderThan','at.difference((await entry.stat()).modified) > olderThan')
+M('storage',RPF,'if (await next.exists()) await next.delete();','')
+LYT = 'infrastructure/storage/lib/src/layout.dart'
+M('storage',LYT,'for (final step in steps.skip(version)) {','for (final step in steps) {')
+M('storage',LYT,"if (!db.autocommit) db.execute('ROLLBACK');",'')
+M('storage',ED,'return !log.existsSync() || log.lengthSync() == 0;','return !log.existsSync();')
+M('storage',ED,'return length % pageSize != 0;','return false;')
+M('storage',PR,"if (!aside.containsKey(r['seq']) && !since.contains(r['seq']))","if (!aside.containsKey(r['seq']))")
+M('storage',PR,'if (aside.isNotEmpty) rows.sort((a, b) => a.seq.compareTo(b.seq));','')
+M('storage',ED,"db.execute('PRAGMA synchronous = FULL');","db.execute('PRAGMA synchronous = NORMAL');")
+
+# ---------------- infrastructure/market: reading prices and rates ----------------
+MKD = 'infrastructure/market/lib/src/market_data/market_data.dart'
+M('market',MKD,'if (tables is List && tables.isEmpty && fields == null) return const [];','if (tables is List && tables.isEmpty || fields == null) return const [];')
+M('market',MKD,"if (row is! List || row.length != fields.length) {\n      throw const FormatException('Invalid report row');\n    }\n    final month","if (row is! List) {\n      throw const FormatException('Invalid report row');\n    }\n    final month")
+M('market',MKD,'last = MarketResult(fetched.state, reason: fetched.reason);\n        continue;','last = MarketResult(fetched.state, reason: fetched.reason);\n        break;')
+M('market',MKD,'for (var back = 0; back < 2; back++) {','for (var back = 0; back < 1; back++) {')
+M('market',MKD,'final unreached = fetched.state != MarketState.available;','final unreached = fetched.state == MarketState.failed;')
+RDY = 'infrastructure/market/lib/src/market_data/rate_days.dart'
+M('market',RDY,'if (day.isAfter(today)) continue;','if (day.isAfter(today)) break;')
+M('market',RDY,'if (day.isAfter(today)) continue;','')
+M('market',RDY,'when rate.isFinite && rate > 0) {','when rate.isFinite && rate >= 0) {')
+M('market',MKD,'return age < 0 || age > maximumObservationAge.inDays;','return age < 0 || age >= maximumObservationAge.inDays;')
+DR = 'infrastructure/market/lib/src/market_data/day_rates.dart'
+M('market',DR,'if (rate is! num || !rate.isFinite || rate <= 0) continue;','if (rate is! num || !rate.isFinite || rate < 0) continue;')
+M('market',MKD,'now.isBefore(marketCloseOn(asOf))','now.isAfter(marketCloseOn(asOf))')
+M('market',MKD,'(kept == null || other.asOf.compareTo(kept.asOf) > 0)','(kept == null || other.asOf.compareTo(kept.asOf) >= 0)')
+M('market',MKD,'!now.isBefore(cached.fetchedAt.value) &&\n','')
+M('market',MKD,'now.difference(failed) < retryAfter','now.difference(failed) > retryAfter')
+M('market',MKD,'if (inFlight != null) return inFlight;','')
+M('market',MKD,'if (identical(_cache[uri], snapshot)) _cache.remove(uri);','')
+M('market',DR,"day.compareTo(last['Date']! as String) > 0","day.compareTo(last['Date']! as String) < 0")
+M('market',DR,'return said.compareTo(today) > 0 ? today : said;','return said;')
+RNW = 'infrastructure/market/lib/src/market_data/rates_now.dart'
+M('market',RNW,'age > maximumAge || age < const Duration(minutes: -10)','age > maximumAge')
+M('market',RNW,'at.value.isBefore(dollar.at.value) ? at : dollar.at','at.value.isAfter(dollar.at.value) ? at : dollar.at')
+
+# ---------------- modules/import_export: matching a file to the book ----------------
+XA = 'modules/import_export/lib/src/calc/import_accounts.dart'
+M('import',XA,'answer == addAccountAnswer ||','answer != addAccountAnswer ||')
+XI = 'modules/import_export/lib/src/calc/import.dart'
+M('import',XI,'if (gained == 0 && spent == 0) continue;','if (gained == 0 || spent == 0) continue;')
+M('import',XA,'if (booked.length != 1 || _taken.contains(booked.single)) continue;','continue;')
+XF = 'modules/import_export/lib/src/calc/import_file.dart'
+M('import',XF,'if (!counted) continue;','if (!counted) break;')
+XR = 'modules/import_export/lib/src/calc/import_reader.dart'
+M('import',XR,'signed: signs == SpendingSigns.signed && !blank,','signed: signs == SpendingSigns.signed || !blank,')
+M('import',XA,'if (first == null || first.name == name && first.currency == code) {','if (first == null || first.name == name || first.currency == code) {')
+M('import',XA,'if (among.length == 1 && ids.length == 1 && !among.single.archived) {\n        _byFileAccount','if (among.length == 1 && ids.length == 1) {\n        _byFileAccount')
+M('import',XA,'free.where((k) => _noted[k]!.name == now)','free.where((k) => _noted[k]!.name != now)')
+M('import',XA,'if (_byFileAccount.containsKey(key) || asking.containsKey(key)) continue;\n      (groups','if (_byFileAccount.containsKey(key) && asking.containsKey(key)) continue;\n      (groups')
+M('import',XR,'final original = made.refundOf == null','final original = made.refundOf != null')
+XFR = 'modules/import_export/lib/src/calc/file_refunds.dart'
+M('import',XFR,'if (!_matches.readAsSpending(e) && left(e) >= amount) return e;','if (!_matches.readAsSpending(e) && left(e) > amount) return e;')
+M('import',XFR,'if (!_matches.readAsSpending(e) && left(e) >= amount) return e;','if (left(e) >= amount) return e;')
+M('import',XFR,'return inBook - (_refunded[spending.id] ?? 0);','return inBook;')
+M('import',XFR,'_book.refundsOf(e.id).isEmpty &&\n','')
+XBM = 'modules/import_export/lib/src/calc/book_matches.dart'
+M('import',XBM,'? held(marked: true) ?? held(marked: false)','? held(marked: true)')
+M('import',XBM,'if (ShopMatch.written.same(shop, e.merchant)) return e;\n        found ??= e;','found ??= e;')
+M('import',XBM,'!taken.contains(e.id) &&\n','')
+XQR = 'modules/import_export/lib/src/calc/invoice_qr.dart'
+M('import',XQR,'if (date.month != month) return null;','')
+M('import',XQR,'if (total == null || total <= 0) return null;','if (total == null || total < 0) return null;')
+M('import',XQR,'itemCount: itemCount < items.length ? items.length : itemCount,','itemCount: itemCount,')
+XIL = 'modules/import_export/lib/src/calc/import_lines.dart'
+M('import',XIL,'negative * 2 > count','negative * 2 >= count')
+M('import',XIL,'negative >= signedSpendingAtLeast','negative > signedSpendingAtLeast')
+XIV = 'modules/import_export/lib/src/calc/invoices.dart'
+M('import',XIV,'invoiceNumberIn(e.note) == null &&\n','')
+
+# ---------------- modules/investments: returns, dividends, statements ----------------
+IS = 'modules/investments/lib/src/calc/statement.dart'
+M('investments',IS,'paid == (sell ? amount - fee - tax : amount + fee)','paid == (sell ? amount - fee + tax : amount + fee)')
+IR = 'modules/investments/lib/src/calc/returns.dart'
+M('investments',IR,'if (best == null || off < bestOff) (best, bestOff)','if (best == null || off > bestOff) (best, bestOff)')
+IP = 'modules/investments/lib/src/calc/past_splits.dart'
+M('investments',IP,'if (joins ? missing >= 0 : missing <= 0) continue;','if (joins ? missing >= 0 : missing < 0) continue;')
+M('investments',IR,'h.shares <= 0 ? const []','h.shares < 0 ? const []')
+M('investments',IR,'if (!_isCash(e) || !e.date.isAfter(since)) continue;','if (!_isCash(e)) continue;')
+M('investments',IR,'final trades = countedOn(book.tradesOf(h.code), today).toList();','final trades = book.tradesOf(h.code).toList();')
+M('investments',IR,'amount: divideRounded(e.dividendNet * h.shares, then),','amount: divideRounded(e.dividendNet * then, h.shares),')
+M('investments',IS,'return date.month == month && date.day == day ? date : null;','return date;')
+IO = 'modules/investments/lib/src/calc/dividend_outlook.dart'
+M('investments',IO,'late final int total = sums.fold(0, (a, b) => a + b);','late final int total = sums.fold(0, (a, b) => a - b);')
+ID = 'modules/investments/lib/src/calc/past_drafts.dart'
+M('investments',ID,'bool get ready => !known && code != null && trade.agrees;','bool get ready => !known && code != null;')
+M('investments',IP,'math.min(held, trades.fold(0, (sum, e) => sum + _moved(e)))','math.min(held, trades.fold(0, (sum, e) => sum - _moved(e)))')
+M('investments',IP,'(e) => e.isPast && !isKeptSplit(e) && e.date.isBefore(split.day),','(e) => e.isPast && !isKeptSplit(e),')
+M('investments',IP,'return last.isAfter(today) ? today : last;','return last;')
+M('investments',IP,'if (!e.isUndated) e.date,','e.date,')
+
+# ---------------- modules/recurring: where a period stands, a month's plan ----------------
+PS = 'modules/recurring/lib/src/calc/period_status.dart'
+M('recurringplan',PS,'return on.isAfter(now)','return !on.isBefore(now)')
+M('recurringplan',PS,'if (!active) return RecurringPeriodStatus.paused;','')
+M('recurringplan',PS,'if (skipped) return RecurringPeriodStatus.skipped;','')
+RS = 'modules/recurring/lib/src/calc/recurring_schedule.dart'
+M('recurringplan',RS,'bool get settled => booked != null || skipped;','bool get settled => booked != null;')
+M('recurringplan',RS,'bool get open => asked && !settled;','bool get open => !settled;')
+M('recurringplan',RS,'asked && statusOn(today) == RecurringPeriodStatus.due;','statusOn(today) == RecurringPeriodStatus.due;')
+M('recurringplan',RS,'if (!item.active) continue;','if (!item.active) break;')
+M('recurringplan',RS,'asked: !day.isBefore(open),','asked: day.isAfter(open),')
+M('recurringplan',RS,'list.sort((a, b) => book.worth(b.item).compareTo(book.worth(a.item)));','list.sort((a, b) => book.worth(a.item).compareTo(book.worth(b.item)));')
+M('recurringplan',RS,'if (!x.asked && !x.settled) x,','if (!x.asked) x,')
 MUTANTS = [x for x in MUTANTS if x is not None]
 
 # Mutants that cannot change what the code does, with why: left out of the

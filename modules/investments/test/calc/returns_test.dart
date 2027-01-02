@@ -231,6 +231,22 @@ void main() {
       ]);
     });
 
+    test('of two within the window, the one closest to a year on', () {
+      // The first of November's 370 days on, not October's 339; the
+      // second's year has not come, October's being 299 days on.
+      final book = paying([
+        (DateTime.utc(2025, 11, 20), 500),
+        (DateTime.utc(2025, 12, 30), 600),
+        (DateTime.utc(2026, 10, 25), 510),
+        (DateTime.utc(2026, 11, 25), 520),
+      ]);
+      expect(guesses(book), [
+        (DateTime.utc(2026, 12), 600),
+        (DateTime.utc(2027, 10), 510),
+        (DateTime.utc(2027, 11), 520),
+      ]);
+    });
+
     test('a quarter apart is no repeat', () {
       final book = paying([
         (DateTime.utc(2025, 12, 20), 300),
@@ -491,9 +507,35 @@ void main() {
       holdings: const [
         Holding('2330', '台積電', shares: 0, price: 1, cost: 0, change: 0),
       ],
-      entries: [trade('d', EntryType.dividend, DateTime.utc(2026, 3), 100)],
+      // Bought, paid on 1,000 shares within the year, and all sold since.
+      entries: [
+        trade(
+          'b',
+          EntryType.buy,
+          DateTime.utc(2025, 1, 2),
+          500000,
+          code: '2330',
+          shares: 1000,
+        ),
+        trade(
+          'd',
+          EntryType.dividend,
+          DateTime.utc(2026, 3),
+          5000,
+          code: '2330',
+        ),
+        trade(
+          's',
+          EntryType.sell,
+          DateTime.utc(2026, 5),
+          600000,
+          code: '2330',
+          shares: 1000,
+        ),
+      ],
     );
     final returns = Returns(book, today: book.today);
+    // Not a guess of 0 either, which would be listed among the payers.
     expect(returns.expectedDividends(), isEmpty);
     expect(returns.nextDividend('2330'), isNull);
   });

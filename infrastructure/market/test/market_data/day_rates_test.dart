@@ -184,6 +184,12 @@ void main() {
       final kept = await market.rates();
       expect(kept.state, MarketState.stale);
       expect(kept.value!.asOf, BusinessDate(2026, 12, 25));
+      // Nor does the spare's of the same day.
+      sources.second = spare.replaceAll('20261224', '20261225');
+      now = now.add(const Duration(minutes: 21));
+      final same = await market.rates();
+      expect(same.state, MarketState.stale);
+      expect(same.value!.rates, kept.value!.rates);
       // Two days on the spare has a newer day.
       now = now.add(const Duration(days: 2));
       sources.second = spare.replaceAll('20261224', '20261228');

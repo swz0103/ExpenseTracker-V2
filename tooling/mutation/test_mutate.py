@@ -260,6 +260,28 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(areas, set(m.AREAS))
         self.assertEqual(set(mutate.read_json(mutate.BASELINE)), areas)
 
+    def test_every_package_has_a_mutant_or_a_reason_for_none(self):
+        # A package left out is one whose tests nobody tries out, and
+        # nothing else would say so.
+        m = mutate.load_catalogue(os.path.join(mutate.HERE, 'mutants.py'))
+        root = mutate.DEFAULT_ROOT
+        packages = set()
+        for top in ('apps', 'packages', 'modules', 'infrastructure'):
+            for folder, below, files in os.walk(os.path.join(root, top)):
+                if 'pubspec.yaml' in files:
+                    packages.add(
+                        os.path.relpath(folder, root).replace(os.sep, '/'))
+                    # Nothing inside a package is one of its own.
+                    below.clear()
+        self.assertIn('infrastructure/vault', packages)
+        mutated = {p for p in packages
+                   if any(mu[2].startswith(p + '/') for mu in m.MUTANTS)}
+        self.assertEqual(sorted(packages - mutated), sorted(m.NO_MUTANTS),
+                         'give the package mutants, or say in NO_MUTANTS '
+                         'why it has none')
+        for package, why in m.NO_MUTANTS.items():
+            self.assertTrue(why.strip(), package)
+
     def test_the_nightly_run_runs_every_area(self):
         # An area left out of the workflow's matrix is never run, its
         # baseline never checked (reminders was).

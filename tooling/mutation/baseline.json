@@ -17,5 +17,11 @@
   "reminders": 100,
   "report": 100,
   "statement": 100,
-  "trade": 100
+  "trade": 100,
+  "vault": 100,
+  "storage": 100,
+  "market": 100,
+  "import": 100,
+  "investments": 100,
+  "recurringplan": 100
 }

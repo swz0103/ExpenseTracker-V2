@@ -237,6 +237,72 @@ void main() {
     );
   });
 
+  test('a last chunk that counts the chunks or the records wrong is '
+      'refused, though it opens', () async {
+    final store = fixtureBook();
+    addTearDown(store.close);
+    final file = File('${directory.path}/right.etbk');
+    await LedgerBackup.write(
+      store: store,
+      keys: keys,
+      file: file,
+      backupId: 'b',
+      createdAt: DateTime.utc(2026, 12, 15),
+      chunkSize: 3,
+    );
+    final bytes = file.readAsBytesSync();
+    final frames = <Uint8List>[];
+    for (var at = 8; at < bytes.length;) {
+      final length = ByteData.sublistView(bytes, at, at + 4).getUint32(0);
+      frames.add(bytes.sublist(at + 4, at + 4 + length));
+      at += 4 + length;
+    }
+    final (header, chunks, _) = await opened(file, keys);
+    final end = chunks.last! as Map<String, Object?>;
+    Future<File> ending(Map<String, Object?> changed) async {
+      final box = await AesGcm.with256bits().encrypt(
+        gzip.encode(utf8.encode(jsonEncode({...end, ...changed}))),
+        secretKey: SecretKey(keys.backupKey(header['backupEpoch']! as int)),
+        aad: [
+          ...ascii.encode('ETV2BK/3/'),
+          ...(await Sha256().hash(frames.first)).bytes,
+          ...(ByteData(4)..setUint32(0, chunks.length)).buffer.asUint8List(),
+        ],
+      );
+      final out = BytesBuilder()..add(bytes.sublist(0, 8));
+      for (final frame in [
+        ...frames.take(chunks.length),
+        box.concatenation(),
+        // The spare header.
+        frames.first,
+      ]) {
+        out
+          ..add((ByteData(4)..setUint32(0, frame.length)).buffer.asUint8List())
+          ..add(frame);
+      }
+      return File('${directory.path}/ending.etbk')
+        ..writeAsBytesSync(out.toBytes());
+    }
+
+    await LedgerBackup.verify(await ending(const {}), keys);
+    for (final changed in [
+      {'chunks': (end['chunks']! as int) + 1},
+      {'rows': (end['rows']! as int) + 1},
+    ]) {
+      await expectLater(
+        LedgerBackup.verify(await ending(changed), keys),
+        throwsA(
+          isA<BackupException>().having(
+            (e) => e.problem,
+            'problem',
+            BackupProblem.invalidFormat,
+          ),
+        ),
+        reason: '$changed',
+      );
+    }
+  });
+
   test('several files from one read: each sealed under its own header, '
       'each with its own photos, the same records in each', () async {
     final store = fixtureBook();
