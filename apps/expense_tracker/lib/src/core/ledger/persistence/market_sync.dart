@@ -10,6 +10,7 @@ import 'package:storage/storage.dart';
 import 'market_rows.dart';
 import '../models/models.dart';
 import 'codec/market_days.dart';
+import 'board_answers.dart';
 import 'fetched_figures.dart';
 import 'rate_board_note.dart';
 import '../app_holidays.dart';
@@ -27,23 +28,6 @@ Market readMarketRows(List<StoredRow>? rows) => readMarket(
   report: (error, stack) =>
       ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
 );
-
-/// The quote board's last answer for a stock since a session ended: when
-/// it came (`at`) and how many more times the board may be asked for the
-/// session's close (`left`), none once it had it.
-typedef BoardAnswer = ({int left, DateTime at});
-
-/// Remembers the quote board's answers since a session ended, so a stock is
-/// not asked for at every look ([MarketSync.boardAsks]).
-abstract interface class BoardAnswers {
-  /// The board's last answer for [code] since [session] ended; null when it
-  /// has given none.
-  BoardAnswer? answerOf(String code, BusinessDate session);
-
-  /// Keeps [answers], by code, as the last ones since [session] ended;
-  /// those of an earlier session are let go of.
-  void answered(Map<String, BoardAnswer> answers, BusinessDate session);
-}
 
 /// What the day lists have of a stock: its close, null for none, and
 /// whether a list could not be had.

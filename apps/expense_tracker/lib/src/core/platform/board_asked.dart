@@ -3,7 +3,7 @@ import 'package:core/foundation_values.dart' show BusinessDate;
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 import '../formatting/json_fields.dart';
-import '../ledger/persistence/market_sync.dart' show BoardAnswer, BoardAnswers;
+import '../ledger/persistence/board_answers.dart';
 import 'saved_state.dart';
 
 /// The part of [BoardAsked] to follow.
