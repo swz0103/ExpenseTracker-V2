@@ -4,7 +4,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:vault/backup_security.dart';
-import 'package:vault/ledger_vault.dart' show OpenVault;
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
@@ -75,7 +74,7 @@ final class QuickKey {
   /// The ledger opened by [unlock] with the key. A reset of the keys
   /// stopped before its new sealed key was named ([next]): whichever of
   /// the two opens the keyring is the ledger's.
-  Future<OpenVault> open(Future<OpenVault> Function(String key) unlock) async {
+  Future<T> open<T>(Future<T> Function(String key) unlock) async {
     if (next.existsSync()) {
       try {
         final opened = await unlock(await read(next));
@@ -100,6 +99,35 @@ final class QuickKey {
       return secret;
     }
     return read(sealed);
+  }
+
+  /// The ledger was opened by something else than this key: one that no
+  /// longer opens it goes, left by a stop before a password set took its
+  /// place, or before one was given up for it. Kept, it would say there is
+  /// no password, and the ledger would never lock.
+  ///
+  /// [unlock] tries it on the ledger's keys. Null when the password was
+  /// typed: the ledger has one, and any key kept goes. One the Keystore
+  /// does not open now proves nothing and stays. Never thrown, as the
+  /// ledger is open.
+  Future<void> dropStale(Future<Object?> Function(String key)? unlock) async {
+    if (!exists) return;
+    try {
+      if (unlock == null || await _refused(unlock)) await forget();
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.bookOpen, error, stack);
+    }
+  }
+
+  /// Whether the ledger's keys refuse the key kept ([open]).
+  Future<bool> _refused(Future<Object?> Function(String key) unlock) async {
+    try {
+      await open(unlock);
+      return false;
+    } on KeyringException catch (error) {
+      return error.error == KeyringError.wrongSecret ||
+          error.error == KeyringError.noSuchSlot;
+    }
   }
 
   /// Drops every copy of the key, the plain one overwritten first.
