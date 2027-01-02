@@ -58,7 +58,8 @@ void main() {
         );
         // Shrunk to fit, but to no less than six tenths of its size.
         expect(shown.height, greaterThan(box.size.height * 0.6));
-        rows.add(shown.center.dy.round());
+        // One shrunk sits a pixel off its neighbours; a row is far more.
+        rows.add((shown.center.dy / 8).round());
       }
       expect(rows, hasLength(lines));
       // Nor is a name cut short: 手續費（試算） in a third of the width.
