@@ -1,26 +1,35 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:core/foundation_values.dart';
 import 'package:vault/backup_security.dart';
 
+import '../../core/platform/app_files.dart';
+import '../../core/platform/replaced_files.dart';
 import '../../core/platform/startup_state.dart';
 import 'platform_channel.dart';
 import '../../core/messages/native_messages.dart';
 
 /// This install's device unlock, when the phone can confirm a fingerprint
 /// or face; null otherwise. Its id is made once and kept beside the
-/// ledger, so a reinstall enrols a new key.
+/// ledger, so a reinstall enrols a new key. One the keyring would not take
+/// ([isDeviceId]: a file left empty) is made again.
 Future<DeviceUnlock?> androidDeviceUnlock(Directory directory) async {
   final usable = await platformChannel.invokeMethod<bool>('canUseBiometrics');
   if (usable != true) return null;
-  final file = File('${directory.path}/device-id');
-  if (!file.existsSync()) {
+  final file = File('${directory.path}/${AppFiles.deviceId}');
+  var id = '';
+  if (file.existsSync()) {
+    id = utf8.decode(await file.readAsBytes(), allowMalformed: true).trim();
+  }
+  if (!isDeviceId(id)) {
+    id = 'android-${PublicId.generate().value}';
     await directory.create(recursive: true);
-    await file.writeAsString('android-${PublicId.generate().value}');
+    await replaceFile(file, utf8.encode(id));
   }
   return DeviceUnlock(
-    (await file.readAsString()).trim(),
+    id,
     const KeystoreDeviceKey(),
     hasKey: () async =>
         await platformChannel.invokeMethod<bool>('hasDeviceKey') ?? false,

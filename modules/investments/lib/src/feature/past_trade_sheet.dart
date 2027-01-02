@@ -58,7 +58,7 @@ class _PastTradeSheetState extends State<_PastTradeSheet> {
 
   static String _priceOf(Entry e) => e.shares == 0
       ? ''
-      : trimmedDecimals(e.amount / e.shares, _priceDecimals, grouped: false);
+      : trimmedDecimals(e.sharePrice, _priceDecimals, grouped: false);
 
   late final _sharesWas = switch (_was?.shares) {
     final shares? => '$shares',
@@ -128,12 +128,14 @@ class _PastTradeSheetState extends State<_PastTradeSheet> {
       return (null, PastWords.needsDay);
     }
     final was = _was;
-    // A statement's sum is kept to the dollar until a figure is changed.
+    // A statement's sum is kept to the dollar until a figure is changed;
+    // put right, a price it was cut to the dollar from leaves it too.
     final same =
         was != null &&
         was.type == _type &&
         _shares.text == _sharesWas &&
-        _price.text == _priceWas;
+        (_price.text == _priceWas ||
+            was.amount == (shares * price + 1e-6).floor());
     // So is where an undated one was put.
     final stays =
         was != null && was.isUndated && was.holding == code && _day == null;
@@ -150,6 +152,7 @@ class _PastTradeSheetState extends State<_PastTradeSheet> {
             : same
             ? was.amount
             : timesPrice(shares, price),
+        price: price,
         fee: was?.fee ?? 0,
         tax: _type == EntryType.sell ? was?.tax ?? 0 : 0,
         split: was != null && was.split && !_priced,

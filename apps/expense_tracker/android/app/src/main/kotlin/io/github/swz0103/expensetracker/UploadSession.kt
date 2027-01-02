@@ -99,6 +99,18 @@ internal object ResumableUpload {
     }
 
     /**
+     * Whether Drive holds what was sent, by the size and the SHA-256 it
+     * says ([saidSize], [saidSum]; null for one it does not): of [size]
+     * bytes, and of [sum], worked out only when Drive says one. Null when
+     * it does not say the size: not known.
+     */
+    fun held(saidSize: Long?, saidSum: String?, size: Long, sum: () -> String): Boolean? = when {
+        saidSize == null -> null
+        saidSize != size -> false
+        else -> saidSum == null || saidSum == sum()
+    }
+
+    /**
      * Ends an upload Drive has whole, sent now or found so when asked:
      * forgets it in [sessions], then lets [prune] take the older backups
      * away. The backup is there whatever comes of that, so a failure to

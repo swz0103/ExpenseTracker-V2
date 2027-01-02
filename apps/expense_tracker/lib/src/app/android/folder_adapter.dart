@@ -39,23 +39,29 @@ final class AndroidFolder implements FolderPort {
       platformChannel.invokeMethod<void>('forgetFolder', {'uri': uri});
 
   @override
-  Future<List<FolderFile>> list(String uri) async {
-    final files =
-        await platformChannel.invokeListMethod<Map<Object?, Object?>>(
-          'listFolder',
-          {'uri': uri},
-        ) ??
-        const [];
-    return [
-      for (final file in files.map(JsonFields.from))
-        (
-          id: file.need<String>('id'),
-          name: file.text('name') ?? '',
-          modified: DateTime.fromMillisecondsSinceEpoch(
-            file.whole('modified') ?? 0,
+  Future<FolderListing> list(String uri) async {
+    final answer = JsonFields.from(
+      await platformChannel.invokeMapMethod<String, Object?>('listFolder', {
+            'uri': uri,
+          }) ??
+          const {},
+    );
+    final files = answer.need<List<Object?>>('files');
+    return (
+      files: [
+        for (final file in files.cast<Map<Object?, Object?>>().map(
+          JsonFields.from,
+        ))
+          (
+            id: file.need<String>('id'),
+            name: file.text('name') ?? '',
+            modified: DateTime.fromMillisecondsSinceEpoch(
+              file.whole('modified') ?? 0,
+            ),
           ),
-        ),
-    ];
+      ],
+      whole: answer.flag('whole') ?? false,
+    );
   }
 
   @override
@@ -74,6 +80,14 @@ final class AndroidFolder implements FolderPort {
         'bytes': bytes,
       }) ??
       const [];
+
+  @override
+  Future<bool> whole(String uri, String id) async =>
+      await platformChannel.invokeMethod<bool>('folderBackupWhole', {
+        'uri': uri,
+        'id': id,
+      }) ??
+      false;
 
   @override
   Future<void> delete(String uri, String id) => platformChannel

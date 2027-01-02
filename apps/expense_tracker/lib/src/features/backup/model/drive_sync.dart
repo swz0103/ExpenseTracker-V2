@@ -6,6 +6,7 @@ import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/messages/backup_messages.dart';
 import 'backup_settings.dart';
+import 'backup_standing.dart';
 import 'drive_backup.dart';
 import 'phone_backup.dart' show BackupFacts, markOfFile;
 import '../../../core/time/app_clock.dart';
@@ -14,8 +15,8 @@ import 'backup_rules.dart';
 /// Backups on the person's Google Drive: linked once with Google's
 /// sign-in, then sent by hand from the settings and daily by themselves
 /// when the ledger changed. Each carries the ledger, and the receipt
-/// photos only when asked ([photos]); the newest of the last days, weeks
-/// and months are kept (`BackupKeeping`).
+/// photos only when asked ([photos]); the newest five are kept
+/// (`BackupKeeping`).
 final class DriveSync extends ChangeNotifier {
   DriveSync(
     this._drive,
@@ -47,8 +48,8 @@ final class DriveSync extends ChangeNotifier {
   /// on Drive so those of keys since replaced can be found.
   final int Function()? _epoch;
 
-  /// How a backup tells the lineage of the book it holds, marked on
-  /// Drive with it so each lineage's newest is kept there. None
+  /// How a backup tells the lineage and revision of the book it holds,
+  /// marked on Drive with both so the newest are kept there. None
   /// (as in tests of other things): marked with none.
   final BackupFacts? _facts;
 
@@ -72,6 +73,40 @@ final class DriveSync extends ChangeNotifier {
 
   /// Backups with the photos wait for Wi-Fi ([BackupSettings.photosOnWifi]).
   bool get photosOnWifi => _preferences.photosOnWifi;
+
+  /// How the last try of this opening to send one by itself or by hand
+  /// went: not made yet, sent or not due, held for Wi-Fi, or failed.
+  var _last = _Try.none;
+  DriveException? _problem;
+
+  /// Drive as late at [now] ([LateBackup.of]), and why; null while it is
+  /// not. Not before this opening's own try: a book opened after days
+  /// away is backed up by that.
+  LateBackup? lateAt(DateTime now) {
+    if (!linked || busy || _last == _Try.none) return null;
+    final problem = _problem;
+    return LateBackup.of(
+      BackupWords.driveShort,
+      last: backedUp,
+      now: now,
+      every: BackupRules.drive,
+      changed: _preferences.driveRevision != _revision(),
+      failed: _last == _Try.failed || _last == _Try.held,
+      why: switch (_last) {
+        _Try.held when photos && photosOnWifi => BackupWords.photosWaiting,
+        _Try.failed when problem != null => driveNote(problem),
+        _Try.failed => BackupWords.lastFailed,
+        _ => null,
+      },
+    );
+  }
+
+  void _tried(_Try how, [DriveException? problem]) {
+    _last = how;
+    _problem = problem;
+    // None after a lock closed this one while it was being asked.
+    if (hasListeners) notifyListeners();
+  }
 
   /// Lets backups with the photos go up on any network, or only on Wi-Fi.
   void setPhotosOnWifi(bool on) {
@@ -141,9 +176,12 @@ final class DriveSync extends ChangeNotifier {
 
   /// Sends a backup when linked and one is due ([BackupRules.due]: the
   /// last one older than [every] and the ledger changed since, or noted
-  /// by a clock set wrong), on Wi-Fi when it carries the photos; never
-  /// shows Google's screens. True when one was sent.
-  Future<bool> backUpIfDue({Duration every = BackupRules.drive}) async {
+  /// by a clock set wrong) or [anyway], on Wi-Fi when it carries the
+  /// photos; never shows Google's screens. True when one was sent.
+  Future<bool> backUpIfDue({
+    Duration every = BackupRules.drive,
+    bool anyway = false,
+  }) async {
     if (!linked || _busy) return false;
     final due =
         (photos && _preferences.drivePhotosWaiting) ||
@@ -153,8 +191,14 @@ final class DriveSync extends ChangeNotifier {
           every: every,
           changed: _preferences.driveRevision != _revision(),
         );
-    if (!due) return false;
-    if (photos && !await _onAllowedNetwork()) return false;
+    if (!due && !anyway) {
+      _tried(_Try.done);
+      return false;
+    }
+    if (photos && !await _onAllowedNetwork()) {
+      _tried(_Try.held);
+      return false;
+    }
     await _send(interactive: false);
     return true;
   }
@@ -194,6 +238,7 @@ final class DriveSync extends ChangeNotifier {
           ledger: _ledger,
           epoch: _epoch?.call(),
           lineage: mark?.lineage,
+          revision: mark?.revision,
           interactive: interactive,
         );
       }, withPhotos: photos);
@@ -201,6 +246,10 @@ final class DriveSync extends ChangeNotifier {
       if (photos) _preferences.update(drivePhotosWaiting: false);
       // Linked before the account was kept: learnt with the next backup.
       if (account == null) await _learnAccount(interactive: interactive);
+      _tried(_Try.done);
+    } on Object catch (error) {
+      _tried(_Try.failed, error is DriveException ? error : null);
+      rethrow;
     } finally {
       // Also when Google never answers: DriveBackup gives up on its
       // sign-in after a while, so a backup is never held for good.
@@ -209,6 +258,9 @@ final class DriveSync extends ChangeNotifier {
     }
   }
 }
+
+/// How a try to send a backup went, for [DriveSync.lateAt].
+enum _Try { none, done, held, failed }
 
 /// What turning on the photos for Drive did ([DriveSync.setPhotos]).
 enum PhotosTurnedOn {

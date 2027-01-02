@@ -31,6 +31,11 @@ const _maxBackupEpochs = 1000;
 const _maxDeviceBox = 1024;
 final _deviceId = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 
+/// Whether [id] can name a device in a keyring
+/// ([UnlockedKeyring.addDevice]): small letters, digits and dashes, at
+/// most 64, the first no dash.
+bool isDeviceId(String id) => _deviceId.hasMatch(id);
+
 /// Argon2id parameters for the password slot. The id is stored in the
 /// keyring and must name parameters the app knows, the current ones or
 /// one of [retired]; parameters are never read from the file.
@@ -328,7 +333,7 @@ final class Keyring {
   static _DeviceSlot _readDevice(Object? value) {
     final device = _object(value, const {'id', 'blob'});
     final id = device['id'];
-    if (id is! String || !_deviceId.hasMatch(id)) {
+    if (id is! String || !isDeviceId(id)) {
       throw const KeyringException(KeyringError.invalidFormat);
     }
     return _DeviceSlot(id, _bytes(device['blob'], null));
@@ -548,6 +553,14 @@ final class KeyringCodec {
     final master = await _open(key, keyring._recovery, keyring.id, 'recovery');
     return _unlocked(keyring, master);
   }
+
+  /// Opens [keyring] with what is typed where the recovery code is asked
+  /// for: the code, or the backup passphrase where one is set
+  /// ([looksLikeRecoveryCode] tells them apart).
+  Future<UnlockedKeyring> unlockWithCode(Keyring keyring, String typed) =>
+      looksLikeRecoveryCode(typed) || !keyring.hasPassphrase
+      ? unlockWithRecovery(keyring, typed)
+      : unlockWithPassphrase(keyring, typed);
 
   Future<UnlockedKeyring> unlockWithDevice(
     Keyring keyring,
@@ -822,7 +835,7 @@ final class UnlockedKeyring {
     String deviceId,
     DeviceKeyWrapper wrapper,
   ) async {
-    if (!_deviceId.hasMatch(deviceId) ||
+    if (!isDeviceId(deviceId) ||
         keyring.deviceIds.contains(deviceId) ||
         keyring._devices.length >= _maxDevices) {
       throw const KeyringException(KeyringError.unknownDevice);
@@ -836,6 +849,24 @@ final class UnlockedKeyring {
     }
     final slot = _DeviceSlot(deviceId, List.unmodifiable(blob));
     return _next(keyring._copyWith(devices: [...keyring._devices, slot]));
+  }
+
+  /// Takes the slot [from] has for [deviceId], in place of any here:
+  /// [from] is this keyring with that device added ([addDevice]), which
+  /// asks the person, while this one may have been changed meanwhile.
+  UnlockedKeyring takeDevice(String deviceId, UnlockedKeyring from) {
+    final slot = from.keyring._devices.where((slot) => slot.id == deviceId);
+    final others = [
+      for (final slot in keyring._devices)
+        if (slot.id != deviceId) slot,
+    ];
+    if (slot.isEmpty ||
+        others.length >= _maxDevices ||
+        from.keyring.id != keyring.id ||
+        base64.encode(from._master) != base64.encode(_master)) {
+      throw const KeyringException(KeyringError.unknownDevice);
+    }
+    return _next(keyring._copyWith(devices: [...others, slot.single]));
   }
 
   UnlockedKeyring removeDevice(String deviceId) {

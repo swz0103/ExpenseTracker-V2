@@ -164,9 +164,34 @@ class UploadSessionTest {
         val source = File(
             "src/main/kotlin/io/github/swz0103/expensetracker/DriveUploader.kt",
         ).readText()
-        val upload = source.substringAfter("fun upload(").substringBefore("private fun start(")
-        assertEquals(2, Regex("ResumableUpload\\.finish\\(").findAll(upload).count())
-        assertEquals(2, Regex("prune\\(").findAll(upload).count())
+        val upload = source.substringAfter("fun upload(").substringBefore("private fun ended(")
+        assertEquals(2, Regex("\\bended\\(").findAll(upload).count())
+        // Nothing is let go but there, once Drive holds what was sent.
+        assertEquals(0, Regex("prune\\(").findAll(upload).count())
+        val ended = source.substringAfter("private fun ended(").substringBefore("private fun start(")
+        assertTrue("finish(sessions) { if (held == true) prune(" in ended)
+    }
+
+    @Test
+    fun whatDriveHoldsIsHeldAgainstWhatWasSent() {
+        fun held(size: Long?, sum: String?) = ResumableUpload.held(size, sum, 3) { "ba78" }
+        assertEquals(true, held(3, "ba78"))
+        assertEquals(true, held(3, null))
+        assertEquals(false, held(2, "ba78"))
+        assertEquals(false, held(3, "ba79"))
+        // Not said: not known, so nothing older goes for it.
+        assertNull(held(null, "ba78"))
+        // The bytes are read only when there is a sum to hold them against.
+        assertEquals(false, ResumableUpload.held(2, "ba78", 3) { error("read") })
+    }
+
+    @Test
+    fun aSumIsWrittenAsDriveWritesIt() {
+        // SHA-256 of "abc" (FIPS 180-2, B.1).
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            Sha256.hex(Sha256.of("abc".byteInputStream(), { false })),
+        )
     }
 
     @Test

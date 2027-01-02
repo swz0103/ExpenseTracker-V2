@@ -222,6 +222,10 @@ abstract final class ErrorSteps {
   /// could not be chosen.
   static const phoneBackup = '手機資料夾備份';
 
+  /// Older backups in the phone's folder could not be listed or taken
+  /// away: tried again after the next backup.
+  static const phoneTrim = '清理資料夾舊備份';
+
   /// The copy Android's own backup takes could not be written.
   static const cloudCopy = 'Google 備份';
 

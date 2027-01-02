@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/time/app_clock.dart';
+import '../model/backup_standing.dart';
 import '../model/drive_backup.dart';
 import '../model/drive_sync.dart';
 import '../model/backup_manager.dart';
@@ -288,15 +290,6 @@ class _BackupSectionState extends State<BackupSection> {
     if (mounted) showNote(context, BackupWords.folderStopped);
   }
 
-  /// 今天 21:03, 昨天 08:14, or 11/2 08:14.
-  static DateTime? _latest(Iterable<DateTime?> times) {
-    DateTime? latest;
-    for (final at in times) {
-      if (at != null && (latest == null || at.isAfter(latest))) latest = at;
-    }
-    return latest;
-  }
-
   @override
   Widget build(BuildContext context) {
     final drive = widget.drive;
@@ -314,11 +307,10 @@ class _BackupSectionState extends State<BackupSection> {
         }),
       ]),
       builder: (context, _) {
-        final folder = phone?.on ?? false;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _status(folder: folder),
+            _status(),
             if (drive != null) ...[
               const SizedBox(height: Space.s3),
               _driveCard(drive),
@@ -351,22 +343,23 @@ class _BackupSectionState extends State<BackupSection> {
     );
   }
 
-  /// The latest backup to the Drive or the folder, whichever is on.
+  /// The latest backup to the Drive, the folder or by hand, and which of
+  /// the ways that are on is late.
   /// Android's own backup of the ledger, for a new phone, goes on as it
   /// did but is not shown: no one can see it or make it happen.
-  Widget _status({required bool folder}) {
-    final drive = widget.drive;
-    final phone = widget.phone;
-    final linked = drive?.linked ?? false;
-    final latest = _latest([
-      if (linked) drive?.backedUp,
-      if (folder) phone?.backedUp,
-      widget.backupManager.exportedAt,
-    ]);
+  Widget _status() {
+    final standing = BackupStanding.of(
+      drive: widget.drive,
+      phone: widget.phone,
+      now: AppClock.now(),
+      byHand: widget.backupManager.exportedAt,
+    );
     return BackupHero(
-      at: latest,
-      on: linked || folder,
-      label: linked || folder ? null : BackupWords.noAutoBackup,
+      at: standing.latest,
+      on: standing.on,
+      stale: standing.stale,
+      late: lateLines(standing),
+      label: standing.on ? null : BackupWords.noAutoBackup,
     );
   }
 

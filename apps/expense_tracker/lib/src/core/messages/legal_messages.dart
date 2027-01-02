@@ -85,6 +85,7 @@ enum PrivacyItem {
   ]),
   drive('Google 雲端硬碟備份', '預設關 · 上傳加密後的備份', [
     '上傳到你雲端硬碟的「${BackupWords.driveFolder}」資料夾',
+    '只留最近 5 份，較舊的移到雲端硬碟的垃圾桶',
   ]),
   system('Android 系統備份', '加密後的帳本，不含照片', ['手機開了 Google 備份時，由 Android 帶走一份']),
   calendar('Google 日曆', '預設關 · 寫入卡名與項目名稱', [

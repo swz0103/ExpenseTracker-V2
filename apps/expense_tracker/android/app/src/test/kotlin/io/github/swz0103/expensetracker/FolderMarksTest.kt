@@ -13,9 +13,8 @@ class FolderMarksTest {
     private val day = 86_400_000L
 
     private val plan = BackupPlan.Handed(
-        keepDays = 7,
-        keepWeeks = 4,
-        keepMonths = 6,
+        keepMost = 5,
+        keepOthers = 3,
         daily = day,
         weekly = 604_800_000L,
         drive = day,
@@ -29,25 +28,34 @@ class FolderMarksTest {
     /**
      * A phone folder: each file's header and last change; [opens] counts
      * what a run opens through the provider, as the job does it: the list
-     * once, a header read twice (its length, then it).
+     * once, a file read in three (its header's length, the header, the
+     * walk to its end).
      */
     private class Folder {
         val files = LinkedHashMap<String, Triple<String, Long, Pair<Int, String?>?>>()
         var opens = 0
         var reads = 0
 
-        fun listed(): List<BackupPlan.FolderBackup> {
+        /** Whether it lists all it holds. */
+        var whole = true
+        val stuck = mutableSetOf<String>()
+
+        fun listed(): FolderMarks.Listed {
             opens++
-            return files.map { (id, f) -> BackupPlan.FolderBackup(id, f.first, null, f.second) }
+            return FolderMarks.Listed(
+                files.map { (id, f) -> BackupPlan.FolderBackup(id, f.first, null, f.second) },
+                whole,
+            )
         }
 
         fun markOf(id: String): Pair<Int, String?>? {
-            opens += 2
+            opens += 3
             reads++
             return files[id]?.third
         }
 
         fun delete(id: String) {
+            if (id in stuck) throw java.io.IOException("stuck")
             files.remove(id)
         }
     }
@@ -65,9 +73,10 @@ class FolderMarksTest {
         )
     }
 
-    /** A run on day [n]: the copy of revision [n] written, then the folder pruned. */
+    /** A run on day [n]: the copy of revision [n] written and read back, then the folder pruned. */
     private fun run(folder: Folder, n: Int, kept: FolderMarks.Kept?, folderId: String = "f1"): FolderMarks.Kept {
         folder.files["d$n"] = Triple(name(n), 1_000L + n, n to "k1")
+        BackupPlan.readBack("d$n", n to "k1", folder::markOf, folder::delete)
         return FolderMarks.prune(
             "d$n",
             n to "k1",
@@ -86,15 +95,13 @@ class FolderMarksTest {
         var kept: FolderMarks.Kept? = null
         // A year of daily runs, as before this change: every header read.
         for (n in 0 until 365) kept = run(folder, n, kept = null)
-        // 7 days, 4 weeks and 6 months, some the same backup: 14 here, 17
-        // at most.
         val others = folder.files.size
-        assertTrue(others in 14..17)
+        assertEquals(5, others)
         folder.opens = 0
         folder.reads = 0
         run(folder, 365, kept = null)
-        // The list, the copy read back, and each of the others: 1 + 2 + 2 × 14.
-        assertEquals(3 + 2 * others, folder.opens)
+        // The list, the copy read back, and each of the others: 1 + 3 + 3 × 5.
+        assertEquals(4 + 3 * others, folder.opens)
 
         // With what the last run kept: the list and the copy read back.
         kept = null
@@ -103,7 +110,7 @@ class FolderMarksTest {
         folder.reads = 0
         val next = run(folder, 370, kept)
         assertEquals(1, folder.reads)
-        assertEquals(3, folder.opens)
+        assertEquals(4, folder.opens)
         assertEquals(folder.files.keys, next.files.keys)
     }
 
@@ -159,5 +166,44 @@ class FolderMarksTest {
         assertEquals(3, folder.reads)
         // The unread one is never let go for it.
         assertTrue("bad" in folder.files)
+    }
+
+    @Test
+    fun aListNotWholeLetsNothingGo() {
+        val folder = Folder()
+        for (n in 0 until 40) folder.files["d$n"] = Triple(name(n), 1_000L + n, n to "k1")
+        folder.whole = false
+        val kept = run(folder, 40, null)
+        assertEquals(41, folder.files.size)
+        // Nor does one that does not have the copy just written.
+        folder.whole = true
+        folder.files.remove("d40")
+        FolderMarks.prune(
+            "d40",
+            40 to "k1",
+            plan,
+            "f1",
+            kept,
+            listed = folder::listed,
+            markOf = folder::markOf,
+            delete = folder::delete,
+        )
+        assertEquals(40, folder.files.size)
+    }
+
+    @Test
+    fun oneThatCannotBeTakenAwayKeepsNoOtherAndIsTriedAgain() {
+        val folder = Folder()
+        for (n in 0 until 40) folder.files["d$n"] = Triple(name(n), 1_000L + n, n to "k1")
+        folder.stuck.addAll(folder.files.keys)
+        var kept = run(folder, 40, null)
+        assertEquals(41, folder.files.size)
+        folder.stuck.clear()
+        folder.stuck.add("d1")
+        kept = run(folder, 41, kept)
+        assertTrue("d1" in folder.files && "d2" !in folder.files)
+        folder.stuck.clear()
+        run(folder, 42, kept)
+        assertTrue("d1" !in folder.files)
     }
 }

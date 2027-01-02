@@ -87,13 +87,16 @@ final class KeyReset {
       secret = QuickKey.newSecret();
     } else {
       if (password == null) throw ArgumentError.notNull('password');
-      // Throws for a wrong one, before anything changes.
-      await _vault.codec.unlockWithPassword(open.keys.keyring, password);
       secret = password;
     }
     final at = AppClock.now();
     final (next, code) = await _unseen.change(
       () async {
+        // Throws for a wrong one, before anything changes: held to the
+        // password as it is by now.
+        if (!quick) {
+          await _vault.codec.unlockWithPassword(open.keys.keyring, secret);
+        }
         final reset = await open.keys.reset(password: secret);
         return (reset.unlocked, reset.recoveryCode);
       },

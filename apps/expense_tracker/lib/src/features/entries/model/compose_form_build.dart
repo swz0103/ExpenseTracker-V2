@@ -82,6 +82,7 @@ extension Building on ComposeForm {
       to: _toOf(kind),
       holding: mode == ComposeMode.investment ? holding : null,
       shares: _sharesChanged,
+      price: trading ? price : null,
       recurring: _bookingOf(kind),
       merchant: kind == EntryType.expense ? merchant : '',
       tags: refund?.tags ?? (_isCash(kind) ? tags : []),

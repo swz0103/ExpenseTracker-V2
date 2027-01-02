@@ -7,6 +7,7 @@ import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -156,14 +157,29 @@ internal class DriveUploader(
     }
 
     /**
-     * Uploads [parcel] into the folder marked as a backup of [ledger] and of
-     * the book's history [lineage], then moves that ledger's
+     * What a backup goes up marked with, as the app marks its own: its
+     * [ledger], the book's history ([lineage]) and [revision] it holds,
+     * and the key [epoch] it is sealed with. What is not known is left
+     * out.
+     */
+    class Marks(val ledger: String, val lineage: String?, val revision: Int, val epoch: Int?) {
+        fun properties(): Map<String, String> = buildMap {
+            put("ledger", ledger)
+            put(REVISION, revision.toString())
+            lineage?.let { put(LINEAGE, it) }
+            epoch?.let { put(EPOCH, it.toString()) }
+        }
+    }
+
+    /**
+     * Uploads [parcel] into the folder with its [marks], then moves that ledger's
      * backups beyond those the plan keeps ([BackupPlan.beyond]) to the
-     * Drive trash; pruning is best effort. An upload cut short is kept
+     * Drive trash, once Drive holds what was sent ([ended]); pruning is
+     * best effort. An upload cut short is kept
      * in [sessions] and goes on from where Drive says it stopped the next
      * time the same file is uploaded, rather than from the start.
      */
-    fun upload(parcel: BackupParcel, ledger: String, lineage: String?, sessions: UploadSession.Store) {
+    fun upload(parcel: BackupParcel, marks: Marks, sessions: UploadSession.Store) {
         val parent = folder()
         val size = parcel.size
         var location: String? = null
@@ -189,16 +205,14 @@ internal class DriveUploader(
                     location = saved.location
                     from = ResumableUpload.nextByte(asked.range)
                 }
-                else -> {
-                    ResumableUpload.finish(sessions) { prune(parent, ledger) }
-                    return
-                }
+                else -> return ended(asked.body, parcel, parent, marks.ledger, sessions)
             }
         }
         if (stopped()) throw BackgroundWork.Stopped()
-        val target = location ?: start(parcel, ledger, lineage, parent).also {
+        val target = location ?: start(parcel, marks, parent).also {
             sessions.write(UploadSession(it, parcel.name, size))
         }
+        var said = ""
         // In parts, each a request of its own, so a run WorkManager stops
         // ends between two; the next goes on from what Drive holds.
         ResumableUpload.inParts(from, size, stopped) { first, last ->
@@ -214,18 +228,54 @@ internal class DriveUploader(
                 length = last - first + 1,
                 also = setOf(ResumableUpload.INCOMPLETE),
             )
+            said = answer.body
             if (answer.status == ResumableUpload.INCOMPLETE) ResumableUpload.nextByte(answer.range) else null
         }
-        ResumableUpload.finish(sessions) { prune(parent, ledger) }
+        ended(said, parcel, parent, marks.ledger, sessions)
+    }
+
+    /**
+     * Ends the upload of [parcel] Drive has whole, as it says in [answer]
+     * ([HELD_FIELDS]): a copy other than what was sent is moved to the
+     * trash and the upload refused ([BackupPlan.CopyUnread]), as the app
+     * does (`DriveBackup.upload`); and nothing older goes while Drive does
+     * not say enough to tell.
+     */
+    private fun ended(
+        answer: String,
+        parcel: BackupParcel,
+        parent: String,
+        ledger: String,
+        sessions: UploadSession.Store,
+    ) {
+        val said = try {
+            JSONObject(answer)
+        } catch (e: JSONException) {
+            JSONObject()
+        }
+        val id = said.optString("id")
+        val held = ResumableUpload.held(
+            said.optString("size").toLongOrNull(),
+            said.optString("sha256Checksum").ifEmpty { null },
+            parcel.size,
+        ) { Sha256.hex(parcel.open().use { Sha256.of(it, stopped) }) }
+        if (held == false) {
+            sessions.clear()
+            try {
+                if (id.isNotEmpty()) trash(id)
+            } catch (e: IOException) {
+                // Said failed all the same.
+            }
+            throw BackupPlan.CopyUnread()
+        }
+        ResumableUpload.finish(sessions) { if (held == true) prune(parent, ledger, id) }
     }
 
     /** Asks Drive for an upload address of [parcel] into [parent]. */
-    private fun start(parcel: BackupParcel, ledger: String, lineage: String?, parent: String): String {
-        val marks = JSONObject().put("ledger", ledger)
-        if (lineage != null) marks.put(LINEAGE, lineage)
+    private fun start(parcel: BackupParcel, marks: Marks, parent: String): String {
         val start = send(
             "POST",
-            "$UPLOAD?uploadType=resumable&fields=id",
+            "$UPLOAD?uploadType=resumable&fields=${encode(HELD_FIELDS)}",
             mapOf(
                 "Content-Type" to "application/json; charset=utf-8",
                 "X-Upload-Content-Type" to "application/octet-stream",
@@ -235,7 +285,7 @@ internal class DriveUploader(
                 .put("name", parcel.name)
                 .put("parents", JSONArray().put(parent))
                 .put("mimeType", "application/octet-stream")
-                .put("appProperties", marks)
+                .put("appProperties", JSONObject(marks.properties()))
                 .toString(),
         )
         val location = start.location ?: throw Refused(0, "no upload address")
@@ -244,45 +294,60 @@ internal class DriveUploader(
         return location
     }
 
-    private fun prune(parent: String, ledger: String) {
+    /**
+     * Moves [ledger]'s backups in [parent] beyond those kept to the trash,
+     * never the one just [sent]; none when Drive's list is not all of
+     * them, or does not have that one.
+     */
+    private fun prune(parent: String, ledger: String, sent: String) {
         val query = "'${quote(parent)}' in parents and trashed=false and " +
             "appProperties has { key='ledger' and value='${quote(ledger)}' }"
         // Every page, as the app reads them.
-        val all = BackupPlan.allPages(MOST_PAGES) { token ->
+        var complete = true
+        val (all, ended) = BackupPlan.allPages(MOST_PAGES) { token ->
             val listed = send(
                 "GET",
-                "$API?q=${encode(query)}&fields=${encode("nextPageToken,files(id,name,modifiedTime,appProperties)")}" +
+                "$API?q=${encode(query)}&fields=${encode("nextPageToken,incompleteSearch,files(id,name,modifiedTime,appProperties)")}" +
                     "&orderBy=${encode("modifiedTime desc")}&pageSize=100&spaces=drive" +
                     (token?.let { "&pageToken=${encode(it)}" } ?: ""),
             )
             val answer = JSONObject(listed.body)
+            if (answer.optBoolean("incompleteSearch")) complete = false
             val files = answer.optJSONArray("files") ?: JSONArray()
             (0 until files.length()).map { files.getJSONObject(it) } to
                 answer.optString("nextPageToken")
         }
-        // Told apart by Drive's own clock, never the phone's; each
-        // lineage on its own.
+        if (!ended || !complete || all.none { it.optString("id") == sent }) return
+        // Those sent before backups were marked with their revision are
+        // older than any that is, the last to come to Drive first: below 0,
+        // where no revision is.
         val ours = all
             .filter { it.optString("name").endsWith(plan.suffix) }
-            .map {
+            .map { it to (BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L) }
+            .sortedByDescending { (_, at) -> at }
+            .mapIndexed { i, (file, at) ->
+                val marks = file.optJSONObject("appProperties")
                 BackupPlan.Kept(
-                    it,
-                    0,
-                    BackupPlan.driveTime(it.optString("modifiedTime")) ?: 0L,
-                    it.optJSONObject("appProperties")?.optString(LINEAGE)?.ifEmpty { null },
+                    file,
+                    marks?.optString(REVISION)?.toIntOrNull() ?: (-1 - i),
+                    at,
+                    marks?.optString(LINEAGE)?.ifEmpty { null },
                 )
             }
-        for (old in BackupPlan.beyond(ours, plan)) {
-            try {
-                send(
-                    "PATCH",
-                    "$API/${encode(old.getString("id"))}?fields=id",
-                    mapOf("Content-Type" to "application/json; charset=utf-8"),
-                    "{\"trashed\":true}",
-                )
-            } catch (e: Refused) {
-                if (e.status != 404) throw e
-            }
+        for (old in BackupPlan.beyond(ours, plan) { it.optString("id") == sent }) trash(old.getString("id"))
+    }
+
+    /** Moves the file [id] to the Drive trash; one already gone is fine. */
+    private fun trash(id: String) {
+        try {
+            send(
+                "PATCH",
+                "$API/${encode(id)}?fields=id",
+                mapOf("Content-Type" to "application/json; charset=utf-8"),
+                "{\"trashed\":true}",
+            )
+        } catch (e: Refused) {
+            if (e.status != 404) throw e
         }
     }
 
@@ -290,8 +355,17 @@ internal class DriveUploader(
         /** The most pages of a ledger's backups read before pruning, as the app reads (`DriveBackup._mostPages`). */
         private const val MOST_PAGES = 50
 
+        /** What Drive is asked to say of a backup once it has it whole (`DriveBackup.heldFields`). */
+        private const val HELD_FIELDS = "id,size,sha256Checksum"
+
         /** The property a backup's lineage is marked with (`DriveBackup.lineageProperty`). */
         private const val LINEAGE = "lineage"
+
+        /** The property the ledger's revision it holds is marked with (`DriveBackup.revisionProperty`). */
+        private const val REVISION = "revision"
+
+        /** The property the key epoch it is sealed with is marked with (`DriveBackup.epochProperty`). */
+        private const val EPOCH = "epoch"
 
         /**
          * The most of an answer read: Drive's answers here are a folder's

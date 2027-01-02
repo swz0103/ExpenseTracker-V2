@@ -43,9 +43,7 @@ final class BackupRestoring {
   Future<UnlockedKeyring> open(KeyringCodec codec, String secret) async {
     Future<UnlockedKeyring> tried(Keyring keyring) => byPassword
         ? codec.unlockWithPassword(keyring, secret)
-        : looksLikeRecoveryCode(secret) || !keyring.hasPassphrase
-        ? codec.unlockWithRecovery(keyring, secret)
-        : codec.unlockWithPassphrase(keyring, secret);
+        : codec.unlockWithCode(keyring, secret);
     try {
       return await tried(_keyring);
     } on KeyringException {

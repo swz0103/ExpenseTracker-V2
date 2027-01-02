@@ -1,5 +1,6 @@
 import 'package:design/words/words.dart';
 
+import 'backup_messages.dart';
 import 'problem_messages.dart' show failureNote;
 
 /// The words of the key settings and the screens about keys.
@@ -96,9 +97,9 @@ abstract final class KeyWords {
     List<String> databases = const [],
   }) => [
     for (final (where, dates, after) in [
-      ('Google 雲端硬碟', drive, oldBackupsToTrash),
-      ('這支手機', phone, null),
-      ('備份資料夾', folder, null),
+      (BackupWords.drive, drive, oldBackupsToTrash),
+      (_onPhone, phone, null),
+      (_inFolder, folder, null),
       ('損毀或舊格式的帳本', databases, null),
     ])
       if (dates.isNotEmpty)
@@ -109,15 +110,36 @@ abstract final class KeyWords {
         ),
   ];
 
+  static const _onPhone = '這支手機';
+  static const _inFolder = '備份資料夾';
+
+  /// The places no new backup could be written to: the old ones there are
+  /// all there is, and stay. Null when every place has one.
+  static String? oldBackupsKept({
+    required bool drive,
+    required bool phone,
+    required bool folder,
+  }) {
+    final places = [
+      if (drive) BackupWords.drive,
+      if (phone) _onPhone,
+      if (folder) _inFolder,
+    ];
+    return places.isEmpty ? null : '${places.join('、')}還沒有新的備份，舊的先留著';
+  }
+
   /// Two dates named; of more, the oldest and the newest.
   static String _dates(List<String> dates) =>
       dates.length <= 2 ? dates.join('、') : '${dates.last} – ${dates.first}';
 
-  /// Under the list: what it could not reach, and what it never holds.
+  /// Under the list: what it could not reach, what has no new backup yet
+  /// ([kept]), and what it never holds.
   static String oldBackupsRest({
     required bool driveUnreached,
     bool folderUnreached = false,
+    String? kept,
   }) => [
+    ?kept,
     if (driveUnreached) oldBackupsUnreached,
     if (folderUnreached) oldBackupsFolderUnreached,
     '匯出的檔案和 Google 系統備份請自行刪除',

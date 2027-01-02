@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_tracker/src/features/reminders/model/calendar_sync.dart';
@@ -24,8 +25,12 @@ final class FakeCalendars implements CalendarPort {
   /// Out of reach, as a provider that is gone.
   var reachable = true;
 
-  /// At most this many new events written at once, the rest left out.
+  /// At most this many changes made at once, the rest left out.
   int? takesAtMost;
+
+  /// Set: the next answer to what is held waits for it, so a test decides
+  /// what happens meanwhile.
+  Completer<void>? holds;
 
   final _held = <int, List<CalendarEvent>>{};
   var _nextId = 100;
@@ -59,10 +64,15 @@ final class FakeCalendars implements CalendarPort {
     reads++;
     _check();
     final start = DateTime(from.year, from.month, from.day);
-    return [
+    final found = [
       for (final e in _held[calendar] ?? const <CalendarEvent>[])
         if (!e.start.isBefore(start)) e,
     ];
+    if (holds case final hold?) {
+      holds = null;
+      await hold.future;
+    }
+    return found;
   }
 
   @override
@@ -71,15 +81,16 @@ final class FakeCalendars implements CalendarPort {
     if (writeFails) throw StateError('read only');
     applied.add((calendar, changes));
     final held = _held[calendar] ??= [];
-    held.removeWhere((e) => changes.delete.contains(e.id));
-    for (final u in changes.update) {
-      final at = held.indexWhere((e) => e.id == u.id);
-      held[at] = u;
+    final made = <void Function()>[
+      for (final id in changes.delete)
+        () => held.removeWhere((e) => e.id == id),
+      for (final u in changes.update)
+        () => held[held.indexWhere((e) => e.id == u.id)] = u,
+      for (final e in changes.insert) () => held.add(e.replacing(_nextId++)),
+    ].take(takesAtMost ?? changes.count).toList();
+    for (final make in made) {
+      make();
     }
-    final fits = changes.insert.take(takesAtMost ?? changes.insert.length);
-    for (final e in fits) {
-      held.add(e.replacing(_nextId++));
-    }
-    return fits.length;
+    return made.length;
   }
 }

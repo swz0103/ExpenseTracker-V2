@@ -44,6 +44,7 @@ class RestoreView extends StatelessWidget {
     this.onPickDrive,
     this.onBack,
     this.problem,
+    this.waiting,
     this.source,
     this.about,
     this.readable = false,
@@ -81,6 +82,10 @@ class RestoreView extends StatelessWidget {
   final VoidCallback? onBack;
   final String? problem;
 
+  /// Said in place of [problem] while what opens the backup may not be
+  /// typed: the wait after too many wrong tries, counting down.
+  final String? waiting;
+
   /// Where the backup chosen was found; null before one is.
   final RestoreSource? source;
 
@@ -98,6 +103,7 @@ class RestoreView extends StatelessWidget {
     final typed = onPickFile == null;
     // Where it is chosen, what opens it is asked once there is one.
     final asks = typed || file.text.isNotEmpty;
+    final waiting = asks ? this.waiting : null;
     final sources = [
       if (onPickFile case final pick?) (RestoreSource.file, pick),
       if (onPickDrive case final pick?) (RestoreSource.drive, pick),
@@ -136,12 +142,14 @@ class RestoreView extends StatelessWidget {
                   ? KeyWords.recoveryOrPassphrase
                   : KeyWords.recoveryCode,
               password: passphrase,
+              enabled: waiting == null,
               onSubmitted: onSubmit,
             )
           else
             PasswordField(
               controller: secret,
               hint: KeyWords.password,
+              enabled: waiting == null,
               onSubmitted: onSubmit,
             ),
       ],
@@ -150,6 +158,7 @@ class RestoreView extends StatelessWidget {
       busy: busy,
       onSubmit: onSubmit,
       problem: problem,
+      waiting: waiting,
       extras: [
         if (onToggleRecovery case final toggle? when asks)
           LockLink(

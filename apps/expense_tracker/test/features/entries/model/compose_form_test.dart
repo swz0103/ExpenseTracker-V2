@@ -167,6 +167,43 @@ void main() {
     },
   );
 
+  test('a trade keeps the price typed where its amount does not tell it', () {
+    final form = ComposeForm(book(), type: EntryType.buy)..holding = '2330';
+    form
+      ..setShares(3)
+      ..setPrice(96.35);
+    final kept = form.build();
+    expect((kept.amount, kept.price), (289, 96.35));
+
+    // Opened again it is the price typed, which the shares then follow.
+    final again = ComposeForm(book(), type: EntryType.buy, editing: kept);
+    expect(again.price, 96.35);
+    expect(again.build().price, 96.35);
+    again.setShares(7);
+    expect((again.build().amount, again.build().price), (674, 96.35));
+    // The amount typed in its place is what each share comes to.
+    again.setAmount(700);
+    expect((again.build().price, again.build().sharePrice), (null, 100));
+  });
+
+  test('an older trade opened and saved takes no price, until one is '
+      'typed', () {
+    final old = Entry(
+      id: 'o',
+      date: DateTime.utc(2026, 9, 1),
+      type: EntryType.buy,
+      amount: 289,
+      account: 'bank',
+      holding: '2330',
+      shares: 3,
+      fee: 1,
+    );
+    final form = ComposeForm(book(), type: EntryType.buy, editing: old);
+    expect(form.build().price, isNull);
+    form.setPrice(96.35);
+    expect((form.build().amount, form.build().price), (289, 96.35));
+  });
+
   test("a trade's fee is suggested at the broker's discount given", () {
     final form = ComposeForm(book(), type: EntryType.buy, brokerDiscount: 2800)
       ..holding = '2330';

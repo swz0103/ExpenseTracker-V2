@@ -10,13 +10,35 @@ import 'package:flutter/material.dart';
 
 import '../../../core/messages/backup_messages.dart';
 import '../../../core/time/app_clock.dart';
+import '../model/backup_standing.dart';
 
 /// When a backup was made, as 備份與還原 says it.
 String backedUpWhen(DateTime at) =>
     formatWhen(at.toLocal(), today: AppClock.today());
 
+/// Which way of backing up is late, and for how long.
+String lateTitle(LateBackup late) {
+  final last = late.last;
+  if (last == null) return BackupWords.wayNone(late.way);
+  final now = AppClock.now();
+  // Noted after the phone's clock: how long ago is not known.
+  if (last.isAfter(now)) return BackupWords.wayAhead(late.way);
+  final days = now.difference(last).inDays;
+  return BackupWords.wayDaysWithout(late.way, countOf(days, CountUnit.days));
+}
+
+/// What the card says under the time, a line for each way late in
+/// [standing]; why alone where the time says the rest.
+List<String> lateLines(BackupStanding standing) => standing.alone
+    ? [?standing.late.single.why]
+    : [
+        for (final late in standing.late)
+          [lateTitle(late), ?late.why].join('，'),
+      ];
+
 /// 上次備份 and when, on a card in the interface colour; gold with
-/// [label] when no automatic backup is on.
+/// [label] when no automatic backup is on, or when a way that is on is
+/// late ([late]).
 class BackupHero extends StatelessWidget {
   const BackupHero({
     super.key,
@@ -26,6 +48,7 @@ class BackupHero extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.stale = false,
+    this.late = const [],
   });
 
   final DateTime? at;
@@ -40,12 +63,15 @@ class BackupHero extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  /// No backup for more than three days: gold.
+  /// That backup is itself late: how many days ago is said in its place.
   final bool stale;
+
+  /// The ways that are late, a line each ([lateLines]).
+  final List<String> late;
 
   @override
   Widget build(BuildContext context) {
-    final warn = !on || stale;
+    final warn = !on || stale || late.isNotEmpty;
     final color = warn ? SettingsColors.warning : SettingsColors.backup;
     final at = this.at;
     final now = AppClock.now();
@@ -71,7 +97,7 @@ class BackupHero extends StatelessWidget {
       color: color,
       amount: 0.22,
       onTap: onTap,
-      label: BackupWords.heroLabel(small, big),
+      label: [BackupWords.heroLabel(small, big), ...late].join('，'),
       padding: const EdgeInsets.fromLTRB(
         Space.s4,
         Space.s3,
@@ -114,6 +140,7 @@ class BackupHero extends StatelessWidget {
                 const GlyphIcon(Glyph.next, size: 18, color: AppColors.muted),
             ],
           ),
+          for (final line in late) _LateLine(line, color: color),
           if (trailing != null) ...[
             const SizedBox(height: Space.s2),
             trailing!,
@@ -122,4 +149,25 @@ class BackupHero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One way that is late, in the card's own ink.
+class _LateLine extends StatelessWidget {
+  const _LateLine(this.line, {required this.color});
+
+  final String line;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s2),
+    child: Text(
+      line,
+      style: TextStyle(
+        fontSize: TextSize.small,
+        fontWeight: FontWeight.w700,
+        color: deepOf(color),
+      ),
+    ),
+  );
 }

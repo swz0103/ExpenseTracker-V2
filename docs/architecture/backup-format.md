@@ -8,7 +8,7 @@
 python3 tooling/backup_reader/read_backup.py 記帳本.etbk out/
 ```
 
-它會問救援碼（`ETR1-` 開頭）或備份密碼，把全部資料寫成 `records.json`、紀錄另寫成 `entries.csv`（試算表打得開）、收據照片寫成圖檔。壞掉的部分略過並說出來，其餘照讀。用備份密碼打開另需 `cryptography` 套件（Argon2id），用救援碼不用。寫出的檔案沒有加密，用完請刪掉。
+它會問救援碼（`ETR1-` 開頭）或備份密碼，把全部資料寫成 `records.json`、紀錄另寫成 `entries.csv`（試算表打得開，金額照各帳戶的幣別，旁邊寫著幣別）、收據照片寫成圖檔。壞掉的部分略過並說出來，其餘照讀。用備份密碼打開另需 `cryptography` 套件（Argon2id），用救援碼不用。寫出的檔案沒有加密，用完請刪掉。
 
 它的測試（`test_read_backup.py`）讀每個版本留下的備份，CI 每次都跑，所以格式改了這支程式一定跟著改。
 
@@ -26,7 +26,7 @@ python3 tooling/backup_reader/read_backup.py 記帳本.etbk out/
 
 加密的格是 AES-256-GCM：12 位元組 nonce、密文、16 位元組驗證碼。關聯資料（AAD）是 `ETV2BK/3/`、標頭那一格的 SHA-256（32 位元組）、這一格是第幾格（4 位元組，大端序），所以格子不能對調、拿掉或搬到別份備份。解開後是 gzip 壓過的 JSON：
 
-- `{"type":"rows","items":[[種類, id, 內容],…]}`：內容是那筆資料的 JSON 文字，種類如 `entry`（紀錄）、`account`、`category`、`budget`、`recurring`、`goal`、`receipt`。
+- `{"type":"rows","items":[[種類, id, 內容],…]}`：內容是那筆資料的 JSON 文字，種類如 `entry`（紀錄）、`account`、`category`、`budget`、`recurring`、`goal`、`receipt`。金額是帳戶幣別的最小單位：美元的 `1234` 是 12.34，TWD、JPY、KRW 沒有小數；帳戶沒寫 `currency` 就是 TWD。轉帳的 `received` 是收到的金額，用轉入帳戶的幣別。
 - `{"type":"end","chunks":…,"rows":…,"files":[[檔名, 長度],…]}`
 
 ## 鑰匙
@@ -63,6 +63,8 @@ App 讀得懂 3 以後的每一版，讀法只增不減（[格式與升級](stor
 ## 壞掉時
 
 - 一格壞了，只少那一格的紀錄；App 會說備份有損壞，按「還原其餘的」就把讀得出來的還原，並說少了幾筆。
+- 一格的長度壞了，或從某處起整片是零（沒抄完的檔案），後面的都找不到：還原到那裡為止。
 - 照片壞了不擋還原，還原後說少了幾張。
 - 標頭壞了用備用副本。兩份都壞了就打不開，因為沒有別的地方記著鑰匙。
+- 檔案最前面 12 個位元組（開頭與第一格的長度）沒有備用的：壞了的話 App 打不開，`read_backup.py` 靠標頭的開頭字樣找到它，接著讀。
 - 還原時帳戶那一格不見了的話，它的紀錄移到「找不到的帳戶」，金額還看得到。

@@ -46,6 +46,7 @@ String? _refusal(PasswordProblem? problem, int minimumLength) =>
       PasswordProblem.tooShort => _tooShort(minimumLength),
       PasswordProblem.allDigits => _allDigits,
       PasswordProblem.common => _common,
+      PasswordProblem.recoveryCode => _recoveryCode,
       null => null,
     };
 
@@ -54,6 +55,8 @@ String _tooShort(int minimumLength) => '至少要 $minimumLength 個字';
 const _allDigits = '不能全是數字，請加上文字或符號';
 
 const _common = '太多人用，很容易猜到，請換一個';
+
+const _recoveryCode = '不能用救援碼當備份密碼，請換一個';
 
 /// What a password, passphrase or key change that failed says, by its
 /// kind: the current password typed wrong, or a new one against the rule.
@@ -69,6 +72,7 @@ String describeKeyProblem(Object error) => switch (error) {
     switch (problem) {
       PasswordProblem.allDigits => _allDigits,
       PasswordProblem.common => _common,
+      PasswordProblem.recoveryCode => _recoveryCode,
       _ => _tooShort(minimum ?? _policy.minimumLength),
     },
   _ => KeyWords.notDoneTryAgain,

@@ -16,7 +16,7 @@
 - `UnlockedKeyring.reset` 換掉全部金鑰：帳本逐筆複製到以新金鑰加密的新檔，照片與收件匣的金鑰重新封裝，走和還原相同的「暫存 → 檢查 → 換入」。裝置與備份密碼要重新設定。
 - 每個密文的 AAD 綁定 keyring id 與用途，搬移或交換 slot 會解密失敗。解析時嚴格檢查欄位、長度與 base64，任何偏差都是 `invalidFormat`。
 
-**密碼**（`PasswordPolicy`）：App 密碼至少 8 個字，備份密碼至少 12 個字；都不能全是數字，也不能是一猜就中的常見密碼。只在設定時檢查，以前設的照樣能用。
+**密碼**（`PasswordPolicy`）：App 密碼至少 8 個字，備份密碼至少 12 個字；都不能全是數字，也不能是一猜就中的常見密碼；備份密碼也不能是救援碼，因為兩者打在同一格。只在設定時檢查，以前設的照樣能用。
 
 **Argon2id 的強度**：App 密碼 19 MiB、2 輪；備份密碼 64 MiB、2 輪，因為拿到備份檔的人可以離線一直猜。中階手機約 2 秒，只在設定它與用它打開備份時跑。參數 id 寫在 slot 裡，但只收程式認得的。
 
@@ -27,6 +27,7 @@
 `keyring.json` 與 `ledger.db` 放在一起。
 
 - 救援碼只在產生時回傳一次，不寫成檔案。
+- 改金鑰一件做完才做下一件（`LedgerVault.keyChanges`），後一件從前一件的結果改起；讀寫 keyring 與換帳本的檔案也一次一件。
 - keyring 先寫成 `.new` 再改名覆蓋，並把資料夾也寫進磁碟，斷電後留下的不是舊的就是新的。
 - **還原**（`restore`）：先寫到暫存資料庫並通過完整性檢查，照片寫到 `files.restore/`；再寫好新的 `keyring.json.new`、換上資料庫、換入照片，最後才把 keyring 改名就位。
 - **下次打開時**（`_settle`）依留下的檔案收尾。任何一步之間當機，都開得回一本完整、照片也屬於它的帳本。
@@ -59,5 +60,6 @@
 | 入口 | 內容 |
 | --- | --- |
 | `backup_security.dart` | keyring、`PasswordKdf`、`PasswordPolicy`、救援碼、`DeviceKeyWrapper` |
-| `ledger_vault.dart` | 建立、解鎖、`restore`、`resetKeys`、`OpenVault.updateKeys` |
+| `ledger_vault.dart` | 建立、解鎖、`restore`、`resetKeys`、`OpenVault.changeKeys`（一次改一件）、`TakeTurns` |
 | `ledger_backup.dart` | 備份的寫出、檢查與還原 |
+| `take_turns.dart` | `TakeTurns`，不碰檔案（沒有 `dart:ffi`），網頁預覽也能用 |

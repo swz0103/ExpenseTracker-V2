@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_tracker/src/core/messages/key_failures.dart'
-    show describeUnlockFailure, lossOf;
+    show codeProblem, describeUnlockFailure, lossOf;
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:flutter/foundation.dart';
@@ -180,13 +180,36 @@ void startupKeyTests() {
         await first.setUp(password);
         final open = (first.state as Ready).vault;
         await open.updateKeys(
-          await open.keys.setPassphrase('a passphrase for backups'),
+          await open.keys.setPassphrase('etr1 green lanterns walk'),
+        );
+        final code = await first.newRecoveryCode(open);
+        final backup = File('${directory.path}/of-it.etbk');
+        await LedgerBackup.write(
+          store: open.store,
+          keys: open.keys,
+          file: backup,
+          backupId: 'b',
+          createdAt: DateTime.utc(2026),
         );
         first.lock();
+        // Starting as a code does, it is the passphrase all the same; the
+        // code opens too.
+        final header = await LedgerBackup.readHeader(backup);
+        expect(await codeProblem(header, 'etr1 green lanterns walk'), isNull);
+        final elsewhere = Directory('${directory.path}/elsewhere');
+        final phone = Startup(LedgerVault(elsewhere, codec: vault.codec));
+        await phone.restore(
+          backup.path,
+          'etr1 green lanterns walk',
+          recovery: true,
+        );
+        phone.lock();
         final locked = startup();
         expect((locked.state as Locked).passphrase, isTrue);
-        await locked.unlockWithRecovery('a passphrase for backups');
+        await locked.unlockWithRecovery('etr1 green lanterns walk');
         expect(locked.needsNewPassword, isTrue);
+        locked.lock();
+        await locked.unlockWithRecovery(code);
         locked.lock();
       },
     );

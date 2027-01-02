@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
+
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/platform/bounded_https.dart';
 import '../../../core/formatting/json_fields.dart';
@@ -9,127 +11,12 @@ import '../../../core/diagnostics/error_steps.dart';
 import 'backup_keeping.dart';
 import 'backup_rules.dart';
 import '../../../core/platform/drive_backups.dart';
-import 'drive_file.dart';
+import 'drive_http.dart';
 
 export '../../../core/platform/drive_backups.dart'
     show DriveBackups, DriveException, DriveFile, DriveProblem;
 
-export 'drive_file.dart' show DriveResponse;
-
-/// Sends requests to Google; [IoDriveHttp] on the phone, a fake in tests.
-abstract interface class DriveHttp {
-  /// Sends [method] to [url]. The body is [text], or the bytes of [file];
-  /// with [saveTo] a successful body is written there instead of returned,
-  /// refused past [saveLimit] bytes (required with [saveTo]).
-  Future<DriveResponse> send(
-    String method,
-    Uri url, {
-    Map<String, String> headers,
-    String? text,
-    File? file,
-    File? saveTo,
-    int? saveLimit,
-  });
-}
-
-/// [DriveHttp] over dart:io, through [BoundedHttps]: a redirect is
-/// followed only to `https`, an answer's words are read up to
-/// [answerLimit] and a saved body up to the limit its request gives,
-/// which may not pass [saveLimit].
-final class IoDriveHttp implements DriveHttp {
-  const IoDriveHttp({
-    required this.saveLimit,
-    this.answerLimit = maxAnswerBytes,
-  });
-
-  /// The most any body saved to a file may weigh: no backup is larger
-  /// (`LedgerBackup.maxBackupBytes`, given by the app). A request that
-  /// allows more is refused before it is sent.
-  final int saveLimit;
-
-  /// The most a JSON answer from Drive may weigh: a page of
-  /// [DriveBackup.pageSize] backups is some tens of kilobytes.
-  static const maxAnswerBytes = 1024 * 1024;
-
-  /// The most an answer read as words may weigh, in bytes.
-  final int answerLimit;
-
-  /// How long Drive's answer is waited for: an upload sends the whole
-  /// backup first.
-  static const answerWait = Duration(minutes: 5);
-
-  /// How long a body, a backup saved or an answer read, may stop
-  /// arriving before it is given up on.
-  static const bodyStall = Duration(minutes: 1);
-
-  /// Any `https` address: Drive's own hosts move; the token goes only to
-  /// the origin first asked ([BoundedHttps.open]).
-  static bool _https(Uri to) => true;
-
-  @override
-  Future<DriveResponse> send(
-    String method,
-    Uri url, {
-    Map<String, String> headers = const {},
-    String? text,
-    File? file,
-    File? saveTo,
-    int? saveLimit,
-  }) async {
-    if (saveTo != null) {
-      final allowed = saveLimit ?? (throw ArgumentError.notNull('saveLimit'));
-      if (allowed > this.saveLimit) throw AnswerTooLarge(this.saveLimit, url);
-    }
-    final client = BoundedHttps.client();
-    try {
-      final response = await BoundedHttps.open(
-        client,
-        method,
-        url,
-        allowed: _https,
-        headers: headers,
-        wait: answerWait,
-        send: (request) async {
-          if (file != null) {
-            request.contentLength = await file.length();
-            await request.addStream(file.openRead());
-          } else if (text != null) {
-            final bytes = utf8.encode(text);
-            request.contentLength = bytes.length;
-            request.add(bytes);
-          } else {
-            request.contentLength = 0;
-          }
-        },
-      );
-      final found = <String, String>{};
-      response.headers.forEach((name, values) {
-        found[name.toLowerCase()] = values.join(',');
-      });
-      final ok = response.statusCode >= 200 && response.statusCode < 300;
-      if (saveTo != null && ok) {
-        // A body that stops arriving for [bodyStall] is given up on.
-        await BoundedHttps.save(
-          response,
-          saveTo,
-          saveLimit!,
-          uri: url,
-          stall: bodyStall,
-        );
-        return DriveResponse(response.statusCode, headers: found);
-      }
-      final body = await BoundedHttps.text(
-        response,
-        answerLimit,
-        uri: url,
-        stall: bodyStall,
-      );
-      return DriveResponse(response.statusCode, headers: found, body: body);
-    } finally {
-      client.close(force: true);
-    }
-  }
-}
+export 'drive_http.dart' show DriveHttp, DriveResponse, IoDriveHttp;
 
 /// The backups in the folder 記帳本備份 on the person's Google Drive,
 /// through the Drive REST API with the `drive.file` scope: the app sees
@@ -358,10 +245,18 @@ final class DriveBackup implements DriveBackups {
   Future<List<DriveFile>> list({
     bool interactive = true,
     String? ledger,
+  }) async => (await _listed(interactive: interactive, ledger: ledger)).files;
+
+  /// [list], and whether that is all of them: Drive said so and had no
+  /// page past the last one read.
+  Future<({List<DriveFile> files, bool whole})> _listed({
+    required bool interactive,
+    String? ledger,
   }) async {
     final folder = await _folderId(interactive: interactive);
     final files = <JsonFields>[];
     String? page;
+    var whole = true;
     for (var read = 0; read < _mostPages; read++) {
       final response = await _send(
         'GET',
@@ -371,7 +266,8 @@ final class DriveBackup implements DriveBackups {
                 "'${_quote(folder)}' in parents and trashed=false"
                 '${ledger == null ? '' : " and appProperties has { key='ledger' and value='${_quote(ledger)}' }"}',
             'fields':
-                'nextPageToken,files(id,name,size,modifiedTime,appProperties)',
+                'nextPageToken,incompleteSearch,'
+                'files(id,name,size,modifiedTime,appProperties)',
             'orderBy': 'modifiedTime desc',
             'pageSize': '$pageSize',
             'spaces': 'drive',
@@ -382,28 +278,37 @@ final class DriveBackup implements DriveBackups {
       );
       final answer = _answer(response);
       files.addAll(answer.objects('files') ?? const []);
+      if (answer.flag('incompleteSearch') ?? false) whole = false;
       page = answer.text('nextPageToken');
       if (page == null || page.isEmpty) break;
     }
-    return [
-      for (final row in files)
-        if ((row.text('name') ?? '').endsWith(BackupRules.suffix))
-          DriveFile(
-            _need<String>(row, 'id'),
-            _need<String>(row, 'name'),
-            DateTime.tryParse(row.text('modifiedTime') ?? '') ??
-                DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-            _size(row) ?? 0,
-            epoch: row.object('appProperties')?.text(epochProperty),
-            lineage: row.object('appProperties')?.text(lineageProperty),
-          ),
-    ]..sort((a, b) => b.modified.compareTo(a.modified));
+    return (
+      files: [
+        for (final row in files)
+          if ((row.text('name') ?? '').endsWith(BackupRules.suffix))
+            DriveFile(
+              _need<String>(row, 'id'),
+              _need<String>(row, 'name'),
+              DateTime.tryParse(row.text('modifiedTime') ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+              _size(row) ?? 0,
+              epoch: row.object('appProperties')?.text(epochProperty),
+              lineage: row.object('appProperties')?.text(lineageProperty),
+              revision: _whole(row.object('appProperties'), revisionProperty),
+            ),
+      ]..sort((a, b) => b.modified.compareTo(a.modified)),
+      whole: whole && (page == null || page.isEmpty),
+    );
   }
 
   /// The size in bytes [json] gives; null when it gives none. Drive
   /// writes sizes as words.
   static int? _size(JsonFields json) =>
-      int.tryParse(json.text('size') ?? '') ?? json.whole('size');
+      _whole(json, 'size') ?? json.whole('size');
+
+  /// The whole number [json] gives as words under [name]; null for none.
+  static int? _whole(JsonFields? json, String name) =>
+      int.tryParse(json?.text(name) ?? '');
 
   /// The property a backup goes up marked with: the backup key epoch it
   /// was sealed with, so those of keys since replaced can be found.
@@ -414,27 +319,35 @@ final class DriveBackup implements DriveBackups {
   /// lineage's newest is kept.
   static const lineageProperty = 'lineage';
 
+  /// The property a backup goes up marked with: the ledger's revision it
+  /// holds, which tells the newer of two of a lineage whatever order they
+  /// came to Drive in.
+  static const revisionProperty = 'revision';
+
   /// Uploads [file] into the folder, marked as a backup of [ledger], with
   /// the key [epoch] it was sealed with ([epochProperty]) and the
-  /// [lineage] of the book it holds ([lineageProperty]), then moves that
+  /// [lineage] and [revision] of the book it holds ([lineageProperty],
+  /// [revisionProperty]), then moves that
   /// ledger's older backups beyond those kept ([BackupKeeping]) to the
   /// Drive trash. Backups of other ledgers, and those made before backups
-  /// were marked, are never touched. Pruning is best effort: the upload
-  /// stands even when it fails.
+  /// were marked, are never touched, and none goes unless Drive holds
+  /// what was sent ([_held]) and lists it among all of them. Pruning is
+  /// best effort: the upload stands even when it fails.
   Future<void> upload(
     File file, {
     required String ledger,
     int? epoch,
     String? lineage,
+    int? revision,
     bool interactive = true,
   }) async {
     final folder = await _folderId(interactive: interactive);
     final name = file.uri.pathSegments.last;
     final start = await _send(
       'POST',
-      Uri.parse(
-        _upload,
-      ).replace(queryParameters: {'uploadType': 'resumable', 'fields': 'id'}),
+      Uri.parse(_upload).replace(
+        queryParameters: {'uploadType': 'resumable', 'fields': heldFields},
+      ),
       interactive: interactive,
       headers: {
         'content-type': 'application/json; charset=utf-8',
@@ -449,6 +362,7 @@ final class DriveBackup implements DriveBackups {
           'ledger': ledger,
           if (epoch != null) epochProperty: '$epoch',
           lineageProperty: ?lineage,
+          if (revision != null) revisionProperty: '$revision',
         },
       }),
     );
@@ -461,27 +375,75 @@ final class DriveBackup implements DriveBackups {
       // Never sent elsewhere, with the token, whatever answered.
       throw const DriveException(DriveProblem.refused, 'upload address');
     }
-    await _send(
+    final answer = await _send(
       'PUT',
       target,
       interactive: interactive,
       headers: {'content-type': 'application/octet-stream'},
       file: file,
     );
+    final sent = await _held(answer, file, interactive: interactive);
     try {
-      // Newest first by Drive's own clock, never the phone's;
-      // each lineage on its own.
-      final kept = await list(interactive: interactive, ledger: ledger);
+      final (files: there, :whole) = await _listed(
+        interactive: interactive,
+        ledger: ledger,
+      );
+      if (!whole || !there.any((f) => f.id == sent)) return;
+      // Those sent before backups were marked with their revision are
+      // older than any that is, the last to come to Drive first: below 0,
+      // where no revision is.
       for (final old in BackupKeeping.beyond([
-        for (final f in kept)
-          (item: f, revision: 0, at: f.modified, lineage: f.lineage),
-      ])) {
+        for (final (i, f) in there.indexed)
+          (
+            item: f,
+            revision: f.revision ?? -1 - i,
+            at: f.modified,
+            lineage: f.lineage,
+          ),
+      ], written: (f) => f.id == sent)) {
         await trash(old.id, interactive: interactive);
       }
     } on DriveException catch (error, stack) {
       // Tried again after the next upload.
       ErrorLog.instance.record(ErrorSteps.driveTrim, error, stack);
     }
+  }
+
+  /// What Drive is asked to say of a backup once it has it whole
+  /// ([_held]); the background job asks the same (DriveUploader.kt).
+  static const heldFields = 'id,size,sha256Checksum';
+
+  /// The id of the backup Drive says in [answer] it now holds, held
+  /// against [file], what was sent: one of another size or another
+  /// SHA-256 is moved to the trash and refused, so a copy gone wrong never
+  /// passes for a backup. Null when Drive does not say enough to tell.
+  Future<String?> _held(
+    DriveResponse answer,
+    File file, {
+    required bool interactive,
+  }) async {
+    final JsonFields said;
+    try {
+      said = _answer(answer);
+    } on DriveException catch (error, stack) {
+      // Drive took it, and does not say what it holds.
+      ErrorLog.instance.record(ErrorSteps.driveTrim, error, stack);
+      return null;
+    }
+    final id = said.text('id');
+    final size = _size(said);
+    final sum = said.text('sha256Checksum');
+    if (id == null || size == null) return null;
+    if (size == await file.length() &&
+        (sum == null || sum == '${await sha256.bind(file.openRead()).first}')) {
+      return id;
+    }
+    try {
+      await trash(id, interactive: interactive);
+    } on DriveException catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.driveTrim, error, stack);
+    }
+    throw const DriveException(DriveProblem.refused, 'not what was sent');
   }
 
   /// Moves [id] to the Drive trash, where it stays restorable for 30 days;

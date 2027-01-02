@@ -24,6 +24,7 @@ import hashlib
 import hmac
 import json
 import pathlib
+import re
 import struct
 import sys
 import unicodedata
@@ -32,11 +33,19 @@ MAGIC = b'ETV2BK3\n'
 FILE_MAGIC = b'ETFB1\n'
 READABLE = (3, 4, 5, 6)
 LARGEST_FRAME = 64 * 1024 * 1024
+# A nonce, no text and the tag.
+SHORTEST_CHUNK = 12 + 16
+HEADER_START = b'{"format":"ExpenseTracker-backup"'
+LARGEST_HEADER = 1024 * 1024
 DIGITS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
 
 class Damaged(Exception):
     """A part that is not what was written, or the wrong key for it."""
+
+
+class CodeOnly(Exception):
+    """A header only a recovery code opens, asked with a passphrase."""
 
 
 # --- AES-256-GCM, by the standard library alone ---------------------------
@@ -169,10 +178,14 @@ def open_sealed(key, sealed, aad):
 
 # --- The keys --------------------------------------------------------------
 
+def letters(typed):
+    """What was typed, without its spaces and dashes."""
+    return ''.join(c for c in typed.upper() if not c.isspace() and c != '-')
+
+
 def recovery_key(code):
     """The 32 bytes of a recovery code as typed: ETR1-XXXX-…"""
-    text = ''.join(c for c in code.upper() if not c.isspace() and c != '-')
-    text = text[4:].replace('O', '0').replace('I', '1').replace('L', '1')
+    text = letters(code)[4:].replace('O', '0').replace('I', '1').replace('L', '1')
     if len(text) != 56 or any(c not in DIGITS for c in text):
         raise SystemExit('救援碼的格式不對，請檢查是否少打或打錯字')
     value = 0
@@ -210,7 +223,11 @@ class Keys:
             aad = f"{ring['format']}/1/{ring['id']}/{purpose}".encode()
             return open_sealed(key, sealed, aad)
 
-        if ''.join(secret.upper().split()).startswith('ETR1'):
+        # A passphrase may start as a code does; a code has 56 letters
+        # more, and one with a few left out is told as such.
+        typed = letters(secret)
+        if typed.startswith('ETR1') and (
+                len(typed) >= 4 + 40 or not ring.get('passphrase')):
             master = box(recovery_key(secret), ring['recovery'], 'recovery')
         elif ring.get('passphrase'):
             slot = ring['passphrase']
@@ -221,7 +238,7 @@ class Keys:
             master = box(stretched(secret, slot, ring['kdf']), slot,
                          'password')
         else:
-            raise SystemExit('這份備份要用救援碼打開（ETR1- 開頭）')
+            raise CodeOnly('no slot for a passphrase')
         epoch = header['backupEpoch']
         slot = next(k for k in ring['backupKeys'] if k['epoch'] == epoch)
         self.backup = box(master, slot, f'backup:{epoch}')
@@ -233,37 +250,49 @@ class Keys:
 
 # --- The file --------------------------------------------------------------
 
-def frames_of(data):
-    """The frames, and whether the file ends in the middle of one."""
+def frames_from(data, at):
+    """The frames from [at] on, with what is left of one cut short as the
+    last; each as (its bytes, whether it is whole)."""
+    while at < len(data):
+        length = int.from_bytes(data[at:at + 4], 'big')
+        frame = data[at + 4:at + 4 + length]
+        if (at + 4 > len(data) or length > LARGEST_FRAME
+                or len(frame) < length):
+            yield frame, False
+            return
+        yield frame, True
+        at += 4 + length
+
+
+def headers_of(data):
+    """Each header that can be read, the first one and its spare copy after
+    the last chunk: (its bytes, what it says). Found by how one starts and
+    by where its JSON ends, so neither the first bytes of the file nor the
+    length before a header need be whole."""
+    found, newer = [], False
+    at = data.find(HEADER_START)
+    while at >= 0:
+        try:
+            # One character a byte, so the end is counted in bytes.
+            _, end = json.JSONDecoder().raw_decode(
+                data[at:at + LARGEST_HEADER].decode('latin-1'))
+            text = data[at:at + end]
+            header = json.loads(text)
+            json.loads(header['keyring'])
+            if header['version'] not in READABLE:
+                newer = True
+            elif all(text != other for other, _ in found):
+                found.append((text, header))
+        except (ValueError, LookupError, TypeError):
+            pass
+        at = data.find(HEADER_START, at + 1)
+    if found:
+        return found
+    if newer:
+        raise SystemExit('這份備份是較新版本的 App 做的，請用較新的這支程式')
     if data[:8] != MAGIC:
         raise SystemExit('這個檔案不是 Extra 記帳的備份')
-    at, frames = 8, []
-    while at + 4 <= len(data):
-        length, = struct.unpack('>I', data[at:at + 4])
-        if length > LARGEST_FRAME or at + 4 + length > len(data):
-            break
-        frames.append(data[at + 4:at + 4 + length])
-        at += 4 + length
-    return frames, at != len(data)
-
-
-def headers_of(frames):
-    """The header, and the spare copy after the last chunk, where each can
-    be read: (its text, what it says)."""
-    found = []
-    for i, frame in enumerate(frames):
-        if i and not frame.startswith(b'{"format":"ExpenseTracker-backup"'):
-            continue
-        try:
-            header = json.loads(frame)
-            json.loads(header['keyring'])
-        except (ValueError, KeyError, TypeError):
-            continue
-        if header.get('version') not in READABLE:
-            raise SystemExit('這份備份是較新版本的 App 做的，請用較新的這支程式')
-        if all(frame != text for text, _ in found):
-            found.append((frame, header))
-    return found
+    raise SystemExit('標頭讀不出來，備份沒有別的地方記著它的鑰匙')
 
 
 def open_file(keys, name, sealed):
@@ -278,37 +307,50 @@ class Backup:
     `files` as kept in the app, opened, and what was `lost`, in words."""
 
     def __init__(self, data, secret):
-        self.records, self.files, self.lost = {}, {}, []
-        frames, cut = frames_of(data)
-        if cut:
-            self.lost.append('檔案的最後一段不完整')
-        headers = headers_of(frames)
-        if not headers:
-            raise SystemExit('標頭讀不出來，備份沒有別的地方記著它的鑰匙')
-        for text, header in headers:
+        code_only = False
+        for text, header in headers_of(data):
+            self.records, self.files, self.lost = {}, {}, []
             try:
                 keys = Keys(header, secret)
-            except Damaged:
+            except CodeOnly:
+                code_only = True
                 continue
-            if self._read(frames, text, header, keys):
+            except (Damaged, LookupError, ValueError, TypeError,
+                    AttributeError, StopIteration):
+                # The wrong code, or a header damaged where it still reads
+                # as one: its spare copy tells.
+                continue
+            if self._read(data, text, header, keys):
                 return
+        if code_only:
+            raise SystemExit('這份備份要用救援碼打開（ETR1- 開頭）')
         raise SystemExit('救援碼或密碼不對，或整份都損壞了')
 
-    def _read(self, frames, text, header, keys):
+    def _read(self, data, text, header, keys):
+        """Reads the chunks sealed under the header [text], and the photos
+        after them; false when none of them opens."""
         digest = hashlib.sha256(text).digest()
-        after, rows, sealed, pieces = None, 0, {}, {}
-        for i, frame in enumerate(frames[1:], 1):
-            if after is not None:
-                after.append(frame)
-                continue
+        frames = frames_from(data, len(MAGIC) + 4 + len(text))
+        opened, rows, end, sealed, pieces = 0, 0, None, {}, {}
+        for i, (frame, whole) in enumerate(frames, 1):
+            if not whole:
+                self.lost.append('檔案的最後一段不完整')
+                break
+            if frame == text:
+                # The spare copy, where a chunk was: the last is damaged.
+                break
+            if len(frame) < SHORTEST_CHUNK:
+                # No chunk is this short, and the next cannot be found.
+                self.lost.append(f'第 {i} 段起都讀不出來')
+                break
             aad = b'ETV2BK/3/' + digest + struct.pack('>I', i)
             try:
                 chunk = json.loads(gzip.decompress(
                     open_sealed(keys.backup, frame, aad)))
             except (Damaged, OSError, ValueError, EOFError):
-                if frame != text and not frame.startswith(FILE_MAGIC):
-                    self.lost.append(f'第 {i} 段打不開')
+                self.lost.append(f'第 {i} 段打不開')
                 continue
+            opened += 1
             if chunk['type'] == 'rows':
                 for kind, name, body in chunk['items']:
                     rows += 1
@@ -321,22 +363,25 @@ class Backup:
                 if not chunk.get('more'):
                     sealed[name] = pieces.pop(name)
             elif chunk['type'] == 'end':
-                named = chunk.get('files')
-                after = []
-        if not rows and header['rows']:
-            self.lost.clear()
+                end = chunk
+                break
+        if not opened:
             return False
         if rows < header['rows']:
             self.lost.append(f"少了 {header['rows'] - rows} 筆資料")
-        if after is None:
+        if end is None:
             self.lost.append('最後一段不在，少了幾張照片不知道')
-        elif isinstance(named, list):
+        elif isinstance(end.get('files'), list):
             # From version 6: after the spare header, one frame each.
-            for n, (name, _) in enumerate(named, 1):
-                sealed[name] = after[n] if n < len(after) else b''
-        for name in [*sealed, *pieces]:
+            next(frames, None)
+            for name, _ in end['files']:
+                frame, whole = next(frames, (b'', True))
+                sealed[name] = frame if whole else b''
+                if not whole:
+                    self.lost.append('檔案的最後一段不完整')
+        for name, photo in sealed.items():
             try:
-                self.files[name] = open_file(keys, name, sealed.get(name, b''))
+                self.files[name] = open_file(keys, name, photo)
             except Damaged:
                 self.lost.append(f'照片 {name} 打不開')
         return True
@@ -355,29 +400,78 @@ KINDS = {'expense': '支出', 'income': '收入', 'transfer': '轉帳', 'buy': '
          'sell': '賣出', 'dividend': '股息'}
 
 
+# The app writes these without decimals, every other with two (`Currency`).
+WHOLE = ('TWD', 'JPY', 'KRW')
+
+# The account of the trades made before the book began: in no list.
+PAST = 'past-investments'
+
+# A word a spreadsheet would run as a formula, as `writeCsv` tells one.
+RISKY = re.compile(r"'*[=+\-@\t\r]")
+NUMBER = re.compile(r'[+-]?[0-9]+(\.[0-9]+)?')
+
+
+def money(amount, currency):
+    """[amount], kept in the smallest unit of [currency], as it is written:
+    1234 of USD is 12.34. As kept when the currency is not known."""
+    if not isinstance(amount, int) or currency is None or currency in WHOLE:
+        return amount
+    whole, cents = divmod(abs(amount), 100)
+    return f"{'-' if amount < 0 else ''}{whole}.{cents:02}"
+
+
+def _shown(value):
+    """[value] as a spreadsheet shows it and never runs it: words that
+    start as a formula does get a `'` before them."""
+    if (isinstance(value, str) and RISKY.match(value)
+            and not NUMBER.fullmatch(value)):
+        return "'" + value
+    return value
+
+
 def entry_rows(records):
-    """The entries as a table, the oldest first; amounts as kept, in the
-    account's own currency."""
+    """The entries as a table, the oldest first: each amount in its
+    account's own currency, which stands beside it."""
     def names(kind):
         return {k: v.get('name', k) for k, v in records.get(kind, {}).items()
                 if isinstance(v, dict)}
     accounts, categories = names('account'), names('category')
+    # An account names its currency only where it is not TWD.
+    currencies = {PAST: 'TWD'} | {
+        k: v.get('currency', 'TWD')
+        for k, v in records.get('account', {}).items() if isinstance(v, dict)}
     entries = [e for e in records.get('entry', {}).values()
                if isinstance(e, dict)]
     for e in sorted(entries, key=lambda e: str(e.get('date'))):
-        yield {
+        # None: the account's record is lost, and its currency with it.
+        currency = currencies.get(e.get('account'))
+        into = currencies.get(e.get('to'))
+        # Kept only where it is not the amount sent.
+        received = e.get('received',
+                         e.get('amount') if into == currency else None)
+        known = into is not None and received is not None
+        parts = ';'.join(
+            f"{categories.get(p.get('categoryId'), p.get('name'))}"
+            f"={money(p.get('amount'), currency)}"
+            for p in e.get('parts') or [])
+        row = {
             '日期': e.get('date'),
             '類型': KINDS.get(e.get('type'), e.get('type')),
-            '金額': e.get('amount'),
+            '金額': money(e.get('amount'), currency),
+            '幣別': currency or '不明（最小單位）',
             '帳戶': accounts.get(e.get('account'), e.get('account')),
             '轉入': accounts.get(e.get('to'), e.get('to')),
+            '轉入金額': money(received, into) if known else None,
+            '轉入幣別': into if known else None,
             '分類': categories.get(e.get('categoryId'), e.get('category')),
+            '拆帳': parts,
             '店家': e.get('merchant'),
             '備註': e.get('note'),
             '標籤': ' '.join(map(str, e.get('tags') or [])),
             '股票': e.get('holding'),
             '股數': e.get('shares'),
         }
+        yield {column: _shown(value) for column, value in row.items()}
 
 
 def picture(data):

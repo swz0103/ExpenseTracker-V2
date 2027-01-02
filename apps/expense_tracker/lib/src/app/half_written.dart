@@ -11,8 +11,9 @@ import '../features/investments/model/price_months.dart';
 
 /// Deletes the copies a stop part way through a write beside
 /// ([replaceFile]) left in the ledger's [directory]: of the chart's
-/// months and the widget's figures, of the outbox's files (the app's and
-/// the background job's) and of the inbox (the vault's). Run at start,
+/// months, the widget's figures and this install's name, of the outbox's
+/// files (the app's and the background job's) and of the inbox (the
+/// vault's). Run at start,
 /// beside the opening, so only copies older than [LedgerInbox.writing]
 /// before [now] go: a background job, a notification's writer or this
 /// run's own write may be under way. The preferences and the background
@@ -24,7 +25,7 @@ Future<void> clearHalfWritten(Directory directory, {DateTime? now}) async {
   const writing = LedgerInbox.writing;
   await clearReplaceLeftovers(
     directory,
-    const {PriceMonths.name, AppFiles.widget}.contains,
+    const {PriceMonths.name, AppFiles.widget, AppFiles.deviceId}.contains,
     olderThan: writing,
     now: now,
     failed: failed,

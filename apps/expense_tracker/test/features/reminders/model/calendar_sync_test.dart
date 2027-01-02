@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_tracker/src/app/demo/seed.dart';
@@ -253,17 +254,113 @@ void main() {
     expect(told, 1);
   });
 
-  test('a calendar that takes only some new events says how many it '
-      'holds', () async {
+  test('more changes than the calendar takes at once are made in turns, '
+      'until it holds what is wanted', () async {
     final ledger = demoLedger();
+    final book = reminderBookOf(ledger);
     final port = FakeCalendars()..takesAtMost = 2;
     final sync = CalendarSync(port, directory);
-    await sync.choose(
-      const CalendarChoice(1, '工作', ''),
-      reminderBookOf(ledger),
-    );
-    expect(reminderBookOf(ledger).reminders().length, greaterThan(2));
-    expect(await sync.sync(reminderBookOf(ledger)), 2);
+    await sync.choose(const CalendarChoice(1, '工作', ''), book);
+    final wanted = book.reminders().length;
+    expect(wanted, greaterThan(4));
+    expect(await sync.sync(book), wanted);
+    expect(port.written(1), hasLength(wanted));
+
+    // Amounts on, then off again: none keeps its amount.
+    await sync.setAmounts(true, book);
+    await sync.setAmounts(false, book);
+    expect([
+      for (final e in port.written(1)) e.title,
+    ], everyElement(isNot(contains(RegExp(r'\d')))));
+
+    // Unlinked: all of them go.
+    expect(await sync.forget(book), isTrue);
+    expect(port.written(1), isEmpty);
+  });
+
+  test('a calendar that takes no more says how many it holds, and is asked '
+      'again at the next sync', () async {
+    final ledger = demoLedger();
+    final book = reminderBookOf(ledger);
+    final port = FakeCalendars()..takesAtMost = 0;
+    final sync = CalendarSync(port, directory);
+    await sync.choose(const CalendarChoice(1, '工作', ''), book);
+    expect(await sync.sync(book), 0);
+    port.takesAtMost = null;
+    expect(await sync.sync(book), book.reminders().length);
+    expect(port.written(1), hasLength(book.reminders().length));
+  });
+
+  group('while the calendar is being read', () {
+    late Ledger ledger;
+    late ReminderBook book;
+    late FakeCalendars port;
+    late CalendarSync sync;
+    late Completer<void> read;
+
+    setUp(() async {
+      ledger = demoLedger();
+      book = reminderBookOf(ledger);
+      port = FakeCalendars();
+      sync = CalendarSync(port, directory);
+      await sync.choose(const CalendarChoice(1, '工作', ''), book);
+      port.holds = read = Completer<void>();
+      sync.follow(book);
+      await pumpEventQueue();
+      expect(port.reads, 1);
+    });
+    tearDown(() => sync.stop());
+
+    test('a change kept does not write the events a second time', () async {
+      ledger.entryCommands.add(
+        Entry(
+          id: 'coffee',
+          date: ledger.today,
+          type: EntryType.expense,
+          amount: 65,
+          account: ledger.accounts.all
+              .firstWhere((a) => a.kind == AccountKind.cash)
+              .id,
+          category: '飲食',
+        ),
+      );
+      await pumpEventQueue();
+      read.complete();
+      await sync.idle;
+      await pumpEventQueue();
+      expect(port.written(1), hasLength(book.dueReminders().length));
+    });
+
+    test('opened again meanwhile, the events are written once', () async {
+      sync.stop();
+      final next = CalendarSync(port, directory)..follow(book);
+      addTearDown(next.stop);
+      await pumpEventQueue();
+      read.complete();
+      await next.idle;
+      await pumpEventQueue();
+      expect(port.written(1), hasLength(book.dueReminders().length));
+    });
+
+    test('unlinking takes away what is then written too', () async {
+      final gone = sync.forget(book);
+      await pumpEventQueue();
+      read.complete();
+      expect(await gone, isTrue);
+      await sync.idle;
+      expect(port.written(1), isEmpty);
+      expect(sync.chosen, isNull);
+    });
+
+    test('another calendar chosen, the one before keeps none', () async {
+      final chosen = sync.choose(const CalendarChoice(2, '家庭', ''), book);
+      await pumpEventQueue();
+      read.complete();
+      await chosen;
+      await sync.sync(book);
+      expect(port.written(1), isEmpty);
+      expect(port.written(2), hasLength(book.dueReminders().length));
+    });
   });
 
   test('events leave the amounts out unless turned on, and keep that '

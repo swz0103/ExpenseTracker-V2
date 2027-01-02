@@ -7,7 +7,8 @@ import 'stock_names.dart';
 
 /// A trade to add to 過往投資, as an [Entry] no account of the person's
 /// moves for: of [code], on [day], or on a day not remembered when null,
-/// which [undated] then says where to put.
+/// which [undated] then says where to put; its [price] is kept where the
+/// [amount] does not tell it.
 Entry pastTrade({
   required String id,
   required EntryType type,
@@ -20,6 +21,7 @@ Entry pastTrade({
   int tax = 0,
   bool split = false,
   bool dayTrade = false,
+  double? price,
 }) => Entry(
   id: id,
   date: day ?? undated(),
@@ -33,6 +35,7 @@ Entry pastTrade({
   tax: tax,
   split: split,
   dayTrade: dayTrade,
+  price: price,
   mark: day == null ? EntryMark.undated : null,
 );
 
@@ -104,6 +107,7 @@ List<Entry> statementEntries(
         day: trade.day,
         undated: () => trade.day,
         amount: trade.amount,
+        price: trade.price,
         fee: trade.fee,
         tax: trade.tax,
         dayTrade: trade.dayTrade,

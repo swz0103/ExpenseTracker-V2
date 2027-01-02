@@ -57,6 +57,24 @@ void main() {
     }
   });
 
+  testWidgets('each says the price it was written with', (tester) async {
+    await open(tester, [
+      Entry(
+        id: 'p',
+        date: day,
+        type: EntryType.buy,
+        amount: 289,
+        account: 'bank',
+        holding: '2330',
+        shares: 3,
+        price: 96.35,
+      ),
+      buy(289, 3),
+    ]);
+    expect(find.text('2025/10/1 · 成交價 96.35'), findsOneWidget);
+    expect(find.text('2025/10/1 · 成交價 96.33'), findsOneWidget);
+  });
+
   testWidgets('each on the tint of its kind, a dividend in gold', (
     tester,
   ) async {

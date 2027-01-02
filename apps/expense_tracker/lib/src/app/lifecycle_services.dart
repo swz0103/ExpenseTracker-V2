@@ -225,6 +225,7 @@ final class LifecycleServices {
           readable: [...BackupHeader.readable]..sort(),
           schedule: androidBackgroundBackups,
           facts: EncryptedBackupManager.facts,
+          head: EncryptedBackupManager.head,
         )
       : null;
 

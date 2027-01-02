@@ -14,7 +14,8 @@ import '../../../core/diagnostics/error_log.dart';
 /// panel itself calls [submit] and stays open with every field as typed
 /// when something is wrong, saying what under the fields: the new ones
 /// differ, a new one is against the password rule, the current one is
-/// wrong. Pops true once [submit] went through.
+/// wrong. Pops true once [submit] went through; while it runs nothing
+/// closes the panel, so what came of it is always said.
 class SecretPanel extends StatefulWidget {
   const SecretPanel({
     super.key,
@@ -121,7 +122,7 @@ class _SecretPanelState extends State<SecretPanel> {
       ),
     );
     final extra = widget.extra;
-    return CenterPanel(
+    final panel = CenterPanel(
       glyph: widget.glyph,
       color: color,
       title: widget.title,
@@ -146,7 +147,7 @@ class _SecretPanelState extends State<SecretPanel> {
           Words.cancel,
           onTap: _busy ? null : () => Navigator.of(context).pop(),
         ),
-        ?extra,
+        if (extra != null) IgnorePointer(ignoring: _busy, child: extra),
         PanelButton(
           widget.action,
           key: widget.actionKey,
@@ -155,6 +156,7 @@ class _SecretPanelState extends State<SecretPanel> {
         ),
       ],
     );
+    return PopScope(canPop: !_busy, child: panel);
   }
 }
 

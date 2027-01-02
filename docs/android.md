@@ -113,7 +113,7 @@ Kotlin 在 `apps/expense_tracker/android/app/src/main/kotlin/io/github/swz0103/e
 
 ## 解鎖
 
-- `KeystoreHandler.kt` 在 Android Keystore 建立一把 AES-256-GCM 金鑰，每次使用都要指紋或臉部確認（`BIOMETRIC_STRONG`）。新增或刪除指紋後它就失效，改用密碼或救援碼打開。
+- `KeystoreHandler.kt` 在 Android Keystore 建立一把 AES-256-GCM 金鑰，每次使用都要指紋或臉部確認（`BIOMETRIC_STRONG`）。新增或刪除指紋後它就失效，改用密碼或救援碼打開；下次用密碼打開時問一次，換一把新的。
 - 第一次用密碼打開帳本時請使用者確認一次；拒絕後不再詢問，之後想用，在解鎖畫面點它。
 - **App 在前景才問指紋**：解鎖畫面出現時問一次，之後每次回到 App 再問一次；密碼打到一半時不問。剛開 App 時等開場動畫播完，圖示停住才問；沒有用指紋打開，才出現輸入密碼的畫面。App 不在畫面上時，`BiometricPrompt` 不顯示也不回呼，所以 `KeystoreHandler` 自己回 `interrupted`，不讓 App 一直等。系統收走視窗也算這一種：不說失敗、不記錯誤，回來再問。
 
@@ -155,4 +155,5 @@ App 在背景超過「自動上鎖」選的時間（預設 5 分鐘），就鎖�
 - `CalendarBridge.kt` 用 Android 的 `CalendarContract` 寫事件，不需要 Google API 金鑰；同步到 Google 由手機的日曆做。
 - 事件說明的最後一行是「記帳本#」加識別碼，App 只改寫或刪除自己建立的事件。
 - 刪掉舊事件與寫入新事件在同一批（`applyBatch`），中途失敗時日曆維持原樣。
-- 系統一批少於 500 個操作，所以一次最多寫 450 個（每個事件 1 個，加上每個提醒 1 個）；放不下的是最遠的事件，等之後同步再寫。
+- 系統一批少於 500 個操作，所以一批最多 450 個；改的事件比這多時分成幾批，一批接一批做完（`CalendarBridge.fitting`）。
+- 讀日曆與寫日曆排隊進行（`CalendarSync`），同時要同步兩次時，後一次等前一次寫完才讀，不會寫兩次。

@@ -27,8 +27,9 @@ void main() {
   test('a stop part way leaves no copy beside the ledger\'s files for '
       'good', () async {
     for (final name in [
-      // The chart's months, the widget's figures.
+      // The chart's months, this install's name, the widget's figures.
       'prices.sealed.11.new',
+      'device-id.12.new',
       'widget.json.22.new',
       // The outbox: the app's and the background job's.
       'outbox/ready.json.33.new',

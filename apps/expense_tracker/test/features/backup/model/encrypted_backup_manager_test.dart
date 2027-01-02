@@ -156,8 +156,8 @@ void main() {
   });
 
   test('the app\'s own weekly backup taken while the clock was a '
-      'year on does not stop the next ones once the clock is put right: '
-      'those kept are the newest of days, weeks and months', () async {
+      'year on does not stop the next ones once the clock is put right, '
+      'and the newest five are kept', () async {
     final startup = startupIn('own-clock');
     await startup.setUp(password);
     final store = vaultOf(startup).store;
@@ -184,7 +184,7 @@ void main() {
     expect(told, 1);
     // Each week after, once changed.
     final written = <String>[first!];
-    for (var week = 1; week <= 30; week++) {
+    for (var week = 1; week <= 9; week++) {
       at(right.add(Duration(days: 7 * week)));
       expect(await manager.backUpIfDue(), isNull, reason: 'unchanged');
       edit();
@@ -194,15 +194,43 @@ void main() {
         .listSync()
         .map((f) => f.path)
         .toSet();
-    // The last seven weeks, then a month apart: one from months back.
-    expect(kept, containsAll(written.reversed.take(7)));
-    expect(kept.length, lessThanOrEqualTo(7 + 4 + 6 + 1));
-    expect(kept, contains(written[12]));
-    expect(kept, isNot(contains(written[22])));
+    // The one taken a year on is the oldest, whatever its name says.
+    expect(kept, written.reversed.take(5).toSet());
     // The settings say how many, and how big.
     final own = (await manager.ownBackups())!;
     expect(own.count, kept.length);
     expect(own.bytes, kept.fold<int>(0, (n, p) => n + File(p).lengthSync()));
+    vaultOf(startup).close();
+  });
+
+  test('another book\'s backups left in the app\'s folder stay, take none '
+      'of the five, and hold back none of this book\'s', () async {
+    final other = startupIn('own-other');
+    await other.setUp(password);
+    final foreign = (await EncryptedBackupManager(
+      other,
+      vaultOf(other),
+    ).backUpIfDue())!;
+    vaultOf(other).close();
+    final startup = startupIn('own-this');
+    await startup.setUp(password);
+    final folder = Directory('${startup.directory.path}/backups')..createSync();
+    final left = {
+      for (var i = 0; i < 7; i++)
+        File(foreign).copySync('${folder.path}/記帳本-2026090$i.etbk').path,
+    };
+    final store = vaultOf(startup).store;
+    final manager = EncryptedBackupManager(startup, vaultOf(startup));
+    final own = <String>[];
+    for (var change = 0; change < 7; change++) {
+      // The first is due at once: what is there is no backup of this book.
+      own.add((await manager.backUpIfDue(every: Duration.zero))!);
+      store.write((w) => w.setMeta('note', change));
+    }
+    expect(
+      {for (final f in folder.listSync()) f.path},
+      {...left, ...own.reversed.take(5)},
+    );
     vaultOf(startup).close();
   });
 
@@ -275,17 +303,19 @@ void main() {
       ),
     );
     await ledger.settled;
-    // The same day: the newest of the day stays.
     final weekly = await backupManager.backUpIfDue(every: Duration.zero);
     expect(weekly, isNotNull);
+    // Changed since: both stay.
     expect(
-      Directory('${first.directory.path}/backups').listSync(),
-      hasLength(1),
+      {
+        for (final f in Directory('${first.directory.path}/backups').listSync())
+          f.path,
+      },
+      {path, weekly},
     );
 
     final second = startupIn('second');
     expect(second.state, isA<NeedsSetup>());
-    expect(File(path).existsSync(), isFalse);
     // A backup opens with its recovery code, not the app password.
     await second.restore(weekly!, code, recovery: true);
     final restored = await SqlLedgerDataSource(

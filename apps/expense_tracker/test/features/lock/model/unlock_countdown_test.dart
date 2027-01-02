@@ -60,7 +60,7 @@ void main() {
     c.countdown.close();
   });
 
-  testWidgets('a secret not limited (a backup\'s) asks nothing', (
+  testWidgets('with no secret asked for, how long is not asked', (
     tester,
   ) async {
     final c = make(limited: () => false);

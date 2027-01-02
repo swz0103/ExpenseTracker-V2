@@ -188,6 +188,7 @@ final builtPlaces = <Place>[
     }),
   Place('old key backups', (tester, look) async {
     final old = OldKeyBackups(
+      renew: (_) async => true,
       epoch: 2,
       localBackups: () async => [],
       driveFiles: () async => [

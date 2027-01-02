@@ -310,6 +310,12 @@ M('entries',RR,'loanRate != null && loanRate > maxLoanRate','loanRate != null &&
 RM = 'packages/ledger/entries/lib/model/recurring.dart'
 M('entries',RM,'if (!d.isBefore(from)) d,','d,')
 M('entries',RM,'for (final d in earlierDays)','for (final d in const <DateTime>{})')
+M('entries',EN,'price: type == EntryType.buy || type == EntryType.sell','price: type == EntryType.buy')
+# A price a share is kept where the amount does not tell it and still makes the amount.
+TP = 'packages/ledger/entries/lib/model/trade_price.dart'
+M('entries',TP,'if (off.abs() >= priceScale) return null;','if (off.abs() > priceScale) return null;')
+M('entries',TP,'if (steps / priceScale != price) return null;','')
+M('entries',TP,'scaledPrice(amount / shares) == steps ? null : price','price')
 
 # ---------------- domain ----------------
 LM = 'packages/domain/lib/src/investments/lot_math.dart'

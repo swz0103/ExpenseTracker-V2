@@ -279,6 +279,7 @@ final class Startup extends ChangeNotifier {
   /// wait after wrong tries is on, without trying [password].
   Future<void> unlockWithPassword(String password) async {
     final open = await _limited(() => _vault.unlockWithPassword(password));
+    await _quick.dropStale();
     _belowRule = codec.policy.isBelow(password);
     await _devices.afterPassword(open);
     await _opened(open);
@@ -368,35 +369,30 @@ final class Startup extends ChangeNotifier {
   /// Wrong codes are counted and slowed down as wrong passwords are
   /// ([UnlockDelayed]).
   Future<void> unlockWithRecovery(String secret) async {
-    final open = await _limited(
-      () => looksLikeRecoveryCode(secret) || !_lockedWithPassphrase
-          ? _vault.unlockWithRecovery(secret)
-          : _vault.unlockWithPassphrase(secret),
-    );
+    final open = await _limited(() => _vault.unlockWithCode(secret));
     // The code was just typed: the person has it.
     await _unseen.markGiven();
     _newPassword = true;
+    await _quick.dropStale(refusedBy: open.keys.keyring, codec: codec);
     await _opened(open);
   }
 
-  bool get _lockedWithPassphrase => switch (_state) {
-    Locked(:final passphrase) => passphrase,
-    _ => false,
-  };
-
   var _newPassword = false;
 
-  /// The ledger was opened with the recovery code (or restored from a
-  /// backup without its password): the app asks for a new password before
-  /// anything else, until one is set or the person chooses explicitly to
-  /// open it without one.
-  bool get needsNewPassword => _newPassword && _state is Ready;
+  /// The ledger was opened with the recovery code, or has no password yet
+  /// (restored from a backup, which carries none), however it was opened:
+  /// the app asks for a new password before anything else, until one is
+  /// set or the person chooses explicitly to open it without one.
+  bool get needsNewPassword => switch (_state) {
+    Ready(:final vault) => _newPassword || !vault.keys.keyring.hasPassword,
+    _ => false,
+  };
 
   /// Sets [next] as the password of the open ledger, asked for after the
   /// recovery code opened it. It is held to the password policy.
   Future<void> setNewPassword(String next) async {
     final open = (_state as Ready).vault;
-    await open.updateKeys(await open.keys.changePassword(next));
+    await open.changeKeys((keys) => keys.changePassword(next));
     await forgetQuickKey();
     _belowRule = false;
     _newPassword = false;
@@ -410,7 +406,7 @@ final class Startup extends ChangeNotifier {
     final secret = QuickKey.newSecret();
     await _quick.keepOnce(
       secret,
-      () async => open.updateKeys(await open.keys.changePassword(secret)),
+      () => open.changeKeys((keys) => keys.changePassword(secret)),
     );
     _belowRule = false;
     _newPassword = false;
@@ -456,7 +452,10 @@ final class Startup extends ChangeNotifier {
     final (:answer, :opened) = await _devices.unlock(
       (id, key) => _watchDamage(() => _vault.unlockWithDevice(id, key)),
     );
-    if (opened != null) await _opened(opened);
+    if (opened != null) {
+      await _quick.dropStale(refusedBy: opened.keys.keyring, codec: codec);
+      await _opened(opened);
+    }
     return answer;
   }
 

@@ -241,14 +241,16 @@ final class LedgerInbox {
       for (final file in files)
         (
           name: file.uri.pathSegments.last,
-          plain: await _openOrNull(file.readAsStringSync()),
+          plain: await _openOrNull(file.readAsBytesSync()),
         ),
     ];
   }
 
-  Future<Uint8List?> _openOrNull(String text) async {
+  /// What the item in [bytes] holds; null for one that is none of this
+  /// inbox's, or damaged, its text past reading too.
+  Future<Uint8List?> _openOrNull(List<int> bytes) async {
     try {
-      return await InboxSeal.open(_keys, text);
+      return await InboxSeal.open(_keys, utf8.decode(bytes));
     } on Object {
       return null;
     }

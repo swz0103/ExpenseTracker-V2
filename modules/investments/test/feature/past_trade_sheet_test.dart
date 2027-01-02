@@ -148,6 +148,40 @@ void main() {
       expect(of.entries.single.amount, 5810);
     });
 
+    testWidgets('has the price it was written with', (tester) async {
+      final of = book([
+        past(
+          'p',
+          shares: 3,
+          amount: 289,
+          price: 96.35,
+          day: DateTime.utc(2025, 3, 10),
+        ),
+      ]);
+      await openPast(tester, of, picked: DateTime.utc(2025, 3, 11));
+      await tapOn(tester, '元大台灣50 0050');
+      expect(find.text('96.35'), findsOneWidget);
+      await tapOn(tester, '2025/3/10');
+      await tapOn(tester, '完成');
+      final kept = of.entries.single;
+      expect((kept.amount, kept.price), (289, 96.35));
+    });
+
+    testWidgets('kept without its price takes it, its sum as it was', (
+      tester,
+    ) async {
+      // 5 at 96.35 are 481.75, which the broker wrote as 481.
+      final of = book([
+        past('p', shares: 5, amount: 481, day: DateTime.utc(2025, 3, 10)),
+      ]);
+      await openPast(tester, of);
+      await tapOn(tester, '元大台灣50 0050');
+      expect(find.text('96.2'), findsOneWidget);
+      await typeInto(tester, '均價', '96.35');
+      await tapOn(tester, '完成');
+      expect((of.entries.single.amount, of.entries.single.price), (481, 96.35));
+    });
+
     testWidgets('a buy says its fee alone, hidden as amounts are', (
       tester,
     ) async {

@@ -100,8 +100,8 @@ abstract final class BackupWords {
   /// The heading over the two backups made by hand.
   static const byHand = '手動';
 
-  /// Under them: the backups the app keeps on the phone, which grow with
-  /// each restore and go only with the app.
+  /// Under them: the backups the app keeps on the phone, which go only
+  /// with the app.
   static String ownBackups(int count, String size) =>
       '手機裡還自動留著 $count 份（$size）';
 
@@ -157,6 +157,17 @@ abstract final class BackupWords {
   /// 上次備份's card: when it was ([at]), or how many days ago.
   static String lastAt(String at) => '上次 $at';
   static String daysWithout(String days) => '已經 $days沒備份';
+
+  /// One way of backing up that has not got through: for how many [days],
+  /// not once yet, or noted after the phone's clock.
+  static String wayDaysWithout(String way, String days) =>
+      '$way${daysWithout(days)}';
+  static String wayNone(String way) => '$way$none';
+  static String wayAhead(String way) => '$way：$checkClock';
+
+  /// Why Google Drive got none: the backup carries the photos, which go up
+  /// only on Wi-Fi.
+  static const photosWaiting = '收據照片在等 Wi-Fi';
 
   /// 上次備份's card when the last backup was noted after the phone's
   /// clock: how long ago is not known.

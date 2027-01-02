@@ -17,8 +17,8 @@ final class UnlockCountdown {
   /// How long the wait still is, as its keeper says.
   final Future<Duration> Function() _ask;
 
-  /// Whether what is asked for now is slowed down at all (a backup's
-  /// secret is not); nothing is asked while it is not.
+  /// Whether a secret the wait slows down is asked for now; nothing is
+  /// asked while none is.
   final bool Function() _limited;
 
   /// Told each time [wait] changes.

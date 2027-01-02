@@ -3,12 +3,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:vault/backup_security.dart';
-import 'package:vault/ledger_vault.dart' show LedgerVault, OpenVault;
+import 'package:vault/ledger_vault.dart' show LedgerVault, OpenVault, TakeTurns;
 
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 import '../formatting/json_fields.dart';
-import 'one_at_a_time.dart';
 
 /// A new recovery code of the ledger (one made with it, after a reset of
 /// the keys, in place of one never shown, or asked for in settings) until
@@ -24,15 +23,16 @@ import 'one_at_a_time.dart';
 /// The sealed key is the database key's, which every way of
 /// opening the ledger reaches only through its master key.
 ///
-/// What changes the files here runs one at a time, in the order asked
-/// ([_inTurn]): two changes of the code at once leave sealed the one that
-/// took effect, and [seen] takes away only the code the person saw, never
-/// one made since. It is also the one writer of the
-/// mark that the code was given ([given], [markGiven]).
+/// What changes the files here runs one at a time, in the order asked,
+/// with every other change of the keys ([_inTurn]): two changes of the
+/// code at once leave sealed the one that took effect, and [seen] takes
+/// away only the code the person saw, never one made since. It is also the
+/// one writer of the mark that the code was given ([given], [markGiven]).
 final class UnseenRecovery {
   UnseenRecovery(LedgerVault vault, this.given)
     : _directory = vault.directory,
       _keyring = vault.keyringFile,
+      _inTurn = vault.keyChanges,
       file = File('${vault.directory.path}/$_name'),
       next = File('${vault.directory.path}/$_name.next');
 
@@ -60,8 +60,9 @@ final class UnseenRecovery {
   var _reset = false;
   DateTime? _resetAt;
 
-  /// The changes asked for: each waits for the one before.
-  final _inTurn = TakeTurns();
+  /// The changes of the ledger's keys (`LedgerVault.keyChanges`), this
+  /// code's among them: each waits for the one before.
+  final TakeTurns _inTurn;
 
   /// Seals the code [make] gives under the keys it gives as [next], then
   /// [apply]s those keys to the ledger; once they are its, the code takes
@@ -128,9 +129,8 @@ final class UnseenRecovery {
     }
   }
 
-  /// Done once every change asked for so far is: an opening reads the
-  /// keyring after this, never while a change of the code may still
-  /// write it.
+  /// Done once every change of the keys asked for so far is: an opening
+  /// reads the keyring after this, never while one may still write it.
   Future<void> settled() => _inTurn(() async {});
 
   /// Notes that the code was given. Never thrown: one not noted only

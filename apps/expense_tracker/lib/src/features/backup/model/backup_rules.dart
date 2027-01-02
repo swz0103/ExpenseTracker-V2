@@ -12,12 +12,11 @@ import 'backup_keeping.dart';
 /// them with each backup ([handover], in the outbox's `ready.json`): it
 /// keeps no number, name or word of its own.
 abstract final class BackupRules {
-  /// Which of a ledger's backups stay, in the app's own folder, the
-  /// phone's folder and on Drive alike: the newest of each of the last
-  /// days, weeks and months ([BackupKeeping]).
-  static const keepDays = BackupKeeping.days;
-  static const keepWeeks = BackupKeeping.weeks;
-  static const keepMonths = BackupKeeping.months;
+  /// How many of a ledger's backups stay, in the app's own folder, the
+  /// phone's folder and on Drive alike, and how many of those at most are
+  /// of other histories of the book ([BackupKeeping]).
+  static const keepMost = BackupKeeping.most;
+  static const keepOthers = BackupKeeping.others;
 
   /// The two rhythms the person chooses between for the phone's folder;
   /// the app's own backups are weekly and Drive's daily.
@@ -34,21 +33,6 @@ abstract final class BackupRules {
   /// as late: a phone asleep or offline over a weekend is not a problem.
   /// Daily backups are late after three days, as they always were.
   static const staleGrace = Duration(days: 2);
-
-  /// The rhythm the automatic backups on are kept to: the shorter of
-  /// Drive's, when [drive] is linked, and the phone folder's, when
-  /// [phone] is chosen ([phoneDaily] or weekly); null with neither.
-  static Duration? rhythm({
-    required bool drive,
-    required bool phone,
-    required bool phoneDaily,
-  }) {
-    final folder = phone ? phoneEvery(daily: phoneDaily) : null;
-    if (!drive) return folder;
-    return folder == null || BackupRules.drive < folder
-        ? BackupRules.drive
-        : folder;
-  }
 
   /// Whether the last backup, [last], is late at [now] for backups made
   /// every [every]: more whole days ago than the rhythm and its grace
@@ -110,9 +94,8 @@ abstract final class BackupRules {
     DateTime at, {
     required List<int> readable,
   }) => {
-    'keepDays': keepDays,
-    'keepWeeks': keepWeeks,
-    'keepMonths': keepMonths,
+    'keepMost': keepMost,
+    'keepOthers': keepOthers,
     'daily': daily.inMilliseconds,
     'weekly': weekly.inMilliseconds,
     'drive': drive.inMilliseconds,

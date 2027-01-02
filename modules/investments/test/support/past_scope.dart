@@ -20,6 +20,7 @@ Entry past(
   int fee = 0,
   int tax = 0,
   bool dayTrade = false,
+  double? price,
 }) => pastTrade(
   id: id,
   type: type,
@@ -31,6 +32,7 @@ Entry past(
   fee: fee,
   tax: tax,
   dayTrade: dayTrade,
+  price: price,
 );
 
 /// What the pages of 過往投資 are given over [book], its picker giving

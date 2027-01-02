@@ -8,6 +8,10 @@ const _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const _prefix = 'ETR1';
 const _checksumBytes = 3;
 
+/// How many of the 56 letters after [_prefix] make a text a code with some
+/// left out rather than a passphrase (`read_backup.py` counts so too).
+const _mostOfCode = 40;
+
 /// Encodes a 32-byte recovery key as `ETR1-XXXX-...` (Crockford base32,
 /// 14 groups of 4) with a 24-bit checksum that catches typing mistakes.
 Future<String> encodeRecoveryCode(List<int> key) async {
@@ -35,10 +39,14 @@ Future<String> encodeRecoveryCode(List<int> key) async {
 
 /// Whether [text] is meant as a recovery code rather than a password or
 /// passphrase: it starts with the code's `ETR1`, in any case and with any
-/// spaces or dashes. A wrong code is then reported as one, not tried as a
-/// password.
-bool looksLikeRecoveryCode(String text) =>
-    text.toUpperCase().replaceAll(RegExp(r'[\s-]'), '').startsWith(_prefix);
+/// spaces or dashes, and has most of its letters. A wrong code is then
+/// reported as one, not tried as a passphrase; a passphrase that only
+/// starts so is still one.
+bool looksLikeRecoveryCode(String text) {
+  final letters = text.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+  return letters.startsWith(_prefix) &&
+      letters.length - _prefix.length >= _mostOfCode;
+}
 
 /// Why [code], typed by a person, cannot be a recovery code by how it is
 /// written; null when it can. Nothing is opened with it.

@@ -13,6 +13,7 @@ import '../calc/stock_names.dart';
 import '../model/words.dart';
 import 'investments_looks.dart';
 import 'stock_picker.dart';
+import 'traded_price.dart';
 
 /// What was added of the statements, and what takes it back.
 typedef StatementDone = ({String words, VoidCallback undo});
@@ -200,7 +201,7 @@ class _StatementPageState extends State<StatementPage> {
 }
 
 /// A trade of a statement: whether it is to be added, its stock, its day,
-/// shares and price, and what it came to.
+/// shares and price, its fee and tax, and what it came to with them.
 class StatementTradeRow extends StatelessWidget {
   const StatementTradeRow({
     super.key,
@@ -236,22 +237,67 @@ class StatementTradeRow extends StatelessWidget {
         : null,
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final trade = row.trade;
-    final code = row.code;
+  /// Its stock, then its day, shares and price, then its fee and tax.
+  Widget _words() {
+    final StatementRow(:trade, :code) = row;
     final book = scope.book;
-    final paid = trade.sell
-        ? trade.amount - trade.fee - trade.tax
-        : trade.amount + trade.fee;
     final detail = code == null
         ? PastWords.unknownStock
         : PastWords.traded(
             formatDay(trade.day, today: book.view.today),
             trade.sell ? InvestWords.sell : InvestWords.buy,
             book.shares(trade.shares),
-            book.orDots(stockPrice(trade.amount / trade.shares)),
+            book.orDots(
+              tradedPrice(
+                trade.price,
+                amount: trade.amount,
+                shares: trade.shares,
+              ),
+            ),
           );
+    final charged = trade.fee > 0 || trade.tax > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            text: name.isEmpty ? code : name,
+            style: const TextStyle(
+              fontSize: TextSize.title,
+              fontWeight: FontWeight.w700,
+            ),
+            children: [
+              if (code != null && name.isNotEmpty)
+                TextSpan(text: ' $code', style: mutedSmall),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.half),
+        KeepFigures(
+          child: Text(detail, style: code == null ? _askStyle : mutedSmall),
+        ),
+        if (charged)
+          KeepFigures(
+            child: Text(
+              PastWords.charged(
+                sell: trade.sell,
+                fee: trade.fee > 0 ? book.money(trade.fee) : null,
+                tax: trade.tax > 0 ? book.money(trade.tax) : null,
+              ),
+              style: mutedSmall,
+            ),
+          ),
+        if (!trade.agrees) Text(PastWords.disagrees, style: _askStyle),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trade = row.trade;
+    final paid = trade.sell
+        ? trade.amount - trade.fee - trade.tax
+        : trade.amount + trade.fee;
     return Semantics(
       button: true,
       selected: ticked,
@@ -267,39 +313,11 @@ class StatementTradeRow extends StatelessWidget {
           children: [
             _tickMark(),
             const SizedBox(width: Space.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      text: name.isEmpty ? code : name,
-                      style: const TextStyle(
-                        fontSize: TextSize.title,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      children: [
-                        if (code != null && name.isNotEmpty)
-                          TextSpan(text: ' $code', style: mutedSmall),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Space.half),
-                  KeepFigures(
-                    child: Text(
-                      detail,
-                      style: code == null ? _askStyle : mutedSmall,
-                    ),
-                  ),
-                  if (!trade.agrees)
-                    Text(PastWords.disagrees, style: _askStyle),
-                ],
-              ),
-            ),
+            Expanded(child: _words()),
             const SizedBox(width: Space.s2),
             KeepFigures(
               child: Text(
-                book.money(paid),
+                scope.book.money(paid),
                 style: const TextStyle(
                   fontSize: TextSize.large,
                   fontWeight: FontWeight.w800,

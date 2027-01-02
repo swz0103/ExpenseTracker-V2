@@ -1,7 +1,7 @@
 name: expense_tracker
 description: "Extra 記帳：個人記帳 Android App。"
 publish_to: 'none'
-version: 0.31.0+1
+version: 0.32.0+1
 
 environment:
   sdk: ^3.13.4
@@ -13,6 +13,8 @@ dependencies:
   # menu) in Traditional Chinese.
   flutter_localizations:
     sdk: flutter
+  # What Drive says it holds of a backup is held against its SHA-256.
+  crypto: ^3.0.8
   core:
     path: ../../packages/core
   design:

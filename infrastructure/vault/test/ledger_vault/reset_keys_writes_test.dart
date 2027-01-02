@@ -91,6 +91,24 @@ void main() {
     expect(vault.keyringFile.readAsStringSync(), kept);
   });
 
+  for (final ms in [0, 1, 5, 20, 60]) {
+    test('a change of the keys $ms ms into a reset is refused or kept, and '
+        'the ledger opens with all it holds', () async {
+      final (vault, open) = await opened('keys-$ms');
+      final reset = await open.keys.reset(password: password);
+      final going = vault.resetKeys(open, reset.unlocked);
+      await Future<void>.delayed(Duration(milliseconds: ms));
+      final changing = open
+          .changeKeys((keys) async => keys.removePassphrase())
+          .then<void>((_) {}, onError: (Object e) => expect(e, isStateError));
+      (await going).close();
+      await changing;
+      final again = await vault.unlockWithRecovery(reset.recoveryCode);
+      addTearDown(again.close);
+      expect(again.store.count, 3000);
+    });
+  }
+
   // Written at 0, 1, 5 and 20 ms into the reset, the
   // write is kept in the new store, or refused; never taken and lost.
   for (final ms in [0, 1, 5, 20]) {

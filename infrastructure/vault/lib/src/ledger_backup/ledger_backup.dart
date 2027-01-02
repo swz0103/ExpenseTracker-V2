@@ -123,6 +123,10 @@ final class BackupHeader {
   }
 
   static BackupHeader parse(List<int> bytes) {
+    // Longer than any header is, it is not one: never decoded.
+    if (bytes.length > LedgerBackup.mostHeader) {
+      throw const BackupException(BackupProblem.invalidFormat, 'header');
+    }
     final Object? json;
     try {
       json = jsonDecode(utf8.decode(bytes));
@@ -457,7 +461,7 @@ abstract final class LedgerBackup {
   static Future<BackupHeader?> spareHeader(File file) async {
     final reader = await _FrameReader.open(file);
     try {
-      final first = await reader.next();
+      final first = await reader.next(most: mostHeader);
       final spare = await _spareIn(reader);
       if (first == null || spare == null || _FrameReader._same(first, spare)) {
         return null;
@@ -473,7 +477,7 @@ abstract final class LedgerBackup {
   /// The text of the header [reader] is at: its first frame, or, where
   /// that cannot be read as one, the spare copy.
   static Future<List<int>> _headerIn(_FrameReader reader) async {
-    final first = await reader.next();
+    final first = await reader.next(most: mostHeader);
     if (first == null) {
       throw const BackupException(BackupProblem.invalidFormat, 'empty');
     }
@@ -495,10 +499,10 @@ abstract final class LedgerBackup {
     int after = 0,
   }) async {
     try {
-      var frame = await reader.next();
+      var frame = await reader.nextChunk();
       for (var at = 0; frame != null; at++) {
         if (at >= after && BackupHeader.looksLike(frame)) return frame;
-        frame = await reader.next();
+        frame = await reader.nextChunk();
       }
     } on BackupException {
       // A frame's length is damaged: nothing after it can be found.
@@ -713,7 +717,7 @@ abstract final class LedgerBackup {
       await reader.rewind();
       await reader.next();
       for (var index = 1; ; index++) {
-        final frame = await reader.next();
+        final frame = await reader.nextChunk();
         if (frame == null || BackupHeader.looksLike(frame)) return false;
         try {
           await _open(frame, key, _aad(digest, index));
@@ -784,6 +788,9 @@ abstract final class LedgerBackup {
     }
   };
 
+  /// The shortest a sealed chunk can be: a nonce, no text and the tag.
+  static const _shortestChunk = 12 + 16;
+
   static List<int> _aad(List<int> digest, int index) => [
     ...ascii.encode('ETV2BK/3/'),
     ...digest,
@@ -808,7 +815,7 @@ abstract final class LedgerBackup {
     SecretKey key,
     List<int> aad,
   ) async {
-    if (frame.length < 28) {
+    if (frame.length < _shortestChunk) {
       throw const BackupException(BackupProblem.invalidFormat, 'frame');
     }
     final List<int> plain;
@@ -1055,8 +1062,9 @@ final class _Reading {
   /// can be told apart.
   Future<List<int>?> nextOf(_FrameReader reader) async {
     try {
-      final frame = await reader.next();
-      if (frame != null && salvage && !apart && BackupHeader.looksLike(frame)) {
+      if (!salvage || apart) return await reader.next();
+      final frame = await reader.nextChunk();
+      if (frame != null && BackupHeader.looksLike(frame)) {
         // The spare copy of the header, where a chunk was expected: the
         // last chunk, before it, was damaged.
         _nameless = true;
@@ -1303,14 +1311,26 @@ final class _FrameReader {
     return reader;
   }
 
-  Future<List<int>?> next() async {
+  /// The next frame where a sealed chunk is to be: null at the end, and at
+  /// one too short to be a chunk, which a damaged length or a file of zeros
+  /// from there on leaves. Nothing after it can be told apart.
+  Future<List<int>?> nextChunk() async {
+    final frame = await next();
+    if (frame == null || frame.length < LedgerBackup._shortestChunk) {
+      return null;
+    }
+    return frame;
+  }
+
+  /// The next frame, of at most [most] bytes; null at the end.
+  Future<List<int>?> next({int most = LedgerBackup.maxFrame}) async {
     final prefix = await _file.read(4);
     if (prefix.isEmpty) return null;
     if (prefix.length != 4) {
       throw const BackupException(BackupProblem.invalidFormat, 'length');
     }
     final length = ByteData.sublistView(prefix).getUint32(0);
-    if (length > LedgerBackup.maxFrame) {
+    if (length > most) {
       throw const BackupException(BackupProblem.invalidFormat, 'size');
     }
     final bytes = await _file.read(length);

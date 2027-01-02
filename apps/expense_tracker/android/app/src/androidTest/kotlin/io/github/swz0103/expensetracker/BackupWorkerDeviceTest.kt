@@ -50,9 +50,8 @@ class BackupWorkerDeviceTest {
 
     /** The rules as the app hands them over (BackupRules.handover). */
     private val plan = JSONObject()
-        .put("keepDays", 7)
-        .put("keepWeeks", 4)
-        .put("keepMonths", 6)
+        .put("keepMost", 5)
+        .put("keepOthers", 3)
         .put("daily", 86_400_000L)
         .put("weekly", 604_800_000L)
         .put("drive", 86_400_000L)

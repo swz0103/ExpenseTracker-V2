@@ -71,7 +71,7 @@ void main() {
       // A change of the keys from this opening keeps whichever code is
       // in effect.
       final code = shown ?? first;
-      await held.updateKeys(await held.keys.changePassword('$_password!'));
+      await held.changeKeys((keys) => keys.changePassword('$_password!'));
       expect(await opens(onDisk(), code), isTrue);
       s.lock();
     });

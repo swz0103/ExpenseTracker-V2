@@ -6,6 +6,7 @@ import 'package:expense_tracker/src/core/ledger/persistence/sql_ledger_data_sour
 import 'package:expense_tracker/src/core/platform/startup.dart';
 import 'package:expense_tracker/src/core/platform/startup_state.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
+import 'package:expense_tracker/src/features/backup/model/drive_sync.dart';
 import 'package:expense_tracker/src/features/backup/model/encrypted_backup_manager.dart';
 import 'package:expense_tracker/src/features/backup/model/old_key_backups.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,8 +47,6 @@ void main() {
 
   test('a backup goes up marked with its key epoch', () async {
     final file = File('${directory.path}/記帳本-1.etbk')..writeAsStringSync('one');
-    // A day apart: both kept.
-    http.step = const Duration(days: 1);
     await drive().upload(file, ledger: 'L1', epoch: 2);
     await drive().upload(file, ledger: 'L1');
     expect([for (final f in await drive().list()) f.epoch], [null, '2']);
@@ -62,6 +61,7 @@ void main() {
       ..seed('d.etbk', ledger: 'L2', epoch: 1);
     final client = drive();
     final old = OldKeyBackups(
+      renew: (_) async => true,
       epoch: 2,
       localBackups: () async => const [],
       driveFiles: () => client.list(interactive: false, ledger: 'L1'),
@@ -85,6 +85,7 @@ void main() {
 
   test('Drive not answering leaves its list out, and says so', () async {
     final old = OldKeyBackups(
+      renew: (_) async => true,
       epoch: 2,
       localBackups: () async => const [],
       driveFiles: () async =>
@@ -113,6 +114,7 @@ void main() {
     expect(after.backupEpoch, 2);
     final newPath = await after.backUp();
     final old = OldKeyBackups(
+      renew: (_) async => true,
       epoch: after.backupEpoch,
       localBackups: after.keptBackups,
     );
@@ -168,6 +170,7 @@ void main() {
     final newName = phone.nameAt(now);
     final after = EncryptedBackupManager(startup, vaultOf(startup));
     final old = OldKeyBackups(
+      renew: (_) async => true,
       epoch: after.backupEpoch,
       localBackups: after.keptBackups,
       folderBackups: () => phone.writtenBefore(
@@ -221,8 +224,7 @@ void main() {
     final name = phone.nameAt(now);
     expect(name, '記帳本-ledger-20261124-1000.etbk');
     // The old-key backup moved aside under the day before's name, so the
-    // new one can take the same minute's name, and the day keeps its own
-    // (of one day, only the newest stays).
+    // new one can take the same minute's name.
     const oldName = '記帳本-ledger-20261123-0959.etbk';
     folder
       ..bytes[oldName] = folder.bytes.remove(name)!
@@ -310,6 +312,7 @@ void main() {
     'a folder that cannot be read leaves its list out, and says so',
     () async {
       final old = OldKeyBackups(
+        renew: (_) async => true,
         epoch: 2,
         localBackups: () async => const [],
         folderBackups: () async => throw StateError('no permission'),
@@ -319,4 +322,138 @@ void main() {
       expect(found.folderUnreached, isTrue);
     },
   );
+
+  group('after a reset with a backup in each place', () {
+    late Startup startup;
+    late EncryptedBackupManager manager;
+    late FakeFolder folder;
+    late PhoneBackup phone;
+    late DriveSync sync;
+    late BackupSettings preferences;
+    late OldKeyBackups old;
+    var unmetered = true;
+
+    void at(DateTime now) => AppClock.use(FixedClock(UtcInstant(now.toUtc())));
+
+    setUp(() async {
+      addTearDown(AppClock.reset);
+      at(DateTime(2026, 11, 24, 9));
+      unmetered = true;
+      startup = Startup(
+        LedgerVault(
+          directory,
+          codec: KeyringCodec(kdf: PasswordKdf.insecureForTests),
+        ),
+        check: SqlLedgerDataSource.check,
+      );
+      await startup.setUp(password);
+      manager = EncryptedBackupManager(startup, vaultOf(startup));
+      folder = FakeFolder();
+      preferences = BackupSettings()
+        ..phoneFolderSet('content://tree/backups', name: '備份');
+      phone = PhoneBackup(
+        folder,
+        preferences,
+        withBackup: (use) => manager.withBackup(use),
+        revision: () => manager.revision,
+        ledger: manager.ledgerId,
+        facts: EncryptedBackupManager.facts,
+      );
+      sync = DriveSync(
+        drive(),
+        preferences,
+        withBackup: (use, {withPhotos = true}) =>
+            manager.withBackup(use, withPhotos: withPhotos),
+        revision: () => manager.revision,
+        ledger: manager.ledgerId,
+        epoch: () => manager.backupEpoch,
+        facts: EncryptedBackupManager.facts,
+        unmetered: () async => unmetered,
+      );
+      addTearDown(sync.dispose);
+      await manager.backUpIfDue();
+      await phone.backUpNow();
+      await sync.link();
+      // An hour later: none of the three is due for a day or more.
+      at(DateTime(2026, 11, 24, 10));
+      await startup.resetKeys(password: password);
+      manager = EncryptedBackupManager(startup, vaultOf(startup));
+      at(DateTime(2026, 11, 24, 10, 5));
+      old = OldKeyBackups.before(
+        startup.keysResetAt,
+        backups: manager,
+        drive: sync,
+        phone: phone,
+      );
+    });
+    tearDown(() => vaultOf(startup).close());
+
+    /// The key epochs of the backups each place holds: app, folder, Drive.
+    Future<List<Set<int>>> held() async => [
+      {for (final (_, epoch, _) in await manager.keptBackups()) epoch},
+      {
+        for (final bytes in folder.bytes.values)
+          EncryptedBackupManager.head.epochIn(bytes),
+      },
+      {for (final f in await sync.backups()) int.parse(f.epoch!)},
+    ];
+
+    test('each place has a backup of the new keys before its old ones are '
+        'offered, so none is left with no backup', () async {
+      expect(await held(), [
+        {1},
+        {1},
+        {1},
+      ]);
+      final found = await old.find();
+      expect(await held(), [
+        {1, 2},
+        {1, 2},
+        {1, 2},
+      ]);
+      expect(found.local, hasLength(1));
+      expect(found.folder, hasLength(1));
+      expect(found.drive, hasLength(1));
+      expect(found.kept, isEmpty);
+      expect(await old.remove(found), 3);
+      expect(await held(), [
+        {2},
+        {2},
+        {2},
+      ]);
+      // Asked again there is nothing left to offer, and none is written.
+      expect((await old.find()).isEmpty, isTrue);
+      expect(await held(), [
+        {2},
+        {2},
+        {2},
+      ]);
+    });
+
+    test('a place the new one could not be written to keeps its old ones, '
+        'and they are not offered', () async {
+      folder.halved = true;
+      // The photos go up on Wi-Fi only, and there is none.
+      preferences.update(drivePhotos: true);
+      unmetered = false;
+      final found = await old.find();
+      expect(found.kept, {BackedUpTo.folder, BackedUpTo.drive});
+      expect(found.folder, isEmpty);
+      expect(found.drive, isEmpty);
+      expect(await old.remove(found), 1);
+      expect(await held(), [
+        {2},
+        {1},
+        {1},
+      ]);
+    });
+
+    test('one sent with the new keys meanwhile is enough', () async {
+      await sync.backUpNow();
+      final sent = http.files.length;
+      final found = await old.find();
+      expect(found.drive, hasLength(1));
+      expect(http.files, hasLength(sent));
+    });
+  });
 }

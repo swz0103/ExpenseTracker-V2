@@ -17,9 +17,8 @@ class BackupPlanTest {
 
     // As BackupRules.handover writes it for the ledger marked abc123.
     private val plan = BackupPlan.Handed(
-        keepDays = 7,
-        keepWeeks = 4,
-        keepMonths = 6,
+        keepMost = 5,
+        keepOthers = 3,
         daily = day,
         weekly = week,
         drive = day,
@@ -64,32 +63,19 @@ class BackupPlanTest {
     /** Midnight UTC of the day [n] days after 2026-01-05, a Monday. */
     private fun dayAt(n: Int): Long = 1_767_571_200_000L + n * day
 
-    @Test
-    fun theDaysWeeksAndMonthsAreTheAppsOwn() {
-        // 1970-01-01 was a Thursday: day 0, in the week of day -3 to 3.
-        assertEquals(0L, BackupPlan.dayOf(0, utc))
-        assertEquals(-1L, BackupPlan.dayOf(-1, utc))
-        assertEquals(0L, BackupPlan.weekOf(-3))
-        assertEquals(0L, BackupPlan.weekOf(3))
-        assertEquals(1L, BackupPlan.weekOf(4))
-        assertEquals(-1L, BackupPlan.weekOf(-4))
-        assertEquals(2026 * 12, BackupPlan.monthOf(dayAt(0), utc))
-        assertEquals(2026 * 12 + 1, BackupPlan.monthOf(dayAt(30), utc))
-    }
-
     /** A backup of lineage [lineage]. */
     private fun <T> kept(item: T, revision: Int?, at: Long, lineage: String? = "L") =
         BackupPlan.Kept(item, revision, at, lineage)
 
+    /** What stays of [backups] once [written] was written. */
+    private fun staying(backups: List<BackupPlan.Kept<String>>, written: String): List<String> =
+        backups.map { it.item } - BackupPlan.beyond(backups, plan) { it == written }.toSet()
+
     @Test
-    fun aYearOfDailyBackupsKeepsSevenDaysFourWeeksAndSixMonths() {
+    fun aYearOfDailyBackupsIsCutToTheNewestFive() {
         // As backup_keeping_test.dart, one a day for a year.
-        val backups = (0 until 365).map { kept(it, it, dayAt(it) + 9 * 3_600_000L) }
-        val gone = BackupPlan.beyond(backups, plan).toSet()
-        val kept = (0 until 365).filter { it !in gone }
-        assertTrue(kept.containsAll((358..364).toList()))
-        assertTrue(kept.size <= 7 + 4 + 6)
-        assertTrue(kept.minOrNull()!! < 364 - 120)
+        val backups = (0 until 365).map { kept("d$it", it, dayAt(it)) }
+        assertEquals(listOf("d360", "d361", "d362", "d363", "d364"), staying(backups, "d364"))
     }
 
     @Test
@@ -98,62 +84,52 @@ class BackupPlanTest {
         // revision: never let go, and the newest of its lineage.
         val backups = (0 until 20).map { kept("d$it", it, dayAt(it)) } +
             kept("2016", 20, dayAt(-3650))
-        val gone = BackupPlan.beyond(backups, plan) { it == "2016" }
-        assertFalse("2016" in gone)
-        assertFalse("d19" in gone)
+        assertEquals(listOf("d16", "d17", "d18", "d19", "2016"), staying(backups, "2016"))
     }
 
     @Test
-    fun restoredTwiceTheBookBetweenKeepsItsNewestAndItsDays() {
+    fun oneOfTheFiveIsTheLineageBeforeARestore() {
         // As backup_keeping_test.dart.
-        val backups = (0 until 60).map { kept("d$it", it * 10, dayAt(it), "A") } +
-            (0 until 10).map { kept("m$it", 301 + it, dayAt(60 + it), "B") } +
-            kept("n", 101, dayAt(70), "C")
-        val gone = BackupPlan.beyond(backups, plan) { it == "n" }.toSet()
-        for (i in 3 until 10) assertFalse("m$i", "m$i" in gone)
-        assertFalse("d59" in gone)
-        assertFalse("n" in gone)
+        val before = (0 until 30).map { kept("a$it", 500 + it, dayAt(it), "A") }
+        val after = (0 until 9).map { kept("b$it", it, dayAt(30 + it), "B") }
+        assertEquals(listOf("a26", "a27", "a28", "a29", "b0"), staying(before + after.take(1), "b0"))
+        assertEquals(listOf("a29", "b5", "b6", "b7", "b8"), staying(before + after, "b8"))
     }
 
     @Test
-    fun twoPhonesOfOneBookKeepTheirOwn() {
-        // The higher revisions of one never push out the other.
+    fun twoPhonesOfOneBookKeepEachOthersNewest() {
+        // The higher revisions of one never push out the other, nor does
+        // a clock a year behind.
         val backups = (0 until 40).flatMap {
-            listOf(kept("a$it", 1000 + it, dayAt(it) + 60_000L, "A"), kept("b$it", 300 + it, dayAt(it), "B"))
+            listOf(kept("a$it", 1000 + it, dayAt(it), "A"), kept("b$it", 300 + it, dayAt(it - 365), "B"))
         }
-        val gone = BackupPlan.beyond(backups, plan) { it == "a39" }.toSet()
-        for (i in 33 until 40) {
-            assertFalse("a$i" in gone)
-            assertFalse("b$i" in gone)
-        }
+        assertEquals(listOf("a36", "a37", "a38", "a39", "b39"), staying(backups, "a39").sorted())
+        assertEquals(listOf("a39", "b36", "b37", "b38", "b39"), staying(backups, "b39").sorted())
     }
 
     @Test
-    fun unreadBackupsAndThoseWithoutALineageAreNeverLetGo() {
-        // Unread this time, or written before backups
-        // carried a lineage, as backup_keeping_test.dart.
+    fun unreadBackupsAreNeverLetGoAndThoseFromBeforeLineagesGoFirst() {
+        // Unread this time ("u"), or written before backups
+        // carried a lineage ("o"), as backup_keeping_test.dart.
         val backups = (0 until 30).map { kept("r$it", it, dayAt(it)) } +
             (0 until 30).map { kept("u$it", null, dayAt(it), null) } +
             (0 until 30).map { kept("o$it", it, dayAt(it), null) }
-        val gone = BackupPlan.beyond(backups, plan) { it == "r29" }
-        assertTrue(gone.isNotEmpty())
-        assertTrue(gone.all { it.startsWith("r") })
+        val unread = (0 until 30).map { "u$it" }
+        assertEquals((25..29).map { "r$it" } + unread, staying(backups, "r29"))
+        // They stay until there are five that carry one, the last first.
+        val two = backups.filter { !it.item.startsWith("r") || it.item == "r0" || it.item == "r1" }
+        assertEquals(listOf("r0", "r1") + unread + listOf("o27", "o28", "o29"), staying(two, "r1"))
+        // Nor does any go for one not told apart itself.
+        for (written in listOf("u0", "o29", "elsewhere")) assertEquals(90, staying(backups, written).size)
     }
 
     @Test
-    fun anotherPhonesBackupsStayWhateverItsClockAndHowManyHistories() {
-        // Phone B's clock a year behind, A
-        // restored once, and six histories of older restores: B's last
-        // week, and every history's newest, stay.
-        val backups = (-40..-11).map { kept("LA0@${500 + it}", 500 + it, dayAt(400 + it), "la0") } +
-            (-10..0).map { kept("LA@${600 + it}", 600 + it, dayAt(400 + it), "la") } +
-            (-40..0).map { kept("LB@${300 + it}", 300 + it, dayAt(35 + it), "lb") } +
-            (0 until 6).map { kept("old$it", 100 + it, dayAt(340 - it), "o$it") }
-        val gone = BackupPlan.beyond(backups, plan) { it == "LA@600" }.toSet()
-        for (d in -6..0) assertFalse("LB@${300 + d}", "LB@${300 + d}" in gone)
-        for (newest in listOf("LA0@489", "LA@600", "LB@300") + (0 until 6).map { "old$it" }) {
-            assertFalse(newest, newest in gone)
-        }
+    fun anOlderAppsRulesLetNothingGo() {
+        // A ready.json from before v8, left before the update: its backup
+        // is delivered, and the app hands over its rules of now when it is
+        // next opened.
+        val backups = (0 until 365).map { kept(it, it, dayAt(it)) }
+        assertEquals(emptyList<Int>(), BackupPlan.beyond(backups, plan.copy(keepMost = null)) { it == 364 })
     }
 
     @Test
@@ -168,17 +144,9 @@ class BackupPlanTest {
             ?: error("expensetracker.fixtures is not set: run the tests through Gradle.")
         val cases = BackupCases.read(java.io.File(fixtures, "backup_keeping_cases.txt"))
         assertTrue(cases.size > 100)
-        // In UTC as the app wrote them; the JVM's own zone is put back
-        // after, so no later test runs in a zone it did not choose.
-        val zone = java.util.TimeZone.getDefault()
-        java.util.TimeZone.setDefault(utc)
-        try {
-            for (case in cases) {
-                val gone = BackupPlan.beyond(case.backups, plan) { it == case.written }
-                assertEquals("case ${case.name}", case.gone, gone)
-            }
-        } finally {
-            java.util.TimeZone.setDefault(zone)
+        for (case in cases) {
+            val gone = BackupPlan.beyond(case.backups, plan) { it == case.written }
+            assertEquals("case ${case.name}", case.gone, gone)
         }
     }
 
@@ -208,17 +176,6 @@ class BackupPlanTest {
     }
 
     @Test
-    fun aV2ReadyKeepingACountKeepsTheAppsDaysWeeksAndMonths() {
-        // A ready.json of v2, left before the update, until
-        // the app hands over its plan again.
-        assertEquals(Triple(7, 4, 6), BackupPlan.keeping(null, null, null, 5))
-        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, null))
-        assertEquals(Triple(3, 2, 1), BackupPlan.keeping(3, 2, 1, 5))
-        assertNull(BackupPlan.keeping(null, null, null, null))
-        assertNull(BackupPlan.keeping(3, null, 1, null))
-    }
-
-    @Test
     fun theLastDeliveryNotedAfterNowIsNotTaken() {
         // The app's note of a clock set a year on does not
         // make a backup due at every run once the job has delivered.
@@ -242,9 +199,10 @@ class BackupPlanTest {
             "b" to (listOf(3) to "c"),
             "c" to (listOf(4) to ""),
         )
-        assertEquals(listOf(1, 2, 3, 4), BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
+        assertEquals(listOf(1, 2, 3, 4) to true, BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
         assertEquals(listOf(null, "b", "c"), asked)
-        assertEquals(listOf(1, 2), BackupPlan.allPages(1) { pages.getValue(it) })
+        // Cut off at the most, it says there is more.
+        assertEquals(listOf(1, 2) to false, BackupPlan.allPages(1) { pages.getValue(it) })
     }
 
     @Test
@@ -257,9 +215,7 @@ class BackupPlanTest {
             BackupPlan.FolderBackup("t", "記帳本-abc123-notes.txt", null, 0),
             BackupPlan.FolderBackup("o", "other.etbk", null, 0),
         )
-        // Nine days in a row: the two oldest go, the week and month of
-        // those kept already having theirs.
-        assertEquals(listOf("id2", "id1"), BackupPlan.beyondKept(files, plan, "id9"))
+        assertEquals(listOf("id4", "id3", "id2", "id1"), BackupPlan.beyondKept(files, plan, "id9"))
     }
 
     @Test

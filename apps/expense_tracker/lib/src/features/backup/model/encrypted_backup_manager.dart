@@ -324,16 +324,20 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
     ]..sort((a, b) => b.path.compareTo(a.path));
   }
 
-  /// Writes a backup when one is due ([BackupRules.due]): none was taken
-  /// yet, the last is older than [every] and the ledger changed since, or
-  /// the last was taken by a clock set wrong, after now. The new
-  /// one is read through before any is let go; then only those
-  /// [BackupKeeping] keeps stay, of [BackupKeeping.ownLineages] lineages
-  /// at most. Returns the new backup's path, or null
-  /// when none was due.
-  Future<String?> backUpIfDue({Duration every = BackupRules.own}) async {
+  /// Writes a backup when one is due by [every] ([BackupRules.due]), or
+  /// [anyway]: after a reset of the keys. It is read through before any is
+  /// let go; then only those [BackupKeeping] keeps of this book stay.
+  /// Returns its path, or null when none was due.
+  Future<String?> backUpIfDue({
+    Duration every = BackupRules.own,
+    bool anyway = false,
+  }) async {
     final now = AppClock.now();
-    final kept = await readBackups(_backups(), LedgerBackup.readHeader);
+    final kept = await readBackups(
+      _backups(),
+      LedgerBackup.readHeader,
+      ledger: ledgerId,
+    );
     // The last taken, of those read and not taken after now.
     KeptBackup<File>? last;
     for (final backup in kept) {
@@ -346,9 +350,8 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
       every: every,
       changed: last?.revision != _vault.store.revision,
     );
-    if (!due) return null;
-    final path = await backUp();
-    final file = File(path);
+    if (!due && !anyway) return null;
+    final file = File(await backUp());
     final BackupHeader written;
     try {
       written = await LedgerBackup.verify(file, _vault.keys);
@@ -363,17 +366,14 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
       at: written.createdAt,
       lineage: written.lineage,
     ));
-    // Only this phone writes here, and nothing but uninstalling would
-    // remove them: the lineages kept have a limit (BackupKeeping).
     for (final old in BackupKeeping.beyond(
       kept,
-      kept: (f) => f.path == path,
-      lineages: BackupKeeping.ownLineages,
+      written: (f) => f.path == file.path,
     )) {
       await old.delete();
     }
     ownBackupsChanged.changed();
-    return path;
+    return file.path;
   }
 
   /// Keeps `LedgerFolder.cloudCopy`, the copy Android's own backup takes to
@@ -482,13 +482,12 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
   bool get hasBackupPassphrase => _vault.keys.keyring.hasPassphrase;
 
   @override
-  Future<void> setBackupPassphrase(String passphrase) => _said(
-    () async => _vault.updateKeys(await _vault.keys.setPassphrase(passphrase)),
-  );
+  Future<void> setBackupPassphrase(String passphrase) =>
+      _said(() => _vault.changeKeys((keys) => keys.setPassphrase(passphrase)));
 
   @override
   Future<void> removeBackupPassphrase() =>
-      _vault.updateKeys(_vault.keys.removePassphrase());
+      _vault.changeKeys((keys) async => keys.removePassphrase());
 
   /// Keeps what the screens still have to write, then replaces every key;
   /// the app opens the ledger afresh on the new ones and shows the new
@@ -509,8 +508,10 @@ final class EncryptedBackupManager implements BackupManager, LeavingCopies {
 
   @override
   Future<void> changePassword(String current, String next) => _said(() async {
-    await _startup.codec.unlockWithPassword(_vault.keys.keyring, current);
-    await _vault.updateKeys(await _vault.keys.changePassword(next));
+    await _vault.changeKeys((keys) async {
+      await _startup.codec.unlockWithPassword(keys.keyring, current);
+      return keys.changePassword(next);
+    });
     keysChanged.changed();
   });
 

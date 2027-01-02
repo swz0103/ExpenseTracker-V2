@@ -229,8 +229,6 @@ void main() {
       epoch: () => epoch,
     );
     addTearDown(sync.dispose);
-    // A day apart: both kept.
-    http.step = const Duration(days: 1);
     await sync.backUpNow();
     epoch = 2;
     await sync.backUpNow();
@@ -240,8 +238,8 @@ void main() {
     expect([for (final f in await sync.backups()) f.epoch], ['2']);
   });
 
-  test("the newest of the last 7 days, 4 weeks and 6 months of this "
-      "ledger's backups are kept, by Drive's own clock", () async {
+  test("the newest five of this ledger's backups are kept, whatever else "
+      'the folder holds', () async {
     final client = drive();
     // Another ledger's backups, and ones from before backups were marked,
     // share the folder.
@@ -249,40 +247,82 @@ void main() {
       http.seed('其他-$i.etbk', ledger: 'L2');
     }
     http.seed('舊版.etbk');
-    // Several the same day: only the last of the day stays.
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 12; i++) {
       await client.upload(
         backup('記帳本-$i.etbk', '$i'),
         ledger: 'L1',
         lineage: 'A',
+        revision: 100 + i,
+      );
+      expect(
+        [for (final f in await client.list(ledger: 'L1')) f.name],
+        [for (var n = i; n >= 0 && n > i - 5; n--) '記帳本-$n.etbk'],
       );
     }
-    expect(
-      [for (final f in await client.list(ledger: 'L1')) f.name],
-      ['記帳本-2.etbk'],
-    );
-    // One a day for 120 days.
-    http.step = const Duration(days: 1);
-    for (var i = 3; i < 123; i++) {
-      await client.upload(
-        backup('記帳本-$i.etbk', '$i'),
-        ledger: 'L1',
-        lineage: 'A',
-      );
-    }
-    final mine = [for (final f in await client.list(ledger: 'L1')) f.name];
-    expect(mine.take(7), [for (var i = 122; i >= 116; i--) '記帳本-$i.etbk']);
-    expect(mine.length, inInclusiveRange(8, 7 + 4 + 6));
-    // The oldest kept is months back: a mistake found late has one.
-    final oldest = int.parse(RegExp(r'\d+').firstMatch(mine.last)![0]!);
-    expect(oldest, lessThan(122 - 60));
     expect(http.kept.where((f) => f.ledger == 'L2'), hasLength(6));
-    // One from before backups carried a lineage stays.
+    // One that does not say whose it is stays.
     expect(http.kept.where((f) => f.ledger == null), hasLength(1));
     // The others wait in the Drive trash.
-    expect(
-      http.files.values.where((f) => f.trashed),
-      hasLength(123 - mine.length),
+    expect(http.files.values.where((f) => f.trashed), hasLength(7));
+  });
+
+  group('marked with the revision each holds', () {
+    Future<void> send(int revision, {String lineage = 'A'}) => drive().upload(
+      backup('記帳本-$lineage$revision.etbk', '$lineage$revision'),
+      ledger: 'L1',
+      lineage: lineage,
+      revision: revision,
+    );
+    List<String> there() => [for (final f in http.kept) f.name]..sort();
+
+    test('a backup that came to Drive late is not taken for the newest: '
+        'the older revision goes first', () async {
+      for (final revision in [10, 11, 12, 13, 14, 3, 15]) {
+        await send(revision);
+      }
+      expect(there(), [for (var r = 11; r <= 15; r++) '記帳本-A$r.etbk']);
+      expect((await drive().list()).first.revision, 15);
+    });
+
+    test('those sent before backups were marked count as older, the last '
+        'to come to Drive first', () async {
+      for (var i = 0; i < 4; i++) {
+        http.files['old$i'] = DriveRow(
+          '記帳本-old$i.etbk',
+          const [1],
+          // The third came last.
+          DateTime.utc(2026, 9, const [1, 2, 9, 3][i]),
+          'L1',
+          lineage: 'A',
+        );
+      }
+      await send(7);
+      expect(there(), hasLength(5));
+      await send(8);
+      await send(9);
+      expect(there(), [
+        '記帳本-A7.etbk',
+        '記帳本-A8.etbk',
+        '記帳本-A9.etbk',
+        '記帳本-old2.etbk',
+        '記帳本-old3.etbk',
+      ]);
+    });
+
+    test(
+      'after a restore one of the five is the newest from before it',
+      () async {
+        for (var r = 100; r < 110; r++) {
+          await send(r);
+        }
+        for (var r = 40; r < 50; r++) {
+          await send(r, lineage: 'B');
+        }
+        expect(there(), [
+          '記帳本-A109.etbk',
+          for (var r = 46; r < 50; r++) '記帳本-B$r.etbk',
+        ]);
+      },
     );
   });
 
@@ -313,9 +353,83 @@ void main() {
     final client = drive();
     http.trashFails = true;
     for (var i = 0; i < 7; i++) {
-      await client.upload(backup('記帳本-$i.etbk', '$i'), ledger: 'L1');
+      await client.upload(
+        backup('記帳本-$i.etbk', '$i'),
+        ledger: 'L1',
+        lineage: 'A',
+        revision: i,
+      );
     }
     expect(http.kept, hasLength(7));
+  });
+
+  group('with 30 daily backups there', () {
+    setUp(() async {
+      http.step = const Duration(days: 1);
+      for (var i = 0; i < 30; i++) {
+        http.files['d$i'] = DriveRow(
+          '記帳本-d$i.etbk',
+          const [1],
+          DateTime.utc(2026, 9).add(Duration(days: i)),
+          'L1',
+          lineage: 'A',
+        );
+      }
+    });
+
+    Future<void> send() => drive().upload(
+      backup('記帳本-new.etbk', 'new backup'),
+      ledger: 'L1',
+      lineage: 'A',
+      revision: 31,
+    );
+
+    test('all but five go at once when the new one is there', () async {
+      await send();
+      expect([for (final f in http.kept) f.name]..sort(), [
+        for (var i = 26; i < 30; i++) '記帳本-d$i.etbk',
+        '記帳本-new.etbk',
+      ]);
+    });
+
+    for (final (said, spoil) in <(String, void Function(FakeDrive))>[
+      ('of another size', (http) => http.keeps = 4),
+      ('of the same size but not the same', (http) => http.spoils = true),
+    ]) {
+      test('a copy Drive has $said is said, taken away, and lets none '
+          'go', () async {
+        spoil(http);
+        await expectLater(
+          send(),
+          throwsA(
+            isA<DriveException>().having(
+              (e) => e.problem,
+              'problem',
+              DriveProblem.refused,
+            ),
+          ),
+        );
+        expect(
+          [for (final f in http.kept) f.name],
+          [for (var i = 0; i < 30; i++) '記帳本-d$i.etbk'],
+        );
+      });
+    }
+
+    for (final (said, lessen) in <(String, void Function(FakeDrive))>[
+      ('said not to be all', (http) => http.incomplete = true),
+      ('longer than is read', (http) => http.endless = true),
+      (
+        'without the one just sent',
+        (http) => http.unlisted.add('記帳本-new.etbk'),
+      ),
+    ]) {
+      test('a list $said lets none go, and the upload stands', () async {
+        lessen(http);
+        await send();
+        expect(http.kept, hasLength(31));
+      });
+    }
   });
 
   test('a token Google refuses is forgotten and asked for again', () async {

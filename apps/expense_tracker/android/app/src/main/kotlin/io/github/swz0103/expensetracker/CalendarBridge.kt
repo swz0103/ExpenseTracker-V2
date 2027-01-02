@@ -131,19 +131,32 @@ object CalendarBridge {
     }
 
     /**
+     * How many changes, from the first on, fit in one batch when each
+     * takes as many operations as [sizes] says: none is passed over for a
+     * smaller one after it, so the app knows which are left.
+     */
+    fun fitting(sizes: List<Int>): Int {
+        var operations = 0
+        return sizes.takeWhile { size ->
+            operations += size
+            operations <= MAX_OPERATIONS
+        }.size
+    }
+
+    /**
      * Makes the changes the app worked out in [calendar]: takes away the
      * events [delete], changes [update] in place (their reminders written
-     * again) and writes [insert]. Returns how many of [insert] were
-     * written.
+     * again) and writes [insert]. Returns how many of them, in that order,
+     * were made; the app asks again with those left.
      *
      * All go in one batch with no yield points, which the calendar
      * provider applies in one transaction: a failure part way leaves the
      * calendar as it was. The provider refuses a batch of 500 operations
      * or more without a yield point, so the batch is kept under
-     * [MAX_OPERATIONS]: what does not fit (the furthest new events, as the
-     * app sends them soonest first) waits for a later sync. Then the
-     * calendar is asked to sync at once, so an event taken away leaves
-     * the person's other devices soon too.
+     * [MAX_OPERATIONS] ([fitting]); the furthest new events come last, as
+     * the app sends them soonest first. Then the calendar is asked to sync
+     * at once, so an event taken away leaves the person's other devices
+     * soon too.
      */
     fun apply(
         resolver: ContentResolver,
@@ -153,20 +166,23 @@ object CalendarBridge {
         delete: List<Long>,
         shape: Shape,
     ): Int {
+        // An event taken away is one operation; one changed is two and one
+        // for each reminder; one written, one and one for each.
+        val made = fitting(
+            delete.map { 1 } + update.map { 2 + minutesOf(it).size } + insert.map { 1 + minutesOf(it).size },
+        )
         val ops = ArrayList<ContentProviderOperation>()
-        for (id in delete) {
-            if (ops.size + 1 > MAX_OPERATIONS) break
+        for (id in delete.take(made)) {
             ops.add(
                 ContentProviderOperation
                     .newDelete(ContentUris.withAppendedId(Events.CONTENT_URI, id))
                     .build(),
             )
         }
-        for (event in update) {
+        for (event in update.take(maxOf(0, made - delete.size))) {
             val id = (event["id"] as? Number)?.toLong() ?: continue
             val start = (event["start"] as? Number)?.toLong() ?: continue
             val minutes = minutesOf(event)
-            if (ops.size + 2 + minutes.size > MAX_OPERATIONS) break
             ops.add(
                 ContentProviderOperation
                     .newUpdate(ContentUris.withAppendedId(Events.CONTENT_URI, id))
@@ -186,13 +202,9 @@ object CalendarBridge {
                 )
             }
         }
-        var written = 0
-        for (event in insert) {
+        for (event in insert.take(maxOf(0, made - delete.size - update.size))) {
             val start = (event["start"] as? Number)?.toLong() ?: continue
             val minutes = minutesOf(event)
-            // One insert for the event and one per reminder; stop before the
-            // batch grows too large for one transaction.
-            if (ops.size + 1 + minutes.size > MAX_OPERATIONS) break
             val eventAt = ops.size
             ops.add(
                 ContentProviderOperation.newInsert(Events.CONTENT_URI)
@@ -208,12 +220,12 @@ object CalendarBridge {
                         .build(),
                 )
             }
-            written++
         }
-        if (ops.isEmpty()) return 0
-        resolver.applyBatch(CalendarContract.AUTHORITY, ops)
-        requestSync(resolver, calendar)
-        return written
+        if (ops.isNotEmpty()) {
+            resolver.applyBatch(CalendarContract.AUTHORITY, ops)
+            requestSync(resolver, calendar)
+        }
+        return made
     }
 
     /**

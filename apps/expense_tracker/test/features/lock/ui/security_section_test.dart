@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:domain/data_exchange.dart' show FileText;
@@ -11,6 +12,7 @@ import 'package:expense_tracker/src/core/platform/screen_privacy.dart';
 import 'package:expense_tracker/src/features/backup/model/backup_manager.dart';
 import 'package:expense_tracker/src/features/lock/ui/security_section.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:expense_tracker/src/core/messages/key_failures.dart';
 import 'package:vault/backup_security.dart';
@@ -118,8 +120,14 @@ final class _StubBackupManager implements BackupManager {
   @override
   bool get hasBackupPassphrase => passphrase.isNotEmpty;
 
+  /// What setting the passphrase waits for, as the keys take their time.
+  Completer<void>? slow;
+
   @override
-  Future<void> setBackupPassphrase(String next) async => passphrase = next;
+  Future<void> setBackupPassphrase(String next) async {
+    await slow?.future;
+    passphrase = next;
+  }
 
   @override
   Future<void> removeBackupPassphrase() async => passphrase = '';
@@ -428,6 +436,46 @@ void main() {
     await tester.tap(find.byKey(Keys.confirm));
     await tester.pumpAndSettle();
     expect(backupManager.passphrase, '');
+  });
+
+  testWidgets('the panel stays open while the change is made, whatever is '
+      'pressed, and closes once it is', (tester) async {
+    final slow = Completer<void>();
+    final backupManager = _StubBackupManager()
+      ..password = 'old secret'
+      ..passphrase = 'the one before this'
+      ..slow = slow;
+    await show(tester, backupManager);
+    await tester.tap(find.byKey(Keys.passphrase));
+    await tester.pumpAndSettle();
+    for (final i in [0, 1]) {
+      await tester.enterText(find.byType(TextField).at(i), 'a new long phrase');
+    }
+    // Whether the panel's [button] can be pressed.
+    bool pressable(String button) => find.semantics
+        .byPredicate(
+          (node) =>
+              node.label == button &&
+              node.getSemanticsData().hasAction(SemanticsAction.tap),
+        )
+        .evaluate()
+        .isNotEmpty;
+    final semantics = tester.ensureSemantics();
+    expect([pressable('取消'), pressable('停用')], [true, true]);
+    await go(tester, ['設定']);
+    expect([pressable('取消'), pressable('停用')], [false, false]);
+    semantics.dispose();
+    // Nor by going back, or pressing the dark beside it.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2), reason: 'after back');
+    await tester.tapAt(const Offset(200, 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2), reason: 'after the dark');
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(backupManager.passphrase, 'a new long phrase');
   });
 
   testWidgets('重設金鑰 says what it does, asks for the password, and says a '

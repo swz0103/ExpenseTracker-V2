@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:expense_tracker/src/core/platform/bounded_https.dart';
 import 'package:expense_tracker/src/features/backup/model/drive_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ final class DriveRow {
     this.ledger, {
     this.epoch,
     this.lineage,
+    this.revision,
   });
 
   final String name;
@@ -29,6 +31,9 @@ final class DriveRow {
   /// The history of the book it holds it went up marked with; null when
   /// unmarked.
   final String? lineage;
+
+  /// The ledger's revision it went up marked with; null when unmarked.
+  final String? revision;
   var trashed = false;
 }
 
@@ -39,6 +44,9 @@ final class FakeDrive implements DriveHttp {
   final files = <String, DriveRow>{};
   final revoked = <String>[];
   final _sessions = <String, Map<String, Object?>?>{};
+
+  /// What each upload asked Drive to say of it once it has it whole.
+  final _asked = <String, List<String>>{};
   String? folder;
   var _next = 0;
   var _clock = DateTime.utc(2026, 10, 1);
@@ -62,6 +70,20 @@ final class FakeDrive implements DriveHttp {
   /// The size Drive says for a file, by id, in place of its real one;
   /// null for none said.
   final sizeSaid = <String, String?>{};
+
+  /// Drive keeps only this many bytes of what it is sent, its last one
+  /// changed when [spoils]; all of them when null.
+  int? keeps;
+  var spoils = false;
+
+  /// Drive says its list of a ledger's backups is not all of them.
+  var incomplete = false;
+
+  /// Drive always has one page more.
+  var endless = false;
+
+  /// Files Drive's list leaves out without a word, as one just sent may be.
+  final unlisted = <String>{};
 
   /// Files that are not in the trash.
   Iterable<DriveRow> get kept => files.values.where((f) => !f.trashed);
@@ -115,17 +137,22 @@ final class FakeDrive implements DriveHttp {
       final only = RegExp(r"value='([^']*)'").firstMatch(q)?.group(1);
       final rows = [
         for (final MapEntry(key: id, value: row) in files.entries)
-          if (!row.trashed && (only == null || row.ledger == only))
+          if (!row.trashed &&
+              (only == null || row.ledger == only) &&
+              !unlisted.contains(row.name))
             {
               'id': id,
               'name': row.name,
               'size': '${row.bytes.length}',
               'modifiedTime': row.at.toIso8601String(),
-              if (row.epoch != null || row.lineage != null)
+              if (row.epoch != null ||
+                  row.lineage != null ||
+                  row.revision != null)
                 'appProperties': {
                   'ledger': ?row.ledger,
                   DriveBackup.epochProperty: ?row.epoch,
                   DriveBackup.lineageProperty: ?row.lineage,
+                  DriveBackup.revisionProperty: ?row.revision,
                 },
             },
       ];
@@ -136,7 +163,8 @@ final class FakeDrive implements DriveHttp {
       final to = from + size < rows.length ? from + size : rows.length;
       return _json({
         'files': rows.sublist(from, to),
-        if (to < rows.length) 'nextPageToken': '$to',
+        if (to < rows.length || endless) 'nextPageToken': '$to',
+        'incompleteSearch': incomplete,
       });
     }
     if (method == 'POST' && path == '/drive/v3/files') {
@@ -150,6 +178,7 @@ final class FakeDrive implements DriveHttp {
       expect(body['parents'], [folder]);
       final id = 'f${_next++}';
       _sessions[id] = body['appProperties'] as Map<String, Object?>?;
+      _asked[id] = url.queryParameters['fields']!.split(',');
       return DriveResponse(
         200,
         headers: {
@@ -162,15 +191,24 @@ final class FakeDrive implements DriveHttp {
     if (method == 'PUT' && path.startsWith('/upload/session/')) {
       final id = path.split('/').last;
       _clock = _clock.add(step);
+      final bytes = await file!.readAsBytes();
+      final held = bytes.sublist(0, keeps ?? bytes.length);
+      if (spoils) held.last ^= 1;
       files[id] = DriveRow(
         url.queryParameters['name']!,
-        await file!.readAsBytes(),
+        held,
         _clock,
         _sessions[id]?['ledger'] as String?,
         epoch: _sessions[id]?[DriveBackup.epochProperty] as String?,
         lineage: _sessions[id]?[DriveBackup.lineageProperty] as String?,
+        revision: _sessions[id]?[DriveBackup.revisionProperty] as String?,
       );
-      return _json({'id': id});
+      final said = {
+        'id': id,
+        'size': '${held.length}',
+        'sha256Checksum': '${sha256.convert(held)}',
+      };
+      return _json({for (final field in _asked[id]!) field: ?said[field]});
     }
     if (method == 'PATCH') {
       if (trashFails) return const DriveResponse(500);

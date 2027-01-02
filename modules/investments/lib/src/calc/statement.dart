@@ -20,6 +20,7 @@ final class StatementTrade {
     required this.code,
     required this.shares,
     required this.amount,
+    this.price,
     this.fee = 0,
     this.tax = 0,
     this.dayTrade = false,
@@ -39,6 +40,11 @@ final class StatementTrade {
 
   /// What the shares came to, before the fee and the tax.
   final int amount;
+
+  /// What a share cost, as the statement writes it; null when it does not.
+  /// The [amount] over the [shares] is not it: that lost what was under a
+  /// dollar.
+  final double? price;
   final int fee;
   final int tax;
 
@@ -360,6 +366,7 @@ final class _Rows {
       code: code,
       shares: shares.toInt(),
       amount: amount,
+      price: price != null && price > 0 ? price : null,
       fee: fee,
       tax: tax,
       dayTrade: sell && cell(_Column.kind).contains(StatementWords.sameDay),

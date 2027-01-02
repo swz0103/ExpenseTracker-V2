@@ -226,7 +226,7 @@ final class ComposeForm {
         : ledger.categories.standing(entry.category);
     holding = entry.holding ?? holding;
     shares = entry.shares;
-    price = entry.shares == 0 ? 0 : entry.amount / entry.shares;
+    price = entry.sharePrice;
     note = entry.note;
     merchant = entry.merchant;
     tags = [...entry.tags.toSet()]; // Each once.

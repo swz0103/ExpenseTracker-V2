@@ -98,36 +98,24 @@ void main() {
     expect(await phone.backUpIfDue(), isFalse, reason: 'nothing changed');
   });
 
-  test('the newest of the last 7 days, 4 weeks and 6 months of its '
-      'own are kept; other files are left', () async {
+  test('the newest five of its own are kept; other files are left', () async {
     folder.files['相片.jpg'] = 'mine';
     // Another ledger's backup, such as the one before a restore.
     folder.files['記帳本-other-20260101-0900.etbk'] = 'other';
     final phone = backup(reads: true);
     await phone.choose();
     phone.setDaily(true);
-    final first = phone.nameAt(now);
-    for (var day = 1; day <= 120; day++) {
+    final names = [phone.nameAt(now)];
+    for (var day = 1; day <= 20; day++) {
       now = now.add(const Duration(days: 1));
       revision++;
       expect(await phone.backUpIfDue(), isTrue);
+      names.add(phone.nameAt(now));
+      expect(
+        folder.files.keys.where((n) => n.startsWith('記帳本-ledger-')).toSet(),
+        names.reversed.take(5).toSet(),
+      );
     }
-    final ours =
-        folder.files.keys.where((n) => n.startsWith('記帳本-ledger-')).toList()
-          ..sort();
-    expect(ours.length, inInclusiveRange(7, 7 + 4 + 6));
-    expect(ours.last, phone.nameAt(now));
-    // A week of days, and one from about four months back.
-    expect(ours.reversed.take(7), [
-      for (var d = 0; d < 7; d++) phone.nameAt(now.subtract(Duration(days: d))),
-    ]);
-    expect(
-      ours.first.compareTo(
-        phone.nameAt(now.subtract(const Duration(days: 90))),
-      ),
-      lessThan(0),
-    );
-    expect(ours, isNot(contains(first)));
     expect(folder.files['相片.jpg'], 'mine');
     expect(folder.files['記帳本-other-20260101-0900.etbk'], 'other');
   });
@@ -152,17 +140,11 @@ void main() {
     }
     expect(written, 60);
     expect(phone.backedUp, now);
-    // The last week of days kept, newest first by revision: the one named
-    // 2027 is the oldest, kept only as its own month's.
-    expect(
-      folder.files.keys,
-      containsAll([
-        for (var d = 0; d < 7; d++)
-          phone.nameAt(now.subtract(Duration(days: d))),
-      ]),
-    );
-    final named = folder.files.keys.toList()..sort();
-    expect(named.last, ahead);
+    // The last five by revision: the one named 2027 is not among them.
+    expect(ahead, contains('-2027'));
+    expect(folder.files.keys.toSet(), {
+      for (var d = 0; d < 5; d++) phone.nameAt(now.subtract(Duration(days: d))),
+    });
   });
 
   test('one written while the clock was reset to 2016 is not let '
@@ -206,6 +188,110 @@ void main() {
     now = now.add(const Duration(hours: 1));
     expect(await phone.backUpIfDue(), isFalse);
     expect(folder.files.keys.toSet(), before);
+  });
+
+  test('half a backup left by a write cut short is none of the five: as '
+      'many whole ones stay beside it', () async {
+    final phone = backup(reads: true);
+    phone.setDaily(true);
+    await phone.choose();
+    final whole = [phone.nameAt(now)];
+    Future<void> nextDay() async {
+      now = now.add(const Duration(days: 1));
+      revision++;
+      expect(await phone.backUpIfDue(), isTrue);
+      whole.add(phone.nameAt(now));
+    }
+
+    for (var day = 0; day < 4; day++) {
+      await nextDay();
+    }
+    // The same evening a later one, of which only the start came.
+    final half = phone.nameAt(now.add(const Duration(hours: 9)));
+    folder
+      ..files[half] = 'backup ${++revision} one'
+      ..halves.add(half);
+    await nextDay();
+    expect(folder.files.keys.toSet(), {...whole.skip(1), half});
+  });
+
+  test('a folder that keeps only part of what it was given is said, and '
+      'lets none go', () async {
+    final phone = backup(reads: true);
+    await phone.choose();
+    final noted = phone.backedUp;
+    final before = {...folder.files.keys};
+    folder.halved = true;
+    now = now.add(const Duration(days: 8));
+    revision++;
+    expect(await phone.backUpIfDue(), isFalse);
+    expect(phone.problem, contains('FolderCopyUnread'));
+    expect(phone.backedUp, noted);
+    expect(folder.files.keys.toSet(), before);
+  });
+
+  group('once the new backup is there', () {
+    /// A folder with 40 daily backups, and the next one due.
+    Future<PhoneBackup> forty() async {
+      final phone = backup(reads: true);
+      phone.setDaily(true);
+      await phone.choose();
+      for (var day = 1; day < 40; day++) {
+        now = now.add(const Duration(days: 1));
+        revision++;
+        folder.files[phone.nameAt(now)] = 'backup $revision one';
+      }
+      expect(folder.files, hasLength(40));
+      now = now.add(const Duration(days: 1));
+      revision++;
+      return phone;
+    }
+
+    void stands(PhoneBackup phone) {
+      expect(phone.problem, isNull);
+      expect(phone.backedUp, now);
+      expect(preferences.phoneRevision, revision);
+      expect(folder.files.keys, contains(phone.nameAt(now)));
+    }
+
+    test('a folder that does not list its files lets none go, and the '
+        'backup stands', () async {
+      final phone = await forty();
+      folder.unlisted = true;
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files, hasLength(41));
+    });
+
+    test('nor does one that says its list is not all of it', () async {
+      final phone = await forty();
+      folder.leftOut.add('記帳本-ledger-20261027-0900.etbk');
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files, hasLength(41));
+    });
+
+    test('all but the newest five go at once', () async {
+      final phone = await forty();
+      final names = folder.files.keys.toList()..sort();
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files.keys.toSet(), {
+        ...names.reversed.take(4),
+        phone.nameAt(now),
+      });
+    });
+
+    test('an older one that cannot be taken away holds back neither the '
+        'others nor the backup', () async {
+      final phone = await forty();
+      const stuck = '記帳本-ledger-20261101-0900.etbk';
+      folder.stuck.add(stuck);
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files.keys, contains(stuck));
+      expect(folder.files, hasLength(5 + 1));
+    });
   });
 
   test('a change kept while the backup is written is noted as '
@@ -253,8 +339,8 @@ void main() {
     final phone = backup(reads: true);
     await phone.choose();
     phone.setDaily(true);
-    // A history of a year, daily.
-    for (var day = 1; day <= 365; day++) {
+    // A month of daily backups.
+    for (var day = 1; day <= 30; day++) {
       now = now.add(const Duration(days: 1));
       revision++;
       await phone.backUpIfDue();
@@ -269,9 +355,11 @@ void main() {
       await phone.backUpIfDue();
     }
     final kept = {...folder.files.keys};
-    // The history before keeps its newest, and its weeks and months.
-    expect(kept.intersection(before), hasLength(greaterThanOrEqualTo(7)));
-    expect(kept, contains(before.reduce((a, b) => a.compareTo(b) > 0 ? a : b)));
+    // One of the five is the book as it was before the restore.
+    expect(kept, hasLength(5));
+    expect(kept.intersection(before), {
+      before.reduce((a, b) => a.compareTo(b) > 0 ? a : b),
+    });
   });
 
   test('two backups in one minute, the folder naming the second '
@@ -284,8 +372,7 @@ void main() {
     expect(phone.problem, isNull);
     expect(phone.backedUp, now);
     expect(preferences.phoneRevision, 2);
-    // The one of revision 1 is let go, its day having a newer one.
-    expect(folder.files.values, ['backup 2 one']);
+    expect(folder.files.values, ['backup 1 one', 'backup 2 one']);
   });
 
   test('a folder no longer allowed is a problem, not a crash', () async {

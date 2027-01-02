@@ -18,7 +18,7 @@ import 'package:design/design_system.dart';
 import '../core/ledger/ledger.dart';
 import '../core/navigation/nav.dart';
 import 'platform_services.dart';
-import '../features/backup/model/backup_rules.dart';
+import '../features/backup/model/backup_standing.dart';
 import '../features/backup/ui/backup_hero.dart';
 import '../features/backup/ui/backup_section.dart';
 import '../features/backup/model/backup_manager.dart' show filesOf;
@@ -151,41 +151,27 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// The main card: when the ledger was last backed up and which ways
-  /// are on, gold once that backup is late for the rhythm chosen
-  /// ([BackupRules.stale]).
+  /// are on, gold once one of them is late ([BackupStanding]).
   Widget _backup() {
-    final folder = services.phone?.on ?? false;
     final drive = services.drive;
-    final linked = drive?.linked ?? false;
-    DateTime? latest;
-    for (final at in [
-      if (linked) drive?.backedUp,
-      if (folder) services.phone?.backedUp,
-    ]) {
-      if (at != null && (latest == null || at.isAfter(latest))) latest = at;
-    }
-    final on = linked || folder;
-    final every = BackupRules.rhythm(
-      drive: linked,
-      phone: folder,
-      phoneDaily: services.preferences?.backup.phoneDaily ?? false,
+    final standing = BackupStanding.of(
+      drive: drive,
+      phone: services.phone,
+      now: AppClock.now(),
     );
-    final stale =
-        latest != null &&
-        every != null &&
-        BackupRules.stale(latest, AppClock.now(), every: every);
     return BackupHero(
-      at: latest,
-      on: on,
-      stale: stale,
-      label: on ? null : BackupWords.noAutoBackup,
+      at: standing.latest,
+      on: standing.on,
+      stale: standing.stale,
+      late: lateLines(standing),
+      label: standing.on ? null : BackupWords.noAutoBackup,
       onTap: () => _open(SettingsDestination.backup),
       trailing: Wrap(
         spacing: 8,
         runSpacing: 6,
         children: [
-          if (drive != null) _way(BackupWords.driveShort, linked),
-          _way(BackupWords.folderShort, folder),
+          if (drive != null) _way(BackupWords.driveShort, drive.linked),
+          _way(BackupWords.folderShort, services.phone?.on ?? false),
         ],
       ),
     );
