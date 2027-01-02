@@ -16,6 +16,14 @@ void main() {
       expect(PublicId.isOne(value), isFalse);
     }
   });
+  test('an id says when it was made', () {
+    // 2026-06-29T15:17:52.715Z; Python: int('019f13f553cb', 16).
+    expect(PublicId.parse(a).madeAt, 1782746272715);
+    final before = DateTime.now().millisecondsSinceEpoch;
+    final made = PublicId.generate().madeAt;
+    expect(made, greaterThanOrEqualTo(before));
+    expect(made, lessThanOrEqualTo(DateTime.now().millisecondsSinceEpoch));
+  });
   test('generated IDs round trip and sample contains no duplicate', () {
     final values = List.generate(500, (_) => PublicId.generate());
     expect(values.toSet().length, values.length);

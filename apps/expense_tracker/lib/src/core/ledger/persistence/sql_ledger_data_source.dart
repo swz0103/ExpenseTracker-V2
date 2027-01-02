@@ -26,6 +26,7 @@ import '../repositories/book_settings_repository.dart';
 import '../ledger.dart';
 import 'codec/category_refs.dart';
 import 'quarantine.dart';
+import 'renamed_starters.dart';
 import 'restore_check.dart';
 import 'upgrade_backup.dart';
 import 'trash_clock_kept.dart';
@@ -117,6 +118,12 @@ final class SqlLedgerDataSource implements LedgerDataSource {
   List<QuarantinedRow> get quarantined => _aside.rows;
   final _aside = Quarantine();
 
+  /// The categories the book last opened was found to call otherwise than
+  /// it was given them ([renamedStarters]), shown so and not written: told,
+  /// then kept (`CategoryCommands.keepStanding`), else found again at the
+  /// next opening.
+  List<Reconnected> reconnected = const [];
+
   /// The records kept naming a category by name ([NamedByName]).
   late final _names = NamedByName(_store, _aside, _refs);
 
@@ -176,6 +183,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     if (await bringUp() case final no?) throw UpgradeHeld(no);
     final today = _today();
     final expiry = await _trash.read();
+    final renamed = await _whenQuiet(() => renamedStarters(_store));
     final DecodedBook book;
     OpeningWorked? worked;
     if (_store.count > _decodeApart) {
@@ -184,6 +192,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
         whenQuiet: _whenQuiet,
         today: today,
         expiry: expiry,
+        renamed: renamed,
       );
       if (worked.helperFault case final fault?) {
         // Opened all the same, later: the second worker's half was decoded
@@ -192,7 +201,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
       }
     } else {
       book = decodeBook(
-        await rowsByShelf(_store, page: _readPage),
+        standingIn(await rowsByShelf(_store, page: _readPage), renamed),
         expiry: expiry,
         today: today,
       );
@@ -210,6 +219,7 @@ final class SqlLedgerDataSource implements LedgerDataSource {
     }
     book.namesOf.forEach(_names.found);
     _refs.fill(book.categoryNames);
+    reconnected = reconnectedIn(book, renamed);
     // The book's market already has the months long gone as one day row
     // each, folded on its worker; the fold is kept later,
     // never waited on here.

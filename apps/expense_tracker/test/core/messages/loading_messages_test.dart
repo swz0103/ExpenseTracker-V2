@@ -80,4 +80,17 @@ void main() {
       '手機空間不足。帳本沒有被改動。',
     );
   });
+
+  test('a category found renamed: what went where, and what that moves', () {
+    const kept = (id: 'a', name: '其他支出', into: '雜項', records: 1234);
+    const none = (id: 'b', name: '股息收入', into: '配息', records: 0);
+    expect(
+      reconnectedBody([kept]),
+      '「其他支出」已改名為「雜項」，還記在「其他支出」的 1,234 筆紀錄，現在算在「雜項」\n'
+      '過去月份的分類金額會跟著變，紀錄的金額和日期都沒有改',
+    );
+    // Nothing kept under the old name: no month moves.
+    expect(reconnectedBody([none]), '「股息收入」已改名為「配息」，App 自動記的之後會算在「配息」');
+    expect(reconnectedBody([kept, none]).split('\n'), hasLength(3));
+  });
 }

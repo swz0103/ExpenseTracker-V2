@@ -6,6 +6,7 @@ import 'package:storage/storage.dart';
 import '../../diagnostics/error_log.dart';
 import 'book_opening.dart';
 import 'quarantine.dart' show QuarantinedRow;
+import 'renamed_starters.dart' show RenamedStarter, standingIn;
 import 'write_batch.dart';
 
 /// Reads and decodes the book in [store] on a worker isolate
@@ -19,6 +20,7 @@ Future<ReadBook> openBookApart(
   required Future<void> Function(FutureOr<void> Function() then) whenQuiet,
   required DateTime today,
   required TrashExpiry expiry,
+  List<RenamedStarter> renamed = const [],
 }) async {
   // Taken in the turn the store is found free; the work itself runs on.
   late final Future<ReadBook> work;
@@ -27,6 +29,7 @@ Future<ReadBook> openBookApart(
       openingWork(
         today: today,
         expiry: expiry,
+        renamed: renamed,
         // A second worker only where there is a core beside the worker's:
         // the screen's isolate only waits for the book meanwhile.
         split: Platform.numberOfProcessors > 1,
@@ -39,7 +42,8 @@ Future<ReadBook> openBookApart(
 /// The work of opening the book on a worker isolate beside the records
 /// (`EncryptedDatabase.workApart`): every row decoded once
 /// ([decodeBook]); what has expired dropped ([DecodedBook.expired],
-/// [expiry]); the holdings replayed as of [today]. The book goes back
+/// [expiry]); the holdings replayed as of [today]; the categories found
+/// [renamed] standing for their names ([standingIn]). The book goes back
 /// whole as the worker ends, handed over, never copied (a copy left for
 /// the screen's isolate to collect held it at the next large change).
 ///
@@ -60,13 +64,14 @@ Future<ReadBook> openBookApart(
 Future<ReadBook> Function(ApartStore) openingWork({
   required DateTime today,
   required TrashExpiry expiry,
+  List<RenamedStarter> renamed = const [],
   bool split = false,
   int splitFrom = splitOpeningFrom,
   DecodeApart decodeApart = decodedApart,
 }) => (store) async {
   final watch = Stopwatch()..start();
   final entry = Collection.entry.name;
-  final shelves = shelvesOf(store.rowsBut(entry));
+  final shelves = standingIn(shelvesOf(store.rowsBut(entry)), renamed);
   final count = split ? store.countOn(entry) : 0;
   final halves = split && count >= splitFrom
       ? await _decodedInHalves(store, decodeApart)

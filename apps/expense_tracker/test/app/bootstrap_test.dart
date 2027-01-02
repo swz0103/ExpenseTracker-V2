@@ -731,6 +731,78 @@ void main() {
     expect(page, findsOneWidget);
   });
 
+  testWidgets('a category an earlier version renamed is told of as the book '
+      'opens, until it is read; then kept, and told no more', (tester) async {
+    await setUpLedger(tester);
+    final store = (startup.state as Ready).vault.store;
+    final accounts = starterAccounts();
+    final categories = [
+      for (final c in starterCategories())
+        c.name == feeCategory ? c.copyWith(name: '雜項') : c,
+    ];
+    final renamed = categories.firstWhere((c) => c.name == '雜項').id;
+    store.write((w) {
+      markCurrent(w);
+      for (final a in accounts) {
+        w.put('account', a.id, jsonEncode(accountToJson(a)));
+      }
+      for (final c in categories) {
+        w.put('category', c.id, jsonEncode(categoryToJson(c)));
+      }
+      w.put(
+        'entry',
+        'stray',
+        jsonEncode(
+          entryToJson(
+            Entry(
+              id: 'stray',
+              date: DateTime.utc(2026, 1, 1),
+              type: EntryType.expense,
+              amount: 75,
+              account: accounts.first.id,
+              category: feeCategory,
+            ),
+          ),
+        ),
+      );
+    });
+    Object? kept() => (jsonDecode(
+      (startup.state as Ready).vault.store.row('category', renamed)!.body,
+    ) as Map)['standsFor'];
+    final told = find.text('改名的分類已接回');
+
+    await root(tester);
+    await untilBook(tester);
+    await until(tester, () => shown(told));
+    expect(
+      find.text(
+        '「其他支出」已改名為「雜項」，還記在「其他支出」的 1 筆紀錄，現在算在「雜項」\n'
+        '過去月份的分類金額會跟著變，紀錄的金額和日期都沒有改',
+      ),
+      findsOneWidget,
+    );
+    // Locked with it unread: nothing kept, and it is told again.
+    await untilStoreFree(tester);
+    expect(kept(), isNull);
+    startup.lock();
+    await tester.pump();
+    await unlock(tester);
+    await until(tester, () => shown(told));
+    await tester.tap(find.byKey(Keys.confirm));
+    await tester.pumpAndSettle();
+    await until(tester, () => kept() != null);
+    expect(kept(), ['其他支出']);
+
+    await untilStoreFree(tester);
+    startup.lock();
+    await tester.pump();
+    await unlock(tester);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(told, findsNothing);
+    }
+  });
+
   testWidgets('a book that fails its check is told once a book: not again '
       'at an unlock, again once new keys put another book in place', (
     tester,

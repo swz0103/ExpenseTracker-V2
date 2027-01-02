@@ -57,6 +57,16 @@ final class CategoryCommands {
     _context.keep(WriteBatch(categories: changed));
   }
 
+  /// Keeps what the categories [ids] were found to stand for as the book
+  /// opened (`renamedStarters`), once the person was told: their rows alone.
+  void keepStanding(Set<String> ids) {
+    final found = [
+      for (final c in _categories.all)
+        if (ids.contains(c.id)) c,
+    ];
+    if (found.isNotEmpty) _context.keep(WriteBatch(categories: found));
+  }
+
   /// Adds [category]; false, told as [NameTaken], when its name is taken
   /// or one the book keeps for itself.
   bool addCategory(Category category) {

@@ -18,6 +18,12 @@ final class PublicId {
   );
   factory PublicId.generate() => PublicId.parse(const Uuid().v7());
   final String value;
+
+  /// When it was made, in ms since the epoch: what its first 48 bits hold
+  /// (RFC 9562 version 7).
+  int get madeAt =>
+      int.parse(value.substring(0, 8) + value.substring(9, 13), radix: 16);
+
   @override
   bool operator ==(Object other) => other is PublicId && value == other.value;
   @override
