@@ -360,7 +360,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('新增支出分類'), findsOneWidget);
     expect(find.text('封存'), findsNothing);
-    await tester.tap(find.text('儲存'));
+    await tester.tap(find.byKey(Keys.saveCategory));
     await tester.pumpAndSettle();
     expect(ledger.category('寵物').income, isFalse);
     expect(ledger.category('寵物').id, isNotEmpty);
