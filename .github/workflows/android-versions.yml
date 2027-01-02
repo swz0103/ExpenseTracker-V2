@@ -154,6 +154,9 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}'
+          # Writes ./gradlew and local.properties, which a build of the app
+          # makes: nothing is built here before the device tests ask for them.
+          flutter build apk --config-only
       # emulator.yml's Gradle downloads, read and never written; v6.1.0.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:

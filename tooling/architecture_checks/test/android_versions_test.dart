@@ -72,6 +72,18 @@ void main() {
     expect(built, isNonNegative);
   });
 
+  test('Flutter writes the gradlew the device tests are run with, which the '
+      'repository does not hold', () {
+    final steps = [
+      for (final step in phone['steps'] as YamlList)
+        '${(step as YamlMap)['run'] ?? step['with']}',
+    ];
+    final used = steps.indexWhere((s) => s.contains('./gradlew --no-daemon'));
+    final written = steps.indexWhere((s) => s.contains('flutter build apk'));
+    expect(used, isNonNegative);
+    expect(written, allOf(isNonNegative, lessThan(used)));
+  });
+
   test('every week, and for a change of the Android side or of the '
       'version', () {
     final on = workflow['on'] as YamlMap;
