@@ -889,13 +889,15 @@ void main() {
       read('docs/release.md'),
       contains('照[手機實測清單](phone-checklist.md)走一次'),
     );
-    final items = read('docs/phone-checklist.md')
-        .split('\n')
-        .where((line) => line.startsWith('- [ ] '))
+    final [round, once] = read('docs/phone-checklist.md')
+        .split('## 三輪裡看一次就好')
+        .map(
+          (part) => part.split('\n').where((line) => line.startsWith('- [ ] ')),
+        )
         .toList();
     // Few enough to walk through in about twenty minutes.
-    expect(items.length, inInclusiveRange(10, 20));
-    for (final item in items) {
+    expect(round.length, inInclusiveRange(10, 20));
+    for (final item in [...round, ...once]) {
       expect(item, matches(RegExp(r'^- \[ \] .+→ .+$')));
     }
   });
