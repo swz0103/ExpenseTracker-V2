@@ -1,0 +1,155 @@
+{
+  "record version": [
+    "2"
+  ],
+  "accounts": [
+    "{\"id\":\"01a2d5ac-e33b-7825-87a0-3d53a51fc79e\",\"name\":\"現金\",\"kind\":\"cash\",\"opening\":0}",
+    "{\"id\":\"01a2d5ac-e33b-7ed2-89e4-8bce351d5693\",\"name\":\"銀行帳戶\",\"kind\":\"bank\",\"opening\":0}",
+    "{\"id\":\"ann\",\"name\":\"阿安\",\"kind\":\"receivable\",\"opening\":0}",
+    "{\"id\":\"bank\",\"name\":\"銀行\",\"kind\":\"bank\",\"opening\":50000}",
+    "{\"id\":\"card\",\"name\":\"信用卡\",\"kind\":\"card\",\"opening\":0,\"closingDay\":20,\"dueDay\":5,\"limit\":80000}",
+    "{\"id\":\"cash\",\"name\":\"現金\",\"kind\":\"cash\",\"opening\":2000,\"icon\":\"wallet\"}",
+    "{\"id\":\"late-card\",\"name\":\"後來加的卡\",\"kind\":\"card\",\"opening\":-3000,\"closingDay\":7,\"dueDay\":23,\"unbilledOpening\":{\"owed\":2400,\"on\":\"2026-10-04\"}}",
+    "{\"id\":\"old\",\"name\":\"舊帳戶\",\"kind\":\"cash\",\"opening\":0,\"archived\":true}",
+    "{\"id\":\"usd\",\"name\":\"美元\",\"kind\":\"bank\",\"opening\":10000,\"currency\":\"USD\"}"
+  ],
+  "categories": [
+    "{\"id\":\"01a2d5ac-e33a-7bb5-b11b-2d2022a25ee0\",\"name\":\"居家生活\",\"icon\":\"home\",\"color\":4284258947}",
+    "{\"id\":\"01a2d5ac-e33b-710f-9296-525e091cd74c\",\"name\":\"交通通勤\",\"icon\":\"travel\",\"color\":4284190128}",
+    "{\"id\":\"01a2d5ac-e33b-7237-9f19-0bc7333282f3\",\"name\":\"股息收入\",\"icon\":\"dividend\",\"color\":4284116904,\"income\":true}",
+    "{\"id\":\"01a2d5ac-e33b-736d-b04f-590881aa0219\",\"name\":\"訂閱服務\",\"icon\":\"subscription\",\"color\":4291404618}",
+    "{\"id\":\"01a2d5ac-e33b-73ef-8755-329d39529622\",\"name\":\"購物休閒\",\"icon\":\"bag\",\"color\":4287528128}",
+    "{\"id\":\"01a2d5ac-e33b-7764-a269-c271550f747a\",\"name\":\"其他收入\",\"icon\":\"income\",\"color\":4283337370,\"income\":true}",
+    "{\"id\":\"01a2d5ac-e33b-7901-bc80-a5b838ec22ae\",\"name\":\"飲食日常\",\"icon\":\"food\",\"color\":4291857243}",
+    "{\"id\":\"01a2d5ac-e33b-7994-b775-3b8da8796e8b\",\"name\":\"薪資收入\",\"icon\":\"salary\",\"color\":4281301605,\"income\":true}",
+    "{\"id\":\"01a2d5ac-e33b-7f97-9a4d-2234667e6fa8\",\"name\":\"其他支出\",\"icon\":\"other\",\"color\":4289755788}",
+    "{\"id\":\"01a2d5ac-e34a-73f7-b75b-4f0f59689695\",\"name\":\"飲食\",\"icon\":\"food\",\"color\":4291857243}",
+    "{\"id\":\"01a2d5ac-e34b-713c-ab08-20a6de0ec3e7\",\"name\":\"舊分類\",\"icon\":\"other\",\"color\":4287137928,\"archived\":true}",
+    "{\"id\":\"01a2d5ac-e34b-71d2-a421-5fb3248c5f0d\",\"name\":\"早餐\",\"icon\":\"food\",\"color\":4291857243,\"parent\":\"飲食\"}",
+    "{\"id\":\"01a2d5ac-e34b-758c-8ae4-fe43fec64155\",\"name\":\"定期定額\",\"icon\":\"chartCandle\",\"color\":4284116904,\"outsideBudget\":true}",
+    "{\"id\":\"01a2d5ac-e34b-7714-b828-f8fa40f6910c\",\"name\":\"居家\",\"icon\":\"home\",\"color\":4284258947}",
+    "{\"id\":\"01a2d5ac-e34b-795c-b085-13202548eb1d\",\"name\":\"雜項\",\"icon\":\"other\",\"color\":4286414726,\"standsFor\":[\"其他支出\"]}",
+    "{\"id\":\"01a2d5ac-e34b-7991-970c-dd3250a63e1a\",\"name\":\"薪水\",\"icon\":\"salary\",\"color\":4281301605,\"income\":true}"
+  ],
+  "entries": [
+    "{\"id\":\"buy\",\"date\":\"2026-09-04\",\"type\":\"buy\",\"amount\":60000,\"account\":\"bank\",\"holding\":\"2330\",\"shares\":100,\"installments\":1}",
+    "{\"id\":\"day-buy\",\"date\":\"2026-09-23\",\"type\":\"buy\",\"amount\":50050,\"account\":\"bank\",\"holding\":\"2881\",\"shares\":500,\"installments\":1}",
+    "{\"id\":\"day-sell\",\"date\":\"2026-09-23\",\"type\":\"sell\",\"amount\":50400,\"account\":\"bank\",\"holding\":\"2881\",\"shares\":500,\"fee\":20,\"tax\":75,\"dayTrade\":true}",
+    "{\"id\":\"div\",\"date\":\"2026-09-26\",\"type\":\"dividend\",\"amount\":450,\"account\":\"bank\",\"holding\":\"2330\",\"installments\":1}",
+    "{\"id\":\"few\",\"date\":\"2026-09-25\",\"type\":\"buy\",\"amount\":289,\"account\":\"bank\",\"holding\":\"0050\",\"shares\":3,\"price\":96.35}",
+    "{\"id\":\"fx\",\"date\":\"2026-09-29\",\"type\":\"transfer\",\"amount\":3210,\"account\":\"bank\",\"category\":\"轉帳\",\"to\":\"usd\",\"installments\":1,\"received\":10000}",
+    "{\"id\":\"lunch\",\"date\":\"2026-10-03\",\"type\":\"expense\",\"amount\":120,\"account\":\"bank\",\"category\":\"早餐\",\"note\":\"蛋餅\",\"merchant\":\"早餐店\",\"tags\":[\"家用\"],\"installments\":1}",
+    "{\"id\":\"meal\",\"date\":\"2026-09-28\",\"type\":\"expense\",\"amount\":600,\"account\":\"bank\",\"category\":\"飲食\",\"group\":\"g1\"}",
+    "{\"id\":\"meal-ann\",\"date\":\"2026-09-28\",\"type\":\"transfer\",\"amount\":300,\"account\":\"bank\",\"category\":\"轉帳\",\"to\":\"ann\",\"group\":\"g1\"}",
+    "{\"id\":\"move\",\"date\":\"2026-10-02\",\"type\":\"transfer\",\"amount\":1000,\"account\":\"bank\",\"category\":\"轉帳\",\"to\":\"cash\",\"installments\":1}",
+    "{\"id\":\"past-0050\",\"date\":\"2023-05-10\",\"type\":\"buy\",\"amount\":27640,\"account\":\"past-investments\",\"category\":\"投資\",\"holding\":\"0050\",\"shares\":200}",
+    "{\"id\":\"past-0050-split\",\"date\":\"2025-06-18\",\"type\":\"dividend\",\"amount\":0,\"account\":\"past-investments\",\"category\":\"股息收入\",\"holding\":\"0050\",\"shares\":600,\"split\":true}",
+    "{\"id\":\"past-undated\",\"date\":\"2025-12-31\",\"type\":\"buy\",\"amount\":56400,\"account\":\"past-investments\",\"category\":\"投資\",\"holding\":\"00878\",\"shares\":3000,\"mark\":\"undated\"}",
+    "{\"id\":\"pay\",\"date\":\"2026-10-01\",\"type\":\"income\",\"amount\":52000,\"account\":\"bank\",\"category\":\"薪水\",\"installments\":1}",
+    "{\"id\":\"sell\",\"date\":\"2026-09-24\",\"type\":\"sell\",\"amount\":33000,\"account\":\"bank\",\"holding\":\"2330\",\"shares\":50,\"installments\":1}",
+    "{\"id\":\"shoes\",\"date\":\"2026-09-27\",\"type\":\"expense\",\"amount\":1000,\"account\":\"bank\",\"category\":\"飲食\",\"tags\":[\"家用\"],\"parts\":[{\"name\":\"飲食\",\"amount\":600},{\"name\":\"居家\",\"amount\":400}]}",
+    "{\"id\":\"tv\",\"date\":\"2026-09-14\",\"type\":\"expense\",\"amount\":10001,\"account\":\"card\",\"category\":\"居家\",\"installments\":3}"
+  ],
+  "budgets": [
+    "{\"category\":\"#家用\",\"limit\":3000,\"since\":\"2026-10-01\"}",
+    "{\"category\":\"全部投資\",\"limit\":8000,\"since\":\"2026-10-01\"}",
+    "{\"category\":\"全部支出\",\"limit\":30000,\"warning\":90,\"carry\":true,\"since\":\"2026-10-01\",\"investing\":true}",
+    "{\"category\":\"飲食\",\"limit\":6000,\"since\":\"2026-10-01\"}"
+  ],
+  "recurring": [
+    "{\"id\":\"gym\",\"name\":\"健身房\",\"amount\":990,\"day\":15,\"account\":\"card\",\"category\":\"居家\",\"active\":false,\"unit\":\"week\",\"every\":2,\"start\":\"2026-09-01\",\"firstDue\":\"2026-10-01\"}",
+    "{\"id\":\"phone\",\"name\":\"電話費\",\"amount\":499,\"day\":8,\"account\":\"bank\",\"category\":\"居家\",\"start\":\"2026-09-08\",\"firstDue\":\"2026-10-01\",\"earlierDays\":[\"2026-09-20\"],\"scheduledFrom\":\"2026-10-01\"}",
+    "{\"id\":\"rent\",\"name\":\"房租\",\"amount\":12500,\"day\":1,\"account\":\"bank\",\"category\":\"居家\",\"start\":\"2026-01-01\",\"auto\":true,\"firstDue\":\"2026-10-01\"}"
+  ],
+  "goals": [
+    "{\"id\":\"camera\",\"name\":\"二手相機\",\"icon\":\"camera\",\"color\":4287137928,\"target\":18000,\"since\":\"2026-01-01\",\"opening\":18000,\"closedOn\":\"2026-10-04\"}",
+    "{\"id\":\"trip\",\"name\":\"東京旅行\",\"icon\":\"plane\",\"color\":4284190136,\"target\":60000,\"since\":\"2026-05-01\",\"due\":\"2027-03-01\",\"opening\":5000,\"puts\":[{\"on\":\"2026-09-04\",\"amount\":5000},{\"on\":\"2026-10-04\",\"amount\":-800}]}"
+  ],
+  "captures": [
+    "{\"id\":\"left\",\"amount\":75,\"day\":\"2026-10-03\",\"minute\":990,\"merchant\":\"SPOTIFY*MEMBER\",\"lastFour\":\"1234\",\"sources\":[{\"id\":\"left\",\"from\":\"cathay\"}],\"state\":\"ignored\"}",
+    "{\"id\":\"mail\",\"amount\":75,\"day\":\"2026-10-03\",\"minute\":1005,\"lastFour\":\"1234\",\"unverified\":true,\"sources\":[{\"id\":\"mail\",\"from\":\"cathayMail\"}]}",
+    "{\"id\":\"statement.0\",\"amount\":0,\"day\":\"2026-10-02\",\"minute\":0,\"text\":\"範例電子 3 股\",\"trade\":{\"name\":\"範例電子\",\"shares\":3,\"amount\":289},\"sources\":[{\"id\":\"statement.0\",\"from\":\"cathayTrades\"}]}",
+    "{\"id\":\"statement.1\",\"amount\":0,\"day\":\"2026-10-02\",\"minute\":0,\"text\":\"測試金控 300 股\",\"trade\":{\"sell\":true,\"name\":\"測試金控\",\"code\":\"9902\",\"shares\":300,\"price\":51.05,\"amount\":15315,\"fee\":20,\"tax\":22,\"dayTrade\":true,\"differs\":true,\"settles\":\"2026-10-06\"},\"sources\":[{\"id\":\"statement.1\",\"from\":\"cathayTrades\"}]}",
+    "{\"id\":\"waiting\",\"amount\":75,\"day\":\"2026-10-03\",\"minute\":960,\"merchant\":\"SPOTIFY*MEMBER\",\"lastFour\":\"1234\",\"sources\":[{\"id\":\"waiting\",\"from\":\"cathay\"},{\"id\":\"wallet\",\"from\":\"wallet\"}]}"
+  ],
+  "trash": [
+    "{\"on\":\"2026-10-04\",\"entry\":{\"id\":\"gone\",\"date\":\"2026-09-30\",\"type\":\"expense\",\"amount\":80,\"account\":\"bank\",\"category\":\"飲食\",\"installments\":1},\"clock\":2035911242,\"at\":0}",
+    "{\"on\":\"2026-10-04\",\"entry\":{\"id\":\"shoes-back\",\"date\":\"2026-09-28\",\"type\":\"income\",\"amount\":500,\"account\":\"bank\",\"category\":\"飲食\",\"tags\":[\"家用\"],\"parts\":[{\"name\":\"飲食\",\"amount\":300},{\"name\":\"居家\",\"amount\":200}],\"refundOf\":\"shoes\"},\"spentOn\":\"2026-09-27\",\"clock\":2035911242,\"at\":0}"
+  ],
+  "stock names": [],
+  "receipts": [
+    "r1.etr"
+  ],
+  "drafts": [
+    "expense {\"entry\":{\"id\":\"draft\",\"date\":\"2026-10-04\",\"type\":\"expense\",\"amount\":99,\"account\":\"bank\",\"category\":\"飲食\",\"installments\":1},\"lent\":[[\"ann\",40]]}",
+    "income null",
+    "transfer null"
+  ],
+  "order of accounts": [
+    "01a2d5ac-e33b-7825-87a0-3d53a51fc79e",
+    "01a2d5ac-e33b-7ed2-89e4-8bce351d5693",
+    "bank",
+    "cash",
+    "card",
+    "usd",
+    "ann",
+    "old",
+    "late-card"
+  ],
+  "order of categories": [
+    "居家生活",
+    "飲食日常",
+    "交通通勤",
+    "購物休閒",
+    "訂閱服務",
+    "其他支出",
+    "薪資收入",
+    "股息收入",
+    "其他收入",
+    "飲食",
+    "早餐",
+    "居家",
+    "定期定額",
+    "舊分類",
+    "薪水",
+    "雜項"
+  ],
+  "order of entries": [
+    "lunch",
+    "pay",
+    "move",
+    "fx",
+    "tv",
+    "buy",
+    "sell",
+    "div",
+    "meal",
+    "meal-ann",
+    "past-undated",
+    "past-0050",
+    "past-0050-split",
+    "few",
+    "day-buy",
+    "day-sell",
+    "shoes"
+  ],
+  "order of goals": [
+    "trip",
+    "camera"
+  ],
+  "order of captures": [
+    "waiting",
+    "left",
+    "mail",
+    "statement.0",
+    "statement.1"
+  ],
+  "order of trash": [
+    "shoes-back",
+    "gone"
+  ],
+  "market": [
+    "close 2330 612.5 2026-10-03",
+    "typed 6799 48.35 2026-10-04"
+  ]
+}
