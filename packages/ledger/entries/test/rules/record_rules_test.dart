@@ -179,6 +179,46 @@ void main() {
     expect(found(100000000000), [AmountTooLarge]);
   });
 
+  test('a trade read from outside is a whole one', () {
+    List<Type> found({
+      String name = '台灣範例',
+      String? code = '9901',
+      int shares = 1000,
+      int amount = 50000,
+      int fee = 20,
+      int tax = 0,
+    }) => _types(
+      captureIssues(
+        Capture.traded(
+          id: 'c',
+          at: DateTime.utc(2026, 12, 18),
+          trade: CaptureTrade(
+            sell: false,
+            name: name,
+            code: code,
+            shares: shares,
+            amount: amount,
+            fee: fee,
+            tax: tax,
+          ),
+          text: '買進',
+          sources: const [CaptureSource('c', 'statement')],
+        ),
+        currency: 'TWD',
+      ),
+    );
+    expect(found(), isEmpty);
+    expect(found(name: ''), isEmpty);
+    expect(found(code: null), isEmpty);
+    expect(found(name: '', code: null), [MissingHolding]);
+    expect(found(shares: 0), [MissingShares]);
+    expect(found(shares: 1000000001), [SharesTooLarge]);
+    expect(found(amount: 0), [MissingAmount]);
+    expect(found(amount: 1000000000001), [AmountTooLarge]);
+    expect(found(fee: -1), [NegativeCharge]);
+    expect(found(tax: -1), [NegativeCharge]);
+  });
+
   group('savings goals', () {
     DateTime month(int m) => DateTime.utc(2026, m);
     Goal goal({

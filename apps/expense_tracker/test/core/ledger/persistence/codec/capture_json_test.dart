@@ -28,7 +28,7 @@ void main() {
       (back.kind, back.invoice, back.text, back.unverified),
       ('餐飲', '拿鐵 發票 AB12345678', '消費通知', true),
     );
-    expect(kept(whole).keys.toSet(), recordFields['capture']);
+    expect({...kept(whole).keys, 'trade'}, recordFields['capture']);
 
     final plain = captureOf('b', merchant: '', lastFour: null);
     expect(kept(plain).keys, ['id', 'amount', 'day', 'minute', 'sources']);
@@ -56,6 +56,84 @@ void main() {
         throwsFormatException,
         reason: '$key: $value',
       );
+    }
+  });
+
+  test('a trade reads back whole, beside its words and no amount', () {
+    final sale = tradedOf(
+      't',
+      sell: true,
+      fee: 21,
+      tax: 150,
+      dayTrade: true,
+      agrees: false,
+    );
+    expect(kept(sale), {
+      'id': 't',
+      'amount': 0,
+      'day': '2026-12-18',
+      'minute': 0,
+      'text': '賣出 台灣範例 1000 股',
+      'trade': {
+        'sell': true,
+        'name': '台灣範例',
+        'code': '9901',
+        'shares': 1000,
+        'amount': 50000,
+        'fee': 21,
+        'tax': 150,
+        'dayTrade': true,
+        'differs': true,
+        'settles': '2026-12-22',
+      },
+      'sources': [
+        {'id': 't', 'from': 'cathayTrades'},
+      ],
+    });
+    final back = captureFromJson(kept(sale));
+    expect(kept(back), kept(sale));
+    expect(back.trade?.settles, DateTime.utc(2026, 12, 22));
+    expect(back.trade?.agrees, isFalse);
+
+    // A buy, its stock known by name alone: what is not so is left out.
+    final plain = Capture.traded(
+      id: 'p',
+      at: DateTime.utc(2026, 12, 18),
+      trade: const CaptureTrade(
+        sell: false,
+        name: '台灣範例',
+        shares: 10,
+        amount: 500,
+      ),
+      text: '買進',
+      sources: const [CaptureSource('p', 'cathayTrades')],
+    );
+    expect(kept(plain)['trade'], {'name': '台灣範例', 'shares': 10, 'amount': 500});
+    final read = captureFromJson(kept(plain)).trade!;
+    expect(
+      (read.sell, read.code, read.fee, read.tax, read.agrees, read.settles),
+      (false, null, 0, 0, true, null),
+    );
+  });
+
+  test('a trade written as a later version would is told by its words, and '
+      'kept', () {
+    final good = kept(tradedOf('t'));
+    final trade = good['trade']! as Map<String, Object?>;
+    expect(unknownFields('capture', good), isNull);
+    for (final later in <Object?>[
+      {...trade, 'currency': 'USD'},
+      {...trade, 'shares': 1.5},
+      {...trade, 'settles': 'someday'},
+      {...trade}..remove('name'),
+      ['買進'],
+    ]) {
+      final json = {...good, 'trade': later};
+      final read = captureFromJson(json);
+      expect((read.trade, read.text), (null, '買進 台灣範例 1000 股'));
+      expect(unknownFields('capture', json), {
+        'trade': later,
+      }, reason: '$later');
     }
   });
 

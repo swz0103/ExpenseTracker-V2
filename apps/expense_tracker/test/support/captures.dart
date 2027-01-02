@@ -44,3 +44,41 @@ Capture invoiced(
   unverified: unverified,
   invoice: '拿鐵 發票 $number',
 );
+
+/// A trade a broker's statement tells of: 1,000 shares of 台灣範例 bought
+/// for NT\$50,000 on 18 December 2026, paid for on the 22nd.
+Capture tradedOf(
+  String id, {
+  DateTime? on,
+  bool sell = false,
+  String name = '台灣範例',
+  String? code = '9901',
+  int shares = 1000,
+  int amount = 50000,
+  int fee = 20,
+  int tax = 0,
+  bool dayTrade = false,
+  bool agrees = true,
+  DateTime? settles,
+  bool unverified = false,
+  CaptureState state = CaptureState.waiting,
+}) => Capture.traded(
+  id: id,
+  at: on ?? DateTime.utc(2026, 12, 18),
+  trade: CaptureTrade(
+    sell: sell,
+    name: name,
+    code: code,
+    shares: shares,
+    amount: amount,
+    fee: fee,
+    tax: tax,
+    dayTrade: dayTrade,
+    agrees: agrees,
+    settles: settles ?? DateTime.utc(2026, 12, 22),
+  ),
+  text: '${sell ? '賣出' : '買進'} $name $shares 股',
+  unverified: unverified,
+  sources: [CaptureSource(id, 'cathayTrades')],
+  state: state,
+);
