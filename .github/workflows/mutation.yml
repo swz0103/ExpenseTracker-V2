@@ -54,6 +54,7 @@ jobs:
           - lottery
           - rates
           - captures
+          - mail
           - statement
           - recurring
           - cardcycle

@@ -21,6 +21,8 @@ AREAS = {
  'lottery': ('modules/lottery', 'flutter test test/calc'),
  'rates': ('modules/rates', 'flutter test test/calc'),
  'captures': ('modules/captures', 'flutter test test/calc'),
+ # The reading of the person's mail stays in the app.
+ 'mail': flt('test/features/captures/model'),
  'statement': flt('test/core/ledger/services/statement_service_test.dart','test/scenarios/cards/next_statement_test.dart', ASOF),
  'recurring': flt('test/core/ledger/services/recurring_service_test.dart'),
  'cardcycle': flt('test/scenarios/cards/billing_policy_test.dart','test/core/ledger/services/statement_service_test.dart','test/core/ledger/services/balance_service_test.dart','test/baseline/installments_baseline_test.dart','test/scenarios/cards/card_summary_test.dart', ASOF),
@@ -47,7 +49,7 @@ AREAS = {
 # wide pass: for survivors, run a much broader app test set
 _wide = 'flutter test test/core/ledger test/scenarios/ledger test/scenarios/entries test/scenarios/recurring test/scenarios/accounts test/features/accounts test/features/recurring test/scenarios/budgets test/scenarios/reports test/baseline test/design_system'
 AREAS_WIDE = dict(AREAS)
-for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','statement','recurring','cardcycle','cardsummary','amount'):
+for k in ('core','trade','loans','entries','domain','balance','report','budget','goals','recap','lottery','rates','captures','mail','statement','recurring','cardcycle','cardsummary','amount'):
     AREAS_WIDE[k] = ('apps/expense_tracker', _wide)
 
 # The packages with no mutant, and why: every other one has an area
@@ -338,6 +340,13 @@ TP = 'packages/ledger/entries/lib/model/trade_price.dart'
 M('entries',TP,'if (off.abs() >= priceScale) return null;','if (off.abs() > priceScale) return null;')
 M('entries',TP,'if (steps / priceScale != price) return null;','')
 M('entries',TP,'scaledPrice(amount / shares) == steps ? null : price','price')
+# Which entry is the trade a broker tells of.
+SM = 'packages/ledger/entries/lib/rules/same_trade.dart'
+M('entries',SM,'(e.isUndated || e.date == day)','(e.date == day)')
+M('entries',SM,'(e.isUndated || e.date == day)','true')
+M('entries',SM,'    e.shares == shares &&\n','')
+M('entries',SM,'max(100, amount)','amount')
+M('entries',SM,'.abs() * 100','.abs() * 10')
 
 # ---------------- domain ----------------
 LM = 'packages/domain/lib/src/investments/lot_math.dart'
@@ -791,7 +800,7 @@ M('captures',CK,'entries.removeAt(at);','')
 M('captures',CK,' && mayBeOn(e.account, one, _cards)','')
 M('captures',CK,'(final its?, final billed?) => _digits.one(its, billed),','(final its?, final billed?) => true,')
 M('captures',CR,"words: '$seller $number'","words: number")
-M('captures',CR,"CaptureSource('${mail.id}$_place$place', name)","CaptureSource(mail.id, name)")
+M('captures',CR,"=> '$mail$_place$place';",'=> mail;')
 M('captures',CR,'source.from == name ? source.id.split(_place).first : null','source.id.split(_place).first')
 M('captures',CR,'captureIssues(read, currency: homeCode).isEmpty ? read : null','read')
 M('captures',CR,'kind: told.kind.isEmpty ? null : told.kind','kind: told.kind')
@@ -813,6 +822,42 @@ M('captures',SN,'from.length == 1 &&','from.isNotEmpty &&')
 M('captures',SN,"'authentication-results').firstOrNull","'authentication-results').lastOrNull")
 M('captures',CS,'!draft.capture.unverified &&','')
 M('captures',CR,'return _mail.verified ? all :','return true ? all :')
+# The trades in shares a broker's mail tells of: what is not ticked, as the
+# book has it, another mail told of it, or it may be wrong; what was not read.
+TD = 'modules/captures/lib/src/calc/trade_draft.dart'
+M('captures',TD,'            !capture.unverified &&\n','')
+M('captures',TD,'            trade.agrees &&\n','')
+M('captures',TD,'            !known.contains(capture.id) &&\n','')
+M('captures',TD,' &&\n            !twice.contains(capture.id);',';')
+M('captures',TD,'ready && !beyond && (','ready && (')
+M('captures',TD,'if (ticked) run.add(entry);','')
+M('captures',TD,'o.key != mail && o.value >= nth','o.key != mail')
+M('captures',TD,'if (capture.unverified) ...?doubtful','...?doubtful')
+M('captures',TD,'          !e.id.startsWith(own) &&\n','')
+M('captures',TD,'if (!twice.contains(capture.id)) trades.removeAt(at);','')
+M('captures',TD,'trade.sell && trade.dayTrade ? 1 : 0','0')
+M('captures',CD,'if (c.trade == null) c,','c,')
+M('captures',CR,'one == null ? left++ : told.add(one);','if (one != null) told.add(one);')
+M('captures',CR,'unreadAs ?? mail.subject','mail.subject')
+M('captures',CR,'if (trade.name.length > mostSaid) return null;','')
+
+# ---------------- mail ----------------
+# What the app keeps of each kind of mail, and which it reads: a password
+# that opened nothing is let go of alone, and a broker's statements are read
+# only once turned on, and not before then.
+MF = APP + 'lib/src/features/captures/model/mail_feed.dart'
+ME = APP + 'lib/src/features/captures/model/mail_settings.dart'
+M('mail',ME,'          _keyOf(reader)?.turn(null);','          _bills.turn(null);\n          _trades.turn(null);')
+M('mail',ME,'reader == MailReader.cathayTrades && _tradesSince == null','false')
+M('mail',ME,'_tradesSince ??= since;','_tradesSince = since;')
+M('mail',ME,'    _stopTrades();\n','')
+M('mail',MF,'_settings.letGoOf(reader);','_settings.letGoOf(MailReader.cathayBill);')
+M('mail',MF,'if (reader.locked && _settings.passwordOf(reader) == null) continue;','')
+M('mail',MF,'if (_settings.hasOpened(reader)) {','if (_settings.hasOpened(MailReader.cathayBill)) {')
+M('mail',MF,'today!.subtract(lookBack)','today!.subtract(lookBack * 2)')
+M('mail',MF,'reader == MailReader.cathayTrades && own.isAfter(on)','reader == MailReader.cathayTrades')
+M('mail',MF,'if (bills) _settings.readBill(id);','_settings.readBill(id);')
+M('mail',APP + 'lib/src/features/captures/model/statement_trades.dart','if (!trade.credit) trade,','trade,')
 
 # ---------------- statement ----------------
 SS = SVC + 'statement_service.dart'
