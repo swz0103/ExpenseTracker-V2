@@ -7,6 +7,7 @@ import 'package:vault/ledger_vault.dart';
 import '../diagnostics/error_log.dart';
 import '../diagnostics/error_steps.dart';
 import 'startup_state.dart';
+import 'state_files.dart';
 
 /// This phone's fingerprint (or face) as a key of the ledger: enrolled
 /// at a password unlock unless the person turned it down, turned on and
@@ -71,6 +72,11 @@ final class DeviceEnrolment {
       }
       if (refused != null && interrupted(refused)) {
         return (answer: DeviceAnswer.interrupted, opened: null);
+      }
+      if (refused != null && StateFiles.keyGone(refused)) {
+        // Void since a finger was added, known only once asked: as above.
+        _reEnrol = true;
+        throw const KeyringException(KeyringError.unknownDevice);
       }
       rethrow;
     }
