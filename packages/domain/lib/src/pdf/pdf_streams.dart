@@ -7,6 +7,10 @@ import 'pdf_values.dart';
 /// (PDF 2.0 §7.4.4.4, PNG's ways); itself when they were not.
 Uint8List unfoldRows(Uint8List held, PdfDict how) {
   int told(String name, int usual) => switch (how[name]) {
+    // No picture is so wide: a few of them times one another stay a number.
+    final int value when value > _widest => throw const FormatException(
+      'a PDF stream in rows too long',
+    ),
     final int value when value > 0 => value,
     _ => usual,
   };
@@ -39,6 +43,9 @@ Uint8List unfoldRows(Uint8List held, PdfDict how) {
   }
   return out;
 }
+
+/// The most a row's figures may say.
+const _widest = 0x10000;
 
 /// Of the three, the one nearest to the first two less the last (Paeth).
 int _nearest(int before, int over, int corner) {

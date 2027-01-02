@@ -51,4 +51,28 @@ void main() {
     expect(of('(open').value(), latin1.encode('open'));
     expect(() => of('[' * 1000).value(), throwsFormatException);
   });
+
+  test('a list after a number, with such a list in it, and so on, is read '
+      'once', () {
+    final clock = Stopwatch()..start();
+    var inner = of('${'[1 ' * 26}7 0 R').value();
+    expect(clock.elapsed, lessThan(const Duration(seconds: 1)));
+    for (var i = 0; i < 25; i++) {
+      inner = (inner! as List)[1];
+    }
+    expect((inner! as List)[1], isA<PdfRef>());
+  });
+
+  test('all that is read of a file comes off one work', () {
+    final work = PdfWork(100);
+    Object? read() =>
+        PdfValues(latin1.encode('(abcdefgh) '), work: work).value();
+    for (var i = 0; i < 5; i++) {
+      expect(read(), hasLength(8));
+    }
+    expect(read, throwsFormatException);
+    // What is left out takes its time as well.
+    final blank = PdfValues(latin1.encode(' ' * 200), work: PdfWork(100));
+    expect(() => blank.atEnd, throwsFormatException);
+  });
 }

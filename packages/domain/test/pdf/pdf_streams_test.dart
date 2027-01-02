@@ -6,6 +6,22 @@ import 'package:domain/src/pdf/pdf_streams.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('rows said to be longer than any are refused', () {
+    for (final name in ['Colors', 'BitsPerComponent', 'Columns']) {
+      for (final much in [0x7fffffffffffffff, 0x10001]) {
+        expect(
+          () => unfoldRows(Uint8List(99), {
+            'Predictor': 12,
+            'Columns': 16,
+            name: much,
+          }),
+          throwsFormatException,
+          reason: '$name $much',
+        );
+      }
+    }
+  });
+
   group('rows told by how they differ', () {
     const columns = 5;
     final random = Random(7);

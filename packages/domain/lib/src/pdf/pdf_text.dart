@@ -31,9 +31,13 @@ final class PdfWords {
 /// bill is written in, unless [every]: then those of the plain fonts and of
 /// the Chinese ones every reader has as well, and words with a space
 /// between them stand apart, as in a table drawn a line at a time.
-List<List<List<PdfWords>>> linesOf(PdfFile file, {bool every = false}) => [
-  for (final page in file.pages) _lines(_Page(file, page, every).read()),
-];
+List<List<List<PdfWords>>> linesOf(PdfFile file, {bool every = false}) {
+  final known = <int, PdfLetters?>{};
+  return [
+    for (final page in file.pages)
+      _lines(_Page(file, page, known, every: every).read()),
+  ];
+}
 
 /// How far apart, in points, words of one line may stand in height.
 const _sameLine = 1.5;
@@ -55,21 +59,23 @@ List<List<PdfWords>> _lines(List<_Shown> shown) {
 /// a word can be drawn a letter at a time.
 List<PdfWords> _joined(List<_Shown> line) {
   line.sort((a, b) => a.left.compareTo(b.left));
-  final words = <PdfWords>[];
-  for (final (:text, :left, :right, :y, :size) in line) {
-    final last = words.lastOrNull;
-    if (last != null && left - last.right < size * _gap) {
-      words.last = PdfWords(
-        last.text + text,
-        left: last.left,
-        right: right,
-        y: last.y,
-      );
-    } else {
-      words.add(PdfWords(text, left: left, right: right, y: y));
+  final words = <List<_Shown>>[];
+  for (final one in line) {
+    if (words.isEmpty ||
+        !(one.left - words.last.last.right < one.size * _gap)) {
+      words.add([]);
     }
+    words.last.add(one);
   }
-  return words;
+  return [
+    for (final word in words)
+      PdfWords(
+        [for (final one in word) one.text].join(),
+        left: word.first.left,
+        right: word.last.right,
+        y: word.first.y,
+      ),
+  ];
 }
 
 /// A piece of text as it was drawn, in letters `size` high.
@@ -110,11 +116,15 @@ final class _Placing {
 
 /// Draws the text of a page and keeps where each piece came to stand.
 final class _Page {
-  _Page(this._file, this._page, this._every);
+  _Page(this._file, this._page, this._known, {required this._every});
 
   final PdfFile _file;
   final PdfDict _page;
   final bool _every;
+
+  /// The fonts read already, by the numbers of their objects: most pages
+  /// are written in the same few.
+  final Map<int, PdfLetters?> _known;
   final _shown = <_Shown>[];
   var _fonts = <String, PdfLetters?>{};
   late var _resources = _file.dictOf(_page['Resources']);
@@ -122,6 +132,13 @@ final class _Page {
 
   /// The most pieces drawn on a page, one in another or not.
   static const _mostPieces = 500;
+
+  /// What drawing a letter takes, and what keeping some together does.
+  static const _letter = 10;
+  static const _keeping = 200;
+
+  /// The most values an operator may come after: none takes so many.
+  static const _mostTaken = 100;
 
   var _state = (
     page: _Placing.none,
@@ -164,7 +181,7 @@ final class _Page {
 
   /// Draws what [drawn] says, a word after what it takes.
   void _run(Uint8List drawn) {
-    final values = PdfValues(drawn);
+    final values = PdfValues(drawn, work: _file.work);
     final held = <Object?>[];
     while (!values.atEnd) {
       final value = values.value();
@@ -172,6 +189,7 @@ final class _Page {
         _draw(value.word, held);
         held.clear();
       } else {
+        if (held.length == _mostTaken) held.clear();
         held.add(value);
       }
     }
@@ -316,6 +334,7 @@ final class _Page {
 
     for (final code in letters.codesOf(codes)) {
       final says = letters.says(code);
+      _file.work.spend(_letter + says.length);
       // A space parts the words where a whole line is drawn at once.
       final parts = _every && says.trim().isEmpty;
       if (parts) keep();
@@ -332,6 +351,7 @@ final class _Page {
   /// Keeps [words], drawn from [start] to where the next would go.
   void _keep(String words, _Placing start) {
     final from = start.within(_state.page);
+    _file.work.spend(_keeping);
     if (from.b.abs() > from.a.abs() || words.trim().isEmpty) return;
     _shown.add((
       text: words,
@@ -345,7 +365,8 @@ final class _Page {
   /// The font the page calls [name]; null for one whose codes do not say
   /// what they stand for, or that is not of the kind asked for.
   PdfLetters? _lettersOf(String name) {
-    final font = _file.dictOf(_file.dictOf(_resources['Font'])[name]);
-    return lettersOf(_file, font, every: _every);
+    final font = _file.dictOf(_resources['Font'])[name];
+    PdfLetters? read() => lettersOf(_file, _file.dictOf(font), every: _every);
+    return font is PdfRef ? _known.putIfAbsent(font.number, read) : read();
   }
 }

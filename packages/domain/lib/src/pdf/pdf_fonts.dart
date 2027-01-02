@@ -30,6 +30,9 @@ const unknownLetter = '\ufffd';
 /// The most codes two bytes can write.
 const _mostCodes = 0x10000;
 
+/// What keeping the width of a code, or what it stands for, takes.
+const _keeping = 10;
+
 /// The letters of [font]; null for one whose codes do not say what they
 /// stand for. Without [every], only of the fonts of many letters that map
 /// each themselves.
@@ -49,7 +52,7 @@ PdfLetters? _manyOf(PdfFile file, PdfDict font, {required bool every}) {
     _ => 1000,
   };
   if (font['ToUnicode'] case final map?) {
-    final says = _saysOf(file.contentOf(map));
+    final says = _saysOf(file, file.contentOf(map));
     return PdfLetters(
       codesOf: _pairs,
       says: (code) => says[code] ?? unknownLetter,
@@ -92,7 +95,7 @@ PdfLetters _plainOf(PdfFile file, PdfDict font) {
   final map = font['ToUnicode'];
   final says = map == null
       ? _differences(file, font)
-      : _saysOf(file.contentOf(map));
+      : _saysOf(file, file.contentOf(map));
   final first = switch (file.follow(font['FirstChar'])) {
     final int first => first,
     _ => 0,
@@ -150,6 +153,7 @@ Map<int, String> _differences(PdfFile file, PdfDict font) {
   final says = <int, String>{};
   var code = 0;
   for (final one in file.listOf(file.dictOf(font['Encoding'])['Differences'])) {
+    file.work.spend(_keeping);
     if (one is int) code = one;
     if (one case PdfName(:final name)) {
       says[code++] =
@@ -190,6 +194,7 @@ Map<int, num> _widthsOf(PdfFile file, List<Object?> listed) {
     final second = file.follow(listed[i + 1]);
     if (first is! int) break;
     if (second is List) {
+      file.work.spend(second.length * _keeping);
       for (final (k, width) in second.indexed) {
         if (width is num) widths[first + k] = width;
       }
@@ -202,6 +207,7 @@ Map<int, num> _widthsOf(PdfFile file, List<Object?> listed) {
         if (++told > 2 * _mostCodes) {
           throw const FormatException('a font of too many widths');
         }
+        file.work.spend(_keeping);
         widths[code] = width;
       }
       i += 3;
@@ -212,19 +218,28 @@ Map<int, num> _widthsOf(PdfFile file, List<Object?> listed) {
 
 /// What each code stands for, as a font's `ToUnicode` maps them: one by
 /// one, or a run of codes from a first letter on.
-Map<int, String> _saysOf(Uint8List map) {
+Map<int, String> _saysOf(PdfFile file, Uint8List map) {
   int code(Uint8List bytes) => bytes.fold(0, (n, byte) => n * 256 + byte);
   String text(Uint8List bytes, [int on = 0]) => String.fromCharCodes([
     for (var i = 0; i + 1 < bytes.length; i += 2)
       bytes[i] * 256 + bytes[i + 1] + (i + 3 >= bytes.length ? on : 0),
   ]);
   final says = <int, String>{};
+  // The one text of a run is written again for each code of it.
+  void keep(int code, String letters) {
+    file.work.spend(_keeping + 4 * letters.length);
+    says[code] = letters;
+  }
+
   var mapped = 0;
-  final values = PdfValues(map);
+  final values = PdfValues(map, work: file.work);
   final held = <Object?>[];
   while (!values.atEnd) {
     final value = values.value();
     if (value is! PdfWord) {
+      if (held.length > 4 * _mostCodes) {
+        throw const FormatException('a font of too many letters');
+      }
       held.add(value);
       continue;
     }
@@ -234,7 +249,7 @@ Map<int, String> _saysOf(Uint8List map) {
           final Uint8List from,
           final Uint8List to,
         )) {
-          says[code(from)] = text(to);
+          keep(code(from), text(to));
         }
       }
     } else if (value.word == 'endbfrange') {
@@ -248,7 +263,7 @@ Map<int, String> _saysOf(Uint8List map) {
             if (++mapped > _mostCodes) {
               throw const FormatException('a font of too many letters');
             }
-            says[first + k] = switch (held[i + 2]) {
+            keep(first + k, switch (held[i + 2]) {
               // Before the lists: these are one as well.
               final Uint8List start => text(start, k),
               final List<Object?> each when k < each.length =>
@@ -257,7 +272,7 @@ Map<int, String> _saysOf(Uint8List map) {
                   _ => unknownLetter,
                 },
               _ => unknownLetter,
-            };
+            });
           }
         }
       }
