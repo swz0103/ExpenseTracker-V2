@@ -13,6 +13,8 @@
 5. **套件**：照[套件升級](development.md#套件升級)做一次。
 6. **README 的截圖**：這一版改到截圖裡的頁面時重產 `docs/images` 的六張圖。在 `apps/expense_tracker` 跑 `SHOTS_ONLY=<頁名,…> flutter test tool/screenshots`，再照 `tool/screenshots/frame_readme.py` 開頭寫的頁面與顏色框起來。
 
+合併前看一眼 `Android versions` 過了沒有：它在 Android 7 與 16 上打開 App、從上一版更新過來看帳本還在（`.github/scripts/update-check.sh`），再跑 Android 測試；改版號的 PR 都會跑。發布**不等**它，也不是必過的檢查，因為模擬器偶爾開不起來；沒過就先看是 App 的問題還是模擬器的。
+
 合併到 main、驗證通過後，CI 自動建置、簽章、發布，手機在 App 內就能更新。
 
 ### 版號
@@ -29,7 +31,7 @@
 
 ### 什麼時候定 1.0.0
 
-從 2027-01-01 起，連續三輪沒有嚴重問題就發 1.0.0。一輪是正常記帳七天，加上照手機實測清單走一次。
+從 2027-01-01 起，連續三輪沒有嚴重問題就發 1.0.0。一輪是正常記帳七天，加上照[手機實測清單](phone-checklist.md)走一次。
 
 - **嚴重問題**：數字算錯、資料不見、閃退、打不開帳本。修好後從第一輪重算。
 - **中間照常更新**：新功能、小修改照做，天數照算，不重算。
@@ -58,7 +60,7 @@
 | --- | --- |
 | `build` | 只有讀取權限，看不到簽章 Secrets。建置側載版 APK，沒有正式簽章；檢查 16 KB 分頁對齊；在模擬器上安裝、打開、切到背景再打開（`.github/scripts/launch-check.sh`），閃退就不發布 |
 | `play` | 建置給 Google Play 的 App Bundle，不上傳到任何地方；確認它沒有 `REQUEST_INSTALL_PACKAGES` 與 `SYSTEM_ALERT_WINDOW`、沒有自我更新的程式碼 |
-| `sign` | 只在驗證過的 main 執行，不取出程式碼。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
+| `sign` | 只在驗證過的 main 執行，不取出程式碼，[不等人核准](#簽章前的核准)。用 `apksigner` 換上正式簽章、確認不是 debug 金鑰、附上建置來源證明，寫出 `update.json`；缺 Secrets 就失敗，不會發出無法覆蓋安裝的版本 |
 | `publish` | 唯一能寫 release 的工作，只取出 `.github/scripts` 的發布腳本，不建置 |
 
 main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，所以發布順序和 commit 順序一致。版號檢查、標最新版與清理舊 release 的腳本由 `release_workflow_test` 用假的 `gh` 實際執行。
@@ -68,7 +70,7 @@ main 的建置依序排隊，`publish` 不會被後來的執行中途打斷，�
 - 每個版號一個 release `v<版號>`：`ExpenseTracker-<版號>.apk`、`update.json` 與測試帳本 `test-ledger.etbk`。說明列出 `whats_new.txt` 的每一行與 APK 的 SHA-256。
 - 先建成草稿，三個檔案都上傳後才公開並標成最新版，所以沒有人會看到缺安裝檔的 release。
 - 同一個版號只發布一次：重跑時已經公開而且有 APK 的就不動；上次失敗留下的草稿會標好、公開。
-- GitHub 上保留最近 5 個 release（`publish` 最後一步的 `KEEP`），更早的刪掉；標籤打了就不移動，也都保留。
+- GitHub 上保留最近 30 天發布的每一版，而且至少 5 版（`publish` 最後一步的 `KEEP_DAYS` 與 `KEEP`），其餘的刪掉。不只照數量算，因為一天可能發好幾版，前一天手機上的那一版也要退得回去。標籤都保留，工作流程不移動也不刪；要連手動的也擋住，見[保護標籤與 release](#保護標籤與-release)。
 - 每次建置把 APK 大小寫進工作流程的摘要（約 31 MB），除錯符號與 R8 的 `mapping.txt` 另存成 artifact `symbols-<commit>`，保留 90 天。
 
 ### 版本號（versionCode）
@@ -94,21 +96,31 @@ Android 只在簽章相同時讓新版蓋過舊版。金鑰放在 GitHub 的四�
 | `ANDROID_PREVIEW_KEY_PASSWORD` | 金鑰密碼 |
 
 - 只有 `sign` 用得到它們，簽完就刪掉寫出的檔案；建置過程裡的 Gradle 外掛與套件程式碰不到。
-- `sign` 在 GitHub Environment `release-signing` 執行。要每次簽章都經過人工核准，就在那個 Environment 加 Required reviewers。
+- `sign` 在 GitHub Environment `release-signing` 執行，只有寫明它的工作拿得到這四個 Secrets。
 - 要在本機簽章時，建立 `apps/expense_tracker/android/key.properties`（已在 `.gitignore`），寫 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。沒有它時 release 建置會失敗並說明原因；只想試裝就加 `-PallowDebugSignedRelease=true`，用 debug 金鑰簽，不能覆蓋正式版。
+
+### 簽章前的核准
+
+**現在不等人按核准**：main 驗證通過後，`sign` 接著 `build` 直接簽章，`publish` 就發布。擋在前面的是[分支保護](#分支保護)與自動檢查。
+
+要多一道人工確認，或只讓 main 簽得了章，都在 Settings › Environments › `release-signing` 設定。版本庫看不到這些設定，也沒有檢查會提醒，想知道現在怎樣就打開那一頁看：
+
+1. **Deployment branches and tags** 選 Selected branches and tags，只加 `main`。別的分支上的工作流程就拿不到金鑰；平常的發布都從 main 執行，不受影響。建議設。
+2. **Required reviewers** 勾選並加上自己，「Prevent self-review」不要勾，否則自己合併的自己不能核准。設了以後每一版都停在 `sign` 等你到 Actions 按 Approve，30 天沒按就算失敗，可以重跑。要不要設看你想不想每次多按一下。
+3. Settings › Secrets and variables › Actions 的 **Repository secrets** 裡不要有 `ANDROID_PREVIEW_*`：放在那裡的每個工作流程都讀得到，上面兩項就管不到。
 
 ### 離線備份
 
 Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交出來。repo 是公開的，產出的檔案別人也下載得到，**一定要先用只有擁有者解得開的憑證加密**。keystore 的密碼與別名要一起備份：少了密碼，keystore 打不開。
 
-1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不要離開這台電腦。Windows 在 PowerShell 用 Git 附的 `& "C:\Program Files\Git\usr\bin\openssl.exe"` 代替 `openssl`；不要在 Git Bash 做，`/CN=` 會被當成路徑改掉。
+1. 在自己的電腦做一組只用來收備份的金鑰，會問一個密碼；`backup-key.pem` 不放進任何雲端或工作流程。Windows 在 PowerShell 用 Git 附的 `& "C:\Program Files\Git\usr\bin\openssl.exe"` 代替 `openssl`；不要在 Git Bash 做，`/CN=` 會被當成路徑改掉。
 
    ```bash
    openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=backup" \
      -keyout backup-key.pem -out backup-cert.pem
    ```
 
-2. 用一個手動執行、`environment: release-signing` 的一次性工作流程，把 keystore 與寫著別名、密碼的 `passwords.txt` 包成 tar，用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`），存成保留 1 天的 artifact。加密前先核對 keystore 的憑證就是已發布 APK 的那一張。做完把工作流程與 artifact 刪掉，四個 Secrets 不動。
+2. 用一個在 main 上手動執行、`environment: release-signing` 的一次性工作流程，把 keystore 與寫著別名、密碼的 `passwords.txt` 包成 tar，用 `backup-cert.pem` 加密（`openssl cms -encrypt -aes-256-cbc -binary -outform DER`），存成保留 1 天的 artifact。加密前先核對 keystore 的憑證就是已發布 APK 的那一張。做完把工作流程與 artifact 刪掉，四個 Secrets 不動。
 3. 下載後在同一台電腦解開。用 `passwords.txt` 的密碼打得開，而且憑證的 SHA-256 與發布的 APK 相同（`apksigner verify --print-certs`），才算備份好：
 
    ```bash
@@ -117,7 +129,17 @@ Secrets 只能寫入、不能讀出，所以備份要由工作流程加密後交
    keytool -list -v -keystore release.jks
    ```
 
-4. 核對完把解開的檔案刪掉，只留 `release-key.enc`、`backup-key.pem` 與 `backup-cert.pem`，`backup-key.pem` 的密碼另外記好。換電腦時一起搬。
+4. 核對完把解開的檔案刪掉，只留 `release-key.enc`、`backup-key.pem` 與 `backup-cert.pem`。
+
+**分開放，至少兩份。** 都在同一台電腦上時，那台壞了、丟了或中了勒索軟體，備份跟著沒有；GitHub 的 Secrets 又讀不出來，就再也發不出能更新的版本。
+
+| 東西 | 放在哪裡 |
+| --- | --- |
+| `release-key.enc`、`backup-cert.pem` | 電腦一份、雲端硬碟一份。沒有 `backup-key.pem` 打不開，放雲端沒關係 |
+| `backup-key.pem` | 平常不插著的隨身碟，兩支，放在不同的地方；不放雲端，不和 `release-key.enc` 放同一支 |
+| `backup-key.pem` 的密碼 | 密碼管理程式，或寫在紙上，不和隨身碟放一起 |
+
+**每年試一次**：每年 1 月，與換電腦、換隨身碟之後，照第 3 步用隨身碟上的那份解開一次，核對憑證的 SHA-256 再刪掉。打不開的那份趁另一份還在時重做；兩份都打不開，而 Secrets 還在，就從第 1 步重做。
 
 ### 換金鑰
 
@@ -187,9 +209,54 @@ main 只能經由通過檢查的 PR 改變，正式簽章的 APK 才只會從驗
 | 必過的檢查 | `dart`、`flutter-host`、`build`、`links`、`baseline-protection` |
 | 不要勾 | Require branches to be up to date、Restrict creations／updates、Require linear history、Require signed commits、Require deployments、code scanning 與 Copilot 審查 |
 
-- `flutter-host` 代表同時跑的 `flutter-modules` 與 `flutter-app`，兩者都過它才過。`build` 有 App 與網頁預覽兩個，有跑的都要過。手動啟動的檢查不算數。
-- 只改文件的 PR 只會跑 `links`，其他幾項等不到：確認 `links` 通過後，在 PR 頁勾「略過規則」合併。改到程式的 PR 不用這個例外。
+- `flutter-host` 代表同時跑的 `flutter-modules` 與 App 的四個工作（`flutter-app`、分三份的 `flutter-app-tests`、把三份覆蓋率合起來判斷的 `flutter-app-coverage`、計時與記憶體的 `flutter-app-gates`），每一個都過它才過；失敗、取消或沒跑到都不算過。`build` 有 App 與網頁預覽兩個，有跑的都要過。手動啟動的檢查不算數。
+- 必過的檢查每個 PR 都跑，只改文件的也是：等不到的檢查會讓 PR 一直不能合併，而且有的測試會讀文件（README 的連線說明、發版步驟）。所以平常不需要「略過規則」，要用它就是出了問題。
 - `osv` 與 `locks` 只在改到鎖檔時才跑，所以不列為必要；它們是紅燈時一樣不要合併。
+
+### 保護標籤與 release
+
+標籤說明一個 APK 是哪一份程式碼建的，要固定不動才有意義。上面的規則只管 main，標籤與 release 各有自己的設定，**都還沒有設**，所以現在有寫入權限的人仍改得動。建議兩個都設：
+
+1. **標籤**：Settings › Rules › Rulesets › New ruleset › New tag ruleset。Enforcement 選 Active，Bypass list 留空，Target tags 用 Include by pattern 加 `v*`，勾 Restrict updates、Restrict deletions、Block force pushes。**不要勾 Restrict creations**：`publish` 每一版都要打新標籤。
+2. **release**：Settings › General 的 Releases 一節勾 Enable release immutability。之後公開的 release 不能再換檔案，標籤也跟著鎖住；說明文字仍可改。只管之後的 release，已經公開的不變。
+
+兩個都不影響發布：`publish` 先建草稿、檔案放齊才公開，清掉舊 release 時也不動標籤。設了第二項以後，公開的 release 漏放檔案就補不上，要發下一個版號。
+
+## 出事時
+
+先做到「不要更糟」，再修。停止發布最快的方法：GitHub 的 Actions › Android APK › 右上的選單 › Disable workflow。修好再打開；中間合併的 commit 不會補發，要有下一次合併才發布。
+
+| 情況 | 先做什麼 | 再做什麼 |
+| --- | --- | --- |
+| 新版閃退、數字算錯 | [讓前一版變回最新](#讓前一版變回最新) | 寫一個會重現的測試、修好，發**更高**的版號。不改已發布的檔案，不重用版號 |
+| 帳本打不開 | **不要解除安裝、不要清除資料** | 從「還原備份」用最近的一份還原；連 App 都打不開時，在電腦上用 `tooling/backup_reader/read_backup.py` 讀出備份 |
+| 備份說有損壞 | 按「還原其餘的」，或換前一份 | [備份檔的格式](architecture/backup-format.md#壞掉時)說明每一種壞法少了什麼 |
+| 簽章金鑰外洩 | 停止發布 | [換金鑰](#換金鑰)，用新金鑰發一版，並在 release 說明寫清楚 |
+| 四個 Secrets 不見了 | 停止發布 | 從[離線備份](#離線備份)解開，重新填進 `release-signing`。備份也沒有時，只能換一把不相干的金鑰：每個人都要先備份、解除安裝、裝新的、再還原 |
+| release、標籤或 main 被別人動過 | 停止發布；換掉 GitHub 的密碼，撤銷所有權杖與登入 | 用 `gh attestation verify` 核對每個 APK（[SECURITY.md](../SECURITY.md#驗證下載的-apk)），對不上的刪掉；金鑰可能被用過就當作外洩 |
+| 收盤價、匯率或中獎號碼抓不到 | 不急：App 用上次的數字並標日期，也可以手動輸入 | 看[來源](architecture/storage.md#外部資料)改了什麼，改 `infrastructure/market` 的讀法 |
+| 雲端硬碟或 Gmail 說沒有授權 | 改用手機資料夾備份 | 看 [Google Cloud 的設定](#google-cloud-的設定)：發布狀態、API 有沒有啟用、SHA-1 對不對 |
+| 有人回報安全漏洞 | 照 [SECURITY.md](../SECURITY.md) 回覆，不在公開的地方討論 | 在 GitHub 的 Security advisory 草稿裡修好、發新版，再公開 |
+
+### 讓前一版變回最新
+
+App 只看 GitHub 標成 Latest 的那個 release，所以還沒更新的手機不會再看到壞的那一版：
+
+1. 打開前一版的 release › Edit，勾「Set as the latest release」，儲存。
+2. 壞的那一版留著不刪：已經裝了它的手機還在用，下一版的版本號也要和它比。
+3. 已經更新的手機不會自己退回，要等修好的那一版；真的不能用時照[退回舊版](#退回舊版)做。
+
+### 接手時要有什麼
+
+程式與流程都在版本庫裡，下面這些不在：
+
+| 東西 | 在哪裡 | 少了會怎樣 |
+| --- | --- | --- |
+| 版本庫的管理權限 | GitHub | 改不了[分支保護](#分支保護)、Environment 與 Secrets |
+| 正式簽章的金鑰與密碼 | `release-signing` 的四個 Secrets，與[離線備份](#離線備份) | 手機上的 App 再也不能更新 |
+| Google Cloud 專案的擁有者權限 | Google Cloud Console | 雲端硬碟備份與從 Gmail 帶入修不了；另開專案看不到以前的備份 |
+
+第一天照[開發](development.md)把測試跑過一次，再讀[架構](architecture.md)、[安全模型](architecture/security-model.md)與這一頁。
 
 ## 上架 Google Play 前
 

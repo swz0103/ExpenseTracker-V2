@@ -126,6 +126,20 @@ void main() {
     store.close();
   });
 
+  test('a record put while it reads in a place free before it started is '
+      'not of the book it reads', () async {
+    final store = withRows(5);
+    final place = store.row('entry', 'e3')!.seq;
+    store.write((w) => w.drop('entry', 'e3'));
+    final read = await pausing(
+      store,
+      (attempt) => store.write((w) => w.putAt('entry', 'u', '{}', place)),
+    );
+    expect(read, '2 4: e0 e1|e2|e4 (attempt 1)');
+    expect([for (final r in store.rows()) r.id], ['e0', 'e1', 'e2', 'u', 'e4']);
+    store.close();
+  });
+
   test('more changed than it keeps aside: the read is made again; the last '
       'keeps aside all, and never holds the store', () async {
     final store = withRows(5);

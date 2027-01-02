@@ -60,6 +60,12 @@ jobs:
           - cardsummary
           - amount
           - reminders
+          - vault
+          - storage
+          - market
+          - import
+          - investments
+          - recurringplan
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -141,4 +147,13 @@ jobs:
           RESULT: ${{ (needs.runner.result == 'success' && needs.area.result == 'success' && needs.tables.result == 'success') && 'passed' || 'failed' }}
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: bash .github/scripts/mutation-alarm.sh "$RESULT"
+          TITLE: Nightly mutation score failed
+          WHAT: The nightly mutation run
+          HELP: |-
+            Each failing area lists the mutants that survived (`survived: ...`) and
+            any `::error::` in its log; the results are kept as the run's
+            `mutation-<area>` artifacts. See tooling/mutation/README.md for what to do
+            with a survivor: a test that kills it, a fix, or a reason in EQUIVALENT.
+            `tables` fails 60 days before a holiday table built in runs out: its log
+            names the file to add the next year to.
+        run: bash .github/scripts/scheduled-alarm.sh "$RESULT"

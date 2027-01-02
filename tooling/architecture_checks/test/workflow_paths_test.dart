@@ -10,16 +10,14 @@ import 'package:yaml/yaml.dart';
 /// ran no test at all. The lists are derived here from what is on disk,
 /// so a new top-level directory cannot be skipped the same way.
 ///
-/// - The validation (push and pull request) analyzes and tests every
-///   package: every top-level directory that holds a pubspec.yaml or a
-///   Gradle build file is in both lists.
-/// - The Android build (pull request) and the web preview (push and pull
-///   request) build the app: every top-level directory the app reaches
-///   through path dependencies is in their lists.
-/// - `build` is a required check like the validation's `dart` and
-///   `flutter-host`, and GitHub waits for a required check that never
-///   starts for ever: on a pull request the web preview's `build` runs
-///   for exactly what the validation runs for.
+/// - The validation of a push analyzes and tests every package: every
+///   top-level directory that holds a pubspec.yaml or a Gradle build file
+///   is in its list.
+/// - The Android build (pull request) and the web preview (push) build the
+///   app: every top-level directory the app reaches through path
+///   dependencies is in their lists.
+/// - GitHub waits for ever for a required check that never starts: on a
+///   pull request the workflows that give them have no list at all.
 ///
 /// emulator.yml is left out on purpose: it runs only for the ledger, its
 /// store and the bench.
@@ -106,12 +104,10 @@ void main() {
     expect(appDirs(), containsAll(['apps', 'modules', 'packages']));
   });
 
-  test('the validation runs for a change in any code directory', () {
-    for (final event in ['push', 'pull_request']) {
-      final listed = paths('integration-validation.yml', event);
-      for (final dir in codeDirs) {
-        expect(listed, contains('$dir/**'), reason: '$event: $dir');
-      }
+  test('the validation runs for a push to any code directory', () {
+    final listed = paths('integration-validation.yml', 'push');
+    for (final dir in codeDirs) {
+      expect(listed, contains('$dir/**'), reason: dir);
     }
   });
 
@@ -121,7 +117,6 @@ void main() {
     final lists = {
       'android.yml pull_request': paths('android.yml', 'pull_request'),
       'web-preview.yml push': paths('web-preview.yml', 'push'),
-      'web-preview.yml pull_request': paths('web-preview.yml', 'pull_request'),
     };
     lists.forEach((name, listed) {
       for (final dir in dirs) {
@@ -130,11 +125,27 @@ void main() {
     });
   });
 
-  test('a pull request that runs the validation gets a build too: both are '
-      'required to merge', () {
-    expect(
-      paths('web-preview.yml', 'pull_request'),
-      unorderedEquals(paths('integration-validation.yml', 'pull_request')),
-    );
+  test('every check a merge needs starts on every pull request, one that '
+      'changes only documents too', () {
+    // As the branch rules name them (docs/release.md, 分支保護).
+    final row = RegExp(r'^\| 必過的檢查 \| (.*) \|$', multiLine: true).firstMatch(
+      File(p.join(root, 'docs', 'release.md')).readAsStringSync(),
+    )![1]!;
+    final required = {
+      for (final name in RegExp('`([^`]+)`').allMatches(row)) name[1]!,
+    };
+    expect(required, containsAll(['dart', 'flutter-host', 'build']));
+
+    final always = <String>{};
+    for (final file in Directory(
+      p.join(root, '.github', 'workflows'),
+    ).listSync().whereType<File>()) {
+      final workflow = loadYaml(file.readAsStringSync()) as YamlMap;
+      if (workflow['on'] case {'pull_request': final YamlMap? pull}
+          when {...?pull?.keys}.difference({'branches'}).isEmpty) {
+        always.addAll((workflow['jobs'] as YamlMap).keys.cast<String>());
+      }
+    }
+    expect(required.difference(always), isEmpty, reason: 'may never start');
   });
 }

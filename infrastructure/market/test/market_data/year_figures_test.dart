@@ -76,6 +76,15 @@ void main() {
     );
   });
 
+  test('a row that is not as wide as its headings is no figure', () {
+    final short = _year(112, 1);
+    ((short['data']! as List).single as List).removeLast();
+    expect(() => yearReportFigures(short), throwsFormatException);
+    final long = _year(112, 1);
+    ((long['data']! as List).single as List<Object?>).add('1');
+    expect(() => yearReportFigures(long), throwsFormatException);
+  });
+
   test('one request a year, on the month reports\' host and pacing; this '
       'month is left out as unfinished', () async {
     final twse = _Twse()..answer = (_) => _year(115, 12);

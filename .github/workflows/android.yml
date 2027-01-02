@@ -13,9 +13,11 @@ name: Android APK
 # nothing out; `publish` is the only one that may write (the release).
 # `sign` and `publish` run only for a validated push to main; `sign`
 # also attests the signed APK's build provenance. The key is
-# a secret of the GitHub Environment `release-signing` (settings of the
-# repository, with required reviewers and main as the only branch), so
-# only `sign` can read it, and only once approved. `play` builds the
+# a secret of the GitHub Environment `release-signing`, so only a job
+# that names it, `sign`, can read it. Whether someone approves each
+# signing, and which branches may sign, are settings of that Environment
+# this file cannot see: with no reviewer set there, `sign` starts as soon
+# as `build` is done (docs/release.md, 簽章前的核准). `play` builds the
 # Google Play flavor as an App Bundle and checks that it cannot update
 # itself; it is uploaded nowhere (the app is not on Google Play yet).
 on:
@@ -449,9 +451,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The key lives in this Environment's secrets, not the repository's:
-    # the owner makes it in the repository's settings (Environments), with
-    # required reviewers and a deployment branch rule for main, and moves
-    # the four ANDROID_PREVIEW_* secrets into it.
+    # the four ANDROID_PREVIEW_* secrets. Its reviewers and its branch
+    # rule, if any, are set in the repository's settings (docs/release.md,
+    # 簽章前的核准).
     environment: release-signing
     # id-token and attestations: only to attest where the signed APK was
     # built (the step after signing); no other job gets them.
@@ -571,9 +573,11 @@ jobs:
           sparse-checkout: .github/scripts
       - name: Tag the version
         # The version gets a tag of its own, v<version>, on the first build
-        # published as it: the code behind the APK. It is never moved nor
-        # deleted. The newest five releases stay with their APKs, so a bad
-        # version can be rolled back (the last step; the app reads
+        # published as it: the code behind the APK. No workflow moves or
+        # deletes it; only a rule of GitHub's own could keep a hand from
+        # doing so (docs/release.md, 保護標籤與 release).
+        # The releases of the last 30 days stay with their APKs, so
+        # a bad version can be rolled back (the last step; the app reads
         # releases/latest, which is the newest). The books and backups
         # each version writes are kept in the repository
         # (test/fixtures/books).
@@ -644,14 +648,16 @@ jobs:
           mark="$(cat "$RUNNER_TEMP/mark")"
           gh release edit "$tag" --repo "$repo" --draft=false "$mark" \
             --notes "$notes"
-      - name: Keep the newest five releases
-        # The newest KEEP releases stay, each with its APK, so a
-        # version gone wrong can be rolled back to one before; older
-        # releases are deleted, their tags kept (the code behind each
-        # version). Newest by version number; the release marked the
-        # latest is never deleted, nor a draft (one being made)
+      - name: Keep the releases to roll back to
+        # Every release of the last KEEP_DAYS days stays with its APK, and
+        # never fewer than the newest KEEP, so a version gone wrong can be
+        # rolled back to the one the phone had before, however many came
+        # out since; the others are deleted, their tags kept (the code
+        # behind each version). The release marked the latest is never
+        # deleted, nor a draft (one being made)
         # (.github/scripts/keep-releases.sh).
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP: 5
+          KEEP_DAYS: 30
         run: bash scripts/.github/scripts/keep-releases.sh

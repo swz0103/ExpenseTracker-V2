@@ -103,6 +103,21 @@ void main() {
       expect(BookMatches(book).bookedAsSpending(_line(book)), isNull);
     });
 
+    test('is the same shop\'s first, else one naming none', () {
+      final book = FakeBook(
+        entries: [
+          _entry('none', mark: EntryMark.readAsSpending),
+          _entry('here', mark: EntryMark.readAsSpending, merchant: '測試早餐'),
+          _entry('none too', mark: EntryMark.readAsSpending),
+        ],
+      );
+      final matches = BookMatches(book);
+      Entry? next() => matches.bookedAsSpending(_line(book, merchant: '測試早餐'));
+      expect(next()!.id, 'here');
+      matches.claim(next()!, asSpending: true);
+      expect(next()!.merchant, isEmpty);
+    });
+
     test('is no purchase for a refund to take back', () {
       final plain = _entry('plain');
       final matches = BookMatches(FakeBook(entries: [plain]));

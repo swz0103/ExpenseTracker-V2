@@ -90,6 +90,32 @@ void main() {
     expect(judged, greaterThan(kept));
   });
 
+  // `--tags timing` alone loaded every test file one at a time to find
+  // the 24 gates, longer than they take. Only files holding the tag's word
+  // are handed over, so a tag written another way would never run.
+  test('the host checks hand over the timing files alone, and every one', () {
+    expect(
+      read('tooling/run-host-checks.ps1'),
+      contains(
+        'Select-String -LiteralPath \$_ -Pattern "\'timing\'" '
+        '-SimpleMatch -Quiet',
+      ),
+    );
+    final tests = Directory(p.join(root, 'apps', 'expense_tracker', 'test'));
+    var found = 0;
+    for (final file in tests.listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('_test.dart')) continue;
+      final text = file.readAsStringSync();
+      if (text.contains("'timing'")) found++;
+      expect(text, isNot(contains('"timing"')), reason: file.path);
+      for (final tags in RegExp(r'@Tags\(([^)]*)\)').allMatches(text)) {
+        // A constant's name in place of the word would hide the tag.
+        expect(tags[1], matches(RegExp(r"^\[('\w+'(, )?)+\]$")));
+      }
+    }
+    expect(found, greaterThan(0));
+  });
+
   // A gate the host is too busy to judge is skipped, not passed: under
   // CI the host checks fail on it, and elsewhere they name how many were
   // skipped, by the words held.dart writes.

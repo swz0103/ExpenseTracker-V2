@@ -10,6 +10,7 @@
 | 資料存在哪、哪些功能連網、怎麼刪 | [privacy.md](privacy.md) |
 | 每版改了什麼 | [CHANGELOG.md](CHANGELOG.md) |
 | 不靠 App 怎麼打開備份 | [architecture/backup-format.md](architecture/backup-format.md) |
+| 打開以後，每個欄位是什麼意思 | [architecture/records.md](architecture/records.md) |
 
 ## 開發者
 
@@ -18,6 +19,7 @@
 | 本機怎麼跑、有哪些指令與工具、CI 做什麼 | [development.md](development.md) |
 | 怎麼加功能、寫測試、寫文件、提交 | [conventions.md](conventions.md) |
 | 程式怎麼分、各部分的細節 | [architecture.md](architecture.md) |
+| 要擋誰、靠什麼擋、擋不住什麼 | [architecture/security-model.md](architecture/security-model.md) |
 | Android 那一側：權限、更新、通知、小工具、解鎖 | [android.md](android.md) |
 | 顏色、字級、元件、版面 | [design.md](design.md) |
 | 某一頁為什麼長這樣 | [design/pages.md](design/pages.md) |
@@ -27,6 +29,8 @@
 | 想知道 | 看 |
 | --- | --- |
 | 發版、簽章與金鑰、Google 的設定與規定、分支保護 | [release.md](release.md) |
+| 發布了壞的版本、金鑰外洩、資料來源壞了怎麼辦；接手要有哪些東西 | [release.md](release.md#出事時) |
+| 定 1.0.0 前每一輪在手機上看什麼 | [phone-checklist.md](phone-checklist.md) |
 
 ## 每個套件的 README
 

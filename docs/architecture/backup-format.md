@@ -26,7 +26,7 @@ python3 tooling/backup_reader/read_backup.py 記帳本.etbk out/
 
 加密的格是 AES-256-GCM：12 位元組 nonce、密文、16 位元組驗證碼。關聯資料（AAD）是 `ETV2BK/3/`、標頭那一格的 SHA-256（32 位元組）、這一格是第幾格（4 位元組，大端序），所以格子不能對調、拿掉或搬到別份備份。解開後是 gzip 壓過的 JSON：
 
-- `{"type":"rows","items":[[種類, id, 內容],…]}`：內容是那筆資料的 JSON 文字，種類如 `entry`（紀錄）、`account`、`category`、`budget`、`recurring`、`goal`、`receipt`。金額是帳戶幣別的最小單位：美元的 `1234` 是 12.34，TWD、JPY、KRW 沒有小數；帳戶沒寫 `currency` 就是 TWD。轉帳的 `received` 是收到的金額，用轉入帳戶的幣別。
+- `{"type":"rows","items":[[種類, id, 內容],…]}`：內容是那筆資料的 JSON 文字，種類與每個欄位見[帳本裡的每一種紀錄](records.md)。金額是帳戶幣別的最小單位：美元的 `1234` 是 12.34，TWD、JPY、KRW 沒有小數；帳戶沒寫 `currency` 就是 TWD。轉帳的 `received` 是收到的金額，用轉入帳戶的幣別。
 - `{"type":"end","chunks":…,"rows":…,"files":[[檔名, 長度],…]}`
 
 ## 鑰匙

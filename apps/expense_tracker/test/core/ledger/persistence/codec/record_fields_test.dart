@@ -10,6 +10,8 @@ import 'package:expense_tracker/src/core/ledger/persistence/codec/record_json.da
 import 'package:expense_tracker/src/core/ledger/persistence/codec/recurring_json.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../support/records_doc.dart';
+
 /// The fields the data source keeps of a record it was read with but does
 /// not know: every field this version writes must be known, or a record
 /// changed here would carry its old value of it along.
@@ -62,9 +64,12 @@ void main() {
 
   /// The fields written of each collection, over every record of it.
   final written = <String, Set<String>>{};
+  final doc = RecordsDoc.read();
 
   void allKnown(String collection, Map<String, Object?> json) {
     expect(unknownFields(collection, json), isNull, reason: '$json');
+    // And docs/architecture/records.md has each, of the type written.
+    expect(doc.problems(collection, json), isEmpty);
     (written[collection] ??= {}).addAll(json.keys);
   }
 

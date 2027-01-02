@@ -65,6 +65,18 @@ void main() {
     expect(days.single.day, today);
   });
 
+  test('a day after today leaves out itself alone, not what comes after '
+      'it on the page', () {
+    final days = read(
+      page({
+        '2026-12-27': {'TWD': 35.4},
+        '2026-12-25': {'TWD': 35.3},
+      }),
+    );
+    expect(days.single.day, BusinessDate(2026, 12, 25));
+    expect(days.single.worth, {'EUR': 35.3});
+  });
+
   test('a page that is no run of days is refused', () {
     for (final body in [
       '{}',

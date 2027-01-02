@@ -82,7 +82,7 @@ void main() {
     );
   });
 
-  test('only the emulator workflow relaxes the locks; none rewrites them', () {
+  test('only the emulator workflows relax the locks; none rewrites them', () {
     for (final f in Directory(
       p.join(root, '.github', 'workflows'),
     ).listSync().whereType<File>()) {
@@ -90,10 +90,10 @@ void main() {
       final text = f.readAsStringSync();
       expect(
         text.contains('lenientDependencyLocks'),
-        name == 'emulator.yml',
+        {'emulator.yml', 'android-versions.yml'}.contains(name),
         reason:
-            '$name: only emulator.yml, whose debug build carries '
-            'integration_test, may relax the Gradle locks',
+            '$name: only the workflows whose debug build carries '
+            'integration_test may relax the Gradle locks',
       );
       expect(
         text.contains('--write-locks'),
@@ -212,6 +212,92 @@ void main() {
         .toList();
     expect(gradle, hasLength(1));
     expect(gradle.single['directory'], '/apps/expense_tracker/android');
+  });
+
+  group('the vulnerability scan reads every Gradle lockfile', () {
+    // osv-scanner goes by the file's name and passes over any other, saying
+    // nothing.
+    const known = {'gradle.lockfile', 'buildscript-gradle.lockfile'};
+    final committed = [
+      for (final file in Directory(android).listSync(recursive: true))
+        if (file is File && file.path.endsWith('.lockfile'))
+          p.relative(file.path, from: root).replaceAll(r'\', '/'),
+    ];
+    late Directory copies;
+
+    setUp(() => copies = Directory.systemTemp.createTempSync('osv-copies'));
+    tearDown(() => copies.deleteSync(recursive: true));
+
+    test('one under a name it does not know is copied under one it does', () {
+      final result = Process.runSync('bash', [
+        'tooling/ci/osv_lockfile_copies.sh',
+        copies.path,
+      ], workingDirectory: root);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final others = committed.where((f) => !known.contains(p.basename(f)));
+      expect(others, contains(endsWith('/settings-gradle.lockfile')));
+      for (final file in others) {
+        final folder = p.join(copies.path, p.withoutExtension(file));
+        expect(
+          File(p.join(folder, 'gradle.lockfile')).readAsStringSync(),
+          read(p.join(root, file)),
+          reason: file,
+        );
+        // What is accepted for the build's plugins goes with the copy.
+        expect(
+          File(p.join(folder, 'osv-scanner.toml')).readAsStringSync(),
+          read(p.join(root, 'tooling', 'ci', 'osv-build-plugins.toml')),
+        );
+      }
+    }, skip: Platform.isWindows ? 'the script runs in bash' : null);
+
+    test('the scan runs after the copies are made, over them too', () {
+      final scan = loadYaml(workflow('supply-chain.yml')) as YamlMap;
+      final steps =
+          (((scan['jobs'] as YamlMap)['osv'] as YamlMap)['steps'] as YamlList)
+              .cast<YamlMap>();
+      final copy = steps.indexWhere(
+        (s) => s['run'] == 'bash tooling/ci/osv_lockfile_copies.sh osv-copies',
+      );
+      final scanner = steps.indexWhere(
+        (s) => '${s['uses']}'.startsWith('google/osv-scanner-action/'),
+      );
+      expect(copy, isNonNegative);
+      expect(scanner, greaterThan(copy));
+      final arguments = (steps[scanner]['with'] as YamlMap)['scan-args'];
+      expect('$arguments'.trim().split('\n'), contains('--recursive'));
+      expect('$arguments'.trim().split('\n').last, './');
+    });
+
+    test('a weakness is accepted for the build\'s plugins alone, with why and '
+        'until when', () {
+      // A file of this name would be read for what the app ships.
+      final everywhere = [
+        for (final folder in ['.', 'apps', 'infrastructure', 'modules'])
+          for (final file in Directory(
+            p.join(root, folder),
+          ).listSync(recursive: folder != '.'))
+            if (p.basename(file.path) == 'osv-scanner.toml') file.path,
+      ];
+      expect(everywhere, isEmpty);
+      final accepted = read(
+        p.join(root, 'tooling', 'ci', 'osv-build-plugins.toml'),
+      ).split('[[IgnoredVulns]]').skip(1);
+      expect(accepted, isNotEmpty);
+      for (final entry in accepted) {
+        expect(
+          entry,
+          matches(RegExp(r'^id = "GHSA-[\w-]+"$', multiLine: true)),
+        );
+        expect(
+          entry,
+          matches(
+            RegExp(r'^effectiveUntil = \d{4}-\d\d-\d\d$', multiLine: true),
+          ),
+        );
+        expect(entry, matches(RegExp(r'^reason = ".{20,}"$', multiLine: true)));
+      }
+    });
   });
 
   test('a committed app lockfile locks every locked classpath', () {

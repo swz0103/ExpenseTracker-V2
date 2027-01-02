@@ -128,6 +128,39 @@ void main() {
     }
   });
 
+  test('README.md names every connection the policy lists', () {
+    // README.md says these are the only ones.
+    const named = {
+      '收盤價': '收盤價',
+      '當天還沒公布的收盤價': '當天還沒公布的收盤價',
+      '走勢圖、單獨補抓一檔': '走勢',
+      '股票名稱': '股票名稱',
+      '休市日': '休市日',
+      '外幣匯率': '匯率',
+      '「匯率」頁': '匯率',
+      '發票中獎號碼': '發票中獎號碼',
+      '檢查新版（從 GitHub 安裝的版本）': '檢查新版',
+      'Google 雲端硬碟備份（預設關）': 'Google 雲端硬碟',
+      '從 Gmail 帶入（預設關，從 GitHub 安裝的版本）': 'Gmail',
+      '停用上面兩項': 'Google 雲端硬碟',
+    };
+    final policy = File('../../docs/privacy.md').readAsStringSync();
+    final table = policy
+        .split('## 哪些功能會連網、送出什麼')
+        .last
+        .split('\n')
+        .skipWhile((line) => !line.startsWith('| ---'))
+        .skip(1)
+        .takeWhile((line) => line.startsWith('|'));
+    expect([for (final row in table) row.split('|')[1].trim()], named.keys);
+    final only = File('../../README.md')
+        .readAsLinesSync()
+        .singleWhere((line) => line.contains('會連網的只有'));
+    for (final word in named.values) {
+      expect(only, contains(word));
+    }
+  });
+
   test('the summary says a code is sent on its own '
       'when the lists lack its close, not only from its chart', () {
     final market = PrivacyItem.prices.told.join();

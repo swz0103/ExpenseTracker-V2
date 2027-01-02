@@ -9,6 +9,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
+import 'package:storage/src/encrypted_database.dart' show connectionOf;
 import 'package:storage/src/layout.dart';
 import 'package:storage/storage.dart';
 import 'package:test/test.dart';
@@ -191,9 +192,35 @@ void main() {
     expect(read, hasLength(23));
   });
 
+  test('the versions asked about for known weaknesses, and the one the '
+      'notice names, are those of the libraries in use', () {
+    final db = connectionOf(open());
+    String says(String sql) => '${db.select(sql).single.values.single}';
+    final ssl = RegExp(r'^OpenSSL (\S+) ')
+        .firstMatch(says('PRAGMA cipher_provider_version'))![1]!;
+    final asked = jsonDecode(
+      File('../../tooling/ci/native_libraries.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    expect(asked['versions'], {
+      'OpenSSL': ssl,
+      'SQLCipher': says('PRAGMA cipher_version').split(' ').first,
+      'SQLite': says('SELECT sqlite_version()'),
+    });
+    expect(
+      File('../../apps/expense_tracker/assets/licenses/OpenSSL-NOTICE.txt')
+          .readAsStringSync(),
+      startsWith('OpenSSL $ssl, '),
+    );
+  });
+
   test('a new store is encrypted, empty and in WAL mode', () {
     final store = open();
     expect(store.journalMode, 'wal');
+    // FULL: a save is on the disk once it returns.
+    expect(
+      connectionOf(store).select('PRAGMA synchronous').single.values.single,
+      2,
+    );
     expect(store.integrityCheck(), 'ok');
     expect(store.count, 0);
     expect(store.revision, 0);
@@ -447,6 +474,9 @@ void main() {
       File('${file.path}-wal').writeAsBytesSync([1, 2, 3]);
       expect(EncryptedDatabase.cutShort(file), isFalse);
       expect(EncryptedDatabase.cutShort(File('${file.path}.none')), isFalse);
+      // Nor with a log of none, which holds nothing.
+      File('${file.path}-wal').writeAsBytesSync(const []);
+      expect(EncryptedDatabase.cutShort(file), isTrue);
     });
 
     test('cut short of a whole page is damaged', () {
@@ -454,6 +484,12 @@ void main() {
       final bytes = file.readAsBytesSync();
       // 4096 * 5 + 100: five whole pages and part of a sixth.
       file.writeAsBytesSync(bytes.sublist(0, 4096 * 5 + 100));
+      expect(EncryptedDatabase.cutShort(file), isTrue);
+      expect(() => open(), throwsA(damaged));
+      // Five whole pages are not cut short: what is missing is found by
+      // opening them.
+      file.writeAsBytesSync(bytes.sublist(0, 4096 * 5));
+      expect(EncryptedDatabase.cutShort(file), isFalse);
       expect(() => open(), throwsA(damaged));
     });
 
@@ -589,6 +625,9 @@ void main() {
       throwsArgumentError,
     );
     expect(store.revision, 59);
+    // 0, where a ledger nothing was written to yet stands, is a place too.
+    store.write((w) => w.continueRevision(0), counts: false);
+    expect(store.revision, 0);
   });
 
   test('numbers kept beside the records stay apart from the revision', () {
@@ -749,6 +788,21 @@ void main() {
     expect(await port.first, StorageProblem.inUse.name);
     store.close();
     EncryptedDatabase.open(file, key).close();
+  });
+
+  test('a file another connection is writing to, without having taken it '
+      'for its own, is in use all the same', () {
+    EncryptedDatabase.open(file, key).close();
+    final other = raw();
+    addTearDown(other.close);
+    // It can still be read, so the key and the layout pass; only taking
+    // the file for this connection alone fails.
+    other.execute('BEGIN IMMEDIATE');
+    expect(
+      () => EncryptedDatabase.open(file, key),
+      throwsA(const StorageUnavailable(StorageProblem.inUse)),
+    );
+    other.execute('ROLLBACK');
   });
 
   test('a killed writer never leaves half a write', () async {

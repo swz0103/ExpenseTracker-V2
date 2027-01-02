@@ -1,16 +1,20 @@
 name: Supply chain
 
 # Known vulnerabilities of every locked dependency: the
-# Dart packages' pubspec.lock and the Android build's Gradle lockfiles
-#  that osv-scanner knows by name (gradle.lockfile,
-# buildscript-gradle.lockfile). OSV's license column is UNKNOWN for nearly
+# Dart packages' pubspec.lock and every Gradle lockfile of the Android
+# build, one osv-scanner does not know by name copied under one it does
+# (tooling/ci/osv_lockfile_copies.sh). OSV's license column is UNKNOWN for nearly
 # every pub package, so it only reports; the `licenses` job reads each
 # Dart package's own license file and fails on one not allowed
 # (tooling/licenses). The `pins` job checks each action pinned by SHA is
 # the commit of a release tag of the action's own repository
-# (tooling/ci/verify_action_pins.py). Runs when a lockfile or a workflow
-# changes, and weekly, because new advisories appear without any change
-# here.
+# (tooling/ci/verify_action_pins.py). `moved-by-hand` opens an issue when
+# the Flutter SDK or sqlite3, which no bot moves, has fallen behind
+# (tooling/ci/pinned_versions.py), and `native-libraries` one when a
+# weakness is published in what sqlite3 brings, which is in no lockfile
+# (tooling/ci/native_advisories.py). Runs when a lockfile or a workflow
+# changes, and weekly, because new advisories and versions appear without
+# any change here.
 on:
   pull_request:
     branches: [main]
@@ -36,6 +40,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: The build plugins' lockfile under a name the scanner knows
+        run: bash tooling/ci/osv_lockfile_copies.sh osv-copies
       # v2.8.1
       - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428
         with:
@@ -78,5 +84,45 @@ jobs:
           persist-credentials: false
       - name: The check's own tests
         run: python3 tooling/ci/test_verify_action_pins.py
+      - name: The tests of the watches below
+        run: |
+          python3 tooling/ci/test_pinned_versions.py
+          python3 tooling/ci/test_native_advisories.py
       - name: Every pinned action is a release tag's commit
         run: python3 -I tooling/ci/verify_action_pins.py
+
+  # Weekly and by hand only: a pull request has nothing to do with what
+  # came out elsewhere. It builds nothing; its token may write issues.
+  moved-by-hand:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Say which version moved by hand has a newer one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tooling/ci/pinned_versions.py --tell
+
+  # The same for SQLite, SQLCipher and OpenSSL. A list that cannot be read
+  # fails it: the next week's run, or one by hand, asks again.
+  native-libraries:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Say which weakness of theirs none has looked at
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tooling/ci/native_advisories.py --tell

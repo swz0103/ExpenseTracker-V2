@@ -11,8 +11,9 @@ import 'package:yaml/yaml.dart';
 ///   never the bare run number (which restarts when the workflow is
 ///   renamed or recreated), and main refuses a build not above the
 ///   latest release's.
-/// - The newest five releases are kept for rolling back, and the
-///   documents that describe it say the same.
+/// - For rolling back, every release of the last 30 days is kept and never
+///   fewer than the newest five, and the documents that describe it say
+///   the same.
 /// - The release scripts (.github/scripts) are run against a fake `gh`.
 /// - Every action is pinned to a full commit SHA.
 void main() {
@@ -131,13 +132,11 @@ void main() {
           .toList();
     }
 
-    for (final event in ['push', 'pull_request']) {
-      expect(
-        paths('integration-validation.yml', event),
-        contains('.github/scripts/**'),
-        reason: event,
-      );
-    }
+    // On a pull request the validation always runs (workflow_paths_test).
+    expect(
+      paths('integration-validation.yml', 'push'),
+      contains('.github/scripts/**'),
+    );
     expect(
       paths('android.yml', 'pull_request'),
       contains('.github/scripts/**'),
@@ -165,10 +164,12 @@ void main() {
     expect(run, contains(r'"$mark"'));
   });
 
-  test('the newest five releases are kept, their tags never deleted', () {
+  test('the releases of the last 30 days are kept, at least five, their '
+      'tags never deleted', () {
     final keep = steps('publish').last;
-    expect(keep['name'], 'Keep the newest five releases');
+    expect(keep['name'], 'Keep the releases to roll back to');
     expect((keep['env'] as YamlMap)['KEEP'], 5);
+    expect((keep['env'] as YamlMap)['KEEP_DAYS'], 30);
     expect(keep['run'], 'bash scripts/.github/scripts/keep-releases.sh');
     final script = read('.github/scripts/keep-releases.sh');
     expect(script, contains('gh release delete'));
@@ -231,12 +232,24 @@ void main() {
         File(p.join(fake.path, 'latest.fail'))
             .writeAsStringSync('gh: Server Error (HTTP 500)');
 
-    void releases(List<(String, bool)> tags) =>
-        File(p.join(fake.path, 'releases.json')).writeAsStringSync(
-          jsonEncode([
-            for (final (tag, draft) in tags) {'tag_name': tag, 'draft': draft},
-          ]),
-        );
+    /// [tags], each with whether it is a draft, published as long ago as
+    /// [age] says: a year where it says nothing.
+    void releases(
+      List<(String, bool)> tags, {
+      Map<String, Duration> age = const {},
+    }) => File(p.join(fake.path, 'releases.json')).writeAsStringSync(
+      jsonEncode([
+        for (final (tag, draft) in tags)
+          {
+            'tag_name': tag,
+            'draft': draft,
+            // As GitHub writes it: whole seconds, UTC.
+            'published_at': draft
+                ? null
+                : '${DateTime.now().toUtc().subtract(age[tag] ?? const Duration(days: 365)).toIso8601String().split('.').first}Z',
+          },
+      ]),
+    );
 
     /// The releases kept besides the latest, each with an update.json
     /// naming its build ([builds]' value; null: one that names none), and
@@ -294,6 +307,7 @@ void main() {
             'BUILD_BASE': '10000',
             'GITHUB_RUN_NUMBER': '650',
             'KEEP': '5',
+            'KEEP_DAYS': '30',
           },
         );
 
@@ -668,14 +682,16 @@ void main() {
         'v1.0.0',
       ];
 
-      /// [eight], with a draft older than all and a tag not a version.
-      void eightReleases() => releases([
+      /// [eight], with a draft older than all and a tag not a version,
+      /// all a year old but for [age].
+      void eightReleases({Map<String, Duration> age = const {}}) => releases([
         ('v0.1.0', true),
         ('nightly', false),
         for (final tag in eight) (tag, false),
-      ]);
+      ], age: age);
 
-      test('deletes only those after the fifth newest, by version', () {
+      test('of old releases, deletes only those after the fifth newest, by '
+          'version', () {
         eightReleases();
         latest('v1.0.0', build: 10700);
         final result = run('keep-releases.sh', const []);
@@ -685,6 +701,52 @@ void main() {
           result.stdout,
           contains('Kept: v1.0.0 v0.22.0 v0.21.0 v0.20.0 v0.19.0'),
         );
+      });
+
+      test('keeps every release of the last 30 days, however many came out '
+          'since', () {
+        eightReleases(
+          age: {
+            for (final tag in eight.skip(3)) tag: const Duration(hours: 8),
+            'v0.18.0': const Duration(days: 29, hours: 23),
+            'v0.10.0': const Duration(days: 30, hours: 1),
+          },
+        );
+        latest('v1.0.0', build: 10700);
+        final result = run('keep-releases.sh', const []);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expect(deleted(), unorderedEquals(['v0.10.0', 'v0.9.0']));
+        expect(
+          result.stdout,
+          contains('Kept: v1.0.0 v0.22.0 v0.21.0 v0.20.0 v0.19.0 v0.18.0'),
+        );
+      });
+
+      test('goes by the day each came out, not by its place in the list', () {
+        // An older line mended last week: v0.9.0 is the oldest version, yet
+        // phones took it days ago.
+        eightReleases(age: {'v0.9.0': const Duration(days: 7)});
+        latest('v1.0.0', build: 10700);
+        run('keep-releases.sh', const []);
+        expect(deleted(), unorderedEquals(['v0.18.0', 'v0.10.0']));
+      });
+
+      test('deletes no release whose day is not known', () {
+        eightReleases();
+        final file = File(p.join(fake.path, 'releases.json'));
+        file.writeAsStringSync(
+          jsonEncode([
+            for (final release in jsonDecode(file.readAsStringSync()) as List)
+              {
+                ...release as Map<String, Object?>,
+                if (release['tag_name'] == 'v0.10.0') 'published_at': null,
+              },
+          ]),
+        );
+        latest('v1.0.0', build: 10700);
+        final result = run('keep-releases.sh', const []);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expect(deleted(), unorderedEquals(['v0.18.0', 'v0.9.0']));
       });
 
       test('never deletes the latest, a draft, or a tag not a version', () {
@@ -730,9 +792,114 @@ void main() {
 
   test('docs/release.md says the same about the releases kept', () {
     final text = read('docs/release.md');
-    expect(text, contains('最近 5 個 release'));
+    expect(text, contains('最近 30 天發布的每一版'));
+    expect(text, contains('至少 5 版'));
+    expect(text, isNot(contains('最近 5 個 release')));
     expect(text, isNot(contains('只留最新一版的 release')));
     expect(text, isNot(contains('舊版的 release 與標籤都保留')));
+    final readme = read('README.md');
+    expect(readme, contains('最近 30 天的每一版，至少 5 版'));
+  });
+
+  test('what only the settings of GitHub can promise is not written as if the '
+      'repository held it', () {
+    final said = {
+      for (final path in [
+        '.github/workflows/android.yml',
+        '.github/scripts/release-mark.sh',
+        '.github/CODEOWNERS',
+      ])
+        path: read(path)
+            .split('\n')
+            .map((line) => line.trim().replaceFirst(RegExp(r'^# ?'), ''))
+            .join(' '),
+    };
+    for (final MapEntry(key: path, value: text) in said.entries) {
+      for (final promise in [
+        'only once approved',
+        'with required reviewers',
+        'two sign approvals',
+        'is reviewed by the owner',
+      ]) {
+        expect(text.contains(promise), isFalse, reason: '$path: $promise');
+      }
+    }
+    // Where it is said instead, with what to set.
+    final approval = read('docs/release.md')
+        .split('### 簽章前的核准\n')
+        .last
+        .split('\n### ')
+        .first;
+    for (final setting in [
+      '現在不等人按核准',
+      'Settings › Environments › `release-signing`',
+      'Required reviewers',
+      'Deployment branches and tags',
+      'Repository secrets',
+    ]) {
+      expect(approval, contains(setting));
+    }
+    expect(said.values.first, contains('docs/release.md, 簽章前的核准'));
+  });
+
+  test('a version tag is moved by no workflow, and what would keep others from '
+      'moving one is written down', () {
+    for (final file in [
+      ...Directory('../../.github/workflows').listSync(),
+      ...Directory('../../.github/scripts').listSync(),
+    ].whereType<File>()) {
+      for (final line in file.readAsLinesSync()) {
+        final code = line.trim();
+        if (code.startsWith('#')) continue;
+        for (final moving in [
+          RegExp(r'git push.*(--force|-f |--delete|--tags)'),
+          RegExp(r'git tag '),
+          RegExp(r'--cleanup-tag'),
+          RegExp(r'-X (PATCH|DELETE|PUT).*git/refs'),
+        ]) {
+          expect(moving.hasMatch(code), isFalse, reason: '${file.path}: $code');
+        }
+      }
+    }
+    expect(
+      read('.github/workflows/android.yml').replaceAll(RegExp(r'\n *# '), ' '),
+      contains('No workflow moves or deletes it; only a rule of GitHub'),
+    );
+    final guard = read('docs/release.md')
+        .split('### 保護標籤與 release\n')
+        .last
+        .split('\n## ')
+        .first;
+    for (final setting in [
+      '還沒有設',
+      'New tag ruleset',
+      '`v*`',
+      'Restrict updates',
+      'Restrict deletions',
+      '不要勾 Restrict creations',
+      'release immutability',
+    ]) {
+      expect(guard, contains(setting));
+    }
+  });
+
+  test('the phone check 1.0.0 asks for each round is there, each item saying '
+      'what is to be seen', () {
+    expect(
+      read('docs/release.md'),
+      contains('照[手機實測清單](phone-checklist.md)走一次'),
+    );
+    final [round, once] = read('docs/phone-checklist.md')
+        .split('## 三輪裡看一次就好')
+        .map(
+          (part) => part.split('\n').where((line) => line.startsWith('- [ ] ')),
+        )
+        .toList();
+    // Few enough to walk through in about twenty minutes.
+    expect(round.length, inInclusiveRange(10, 20));
+    for (final item in [...round, ...once]) {
+      expect(item, matches(RegExp(r'^- \[ \] .+→ .+$')));
+    }
   });
 
   test('SECURITY.md verifies the file as it is published', () {

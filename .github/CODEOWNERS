@@ -1,6 +1,7 @@
-# Every change is reviewed by the owner; the paths that decide what ships
-# and what is trusted are listed on their own, so that stays true if the
-# default line ever changes.
+# Who GitHub asks to look at a pull request. It asks, and does not wait:
+# the branch rule requires no approval (docs/release.md, 分支保護). The
+# paths that decide what ships and what is trusted are listed on their
+# own, so they still ask if the default line ever changes.
 *                                      @swz0103
 /.github/                              @swz0103
 /tooling/rules/                        @swz0103

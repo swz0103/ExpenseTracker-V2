@@ -1,0 +1,47 @@
+# Known weaknesses accepted in the classpath of the Android build's own
+# plugins (osv_lockfile_copies.sh puts this beside the copy the scanner
+# reads). None of these libraries is in the APK: the app's own lockfile is
+# scanned without this list. All come with the Android Gradle plugin,
+# which decides their versions, and it is at its newest; when it is
+# upgraded, delete what the new one mends. Each is looked at again on its
+# day: the scan fails from then on.
+
+[[IgnoredVulns]]
+id = "GHSA-9pwp-9qqc-pr26"
+effectiveUntil = 2027-04-01
+reason = "bcprov 1.80.2: name constraints on the e-mail and web names of a certificate; the plugins sign and check APKs, and CI gives them no certificate of that kind."
+
+[[IgnoredVulns]]
+id = "GHSA-cggx-vw4r-j93f"
+effectiveUntil = 2027-04-01
+reason = "bcprov 1.80.2: checking a forged RSA signature; a build checks nobody else's, and the release is signed and verified by apksigner in a job of its own."
+
+[[IgnoredVulns]]
+id = "GHSA-qp49-qgx5-5m26"
+effectiveUntil = 2027-04-01
+reason = "bcprov 1.80.2: a crafted ASN.1 file nested too deep stops the program reading it; a build reads only its own keys, and one that stops publishes nothing."
+
+[[IgnoredVulns]]
+id = "GHSA-wg6q-6289-32hp"
+effectiveUntil = 2027-04-01
+reason = "bcpkix 1.80.2: composite signatures of a draft standard, which neither the plugins nor Android's signatures use."
+
+[[IgnoredVulns]]
+id = "GHSA-3677-xxcr-wjqv"
+effectiveUntil = 2027-04-01
+reason = "jose4j 0.9.5: an encrypted token that unpacks to fill the memory; the build is handed no token by anyone."
+
+[[IgnoredVulns]]
+id = "GHSA-xxph-c9ww-hj94"
+effectiveUntil = 2027-04-01
+reason = "guava 33.4.0-jre: reading a crafted serialised map fills the memory; the build reads such data only from its own daemon and cache."
+
+[[IgnoredVulns]]
+id = "GHSA-j288-q9x7-2f5v"
+effectiveUntil = 2027-04-01
+reason = "commons-lang3 3.16.0: a very long class name overflows the stack; the names come from the build's own code."
+
+[[IgnoredVulns]]
+id = "GHSA-2363-cqg2-863c"
+effectiveUntil = 2027-04-01
+reason = "jdom2 2.0.6: an XML file that pulls in others; the plugins read the XML of this repository and of libraries whose versions are locked."

@@ -140,6 +140,25 @@ void main() {
     expect((loss.rows, loss.files), (0, 1));
   });
 
+  test('a photo whose first bytes are damaged, no sealed file any more, is '
+      'left out and told like any other', () async {
+    rewrite((parts) => parts[photo1][0] ^= 1);
+    final (rows, photos, loss) = await restored(salvage: false);
+    expect(rows, hasLength(10));
+    expect(photos, {'p2.etr'});
+    expect((loss.rows, loss.files), (0, 1));
+  });
+
+  test('a photo of another length than stated does not pass the check made '
+      'once a backup is written', () async {
+    await LedgerBackup.verify(file, keys.unlocked);
+    rewrite((parts) => parts[photo1] = parts[photo1].sublist(1));
+    await expectLater(
+      LedgerBackup.verify(file, keys.unlocked),
+      fails(BackupProblem.invalidFormat),
+    );
+  });
+
   test('photos cut off the end are told as lost', () async {
     rewrite((parts) => parts.removeRange(photo1, photo2 + 1));
     var (rows, photos, loss) = await restored(salvage: false);

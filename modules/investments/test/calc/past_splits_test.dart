@@ -68,7 +68,9 @@ void main() {
   });
 
   test('none for a stock not split, nor bought since', () {
-    expect(kept([past(EntryType.buy, on(2025, 6, 18), 40)]), isEmpty);
+    final since = [past(EntryType.buy, on(2025, 6, 18), 40)];
+    expect(kept(since), isEmpty);
+    expect(splitsSince('0050', since, today: today), isEmpty);
     expect(
       kept([
         past(EntryType.buy, on(2024, 1, 5), 100, code: '2330'),
@@ -130,6 +132,12 @@ void main() {
         on(2026, 5, 1),
       );
       expect(undatedDay('2330', [], today: today), on(2026, 12, 31));
+      // One so dated already is not of the book's days: asked again, the
+      // day stays where it was.
+      expect(
+        undated([past(EntryType.buy, null, 1, code: '2330')]),
+        on(2026, 8, 31),
+      );
     });
 
     test('is after the last change of its shares', () {

@@ -18,6 +18,9 @@ void main() {
     // "e" + combining acute (2 code points) is 1 after NFC: 7 in all.
     expect(policy.check('cafébun'), PasswordProblem.tooShort);
     expect(policy.check('cafébuns'), isNull);
+    // 4 emoji are 4, not the 8 halves a string keeps them in.
+    expect(policy.check('🍎🍋🍇🍉'), PasswordProblem.tooShort);
+    expect(policy.check('🍎🍋🍇🍉🍓🍒🍑🥝'), isNull);
   });
 
   test('digits alone are refused, of any script and any length', () {

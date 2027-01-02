@@ -125,6 +125,20 @@ void main() {
     ]);
   });
 
+  test('a list is had again after the clock is set back before it was '
+      'had, not kept until it is that late again', () async {
+    final transport = FakeTransport(
+      (_) async => const MarketResponse(200, twseRows),
+    );
+    final market = gateway(transport);
+    await market.stockClose(instrument('2330'));
+    await market.stockClose(instrument('0050'));
+    expect(transport.requests, hasLength(1));
+    now = now.subtract(const Duration(days: 1));
+    await market.stockClose(instrument('2330'));
+    expect(transport.requests, hasLength(2));
+  });
+
   test('the names of both day lists are had at once, and one list not had '
       'leaves only its own out', () async {
     var tpexDown = false;
@@ -414,6 +428,30 @@ void main() {
         '20261001',
         '20260901',
       ]);
+    });
+
+    test('goes back a month when this one\'s report cannot be had', () async {
+      final transport = FakeTransport(
+        (uri) async => uri.queryParameters['date'] == '20260901'
+            ? const MarketResponse(503, '')
+            : MarketResponse(
+                200,
+                report([day('115/08/31', '198.00', '-2.50')]),
+              ),
+      );
+      final result = await gateway(transport).listedHistoryClose('2317');
+      expect(result.value!.decimalPrice, '198.00');
+      expect(transport.requests.last.queryParameters['date'], '20260801');
+      // Neither month: as the last of them failed.
+      final down = FakeTransport((_) async => const MarketResponse(503, ''));
+      expect(
+        (await gateway(down).listedHistoryClose('2317')).state,
+        MarketState.failed,
+      );
+      expect(down.requests.map((u) => u.queryParameters['date']).toSet(), {
+        '20260901',
+        '20260801',
+      });
     });
 
     test('a day after today in the report is passed over', () async {

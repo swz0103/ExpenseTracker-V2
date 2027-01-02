@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:architecture_checks/coverage_floors.dart';
 import 'package:test/test.dart';
 
@@ -50,6 +52,65 @@ void main() {
 
     test('handles Windows line endings', () {
       expect(parseLcov('SF:a\r\nDA:1,1\r\nDA:2,0\r\nend_of_record\r\n').hit, 1);
+    });
+  });
+
+  group('mergeLcov', () {
+    const one = 'SF:lib/b.dart\nDA:1,2\nDA:2,0\nLF:2\nLH:1\nend_of_record\n';
+    const other =
+        'SF:lib/a.dart\nDA:7,0\nLF:1\nLH:0\nend_of_record\n'
+        'SF:lib/b.dart\nDA:2,1\nDA:1,1\nDA:3,0\nLF:3\nLH:2\nend_of_record\n';
+
+    test('every file once, the hits of a line added up', () {
+      expect(
+        mergeLcov([one, other]),
+        'SF:lib/a.dart\nDA:7,0\nLF:1\nLH:0\nend_of_record\n'
+        'SF:lib/b.dart\nDA:1,3\nDA:2,1\nDA:3,0\nLF:3\nLH:2\nend_of_record\n',
+      );
+      expect(mergeLcov([other, one]), mergeLcov([one, other]));
+    });
+
+    test('read by class and function as by file: one report after the '
+        'other would count the last share\'s hits alone', () {
+      expect(hitsByLibPath(mergeLcov([other, one]))['lib/b.dart'], {
+        1: 3,
+        2: 1,
+        3: 0,
+      });
+      expect(hitsByLibPath('$other$one')['lib/b.dart'], {1: 2, 2: 0});
+    });
+  });
+
+  group('merge_coverage.dart', () {
+    late Directory temp;
+    setUp(() => temp = Directory.systemTemp.createTempSync('merge_coverage'));
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    ProcessResult merge(List<String> reports) => Process.runSync(
+      Platform.resolvedExecutable,
+      ['run', 'bin/merge_coverage.dart', '${temp.path}/all.info', ...reports],
+    );
+
+    String report(String name, String text) =>
+        (File('${temp.path}/$name')..writeAsStringSync(text)).path;
+
+    test('a share without its report fails, and nothing is merged', () {
+      final one = report('1', 'SF:lib/a.dart\nDA:1,1\nend_of_record\n');
+      final run = merge([one, '${temp.path}/2']);
+      expect(run.exitCode, 1);
+      expect(run.stderr, contains('2 holds no coverage'));
+      expect(merge([one, report('3', '')]).exitCode, 1);
+      expect(File('${temp.path}/all.info').existsSync(), isFalse);
+
+      final both = merge([
+        one,
+        report('2', 'SF:lib/a.dart\nDA:2,0\nend_of_record\n'),
+      ]);
+      expect(both.exitCode, 0, reason: '${both.stderr}');
+      expect(
+        parseLcov(File('${temp.path}/all.info').readAsStringSync()).percent,
+        50,
+      );
     });
   });
 

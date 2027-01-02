@@ -39,6 +39,12 @@ void main() {
     expect(invoice.withRight(head).items, hasLength(2));
   });
 
+  test('a count less than the items listed is theirs', () {
+    final invoice = InvoiceQr.parse('$head:**********:2:1:1:乾電池:1:55:口罩:2:25')!;
+    expect(invoice.itemCount, 2);
+    expect(invoice.note, '乾電池 等 2 項 發票 AB12345678');
+  });
+
   test('one made out to a business says so in its note', () {
     final code = head.replaceRange(37, 45, '87654321');
     final invoice = InvoiceQr.parse('$code:**********:1:1:1:文具:1:105')!;
@@ -74,6 +80,8 @@ void main() {
     expect(InvoiceQr.parse('**牛奶:1:35'), isNull);
     // 13 is no month.
     expect(InvoiceQr.parse(head.replaceRange(13, 15, '13')), isNull);
+    // Nor is there a 30 February.
+    expect(InvoiceQr.parse(head.replaceRange(13, 17, '0230')), isNull);
     // No total.
     expect(InvoiceQr.parse(head.replaceRange(29, 37, '00000000')), isNull);
   });

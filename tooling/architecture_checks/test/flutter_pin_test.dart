@@ -95,4 +95,40 @@ void main() {
         .fold<int>(0, (n, c) => n + c);
     expect(written, counted);
   });
+
+  test('a version no bot moves is watched, and the libraries no scan sees: '
+      'weekly, by jobs that may write issues and nothing else, and the docs '
+      'say what to do', () {
+    final supply = loadYaml(
+      File(p.join(root, '.github', 'workflows', 'supply-chain.yml'))
+          .readAsStringSync(),
+    ) as YamlMap;
+    expect((supply['on'] as YamlMap).containsKey('schedule'), isTrue);
+    final jobs = supply['jobs'] as YamlMap;
+    List<String> runs(YamlMap job) => [
+      for (final step in job['steps'] as YamlList)
+        if ((step as YamlMap)['run'] case final String run) run,
+    ];
+    final docs = File(p.join(root, 'docs', 'development.md'))
+        .readAsStringSync();
+    for (final (name, script) in [
+      ('moved-by-hand', 'pinned_versions.py'),
+      ('native-libraries', 'native_advisories.py'),
+    ]) {
+      final watch = jobs[name] as YamlMap;
+      expect(watch['if'], "github.event_name != 'pull_request'");
+      expect(Map<String, String>.from(watch['permissions'] as YamlMap), {
+        'contents': 'read',
+        'issues': 'write',
+      });
+      expect(runs(watch), ['python3 -I tooling/ci/$script --tell']);
+      // Its own tests on every pull request that changes it.
+      expect(
+        runs(jobs['pins'] as YamlMap).join(),
+        contains('python3 tooling/ci/test_$script\n'),
+      );
+      expect(docs, contains('`tooling/ci/$script`'));
+    }
+    expect(docs, contains('**Flutter**'));
+  });
 }
