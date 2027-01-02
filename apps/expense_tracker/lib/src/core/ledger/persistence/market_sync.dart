@@ -28,16 +28,21 @@ Market readMarketRows(List<StoredRow>? rows) => readMarket(
       ErrorLog.instance.record(ErrorSteps.marketRead, error, stack),
 );
 
-/// Remembers which stocks the quote board has answered for since a session
-/// ended: each is asked for once a session, though the board had no close
-/// of it, as when a session was called off or a stock was not traded.
-abstract interface class BoardAnswers {
-  /// Whether the board has answered for [code] since [session] ended.
-  bool has(String code, BusinessDate session);
+/// The quote board's last answer for a stock since a session ended: when
+/// it came (`at`) and how many more times the board may be asked for the
+/// session's close (`left`), none once it had it.
+typedef BoardAnswer = ({int left, DateTime at});
 
-  /// Notes that the board answered for [codes] after [session]; those of
-  /// an earlier one are let go of.
-  void answered(Iterable<String> codes, BusinessDate session);
+/// Remembers the quote board's answers since a session ended, so a stock is
+/// not asked for at every look ([MarketSync.boardAsks]).
+abstract interface class BoardAnswers {
+  /// The board's last answer for [code] since [session] ended; null when it
+  /// has given none.
+  BoardAnswer? answerOf(String code, BusinessDate session);
+
+  /// Keeps [answers], by code, as the last ones since [session] ended;
+  /// those of an earlier session are let go of.
+  void answered(Map<String, BoardAnswer> answers, BusinessDate session);
 }
 
 /// What the day lists have of a stock: its close, null for none, and
@@ -67,8 +72,8 @@ final class MarketSync {
   final Future<T> Function<T>(FutureOr<T> Function() then) _whenQuiet;
   final Clock _clock;
 
-  /// The stocks the quote board answered for since the last session; none
-  /// remembered without one, and each asked for at every refresh.
+  /// The quote board's answers since the last session; none remembered
+  /// without one, and each late stock asked for at every refresh.
   final BoardAnswers? _answers;
 
   DateTime _today() => _clock.today().asUtcMidnight;
@@ -210,28 +215,35 @@ final class MarketSync {
   /// day lists nor the [days] kept have a close of [session] for, by code:
   /// the second layer. TWSE's list of a day comes out the next morning, so
   /// most evenings this is what has the day's closes of listed stocks.
-  /// Each stock is asked for once a session ([BoardAnswers]); one the board
-  /// could not be reached for is asked again at the next refresh.
+  /// A stock the board answered for is asked for again only as [boardAsks]
+  /// says; one it could not be reached for, at the next refresh.
   Future<Map<String, StockClose>> _boardCloses(
     MarketDataGateway gateway,
     Map<String, _Found> found, {
     required BusinessDate session,
     required Map<String, DateTime> days,
   }) async {
+    final now = _clock.now().value;
     final late = [
       for (final MapEntry(key: code, value: (:close, failed: _))
           in found.entries)
         if (!_isOf(session, close?.asOf, days[code]) &&
-            !(_answers?.has(code, session) ?? false))
+            _mayAsk(_answers?.answerOf(code, session), now))
           code,
     ];
     if (late.isEmpty) return const {};
     try {
       final board = await gateway.boardCloses(late);
-      _answers?.answered([
+      _answers?.answered({
         for (final MapEntry(key: code, value: result) in board.entries)
-          if (!result.unreached) code,
-      ], session);
+          if (!result.unreached)
+            code: (
+              left: _noMoreToAsk(result, session)
+                  ? 0
+                  : (_answers.answerOf(code, session)?.left ?? boardAsks) - 1,
+              at: now,
+            ),
+      }, session);
       return {
         for (final MapEntry(key: code, value: result) in board.entries)
           code: ?result.value,
@@ -241,6 +253,31 @@ final class MarketSync {
       return const {};
     }
   }
+
+  /// How many times a session the board is asked for a stock it has no
+  /// close of that session for, and how long apart at least. Right after
+  /// the close its figures may still be of the day before, or a stock may
+  /// have no last trade yet; a session called off, or a stock not traded
+  /// in it, never has one, and is asked for no further.
+  static const boardAsks = 3;
+  static const boardAskGap = Duration(hours: 1);
+
+  /// Whether the board may be asked at [now] for a stock it gave [last]
+  /// for. The clock may have been set back since: how far apart the two
+  /// are, either way.
+  static bool _mayAsk(BoardAnswer? last, DateTime now) =>
+      last == null ||
+      (last.left > 0 && now.difference(last.at).abs() >= boardAskGap);
+
+  /// Whether [result] leaves nothing to ask the board for after [session]:
+  /// it has that session's close, taken or not, or the stock is none of the
+  /// exchanges'.
+  static bool _noMoreToAsk(
+    MarketResult<StockClose> result,
+    BusinessDate session,
+  ) =>
+      result.state == MarketState.unsupported ||
+      _isOf(session, result.value?.asOf, null);
 
   /// Whether a close of [listed]'s day, or the one [kept], is of [session]
   /// or later: none is missing.

@@ -254,8 +254,34 @@ void main() {
     expect(kept(data, '2330').$3, DateTime.utc(2026, 12, 31));
   });
 
+  test('opened a minute after the close, the board not up to date yet: the '
+      'stocks it has no close of the day for are asked for again an hour '
+      'later, the others not', () async {
+    now = taipei(12, 15, 14, 31);
+    // 6488 is there; 2330 has no last trade (「-」).
+    exchanges.board = (
+      '20261215',
+      const {'2330': ('-', '1000'), '6488': ('404', '400')},
+    );
+    await opened().refreshQuotes(['2330', '6488']);
+    expect(kept(opened(), '6488'), (404, 4, tuesday));
+    expect(kept(opened(), '2330'), (1000, 5, monday));
+    exchanges
+      ..board = ('20261215', const {'2330': ('985', '1000')})
+      ..boardAsked.clear();
+    now = taipei(12, 15, 15, 30);
+    await opened().refreshQuotes(['2330', '6488']);
+    expect(exchanges.boardAsked, isEmpty);
+    now = taipei(12, 15, 15, 31);
+    await opened().refreshQuotes(['2330', '6488']);
+    expect(exchanges.boardAsked, [
+      ['2330'],
+    ]);
+    expect(kept(opened(), '2330'), (985, -15, tuesday));
+  });
+
   test('a session called off (a typhoon): no source has the day, and the '
-      'board is asked once, not at every look', () async {
+      'board is asked three times an hour apart, not at every look', () async {
     now = taipei(12, 15, 15);
     exchanges.board = (
       '20261214',
@@ -266,14 +292,24 @@ void main() {
     expect(exchanges.boardAsked, [
       ['2330', '6488'],
     ]);
-    for (final hour in [16, 19, 23]) {
-      now = taipei(12, 15, hour);
+    // At 15:00, 16:00 and 19:00; at 16:30 too soon, then no more.
+    for (final (hour, minute, asked) in [
+      (15, 59, 1),
+      (16, 0, 2),
+      (16, 30, 2),
+      (19, 0, 3),
+      (21, 0, 3),
+      (23, 0, 3),
+    ]) {
+      now = taipei(12, 15, hour, minute);
       await data.refreshQuotes(['2330', '6488']);
+      expect(exchanges.boardAsked, hasLength(asked), reason: '$hour:$minute');
     }
     // Nor after another start of the app; a stock bought since is.
+    now = taipei(12, 16, 9);
+    exchanges.boardAsked.clear();
     await opened().refreshQuotes(['2330', '6488', '2317']);
     expect(exchanges.boardAsked, [
-      ['2330', '6488'],
       ['2317'],
     ]);
     expect(kept(data, '2330'), (1000, 5, monday));
@@ -305,6 +341,10 @@ void main() {
     final data = opened();
     await data.refreshQuotes(['2330']);
     expect(kept(data, '2330'), (1000, 5, monday));
+    // It did have a close of the day: nothing is asked for again.
+    now = taipei(12, 15, 22);
+    await data.refreshQuotes(['2330']);
+    expect(exchanges.boardAsked, hasLength(1));
   });
 
   /// The book opened on [now] with 1,000 shares of each stock.
