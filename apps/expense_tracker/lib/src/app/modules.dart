@@ -115,6 +115,7 @@ void installModules(Contributions contributions, ModuleHost host) {
         // On the card's own page.
         on: entry.account,
       ),
+      dayHeading: (day, {required today}) => DayHeading(day, among: today),
       billWords: cardBillWords,
       pickDate: pickDate,
       refusalShown: refusalShown,

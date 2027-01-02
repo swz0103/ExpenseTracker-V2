@@ -351,8 +351,8 @@ class CardPage extends StatelessWidget {
     ),
   ];
 
-  /// The entries since the close, and what else the next statement asks
-  /// or takes off: together the figure above.
+  /// The entries since the close under their days, and what else the next
+  /// statement asks or takes off: together the figure above.
   List<Widget> _unbilled(CardSummary card) => [
     const SectionTitle(CardWords.unbilled),
     if (card.unbilled.isEmpty &&
@@ -361,13 +361,16 @@ class CardPage extends StatelessWidget {
         card.overpaid == 0)
       const EmptyState.inline(CardWords.noneSince)
     else ...[
-      for (final (i, e) in card.unbilled.indexed)
-        looks.entryRow(
-          page.book,
-          e,
-          onOpen: nav.showEntry,
-          line: (above: i > 0, below: i < card.unbilled.length - 1),
-        ),
+      for (final (day, list) in card.unbilledByDay) ...[
+        looks.dayHeading(day, today: card.today),
+        for (final (i, e) in list.indexed)
+          looks.entryRow(
+            page.book,
+            e,
+            onOpen: nav.showEntry,
+            line: (above: i > 0, below: i < list.length - 1),
+          ),
+      ],
       if (card.openedWith > 0)
         _setting(CardWords.openedWith, _money(card.openedWith)),
       if (card.instalments != 0)

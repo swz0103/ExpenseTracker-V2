@@ -117,6 +117,31 @@ void main() {
     expect(find.text('還沒有新的刷卡'), findsNothing);
   });
 
+  testWidgets('what is not billed yet stands under the day it was spent, the '
+      "marks of a day's on a line of their own", (tester) async {
+    final cards = FakeCards(
+      entries: [
+        spend('a', DateTime.utc(2026, 10, 21), 500),
+        spend('b', DateTime.utc(2026, 10, 22), 200),
+        spend('c', DateTime.utc(2026, 10, 22), 100),
+      ],
+    );
+    await _show(tester, cards);
+    final down = [
+      for (final text in ['未出帳', '10月22日', 'c', 'b', '10月21日', 'a'])
+        tester.getTopLeft(find.text(text).last).dy,
+    ];
+    expect(down, [...down]..sort());
+    expect(find.text('10月22日'), findsOneWidget);
+    for (final row in [
+      ('c', above: false, below: true),
+      ('b', above: true, below: false),
+      ('a', above: false, below: false),
+    ]) {
+      expect(find.byKey(ValueKey(row)), findsOneWidget, reason: '$row');
+    }
+  });
+
   testWidgets('its buttons open the composer, 對帳, the entries and the form', (
     tester,
   ) async {
