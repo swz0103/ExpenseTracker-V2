@@ -84,6 +84,11 @@ abstract final class InvestWords {
   static const noClose = '尚無收盤價，以成本估算';
   static String closeOn(String day) => '$day 收盤';
 
+  /// The same of an ETF quoted in a foreign currency, and what its price
+  /// typed by hand is.
+  static const foreignClose = '以外幣交易，不抓股價，以成本估算';
+  static const foreignPriceWhy = '輸入換算成台幣的價格，之後不會自動更新';
+
   /// A price typed by hand, and the day it is for (the third layer).
   static String typedOn(String day) => '手動 · $day';
   static const typePrice = '輸入股價';

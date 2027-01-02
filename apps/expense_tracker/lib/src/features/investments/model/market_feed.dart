@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart' show Listenable;
+import 'package:ledger_trade_costs/rules/instruments.dart'
+    show quotedInForeignCurrency;
 
 import '../../../core/platform/sync_job.dart';
 import '../../../core/ledger/ledger.dart';
@@ -63,9 +65,11 @@ final class MarketFeed extends SyncJob
   /// The codes held at the last fetch, so a new one is fetched at once.
   var _asked = <String>{};
 
+  /// The stocks held whose closes are asked for: of an ETF quoted in a
+  /// foreign currency none is, as it would be no NT$.
   Set<String> get _held => {
     for (final h in _holdings.all)
-      if (h.shares > 0) h.code,
+      if (h.shares > 0 && !quotedInForeignCurrency(h.code)) h.code,
   };
 
   /// A change came while a fetch was under way: looked at again once it
@@ -173,7 +177,8 @@ final class MarketFeed extends SyncJob
   ///
   /// Each request names [code] to the exchange (TWSE or TPEx), as their
   /// month and year reports are per stock; the day lists the prices come
-  /// from are one for all.
+  /// from are one for all. None for an ETF quoted in a foreign currency,
+  /// whose line would stand beside an average cost in NT$.
   @override
   Future<PriceLine> history(
     String code,
@@ -181,7 +186,7 @@ final class MarketFeed extends SyncJob
     void Function(PriceLine closes)? onPartial,
   }) async {
     final gateway = _source.gateway;
-    if (gateway == null) return PriceLine.none;
+    if (gateway == null || quotedInForeignCurrency(code)) return PriceLine.none;
     await _known.load();
     final run = PriceHistoryRun(
       gateway,

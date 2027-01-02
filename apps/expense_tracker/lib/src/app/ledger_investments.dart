@@ -165,6 +165,10 @@ final class LedgerInvestments implements InvestmentsBook {
   bool isEtf(String code) => instruments.isEtf(code);
 
   @override
+  bool inForeignCurrency(String code) =>
+      instruments.quotedInForeignCurrency(code);
+
+  @override
   Returns get returns => returnsOf(ledger);
 
   @override

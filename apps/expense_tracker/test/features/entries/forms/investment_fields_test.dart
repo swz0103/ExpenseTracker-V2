@@ -267,6 +267,22 @@ void main() {
     expect(added(count).single.holding, '2603');
   });
 
+  for (final (code, said) in [
+    ('AAPL', '找不到「AAPL」的股價，市值以成本估算'),
+    ('00668k', '「00668K」以外幣交易，不抓股價，市值以成本估算'),
+  ]) {
+    testWidgets('a new stock, $code, whose price is not fetched says why', (
+      tester,
+    ) async {
+      await open(tester, type: EntryType.buy);
+      await go(tester, ['全部標的', Words.add]);
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text(said), findsOneWidget);
+    });
+  }
+
   testWidgets('a sale says how many are held and the last close; a price far '
       'from it is asked about', (tester) async {
     await open(tester, type: EntryType.sell);

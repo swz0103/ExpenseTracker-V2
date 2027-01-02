@@ -109,6 +109,11 @@ abstract final class TradeWords {
   static String close(String price) => '收盤 $price';
   static String farFromClose(String close) => '成交價和收盤 $close 差很多，再看一下';
 
+  /// A new stock whose price is not fetched: none is found under its code,
+  /// or it is an ETF quoted in a foreign currency.
+  static String noPrice(String code) => '找不到「$code」的股價，市值以成本估算';
+  static String foreignPrice(String code) => '「$code」以外幣交易，不抓股價，市值以成本估算';
+
   /// What a company says of a split, a 配股 and a 減資, to work the shares
   /// out from.
   static const splitRate = '1 股變幾股';

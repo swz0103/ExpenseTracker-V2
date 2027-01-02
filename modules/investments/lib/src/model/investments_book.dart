@@ -80,6 +80,10 @@ abstract interface class InvestmentsBook implements TradeReads {
   /// Whether [code] is an ETF, listed apart from the shares.
   bool isEtf(String code);
 
+  /// Whether [code] is quoted in a foreign currency, so that no close of it
+  /// is fetched.
+  bool inForeignCurrency(String code);
+
   /// The returns of the book for its day, kept until the entries, the
   /// market or the day change.
   Returns get returns;

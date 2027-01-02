@@ -61,7 +61,7 @@
     "apps/expense_tracker/lib/src/features/entries/forms/composer_extras.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_fields.dart": 6,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_lend.dart": 4,
-    "apps/expense_tracker/lib/src/features/entries/forms/composer_pickers.dart": 8,
+    "apps/expense_tracker/lib/src/features/entries/forms/composer_pickers.dart": 7,
     "apps/expense_tracker/lib/src/features/entries/forms/composer_state.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/entry_view_card.dart": 2,
     "apps/expense_tracker/lib/src/features/entries/forms/form_rows.dart": 12,

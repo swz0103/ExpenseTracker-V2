@@ -114,6 +114,7 @@ final class FakeInvestments implements InvestmentsBook {
     this.started = const {},
     this.ever = const {},
     this.etfs = const {},
+    this.foreign = const {},
     this.paid = const {},
     this.quotedOn,
     this.typedDays = const {},
@@ -141,6 +142,7 @@ final class FakeInvestments implements InvestmentsBook {
   final Set<String> started;
   final Map<String, Holding> ever;
   final Set<String> etfs;
+  final Set<String> foreign;
 
   /// The dividends received, by (year, month).
   final Map<(int, int), int> paid;
@@ -278,6 +280,9 @@ final class FakeInvestments implements InvestmentsBook {
 
   @override
   bool isEtf(String code) => etfs.contains(code);
+
+  @override
+  bool inForeignCurrency(String code) => foreign.contains(code);
 
   @override
   late final Returns returns = Returns(this, today: today);

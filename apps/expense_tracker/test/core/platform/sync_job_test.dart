@@ -80,7 +80,7 @@ void main() {
     for (final code in ['2330', '0050', '00679B', '6488', '006208']) {
       expect(quotable(code), isTrue, reason: code);
     }
-    for (final code in ['台積電', 'AAPL', '123', '0123']) {
+    for (final code in ['台積電', 'AAPL', '123', '0123', '00668K']) {
       expect(quotable(code), isFalse, reason: code);
     }
   });

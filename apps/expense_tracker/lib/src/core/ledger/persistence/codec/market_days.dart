@@ -4,6 +4,8 @@ import 'package:core/time/calendar_day.dart';
 import 'package:core/fx/dated_figures.dart'
     show DatedFigures, FoundOn, MarketHistory;
 import 'package:domain/investments.dart' show takesFetched;
+import 'package:ledger_trade_costs/rules/instruments.dart'
+    show quotedInForeignCurrency;
 
 import 'row_decoding.dart' show decodeBodies;
 
@@ -99,7 +101,8 @@ DayFigures dayFiguresFrom(Object? json) {
   );
 }
 
-/// The history of the day rows read as [days].
+/// The history of the day rows read as [days], but for the closes of an
+/// ETF quoted in a foreign currency, which are no NT$.
 MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
   final tables = {
     for (final series in MarketSeries.values)
@@ -117,6 +120,9 @@ MarketHistory historyOf(Map<BusinessDate, DayFigures> days) {
     for (final MapEntry(key: series, value: figures) in row.figures.entries) {
       final table = tables[series]!;
       for (final MapEntry(:key, :value) in figures.entries) {
+        if (series == MarketSeries.closes && quotedInForeignCurrency(key)) {
+          continue;
+        }
         (table[key] ??= {})[day] = value;
       }
     }

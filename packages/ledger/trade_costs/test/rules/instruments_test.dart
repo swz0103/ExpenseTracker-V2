@@ -46,6 +46,19 @@ void main() {
     }
   });
 
+  test('an ETF quoted in a foreign currency is told by its last letter', () {
+    // 國泰美國道瓊+U, 國泰20年美債+櫃U; M, S and V for the leveraged, the
+    // inverse and the futures ones.
+    for (final code in ['00668K', '00687c.two', '00631M', '00632S', '00642V']) {
+      expect(quotedInForeignCurrency(code), isTrue, reason: code);
+      expect(isEtf(code), isTrue, reason: code);
+    }
+    // The same funds in NT\$, and a preferred share, 富邦金甲特丙.
+    for (final code in ['00668', '00687B', '00631L', '0050', '2881C']) {
+      expect(quotedInForeignCurrency(code), isFalse, reason: code);
+    }
+  });
+
   test('ETFs of every kind, bond ETFs included, are ETFs', () {
     expect(isEtf('0050'), isTrue);
     expect(isEtf('00679B'), isTrue);

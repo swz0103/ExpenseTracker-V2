@@ -19,8 +19,10 @@ const defaultBrokerDiscount = 6000;
 /// `.TW` or `.TWO` ending.
 String tidyCode(String code) => tidyStockCode(code);
 
-/// Whether the exchanges quote [code], so its closing price can be fetched.
-bool quotable(String code) => isTaiwanSymbol(code);
+/// Whether the exchanges quote [code] in NT$, so its closing price can be
+/// fetched.
+bool quotable(String code) =>
+    isTaiwanSymbol(code) && !quotedInForeignCurrency(code);
 
 /// Suggested charges for the composer, from the ledger's own Taiwan rules
 /// (`TaiwanTradeCharges`, `TaiwanRates`), so what it suggests is what the

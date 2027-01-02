@@ -48,6 +48,7 @@
 
 - 來源怎麼讀、什麼時候重試在 [market](../../infrastructure/market/README.md)；抓來後比對、寫進行情列的是 `MarketSync`（`core/ledger/persistence/market_sync.dart`）。
 - 「最後一個交易日」照 `AppHolidays` 的休市表算，App、手機裡留著的清單（`market_cache_adapter.dart`）與背景工作（`MarketWorker.kt`）用同一個規則：清單是最後一個交易日的就一直用到下次收盤，比較舊的一小時後再下載。
+- 以外幣交易的 ETF（代號第六碼是 C、K、M、S、V，`quotedInForeignCurrency`）不抓收盤價，也沒有走勢圖：價格不是台幣，App 不換算它。以成本估算，可以自己輸入台幣價格。以前抓到的當作沒有。
 - 臺灣銀行的牌價對程式回驗證頁，不繞過它，所以不用。
 - 每次請求帶了什麼、不帶什麼寫在[隱私權政策](../privacy.md#哪些功能會連網送出什麼)。
 
