@@ -1,0 +1,96 @@
+# Temporary: finds the emulator settings under which Android 7 keeps its
+# adb connection (android-versions.yml). Removed once they are known.
+name: Emulator trial
+
+on:
+  pull_request:
+    paths: ['.github/workflows/emulator-trial.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: as now, target: google_apis, cores: 4, ram: 4096, build: '', extra: '' }
+          - { name: two cores, target: google_apis, cores: 2, ram: 2048, build: '', extra: '' }
+          - { name: one core, target: google_apis, cores: 1, ram: 2048, build: '', extra: '' }
+          - { name: plain image, target: default, cores: 4, ram: 4096, build: '', extra: '' }
+          - { name: plain image two cores, target: default, cores: 2, ram: 2048, build: '', extra: '' }
+          - { name: emulator 14472402, target: google_apis, cores: 4, ram: 4096, build: '14472402', extra: '' }
+          - { name: emulator 12414864, target: google_apis, cores: 4, ram: 4096, build: '12414864', extra: '' }
+          - { name: emulator 10696886, target: google_apis, cores: 4, ram: 4096, build: '10696886', extra: '' }
+    env:
+      IMAGE: system-images;android-24;${{ matrix.target }};x86_64
+      TAG: ${{ matrix.target }}
+      CORES: ${{ matrix.cores }}
+      RAM: ${{ matrix.ram }}
+      BUILD: ${{ matrix.build }}
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start it twice and ask it on and on
+        run: |
+          set -uo pipefail
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export PATH="$tools:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager --install "$IMAGE" platform-tools emulator > sdk.log 2>&1 || tail -20 sdk.log
+          if [ -n "$BUILD" ]; then
+            curl -fsSL -o emulator.zip "https://dl.google.com/android/repository/emulator-linux_x64-$BUILD.zip"
+            rm -rf "$ANDROID_HOME/emulator"
+            unzip -q emulator.zip -d "$ANDROID_HOME"
+          fi
+          adb version | head -2
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
+          for run in 1 2; do
+            echo no | avdmanager create avd --force -n t -k "$IMAGE" > /dev/null
+            ini=$(find ~/.android ~/.config -name config.ini -path '*t.avd*' | head -1)
+            { echo "hw.cpu.ncore=$CORES"; echo "hw.ramSize=${RAM}M"; } >> "$ini"
+            "$ANDROID_HOME/emulator/emulator" -avd t -port 5554 -no-window \
+              -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
+              -no-snapshot -show-kernel -logcat '*:I' > "emu$run.log" 2>&1 &
+            start=$SECONDS; booted=; silent=0; lost=; marked=
+            while [ $((SECONDS - start)) -lt 170 ]; do
+              if up=$(timeout 8 adb -s emulator-5554 shell 'getprop sys.boot_completed; cat /proc/uptime' 2> err.log); then
+                if [ -n "$marked" ]; then echo "back at $((SECONDS - start)) s"; marked=; fi
+                silent=0
+                if [ -z "$booted" ] && [ "$(echo "$up" | head -1 | tr -d '\r')" = 1 ]; then
+                  booted=$((SECONDS - start)); echo "booted at $booted s"
+                fi
+              else
+                silent=$((silent + 1))
+                if [ $((SECONDS - start)) -gt 25 ] && [ -z "$marked" ] && [ "$silent" -ge 2 ]; then
+                  marked=1; lost="$lost $((SECONDS - start))"
+                  echo "no answer at $((SECONDS - start)) s: $(tr '\n' ' ' < err.log)"
+                  wc -l "emu$run.log" | sed 's/^/log line now: /'
+                  timeout 10 adb kill-server || true
+                fi
+              fi
+              sleep 2
+            done
+            echo "RESULT run $run: booted=${booted:-never} lost=${lost:-never} ended=${marked:+lost}"
+            adb -s emulator-5554 emu kill > /dev/null 2>&1 || true
+            sleep 5; pkill -9 -f qemu-system || true; sleep 2
+          done
+          for run in 1 2; do
+            echo "::group::What the phone said of adbd, run $run"
+            grep -nE "adbd|sys.usb|init: |lowmemory|Out of memory|oom|WATCHDOG|Watchdog|FATAL|hung|soft lockup|qemu_pipe|goldfish_pipe" "emu$run.log" | tail -120 | cut -c1-240
+            echo "::endgroup::"
+          done
+      # v7.0.2.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: trial ${{ matrix.name }}
+          path: emu*.log
+          retention-days: 3
