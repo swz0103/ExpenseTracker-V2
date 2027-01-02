@@ -23,6 +23,12 @@ enum InstrumentKind {
   /// A Taiwan depositary receipt (台灣存託憑證) or an exchange-traded note
   /// (指數投資證券): neither a share nor an ETF.
   receiptOrNote,
+
+  /// A warrant (認購（售）權證), a bull or bear one included.
+  warrant,
+
+  /// A real estate investment trust (不動產投資信託受益證券, REIT).
+  realEstateTrust,
 }
 
 /// What a trade does with money: a buy pays, a sale and a cash dividend

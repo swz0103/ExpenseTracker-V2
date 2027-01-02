@@ -23,6 +23,8 @@ void main() {
     expect(instrumentKindOf('0050'), InstrumentKind.etf);
     expect(instrumentKindOf('00679b'), InstrumentKind.bondEtf);
     expect(instrumentKindOf('00980d'), InstrumentKind.activeBondEtf);
+    // 國泰20年美債+櫃U, quoted in US dollars.
+    expect(instrumentKindOf('00687C'), InstrumentKind.bondEtf);
     // Leveraged and inverse bond ETFs, active stock ETFs and balanced ones.
     for (final code in ['00680L', '00681R', '00980A', '00980T']) {
       expect(instrumentKindOf(code), InstrumentKind.etf, reason: code);
@@ -42,6 +44,36 @@ void main() {
     // Shares whose codes begin alike: 9110 is a receipt, 9904 is not; 91
     // and 02 alone are no codes of theirs.
     for (final code in ['9904', '9188A', '91', '0200', '912']) {
+      expect(instrumentKindOf(code), InstrumentKind.stock, reason: code);
+    }
+  });
+
+  test('warrants and real estate trusts are neither shares nor ETFs', () {
+    // Of TWSE and of TPEx: calls, puts, those on foreign shares, and bull
+    // and bear ones.
+    for (final code in [
+      '030001',
+      '089999',
+      '03001p.tw',
+      '08999T',
+      '03001F',
+      '03001Q',
+      '03001C',
+      '03001B',
+      '03001X',
+      '03001Y',
+      '700000',
+      '739999',
+      '73001U',
+    ]) {
+      expect(instrumentKindOf(code), InstrumentKind.warrant, reason: code);
+      expect(isEtf(code), isFalse, reason: code);
+    }
+    // 土銀富邦R1.
+    expect(instrumentKindOf('01001T'), InstrumentKind.realEstateTrust);
+    expect(isEtf('01001T'), isFalse);
+    // Shares whose codes begin alike, and codes of none.
+    for (final code in ['7011', '7300', '7300A', '740000', '03001', '01001']) {
       expect(instrumentKindOf(code), InstrumentKind.stock, reason: code);
     }
   });

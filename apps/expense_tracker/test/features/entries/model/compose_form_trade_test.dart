@@ -351,6 +351,7 @@ void main() {
         '00631L',
         '9105',
         '020000',
+        '01001T',
       ]) {
         final form = dividend(code, 30000);
         expect(form.premiumKnown, isFalse, reason: code);

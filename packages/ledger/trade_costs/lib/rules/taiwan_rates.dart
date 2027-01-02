@@ -6,6 +6,15 @@ import '../model/trade_values.dart';
 /// the rates of the trade's or payment's own date, so a change in the law
 /// never changes an older suggestion. Taxes are per ten
 /// thousand of the gross; the premium in basis points.
+///
+/// Sources, retrieved 2027-01-02:
+/// * 證券交易稅條例第 2 條 to 第 2 條之 2, the text of 2025-01-02:
+///   https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340078
+/// * its 第 2 條之 1 as amended, 財政部, 2026-12-22 (cntId
+///   1f51a60c163e4da1962593911ad4405e of https://www.mof.gov.tw)
+/// * warrants: 財政部稅務入口網, question 6209, 2026-06-09, 「千分之1」:
+///   https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/securities-transaction-tax/filing/PQglq6z
+/// * the premium: 健保署「二代健保補充保險費-常見Q&A」, Q1
 final class TaiwanRates {
   const TaiwanRates._({
     required this.from,
@@ -24,8 +33,8 @@ final class TaiwanRates {
   final int dayTradeTax;
 
   /// What the law asks of every security that is neither a share nor a
-  /// right to one (證券交易稅條例第 2 條第 2 款): ETFs, depositary receipts
-  /// and ETNs.
+  /// right to one (證券交易稅條例第 2 條第 2 款): ETFs, depositary receipts,
+  /// ETNs and warrants.
   final int etfTax;
 
   /// Bond ETFs that follow an index are exempt from 2017 through 2036 by

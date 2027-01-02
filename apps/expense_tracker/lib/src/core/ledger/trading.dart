@@ -81,8 +81,8 @@ int saleTax(
 }
 
 /// Whether a sale of [code] the day it was bought pays another tax
-/// ([saleTax]): a company's shares alone; ETFs, receipts and notes pay
-/// theirs either way.
+/// ([saleTax]): a company's shares alone; anything else pays its own
+/// either way.
 bool dayTradeTaxed(String code) =>
     instrumentKindOf(code) == InstrumentKind.stock;
 
