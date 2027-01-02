@@ -195,6 +195,7 @@ void main() {
               got = 0;
             }
           }, onError: (Object _) {});
+          addTearDown(reading.cancel);
         });
         return quick
             .send(

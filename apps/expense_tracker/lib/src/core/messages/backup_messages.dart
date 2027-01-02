@@ -158,6 +158,17 @@ abstract final class BackupWords {
   static String lastAt(String at) => '上次 $at';
   static String daysWithout(String days) => '已經 $days沒備份';
 
+  /// One way of backing up that has not got through: for how many [days],
+  /// not once yet, or noted after the phone's clock.
+  static String wayDaysWithout(String way, String days) =>
+      '$way${daysWithout(days)}';
+  static String wayNone(String way) => '$way$none';
+  static String wayAhead(String way) => '$way：$checkClock';
+
+  /// Why Google Drive got none: the backup carries the photos, which go up
+  /// only on Wi-Fi.
+  static const photosWaiting = '收據照片在等 Wi-Fi';
+
   /// 上次備份's card when the last backup was noted after the phone's
   /// clock: how long ago is not known.
   static const checkClock = '請檢查手機時間';

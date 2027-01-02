@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/messages/backup_messages.dart';
 import 'backup_settings.dart';
+import 'backup_standing.dart';
 import '../../../core/diagnostics/error_log.dart';
 import '../../../core/diagnostics/error_steps.dart';
 import '../../../core/time/app_clock.dart';
@@ -245,6 +247,28 @@ final class PhoneBackup extends ChangeNotifier {
   bool get denied => _denied;
   var _denied = false;
 
+  /// Whether this opening tried by itself yet, as [lateAt] waits for.
+  var _tried = false;
+
+  /// The folder as late at [now] ([LateBackup.of]), and why; null while it
+  /// is not. Not before this opening's own try, which backs up a book
+  /// opened after days away.
+  LateBackup? lateAt(DateTime now) => !on || busy || !_tried
+      ? null
+      : LateBackup.of(
+          BackupWords.folderShort,
+          last: backedUp,
+          now: now,
+          every: BackupRules.phoneEvery(daily: daily),
+          changed: _preferences.phoneRevision != _revision(),
+          failed: denied || problem != null,
+          why: denied
+              ? BackupWords.folderDenied
+              : problem != null
+              ? BackupWords.lastFailed
+              : null,
+        );
+
   /// Asks whether the folder chosen still lets the app write, and notes
   /// it in [denied]: a refusal the background job met shows too.
   Future<void> check() async {
@@ -287,6 +311,7 @@ final class PhoneBackup extends ChangeNotifier {
   /// failure is kept in [problem] rather than thrown.
   Future<bool> backUpIfDue({bool anyway = false}) async {
     if (!on || _busy) return false;
+    _tried = true;
     final due = BackupRules.due(
       backedUp,
       _clock(),

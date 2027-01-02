@@ -7,9 +7,12 @@ import 'package:design/sizes.dart';
 import 'package:design/spacing.dart';
 
 import '../core/messages/backup_messages.dart';
+import '../core/time/app_clock.dart';
 import '../features/backup/model/backup_settings.dart';
+import '../features/backup/model/backup_standing.dart';
 import '../features/backup/model/drive_sync.dart';
 import '../features/backup/model/phone_backup.dart';
+import '../features/backup/ui/backup_hero.dart' show lateTitle;
 import '../features/overview/model/overview_settings.dart';
 import 'platform_services.dart';
 
@@ -18,6 +21,9 @@ import 'platform_services.dart';
 /// cards falling due have, a tap opening 備份與還原 ([onOpen]) and a cross
 /// closing it for good; it goes by itself once either way is on. Not
 /// shown where the app cannot back up (the preview).
+///
+/// Once a way is on, the same row says that it is late ([LateBackup]) and
+/// why. That one has no cross: it goes as soon as a backup gets through.
 class BackupNudge extends StatelessWidget {
   const BackupNudge({
     super.key,
@@ -104,29 +110,56 @@ class BackupNudge extends StatelessWidget {
         phone: phone,
         unread: backup?.privateUnread ?? false,
       )) {
-        return const SizedBox.shrink();
+        final standing = BackupStanding.of(
+          drive: drive,
+          phone: phone,
+          now: AppClock.now(),
+        );
+        if (standing.late.isEmpty) return const SizedBox.shrink();
+        return _board([
+          for (final late in standing.late)
+            _row(
+              ValueKey('late-backup-${late.way}'),
+              title: lateTitle(late),
+              detail: late.why,
+            ),
+        ]);
       }
-      return Padding(
-        padding: const EdgeInsets.only(top: Space.s3),
-        child: QuoteBoard([
-          QuoteRow(
-            key: const ValueKey('backup-nudge'),
-            lead: const SquareIcon(
-              Glyph.safe,
-              SettingsColors.warning,
-              size: IconTile.row,
-            ),
-            title: BackupWords.nudgeTitle,
-            detail: BackupWords.nudgeDetail,
-            onTap: onOpen,
-            trailing: IconButton(
-              tooltip: BackupWords.nudgeClose,
-              icon: const GlyphIcon(Glyph.close, size: 18),
-              onPressed: () => overview.update(backupNudgeClosed: true),
-            ),
+      return _board([
+        _row(
+          const ValueKey('backup-nudge'),
+          title: BackupWords.nudgeTitle,
+          detail: BackupWords.nudgeDetail,
+          trailing: IconButton(
+            tooltip: BackupWords.nudgeClose,
+            icon: const GlyphIcon(Glyph.close, size: 18),
+            onPressed: () => overview.update(backupNudgeClosed: true),
           ),
-        ]),
-      );
+        ),
+      ]);
     },
+  );
+
+  Widget _board(List<Widget> rows) => Padding(
+    padding: const EdgeInsets.only(top: Space.s3),
+    child: QuoteBoard(rows),
+  );
+
+  QuoteRow _row(
+    Key key, {
+    required String title,
+    String? detail,
+    Widget? trailing,
+  }) => QuoteRow(
+    key: key,
+    lead: const SquareIcon(
+      Glyph.safe,
+      SettingsColors.warning,
+      size: IconTile.row,
+    ),
+    title: title,
+    detail: detail,
+    onTap: onOpen,
+    trailing: trailing,
   );
 }
