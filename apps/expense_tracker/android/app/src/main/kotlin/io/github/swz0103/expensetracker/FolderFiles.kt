@@ -2,10 +2,12 @@ package io.github.swz0103.expensetracker
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * Files in a folder the person chose (FolderHandler.kt), through the
@@ -13,21 +15,30 @@ import java.io.InputStream
  * background job (BackupWorker.kt) while it is not.
  */
 internal object FolderFiles {
-    /** How much is copied between two looks at whether the run was stopped (1 MiB). */
-    private const val COPY_BUFFER = 1024 * 1024
-
     /** Whether the lasting permission for [tree] is still held. */
     fun allowed(resolver: ContentResolver, tree: Uri): Boolean =
         resolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
 
-    /** The files directly in [tree]: id, name, last change in ms. */
-    fun list(resolver: ContentResolver, tree: Uri): List<Map<String, Any>> {
+    /**
+     * What a folder says it holds ([list]): each file's id, name and last
+     * change in ms, and whether that is all of it.
+     */
+    class Listing(val files: List<File>, val whole: Boolean)
+
+    data class File(val id: String, val name: String, val modified: Long)
+
+    /**
+     * The files directly in [tree]. A provider that answers nothing at all
+     * is a failure, never an empty folder; one that is still fetching, or
+     * that says something went wrong, is not [Listing.whole]: what it left
+     * out cannot be told from what is not there.
+     */
+    fun list(resolver: ContentResolver, tree: Uri): Listing {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
         )
-        val found = mutableListOf<Map<String, Any>>()
-        resolver.query(
+        val cursor = resolver.query(
             children,
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -37,25 +48,53 @@ internal object FolderFiles {
             null,
             null,
             null,
-        )?.use {
+        ) ?: throw IllegalStateException("The folder cannot be read.")
+        return cursor.use {
+            val found = mutableListOf<File>()
             while (it.moveToNext()) {
-                found.add(
-                    mapOf(
-                        "id" to (it.getString(0) ?: continue),
-                        "name" to (it.getString(1) ?: ""),
-                        "modified" to it.getLong(2),
-                    ),
-                )
+                found.add(File(it.getString(0) ?: continue, it.getString(1) ?: "", it.getLong(2)))
             }
+            val said = it.extras ?: Bundle.EMPTY
+            Listing(
+                found,
+                !said.getBoolean(DocumentsContract.EXTRA_LOADING) &&
+                    said.getString(DocumentsContract.EXTRA_ERROR) == null,
+            )
         }
-        return found
+    }
+
+    /** [tree]'s documents for [FolderCopy]. */
+    private class Documents(private val resolver: ContentResolver, private val tree: Uri) : FolderCopy.Folder<Uri> {
+        override fun create(name: String): Uri = DocumentsContract.createDocument(
+            resolver,
+            DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)),
+            "application/octet-stream",
+            name,
+        ) ?: throw cannot()
+
+        override fun renames(document: Uri): Boolean =
+            resolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use {
+                it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0
+            } ?: false
+
+        override fun output(document: Uri): OutputStream = resolver.openOutputStream(document) ?: throw cannot()
+
+        override fun input(document: Uri): InputStream = resolver.openInputStream(document) ?: throw cannot()
+
+        override fun rename(document: Uri, name: String): Uri =
+            DocumentsContract.renameDocument(resolver, document, name) ?: throw cannot()
+
+        override fun delete(document: Uri) {
+            DocumentsContract.deleteDocument(resolver, document)
+        }
+
+        private fun cannot() = IllegalStateException("The folder cannot be written.")
     }
 
     /**
-     * Copies what [open] opens into [tree] as [name] and waits until it is on the
-     * disk where the folder lets it; the new file's id. A copy
-     * [stopped] on the way ends with [BackgroundWork.Stopped], and the
-     * half copy is taken away.
+     * Copies what [open] opens into [tree] as [name], whole and read back
+     * ([FolderCopy.make]); the new file's id. What copies of this ledger
+     * cut short left there goes first.
      */
     fun write(
         resolver: ContentResolver,
@@ -64,40 +103,25 @@ internal object FolderFiles {
         open: () -> InputStream,
         stopped: () -> Boolean = { false },
     ): String {
-        val folder = DocumentsContract.buildDocumentUriUsingTree(
-            tree,
-            DocumentsContract.getTreeDocumentId(tree),
-        )
-        val made = DocumentsContract.createDocument(
-            resolver,
-            folder,
-            "application/octet-stream",
-            name,
-        ) ?: throw IllegalStateException("The folder cannot be written.")
         try {
-            val output = resolver.openOutputStream(made)
-                ?: throw IllegalStateException("The folder cannot be written.")
-            output.use { out ->
-                open().use { input ->
-                    val buffer = ByteArray(COPY_BUFFER)
-                    while (true) {
-                        if (stopped()) throw BackgroundWork.Stopped()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        out.write(buffer, 0, read)
-                    }
-                }
-                out.flush()
-                // A folder on the phone's own storage hands a file's own
-                // stream: on the disk before it is told written. Another
-                // (a cloud folder's) keeps its own copy and says when.
-                (out as? FileOutputStream)?.fd?.sync()
-            }
+            val now = System.currentTimeMillis()
+            list(resolver, tree).files
+                .filter { FolderCopy.left(it.name, it.modified, name, now) }
+                .forEach { delete(resolver, tree, it.id) }
         } catch (e: Exception) {
-            // Half a backup is worse than none.
-            throw withCleanup(e) { DocumentsContract.deleteDocument(resolver, made) }
+            // Tried again at the next copy.
         }
-        return DocumentsContract.getDocumentId(made)
+        return DocumentsContract.getDocumentId(FolderCopy(Documents(resolver, tree)).make(name, open, stopped))
+    }
+
+    /**
+     * Waits until what [out] took is on the disk, where the folder lets
+     * it: one on the phone's own storage hands a file's own stream.
+     * Another (a cloud folder's) keeps its own copy and says when.
+     */
+    fun settle(out: OutputStream) {
+        out.flush()
+        (out as? FileOutputStream)?.fd?.sync()
     }
 
     /**
@@ -118,11 +142,17 @@ internal object FolderFiles {
      * The first bytes of the file [id] in [tree], at most [bytes] of them:
      * enough to read a backup's header without copying the whole file.
      */
-    fun head(resolver: ContentResolver, tree: Uri, id: String, bytes: Int): ByteArray {
-        val document = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-        val input = resolver.openInputStream(document)
+    fun head(resolver: ContentResolver, tree: Uri, id: String, bytes: Int): ByteArray =
+        opened(resolver, tree, id) { readUpTo(it, bytes) }
+
+    /** Whether the backup [id] in [tree] is there to its end ([BackupFrames.whole]). */
+    fun whole(resolver: ContentResolver, tree: Uri, id: String): Boolean =
+        opened(resolver, tree, id, BackupFrames::whole)
+
+    private fun <T> opened(resolver: ContentResolver, tree: Uri, id: String, read: (InputStream) -> T): T {
+        val input = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))
             ?: throw IllegalStateException("The file cannot be read.")
-        return input.use { readUpTo(it, bytes) }
+        return input.use(read)
     }
 
     /** The most read at a time by [readUpTo] (64 KiB). */

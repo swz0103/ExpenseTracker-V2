@@ -201,18 +201,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             if (BackupPlan.due(now, at, made, revision, every)) {
                 stopIfAsked()
                 try {
-                    val marks = toFolder(
-                        openFolder(phone.getString("folder")),
-                        // The folder always takes the photos.
-                        copy(withPhotos = true),
-                        plan,
-                        revision to lineage,
-                        folderId,
-                        keptOf(delivered.optJSONObject(MARKS)),
-                    )
-                    delivered.put(MARKS, jsonOf(marks))
+                    val tree = openFolder(phone.getString("folder"))
+                    val mark = revision to lineage
+                    // The folder always takes the photos.
+                    val written = toFolder(tree, copy(withPhotos = true), plan, mark)
                     delivered.put("phone", entry(now, revision, ledger).put("folder", folderId))
                     problems.remove("phone")
+                    tidy(tree, written, mark, plan, folderId, keptOf(delivered.optJSONObject(MARKS)))
+                        ?.let { delivered.put(MARKS, jsonOf(it)) }
                 } catch (e: Exception) {
                     passOn(e)
                     phoneHas = false
@@ -304,42 +300,68 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
     }
 
     /**
-     * Writes the backup of [mark], its revision and lineage, into the
-     * folder of [folderId], reads it back as that one, and keeps
-     * those of this ledger the plan keeps, told apart by the
-     * lineage and revision each holds: those [kept] holds
-     * of the files unchanged since, the others read ([FolderMarks.prune]).
-     * Returns what to keep of them for the next run.
+     * Writes the backup of [mark], its revision and lineage, into [tree]
+     * and reads it back as that one ([BackupPlan.readBack]); the new
+     * file's id.
      */
     private fun toFolder(
         tree: Uri,
         backup: BackupParcel,
         plan: BackupPlan.Handed,
         mark: Pair<Int, String?>,
-        folderId: String,
-        kept: FolderMarks.Kept?,
-    ): FolderMarks.Kept {
+    ): String {
         val resolver = applicationContext.contentResolver
         if (!FolderFiles.allowed(resolver, tree)) throw BackupPlan.FolderDenied()
         val written = FolderFiles.write(resolver, tree, plan.phoneName, backup::open) { isStopped }
-        return FolderMarks.prune(
+        BackupPlan.readBack(
             written,
             mark,
-            plan,
-            folderId,
-            kept,
-            listed = {
-                FolderFiles.list(resolver, tree).map {
-                    BackupPlan.FolderBackup(it["id"] as String, it["name"] as String, null, it["modified"] as Long)
-                }
-            },
-            markOf = { markOf(resolver, tree, it, plan.readable) },
+            { markOf(resolver, tree, it, plan.readable) },
         ) { FolderFiles.delete(resolver, tree, it) }
+        return written
+    }
+
+    /**
+     * Keeps of this ledger's backups in the folder of [folderId] those the
+     * plan keeps, now that [written] is there, told apart by the lineage
+     * and revision each holds: those [kept] holds of the files unchanged
+     * since, the others read ([FolderMarks.prune]). Returns what to keep
+     * of them for the next run. The backup is there whatever comes of
+     * this: a failure is left to the next one (null).
+     */
+    private fun tidy(
+        tree: Uri,
+        written: String,
+        mark: Pair<Int, String?>,
+        plan: BackupPlan.Handed,
+        folderId: String,
+        kept: FolderMarks.Kept?,
+    ): FolderMarks.Kept? {
+        val resolver = applicationContext.contentResolver
+        return try {
+            FolderMarks.prune(
+                written,
+                mark,
+                plan,
+                folderId,
+                kept,
+                listed = {
+                    val listing = FolderFiles.list(resolver, tree)
+                    val files = listing.files.map { BackupPlan.FolderBackup(it.id, it.name, null, it.modified) }
+                    FolderMarks.Listed(files, listing.whole)
+                },
+                markOf = { markOf(resolver, tree, it, plan.readable) },
+            ) { FolderFiles.delete(resolver, tree, it) }
+        } catch (e: Exception) {
+            passOn(e)
+            Log.w(TAG, "older copies were not let go: ${BackupPlan.problemOf(e)}")
+            null
+        }
     }
 
     /** The headers [FolderMarks] kept, as delivered.json holds them; null for none, or any damage. */
     private fun keptOf(json: JSONObject?): FolderMarks.Kept? = try {
-        json?.let {
+        json?.takeIf { it.optBoolean(WHOLE) }?.let {
             val files = it.getJSONObject("files")
             FolderMarks.Kept(
                 it.getString("folder"),
@@ -371,6 +393,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
             )
         }
         return JSONObject()
+            .put(WHOLE, true)
             .put("folder", kept.folder)
             .put("readable", JSONArray(kept.readable.sorted()))
             .put("files", files)
@@ -378,15 +401,16 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     /**
      * The revision and lineage the header of the folder's file [id] names,
-     * of a version in [readable]; null when it is not read (the lineage
-     * null for one written before backups carried it).
+     * of a version in [readable]; null when it is not read, or when the
+     * file is not there to its end (the lineage null for one written
+     * before backups carried it).
      */
     private fun markOf(resolver: ContentResolver, tree: Uri, id: String, readable: Set<Int>): Pair<Int, String?>? = try {
         val start = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START)
         BackupPlan.headerLength(start)?.let {
             val leading = FolderFiles.head(resolver, tree, id, BackupPlan.HEAD_START + it)
             BackupPlan.markIn(leading, readable)
-        }
+        }?.takeIf { FolderFiles.whole(resolver, tree, id) }
     } catch (e: Exception) {
         // Unread: never let go for it.
         null
@@ -412,6 +436,12 @@ class BackupWorker(context: Context, params: WorkerParameters) : Worker(context,
 
         /** Where delivered.json keeps the folder's headers read ([FolderMarks]); the app reads past it. */
         private const val MARKS = "marks"
+
+        /**
+         * What [MARKS] says of itself: each file in it was there to its
+         * end. Without it, as an older app wrote them, all are read again.
+         */
+        private const val WHOLE = "whole"
 
         /** What delivered.json keeps a problem of the run itself under, no one place's (`DeliveryPlace.run`). */
         private const val RUN = "run"

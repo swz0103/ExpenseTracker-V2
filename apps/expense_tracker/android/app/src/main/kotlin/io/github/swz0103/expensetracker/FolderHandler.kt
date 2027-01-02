@@ -98,7 +98,15 @@ class FolderHandler(private val activity: FragmentActivity) : ChannelHandler {
             }
             "listFolder" ->
                 if (tree == null) result.error("bad-arguments", "uri is required", null)
-                else background(result) { FolderFiles.list(activity.contentResolver, tree) }
+                else background(result) {
+                    val listing = FolderFiles.list(activity.contentResolver, tree)
+                    mapOf(
+                        "whole" to listing.whole,
+                        "files" to listing.files.map {
+                            mapOf("id" to it.id, "name" to it.name, "modified" to it.modified)
+                        },
+                    )
+                }
             "writeToFolder" -> {
                 val path = call.argument<String>("path")
                 val name = call.argument<String>("name")
@@ -119,6 +127,14 @@ class FolderHandler(private val activity: FragmentActivity) : ChannelHandler {
                     result.error("bad-arguments", "uri, id and bytes are required", null)
                 } else {
                     background(result) { FolderFiles.head(activity.contentResolver, tree, id, bytes) }
+                }
+            }
+            "folderBackupWhole" -> {
+                val id = call.argument<String>("id")
+                if (tree == null || id == null) {
+                    result.error("bad-arguments", "uri and id are required", null)
+                } else {
+                    background(result) { FolderFiles.whole(activity.contentResolver, tree, id) }
                 }
             }
             "deleteInFolder" -> {

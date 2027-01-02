@@ -34,6 +34,10 @@ final class FolderDenied implements AppFault {
 /// A file in the chosen folder.
 typedef FolderFile = ({String id, String name, DateTime modified});
 
+/// What the chosen folder says it holds, and whether that is all of it
+/// (`whole`): one still fetching its list leaves files out.
+typedef FolderListing = ({List<FolderFile> files, bool whole});
+
 /// How a backup's key epoch is read from its first bytes: how many to
 /// read first (`start`), how many of them hold the header (`extent`, from
 /// those first ones), and the epoch they name (`epochIn`); the last two
@@ -160,17 +164,24 @@ abstract interface class FolderPort {
 
   /// Gives the permission for [uri] back.
   Future<void> forget(String uri);
-  Future<List<FolderFile>> list(String uri);
 
-  /// Copies [file] into [uri] as [name]: the new file's id, which the
+  /// The files in [uri]; it throws when the folder does not answer.
+  Future<FolderListing> list(String uri);
+
+  /// Copies [file] into [uri] as [name], under another name until all of
+  /// it is there and read back the same: the new file's id, which the
   /// folder may name apart when [name] is taken (`name (1)`); null when
-  /// it does not tell.
+  /// it does not tell. It throws when the copy is not whole.
   Future<String?> write(String uri, File file, String name);
   Future<void> delete(String uri, String id);
 
   /// The first bytes of file [id], at most [bytes] of them: enough to
   /// read a backup's header without copying the whole file.
   Future<List<int>> head(String uri, String id, int bytes);
+
+  /// Whether the backup [id] is there to its end, told without its keys:
+  /// not one a write cut short left.
+  Future<bool> whole(String uri, String id);
 }
 
 /// Backups to a folder on the phone, such as one in Documents that the
@@ -313,15 +324,12 @@ final class PhoneBackup extends ChangeNotifier {
             mark;
         id = await _folder.write(uri, file, name);
       });
-      final ours = await _ours(uri);
       // Found by the id the folder gave it, not by its name: a second
       // backup in one minute is named apart. A folder that
       // gives no id (none on Android) has it found by its name, and a
       // copy found so that does not read back is not taken away: it may
       // be an older backup of that name.
-      final written = ours
-          .where((f) => id == null ? f.name == name : f.id == id)
-          .firstOrNull;
+      final written = id ?? await _named(uri, name);
       if (written == null || !await _readsBack(uri, written, mark)) {
         // Taken away: tried again, it never leaves copy after copy.
         await _dropUnread(uri, id);
@@ -329,7 +337,7 @@ final class PhoneBackup extends ChangeNotifier {
       }
       _preferences.phoneBackup(at, mark.revision);
       _problem = null;
-      await _prune(uri, ours, written.id, mark);
+      await _prune(uri, written, mark);
     } finally {
       _busy = false;
       notifyListeners();
@@ -352,7 +360,7 @@ final class PhoneBackup extends ChangeNotifier {
     if (uri == null) return const [];
     final then = nameAt(at);
     return [
-      for (final file in await _ours(uri))
+      for (final file in _oursOf(await _folder.list(uri)))
         if (switch (await _epochOf(uri, file, head)) {
           final sealed? => sealedBefore(sealed, epoch),
           null =>
@@ -368,7 +376,7 @@ final class PhoneBackup extends ChangeNotifier {
   /// The key epoch [file]'s header names; null when it cannot be read.
   Future<int?> _epochOf(String uri, FolderFile file, BackupHead head) async {
     try {
-      return head.epochIn(await _headOf(uri, file, head.start, head.extent));
+      return head.epochIn(await _headOf(uri, file.id, head.start, head.extent));
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.oldKeyBackups, error, stack);
       return null;
@@ -382,22 +390,26 @@ final class PhoneBackup extends ChangeNotifier {
     await _folder.delete(uri, id);
   }
 
-  /// This ledger's backups in the folder, newest first.
-  Future<List<FolderFile>> _ours(String uri) async => [
-    for (final file in await _folder.list(uri))
+  /// The id of the file [name] in the folder; null when it is not there.
+  Future<String?> _named(String uri, String name) async =>
+      (await _folder.list(uri)).files
+          .where((f) => f.name == name)
+          .firstOrNull
+          ?.id;
+
+  /// This ledger's backups in [listing], newest first.
+  List<FolderFile> _oursOf(FolderListing listing) => [
+    for (final file in listing.files)
       if (file.name.startsWith(BackupRules.phonePrefix(_mark)) &&
           file.name.endsWith(BackupRules.suffix))
         file,
   ]..sort((a, b) => b.name.compareTo(a.name));
 
   /// Whether the backup just [written] reads back as the one of [mark]:
-  /// its revision, of its lineage; without [_facts], it is taken
-  /// as written.
-  Future<bool> _readsBack(
-    String uri,
-    FolderFile written,
-    BackupMark mark,
-  ) async => _facts == null || await _markOf(uri, written) == mark;
+  /// its revision, of its lineage, there to its end; without [_facts], it
+  /// is taken as written.
+  Future<bool> _readsBack(String uri, String written, BackupMark mark) async =>
+      _facts == null || await _markOf(uri, written) == mark;
 
   /// Takes away the copy [id] that did not read back; one that cannot be
   /// taken away is logged, the backup still said not to have worked.
@@ -410,21 +422,26 @@ final class PhoneBackup extends ChangeNotifier {
     }
   }
 
-  /// [file]'s leading bytes that hold its header, two asks of the folder
-  /// ([headerBytes]).
+  /// The leading bytes of the file [id] that hold its header, two asks of
+  /// the folder ([headerBytes]).
   Future<List<int>> _headOf(
     String uri,
-    FolderFile file,
+    String id,
     int start,
     int Function(List<int> first) extent,
-  ) => headerBytes(start, extent, (bytes) => _folder.head(uri, file.id, bytes));
+  ) => headerBytes(start, extent, (bytes) => _folder.head(uri, id, bytes));
 
-  /// What [file]'s header says; null when it cannot be read.
-  Future<BackupMark?> _markOf(String uri, FolderFile file) async {
+  /// What the header of the file [id] says; null when it cannot be read,
+  /// or when the file is not there to its end: half a backup, whatever
+  /// its header says, is never one of those kept in place of a whole one.
+  Future<BackupMark?> _markOf(String uri, String id) async {
     final facts = _facts;
     if (facts == null) return null;
     try {
-      return facts.markIn(await _headOf(uri, file, facts.start, facts.extent));
+      final mark = facts.markIn(
+        await _headOf(uri, id, facts.start, facts.extent),
+      );
+      return await _folder.whole(uri, id) ? mark : null;
     } on Object catch (error, stack) {
       ErrorLog.instance.record(ErrorSteps.phoneBackup, error, stack);
       return null;
@@ -436,29 +453,40 @@ final class PhoneBackup extends ChangeNotifier {
   DateTime _takenAt(FolderFile file) =>
       AppFiles.backupTimeIn(file.name) ?? file.modified;
 
-  /// Deletes this ledger's backups, [ours], beyond those kept
+  /// Deletes this ledger's backups in the folder beyond those kept
   /// ([BackupKeeping]), never the one just written, [written], of
   /// [mark]; other files in the folder, another ledger's backups among
-  /// them, are never touched.
-  Future<void> _prune(
-    String uri,
-    List<FolderFile> ours,
-    String written,
-    BackupMark mark,
-  ) async {
-    final seen = <KeptBackup<FolderFile>>[];
-    for (final file in ours) {
-      final read = file.id == written ? mark : await _markOf(uri, file);
-      seen.add((
-        item: file,
-        revision: read?.revision,
-        at: _takenAt(file),
-        lineage: read?.lineage,
-      ));
+  /// them, are never touched. None goes while the folder does not list
+  /// all it holds, the one written among it. The backup is there
+  /// whatever comes of this: what cannot be read or taken away is logged
+  /// and tried again after the next one.
+  Future<void> _prune(String uri, String written, BackupMark mark) async {
+    final List<FolderFile> gone;
+    try {
+      final listing = await _folder.list(uri);
+      final ours = _oursOf(listing);
+      if (!listing.whole || !ours.any((f) => f.id == written)) return;
+      final seen = <KeptBackup<FolderFile>>[];
+      for (final file in ours) {
+        final read = file.id == written ? mark : await _markOf(uri, file.id);
+        seen.add((
+          item: file,
+          revision: read?.revision,
+          at: _takenAt(file),
+          lineage: read?.lineage,
+        ));
+      }
+      gone = BackupKeeping.beyond(seen, kept: (file) => file.id == written);
+    } on Object catch (error, stack) {
+      ErrorLog.instance.record(ErrorSteps.phoneTrim, error, stack);
+      return;
     }
-    final gone = BackupKeeping.beyond(seen, kept: (file) => file.id == written);
     for (final old in gone) {
-      await _folder.delete(uri, old.id);
+      try {
+        await _folder.delete(uri, old.id);
+      } on Object catch (error, stack) {
+        ErrorLog.instance.record(ErrorSteps.phoneTrim, error, stack);
+      }
     }
   }
 }

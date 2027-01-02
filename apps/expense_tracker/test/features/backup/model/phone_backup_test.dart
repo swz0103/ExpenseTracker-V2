@@ -208,6 +208,92 @@ void main() {
     expect(folder.files.keys.toSet(), before);
   });
 
+  test('half a backup left by a write cut short is none of those kept: '
+      'the whole ones of its days stay', () async {
+    final phone = backup(reads: true);
+    phone.setDaily(true);
+    await phone.choose();
+    final whole = phone.nameAt(now);
+    // The same evening a later one, of which only the start came.
+    now = now.add(const Duration(hours: 9));
+    final half = phone.nameAt(now);
+    folder
+      ..files[half] = 'backup 2 one'
+      ..halves.add(half);
+    now = now.add(const Duration(hours: 15));
+    revision = 3;
+    expect(await phone.backUpIfDue(), isTrue);
+    expect(folder.files.keys, containsAll([whole, half, phone.nameAt(now)]));
+  });
+
+  test('a folder that keeps only part of what it was given is said, and '
+      'lets none go', () async {
+    final phone = backup(reads: true);
+    await phone.choose();
+    final noted = phone.backedUp;
+    final before = {...folder.files.keys};
+    folder.halved = true;
+    now = now.add(const Duration(days: 8));
+    revision++;
+    expect(await phone.backUpIfDue(), isFalse);
+    expect(phone.problem, contains('FolderCopyUnread'));
+    expect(phone.backedUp, noted);
+    expect(folder.files.keys.toSet(), before);
+  });
+
+  group('once the new backup is there', () {
+    /// A folder with 40 daily backups, and the next one due.
+    Future<PhoneBackup> forty() async {
+      final phone = backup(reads: true);
+      phone.setDaily(true);
+      await phone.choose();
+      for (var day = 1; day < 40; day++) {
+        now = now.add(const Duration(days: 1));
+        revision++;
+        folder.files[phone.nameAt(now)] = 'backup $revision one';
+      }
+      expect(folder.files, hasLength(40));
+      now = now.add(const Duration(days: 1));
+      revision++;
+      return phone;
+    }
+
+    void stands(PhoneBackup phone) {
+      expect(phone.problem, isNull);
+      expect(phone.backedUp, now);
+      expect(preferences.phoneRevision, revision);
+      expect(folder.files.keys, contains(phone.nameAt(now)));
+    }
+
+    test('a folder that does not list its files lets none go, and the '
+        'backup stands', () async {
+      final phone = await forty();
+      folder.unlisted = true;
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files, hasLength(41));
+    });
+
+    test('nor does one that says its list is not all of it', () async {
+      final phone = await forty();
+      folder.leftOut.add('記帳本-ledger-20261027-0900.etbk');
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files, hasLength(41));
+    });
+
+    test('an older one that cannot be taken away holds back neither the '
+        'others nor the backup', () async {
+      final phone = await forty();
+      const stuck = '記帳本-ledger-20261101-0900.etbk';
+      folder.stuck.add(stuck);
+      expect(await phone.backUpIfDue(), isTrue);
+      stands(phone);
+      expect(folder.files.keys, contains(stuck));
+      expect(folder.files.length, lessThan(20));
+    });
+  });
+
   test('a change kept while the backup is written is noted as '
       'the revision the backup holds, not said to be unread', () async {
     final phone = PhoneBackup(

@@ -344,11 +344,15 @@ internal object BackupPlan {
     fun markIn(leading: ByteArray, readable: Set<Int>): Pair<Int, String?>? {
         val header = headerIn(leading) ?: return null
         if (Regex("\"format\":\"([^\"]*)\"").find(header)?.groupValues?.get(1) != FORMAT) return null
-        val version = Regex("\"version\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull()
-        if (version !in readable) return null
+        if (versionIn(header) !in readable) return null
         val revision = Regex("\"revision\":(\\d+)").find(header)?.groupValues?.get(1)?.toIntOrNull() ?: return null
         return revision to lineageIn(leading)
     }
+
+    /** The version the header's text [header] names; null when it names none. */
+    fun versionIn(header: String): Int? = VERSION.find(header)?.groupValues?.get(1)?.toIntOrNull()
+
+    private val VERSION = Regex("\"version\":(\\d+)")
 
     /** What a backup's header names as its format (`BackupHeader.format`). */
     private const val FORMAT = "ExpenseTracker-backup"

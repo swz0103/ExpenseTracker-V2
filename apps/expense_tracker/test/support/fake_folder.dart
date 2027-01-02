@@ -36,10 +36,40 @@ final class FakeFolder implements FolderPort {
   Future<void> forget(String uri) async => allowedNow = false;
 
   @override
-  Future<List<FolderFile>> list(String uri) async => [
-    for (final name in files.keys)
-      (id: name, name: name, modified: modifiedAt[name] ?? DateTime(2026)),
-  ];
+  Future<FolderListing> list(String uri) async {
+    if (unlisted) throw StateError('the folder does not answer');
+    return (
+      files: [
+        for (final name in files.keys)
+          if (!leftOut.contains(name))
+            (
+              id: name,
+              name: name,
+              modified: modifiedAt[name] ?? DateTime(2026),
+            ),
+      ],
+      whole: leftOut.isEmpty,
+    );
+  }
+
+  /// [list] throws, as a folder whose provider does not answer.
+  var unlisted = false;
+
+  /// Files [list] leaves out, saying that is not all of them.
+  final leftOut = <String>{};
+
+  /// Files of which only the start is there, as a write the system cut
+  /// short leaves them: the header reads, [whole] says no.
+  final halves = <String>{};
+
+  @override
+  Future<bool> whole(String uri, String id) async => !halves.contains(id);
+
+  /// Every file written from now on is one of [halves].
+  var halved = false;
+
+  /// Files [delete] cannot take away.
+  final stuck = <String>{};
 
   /// A file written under a name already there is kept beside it, named
   /// apart as Android's folders do (`name (1).etbk`); otherwise it is
@@ -59,11 +89,14 @@ final class FakeFolder implements FolderPort {
     bytes[id] = file.readAsBytesSync();
     if (garbles) bytes[id]!.last ^= 1;
     files[id] = utf8.decode(bytes[id]!, allowMalformed: true);
+    if (halved) halves.add(id);
     return tellsId ? id : null;
   }
 
   @override
   Future<void> delete(String uri, String id) async {
+    if (stuck.contains(id)) throw StateError('cannot be deleted');
+    halves.remove(id);
     files.remove(id);
     bytes.remove(id);
   }
