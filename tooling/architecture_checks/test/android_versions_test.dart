@@ -53,7 +53,18 @@ void main() {
           '"$apks/before.apk" "$apks/now.apk" $app',
       'adb uninstall $app',
     ]);
-    expect(lines.last, contains(':app:connectedSideloadDebugAndroidTest'));
+    expect(
+      lines.last,
+      'bash .github/scripts/device-tests.sh '
+      '"$apks/device.apk" "$apks/device-tests.apk" $app',
+    );
+    // Gradle would stream them: it builds them, no more.
+    final runs = [
+      for (final step in phone['steps'] as YamlList)
+        '${(step as YamlMap)['run'] ?? ''}',
+    ].join();
+    expect(runs, contains(':app:assembleSideloadDebugAndroidTest'));
+    expect('$runs${script()}', isNot(contains(':app:connected')));
   });
 
   test('the version before and this one are signed alike once both are '
@@ -252,6 +263,7 @@ done
         'RUNNER_TEMP': temp.path,
         'PAUSE': '0',
         'TRIES': '2',
+        'PATIENCE': '1',
       },
     );
 
@@ -308,6 +320,98 @@ done
       File(p.join(temp.path, 'now.refused')).createSync();
       refused('The new version could not be installed over the one before.');
     });
+
+    test('a phone that never answers an install fails, and is said to', () {
+      keeps('before');
+      keeps('now');
+      File(p.join(temp.path, 'now.hangs')).createSync();
+      refused('The new version could not be installed over the one before.');
+    }, timeout: const Timeout(Duration(seconds: 20)));
+  });
+
+  // `am instrument` ends well whatever the tests did.
+  group('the device tests', () {
+    late Directory temp;
+    setUp(() => temp = Directory.systemTemp.createTempSync('device_tests'));
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    /// The script's run on a phone that answers `am instrument` with
+    /// [tests] and an install with [install].
+    ProcessResult run(String tests, {String install = 'echo Success'}) {
+      _tool(temp, 'adb', '''
+echo "\$*" >> "${p.join(temp.path, 'asked')}"
+case "\$1" in
+  install) $install ;;
+  shell) $tests ;;
+esac
+''');
+      return Process.runSync(
+        'bash',
+        [
+          p.join(root, '.github', 'scripts', 'device-tests.sh'),
+          'app.apk',
+          'tests.apk',
+          'an.app.dev',
+        ],
+        environment: {..._path(temp), 'PATIENCE': '1', 'RUN': '1'},
+      );
+    }
+
+    test('pass when the phone ran some and all of them did', () {
+      final passed = run(r"printf 'Time: 2.5\n\nOK (35 tests)\n'");
+      expect(passed.exitCode, 0, reason: '${passed.stdout}');
+      expect(File(p.join(temp.path, 'asked')).readAsLinesSync(), [
+        'install --no-streaming -r -t app.apk',
+        'install --no-streaming -r -t -g tests.apk',
+        'shell am instrument -w '
+            'an.app.dev.test/androidx.test.runner.AndroidJUnitRunner',
+      ]);
+      expect(run("echo 'OK (1 test)'").exitCode, 0);
+    });
+
+    test('fail, with what the phone said, when one did not, none ran, the '
+        'app stopped or they never end', () {
+      for (final said in [
+        'There was 1 failure: FAILURES!!! Tests run: 35,  Failures: 1',
+        'OK (0 tests)',
+        'INSTRUMENTATION_RESULT: shortMsg=Process crashed.',
+        '',
+      ]) {
+        final failed = run("echo '$said'");
+        expect(failed.exitCode, isNot(0), reason: said);
+        expect(failed.stdout, contains(said));
+        expect(failed.stdout, contains('::error::The device tests did not'));
+      }
+      expect(run("echo 'OK (35 tests)'; sleep 20").exitCode, isNot(0));
+    }, timeout: const Timeout(Duration(seconds: 15)));
+
+    test('fail when the phone does not take them, or never answers', () {
+      for (final install in ['exit 1', 'sleep 20']) {
+        final failed = run("echo 'OK (35 tests)'", install: install);
+        expect(failed.exitCode, isNot(0));
+        expect(failed.stdout, contains('could not be installed'));
+      }
+    }, timeout: const Timeout(Duration(seconds: 15)));
+  });
+
+  // Android 7 now and then never answers one that is streamed to it.
+  test('no script streams an app to the phone, nor waits for ever', () {
+    final scripts = Directory(p.join(root, '.github', 'scripts'))
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.sh'));
+    final installs = [
+      for (final script in scripts)
+        for (final line in script.readAsLinesSync())
+          if (line.contains('adb install')) line.trim(),
+    ];
+    expect(installs, hasLength(4));
+    expect(
+      installs,
+      everyElement(
+        startsWith(r'timeout "${PATIENCE:-180}" adb install --no-streaming '),
+      ),
+    );
   });
 }
 
@@ -327,7 +431,7 @@ void _tool(Directory temp, String name, String script) {
 /// is the folder the app keeps its copy in. Opening the app keeps
 /// `<apk>.keeps` there when the app has one and the folder is empty;
 /// `<apk>.stops` is an app that stops as it opens, `<apk>.refused` an APK
-/// the phone does not take.
+/// the phone does not take, `<apk>.hangs` one it never answers for.
 const _fakeAdb = r'''
 cloud="$PHONE/cloud"
 apk="$(cat "$PHONE/installed" 2> /dev/null)"
@@ -338,6 +442,7 @@ case "$command" in
   install)
     new="$(cat "${@: -1}")"
     [ -e "$PHONE/$new.refused" ] && exit 1
+    [ -e "$PHONE/$new.hangs" ] && sleep 30
     echo "$new" > "$PHONE/installed"
     ;;
   exec-out) cat "$cloud"/* ;;

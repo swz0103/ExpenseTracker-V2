@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Prints which Android device tests failed and why, from the results Gradle
 wrote below the app's folder $1: Gradle itself says only that one failed and
-names a report left on the runner. Used by emulator.yml and
-android-versions.yml."""
+names a report left on the runner. Used by emulator.yml."""
 
 import pathlib
 import sys

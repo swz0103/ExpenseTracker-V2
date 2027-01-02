@@ -24,7 +24,7 @@ on:
       - '.github/workflows/android-versions.yml'
       - '.github/actions/sqlite3-prebuilt/**'
       - '.github/actions/gradle-retries/**'
-      - '.github/scripts/failed_device_tests.py'
+      - '.github/scripts/device-tests.sh'
       - '.github/scripts/launch-check.sh'
       - '.github/scripts/sign-alike.sh'
       - '.github/scripts/update-check.sh'
@@ -126,7 +126,7 @@ jobs:
     name: Android API ${{ matrix.api }}
     needs: apks
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       # What fails on one version says nothing of the other.
       fail-fast: false
@@ -162,7 +162,7 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}'
           # Writes ./gradlew and local.properties, which a build of the app
-          # makes: nothing is built here before the device tests ask for them.
+          # makes: nothing is built here before the device tests are.
           flutter build apk --config-only
       # emulator.yml's Gradle downloads, read and never written; v6.1.0.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -180,6 +180,15 @@ jobs:
         with:
           name: versions-apks
           path: ${{ runner.temp }}/apks
+      - name: Build the device tests
+        working-directory: apps/expense_tracker/android
+        run: |
+          ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true \
+            :app:assembleSideloadDebug :app:assembleSideloadDebugAndroidTest
+          made=../build/app/outputs/apk
+          cp "$made/sideload/debug/app-sideload-debug.apk" "$RUNNER_TEMP/apks/device.apk"
+          cp "$made/androidTest/sideload/debug/app-sideload-debug-androidTest.apk" \
+            "$RUNNER_TEMP/apks/device-tests.apk"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -202,10 +211,7 @@ jobs:
             adb uninstall io.github.swz0103.expensetracker.dev
             bash .github/scripts/update-check.sh "$RUNNER_TEMP/apks/before.apk" "$RUNNER_TEMP/apks/now.apk" io.github.swz0103.expensetracker.dev
             adb uninstall io.github.swz0103.expensetracker.dev
-            cd apps/expense_tracker/android && ./gradlew --no-daemon --console=plain -PlenientDependencyLocks=true :app:connectedSideloadDebugAndroidTest
-      - name: Failed tests
-        if: failure()
-        run: python3 -I .github/scripts/failed_device_tests.py apps/expense_tracker
+            bash .github/scripts/device-tests.sh "$RUNNER_TEMP/apks/device.apk" "$RUNNER_TEMP/apks/device-tests.apk" io.github.swz0103.expensetracker.dev
 
   # A week that failed is told in an issue, closed by the next that
   # passes; a pull request and a run by hand are watched by who started
