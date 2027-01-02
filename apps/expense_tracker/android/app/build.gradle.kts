@@ -27,11 +27,6 @@ val allowDebugSignedRelease =
 // default (see the play flavor below).
 val playApplicationIdSuffix =
     providers.gradleProperty("playApplicationIdSuffix").orNull?.takeIf { it.isNotBlank() }
-// Copies the device tests to the phone before they are installed, instead
-// of streaming them: adb waits for ever now and then for an Android 7 to
-// take a streamed one. Asked for by android-versions.yml alone: the option
-// is adb's, and `installSideloadDebug` does not install with adb.
-val copiedInstalls = providers.gradleProperty("copiedInstalls").orNull == "true"
 val keyProperties =
     Properties().apply {
         val file = rootProject.file("key.properties")
@@ -115,8 +110,6 @@ android {
         baseline = file("lint-baseline.xml")
         abortOnError = true
     }
-
-    if (copiedInstalls) installation.installOptions += "--no-streaming"
 
     testOptions {
         unitTests.all {
