@@ -32,7 +32,7 @@ void main() {
     );
     expect(find.text('1 個檔案，讀到'), findsOneWidget);
     expect(find.text('都跟淨收付對得起來'), findsOneWidget);
-    expect(find.text('2024/3/11 買進 83 股 · 120.49'), findsOneWidget);
+    expect(find.text('2024/3/11 買進 83 股 · 120.5'), findsOneWidget);
     // What was paid, and what was received.
     expect(find.text('10,015'), findsOneWidget);
     expect(find.text('114,492'), findsOneWidget);
@@ -50,6 +50,53 @@ void main() {
     expect(find.text('加了 2 筆過往投資'), findsOneWidget);
     await tapOn(tester, '復原');
     expect(of.entries, isEmpty);
+  });
+
+  testWidgets('a trade says its price as written, and its fee and tax', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      statementBook(
+        files: [
+          statementPdf([
+            [
+              bought,
+              sold,
+              // 3 shares at 96.35 come to 289: a third of that is 96.33.
+              statementRow(
+                '113/07/01',
+                '集買',
+                '台積電',
+                '3',
+                '96.35',
+                fee: '0',
+                amount: '289',
+                paid: '-289',
+              ),
+              // An average of several fills, to the ten-thousandth.
+              statementRow(
+                '113/07/02',
+                '集買',
+                '台積電',
+                '7',
+                '1,096.3571',
+                fee: '0',
+                amount: '7,674',
+                paid: '-7,674',
+              ),
+            ],
+          ], password: null),
+        ],
+      ),
+    );
+    expect(find.text('2024/7/1 買進 3 股 · 96.35'), findsOneWidget);
+    expect(find.text('2024/7/2 買進 7 股 · 1,096.3571'), findsOneWidget);
+    // What the sum beside it holds besides the shares.
+    expect(find.text('含手續費 14'), findsOneWidget);
+    expect(find.text('已扣手續費 163、交易稅 345'), findsOneWidget);
+    // Nothing is said of a trade that cost nothing more.
+    expect(find.textContaining('手續費'), findsNWidgets(2));
   });
 
   testWidgets('a name no list has is chosen once for every row of it', (
@@ -185,7 +232,7 @@ void main() {
         hidden: true,
       ),
     );
-    for (final words in ['10,015', '83 股', '120.49']) {
+    for (final words in ['10,015', '83 股', '120.5', '手續費 14']) {
       expect(find.textContaining(words), findsNothing);
     }
   });

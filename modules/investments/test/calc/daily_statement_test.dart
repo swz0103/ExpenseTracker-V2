@@ -59,6 +59,35 @@ void main() {
     expect(found.unread, 0);
   });
 
+  test('the price is the one written, not the sum over the shares', () {
+    // 3 shares at 96.35 come to 289: a third of that is 96.33.
+    const few = (
+      name: '測試精選高息',
+      kind: '集買',
+      shares: '3',
+      price: '96.35',
+      amount: '289',
+      fee: '1',
+      tax: '0',
+      paid: '-290',
+    );
+    const unpriced = (
+      name: '測試精選高息',
+      kind: '集買',
+      shares: '3',
+      price: '',
+      amount: '289',
+      fee: '1',
+      tax: '0',
+      paid: '-290',
+    );
+    final found = read([
+      [few, unpriced],
+    ])!;
+    expect(found.trades.map((t) => t.price), [96.35, null]);
+    expect(found.trades.map((t) => t.agrees), [true, true]);
+  });
+
   test('what was paid, over its own trade, is held against the rest', () {
     DailyRow paying(DailyRow row, String paid) => (
       name: row.name,

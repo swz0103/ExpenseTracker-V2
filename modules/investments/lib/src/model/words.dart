@@ -382,6 +382,16 @@ abstract final class PastWords {
   static String unread(String count) => '另有 $count看不懂，沒有列出';
   static String traded(String day, String kind, String shares, String price) =>
       '$day $kind $shares 股 · $price';
+
+  /// What the sum beside a trade holds besides its shares: 含手續費 14, or
+  /// 已扣手續費 163、交易稅 345 of a sale. [fee] and [tax] are null for none.
+  static String charged({
+    required bool sell,
+    required String? fee,
+    required String? tax,
+  }) =>
+      '${sell ? '已扣' : '含'}'
+      '${[if (fee != null) '${Words.fee} $fee', if (tax != null) '交易稅 $tax'].join('、')}';
   static const unknownStock = '點這裡選是哪一檔';
   static const known = '帳本裡已經有了';
   static const nothingNew = '對帳單裡沒有交易';
