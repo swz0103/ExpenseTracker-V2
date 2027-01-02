@@ -61,10 +61,14 @@ class MailCard extends StatelessWidget {
             detail: switch (mail) {
               MailAccess(busy: true) => CaptureWords.mailBusy,
               MailAccess(on: true, :final problem?) => problem,
-              MailAccess(on: true, bill: BillLock.shut) =>
-                CaptureWords.billCard,
-              MailAccess(on: true, bill: BillLock.wrong) =>
+              MailAccess(on: true, bill: MailLock.wrong) =>
                 CaptureWords.billCardWrong,
+              MailAccess(on: true, tradesOn: true, trades: MailLock.wrong) =>
+                CaptureWords.statementsCardWrong,
+              MailAccess(on: true, tradesOn: true, trades: MailLock.shut) =>
+                CaptureWords.statementsCard,
+              MailAccess(on: true, bill: MailLock.shut) =>
+                CaptureWords.billCard,
               MailAccess(on: true) => CaptureWords.accessOn,
               _ => CaptureWords.accessOff,
             },

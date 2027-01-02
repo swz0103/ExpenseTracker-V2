@@ -117,7 +117,8 @@ void main() {
     // Drive waiting for Wi-Fi, 高對比 (2026-12-20), the invoice
     // lottery's winning numbers, when each budget notice in the phone's
     // plan was first seen, whether Gmail is read and up to when, the
-    // last bill read, what the bills open with and whether it did, how
+    // last bill read, what the bills and a broker's statements open with,
+    // whether it did and from when those are read, how
     // often a mail was tried, whether purchases
     // heard of are booked by themselves, and 匯率's rates and how that
     // page was left, the exchange's days off of the next year, and whether
@@ -139,6 +140,9 @@ void main() {
       'mailTries',
       'billOpened',
       'billPassword',
+      'tradesSince',
+      'tradesOpened',
+      'tradesPassword',
       'bookSure',
       'rateDays',
       'rateNow',
@@ -158,13 +162,13 @@ void main() {
     final names = [for (final part in SavedChoices.parts) part.name];
     expect(names.toSet(), hasLength(names.length));
     // The 0.22 private keys are private in their parts still, and which
-    // budgets were told, the bills' password and the stocks asked for are.
+    // budgets were told, the mails' passwords and the stocks asked for are.
     expect(
       {for (final part in SavedChoices.parts) ...part.privateKeys},
       {
         'driveAccount', 'phoneFolder', 'phoneFolderName', 'phoneFolderId', //
         'budgetAlerted', 'budgetTold', 'noticeSalt', 'billPassword', //
-        'boardSession', 'boardStocks',
+        'tradesPassword', 'boardSession', 'boardStocks',
       },
     );
   });

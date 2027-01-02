@@ -409,7 +409,7 @@ abstract final class PastWords {
       '${[if (fee != null) '${Words.fee} $fee', if (tax != null) '交易稅 $tax'].join('、')}';
   static const unknownStock = Words.whichStock;
   static const known = Words.inBook;
-  static const nothingNew = '對帳單裡沒有交易';
+  static const nothingNew = Words.noTrades;
   static String addTicked(String count) => '加入 $count';
 
   /// A statement that is locked.

@@ -4,7 +4,7 @@ import 'package:expense_tracker/src/features/backup/model/backup_settings.dart';
 import 'package:expense_tracker/src/features/backup/ui/backup_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ledger_captures/ledger_captures.dart' show BillLock;
+import 'package:ledger_captures/ledger_captures.dart' show MailLock;
 
 import '../../support/places.dart' show go;
 
@@ -52,10 +52,26 @@ void main() {
     expect((mail.problem, mail.stuck), (null, false));
     await mail.connect();
     expect((mail.on, told), (true, 1));
-    expect(mail.bill, BillLock.shut);
+    expect(mail.bill, MailLock.shut);
     await mail.openBills('A123456789');
-    expect((mail.bill, told), (BillLock.open, 2));
+    expect((mail.bill, told), (MailLock.open, 2));
     await mail.disconnect();
-    expect((mail.on, mail.bill, told), (false, BillLock.shut, 3));
+    expect((mail.on, mail.bill, told), (false, MailLock.shut, 3));
+  });
+
+  test('its broker\'s statements are off until turned on too', () async {
+    final mail = DemoMail();
+    addTearDown(mail.dispose);
+    await mail.connect();
+    expect((mail.tradesOn, mail.trades), (false, MailLock.shut));
+    await mail.openTrades('A123456789');
+    expect((mail.tradesOn, mail.trades), (true, MailLock.open));
+    expect(mail.tradesFound, isNull);
+    await mail.openTrades(null);
+    expect(mail.tradesOn, isFalse);
+    await mail.openTradesAsBills();
+    expect(mail.tradesOn, isTrue);
+    await mail.disconnect();
+    expect(mail.trades, MailLock.shut);
   });
 }

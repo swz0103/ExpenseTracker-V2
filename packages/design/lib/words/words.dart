@@ -260,6 +260,7 @@ abstract final class Words {
   static const inBook = '帳本裡已經有了';
   static const figuresDiffer = '金額對不起來';
   static const whichStock = '點這裡選是哪一檔';
+  static const noTrades = '對帳單裡沒有交易';
 
   /// A file that could not be written out.
   static const exportFailed = '匯出失敗';

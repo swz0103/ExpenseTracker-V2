@@ -4,6 +4,7 @@ import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/captures_page.dart';
 import 'package:ledger_captures/src/feature/bill_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
+import 'package:ledger_captures/src/feature/statements_sheet.dart';
 import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
@@ -288,6 +289,22 @@ void main() {
       expect(find.byType(BillSheet), findsOneWidget);
     },
   );
+
+  testWidgets("the broker's statements are told of only once they are to be "
+      'read and do not open', (tester) async {
+    final mail = FakeMail(on: true);
+    await show(tester, FakeBook(), mail: mail);
+    expect(find.text('證券對帳單'), findsNothing);
+    await mail.openTrades('B123456789');
+    await tester.pump();
+    expect(find.text('密碼不對'), findsOneWidget);
+    await tap(tester, find.text('證券對帳單'));
+    expect(find.byType(StatementsSheet), findsOneWidget);
+    await tester.enterText(find.byType(TextField), FakeMail.opensTrades);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('證券對帳單'), findsNothing);
+  });
 
   group('trades in shares', () {
     testWidgets('are booked with the purchases, in one go and one 復原', (

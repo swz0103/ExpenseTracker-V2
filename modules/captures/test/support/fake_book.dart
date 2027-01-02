@@ -389,7 +389,7 @@ final class FakeMail extends ChangeNotifier implements MailAccess {
   }
 
   @override
-  BillLock bill = BillLock.shut;
+  MailLock bill = MailLock.shut;
 
   @override
   BillFound? billFound;
@@ -401,10 +401,42 @@ final class FakeMail extends ChangeNotifier implements MailAccess {
   Future<void> openBills(String? password) async {
     asked.add('openBills $password');
     bill = switch (password) {
-      null => BillLock.shut,
-      opensBill => BillLock.open,
-      _ => BillLock.wrong,
+      null => MailLock.shut,
+      opensBill => MailLock.open,
+      _ => MailLock.wrong,
     };
+    notifyListeners();
+  }
+
+  @override
+  bool tradesOn = false;
+
+  @override
+  MailLock trades = MailLock.shut;
+
+  @override
+  int? tradesFound;
+
+  /// The password that opens the broker's statements.
+  static const opensTrades = 'C123456789';
+
+  @override
+  Future<void> openTrades(String? password) async {
+    asked.add('openTrades $password');
+    tradesOn = password != null;
+    trades = switch (password) {
+      null => MailLock.shut,
+      opensTrades => MailLock.open,
+      _ => MailLock.wrong,
+    };
+    notifyListeners();
+  }
+
+  @override
+  Future<void> openTradesAsBills() async {
+    asked.add('openTradesAsBills');
+    tradesOn = true;
+    trades = MailLock.open;
     notifyListeners();
   }
 

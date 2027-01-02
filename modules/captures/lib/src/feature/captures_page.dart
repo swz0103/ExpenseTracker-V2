@@ -16,8 +16,10 @@ import 'bill_sheet.dart';
 import 'capture_group_card.dart';
 import 'captures_foot.dart';
 import 'captures_looks.dart';
+import 'lock_sheet.dart';
 import 'mail_sheet.dart';
 import 'quiet_row.dart';
+import 'statements_sheet.dart';
 import 'trade_group_card.dart';
 
 /// 通知匣: the purchases read from outside the book, a card at a time,
@@ -195,11 +197,18 @@ class _CapturesPageState extends State<CapturesPage> {
         value: problem,
         onTap: () => showMailAccess(context, scope.mail),
       ),
-    if (scope.mail case MailAccess(on: true, bill: BillLock.wrong))
+    if (scope.mail case MailAccess(on: true, bill: MailLock.wrong))
       QuietRow(
         label: CaptureWords.bill,
         value: CaptureWords.billWrong,
         onTap: () => showBillAccess(context, scope.mail),
+      ),
+    if (scope.mail case MailAccess(on: true, tradesOn: true, :final trades)
+        when trades != MailLock.open)
+      QuietRow(
+        label: CaptureWords.statements,
+        value: lockWords(trades),
+        onTap: () => showStatementsAccess(context, scope.mail),
       ),
     if (scope.book.done.length case final done when done > 0)
       QuietRow(

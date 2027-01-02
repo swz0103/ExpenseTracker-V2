@@ -59,6 +59,28 @@ void main() {
     expect(find.byType(MailSheet), findsOneWidget);
   });
 
+  testWidgets("of the mail says what the broker's statements lack, once they "
+      'are to be read', (tester) async {
+    final mail = FakeMail(on: true);
+    await onScreen(tester, ListView(children: [MailCard(mail: mail)]));
+    expect(find.text('開著 · 帳單要密碼'), findsOneWidget);
+    await mail.openTrades('B123456789');
+    await tester.pump();
+    expect(find.text('證券對帳單密碼不對'), findsOneWidget);
+    // As at the next start: the password was not kept.
+    mail.trades = MailLock.shut;
+    mail.busy = false;
+    await tester.pump();
+    expect(find.text('證券對帳單要密碼'), findsOneWidget);
+    await mail.openBills('B123456789');
+    await tester.pump();
+    expect(find.text('帳單密碼不對'), findsOneWidget);
+    await mail.openBills(FakeMail.opensBill);
+    await mail.openTrades(FakeMail.opensTrades);
+    await tester.pump();
+    expect(find.text('開著'), findsOneWidget);
+  });
+
   testWidgets('of the mail is not there where none is read', (tester) async {
     await onScreen(tester, MailCard(mail: FakeMail(offered: false)));
     expect(find.text('從 Gmail 帶入'), findsNothing);

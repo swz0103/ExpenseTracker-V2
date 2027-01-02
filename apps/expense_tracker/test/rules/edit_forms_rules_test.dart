@@ -139,7 +139,7 @@ const _notForms = <String, String>{
   'packages/design/lib/code_field.dart': 'a field of the lock screens',
   'modules/rates/lib/src/feature/place_picker.dart':
       'places ticked, each kept as it is; and a search field',
-  'modules/captures/lib/src/feature/bill_sheet.dart':
-      'the password of the bills, not an edit',
+  'modules/captures/lib/src/feature/lock_sheet.dart':
+      'the password of the bills or the statements, not an edit',
   'core/widgets/pickers_days.dart': 'a picker; a choice closes it',
 };

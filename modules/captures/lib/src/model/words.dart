@@ -116,6 +116,9 @@ abstract final class CaptureWords {
   // Reading the person's mail.
   static const mail = '從 Gmail 帶入';
   static const mailReads = '只讀國泰世華的刷卡信和帳單、財政部的載具信';
+
+  /// The same, once the broker's statements are read too.
+  static const mailReadsTrades = '$mailReads、國泰證券的日對帳單';
   static const mailRest = '其他信都不打開，也不寄信、刪信';
   static const mailBusy = '正在讀信';
   static const mailNotAllowed = '要重新允許讀信';
@@ -147,6 +150,26 @@ abstract final class CaptureWords {
   static String billOff(int off) =>
       '帳單總額和讀到的明細差 ${amountIn(off.abs(), homeCode)}';
 
+  // A broker's statements, which only a password opens too.
+  static const statements = '證券對帳單';
+  static const statementsWhich = '只讀國泰證券的日對帳單';
+  static const statementsAsk = '每一筆都等你按才入帳';
+  static const statementsHint = '$billHint或統一編號';
+  static const statementsRead = '讀對帳單';
+  static const statementsForget = '不讀對帳單';
+  static const samePassword = '用$bill的密碼';
+  static const statementsCard = '$statements$billShut';
+  static const statementsCardWrong = '$statements$billWrong';
+  static String tradesFound(int? count) => switch (count) {
+    null => '沒有新的日對帳單，收到就會讀',
+    // Also when none could be read: what it was waits there.
+    0 => '沒有讀到$trades，原因在$title',
+    final count => '讀到 ${_entries(count)}$trades，在$title等你確認',
+  };
+  static const tradesUnread = '日對帳單讀不出來，請看原信';
+  static String tradesLeft(int count) => '有 ${_entries(count)}看不懂，請看原信';
+  static const noTrades = Words.noTrades;
+
   /// What a person may type to find that setting.
   static const mailTopics = ['自動帶入', '刷卡', '信箱', '電子郵件', '載具', Words.eInvoices];
 
@@ -164,6 +187,7 @@ abstract final class CaptureWords {
   static const cathayMail = '國泰世華信件';
   static const invoiceMail = '財政部載具信';
   static const cathayBill = '國泰世華帳單';
+  static const cathayTrades = '國泰證券日對帳單';
   static const otherSource = '通知';
 }
 
@@ -210,6 +234,10 @@ abstract final class MailWords {
   /// 國泰世華's bill of the month ([BillWords]): 「國泰世華銀行信用卡2026年
   /// 12月電子帳單」, its file one only a password opens.
   static const billSubject = '電子帳單';
+
+  /// 國泰綜合證券's statement of a day's trades: 「國泰綜合證券日對帳單」, its
+  /// file one only a password opens.
+  static const tradesSubject = '日對帳單';
 }
 
 /// The words 國泰世華 heads the columns and the sums of a card's bill with:
