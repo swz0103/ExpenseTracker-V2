@@ -268,14 +268,16 @@ final class LedgerVault {
   ///   begun replacing, so the copy, its files and its keyring go and the
   ///   ledger here stays as it was;
   /// - the copy waiting and no database: the old one was already gone,
-  ///   so the copy goes into place, then its files, with the keyring
-  ///   written for it;
+  ///   so what is left of its log goes too (SQLite would read it into the
+  ///   copy), and the copy goes into place, then its files, with the
+  ///   keyring written for it;
   /// - no copy and a complete new keyring: the database is the new one
   ///   (or the same, for a changed password), so its files go into place
   ///   and the new keyring is used.
   Future<void> _settle() async {
     if (await _staging.exists()) {
       if (!await databaseFile.exists() && _completePending()) {
+        await _deleteDatabase(databaseFile);
         await _staging.rename(databaseFile.path);
       } else {
         await _dropStagedFiles();
@@ -996,6 +998,8 @@ final class LedgerVault {
     await _deleteDatabase(file);
   }
 
+  /// Deletes [file], then its log: stopped in between, the log alone is
+  /// left, never a database without the writes still in it.
   static Future<void> _deleteDatabase(File file) async {
     for (final suffix in ['', '-wal', '-shm', '-journal']) {
       final part = File('${file.path}$suffix');
