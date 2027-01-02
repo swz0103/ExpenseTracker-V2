@@ -184,6 +184,7 @@ final class CachedMarketTransport implements MarketTransport {
       if (value != uri || !_large.add(name)) continue;
       ErrorLog.instance.record(
         ErrorSteps.marketCache,
+        // Exception to error data: this file's own name of the list.
         '$name near the size cap',
       );
     }
