@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:domain/data_exchange.dart' show FileText;
@@ -118,8 +119,14 @@ final class _StubBackupManager implements BackupManager {
   @override
   bool get hasBackupPassphrase => passphrase.isNotEmpty;
 
+  /// What setting the passphrase waits for, as the keys take their time.
+  Completer<void>? slow;
+
   @override
-  Future<void> setBackupPassphrase(String next) async => passphrase = next;
+  Future<void> setBackupPassphrase(String next) async {
+    await slow?.future;
+    passphrase = next;
+  }
 
   @override
   Future<void> removeBackupPassphrase() async => passphrase = '';
@@ -428,6 +435,39 @@ void main() {
     await tester.tap(find.byKey(Keys.confirm));
     await tester.pumpAndSettle();
     expect(backupManager.passphrase, '');
+  });
+
+  testWidgets('the panel stays open while the change is made, whatever is '
+      'pressed, and closes once it is', (tester) async {
+    final slow = Completer<void>();
+    final backupManager = _StubBackupManager()
+      ..password = 'old secret'
+      ..passphrase = 'the one before this'
+      ..slow = slow;
+    await show(tester, backupManager);
+    await tester.tap(find.byKey(Keys.passphrase));
+    await tester.pumpAndSettle();
+    for (final i in [0, 1]) {
+      await tester.enterText(find.byType(TextField).at(i), 'a new long phrase');
+    }
+    await tester.tap(find.text('設定').last);
+    await tester.pump();
+    // Back, the dark beside the panel, 取消 and 停用.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2), reason: 'after back');
+    await tester.tapAt(const Offset(200, 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2), reason: 'after the dark');
+    for (final button in ['取消', '停用']) {
+      await tester.tap(find.text(button), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(2), reason: 'after $button');
+    }
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(backupManager.passphrase, 'a new long phrase');
   });
 
   testWidgets('重設金鑰 says what it does, asks for the password, and says a '
