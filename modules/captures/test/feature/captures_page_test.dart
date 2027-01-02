@@ -4,6 +4,7 @@ import 'package:ledger_captures/ledger_captures.dart';
 import 'package:ledger_captures/src/feature/captures_page.dart';
 import 'package:ledger_captures/src/feature/bill_sheet.dart';
 import 'package:ledger_captures/src/feature/mail_sheet.dart';
+import 'package:ledger_entries/model.dart';
 import 'package:ledger_entries/model/capture.dart';
 
 import '../support/screen.dart';
@@ -17,6 +18,7 @@ void main() {
     NoticeAccess access = const NoNotices(),
     MailAccess mail = const NoMail(),
     String? picked,
+    String? stock,
     List<String>? asked,
     bool refused = false,
   }) async {
@@ -30,6 +32,7 @@ void main() {
           access: access,
           mail: mail,
           picked: picked,
+          stock: stock,
           asked: asked,
           refused: refused,
         ),
@@ -285,4 +288,150 @@ void main() {
       expect(find.byType(BillSheet), findsOneWidget);
     },
   );
+
+  group('trades in shares', () {
+    testWidgets('are booked with the purchases, in one go and one 復原', (
+      tester,
+    ) async {
+      final book = await show(
+        tester,
+        FakeBook([captureOf('a'), tradedOf('m.0'), tradedOf('m.1', day: 17)]),
+      );
+      // What was spent and what was traded add up to nothing together.
+      await tap(tester, find.text('入帳 3 筆'));
+      expect(
+        [for (final e in book.entries) (e.id, e.type, e.account)],
+        [
+          ('capture-a', EntryType.expense, 'cube'),
+          ('capture-m.1', EntryType.buy, 'bank'),
+          ('capture-m.0', EntryType.buy, 'bank'),
+        ],
+      );
+      expect(find.text('已入帳 3 筆'), findsOneWidget);
+      await tap(tester, find.text('復原'));
+      expect(book.entries, isEmpty);
+      expect(book.waiting, hasLength(3));
+    });
+
+    testWidgets('unticked leave the purchases and their sum as they were', (
+      tester,
+    ) async {
+      final book = await show(
+        tester,
+        FakeBook([captureOf('a'), tradedOf('m.0')]),
+      );
+      await tap(tester, tickOf('m.0'));
+      await tap(tester, find.text('入帳 1 筆 · 75'));
+      expect(book.stateOf('m.0'), CaptureState.waiting);
+    });
+
+    testWidgets('ticked are left out by 略過', (tester) async {
+      final book = await show(tester, FakeBook([tradedOf('m.0')]));
+      await tap(tester, find.text('略過'));
+      expect(book.stateOf('m.0'), CaptureState.ignored);
+      expect(book.entries, isEmpty);
+    });
+
+    testWidgets('wait for an account the first time, asked for once', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      final book = FakeBook([tradedOf('m.0'), tradedOf('m.1', shares: 5)]);
+      book.trades.lastAccount = null;
+      await show(tester, book, picked: 'cash', asked: asked);
+      expect(find.textContaining('入帳'), findsNothing);
+      await tap(tester, find.text('選帳戶'));
+      expect(asked, ['這些股票從哪個帳戶交割 / null / (交割戶, 現金)']);
+      await tap(tester, find.text('入帳 2 筆'));
+      expect([for (final e in book.entries) e.account], ['cash', 'cash']);
+    });
+
+    testWidgets('can be put on another account', (tester) async {
+      final asked = <String>[];
+      final book = await show(
+        tester,
+        FakeBook([tradedOf('m.0')]),
+        picked: 'cash',
+        asked: asked,
+      );
+      await tap(tester, find.text('交割戶'));
+      expect(asked, ['這些股票從哪個帳戶交割 / bank / (交割戶, 現金)']);
+      await tap(tester, find.text('入帳 1 筆'));
+      expect(book.entries.single.account, 'cash');
+    });
+
+    testWidgets('of a name not known are of the stock the person picks', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      final book = await show(
+        tester,
+        FakeBook([
+          tradedOf('m.0', name: '沒聽過'),
+          tradedOf('m.1', name: '沒聽過', shares: 5),
+        ]),
+        stock: '9902',
+        asked: asked,
+      );
+      expect(
+        find.textContaining('點這裡選是哪一檔', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(frame.composed, isNull);
+      await tap(tester, find.text('買進 沒聽過').first);
+      expect(asked, ['stock 沒聽過']);
+      await tap(tester, find.text('入帳 2 筆'));
+      expect([for (final e in book.entries) e.holding], ['9902', '9902']);
+    });
+
+    testWidgets("of a name the exchanges list need no asking; the lists are "
+        'looked in once', (tester) async {
+      final book = FakeBook([tradedOf('m.0', name: '示範精選')]);
+      book.trades.lists = const {'示範精選': '9903'};
+      await show(tester, book);
+      expect(find.text('入帳 1 筆'), findsOneWidget);
+      await tap(tester, tickOf('m.0'));
+      await tap(tester, tickOf('m.0'));
+      expect(book.trades.asked, [
+        {'示範精選'},
+      ]);
+      await tap(tester, find.text('入帳 1 筆'));
+      expect(book.entries.single.holding, '9903');
+    });
+
+    testWidgets('known by name look in no list', (tester) async {
+      final book = await show(
+        tester,
+        FakeBook([tradedOf('m.0'), captureOf('a')]),
+      );
+      expect(book.trades.asked, isEmpty);
+    });
+
+    testWidgets('open in 記一筆 as they would be booked', (tester) async {
+      await show(tester, FakeBook([tradedOf('m.0')]));
+      await tap(tester, find.text('買進 台灣範例'));
+      final opened = frame.composed!;
+      expect(
+        (opened.id, opened.type, opened.holding, opened.fee),
+        ('capture-m.0', EntryType.buy, '9901', 20),
+      );
+    });
+
+    testWidgets('a sale beyond what is held can only be left out', (
+      tester,
+    ) async {
+      final book = await show(
+        tester,
+        FakeBook([
+          tradedOf('m.0', sell: true),
+          tradedOf('m.1', name: '別檔', code: '9902'),
+        ]),
+      );
+      await tap(tester, find.text('入帳 1 筆'));
+      expect(book.stateOf('m.0'), CaptureState.waiting);
+      await tap(tester, find.text('略過'));
+      expect(book.stateOf('m.0'), CaptureState.ignored);
+      expect(find.text('都處理完了'), findsOneWidget);
+    });
+  });
 }

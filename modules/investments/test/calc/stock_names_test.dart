@@ -19,6 +19,14 @@ void main() {
     expect(names.codeOf(' 元大台灣50 正2 '), '00631L');
   });
 
+  test('by the very name, one cut short or like it is none', () {
+    expect(names.codeNamed('台積電'), '2330');
+    expect(names.codeNamed('元大臺灣５０'), '0050');
+    for (final name in ['示範永續高股', '示範永續高股息基金', '同名', '沒有這檔', '']) {
+      expect(names.codeNamed(name), isNull, reason: name);
+    }
+  });
+
   test('one cut short is the only stock that begins so', () {
     expect(names.codeOf('示範永續高股'), '00999');
     expect(names.codeOf('示範永續高股息基金'), '00999');

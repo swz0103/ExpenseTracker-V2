@@ -24,7 +24,10 @@ class CaptureRow extends StatelessWidget {
     required this.onTap,
     this.second,
     this.message = false,
+    this.more = const [],
+    this.below = const [],
     this.amount,
+    this.tone = AppColors.negative,
     this.end,
   });
 
@@ -44,10 +47,19 @@ class CaptureRow extends StatelessWidget {
   /// all its words.
   final bool message;
 
+  /// What is told of it under [line], each on a line of its own, as of a
+  /// trade in shares; with any, the amount stands at the end of the last,
+  /// and what is [below] comes under that.
+  final List<TextSpan> more;
+  final List<TextSpan> below;
+
   /// All of it as a screen reader says it, the amount included.
   final String spoken;
   final VoidCallback? onTap;
   final String? amount;
+
+  /// The colour of [amount]: spent, unless it says another.
+  final Color tone;
   final Widget? end;
 
   @override
@@ -56,17 +68,18 @@ class CaptureRow extends StatelessWidget {
     final paid = switch (amount) {
       final amount? => Text(
         amount,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: TextSize.title,
           fontWeight: FontWeight.w600,
-          color: AppColors.negative,
+          color: tone,
         ),
       ),
       null => null,
     };
     // Large words leave the shop no room beside the amount: it goes on the
     // line under it.
-    final under = paid != null && !message && largeText(context);
+    final under =
+        paid != null && !message && (more.isNotEmpty || largeText(context));
 
     final row = Semantics(
       button: onTap != null,
@@ -118,6 +131,9 @@ class CaptureRow extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
+      if (more.isNotEmpty)
+        for (final part in [line, ...more.take(more.length - 1)])
+          Text.rich(part, style: mutedSmall),
       if (message)
         Text.rich(line, style: mutedSmall)
       else if (paid != null)
@@ -128,7 +144,7 @@ class CaptureRow extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: Space.s2,
             children: [
-              Text.rich(line, style: mutedSmall),
+              Text.rich(more.lastOrNull ?? line, style: mutedSmall),
               if (second case final second?)
                 Text.rich(second, style: mutedSmall),
               paid,
@@ -145,6 +161,7 @@ class CaptureRow extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text.rich(part, maxLines: 1, style: mutedSmall),
             ),
+      for (final part in below) Text.rich(part, style: mutedSmall),
     ],
   );
 }

@@ -253,6 +253,11 @@ abstract final class Words {
   /// account a file names).
   static const noRecords = '還沒有紀錄';
 
+  // A trade a statement tells of (過往投資 and 通知匣).
+  static const inBook = '帳本裡已經有了';
+  static const figuresDiffer = '金額對不起來';
+  static const whichStock = '點這裡選是哪一檔';
+
   /// A file that could not be written out.
   static const exportFailed = '匯出失敗';
 

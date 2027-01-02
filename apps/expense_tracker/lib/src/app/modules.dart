@@ -19,9 +19,11 @@ import 'package:ledger_lottery/feature.dart';
 import 'package:ledger_rates/feature.dart';
 import 'package:ledger_recurring/feature.dart';
 import 'package:ledger_reports/feature.dart';
-import 'package:shell/book.dart' show BookView;
+import 'package:shell/book.dart' show BookView, ShellNav;
 
 import '../core/diagnostics/error_log.dart';
+import '../core/ledger/repositories/market_data_repository.dart'
+    show ListsStocks;
 import '../core/messages/amount_messages.dart' show boardTooOldWords;
 import '../core/messages/problem_messages.dart';
 import '../core/platform/picked_file.dart';
@@ -53,6 +55,7 @@ import 'ledger_recap.dart';
 import 'ledger_import_reads.dart';
 import 'ledger_investments.dart';
 import 'ledger_lottery.dart';
+import 'ledger_heard_trades.dart';
 import 'ledger_rates.dart';
 import 'ledger_reports.dart';
 import 'ledger_book.dart';
@@ -187,7 +190,8 @@ void installModules(Contributions contributions, ModuleHost host) {
     // The pages are given the app's book, LedgerBook, with whether the
     // phone's notices and the person's mail are read (module_pages.dart,
     // settings_page.dart).
-    reads: (book) => LedgerCaptures((book as LedgerBook).ledger),
+    reads: (book, nav) =>
+        LedgerCaptures((book as LedgerBook).ledger, names: _listsOf(nav)),
     sources: (book) => (book as LedgerBook).captures,
     looks: CapturesLooks(
       categoryLook: (book, name) {
@@ -222,6 +226,15 @@ void installModules(Contributions contributions, ModuleHost host) {
               for (final a in among) (book as LedgerBook).ledger.account(a.id),
             ],
           ),
+      pickStock: (context, page, {required title}) {
+        final ledger = (page.book as LedgerBook).ledger;
+        return pickStock(
+          context,
+          names: LedgerHeardTrades(ledger, names: _listsOf(page.nav)).stocks(),
+          held: ledger.holdings.all,
+          title: title,
+        );
+      },
       refusalShown: refusalShown,
     ),
   );
@@ -353,6 +366,13 @@ LedgerLottery _lotteryOf(BookView book) {
   final LedgerBook(:ledger, :lottery) = book as LedgerBook;
   return LedgerLottery(ledger, lottery ?? LotteryFeed(LotteryNumbers()));
 }
+
+/// Where the names of the listed stocks come from in the frame [nav]; null
+/// where it has no market feed, as in the preview.
+ListsStocks? _listsOf(ShellNav nav) => switch (nav) {
+  AppShellNav(:final ListsStocks market) => market,
+  _ => null,
+};
 
 /// The rates of the app's [book].
 LedgerRates _ratesOf(BookView book) =>

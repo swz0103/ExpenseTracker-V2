@@ -62,13 +62,15 @@ final class FakeFrame implements BookView, BookEdits, ShellNav {
 }
 
 /// What the pages are given over [book]. [picked] is the card chosen when
-/// one is asked for, [refused] whether the book refuses every change.
+/// one is asked for, [stock] the stock, [refused] whether the book refuses
+/// every change.
 CapturesScope scopeOf(
   FakeBook book, {
   FakeFrame? frame,
   NoticeAccess access = const NoNotices(),
   MailAccess mail = const NoMail(),
   String? picked,
+  String? stock,
   List<String>? asked,
   bool refused = false,
 }) {
@@ -88,6 +90,10 @@ CapturesScope scopeOf(
             asked?.add('$title / $selected / ${among.map((a) => a.name)}');
             return picked;
           },
+      pickStock: (_, _, {required title}) async {
+        asked?.add('stock $title');
+        return stock;
+      },
       refusalShown: (_, command) {
         if (refused) return false;
         command();

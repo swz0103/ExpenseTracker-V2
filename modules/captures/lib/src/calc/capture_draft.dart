@@ -28,15 +28,19 @@ final class CaptureDraft {
   bool get ready => card != null && capture.text == null;
 }
 
-/// What waits in [book], the latest spent first, each as it would be
-/// booked: on the card its digits name, or, of an e-invoice, on [payer]
+/// The purchases that wait in [book], the latest spent first, each as it
+/// would be booked; the trades in shares are not among them (`tradesIn`).
+/// Each is on the card its digits name, or, of an e-invoice, on [payer]
 /// ([CapturesBook.lastPayer] unless given), under the shop's name and the
 /// category the person last gave that shop.
 List<CaptureDraft> draftsOf(CapturesBook book, {String? payer}) {
   final cards = book.cards;
   final paying = payer ?? book.lastPayer;
   final pays = book.payers.where((a) => a.id == paying).firstOrNull;
-  final waiting = book.waiting;
+  final waiting = [
+    for (final c in book.waiting)
+      if (c.trade == null) c,
+  ];
   final likely = _likely(book, waiting, cards);
   return [
     for (final capture in waiting)

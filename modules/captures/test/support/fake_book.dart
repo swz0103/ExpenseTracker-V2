@@ -88,6 +88,9 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
   @override
   String? lastPayer;
 
+  @override
+  late final FakeTrades trades = FakeTrades(this);
+
   CaptureState stateOf(String id) => _captures[id]!.state;
 
   List<Capture> _of(bool Function(CaptureState state) of) => [
@@ -183,6 +186,133 @@ final class FakeBook extends ChangeNotifier implements CapturesBook {
     };
   }
 }
+
+/// What a [FakeBook] has of trades in shares: the [written] ones, and as
+/// many shares of each stock as they leave.
+final class FakeTrades implements TradesBook {
+  FakeTrades(this._book);
+
+  final FakeBook _book;
+
+  @override
+  List<CaptureCard> accounts = const [
+    CaptureCard(id: 'bank', name: '交割戶'),
+    CaptureCard(id: 'cash', name: '現金'),
+  ];
+
+  @override
+  String? lastAccount = 'bank';
+
+  /// The codes of names the book knows, and those the exchanges list.
+  Map<String, String> codes = const {'台灣範例': '9901'};
+  Map<String, String> lists = const {};
+
+  /// What [listed] was asked, in turn.
+  final asked = <Set<String>>[];
+
+  /// The book's trades, those booked from here among them.
+  List<Entry> get written => [
+    for (final e in _book.entries)
+      if (e.holding != null) e,
+  ];
+
+  @override
+  String? codeOf(String name) => codes[name];
+
+  @override
+  Future<Map<String, String>> listed(Set<String> names) async {
+    asked.add(names);
+    return {for (final name in names) name: ?lists[name]};
+  }
+
+  @override
+  List<Entry> tradesOf(String code) => [
+    for (final e in written)
+      if (e.holding == code) e,
+  ];
+
+  @override
+  SharesRun run() => _FakeRun([...written]);
+}
+
+final class _FakeRun implements SharesRun {
+  _FakeRun(this._trades);
+
+  final List<Entry> _trades;
+
+  @override
+  bool holds(Entry trade) {
+    var held = 0;
+    for (final e in _trades) {
+      if (e.holding != trade.holding || e.date.isAfter(trade.date)) continue;
+      held += e.type == EntryType.sell ? -e.shares : e.shares;
+    }
+    return trade.type != EntryType.sell || trade.shares <= held;
+  }
+
+  @override
+  void add(Entry trade) => _trades.add(trade);
+}
+
+/// 1,000 shares of 台灣範例 bought at 50.05 on 18 December 2026, settled on
+/// the 22nd, in the mail [id] begins with.
+Capture tradedOf(
+  String id, {
+  int day = 18,
+  bool sell = false,
+  String name = '台灣範例',
+  String? code,
+  int shares = 1000,
+  double? price = 50.05,
+  int amount = 50050,
+  int fee = 20,
+  int tax = 0,
+  bool dayTrade = false,
+  bool agrees = true,
+  bool unverified = false,
+  CaptureState state = CaptureState.waiting,
+}) => Capture.traded(
+  id: id,
+  at: DateTime.utc(2026, 12, day),
+  trade: CaptureTrade(
+    sell: sell,
+    name: name,
+    code: code,
+    shares: shares,
+    price: price,
+    amount: amount,
+    fee: fee,
+    tax: tax,
+    dayTrade: dayTrade,
+    agrees: agrees,
+    settles: DateTime.utc(2026, 12, day + 4),
+  ),
+  text: CaptureWords.tradeText(name, shares, amount, sell: sell),
+  unverified: unverified,
+  sources: [CaptureSource(id, 'cathayTrades')],
+  state: state,
+);
+
+/// A trade of 9901 the book has, [shares] for [amount] on [day] December
+/// 2026.
+Entry tradeWritten(
+  String id, {
+  EntryType type = EntryType.buy,
+  int day = 18,
+  int shares = 1000,
+  int amount = 50050,
+  String holding = '9901',
+  String account = 'bank',
+}) => Entry(
+  id: id,
+  date: DateTime.utc(2026, 12, day),
+  type: type,
+  amount: amount,
+  account: account,
+  category: investmentCategory,
+  holding: holding,
+  shares: shares,
+);
 
 /// A phone that can be asked, and how often its settings were opened.
 final class FakeAccess extends ChangeNotifier implements NoticeAccess {

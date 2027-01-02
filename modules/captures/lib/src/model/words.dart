@@ -37,14 +37,44 @@ abstract final class CaptureWords {
   static const noShop = '沒寫商家';
   static String mailOver(int count) => '這封信還有 ${_entries(count)}沒列出';
 
+  // A trade in shares.
+  static const trades = '股票交易';
+  static String traded(String stock, {required bool sell}) =>
+      '${sell ? '賣出' : '買進'} $stock';
+
+  /// A trade in words: what a version that knows none shows of it.
+  static String tradeText(
+    String stock,
+    int shares,
+    int amount, {
+    required bool sell,
+  }) =>
+      '${traded(stock, sell: sell)} ${countOf(shares, CountUnit.shares)} · '
+      '${spokenAmount(amount)}';
+  static String sharesOf(String shares) => '$shares ${CountUnit.shares.word}';
+  static String fee(String amount) => '${Words.fee} $amount';
+  static String tax(String amount) => '交易稅 $amount';
+  static String settles(String day) => '交割 $day';
+  static const inBook = Words.inBook;
+  static const toldTwice = '和另一封信同一筆';
+  static const beyond = '帳本裡的股數不夠，先補過往投資';
+  static const differs = Words.figuresDiffer;
+  static const whichStock = Words.whichStock;
+  static const whichSettler = '這些股票從哪個帳戶交割';
+  static String spokenSettler(String name) => '交割帳戶，$name';
+
   // What can be done with it.
   static String tick(String shop) => '選取 $shop';
   static const skip = '略過';
   static const skipAll = '都略過';
-  static String book(int count, String sum) =>
-      count == 0 ? bookNone : '$bookNone ${_entries(count)} · $sum';
-  static String spokenBook(int count, String sum) =>
-      count == 0 ? bookNone : spokenLine(['$bookNone ${_entries(count)}', sum]);
+
+  /// Booking [count] of them, making [sum]: none of trades in shares, which
+  /// add up to nothing with what was spent.
+  static String book(int count, String? sum) =>
+      count == 0 ? bookNone : line(['$bookNone ${_entries(count)}', ?sum]);
+  static String spokenBook(int count, String? sum) => count == 0
+      ? bookNone
+      : spokenLine(['$bookNone ${_entries(count)}', ?sum]);
   static const bookNone = Words.book;
   static const pickCard = '選卡片';
   static const pickPayer = '選帳戶';

@@ -18,6 +18,13 @@ final class StockNames {
     return codes;
   }();
 
+  /// The code of the one stock whose very name is [name]; null for none, or
+  /// for more than one.
+  String? codeNamed(String name) => switch (_codes[_plain(name)]) {
+    [final code] => code,
+    _ => null,
+  };
+
   /// The code of the stock called [name]: the one whose name it is, or the
   /// only one whose name begins with it or that it begins with, as a name
   /// cut to fit its column; null for none, or for more than one.

@@ -37,6 +37,15 @@ void main() {
     }
   });
 
+  test('a trade in shares is asked about, whatever the book knows of it', () {
+    final book = FakeBook(
+      [tradedOf('a', code: '9901')],
+      [tradeWritten('held', day: 1)],
+    );
+    expect(tradesIn(book, codeOf: (_) => '9901').single.ticked, isTrue);
+    expect(sure(book), isEmpty);
+  });
+
   test("one in a mail that may not be the bank's is asked about", () {
     expect(sure(FakeBook([captureOf('a', unverified: true)])), isEmpty);
   });

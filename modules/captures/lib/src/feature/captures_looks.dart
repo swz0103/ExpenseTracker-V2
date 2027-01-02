@@ -47,6 +47,7 @@ final class CapturesLooks {
     required this.cardLook,
     required this.pickCard,
     required this.pickPayer,
+    required this.pickStock,
     required this.refusalShown,
   });
 
@@ -77,6 +78,15 @@ final class CapturesLooks {
     required List<CaptureCard> among,
   })
   pickPayer;
+
+  /// Asks which stock it is that a statement calls `title`: its code, or
+  /// null when closed.
+  final Future<String?> Function(
+    BuildContext context,
+    PageContext page, {
+    required String title,
+  })
+  pickStock;
 
   /// Runs `command`; when the book refuses it, says why and returns
   /// false.
@@ -113,6 +123,9 @@ final class CapturesScope {
 
   /// [value] as it is written, dots while amounts are hidden.
   String money(int value) => shownAmount(value, hidden: _hidden);
+
+  /// What is written of a trade in shares, dots while amounts are hidden.
+  Shown get shown => Shown(_hidden);
 
   /// [value] spent as a screen reader says it.
   String spoken(int value) =>

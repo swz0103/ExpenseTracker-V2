@@ -393,7 +393,7 @@ abstract final class PastWords {
   static String found(String files) => '$files檔案，讀到';
   static const allAgree = '都跟淨收付對得起來';
   static String disagree(String count) => '$count金額對不起來，先沒勾';
-  static const disagrees = '金額對不起來';
+  static const disagrees = Words.figuresDiffer;
   static String unread(String count) => '另有 $count看不懂，沒有列出';
   static String traded(String day, String kind, String shares, String price) =>
       '$day $kind $shares 股 · $price';
@@ -407,8 +407,8 @@ abstract final class PastWords {
   }) =>
       '${sell ? '已扣' : '含'}'
       '${[if (fee != null) '${Words.fee} $fee', if (tax != null) '交易稅 $tax'].join('、')}';
-  static const unknownStock = '點這裡選是哪一檔';
-  static const known = '帳本裡已經有了';
+  static const unknownStock = Words.whichStock;
+  static const known = Words.inBook;
   static const nothingNew = '對帳單裡沒有交易';
   static String addTicked(String count) => '加入 $count';
 

@@ -41,6 +41,10 @@ abstract final class ErrorSteps {
   /// written: fetched again.
   static const priceHistory = '歷史股價快取';
 
+  /// The exchanges' lists of stocks could not be read for the names a
+  /// statement says: the person is asked which stock it is.
+  static const stockNames = '讀取股票名稱';
+
   /// The shares of 過往投資 could not be put through a split: tried again
   /// when the book is next open.
   static const pastSplits = '過往投資的分割';

@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'built_places.dart';
+import 'captures.dart';
 import 'fake_calendar.dart';
 import 'fake_folder.dart';
 import 'large_book.dart';
@@ -292,6 +293,59 @@ Ledger foreignLedger() => demoLedger()
   )
   ..accountCommands.setBalance('usd', 128050);
 
+/// The demo with the trades of two days heard of: a buy, a sale on the
+/// same day, one of a stock the book does not know, one it does not hold
+/// so many of, and one left out.
+Ledger tradesLedger() {
+  final ledger = demoLedger();
+  final name = ledger.holding('0050')!.name;
+  Capture heard(String id, {String? code, int day = 1}) => tradedOf(
+    id,
+    on: DateTime.utc(2026, 10, day),
+    name: name,
+    code: code,
+    settles: DateTime.utc(2026, 10, 5),
+  );
+  // Exception to undo rule: the book as the place opens on it.
+  ledger.captureCommands
+    ..hear([
+      heard('a.0', code: '0050'),
+      tradedOf(
+        'a.1',
+        on: DateTime.utc(2026, 10, 1),
+        sell: true,
+        name: name,
+        code: '0050',
+        shares: 12,
+        price: 1234.5,
+        amount: 14814,
+        fee: 1,
+        tax: 14,
+        settles: DateTime.utc(2026, 10, 5),
+      ),
+      tradedOf(
+        'b.0',
+        on: DateTime.utc(2026, 9, 30),
+        name: '示範精選高股息',
+        code: null,
+        unverified: true,
+        settles: DateTime.utc(2026, 10, 2),
+      ),
+      tradedOf(
+        'b.1',
+        on: DateTime.utc(2026, 9, 30),
+        sell: true,
+        name: '示範海運',
+        code: '9903',
+        agrees: false,
+        settles: DateTime.utc(2026, 10, 2),
+      ),
+      heard('c.0', code: '0050', day: 2),
+    ])
+    ..ignore(['c.0']);
+  return ledger;
+}
+
 /// 通知匣 on the demo with a bank's notices read ([previewLedger]): what
 /// waits, a card to be told, one opened to be changed before it is
 /// booked, one no reader could read, those done with, and what is said
@@ -317,6 +371,18 @@ const capturePaths = <(String, List<String>)>[
   ('信用卡帳單 密碼', [..._carried, '從 Gmail 帶入', '連結 Gmail', '從 Gmail 帶入', '信用卡帳單']),
 ];
 const _inbox = '~通知匣，14 筆待處理';
+
+/// A broker's trades waiting in 通知匣 ([tradesLedger]): on the last
+/// account or one still to be picked, a stock to be told, and those done
+/// with.
+const tradePaths = <(String, List<String>)>[
+  ('通知匣 股票交易', [_trades]),
+  ('通知匣 股票交易 選帳戶', [_trades, '選帳戶']),
+  ('通知匣 股票交易 選好帳戶', [_trades, '選帳戶', '^隨身現金']),
+  ('通知匣 股票交易 選股票', [_trades, '選帳戶', '^隨身現金', '買進 示範精選高股息']),
+  ('通知匣 股票交易 處理過的', [_trades, '處理過的']),
+];
+const _trades = '~通知匣，4 筆待處理';
 const _carried = ['更多', '設定', '匯入與匯出'];
 
 /// To 紀錄, with those ticked booked.
@@ -328,7 +394,8 @@ const _turnOn = ['讀刷卡通知', '去關閉', '讀刷卡通知'];
 /// Every place, to check: the paths of [places] on the demo ledger, the
 /// paths of [recapPaths] on [recapLedger], those of [lotteryPaths],
 /// [ratePaths] and [capturePaths] on [previewLedger], those of
-/// [foreignPaths] on [foreignLedger], those of [pastPaths] on
+/// [foreignPaths] on [foreignLedger], those of [tradePaths] on
+/// [tradesLedger], those of [pastPaths] on
 /// [pastLedger] and its [pastImports], the paths of
 /// [reviewPaths] on [reviewLedger], 總覽 of a new book with its first
 /// steps ([newBookPlace]), the people who owe nothing ([settledPlace]),
@@ -340,6 +407,7 @@ final allPlaces = <Place>[
   ...placesOn(previewLedger, ratePaths),
   ...placesOn(foreignLedger, foreignPaths),
   ...placesOn(previewLedger, capturePaths),
+  ...placesOn(tradesLedger, tradePaths),
   ...placesOn(pastLedger, pastPaths),
   ...pastImports,
   ...reviewPlaces,

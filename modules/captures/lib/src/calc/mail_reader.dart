@@ -165,8 +165,21 @@ enum MailReader {
 
   static const _place = '.';
 
+  /// The id of what is at [place] of the mail [mail].
+  static String idAt(String mail, Object place) => '$mail$_place$place';
+
+  /// The mail [source] is in and its place there, as [idAt] wrote them; one
+  /// of no mail is at the first place of its own.
+  static ({String mail, int place}) placeOf(CaptureSource source) {
+    final at = source.id.lastIndexOf(_place);
+    final place = at < 0 ? null : int.tryParse(source.id.substring(at + 1));
+    return place == null
+        ? (mail: source.id, place: 0)
+        : (mail: source.id.substring(0, at), place: place);
+  }
+
   CaptureSource _source(Mail mail, int place) =>
-      CaptureSource('${mail.id}$_place$place', name);
+      CaptureSource(idAt(mail.id, place), name);
 
   Capture? _purchase(Mail mail, int place, _Told told) {
     final _Told(:amount, :at) = told;
