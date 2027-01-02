@@ -4,6 +4,7 @@
     python3 tooling/backup_reader/test_read_backup.py
 """
 
+import csv
 import json
 import pathlib
 import struct
@@ -122,8 +123,81 @@ class ReaderTest(unittest.TestCase):
                              ['entries.csv', 'r1.jpg', 'records.json'])
             lines = (out / 'entries.csv').read_text('utf-8-sig').splitlines()
             self.assertEqual(len(lines), entries + 1)
-            self.assertIn('支出,120,銀行,,早餐,早餐店',
+            self.assertIn('支出,120,TWD,銀行,,,,早餐,,早餐店',
                           '\n'.join(lines))
+
+    def test_the_table_gives_each_amount_in_its_own_currency(self):
+        rows = self.table(*kept()['0.30.0'], more=[
+            {'id': 'usd-1', 'date': '2026-10-05', 'type': 'expense',
+             'amount': 1234, 'account': 'usd', 'merchant': 'Museum',
+             'parts': [{'name': 'Tickets', 'amount': 1204},
+                       {'name': 'Cloakroom', 'amount': 30}]},
+            {'id': 'usd-2', 'date': '2026-10-06', 'type': 'expense',
+             'amount': 5, 'account': 'usd', 'merchant': 'Fee'},
+            {'id': 'usd-3', 'date': '2026-10-07', 'type': 'transfer',
+             'amount': 250, 'account': 'usd', 'to': 'usd'},
+        ])
+        # 3,210 New Taiwan dollars sent, 100.00 US dollars received.
+        sent = rows['fx']
+        self.assertEqual((sent['金額'], sent['幣別']), ('3210', 'TWD'))
+        self.assertEqual((sent['轉入金額'], sent['轉入幣別']),
+                         ('100.00', 'USD'))
+        # The same currency on both sides: what was sent is what arrived.
+        self.assertEqual((rows['move']['轉入金額'], rows['move']['轉入幣別']),
+                         ('1000', 'TWD'))
+        self.assertEqual((rows['usd-3']['轉入金額'], rows['usd-3']['轉入幣別']),
+                         ('2.50', 'USD'))
+        self.assertEqual((rows['usd-1']['金額'], rows['usd-1']['幣別']),
+                         ('12.34', 'USD'))
+        self.assertEqual(rows['usd-1']['拆帳'], 'Tickets=12.04;Cloakroom=0.30')
+        self.assertEqual(rows['usd-2']['金額'], '0.05')
+        # A spending split over two categories, and one that is not.
+        self.assertEqual(rows['shoes']['拆帳'], '飲食=600;居家=400')
+        self.assertEqual(rows['lunch']['拆帳'], '')
+        self.assertEqual((rows['lunch']['轉入金額'], rows['lunch']['轉入幣別']),
+                         ('', ''))
+        # Trades of before the book have no account of their own in it.
+        self.assertEqual((rows['past-0050']['金額'], rows['past-0050']['幣別']),
+                         ('27640', 'TWD'))
+
+    def test_an_amount_whose_account_is_lost_is_not_given_a_currency(self):
+        rows = self.table(*kept()['0.30.0'], more=[
+            {'id': 'astray', 'date': '2026-10-05', 'type': 'transfer',
+             'amount': 1234, 'account': 'gone', 'to': 'gone-too'}])
+        self.assertEqual((rows['astray']['金額'], rows['astray']['幣別']),
+                         ('1234', '不明（最小單位）'))
+        self.assertEqual(rows['astray']['轉入金額'], '')
+
+    def test_words_a_spreadsheet_would_run_are_shown_instead(self):
+        names = {'=1+1': "'=1+1", '+1+1': "'+1+1", '-1+1': "'-1+1",
+                 '@SUM(A1)': "'@SUM(A1)", '\tTab': "'\tTab",
+                 "'=1+1": "''=1+1", '-5': '-5', 'A=B': 'A=B'}
+        rows = self.table(*kept()['0.30.0'], more=[
+            {'id': f'n{i}', 'date': '2026-10-05', 'type': 'expense',
+             'amount': -7, 'account': 'bank', 'merchant': name,
+             'note': name, 'tags': [name], 'category': name}
+            for i, name in enumerate(names)])
+        for i, shown in enumerate(names.values()):
+            row = rows[f'n{i}']
+            with self.subTest(shown):
+                self.assertEqual([row['店家'], row['備註'], row['標籤'],
+                                  row['分類']], [shown] * 4)
+                self.assertEqual(row['金額'], '-7')
+
+    def table(self, path, code, more):
+        """entries.csv of the backup at [path] with the entries [more] put
+        in: each row by its entry's id, in the table's own order."""
+        backup = read_backup.Backup(path.read_bytes(), code)
+        entries = backup.records['entry']
+        entries.update({e['id']: e for e in more})
+        order = [e['id'] for e in
+                 sorted(entries.values(), key=lambda e: str(e.get('date')))]
+        with tempfile.TemporaryDirectory() as folder:
+            out = pathlib.Path(folder)
+            self.assertEqual(read_backup.write(backup, out), len(entries))
+            with open(out / 'entries.csv', encoding='utf-8-sig',
+                      newline='') as f:
+                return dict(zip(order, csv.DictReader(f)))
 
     def parcel(self):
         """The backup with photos the app and Android's job are held to."""

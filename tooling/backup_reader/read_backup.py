@@ -24,6 +24,7 @@ import hashlib
 import hmac
 import json
 import pathlib
+import re
 import struct
 import sys
 import unicodedata
@@ -355,29 +356,78 @@ KINDS = {'expense': '支出', 'income': '收入', 'transfer': '轉帳', 'buy': '
          'sell': '賣出', 'dividend': '股息'}
 
 
+# The app writes these without decimals, every other with two (`Currency`).
+WHOLE = ('TWD', 'JPY', 'KRW')
+
+# The account of the trades made before the book began: in no list.
+PAST = 'past-investments'
+
+# A word a spreadsheet would run as a formula, as `writeCsv` tells one.
+RISKY = re.compile(r"'*[=+\-@\t\r]")
+NUMBER = re.compile(r'[+-]?[0-9]+(\.[0-9]+)?')
+
+
+def money(amount, currency):
+    """[amount], kept in the smallest unit of [currency], as it is written:
+    1234 of USD is 12.34. As kept when the currency is not known."""
+    if not isinstance(amount, int) or currency is None or currency in WHOLE:
+        return amount
+    whole, cents = divmod(abs(amount), 100)
+    return f"{'-' if amount < 0 else ''}{whole}.{cents:02}"
+
+
+def _shown(value):
+    """[value] as a spreadsheet shows it and never runs it: words that
+    start as a formula does get a `'` before them."""
+    if (isinstance(value, str) and RISKY.match(value)
+            and not NUMBER.fullmatch(value)):
+        return "'" + value
+    return value
+
+
 def entry_rows(records):
-    """The entries as a table, the oldest first; amounts as kept, in the
-    account's own currency."""
+    """The entries as a table, the oldest first: each amount in its
+    account's own currency, which stands beside it."""
     def names(kind):
         return {k: v.get('name', k) for k, v in records.get(kind, {}).items()
                 if isinstance(v, dict)}
     accounts, categories = names('account'), names('category')
+    # An account names its currency only where it is not TWD.
+    currencies = {PAST: 'TWD'} | {
+        k: v.get('currency', 'TWD')
+        for k, v in records.get('account', {}).items() if isinstance(v, dict)}
     entries = [e for e in records.get('entry', {}).values()
                if isinstance(e, dict)]
     for e in sorted(entries, key=lambda e: str(e.get('date'))):
-        yield {
+        # None: the account's record is lost, and its currency with it.
+        currency = currencies.get(e.get('account'))
+        into = currencies.get(e.get('to'))
+        # Kept only where it is not the amount sent.
+        received = e.get('received',
+                         e.get('amount') if into == currency else None)
+        known = into is not None and received is not None
+        parts = ';'.join(
+            f"{categories.get(p.get('categoryId'), p.get('name'))}"
+            f"={money(p.get('amount'), currency)}"
+            for p in e.get('parts') or [])
+        row = {
             '日期': e.get('date'),
             '類型': KINDS.get(e.get('type'), e.get('type')),
-            '金額': e.get('amount'),
+            '金額': money(e.get('amount'), currency),
+            '幣別': currency or '不明（最小單位）',
             '帳戶': accounts.get(e.get('account'), e.get('account')),
             '轉入': accounts.get(e.get('to'), e.get('to')),
+            '轉入金額': money(received, into) if known else None,
+            '轉入幣別': into if known else None,
             '分類': categories.get(e.get('categoryId'), e.get('category')),
+            '拆帳': parts,
             '店家': e.get('merchant'),
             '備註': e.get('note'),
             '標籤': ' '.join(map(str, e.get('tags') or [])),
             '股票': e.get('holding'),
             '股數': e.get('shares'),
         }
+        yield {column: _shown(value) for column, value in row.items()}
 
 
 def picture(data):
