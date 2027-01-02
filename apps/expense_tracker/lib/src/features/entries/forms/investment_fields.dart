@@ -152,7 +152,20 @@ final class InvestmentFields {
               ? null
               : () => _change('證交稅', tax, (v) => _f.tradeTax = v),
         ),
-        if (sell && !_a.viewing) _costMethod(),
+        if (!_a.viewing && _f.dayTradeOffered)
+          _twoWays(
+            TradeWords.soldAs,
+            TradeWords.soldAsChoices,
+            second: _f.dayTrade,
+            onChanged: (second) => _f.dayTrade = second,
+          ),
+        if (sell && !_a.viewing)
+          _twoWays(
+            TradeWords.costBy,
+            TradeWords.costByChoices,
+            second: _f.average,
+            onChanged: (second) => _f.average = second,
+          ),
         if (_f.amount > 0)
           Padding(
             padding: const EdgeInsets.only(top: Space.s2),
@@ -175,16 +188,22 @@ final class InvestmentFields {
     );
   }
 
-  /// 成本算法 for a sale: first in, first out, or the average.
-  Widget _costMethod() => Padding(
+  /// A choice of two about a sale, [label] before them: whether it is the
+  /// [second], and what choosing does.
+  Widget _twoWays(
+    String label,
+    List<String> ways, {
+    required bool second,
+    required void Function(bool second) onChanged,
+  }) => Padding(
     padding: const EdgeInsets.only(top: Space.s2),
     child: Row(
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: Space.s1, right: Space.s2),
+        Padding(
+          padding: const EdgeInsets.only(left: Space.s1, right: Space.s2),
           child: Text(
-            '成本算法',
-            style: TextStyle(
+            label,
+            style: const TextStyle(
               fontSize: TextSize.caption,
               fontWeight: FontWeight.w700,
               color: AppColors.muted,
@@ -193,10 +212,10 @@ final class InvestmentFields {
         ),
         Expanded(
           child: Segments(
-            labels: const ['先進先出', '平均成本'],
-            selected: _f.average ? 1 : 0,
+            labels: ways,
+            selected: second ? 1 : 0,
             selectedColor: _a.color,
-            onChanged: (i) => _a.update(() => _f.average = i == 1),
+            onChanged: (i) => _a.update(() => onChanged(i == 1)),
           ),
         ),
       ],

@@ -114,6 +114,15 @@ abstract final class TradeWords {
   static String noPrice(String code) => '找不到「$code」的股價，市值以成本估算';
   static String foreignPrice(String code) => '「$code」以外幣交易，不抓股價，市值以成本估算';
 
+  /// How a sale of shares bought that day is taxed, and its two ways.
+  static const soldAs = '賣出方式';
+  static const dayTrade = '當沖';
+  static const soldAsChoices = ['一般', dayTrade];
+
+  /// How a sale's cost is worked out, and its two ways.
+  static const costBy = '成本算法';
+  static const costByChoices = ['先進先出', '平均成本'];
+
   /// What a company says of a split, a 配股 and a 減資, to work the shares
   /// out from.
   static const splitRate = '1 股變幾股';

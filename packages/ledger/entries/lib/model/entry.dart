@@ -230,8 +230,7 @@ final class Entry {
   /// A sale closing a position opened the same day (當日沖銷), whose
   /// securities transaction tax is the day-trade rate of the dated table
   /// (`TaiwanRates.dayTradeTax`) while that rate lasts. Only a sale may
-  /// be one; kept by the model and commands, with no field on screen
-  /// yet.
+  /// be one.
   bool get dayTrade => _more?.dayTrade ?? false;
 
   /// For spending or income in a foreign-currency account: what it was

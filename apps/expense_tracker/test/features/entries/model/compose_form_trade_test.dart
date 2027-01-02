@@ -241,6 +241,94 @@ void main() {
     expect(made.date, DateTime.utc(2026, 8, 9));
   });
 
+  group('當沖', () {
+    // 1,000 shares of 2330 and of 0050 bought on 3/5, and 2,000 of 2330
+    // held from before.
+    Entry bought(String id, int month, String code, int shares) => entryOf(
+      id,
+      day(2026, month, 5),
+      EntryType.buy,
+      100 * shares,
+      'bank',
+      holding: code,
+      shares: shares,
+    );
+    Ledger book([List<Entry> more = const []]) => ledgerOf(
+      today: day(2026, 9, 1),
+      accounts: const [Account('bank', '銀行', AccountKind.bank, 9000000)],
+      entries: [
+        bought('a', 1, '2330', 2000),
+        bought('b', 3, '2330', 1000),
+        bought('c', 3, '0050', 1000),
+        ...more,
+      ],
+    );
+    ComposeForm sale(Ledger ledger, {int month = 3, String code = '2330'}) =>
+        ComposeForm(ledger, type: EntryType.sell, day: day(2026, month, 5))
+          ..holding = code
+          ..setShares(1000)
+          ..setPrice(100);
+
+    test('can be chosen for shares bought that day, at half the tax', () {
+      final form = sale(book());
+      expect(form.dayTradeOffered, isTrue);
+      // 100,000 x 0.3% until it is chosen, then x 0.15%.
+      expect((form.charges.$2, form.build().dayTrade), (300, false));
+      form.dayTrade = true;
+      expect((form.charges.$2, form.build().dayTrade), (150, true));
+      expect(form.build().tax, 150);
+      // A tax typed stays as typed.
+      form
+        ..tradeTax = 200
+        ..dayTrade = false;
+      expect(form.charges.$2, 200);
+    });
+
+    test('not on a day none were bought, of more than were, or of an ETF', () {
+      expect(sale(book(), month: 4).dayTradeOffered, isFalse);
+      expect((sale(book())..setShares(1001)).dayTradeOffered, isFalse);
+      expect(sale(book(), code: '0050').dayTradeOffered, isFalse);
+      expect(
+        (sale(book())..changeTrade(EntryType.buy)).dayTradeOffered,
+        isFalse,
+      );
+      // Chosen, then the day is moved: no more one, nor taxed as one.
+      final moved = sale(book())
+        ..dayTrade = true
+        ..date = day(2026, 4, 5);
+      expect((moved.charges.$2, moved.build().dayTrade), (300, false));
+    });
+
+    test('the shares another sale of that day took are not left for it', () {
+      Entry sold(int shares, {bool dayTrade = true}) => Entry(
+        id: 's',
+        date: day(2026, 3, 5),
+        type: EntryType.sell,
+        amount: 100 * shares,
+        account: 'bank',
+        category: investmentCategory,
+        holding: '2330',
+        shares: shares,
+        tax: 15,
+        dayTrade: dayTrade,
+      );
+      expect(sale(book([sold(1)])).dayTradeOffered, isFalse);
+      expect((sale(book([sold(1)]))..setShares(999)).dayTradeOffered, isTrue);
+      // An ordinary sale takes those held from before.
+      expect(sale(book([sold(1, dayTrade: false)])).dayTradeOffered, isTrue);
+      // Changed, it can be one of its own shares still.
+      final ledger = book([sold(1000)]);
+      final form = ComposeForm(
+        ledger,
+        type: EntryType.sell,
+        editing: ledger.entries.byId('s'),
+      );
+      expect((form.dayTradeOffered, form.build().dayTrade), (true, true));
+      form.dayTrade = false;
+      expect(form.build().dayTrade, isFalse);
+    });
+  });
+
   group('二代健保 of a dividend', () {
     ComposeForm dividend(String code, int amount) =>
         ComposeForm(demoLedger(), type: EntryType.dividend)

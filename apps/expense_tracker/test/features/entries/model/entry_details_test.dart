@@ -192,4 +192,28 @@ void main() {
     expect(parts.cells, [('分期', '3 期'), (Words.fee, '15')]);
     expect(entryParts(const []).note, isNull);
   });
+
+  test('a sale that was a day trade says so', () {
+    final l = _book();
+    List<(String, String)> of({required bool dayTrade}) => entryDetails(
+      l.accounts,
+      Entry(
+        id: 's',
+        date: l.today,
+        type: EntryType.sell,
+        amount: 100000,
+        account: l.accounts.all.first.id,
+        category: investmentCategory,
+        holding: '2330',
+        shares: 1000,
+        tax: 150,
+        dayTrade: dayTrade,
+      ),
+      '賣出',
+      today: l.today,
+      shown: const Shown(false),
+    );
+    expect(of(dayTrade: true), contains(('賣出方式', '當沖')));
+    expect(of(dayTrade: false).map((d) => d.$1), isNot(contains('賣出方式')));
+  });
 }

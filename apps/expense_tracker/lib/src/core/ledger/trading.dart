@@ -80,6 +80,12 @@ int saleTax(
   }
 }
 
+/// Whether a sale of [code] the day it was bought pays another tax
+/// ([saleTax]): a company's shares alone; ETFs, receipts and notes pay
+/// theirs either way.
+bool dayTradeTaxed(String code) =>
+    instrumentKindOf(code) == InstrumentKind.stock;
+
 /// The NHI supplementary premium (二代健保) withheld from a cash dividend
 /// of [gross] paid on [paidOn], with [stockShares] given beside it (配股):
 /// 2.11% once one payment reaches NT$20,000. Shares given count at their

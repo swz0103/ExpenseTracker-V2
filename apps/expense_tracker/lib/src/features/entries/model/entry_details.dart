@@ -1,5 +1,6 @@
 import '../../../core/ledger/ledger.dart';
 import '../../../core/messages/installment_messages.dart';
+import '../../../core/messages/trade_messages.dart';
 import '../../../core/widgets/entry_tile.dart' show entryName;
 
 import 'package:design/display/date.dart';
@@ -65,6 +66,7 @@ List<(String, String)> entryDetails(
     if (e.fee > 0) (Words.fee, shown.money(e.fee)),
     if (e.tax > 0)
       (e.type == EntryType.dividend ? '二代健保' : '稅', shown.money(e.tax)),
+    if (e.dayTrade) (TradeWords.soldAs, TradeWords.dayTrade),
     if (e.home case final home?) (Words.homeWorth, shown.money(home)),
     if ((e.type, e.received) case (EntryType.transfer, final received?))
       ('轉入金額', shown.moneyIn(received, accounts.resolve(e.to ?? '').currency)),

@@ -163,6 +163,43 @@ void main() {
     expect(ledger.holding('2330')!.shares, held - 100);
   });
 
+  testWidgets('a sale of shares bought that day can be 當沖, which halves '
+      'its tax', (tester) async {
+    final today = ledger.today;
+    ledger.entryCommands.add(
+      Entry(
+        id: 'morning',
+        date: today,
+        type: EntryType.buy,
+        amount: 1000000,
+        account: ledger.accounts.all.first.id,
+        category: investmentCategory,
+        holding: '2330',
+        shares: 1000,
+      ),
+    );
+    final count = ledger.entries.length;
+    await open(tester);
+    await go(tester, ['投資', '賣出']);
+    await trade(tester, '2330 台積電', '1000', '1000');
+    // 1,000,000 x 0.3% and, as a day trade, x 0.15%.
+    await go(tester, ['證交稅 3,000']);
+    await go(tester, ['當沖']);
+    expect(find.bySemanticsLabel('證交稅（試算）：1,500'), findsOneWidget);
+    await save(tester);
+    final made = added(count).single;
+    expect((made.dayTrade, made.tax), (true, 1500));
+  });
+
+  testWidgets('a sale of shares from before offers no 當沖', (tester) async {
+    await open(tester);
+    await go(tester, ['投資', '賣出']);
+    await trade(tester, '2330 台積電', '10', '1000');
+    await go(tester, ['證交稅 30']);
+    expect(find.text('成本算法'), findsOneWidget);
+    expect(find.text('當沖'), findsNothing);
+  });
+
   testWidgets('selling more than is held is refused', (tester) async {
     final count = ledger.entries.length;
     final held = ledger.holding('2330')!.shares;

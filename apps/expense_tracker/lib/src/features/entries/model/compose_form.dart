@@ -180,9 +180,9 @@ final class ComposeForm {
   var installments = 0;
   var average = false;
 
-  /// A sale that is a day trade (當日沖銷), as the entry being changed
-  /// was kept: no field shows it yet, but it is kept, and its tax
-  /// suggested at the day-trade rate.
+  /// A sale chosen to be a day trade (當日沖銷), or kept as one by the
+  /// entry being changed; it is one while it can be
+  /// ([TradeFields.dayTraded]).
   var dayTrade = false;
   var splitShares = false;
 
