@@ -318,6 +318,72 @@ void main() {
     expect(http.kept, hasLength(7));
   });
 
+  group('with 30 daily backups there', () {
+    setUp(() async {
+      http.step = const Duration(days: 1);
+      for (var i = 0; i < 30; i++) {
+        http.files['d$i'] = DriveRow(
+          '記帳本-d$i.etbk',
+          const [1],
+          DateTime.utc(2026, 9).add(Duration(days: i)),
+          'L1',
+          lineage: 'A',
+        );
+      }
+    });
+
+    Future<void> send() => drive().upload(
+      backup('記帳本-new.etbk', 'new backup'),
+      ledger: 'L1',
+      lineage: 'A',
+    );
+
+    test('the ones not kept go once the new one is there', () async {
+      await send();
+      expect(http.kept.length, lessThan(20));
+      expect(http.kept.map((f) => f.name), contains('記帳本-new.etbk'));
+    });
+
+    for (final (said, spoil) in <(String, void Function(FakeDrive))>[
+      ('of another size', (http) => http.keeps = 4),
+      ('of the same size but not the same', (http) => http.spoils = true),
+    ]) {
+      test('a copy Drive has $said is said, taken away, and lets none '
+          'go', () async {
+        spoil(http);
+        await expectLater(
+          send(),
+          throwsA(
+            isA<DriveException>().having(
+              (e) => e.problem,
+              'problem',
+              DriveProblem.refused,
+            ),
+          ),
+        );
+        expect(
+          [for (final f in http.kept) f.name],
+          [for (var i = 0; i < 30; i++) '記帳本-d$i.etbk'],
+        );
+      });
+    }
+
+    for (final (said, lessen) in <(String, void Function(FakeDrive))>[
+      ('said not to be all', (http) => http.incomplete = true),
+      ('longer than is read', (http) => http.endless = true),
+      (
+        'without the one just sent',
+        (http) => http.unlisted.add('記帳本-new.etbk'),
+      ),
+    ]) {
+      test('a list $said lets none go, and the upload stands', () async {
+        lessen(http);
+        await send();
+        expect(http.kept, hasLength(31));
+      });
+    }
+  });
+
   test('a token Google refuses is forgotten and asked for again', () async {
     http.expired = 1;
     final client = drive();

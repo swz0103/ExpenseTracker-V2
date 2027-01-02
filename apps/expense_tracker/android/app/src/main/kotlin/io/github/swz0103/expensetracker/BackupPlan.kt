@@ -462,17 +462,18 @@ internal object BackupPlan {
      * Everything listed, page by page: [page] gives a page's items and
      * the token of the next (null or empty after the last), from the
      * token given (null for the first); at most [most] pages, as the app
-     * reads Drive (`DriveBackup.list`).
+     * reads Drive (`DriveBackup.list`). With them, whether that is all:
+     * false when a page after the last one read was left.
      */
-    fun <T> allPages(most: Int, page: (String?) -> Pair<List<T>, String?>): List<T> {
+    fun <T> allPages(most: Int, page: (String?) -> Pair<List<T>, String?>): Pair<List<T>, Boolean> {
         val all = mutableListOf<T>()
         var token: String? = null
         for (read in 0 until most) {
             val (items, next) = page(token)
             all.addAll(items)
-            if (next.isNullOrEmpty()) break
+            if (next.isNullOrEmpty()) return all to true
             token = next
         }
-        return all
+        return all to false
     }
 }

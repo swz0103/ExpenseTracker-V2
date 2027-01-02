@@ -2,7 +2,6 @@ package io.github.swz0103.expensetracker
 
 import java.io.InputStream
 import java.io.OutputStream
-import java.security.MessageDigest
 
 /**
  * How a backup gets into the phone's folder: under a name of its own
@@ -43,11 +42,11 @@ internal class FolderCopy<D>(private val folder: Folder<D>) {
                 made = folder.create(name)
             }
             val sent = folder.output(made).use { out ->
-                val digest = backup().use { through(it, stopped) { buffer, read -> out.write(buffer, 0, read) } }
+                val digest = backup().use { Sha256.of(it, stopped) { buffer, read -> out.write(buffer, 0, read) } }
                 FolderFiles.settle(out)
                 digest
             }
-            if (!folder.input(made).use { through(it, stopped) }.contentEquals(sent)) throw BackupPlan.CopyUnread()
+            if (!folder.input(made).use { Sha256.of(it, stopped) }.contentEquals(sent)) throw BackupPlan.CopyUnread()
             return if (renames) folder.rename(made, name) else made
         } catch (e: Exception) {
             // Half a backup is worse than none.
@@ -55,27 +54,7 @@ internal class FolderCopy<D>(private val folder: Folder<D>) {
         }
     }
 
-    /** Reads [input] to its end, handing each piece to [take]; the SHA-256 of it all. */
-    private fun through(
-        input: InputStream,
-        stopped: () -> Boolean,
-        take: (ByteArray, Int) -> Unit = { _, _ -> },
-    ): ByteArray {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(COPY_BUFFER)
-        while (true) {
-            if (stopped()) throw BackgroundWork.Stopped()
-            val read = input.read(buffer)
-            if (read < 0) return digest.digest()
-            digest.update(buffer, 0, read)
-            take(buffer, read)
-        }
-    }
-
     companion object {
-        /** How much is copied between two looks at whether the run was stopped (1 MiB). */
-        private const val COPY_BUFFER = 1024 * 1024
-
         /** What a copy's name ends with until it is whole: no backup's does. */
         const val PART = ".part"
 

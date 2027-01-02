@@ -13,6 +13,8 @@ dependencies:
   # menu) in Traditional Chinese.
   flutter_localizations:
     sdk: flutter
+  # What Drive says it holds of a backup is held against its SHA-256.
+  crypto: ^3.0.8
   core:
     path: ../../packages/core
   design:

@@ -242,9 +242,10 @@ class BackupPlanTest {
             "b" to (listOf(3) to "c"),
             "c" to (listOf(4) to ""),
         )
-        assertEquals(listOf(1, 2, 3, 4), BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
+        assertEquals(listOf(1, 2, 3, 4) to true, BackupPlan.allPages(50) { asked.add(it); pages.getValue(it) })
         assertEquals(listOf(null, "b", "c"), asked)
-        assertEquals(listOf(1, 2), BackupPlan.allPages(1) { pages.getValue(it) })
+        // Cut off at the most, it says there is more.
+        assertEquals(listOf(1, 2) to false, BackupPlan.allPages(1) { pages.getValue(it) })
     }
 
     @Test
