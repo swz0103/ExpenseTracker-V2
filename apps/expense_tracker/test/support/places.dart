@@ -175,10 +175,10 @@ const _selling = [
   ...['成交價', '9', '0', '0'],
 ];
 
-/// 記一筆 with 1,000 shares to buy at 900 each, more than the account has
+/// 記一筆 with 900,000 shares to buy at 900 each, more than the account has
 /// money for.
 const _buying = [
-  ...['~記一筆', '^投資', '1', '0', '0', '0'],
+  ...['~記一筆', '^投資', '9', '0', '0', '0', '0', '0'],
   ...['成交價', '9', '0', '0'],
 ];
 

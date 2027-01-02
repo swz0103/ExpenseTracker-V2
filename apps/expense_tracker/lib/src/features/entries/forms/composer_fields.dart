@@ -52,12 +52,17 @@ extension ComposerFields on ComposerState {
               right,
             ],
           )
-        : Row(
-            children: [
-              Expanded(child: left),
-              const SizedBox(width: Space.s2),
-              Expanded(child: right),
-            ],
+        // As tall as each other: on a narrow page a line more in one, such
+        // as 收盤 1,050, makes its card the taller.
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: left),
+                const SizedBox(width: Space.s2),
+                Expanded(child: right),
+              ],
+            ),
           ),
   );
 
